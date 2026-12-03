@@ -282,10 +282,50 @@
       },
       {
         "id": "3e868f75-cc04-4cc5-9dd6-54dbda43f824",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "Untuk menambahkan kotak pencarian, kirim GET /search?locale=en&q=reading ke basis API yang sama. q harus berisi teks yang dapat dicari, maksimal 256 byte UTF-8 dan delapan istilah asli yang berbeda. Mode kata kunci mengembalikan ringkasan publik dari yang terbaru, serta menerima selector type persis yang ditemukan sebelum pagination. Saat melanjutkan dengan after, pertahankan query, locale, dan type. Untuk halaman pertama terbatas dari layanan hybrid yang telah dikonfigurasi, tambahkan mode=hybrid; periksa bidang mode dan fallback untuk mengetahui cara hasil dibuat. Mode ini tidak menerima selector type maupun kelanjutan; gunakan daftar konten untuk filter bidang. Respons pencarian memakai Cache-Control: no-store dan tidak memberikan validator."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Untuk menambahkan kotak pencarian, kirim GET /search?locale=en&q=reading ke basis API yang sama. Gunakan locale yang dikonfigurasi secara persis dan teks yang dapat dicari hingga 256 byte UTF-8 serta delapan istilah native yang berbeda. Hasil kata kunci berisi ringkasan artikel publik terkini, diurutkan dari publikasi terbaru. Nilai default limit adalah 20; pilih 1–50 item per halaman."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Untuk mencari dalam suatu rilis dokumentasi, gunakan selector jenis persis dari /types dan sertakan filter.software_release=v1.0.0 bersama q. Contohnya, jika schema contoh telah dipasang dan diterbitkan: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Ini adalah kueri field kustom biasa dan tidak bergantung pada binding impor dokumentasi lama. Hingga empat filter digabungkan dengan AND. Setiap filter harus menunjuk field teks atau integer tingkat atas yang dinyatakan publik dan dapat difilter dalam schema aktif maupun schema yang dipertahankan. Integer memakai notasi desimal bertanda yang canonical. Field yang tidak valid atau tidak didukung menghasilkan 400."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Predikat field diterapkan sebelum pemilihan halaman dan sebelum fallback pencocokan kueri native ke definisi konten. Lanjutkan next_cursor melalui after dengan query, locale, type, dan filter yang sama. Cursor juga terikat pada kebijakan field aktif dan restore epoch; mulai dari awal setelah kebijakan berubah. Server memeriksa kembali publikasi dan kelayakan field sebelum mengirim halaman, sehingga edit bersamaan dapat mengurangi jumlah hasilnya. limit membatasi item yang dikembalikan, bukan seluruh pekerjaan database. Search tidak menerima sort; gunakan daftar konten untuk pengurutan berdasarkan field.  Jika next_cursor tersedia, lanjutkan meskipun items kosong; halaman berikutnya mungkin masih berisi kecocokan."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Untuk halaman pertama dari layanan hybrid yang dikonfigurasi, tambahkan mode=hybrid tanpa type, after, atau parameter filter.*. Lihat mode dan fallback untuk mengetahui cara hasil dibuat; bahkan jika jatuh kembali ke pencarian kata kunci, mode ini tidak menyediakan kelanjutan. Respons search memakai Cache-Control: no-store dan tidak mengirim validator atau respons 304."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -1534,7 +1574,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Membaca konten publik",
   "topic_id": "api.public"
 }

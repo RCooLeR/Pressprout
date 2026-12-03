@@ -1514,16 +1514,56 @@
       },
       {
         "id": "6e7dba00-49ef-4d53-9a62-0014c8f84fb3",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "Søk etter nøkkelord bruker GET /_pressprout/api/v1/search?locale=en&q=reading. Oppgi nøyaktig konfigurert språk; q må inneholde søkbar tekst, være på høyst 256 UTF-8-byte og inneholde opptil åtte ulike native søkeord. Nøkkelordsøk returnerer gjeldende offentlige sammendrag med nyeste først og kan begrenses til en nøyaktig type før paginering. Sidestørrelsen er som standard 20 og høyst 50. Fortsettelsesmarkøren binder søk, språk, type, vert, nettsted, policy og gjenopprettingsepoke. Hybridmodus returnerer bare første side, godtar ikke type eller after og oppgir faktisk modus og eventuell reservefunksjon. Søk støtter ingen generelle feltfiltre; svar bruker no-store uten validatorer eller 304. For hybridmodus kan du for eksempel kalle GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. Sidestørrelsen kan være fra 1 til 50."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Legg til et søkefelt ved å kalle GET /search?locale=en&q=reading på samme API-base. Bruk nøyaktig konfigurert språk; q er påkrevd, maksimalt 256 UTF-8-byte og åtte ulike termer. keyword-modus returnerer gjeldende offentlige artikkelsammendrag, nyeste først. Standardsiden har 20 treff; limit kan være 1–50."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For å søke i en dokumentasjonsutgave bruker du nøyaktig selector fra /types og legger filter.software_release=v1.0.0 til q. Eksempel hvis skjemaet er installert og publisert: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Bruk opptil fire AND-filtre på offentlige, filtrerbare toppnivåfelt av typen tekst eller heltall. Både aktivt og bevart skjema må eksponere feltet som offentlig og filtrerbart. Heltall bruker kanonisk signert desimalnotasjon. Ugyldige eller ikke-støttede filtre gir 400. Dette er et vanlig søk på dokumentasjonsfelt, uavhengig av eldre importbindinger."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Filtrene brukes før sidevalg og før fallback til native definition query. Fortsett ved å sende next_cursor som after med samme q, locale, type og filtre. Markøren er også bundet til gjeldende feltpolicy og restore epoch; start på nytt etter en policyendring. Før siden returneres kontrollerer serveren publisering og feltgodkjenning på nytt, så samtidige endringer kan gjøre siden kortere. limit begrenser antall returnerte elementer, ikke alt databasearbeidet. Søk støtter ikke sortering. Fortsett alltid når next_cursor finnes, selv om items er tom."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hybridmodus returnerer bare første side og avviser type, after og filter.*. Svaret viser faktisk mode og fallback; keyword-fallback kan ikke videreføres i denne modusen. Eksempel: GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. Svar bruker Cache-Control: no-store, uten validators eller 304."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Les offentlig innhold",
   "topic_id": "api.public"
 }

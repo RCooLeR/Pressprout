@@ -1480,16 +1480,56 @@
       },
       {
         "id": "32c15b7b-e049-4d18-aaef-09fb0bea5ac3",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "GET /_pressprout/api/v1/search?locale=en&q=reading busca artículos públicos. locale debe ser exacto y estar configurado; q debe contener texto buscable, ocupar como máximo 256 bytes UTF-8 y tener hasta ocho términos nativos distintos. El modo de palabras clave devuelve resúmenes públicos actuales, del más nuevo al más antiguo, y puede limitarse a un tipo exacto antes de paginar. El tamaño predeterminado es 20 y el máximo 50. El cursor vincula consulta, idioma, tipo, host, sitio, política y época de restauración. El modo híbrido solo devuelve la primera página, no acepta type ni after e informa del modo real y de cualquier alternativa. La búsqueda no admite filtros genéricos de campos; las respuestas usan no-store sin validadores ni 304. Para usar el modo híbrido, por ejemplo, llama a GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. El tamaño de página puede ser de 1 a 50."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Añade un cuadro de búsqueda con GET /search?locale=en&q=reading en la misma base de la API. Usa el locale configurado exacto; q es obligatorio, admite hasta 256 bytes UTF-8 y ocho términos distintos. El modo keyword devuelve resúmenes públicos actuales de artículos, primero los más recientes. El límite predeterminado es 20; limit admite de 1 a 50."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Para buscar dentro de una versión de la documentación, usa el selector exacto obtenido en /types y añade filter.software_release=v1.0.0 a q. Por ejemplo, si el esquema está instalado y publicado: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Se admiten hasta cuatro filtros AND sobre campos públicos y filtrables de nivel superior, de texto o entero. Tanto el esquema activo como el conservado deben exponer el campo como público y filtrable. Los enteros usan notación decimal con signo canónica. Un filtro inválido o no compatible devuelve 400. Es una consulta normal de un campo de documentación, independiente de las vinculaciones de la importación heredada."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Los filtros se aplican antes de elegir la página y antes de la consulta de respaldo native definition query. Para continuar, pasa next_cursor como after y conserva q, locale, type y los filtros. El cursor también queda ligado a la política de campos y a restore epoch; tras un cambio de política, empieza de nuevo. Antes de devolver resultados, el servidor vuelve a comprobar la publicación y la elegibilidad de los campos; los cambios simultáneos pueden acortar la página. limit restringe los elementos devueltos, no todo el trabajo de base de datos. La búsqueda no admite ordenación. Continúa siempre que haya next_cursor, aunque items esté vacío."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "El modo híbrido solo sirve para la primera página y rechaza type, after y filter.*. La respuesta indica el mode y fallback reales; en este modo no se puede continuar una búsqueda de respaldo por palabras clave. Ejemplo: GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. Las respuestas usan Cache-Control: no-store, no incluyen validadores y no devuelven 304."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Lectura de contenido público",
   "topic_id": "api.public"
 }

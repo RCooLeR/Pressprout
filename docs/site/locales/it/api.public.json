@@ -1501,16 +1501,56 @@
       },
       {
         "id": "67db39d2-8d1c-417a-aaed-1654bc19c11a",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "GET /_pressprout/api/v1/search?locale=en&q=reading cerca articoli pubblici. locale deve corrispondere esattamente a una lingua configurata; q contiene testo ricercabile, al massimo 256 byte UTF-8 e fino a otto termini nativi distinti. La ricerca per parole chiave restituisce riepiloghi pubblici correnti dal più recente al meno recente e può essere limitata a un tipo esatto prima della paginazione. La dimensione predefinita è 20, massima 50. Il cursore successivo è vincolato a query, lingua, tipo, host, sito, policy ed epoca di ripristino. La modalità ibrida restituisce solo la prima pagina, non accetta type né after e indica modalità effettiva ed eventuale fallback. Non sono ammessi filtri generici per campo; le risposte usano no-store senza validatori né 304. Per la modalità ibrida, per esempio, chiama GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. La dimensione della pagina può variare da 1 a 50."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Per aggiungere una casella di ricerca, chiama GET /search?locale=en&q=reading sulla stessa base API. Usa il locale configurato esattamente; q è obbligatorio, fino a 256 byte UTF-8 e otto termini distinti. La modalità keyword restituisce riepiloghi pubblici correnti degli articoli, dal più recente. La pagina predefinita contiene 20 risultati; limit accetta da 1 a 50."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Per cercare in una release della documentazione, usa il selector esatto restituito da /types e aggiungi filter.software_release=v1.0.0 a q. Per esempio, se lo schema è installato e pubblicato: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Puoi applicare fino a quattro filtri AND su campi di primo livello pubblici e filtrabili, di testo o interi. Gli schemi attivo e conservato devono entrambi esporre il campo come pubblico e filtrabile. Gli interi usano la notazione decimale con segno canonica. Un filtro non valido o non supportato restituisce 400. È una normale query su un campo della documentazione, indipendente dai vecchi collegamenti d’importazione."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "I filtri si applicano prima della selezione della pagina e prima della query di fallback native definition query. Per continuare, passa next_cursor come after mantenendo gli stessi q, locale, type e filtri. Il cursore è vincolato anche alla policy dei campi corrente e a restore epoch; se la policy cambia, riparti da una nuova ricerca. Prima di restituire i risultati, il server ricontrolla pubblicazione e idoneità del campo, quindi modifiche concorrenti possono ridurre la pagina. limit limita gli elementi restituiti, non tutto il lavoro del database. La ricerca non supporta l’ordinamento. Continua ogni volta che next_cursor è presente, anche se items è vuoto."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "La modalità ibrida restituisce solo la prima pagina e rifiuta type, after e filter.*. La risposta mostra mode e fallback effettivi; il fallback keyword non può proseguire in questa modalità. Esempio: GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. Le risposte usano Cache-Control: no-store, senza validator e senza 304."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Leggere i contenuti pubblici",
   "topic_id": "api.public"
 }

@@ -398,7 +398,34 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "GET /_pressprout/api/v1/search?locale=en&q=reading prohledává stejný veřejný index klíčových slov jako běžné vyhledávání webu. Jazyk musí přesně odpovídat nastavení čtení na tomto hostu; dotaz je povinný, má nejvýše 256 bajtů UTF-8 a osm různých vyhledávaných výrazů. Režim keywords vrací aktuální veřejná shrnutí od nejnovější publikace. Přesný selector z /types lze použít před výběrem stránky a pokračovat přes after a next_cursor se stejným dotazem, jazykem a typem. mode=hybrid žádá nakonfigurovanou hybridní službu, ale vrací jen první stránku a nepřijímá type ani after. Odpověď uvádí skutečný mode; fallback=true znamená, že služba nebyla dostupná nebo byla vypnutá a použilo se hledání klíčových slov. Vyhledávání nepodporuje filter.<field>; pro filtrování polí použijte /content."
+                    "text": "Vyhledávací pole může volat GET /search?locale=en&q=reading na stejné základní adrese API. Použijte přesně nakonfigurovaný jazyk; q je povinné, má nejvýše 256 bajtů UTF-8 a osm různých výrazů. Režim keyword vrací aktuální veřejná shrnutí článků, nejnovější jako první. Výchozí stránka má 20 výsledků; limit lze nastavit od 1 do 50."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Chcete-li hledat v konkrétní verzi dokumentace, použijte přesný selector z /types a přidejte k q filter.software_release=v1.0.0. Například při nainstalovaném a publikovaném schématu: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Lze přidat nejvýše čtyři filtry veřejných filtrovatelných polí nejvyšší úrovně, typu text nebo celé číslo; kombinují se pomocí AND. Pole musí být veřejné a filtrovatelné v aktivním i uchovaném schématu. Celá čísla mají kanonický zápis se znaménkem v desítkové soustavě. Neplatný či nepodporovaný filtr vrací 400. Jde o běžný dotaz na pole dokumentace, nezávislý na starých vazbách importu."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Filtry se uplatní před výběrem stránky i před záložním vyhledáním v nativním definition query. Pokračujte předáním next_cursor jako after se stejnými q, locale, type a filtry. Kurzor je navázán také na aktuální zásady polí a restore epoch; po změně zásad začněte znovu. Před vrácením stránky se znovu ověřuje publikace a způsobilost polí, takže souběžné změny ji mohou zkrátit. limit omezuje počet vrácených položek, nikoli veškerou práci databáze. Vyhledávání nepodporuje řazení. Pokračujte vždy, když je next_cursor přítomen, i když je items prázdné."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "V hybridním režimu použijte mode=hybrid pouze pro první stránku a neposílejte type, after ani filter.*. Odpověď uvádí skutečné mode a fallback; záložní keyword hledání v tomto režimu nelze stránkovat. Příklad: GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. Odpovědi mají Cache-Control: no-store, bez validátorů a bez odpovědí 304."
                   }
                 ]
               }
@@ -1682,7 +1709,7 @@
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Veřejné API obsahu pro čtenáře",
   "topic_id": "api.public"
 }

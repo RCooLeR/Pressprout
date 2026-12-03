@@ -290,7 +290,34 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A GET /_pressprout/api/v1/search?locale=en&q=reading a webhely szokásos keresőjével azonos nyilvános kulcsszóindexet használja. A locale pontosan egyezzen a hoston beállított nyelvvel; a lekérdezés legfeljebb 256 UTF-8 bájt és nyolc különböző keresőkifejezés lehet. A keyword aktuális nyilvános összefoglalókat ad, a legújabb közzététellel kezdve; az opcionális type selector az első oldal előtt érvényesül. Az after és next_cursor ugyanazzal a lekérdezéssel, nyelvvel és típussal folytat. A mode=hybrid a beállított hibrid szolgáltatást hívja, de csak az első oldalt adja vissza, type és after nélkül. A mode mutatja a tényleges működést, a fallback=true pedig azt, hogy a szolgáltatás hiányzott vagy tiltott volt, ezért keyword eredmények érkeztek. A keresés nem támogatja a filter.<field> szűrőket; mezőkhöz használja a /content végpontot."
+                    "text": "A keresőmező ugyanazon az API-alapon hívja a GET /search?locale=en&q=reading útvonalat. Pontosan a beállított locale értéket használja; a q kötelező, legfeljebb 256 UTF-8 bájt és nyolc különböző kifejezés. A keyword mód aktuális nyilvános cikkösszefoglalókat ad vissza, a legújabbakkal kezdve. Az alapértelmezett oldal 20 találat; a limit 1–50 lehet."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dokumentációs kiadásban való kereséshez használja a /types által visszaadott pontos selector értéket, és adja a q mellé a filter.software_release=v1.0.0 szűrőt. Például telepített és közzétett séma esetén: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Legfeljebb négy, legfelső szintű nyilvános és szűrhető szöveg- vagy egészszámmezőre szűrhet; a feltételek AND kapcsolattal egyesülnek. Az aktív és a megőrzött sémának is nyilvánosként és szűrhetőként kell megadnia a mezőt. Az egész számok kanonikus előjeles decimális alakot használnak. Hibás vagy nem támogatott szűrő esetén 400 érkezik. Ez szokásos dokumentációs mezőlekérdezés, független a régi importkapcsolatoktól."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A szűrők az oldal kiválasztása és a native definition query tartaléklekérdezés előtt érvényesülnek. Folytatáshoz küldje a next_cursor értéket after paraméterként, változatlan q, locale, type és szűrők mellett. A kurzor az aktuális mezőszabályzathoz és restore epoch értékhez is kötött; szabályzatváltozás után indítson új keresést. Az oldal visszaadása előtt a szerver újra ellenőrzi a közzétételt és a mezők engedélyezettségét, ezért párhuzamos módosítások rövidíthetik az oldalt. A limit a visszaadott elemeket korlátozza, nem a teljes adatbázis-munkát. A keresés nem támogat rendezést. Folytassa mindig, ha a next_cursor jelen van, akkor is, ha az items üres."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A hibrid mód csak az első oldalra használható, és nem fogadja el a type, after vagy filter.* paramétereket. A válasz megmutatja a tényleges mode és fallback értékét; a keyword tartalékkeresés ebben a módban nem folytatható. Példa: GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. A válaszok Cache-Control: no-store beállításúak, nincs bennük validátor, és nem adnak 304 választ."
                   }
                 ]
               }
@@ -1503,7 +1530,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Nyilvános tartalom olvasása",
   "topic_id": "api.public"
 }

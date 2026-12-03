@@ -1674,17 +1674,57 @@
       },
       {
         "id": "ec8073c0-6517-4c70-8322-be70458459fe",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "Stikordssøgning bruger GET /_pressprout/api/v1/search?locale=en&q=reading. Angiv et nøjagtigt konfigureret sprog; q skal indeholde søgbar tekst, fylde højst 256 UTF-8-byte og indeholde op til otte forskellige native søgeord. Stikordsfunktionen returnerer aktuelle offentlige resumeer med nyeste først og kan begrænses til en præcis type før sideinddeling. Sider er som standard 20 og højst 50. Næste cursor binder forespørgsel, sprog, type, host, site, politik og gendannelsesepoke. Hybridtilstand returnerer kun første side, accepterer hverken type eller after og oplyser faktisk tilstand og eventuel fallback. Søgning accepterer ikke generelle feltfiltre; svar bruger no-store uden validatorer eller 304. Til hybridtilstand kan du f.eks. kalde GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. Sidestørrelsen kan være fra 1 til 50."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Et søgefelt kan kalde GET /search?locale=en&q=reading på samme API-base. Brug det præcist konfigurerede sprog; q er påkrævet, højst 256 UTF-8-byte og otte forskellige termer. keyword-tilstand returnerer aktuelle offentlige artikeloversigter med nyeste først. Standardsiden har 20 resultater; limit kan sættes fra 1 til 50."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Søg i en bestemt dokumentationsudgave ved at bruge den præcise selector fra /types og føje filter.software_release=v1.0.0 til q. Eksempel, når skemaet er installeret og udgivet: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Brug op til fire filtre på offentlige, filtrerbare topniveau-felter af typen tekst eller heltal; de kombineres med AND. Feltet skal være offentligt og filtrerbart i både det aktive og det bevarede skema. Heltal bruger kanonisk fortegn og decimalnotation. Et ugyldigt eller ikke-understøttet filter giver 400. Det er en almindelig forespørgsel på et dokumentationsfelt, uafhængig af de gamle importbindinger."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Filtrene anvendes før sideudvælgelse og før fallback til den native definition query. Fortsæt med next_cursor som after og behold samme q, locale, type og filtre. Cursoren er også bundet til den aktuelle feltpolitik og restore epoch; start forfra, hvis politikken ændres. Før siden returneres, kontrolleres udgivelse og felttilladelse igen, så samtidige ændringer kan gøre siden kortere. limit begrænser de returnerede elementer, ikke alt databasearbejde. Søgning understøtter ikke sortering. Fortsæt altid, når next_cursor findes, også hvis items er tom."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Brug mode=hybrid til en første side uden type, after eller filter.*. Svaret viser faktisk mode og fallback; keyword-fallback kan ikke fortsættes i denne tilstand. Eksempel: GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. Svar bruger Cache-Control: no-store, ingen validatorer og ingen 304."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ],
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Offentligt indholds-API til læsere",
   "topic_id": "api.public"
 }

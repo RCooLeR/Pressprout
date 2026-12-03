@@ -282,10 +282,50 @@
       },
       {
         "id": "42e87ab8-58a9-496f-8f59-af99cc77d9b0",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "Để thêm hộp tìm kiếm, gửi GET /search?locale=en&q=reading tới cùng base API. q phải có văn bản có thể tìm được, tối đa 256 byte UTF-8 và tám thuật ngữ gốc khác nhau. Chế độ từ khóa trả về bản tóm tắt công khai theo thứ tự mới nhất trước và nhận selector type chính xác đã khám phá trước khi phân trang. Khi tiếp tục với after, giữ nguyên query, locale và type. Để lấy trang đầu có giới hạn từ dịch vụ hybrid đã cấu hình, thêm mode=hybrid; xem các trường mode và fallback để biết kết quả được tạo ra thế nào. Hybrid không nhận selector type hoặc tham số tiếp tục; dùng danh sách nội dung để lọc trường. Phản hồi tìm kiếm dùng Cache-Control: no-store và không cấp validator."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Để thêm ô tìm kiếm, gửi GET /search?locale=en&q=reading đến cùng API base. Dùng locale được cấu hình chính xác; văn bản tìm kiếm tối đa 256 byte UTF-8 và tám thuật ngữ native khác nhau. Kết quả từ khóa là tóm tắt các bài viết công khai hiện tại, sắp xếp bài mới xuất bản trước. limit mặc định là 20; mỗi trang có thể chọn từ 1 đến 50 mục."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Để tìm trong một bản phát hành tài liệu, dùng type selector chính xác do /types trả về và thêm filter.software_release=v1.0.0 cùng với q. Ví dụ nếu schema mẫu đã được cài và xuất bản: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Đây là truy vấn custom field thông thường, độc lập với các binding nhập tài liệu cũ. Có thể dùng tối đa bốn bộ lọc và chúng kết hợp bằng AND. Mỗi bộ lọc phải trỏ đến field text hoặc integer ở cấp cao nhất, được đánh dấu public và filterable trong cả schema đang hoạt động lẫn schema publication được lưu giữ. Integer dùng dạng thập phân có dấu canonical. Bộ lọc sai định dạng hoặc không được hỗ trợ trả về 400."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Điều kiện field được áp dụng trước khi chọn trang và trước fallback so khớp truy vấn với định nghĩa nội dung. Tiếp tục next_cursor trong after với cùng query, locale, type và bộ lọc. Khi có next_cursor, hãy tiếp tục ngay cả khi items rỗng, vì các trang sau vẫn có thể có kết quả. Cursor cũng gắn với field policy hiện tại và restore epoch; hãy bắt đầu lại nếu policy thay đổi. Máy chủ kiểm tra lại việc xuất bản và tính đủ điều kiện của field trước khi trả trang nên thay đổi đồng thời có thể làm trang ngắn hơn. limit giới hạn số mục trả về, không giới hạn toàn bộ công việc cơ sở dữ liệu. Search không hỗ trợ sort; dùng content list để sắp xếp theo field."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Để lấy trang đầu từ dịch vụ hybrid đã cấu hình, thêm mode=hybrid và không gửi type, after hoặc tham số filter.*. Xem mode và fallback để biết kết quả được tạo bằng cách nào; ngay cả khi fallback sang tìm kiếm từ khóa, chế độ này cũng không có trang tiếp theo. Phản hồi search dùng Cache-Control: no-store và không gửi validator hoặc phản hồi 304."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -1508,7 +1548,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Đọc nội dung công khai",
   "topic_id": "api.public"
 }

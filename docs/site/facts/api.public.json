@@ -25,7 +25,7 @@
     },
     {
       "id": "locale-pagination",
-      "statement": "List calls require an exact canonical locale present in Reading settings. The default page size is 20; `limit` accepts 1–50. Continue with the nonempty opaque `next_cursor` in `after`, keeping the same endpoint, locale and selected filters. Cursors are scoped to this site and public host. Each page reads current publications; pagination is not a historical snapshot. An empty `items` list ends the list. Unknown or repeated parameters, invalid cursors, and unsupported selectors return 400; an unconfigured locale returns 404. Source: `docs/public-content-api.md:24,28`; OpenAPI list-operation parameters and responses.",
+      "statement": "List calls require an exact canonical locale present in Reading settings. The default page size is 20; `limit` accepts 1–50. Continue with the nonempty opaque `next_cursor` in `after`, keeping the same endpoint, locale and selected filters. Cursors are scoped to this site and public host. Each page reads current publications; pagination is not a historical snapshot. Continue while next_cursor is present, even if a search page has an empty items list after publication checks. A missing or empty next_cursor ends pagination. Unknown or repeated parameters, invalid cursors, and unsupported selectors return 400; an unconfigured locale returns 404. Source: `docs/public-content-api.md:24,28`; OpenAPI list-operation parameters and responses.",
       "evidence": [
         {
           "path": "docs/public-content-api.md",
@@ -209,7 +209,7 @@
     },
     {
       "id": "public-search",
-      "statement": "GET /_pressprout/api/v1/search?locale=en&q=reading returns current public summaries. The exact configured locale and searchable query are required, with up to 256 UTF-8 bytes and eight distinct native search terms. Keyword results are newest first and can use an exact type before pagination. Page size defaults to 20, range 1 through 50. Continuations bind the query, locale, type, host, site, policy and restore epoch. Hybrid mode returns only a first page, accepts neither type nor after, and reports the actual mode and fallback. Search accepts no generic field filters. Search responses use no-store and omit validators and 304.",
+      "statement": "GET /_pressprout/api/v1/search?locale=en&q=reading returns current public summaries. The exact configured locale and searchable query are required, with up to 256 UTF-8 bytes and eight distinct native search terms. Keyword results are newest first and can use an exact type before pagination. Page size defaults to 20, range 1 through 50. Continuations bind the query, locale, type, filters, host, site, selected type policy when a type is supplied, and restore epoch. With an exact type, keyword search accepts up to four filter.<field-key> equality predicates under the same active and retained public/filterable field rules as /content: top-level text or canonical signed-decimal integers only. Predicates apply before page selection and before native literal-to-definition-subject fallback. Keep filters unchanged when continuing. Continue whenever next_cursor is present, even if items is empty after release checks. A changed active policy invalidates the cursor; current publication and filter eligibility are rechecked before release, so a page can become shorter. LIMIT bounds output, not total database work. Hybrid mode returns only a first page, rejects type, after and filter.* parameters, and reports the actual mode and fallback. Search supports no field sort: /content supports sort for listings. Search responses use no-store and omit validators and 304.",
       "evidence": [
         {
           "path": "internal/httpserver/public_content_search.go",
@@ -218,6 +218,14 @@
         {
           "path": "docs/public-content-api.md",
           "locator": "GET /_pressprout/api/v1/search?locale=en&q=reading"
+        },
+        {
+          "path": "internal/storage/public_search_field_filter.go",
+          "locator": "SearchPublicFilteredPage; publicFilteredSearchSQL"
+        },
+        {
+          "path": "internal/storage/public_content_search.go",
+          "locator": "RecheckPublicFilteredSearch"
         }
       ]
     }

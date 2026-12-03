@@ -1540,16 +1540,56 @@
       },
       {
         "id": "69dd3dbf-bb5e-4ea8-b8c1-b7858a985855",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "Zoeken op trefwoorden gaat via GET /_pressprout/api/v1/search?locale=en&q=reading. De taal moet exact overeenkomen met een ingestelde taal; q bevat doorzoekbare tekst, is maximaal 256 UTF-8-bytes lang en bevat hoogstens acht verschillende native zoektermen. De trefwoordmodus retourneert actuele openbare samenvattingen, nieuwste eerst, en kan vóór paginering op een exact type worden beperkt. De standaardpagina bevat 20 resultaten, maximaal 50. De vervolgcursor bindt query, taal, type, host, site, beleid en herstel-epoch. De hybride modus geeft alleen de eerste pagina, accepteert geen type of after en meldt de werkelijke modus en eventuele terugval. Zoeken accepteert geen algemene veldfilters; antwoorden gebruiken no-store, zonder validators of 304. Voor hybride zoeken gebruik je bijvoorbeeld GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. De paginagrootte loopt van 1 tot 50."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Voeg een zoekveld toe met GET /search?locale=en&q=reading op dezelfde API-basis. Gebruik exact de ingestelde locale; q is verplicht, maximaal 256 UTF-8-bytes en acht verschillende termen. De keyword-modus geeft actuele openbare artikelsamenvattingen terug, nieuwste eerst. De standaardpagina bevat 20 resultaten; limit accepteert 1 tot 50."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zoek in een documentatierelease met de exacte selector uit /types en voeg filter.software_release=v1.0.0 toe aan q. Bijvoorbeeld als het schema is geïnstalleerd en gepubliceerd: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Gebruik maximaal vier AND-filters voor openbare, filterbare top-level tekst- of integer-velden. Zowel het actieve als het bewaarde schema moet het veld als openbaar en filterbaar aanbieden. Integers gebruiken canonieke decimale notatie met teken. Een ongeldig of niet-ondersteund filter geeft 400. Dit is een gewone zoekopdracht op een documentatieveld, los van de oude importkoppelingen."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Filters worden toegepast vóór de paginakeuze en vóór fallback naar de native definition query. Ga verder door next_cursor als after mee te sturen met dezelfde q, locale, type en filters. De cursor is ook gebonden aan het huidige veldbeleid en restore epoch; begin opnieuw na een beleidswijziging. Voor de pagina wordt teruggegeven controleert de server publicatie en veldgeschiktheid opnieuw, dus gelijktijdige wijzigingen kunnen de pagina verkorten. limit begrenst de geretourneerde items, niet al het databasewerk. Zoeken ondersteunt geen sortering. Ga altijd verder zodra next_cursor aanwezig is, ook als items leeg is."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "De hybride modus geeft alleen de eerste pagina terug en weigert type, after en filter.*. De response toont de werkelijk gebruikte mode en fallback; een keyword-fallback kan in deze modus niet worden voortgezet. Voorbeeld: GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. Responses gebruiken Cache-Control: no-store, zonder validators en zonder 304."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Openbare inhoud lezen",
   "topic_id": "api.public"
 }

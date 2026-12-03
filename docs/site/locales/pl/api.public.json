@@ -290,7 +290,34 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "GET /_pressprout/api/v1/search?locale=en&q=reading przeszukuje ten sam publiczny indeks słów kluczowych co wyszukiwarka witryny. Język musi dokładnie odpowiadać skonfigurowanemu językowi czytelników; zapytanie może mieć do 256 bajtów UTF-8 i zawierać osiem różnych wyszukiwanych słów. Wyniki trybu keyword to aktualne publiczne podsumowania, od najnowszej publikacji; dokładny selector z /types można zastosować przed wyborem strony i kontynuować przez after z next_cursor, zachowując to samo zapytanie, język i typ. mode=hybrid uruchamia skonfigurowaną usługę hybrydową, ale zwraca tylko pierwszą stronę i nie przyjmuje type ani after. Pola mode i fallback w odpowiedzi pokazują rzeczywiście użyty tryb; gdy usługa jest wyłączona lub niedostępna, fallback oznacza użycie wyszukiwania keyword. Wyszukiwanie nie obsługuje filter.<field>; do filtrowania pól użyj /content."
+                    "text": "Dodaj pole wyszukiwania, wywołując GET /search?locale=en&q=reading pod tą samą bazą API. Użyj dokładnie skonfigurowanego locale; q jest wymagane, ma maksymalnie 256 bajtów UTF-8 i osiem różnych terminów. Tryb keyword zwraca bieżące publiczne podsumowania artykułów, od najnowszych. Domyślna strona ma 20 wyników; limit wynosi od 1 do 50."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Aby szukać w wydaniu dokumentacji, użyj dokładnego selector z /types i dodaj do q filter.software_release=v1.0.0. Na przykład, gdy schemat jest zainstalowany i opublikowany: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Możesz podać do czterech filtrów AND dla publicznych, filtrowalnych pól najwyższego poziomu typu tekst lub liczba całkowita. Aktywny i zachowany schemat muszą udostępniać pole jako publiczne i filtrowalne. Liczby całkowite używają kanonicznego zapisu dziesiętnego ze znakiem. Nieprawidłowy lub nieobsługiwany filtr zwraca 400. To zwykłe zapytanie o pole dokumentacji, niezależne od dawnych powiązań importu."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Filtry działają przed wyborem strony i przed zapytaniem zastępczym native definition query. Aby kontynuować, przekaż next_cursor jako after, zachowując to samo q, locale, type i filtry. Kursor wiąże też bieżącą politykę pól i restore epoch; po zmianie polityki rozpocznij od nowa. Przed zwróceniem strony serwer ponownie sprawdza publikację i uprawnienia pola, więc równoczesne zmiany mogą ją skrócić. limit ogranicza zwracane elementy, a nie całą pracę bazy. Wyszukiwanie nie obsługuje sortowania. Kontynuuj zawsze, gdy next_cursor jest obecny, nawet jeśli items jest puste."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tryb hybrydowy zwraca tylko pierwszą stronę i odrzuca type, after oraz filter.*. Odpowiedź pokazuje faktyczne mode i fallback; zastępczego wyszukiwania keyword nie można w tym trybie kontynuować. Przykład: GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. Odpowiedzi używają Cache-Control: no-store, bez validatorów i bez 304."
                   }
                 ]
               }
@@ -1508,7 +1535,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Odczyt treści publicznych",
   "topic_id": "api.public"
 }

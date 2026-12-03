@@ -158,11 +158,20 @@ curl -fsSG "$API/content" \
   | jq '.items[] | {title, canonical_url}'
 ```
 
-To search keywords across current public articles, use the search endpoint. A query with no eligible matches returns an empty `items` array. Keep its cursor with that search query. Field-filtered lists, keyword search and retained documentation release bindings each have their own parameters.
+To search keywords across current public articles, use the search endpoint. A query with no eligible matches returns an empty `items` array. Keep its cursor with that search query. Keyword search also accepts ordinary public field filters with an exact type. Hybrid search rejects field filters, types and continuation cursors.
 
 ```sh
 curl -fsSG "$API/search" --data-urlencode "locale=$LOCALE" \
   --data-urlencode 'q=reading' --data-urlencode 'limit=5' | jq '{mode, items, next_cursor}'
+```
+
+For release-specific keyword results, combine `q` with the ordinary public field filter. The schema and publication requirements are the same as in the table-of-contents example. Keep the exact query, locale, type and filters when continuing with `after`; start a new search if the field policy changes. Continue whenever `next_cursor` is present, including an empty page left by publication rechecks. Field matching happens before page selection. Search remains newest-publication-first and does not accept `sort`.
+
+```sh
+curl -fsSG "$API/search" --data-urlencode "locale=$LOCALE" \
+  --data-urlencode 'q=reading' --data-urlencode 'type=site/documentation' \
+  --data-urlencode 'filter.software_release=v1.0.0' --data-urlencode 'limit=5' \
+  | jq '{mode, items, next_cursor}'
 ```
 
 A frontend on a separate origin needs an explicit public API origin allowlist. Configure the serving process with `--public-content-api --public-content-api-origin https://frontend.example`. From that frontend, issue an anonymous read.

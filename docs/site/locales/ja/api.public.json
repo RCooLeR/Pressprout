@@ -364,10 +364,50 @@
       },
       {
         "id": "5fc396ab-d40e-451c-90fe-d1ca70206d79",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "検索ボックスを追加するには、同じ API ベースに GET /search?locale=en&q=reading を送ります。q には検索可能な文字列を含め、256 UTF-8 バイト以内かつ異なるネイティブ用語は 8 個までにします。キーワードモードは新しい順に公開概要を返し、ページングの前に検出した type の正確な selector を指定できます。after で続けるときは query、locale、type を変えないでください。構成済み hybrid サービスの限定された最初のページには mode=hybrid を追加し、mode と fallback で結果の取得方法を確認します。hybrid は type selector と継続パラメーターを受け付けません。フィールドで絞る場合は content list を使います。検索応答は Cache-Control: no-store で validator を返しません。"
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "検索ボックスを設けるには、同じ API ベースに GET /search?locale=en&q=reading を送ります。設定済みのロケールを正確に指定し、検索語は UTF-8 で256バイト以内、ネイティブ検索語は重複を除いて8個までにします。キーワード検索は現在公開中の記事の概要を新しい公開順で返します。limit の既定値は20で、1～50件に指定できます。"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ドキュメントのリリース内を検索する場合は、/types が返す正確な type selector と filter.software_release=v1.0.0 を q とともに指定します。例の schema が導入済みで公開されている場合の例: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0。これは通常のカスタムフィールド検索で、従来のドキュメント取り込み binding とは独立しています。フィルターは最大4つで、AND 条件で組み合わされます。各フィールドはトップレベルの text または integer で、現在の schema と保持された publication schema の両方で public かつ filterable である必要があります。整数は canonical な符号付き10進表記を使います。形式不正または未対応のフィルターは400を返します。"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "フィールド条件はページを選ぶ前と、native definition-query fallback の前に適用されます。next_cursor は、同じ query、locale、type、filters のまま after に渡してください。カーソルは現在の field policy と restore epoch にも結び付いているため、ポリシーが変わったら最初からやり直します。返却前に公開状態とフィールドの適格性を再確認するので、並行更新があるとページ件数が少なくなることがあります。limit は返却件数を制限しますが、データベース処理全体の上限ではありません。検索では sort を指定できません。フィールド順で一覧を並べ替える場合は content list を使います。 next_cursor がある場合は items が空でも続けてください。後続ページに一致項目が残っていることがあります。"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "設定済みの hybrid サービスで最初のページを取得するには、type、after、filter.* を付けずに mode=hybrid を指定します。mode と fallback で結果の生成方法を確認できます。キーワード検索への fallback が起きても、このモードでは続きのページを取得できません。検索レスポンスは Cache-Control: no-store を返し、validator や304レスポンスは返しません。"
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -1717,7 +1757,7 @@
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "公開コンテンツ API の利用",
   "topic_id": "api.public"
 }

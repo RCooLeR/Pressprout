@@ -290,7 +290,34 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "GET /_pressprout/api/v1/search?locale=en&q=reading pretražuje isti javni indeks ključnih riječi kao obična pretraga web-mjesta. Locale mora biti točno konfiguriran; upit je ograničen na 256 UTF-8 bajtova i osam različitih pojmova. Keyword vraća aktualne javne sažetke, najnovije objavljene prve, a opcionalni selector type primjenjuje se prije prve stranice. Nastavite s after i next_cursor uz isti upit, jezik i tip. mode=hybrid poziva konfiguriranu hibridnu uslugu, ali vraća samo prvu stranicu i ne prima type ni after. Polje mode pokazuje stvarni način rada, a fallback=true znači da je usluga nedostupna ili isključena pa su vraćeni rezultati keyword. Filtri filter.<field> nisu podržani u pretraživanju; za njih koristite /content."
+                    "text": "Polje za pretraživanje može slati GET /search?locale=en&q=reading na istoj osnovnoj adresi API-ja. Upotrijebite točno konfigurirani locale; q je obvezan, do 256 UTF-8 bajtova i osam različitih pojmova. Način keyword vraća aktualne javne sažetke članaka, najnovije prve. Zadana je stranica 20 rezultata; limit može biti od 1 do 50."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Za pretraživanje izdanja dokumentacije koristite točan selector iz /types i uz q dodajte filter.software_release=v1.0.0. Primjer, ako je shema instalirana i objavljena: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Možete dodati do četiri AND filtra za javna filtrabilna polja najviše razine, vrste tekst ili cijeli broj. Polje mora biti javno i filtrabilno u aktivnoj i sačuvanoj shemi. Cijeli brojevi koriste kanonski predznačeni decimalni zapis. Neispravan ili nepodržan filtar vraća 400. To je običan upit nad poljem dokumentacije, neovisan o starim vezama uvoza."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Filtri se primjenjuju prije odabira stranice i prije zamjenskog native definition query. Nastavite slanjem next_cursor kao after uz isti q, locale, type i filtre. Kursor je vezan i uz trenutačna pravila polja i restore epoch; nakon promjene pravila krenite ispočetka. Prije slanja stranice poslužitelj ponovno provjerava objavu i dopuštenost polja pa istodobne izmjene mogu skratiti stranicu. limit ograničava broj vraćenih stavki, a ne sav rad baze. Pretraživanje ne podržava sortiranje. Nastavite svaki put kada je next_cursor prisutan, čak i ako je items prazan."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hibridni način služi samo za prvu stranicu i odbija type, after i filter.*. Odgovor prikazuje stvarne mode i fallback; zamjensko pretraživanje keyword nema nastavak u tom načinu. Primjer: GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. Odgovori koriste Cache-Control: no-store, bez validatora i bez odgovora 304."
                   }
                 ]
               }
@@ -1512,7 +1539,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Čitanje javnog sadržaja",
   "topic_id": "api.public"
 }

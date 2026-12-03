@@ -511,46 +511,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "To add a search box, request "
-                  },
-                  {
-                    "type": "text",
-                    "text": "GET /search?locale=en&q=reading",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " on the same API base. The query must contain searchable text and fit within 256 UTF-8 bytes and eight distinct native terms. The keyword mode returns public summaries, newest first, and accepts the discovered exact "
-                  },
-                  {
-                    "type": "text",
-                    "text": "type",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " selector before pagination. Keep the query, locale and type when continuing with "
-                  },
-                  {
-                    "type": "text",
-                    "text": "after",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "."
+                    "text": "To add a search box, request GET /search?locale=en&q=reading on the same API base. Use an exact configured locale and searchable text within 256 UTF-8 bytes and eight distinct native terms. Keyword results contain current public article summaries, newest publication first. The default limit is 20; choose 1 through 50 items per page."
                   }
                 ]
               },
@@ -559,59 +520,25 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "For a bounded first page from a configured hybrid service, add "
-                  },
+                    "text": "To search within a documentation release, use the exact type selector returned by /types and add filter.software_release=v1.0.0 alongside q. For example, if the example schema is installed and published: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. This is an ordinary custom-field query, independent of the legacy documentation import bindings. Up to four filters combine with AND; each must be a top-level text or integer field that both the active and retained publication schema expose as public and filterable. Integers use canonical signed decimal notation. A malformed or unsupported field filter returns 400."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
                     "type": "text",
-                    "text": "mode=hybrid",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
+                    "text": "The field predicates apply before page selection and before the native definition-query fallback. Follow next_cursor in after with the same query, locale, type and filters. Continue whenever next_cursor is present, even if the returned items array is empty. Cursors also bind the current field policy and restore epoch; start again after a policy change. The server checks publication and field eligibility again before returning the page, so concurrent edits can shorten it. The page limit bounds returned items, not all database work. Search does not accept sort; use the content list for field ordering."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
                     "type": "text",
-                    "text": ". Read the returned "
-                  },
-                  {
-                    "type": "text",
-                    "text": "mode",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " and "
-                  },
-                  {
-                    "type": "text",
-                    "text": "fallback",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " fields to see how the result was produced. Hybrid mode accepts neither a type selector nor a continuation. Use the content list for field filters. Search responses use "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Cache-Control: no-store",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " and do not issue validators."
+                    "text": "For a first page from the configured hybrid service, add mode=hybrid without type, after or filter.* parameters. Read mode and fallback to see how the result was produced; a keyword fallback still has no continuation in this mode. Search responses use Cache-Control: no-store and do not issue validators or 304 responses."
                   }
                 ]
               }
@@ -1646,7 +1573,7 @@
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Using the public content API",
   "topic_id": "api.public"
 }

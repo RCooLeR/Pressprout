@@ -1498,10 +1498,50 @@
       },
       {
         "id": "2c88ee5f-8cc9-4eb1-876f-4e7acff8f682",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "GET /_pressprout/api/v1/navigation?locale=en&location=primary returnerar locale, location och behöriga navigeringsobjekt i ordning. Förutom primary godtas platser som det aktiva temat deklarerar. En deklarerad plats kan vara tom om ingen tilldelad meny matchar. Serverns OpenAPI-specifikation finns på /_pressprout/api/v1/openapi.json. Kombinera till exempel"
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Lägg till en sökruta genom att skicka GET /search?locale=en&q=reading till samma API-bas. Ange en exakt konfigurerad locale och söktext på högst 256 UTF-8-byte med högst åtta olika inbyggda söktermer. Sökningen på nyckelord visar aktuella offentliga artikelsammanfattningar, med senast publicerade först. Standardvärdet för limit är 20; välj 1–50 träffar per sida."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Om du vill söka i en dokumentationsutgåva använder du den exakta typväljare som /types returnerar och lägger till filter.software_release=v1.0.0 tillsammans med q. Om exempelschemat är installerat och publicerat blir anropet till exempel: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Det här är en vanlig fråga på ett anpassat fält och fungerar oberoende av äldre kopplingar för dokumentationsimport. Upp till fyra filter kombineras med AND. Varje filter måste gälla ett toppnivåfält av typen text eller integer som är public och filterable i både det aktiva och det bevarade publiceringsschemat. Integer skrivs med canonical decimalnotation med tecken. Ett felaktigt eller ej stödt filter ger 400."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Fältvillkoren tillämpas innan sidan väljs och innan den inbyggda definitionsträffen används som fallback. Fortsätt med next_cursor i after och behåll samma query, locale, type och filter. Markören är också knuten till den aktuella fältpolicyn och restore epoch; börja om om policyn ändras. Servern kontrollerar publicering och fältbehörighet igen före svaret, så samtidiga ändringar kan göra sidan kortare. limit begränsar antalet returnerade poster, inte allt databasarbete. Sökning stöder inte sort; använd innehållslistan för sortering efter fält. Fortsätt när next_cursor finns även om items är tom; nästa sida kan innehålla träffar."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "För den första sidan från den konfigurerade hybridtjänsten lägger du till mode=hybrid utan type, after eller filter.*-parametrar. Fälten mode och fallback visar hur resultatet togs fram. Även om sökningen faller tillbaka till nyckelord finns ingen fortsättning i det här läget. Svar från sökningen har Cache-Control: no-store och skickar varken validators eller 304-svar."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -1523,7 +1563,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Läsa offentligt innehåll",
   "topic_id": "api.public"
 }

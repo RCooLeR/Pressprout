@@ -1648,17 +1648,57 @@
       },
       {
         "id": "64fba5f4-9234-4e19-9b3e-df102a3e6cce",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "GET /_pressprout/api/v1/search?locale=en&q=reading sucht veröffentlichte Artikel. locale muss exakt konfiguriert sein; q muss Suchtext enthalten, höchstens 256 UTF-8-Bytes umfassen und kann bis zu acht verschiedene native Suchbegriffe enthalten. Die Stichwortsuche liefert aktuelle öffentliche Zusammenfassungen, neueste zuerst, und kann vor der Seitennavigation auf einen exakten Typ beschränkt werden. Standard sind 20 Treffer, höchstens 50. Der Cursor bindet Abfrage, Sprache, Typ, Host, Site, Richtlinie und Restore-Epoch. Hybrid liefert nur die erste Seite, akzeptiert weder type noch after und meldet tatsächlichen Modus und Fallback. Suche akzeptiert keine allgemeinen Feldfilter; Antworten verwenden no-store ohne Validatoren oder 304. Mit mode=hybrid rufst du etwa GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid auf. Die Seitengröße kann zwischen 1 und 50 liegen."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ein Suchfeld ruft GET /search?locale=en&q=reading auf derselben API-Basis auf. Verwenden Sie das exakt konfigurierte Locale; q ist erforderlich, höchstens 256 UTF-8-Bytes lang und umfasst bis zu acht unterschiedliche Begriffe. Der keyword-Modus liefert aktuelle öffentliche Artikelzusammenfassungen, neueste zuerst. Standardmäßig enthält eine Seite 20 Treffer; limit ist von 1 bis 50 möglich."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Für die Suche in einer Dokumentationsversion verwenden Sie den exakten selector aus /types und ergänzen q um filter.software_release=v1.0.0. Beispiel bei installiertem und veröffentlichtem Schema: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Sie können bis zu vier Filter auf öffentliche, filterbare Text- oder Ganzzahlfelder der obersten Ebene setzen; sie werden mit AND verknüpft. Das aktive und das aufbewahrte Schema müssen das Feld jeweils als öffentlich und filterbar ausweisen. Ganzzahlen verwenden kanonische vorzeichenbehaftete Dezimalschreibweise. Ungültige oder nicht unterstützte Filter liefern 400. Dies ist eine gewöhnliche Abfrage eines Dokumentationsfelds und unabhängig von den alten Importbindungen."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Filter gelten vor der Seitenauswahl und vor dem Fallback auf die native definition query. Für die nächste Seite senden Sie next_cursor als after und behalten q, locale, type und Filter bei. Cursor binden außerdem die aktuelle Feldrichtlinie und Restore-Epoch; nach einer Richtlinienänderung beginnen Sie neu. Vor der Ausgabe prüft der Server Veröffentlichung und Feldberechtigung erneut, daher können parallele Änderungen die Seite verkürzen. limit begrenzt die ausgegebenen Elemente, nicht den gesamten Datenbankaufwand. Suche unterstützt keine Sortierung. Fahren Sie immer fort, wenn next_cursor vorhanden ist, auch wenn items leer ist."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Im Hybridmodus gilt mode=hybrid nur für die erste Seite; type, after und filter.* sind dabei nicht zulässig. Die Antwort zeigt den tatsächlichen mode und fallback; ein keyword-Fallback kann in diesem Modus nicht fortgesetzt werden. Beispiel: GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. Antworten verwenden Cache-Control: no-store, ohne Validatoren und ohne 304."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ],
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Öffentliche Inhalts-API für Leser",
   "topic_id": "api.public"
 }
