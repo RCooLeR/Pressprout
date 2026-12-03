@@ -1120,6 +1120,13 @@
             "description": "Exact selector returned by public type discovery. Each namespace/key component is percent-escaped before query encoding; registry case is preserved."
           },
           {
+            "name": "term_id",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string", "format": "uuid"},
+            "description": "Exact canonical nonzero term UUID from public term discovery. Restricts to direct assignments on current public revisions in this locale and host. Unknown, nonpublic or unlocalized terms return an empty page. Combines with otherwise supported type, field and documentation selectors. Term-filtered responses use no-store without validators; a changed recheck returns 503."
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -1148,7 +1155,7 @@
               "type": "string",
               "maxLength": 512
             },
-            "description": "Opaque next_cursor bound to site, host, endpoint, locale and type. Pages are fresh snapshots."
+            "description": "Opaque next_cursor bound to site, host, endpoint, locale and type. Term-filtered cursors also bind term and restore epoch. Pages are fresh snapshots."
           },
           {
             "name": "software_release",
@@ -1211,7 +1218,7 @@
             }
           },
           "304": {
-            "description": "The current representation matches If-None-Match.",
+            "description": "The current unfiltered representation matches If-None-Match; term-filtered requests never return 304.",
             "headers": {
               "ETag": {
                 "schema": {
@@ -1330,6 +1337,13 @@
             "description": "Exact selector returned by public type discovery. Each namespace/key component is percent-escaped before query encoding; registry case is preserved."
           },
           {
+            "name": "term_id",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string", "format": "uuid"},
+            "description": "Exact canonical nonzero term UUID from public term discovery. Restricts to direct assignments on current public revisions in this locale and host. Unknown, nonpublic or unlocalized terms return an empty page. Combines with otherwise supported type, field and documentation selectors. Term-filtered responses use no-store without validators; a changed recheck returns 503."
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -1358,7 +1372,7 @@
               "type": "string",
               "maxLength": 512
             },
-            "description": "Opaque next_cursor bound to site, host, endpoint, locale and type. Pages are fresh snapshots."
+            "description": "Opaque next_cursor bound to site, host, endpoint, locale and type. Term-filtered cursors also bind term and restore epoch. Pages are fresh snapshots."
           },
           {
             "name": "software_release",
@@ -1414,7 +1428,7 @@
             }
           },
           "304": {
-            "description": "The current representation matches If-None-Match.",
+            "description": "The current unfiltered representation matches If-None-Match; term-filtered requests never return 304.",
             "headers": {
               "ETag": {
                 "schema": {
