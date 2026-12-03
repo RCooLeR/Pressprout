@@ -6155,6 +6155,9 @@
     "Read navigation menus": "Consultă meniurile de navigare",
     "Read a navigation menu": "Consultă un meniu de navigare",
     "Change a navigation menu": "Modifică un meniu de navigare",
-    "Create article drafts": "Creează ciorne de articole"
+    "Create article drafts": "Creează ciorne de articole",
+    "Read content types": "Consultă tipurile de conținut",
+    "Read a content type schema": "Consultă schema unui tip de conținut",
+    "Read module field definitions": "Consultă definițiile câmpurilor modulului"
   }
 }

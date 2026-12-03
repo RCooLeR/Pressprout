@@ -6139,6 +6139,9 @@
     "Read navigation menus": "Lue navigointivalikoita",
     "Read a navigation menu": "Lue navigointivalikkoa",
     "Change a navigation menu": "Muokkaa navigointivalikkoa",
-    "Create article drafts": "Luo artikkeliluonnoksia"
+    "Create article drafts": "Luo artikkeliluonnoksia",
+    "Read content types": "Lue sisältötyypit",
+    "Read a content type schema": "Lue sisältötyypin rakenne",
+    "Read module field definitions": "Lue moduulin kenttämäärittelyt"
   }
 }

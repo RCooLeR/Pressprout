@@ -6155,6 +6155,9 @@
     "Read navigation menus": "Consulter les menus de navigation",
     "Read a navigation menu": "Consulter un menu de navigation",
     "Change a navigation menu": "Modifier un menu de navigation",
-    "Create article drafts": "Créer des brouillons d’article"
+    "Create article drafts": "Créer des brouillons d’article",
+    "Read content types": "Consulter les types de contenu",
+    "Read a content type schema": "Consulter le schéma d’un type de contenu",
+    "Read module field definitions": "Consulter les définitions de champs d’un module"
   }
 }

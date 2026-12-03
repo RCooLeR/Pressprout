@@ -6155,6 +6155,9 @@
     "Read navigation menus": "קריאת תפריטי ניווט",
     "Read a navigation menu": "קריאת תפריט ניווט",
     "Change a navigation menu": "שינוי תפריט ניווט",
-    "Create article drafts": "יצירת טיוטות של מאמרים"
+    "Create article drafts": "יצירת טיוטות של מאמרים",
+    "Read content types": "קריאת סוגי תוכן",
+    "Read a content type schema": "קריאת הסכמה של סוג תוכן",
+    "Read module field definitions": "קריאת הגדרות השדות של מודול"
   }
 }

@@ -6139,6 +6139,9 @@
     "Read navigation menus": "مشاهده فهرست‌های پیمایش",
     "Read a navigation menu": "مشاهده یک فهرست پیمایش",
     "Change a navigation menu": "تغییر یک فهرست پیمایش",
-    "Create article drafts": "ایجاد پیش‌نویس مقاله‌ها"
+    "Create article drafts": "ایجاد پیش‌نویس مقاله‌ها",
+    "Read content types": "مشاهدهٔ انواع محتوا",
+    "Read a content type schema": "مشاهدهٔ ساختار یک نوع محتوا",
+    "Read module field definitions": "مشاهدهٔ تعریف فیلدهای ماژول"
   }
 }

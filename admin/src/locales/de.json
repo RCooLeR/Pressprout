@@ -6139,6 +6139,9 @@
     "Read navigation menus": "Navigationsmenüs lesen",
     "Read a navigation menu": "Ein Navigationsmenü lesen",
     "Change a navigation menu": "Ein Navigationsmenü ändern",
-    "Create article drafts": "Artikelentwürfe erstellen"
+    "Create article drafts": "Artikelentwürfe erstellen",
+    "Read content types": "Inhaltstypen lesen",
+    "Read a content type schema": "Das Schema eines Inhaltstyps lesen",
+    "Read module field definitions": "Felddefinitionen eines Moduls lesen"
   }
 }

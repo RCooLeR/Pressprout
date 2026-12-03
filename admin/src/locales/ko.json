@@ -6123,6 +6123,9 @@
     "Read navigation menus": "탐색 메뉴 확인",
     "Read a navigation menu": "탐색 메뉴 하나 확인",
     "Change a navigation menu": "탐색 메뉴 하나 변경",
-    "Create article drafts": "기사 초안 만들기"
+    "Create article drafts": "기사 초안 만들기",
+    "Read content types": "콘텐츠 유형 확인",
+    "Read a content type schema": "콘텐츠 유형 스키마 확인",
+    "Read module field definitions": "모듈 필드 정의 확인"
   }
 }
