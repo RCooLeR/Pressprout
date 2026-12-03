@@ -1,0 +1,283 @@
+{
+  "topic_id": "extensions.development",
+  "locale": "hu",
+  "title": "Saját modul és adminisztrációs munkafolyamat fejlesztése",
+  "facts_sha256": "35ef0f485c85e64a28df4fbfb47403dcd8dcbe1dad67781e4976607fa577dc13",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "0000000d-0000-4000-8000-000000000001",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Először a beépített lehetőségeket vizsgálja meg",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-000000000002",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A modul megbízható kódot ad a webhely tulajdonában lévő futtatható programhoz. Előbb ellenőrizze, hogy egy szokásos tartalomtípus biztosítja-e a szükséges mezőket, fordításokat és közzétételi folyamatot. Egy dokumentációs könyvtár használhat hagyományos tartalmat és opcionális importálást. A nyilvános belépési pontok: pressprout/pkg/host és pressprout/pkg/extension; az internal/ implementációs részlet. A natív Go-kód a host folyamat jogosultságaival fut; a hozzáférési lehetőségek ezeket nem korlátozzák."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-000000000003",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Válassza külön a webhelyet és a modulokat",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-000000000004",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A növekvő projektben a futtatható program a cmd/site, a modul leírása, kezelői és tesztjei a modules/<name>, a szerkeszthető témakód a themes, az opcionális önálló Desk összeállítás pedig a frontend/desk könyvtárba kerül. Ez szervezési ajánlás, nem futtatási követelmény. Induljon az examples/site/cmd/site példából. A funkció növekedésekor vigye a regisztrációt és megjelenítést külön Go-csomagba, és exportálja a regisztrációs függvényt."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-000000000005",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kapcsolja össze a leírást és a kezelőket",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-000000000006",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A module.json kerüljön az implementáció mellé. Adjon meg tartós, névterezett azonosítót, stabil csomagverziót, extension_api-követelményt és kind trusted-go értéket. Csak a megvalósított függőségeket és bővítési pontokat deklarálja. A ModuleWithHandlers a leírást a Go-kezelőkhöz köti. A nyilvántartás ellenőrzi az azonosítókat, a verziók megfelelőségét, a függőségek sorrendjét és a kötéseket; hiba esetén megállítja a parancsot. A regisztráció nem aktiválja a modult. Az example.callout 1-es blockot deklarál. A megjelenítő komponens ellenőrzi a megszakítást, dekódolja és megtisztítja a szöveget, elutasítja az üreset, majd BlockOutput.Text értéket ad vissza a host általi biztonságos kódoláshoz. Nincs adatbázis-hozzáférése, és nem hoz létre beszúró gombot vagy cikket. A BlockInput előkészített értékeket és a host által engedélyezett célokat tartalmaz."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-000000000007",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Rögzítse a build eredetének adatait",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-000000000008",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kövesse az examples/site/README.md útmutatóját a választott core munkapéldány eszközeivel. A pressprout nem nyilvános letöltési cím; a helyi replace erre a munkapéldányra mutat, a v0.0.0 csak ideiglenes érték. Jegyezze fel a revíziót, a még nem rögzített módosításokat és a függőségek zárolási fájljait. Fordítás után ellenőrizze a tartalmat a ./site module check és ./site module list paranccsal, a ./site version --sha256 ellenőrző összegét pedig őrizze meg. A csomag ujjlenyomata a leírást és a migrációkat tartalmazza, nem minden Go-kezelőt. Viselkedésváltozáskor adjon ki új modulverziót."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-000000000009",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Megfontoltan aktiváljon és frissítsen",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-00000000000a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Egy eldobható helyi telepítésen próbálja ki az első teljes folyamatot. A telepítés adatbázis-beállításaival futtassa a ./site migrate, majd a ./site module enable --module example.callout parancsot. A szervernek és a háttérfolyamatoknak kompatibilis programot kell használniuk. Frissítéskor őrizze meg az ID-t, növelje a verziót, adjon hozzá migrációt, majd gyakorolja a folyamatot egy visszaállított biztonsági mentésen. A kompatibilis frissítés megtartja az aktiválást; a csere megváltoztatja annak generációját. A modul eltávolítása előtt tiltsa le: az adatok, projekciók és kézbesítési előzmények megmaradnak, az adatbázis szerkezete nem áll vissza. Új függőség esetén előbb a függő modult kell letiltani és migrálni, majd a függőséget, végül a modult kell aktiválni. A Go-kód futás közben nem cserélhető le."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-00000000000b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "A megvalósított felületeket használja",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-00000000000c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A Handlers típus az Actions, Consumers, Renderers, Management, Aggregates, PublicAggregates és ManagementReferences felületeket sorolja fel. A legkisebb megfelelő felületet válassza; nincs minden natív műveletre érvényes általános szűrő. A jogosultsági deklarációk megnevezik a szükséges jogot, de nem adják azt a felhasználónak. A közzétételi események a natív outbox soron haladnak át, legalább egyszer kézbesülnek, és nincs közös sorrendjük. Tartsa meg a fogyasztók azonosítóit, szűrje ki a duplikátumokat, vegye figyelembe a közzétételi generációkat és visszavonási jelölőket. Az újrapróbálható számítások ne okozzanak visszafordíthatatlan hatást; a helyi bejegyzés nem garantál egyszeri külső kézbesítést."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-00000000000d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "A migrációkat csak bővítse",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-00000000000e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A saját tárhellyel rendelkező modul module.storage értéket és 001-től kezdődő, megszakítás nélküli migrációazonosítókat deklarál. Minden lépéshez postgres.sql és mysql.sql tartozik; a MySQL és MariaDB a második fájlt használja. A saját táblák hivatkozásához használja a {{prefix}} jelölőt. A futtató csak meghatározott műveleteket fogad el: saját tábla létrehozását, NULL értéket megengedő oszlop hozzáadását és régi projekció importálását. Adatbáziscsaládonként egy SQL-utasítás szerepelhet lépésenként. Az alkalmazott tartalom rögzített; ne módosítsa a már lefutott lépést, hanem adjon hozzá újat."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-00000000000f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Készítsen Desk adminisztrációs nézetet",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-000000000010",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A teljes útmutató a docs/admin-extensions.md fájlban található. Helyben készítse el a privát pressprout-admin archívumot, telepítse a pontos React-függőségeket, és egy React-példányt használjon. A felület fájljainak létrejötte előtt generáljon metaadatot a host.DescribeAdminModules segítségével. Üres könyvtárba építsen, a beágyazott eredményt a host.LoadAdminBundle segítségével töltse be, majd ugyanazokkal a regisztrációkkal futtassa a host.RunWithOptions parancsot. Az ellenőrzés a deklarációkat és fájlok épségét vizsgálja, de tetszőleges JavaScriptet nem tesz biztonságossá. A modul nézete csak korlátozás nélkül bejelentkezett kezelőknek és pontosan az engedélyezett csomagnak érhető el. A jelenlegi kezelőelemek szabályozott szöveget és logikai értékeket támogat a modulnézetekben, a natív tartalmi modell egyedi mezőit nem."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-000000000011",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Ellenőrizze a teljes folyamatot",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000d-0000-4000-8000-000000000012",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tartsa be az akadálymentes azonosítókat, a nyelvet, az RTL irányt, valamint a hozzáférési és csak olvasható állapotokat. Használja a modulra korlátozott klienst és a pontos műveletazonosítókat. A host minden kérésnél ellenőrzi az aktuális felhasználót, webhelyet, csomagot és aktiválási generációt. Ütközéskor ne küldje újra észrevétlenül a módosítást. A piszkozatok csak korlátozottan maradnak a lapfül memóriájában, újratöltéskor vagy bezáráskor elvesznek. Tesztelje a jó és hibás bemenetet, megszakítást, támogatott verziókat, billentyűzetet, RTL-t, csak olvasható állapotot és munkamenet-vesztést. Sémafrissítéshez adatbázisonkénti migrációs és helyreállítási próba kell; a megjelenítő komponens tesztje nem bizonyít akadálymentességet vagy helyreállíthatóságot."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

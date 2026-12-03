@@ -1,0 +1,283 @@
+{
+  "topic_id": "extensions.development",
+  "locale": "fi",
+  "title": "Oman moduulin ja hallinnan työnkulun kehittäminen",
+  "facts_sha256": "35ef0f485c85e64a28df4fbfb47403dcd8dcbe1dad67781e4976607fa577dc13",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "00000009-0000-4000-8000-000000000001",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Aloita sivuston omista ominaisuuksista",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-000000000002",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Moduuli lisää luotettua koodia sivuston omistamaan suoritettavaan ohjelmaan. Tarkista ensin, tarjoaako tavallinen sisältötyyppi jo tarvittavat kentät, käännökset ja julkaisuprosessin. Dokumentaatiokirjasto voi käyttää tavallista sisältöä ja valinnaista tuontityökalua. Julkiset sisääntulot ovat pressprout/pkg/host ja pressprout/pkg/extension; internal/ sisältää toteutuksen yksityiskohtia. Natiivi Go-koodi käyttää isäntäprosessin oikeuksia; käyttöoikeusmekanismit eivät rajaa niitä."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-000000000003",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Pidä sivusto ja moduulit erillään",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-000000000004",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kasvavassa sivustossa ohjelma kuuluu cmd/site-hakemistoon, moduulin kuvaus, käsittelijät ja testit modules/<name>-hakemistoon, muokattava teema themes-hakemistoon ja mahdollinen erillinen Desk-koonti frontend/desk-hakemistoon. Tämä on järjestelysuositus, ei suoritusympäristön vaatimus. Aloita esimerkistä examples/site/cmd/site. Kun toiminto kasvaa, siirrä rekisteröinti ja näkymän muodostus omaan Go-pakettiin ja vie rekisteröintifunktio."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-000000000005",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Yhdistä kuvaus käsittelijöihin",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-000000000006",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Sijoita module.json toteutuksen viereen. Valitse pysyvä nimiavaruudellinen tunnus, vakaa pakettiversio, extension_api-vaatimus ja kind trusted-go. Ilmoita vain toteutetut riippuvuudet ja laajennuskohdat. ModuleWithHandlers yhdistää kuvauksen Go-käsittelijöihin. Rekisteri tarkistaa tunnisteet, versioiden yhteensopivuuden, riippuvuusjärjestyksen ja sidonnat; virhe pysäyttää komennon. Rekisteröinti ei ota moduulia käyttöön. example.callout määrittelee sisältölohkon versiolle 1. Renderöijä tarkistaa peruutuksen, purkaa tekstin, poistaa alun ja lopun tyhjän tilan, hylkää tyhjän arvon ja palauttaa BlockOutput.Textin, jotta isäntä voi koodata tekstin turvallisesti tulostusta varten. Se ei saa tietokantayhteyttä eikä luo lisäyspainiketta tai artikkelia. BlockInput sisältää valmiiksi valmistellut arvot ja isännän valtuuttamat kohteet."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-000000000007",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Pidä koontiversion alkuperä tiedossa",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-000000000008",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Noudata examples/site/README.md-ohjetta valitun core-työkopion työkaluilla. pressprout ei ole julkinen latausosoite; paikallinen replace viittaa työkopioon ja v0.0.0 on vain esimerkkiversio. Kirjaa revisionumero, tallentamattomat muutokset ja riippuvuuksien lukitustiedostot. Tarkista käännöksen jälkeen sisältö komennoilla ./site module check ja ./site module list sekä säilytä ./site version --sha256-komennon tarkistussumma. Paketin sormenjälki kattaa kuvauksen ja migraatiot, ei jokaista Go-käsittelijää. Muuttunut toiminta edellyttää uutta moduuliversiota."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-000000000009",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Ota käyttöön ja päivitä harkiten",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-00000000000a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tee ensimmäinen elinkaarikoe paikallisella asennuksella, jonka voi hävittää. Suorita sen tietokanta-asetuksilla ./site migrate ja sitten ./site module enable --module example.callout. Palvelimen ja taustatyöntekijöiden on käytettävä yhteensopivia ohjelmia. Päivityksessä säilytä ID, suurenna versiota, lisää migraatiot ja harjoittele palautetulla varmuuskopiolla. Yhteensopiva päivitys säilyttää käyttöönoton; korvaaminen vaihtaa sen sukupolvea. Poista moduuli käytöstä ennen sen poistamista koonnista: tiedot, projektiot ja toimitushistoria säilyvät, eikä tietokantarakennetta palauteta. Uusi riippuvuus voi edellyttää riippuvan moduulin käytöstä poistoa, migraatiota ja käyttöönottoa oikeassa järjestyksessä. Go-koodia ei vaihdeta ohjelman suorituksen aikana."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-00000000000b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Käytä toteutettuja rajapintoja",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-00000000000c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Handlers-luettelo sisältää Actions-, Consumers-, Renderers-, Management-, Aggregates-, PublicAggregates- ja ManagementReferences-pinnat. Valitse tarpeeseen sopiva suppein rajapinta; yleistä suodatinta kaikille natiiveille toiminnoille ei ole. Käyttöoikeusilmoitukset kertovat tarvittavan vallan, mutta eivät anna sitä käyttäjälle. Julkaisutapahtumat kulkevat natiivin outbox-jonon kautta, toimitetaan vähintään kerran eikä niillä ole yhteistä järjestystä. Säilytä kuluttajatunnisteet, poista kaksoiskappaleet ja huomioi julkaisusukupolvet sekä peruutusmerkinnät. Uudelleen ajettavat laskennat eivät saa aiheuttaa peruuttamattomia vaikutuksia; paikallinen valmistuminen ei takaa ulkoista toimitusta tasan kerran."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-00000000000d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Lisää migraatioita muuttamatta suoritettuja",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-00000000000e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Omaa tietovarastoa käyttävä moduuli ilmoittaa module.storage-ominaisuuden ja peräkkäiset migration ID:t alkaen 001-. Upota kuhunkin vaiheeseen postgres.sql ja mysql.sql; MySQL ja MariaDB käyttävät jälkimmäistä. Käytä omiin tauluihin {{prefix}}-merkintää. Suorittaja hyväksyy vain rajattuja muotoja: oman taulun luonti, NULL-arvon sallivan sarakkeen lisäys ja vanhan projektion tuonti. Kullekin tietokantaperheelle on yksi SQL-komento vaiheessa. Käytettyjen vaiheiden tavut ovat kiinteät; lisää uusi vaihe aiemman muokkaamisen sijaan."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-00000000000f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Rakenna Desk-hallintanäkymä",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-000000000010",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Koko ohje löytyy docs/admin-extensions.md-tiedostosta. Luo yksityinen pressprout-admin-arkisto paikallisesti, asenna täsmälliset React-riippuvuudet ja käytä vain yhtä React-instanssia. Luo metatiedot host.DescribeAdminModules-toiminnolla ennen käyttöliittymätiedostojen syntymistä. Kokoa tyhjään kansioon, lataa upotettu tulos host.LoadAdminBundle-toiminnolla ja käynnistä host.RunWithOptions samoilla rekisteröinneillä. Tarkistukset vahvistavat ilmoitukset ja tiedostojen eheyden, mutta eivät tee mielivaltaisesta JavaScriptistä turvallista. Moduulinäkymä näkyy vain kirjautuneille rajoittamattomille ylläpitäjille ja täsmälleen käytössä olevalle paketille. Nykyiset käyttöliittymän säätimet-osat tukevat ohjattua tekstiä ja totuusarvoja moduulinäkymissä, eivät mukautettuja kenttiä natiivissa sisältömallissa."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-000000000011",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Tarkista koko työnkulku",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000009-0000-4000-8000-000000000012",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Huomioi saavutettavat tunnisteet, kieli, RTL sekä käyttöoikeus- ja vain luku -tilat. Käytä moduuliin rajattua asiakasrajapintaa ja täsmällisiä toimintotunnisteita. Isäntä tarkistaa jokaisella kutsulla nykyisen käyttäjän, sivuston, paketin ja käyttöönoton sukupolven. Älä lähetä muutosta konfliktin jälkeen uudelleen huomaamatta. Luonnokset säilyvät vain rajoitetusti välilehden muistissa ja katoavat uudelleenlatauksessa tai sulkemisessa. Testaa hyväksytyt ja hylätyt syötteet, peruutus, tuetut versiot, näppäimistö, RTL, vain luku ja istunnon menetys. Rakennemuutokset vaativat tietokantakohtaiset migraatio- ja palautustestit; renderöintitesti ei osoita saavutettavuutta tai palautettavuutta."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

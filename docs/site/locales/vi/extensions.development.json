@@ -1,0 +1,283 @@
+{
+  "topic_id": "extensions.development",
+  "locale": "vi",
+  "title": "Phát triển mô-đun riêng và quy trình quản trị",
+  "facts_sha256": "35ef0f485c85e64a28df4fbfb47403dcd8dcbe1dad67781e4976607fa577dc13",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "0000001c-0000-4000-8000-000000000001",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Bắt đầu từ các chức năng sẵn có",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-000000000002",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Mô-đun bổ sung mã đáng tin cậy vào chương trình thực thi do trang web sở hữu. Trước hết hãy kiểm tra xem loại nội dung thông thường đã có trường, bản dịch và quy trình xuất bản cần thiết chưa. Thư viện tài liệu có thể dùng nội dung chung và công cụ nhập tùy chọn. Điểm vào công khai là pressprout/pkg/host và pressprout/pkg/extension; internal/ chứa chi tiết triển khai. Mã Go gốc chạy với quyền của tiến trình host; cơ chế phân quyền không giới hạn các quyền đó."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-000000000003",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Tách trang web khỏi mô-đun",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-000000000004",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Với dự án phát triển, đặt chương trình trong cmd/site, mô tả mô-đun, bộ xử lý và kiểm thử trong modules/<name>, mã nguồn giao diện có thể sửa trong themes, và bản dựng Desk riêng tùy chọn trong frontend/desk. Đây là cách tổ chức được khuyến nghị, không phải yêu cầu của môi trường chạy. Bắt đầu từ examples/site/cmd/site. Khi tính năng lớn hơn, chuyển phần đăng ký và hiển thị sang gói Go riêng rồi export hàm đăng ký."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-000000000005",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Liên kết mô tả với bộ xử lý",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-000000000006",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Đặt module.json cạnh phần triển khai. Chọn ID có namespace lâu dài, phiên bản gói ổn định, yêu cầu extension_api và kind trusted-go. Chỉ khai báo dependency và điểm mở rộng đã triển khai. ModuleWithHandlers liên kết mô tả với bộ xử lý Go. Sổ đăng ký kiểm tra danh tính, độ tương thích phiên bản, thứ tự dependency và liên kết; lỗi sẽ dừng lệnh. Đăng ký không kích hoạt mô-đun. example.callout khai báo khối nội dung phiên bản 1. Thành phần hiển thị kiểm tra hủy, giải mã và làm sạch văn bản, từ chối giá trị rỗng rồi trả BlockOutput.Text để host mã hóa an toàn. Nó không có quyền truy cập cơ sở dữ liệu và không tạo nút chèn hay bài viết. BlockInput chứa giá trị đã chuẩn bị và mục tiêu được host cho phép."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-000000000007",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Ghi lại nguồn gốc bản dựng",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-000000000008",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Làm theo examples/site/README.md với công cụ trong bản làm việc core đã chọn. pressprout không phải địa chỉ tải công khai; replace cục bộ trỏ tới bản làm việc đó, còn v0.0.0 chỉ là giá trị tạm. Ghi lại lần sửa đổi, thay đổi chưa lưu vào hệ thống quản lý phiên bản và tệp khóa dependency. Sau khi biên dịch, kiểm tra nội dung bằng ./site module check và ./site module list, đồng thời lưu giá trị kiểm tra của ./site version --sha256. Dấu vân tay gói gồm mô tả và chuyển đổi cấu trúc, không gồm mọi bộ xử lý Go. Khi hành vi thay đổi, hãy phát hành phiên bản mô-đun mới."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-000000000009",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kích hoạt và cập nhật thận trọng",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-00000000000a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Thử vòng đời đầu tiên trên bản cài đặt cục bộ có thể xóa bỏ. Dùng cấu hình cơ sở dữ liệu của bản đó chạy ./site migrate rồi ./site module enable --module example.callout. Máy chủ và worker phải dùng chương trình tương thích. Khi cập nhật, giữ ID, tăng phiên bản, bổ sung chuyển đổi cấu trúc và diễn tập trên bản sao lưu đã phục hồi. Nâng cấp tương thích giữ trạng thái kích hoạt; thay thế làm đổi thế hệ kích hoạt. Tắt mô-đun trước khi loại khỏi bản dựng: dữ liệu, chế độ xem dẫn xuất và lịch sử giao nhận vẫn còn, cấu trúc cơ sở dữ liệu không được rollback. Dependency mới có thể yêu cầu tắt mô-đun phụ thuộc, migrate rồi kích hoạt đúng thứ tự. Không thể thay mã Go khi chương trình đang chạy."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-00000000000b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Dùng các giao diện hiện có",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-00000000000c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kiểu Handlers liệt kê Actions, Consumers, Renderers, Management, Aggregates, PublicAggregates và ManagementReferences. Hãy chọn hợp đồng hẹp nhất đáp ứng nhu cầu; không có bộ lọc chung cho mọi thao tác tích hợp sẵn. Khai báo quyền nêu quyền hạn cần thiết nhưng không cấp quyền đó cho người dùng. Sự kiện xuất bản đi qua hàng đợi sự kiện tích hợp, được giao ít nhất một lần và không có thứ tự tổng thể. Giữ ổn định định danh của consumer, loại bỏ bản trùng và xử lý thế hệ xuất bản cùng dấu thu hồi. Phép tính có thể chạy lại không được gây tác động không thể đảo ngược; việc ghi nhận hoàn tất cục bộ không đảm bảo sự kiện chỉ được giao đúng một lần ra bên ngoài."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-00000000000d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Chỉ thêm migration, không sửa bước đã chạy",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-00000000000e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Mô-đun có kho dữ liệu riêng khai báo module.storage và các chuyển đổi cấu trúc ID liên tiếp bắt đầu từ 001-. Mỗi bước nhúng postgres.sql và mysql.sql; MySQL và MariaDB dùng tệp thứ hai. Dùng {{prefix}} để tham chiếu bảng riêng. Bộ chạy chỉ nhận các dạng giới hạn như tạo bảng, thêm cột cho phép NULL và nhập chế độ xem dẫn xuất cũ; mỗi họ cơ sở dữ liệu có một câu lệnh SQL cho mỗi bước. Byte đã áp dụng được giữ nguyên; hãy thêm bước mới thay vì sửa bước đã chạy."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-00000000000f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Xây dựng màn hình quản trị Desk",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-000000000010",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hướng dẫn đầy đủ nằm trong docs/admin-extensions.md. Tạo gói lưu trữ riêng tư pressprout-admin tại chỗ, cài đúng phiên bản dependency React và chỉ dùng một React instance. Tạo dữ liệu mô tả bằng host.DescribeAdminModules trước khi có tệp giao diện. Bản dựng vào thư mục trống, nạp kết quả nhúng bằng host.LoadAdminBundle rồi chạy host.RunWithOptions với cùng các đăng ký. Việc kiểm tra xác nhận khai báo và tính toàn vẹn tệp, nhưng không làm JavaScript tùy ý trở nên an toàn. Màn hình mô-đun chỉ dành cho người vận hành đã đăng nhập, không bị giới hạn, và đúng gói đang bật. Widget hiện có hỗ trợ văn bản được điều khiển và giá trị boolean trong màn hình mô-đun, không thêm trường riêng vào mô hình nội dung native."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-000000000011",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Xác minh toàn bộ quy trình",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001c-0000-4000-8000-000000000012",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tuân thủ ID hỗ trợ truy cập, ngôn ngữ, RTL, trạng thái quyền truy cập và chỉ đọc. Dùng client giới hạn trong mô-đun và operation ID chính xác. Mỗi lần gọi, host kiểm tra người dùng, trang web, gói và thế hệ kích hoạt hiện tại. Khi có xung đột, đừng âm thầm gửi lại thay đổi. Bản nháp chỉ lưu tạm trong bộ nhớ tab và mất khi tải lại hoặc đóng tab. Kiểm thử đầu vào hợp lệ/bị từ chối, hủy, phiên bản hỗ trợ, bàn phím, RTL, chỉ đọc và mất phiên. Thay đổi cấu trúc cơ sở dữ liệu cần kiểm tra chuyển đổi cấu trúc và khôi phục theo từng cơ sở dữ liệu; kiểm thử thành phần hiển thị không chứng minh khả năng truy cập hoặc phục hồi."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

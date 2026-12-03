@@ -1,0 +1,162 @@
+# Build an editorial API client
+
+Use the private API from a server process or an explicitly connected MCP client.
+Public headless themes use the [public content API](../../public-content-api.md).
+Keep personal keys out of browser bundles and theme assets.
+
+Start with the [key permission reference](../../personal-integration-keys.md)
+and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
+
+| Task | Exact permission | HTTP request |
+| --- | --- | --- |
+| Find available content types | `listTypes` | `GET /api/v1/types` |
+| Inspect the current field schema | `typeSchema` | `GET /api/v1/types/{id}` |
+| Discover enabled module field names | `listEditorialModuleFields` | `GET /api/v1/types/{id}/module-fields` |
+| Find readable articles | `listArticles` | `GET /api/v1/content` |
+| Find an article's readable translations | `listTranslations` | `GET /api/v1/content/{id}/translations` |
+| Create an unpublished draft | `createDraft` | `POST /api/v1/content` |
+| Read a saved draft | `article` | `GET /api/v1/content/{id}` |
+| Save a draft with a version precondition | `save` and `article` | `PUT /api/v1/content/{id}` |
+| Read a navigation menu | `getNavigationMenu` | `GET /api/v1/navigation/{locale}/{key}` |
+| Replace a navigation menu | `saveNavigationMenu` | `PUT /api/v1/navigation/{locale}/{key}` |
+
+The owner's current permissions remain the upper bound. Schema discovery follows
+field visibility; discovering module fields also needs edit rights. Locale,
+content-type and article restrictions apply to reads before pagination. An
+article-restricted credential cannot discover other translation identities or
+create a new article. Creation can be restricted by locale and type instead.
+
+Navigation permissions require an unrestricted site operator and cannot share a
+key with editorial selectors. Use a separate key when the editorial job needs
+those restrictions. Adding one permission does not add any of the others, and
+existing credentials never inherit newly introduced operations.
+
+## Supply credentials on the server
+
+This Node.js helper expects an HTTPS Desk origin and a personal integration key
+from the deployment's secret manager. It sends no browser cookie or Origin
+header, refuses redirects and bounds the request time. It deliberately has no
+automatic retry policy.
+
+```javascript
+const origin = new URL(process.env.PRESSPROUT_ADMIN_ORIGIN);
+const credential = process.env.PRESSPROUT_INTEGRATION_KEY;
+if (origin.protocol !== "https:" || origin.username || origin.password ||
+    origin.pathname !== "/" || origin.search || origin.hash || !credential) {
+  throw new Error("Configure the HTTPS Desk origin and server credential");
+}
+async function request(path, options = {}) {
+  return fetch(new URL(path, origin), {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${credential}`,
+      Accept: "application/json",
+      ...(options.body ? {"Content-Type": "application/json"} : {}),
+      ...options.headers,
+    },
+    redirect: "error",
+    signal: AbortSignal.timeout(30_000),
+  });
+}
+```
+
+Do not log the credential or include it in a source file. Follow `next` cursors
+returned by list endpoints; a cursor is neither a snapshot nor a permission.
+
+## Read the schema, then create one draft
+
+Configure `PRESSPROUT_CONTENT_TYPE` with an actual type UUID from your site and
+`PRESSPROUT_CONTENT_LOCALE` with its intended language. This example requires
+`typeSchema` and `createDraft`. The chosen type must allow an empty body without
+additional required field values. For a richer type, use the returned field
+schema and the documented native `values` representation to construct its
+input; hidden fields are not writable merely because the client knows their IDs.
+
+```javascript
+const typeID = process.env.PRESSPROUT_CONTENT_TYPE;
+const locale = process.env.PRESSPROUT_CONTENT_LOCALE;
+if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(typeID ?? "") || !locale) {
+  throw new Error("Configure the site's content type UUID and locale");
+}
+const schemaResponse = await request(`/api/v1/types/${typeID}`);
+if (!schemaResponse.ok) throw new Error(`Schema unavailable (${schemaResponse.status})`);
+const schema = await schemaResponse.json();
+if (!schema.definition || !Array.isArray(schema.definition.fields ?? [])) {
+  throw new Error("Unexpected schema response");
+}
+
+const input = {
+  type_id: typeID, locale,
+  title: "A draft from the editorial client",
+  slug: "editorial-client-draft",
+  body: [],
+};
+let created;
+try {
+  const response = await request("/api/v1/content", {
+    method: "POST", body: JSON.stringify(input),
+  });
+  if (response.status !== 201) {
+    throw new Error(`Creation returned HTTP ${response.status}`);
+  }
+  created = await response.json();
+  console.log(JSON.stringify({content_id: created.content_id, version: created.version}));
+} catch (error) {
+  // A timeout, lost reply or withheld receipt can follow a committed creation.
+  throw new Error("Creation was not confirmed. Inspect the article list before creating again.", {cause: error});
+}
+```
+
+Success creates an unpublished identity and its first revision. The response
+includes `Location`, a strong `ETag` and the native Article representation. It
+does not grant subsequent read/save access or publish anything. Use Desk, or a
+separately permitted `listArticles` request, to investigate an uncertain result.
+Creation has no idempotency key: repeating a successful request creates another
+article.
+
+For later saves, read the article with `article`, keep its exact `ETag`, and send
+that value in `If-Match` with the native draft payload. A stale save returns 412.
+Reread and reconcile the change before sending a new write.
+
+## Discover translations without widening access
+
+An MCP client with an approved `listTranslations` operation can use this request
+body after initialization. Replace the example UUID with a readable source
+article. Personal integration keys do not authenticate MCP; use its OAuth flow.
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"listTranslations","arguments":{"content_id":"00000000-0000-4000-8000-000000000001","limit":25}}}
+```
+
+The result is a page of native article summaries with an optional `next` cursor.
+A locale restriction can leave the page empty because the other translations
+belong to different locales. An article selector covers only that identity, so
+it cannot reveal sibling identities. This operation discovers existing content;
+it neither translates text nor creates translations.
+
+The schema and creation MCP tools use the exact names in the table. Discover
+approved tools with `tools/list` first. `typeSchema` returns `{data,etag}`;
+`createDraft` returns the native Article JSON. Legacy selected-article MCP grants
+remain separate from these per-call permissions.
+
+## Keep navigation writes conditional
+
+Read the exact locale/key with `getNavigationMenu` and retain its strong ETag.
+A valid menu that has never been saved has version zero. Submit the intended
+complete entry tree with `saveNavigationMenu` and that exact `If-Match` header;
+this replaces the tree, rather than appending one entry. For example:
+
+```json
+{"name":"Primary navigation","entries":[{"label":"Home","url":"/"}]}
+```
+
+The native limit is 100 entries in total and four levels. Use article or taxonomy
+targets when the link should follow a managed identity; native target validation
+also checks the locale. A stale write returns 412. A lost or unknown save outcome
+requires a fresh read before retrying. Deleting menus and assigning theme
+locations are separate operations.
+
+These examples use placeholder identities and authored sample text. They are
+syntax-checked integration templates, not requests executed against a live site.
+The [illustrated integration guide](integrations.md) shows the key and MCP consent
+screens; its screenshots use synthetic data.
