@@ -107,43 +107,68 @@ func (s *Store) SaveSiteGeneral(ctx context.Context, site uuid.UUID, expected in
 	}
 	var saved SiteGeneralSettings
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		current, err := scanSiteGeneral(tx.QueryRowContext(ctx, s.bind(readSiteGeneral+" FOR UPDATE"), s.id(site)))
-		if err != nil {
-			return err
-		}
-		if current.Version != expected {
-			return ErrConflict
-		}
-		settings.Version = expected
-		if expected > 0 && current == settings {
-			saved = current
-			return nil
-		}
-		settings.Version = expected + 1
-		if expected == 0 {
-			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO site_general_settings(site_id,version,time_zone,date_format,time_format,week_start,admin_email)
-				VALUES (?,?,?,?,?,?,?)`), s.id(site), settings.Version, settings.TimeZone, settings.DateFormat, settings.TimeFormat, settings.WeekStart, settings.AdminEmail)
-			if uniqueViolation(err) {
-				return ErrConflict
-			}
-		} else {
-			_, err = tx.ExecContext(ctx, s.bind(`UPDATE site_general_settings SET version=?,time_zone=?,date_format=?,time_format=?,week_start=?,admin_email=?
-				WHERE site_id=? AND version=?`), settings.Version, settings.TimeZone, settings.DateFormat, settings.TimeFormat, settings.WeekStart, settings.AdminEmail,
-				s.id(site), expected)
-		}
-		if err != nil {
-			return err
-		}
-		if err := s.advanceSettingsGeneration(ctx, tx, site); err != nil {
-			return err
-		}
-		saved = settings
-		return nil
+		var err error
+		saved, err = s.saveSiteGeneralTx(ctx, tx, site, expected, settings)
+		return err
 	})
 	if err != nil {
 		return SiteGeneralSettings{}, err
 	}
 	return saved, nil
+}
+
+func (s *Store) saveSiteGeneralTx(ctx context.Context, tx *sql.Tx, site uuid.UUID, expected int64, settings SiteGeneralSettings) (SiteGeneralSettings, error) {
+	current, err := scanSiteGeneral(tx.QueryRowContext(ctx, s.bind(readSiteGeneral+" FOR UPDATE"), s.id(site)))
+	if err != nil {
+		return SiteGeneralSettings{}, err
+	}
+	return s.saveSiteGeneralCurrentTx(ctx, tx, site, expected, current, settings)
+}
+
+func (s *Store) saveSiteGeneralCurrentTx(ctx context.Context, tx *sql.Tx, site uuid.UUID, expected int64, current, settings SiteGeneralSettings) (SiteGeneralSettings, error) {
+	var err error
+	if current.Version != expected {
+		return SiteGeneralSettings{}, ErrConflict
+	}
+	settings.Version = expected
+	if expected > 0 && current == settings {
+		return current, nil
+	}
+	settings.Version = expected + 1
+	if expected == 0 {
+		if err := s.provisionPoint("site-general:before-first-insert"); err != nil {
+			return SiteGeneralSettings{}, err
+		}
+		query := `INSERT INTO site_general_settings(site_id,version,time_zone,date_format,time_format,week_start,admin_email)
+			VALUES (?,?,?,?,?,?,?)`
+		// Keep a concurrent first save readable for a fenced conflict response.
+		if s.engine == PostgreSQL {
+			query += " ON CONFLICT(site_id) DO NOTHING"
+		}
+		var result sql.Result
+		result, err = tx.ExecContext(ctx, s.bind(query), s.id(site), settings.Version, settings.TimeZone, settings.DateFormat, settings.TimeFormat, settings.WeekStart, settings.AdminEmail)
+		if uniqueViolation(err) {
+			return SiteGeneralSettings{}, ErrConflict
+		}
+		if err == nil {
+			var count int64
+			count, err = result.RowsAffected()
+			if err == nil && count == 0 {
+				return SiteGeneralSettings{}, ErrConflict
+			}
+		}
+	} else {
+		_, err = tx.ExecContext(ctx, s.bind(`UPDATE site_general_settings SET version=?,time_zone=?,date_format=?,time_format=?,week_start=?,admin_email=?
+		WHERE site_id=? AND version=?`), settings.Version, settings.TimeZone, settings.DateFormat, settings.TimeFormat, settings.WeekStart, settings.AdminEmail,
+			s.id(site), expected)
+	}
+	if err != nil {
+		return SiteGeneralSettings{}, err
+	}
+	if err := s.advanceSettingsGeneration(ctx, tx, site); err != nil {
+		return SiteGeneralSettings{}, err
+	}
+	return settings, nil
 }
 
 // advanceSettingsGeneration moves the site-wide settings counter every cached

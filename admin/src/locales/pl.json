@@ -6156,6 +6156,8 @@
     "CMS operations": "Operacje CMS",
     "Content permissions use your current account access and every selected content restriction.": "Uprawnienia do treści uwzględniają dostęp bieżącego konta i każde wybrane ograniczenie treści.",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Zatwierdzenie komentarza może go upublicznić. To uprawnienie pozwala też przenosić komentarze do oczekujących, spamu lub kosza.",
-    "Your current account permissions are checked for each content item.": "Uprawnienia bieżącego konta są sprawdzane dla każdego elementu treści."
+    "Your current account permissions are checked for each content item.": "Uprawnienia bieżącego konta są sprawdzane dla każdego elementu treści.",
+    "Read general site settings": "Odczyt ogólnych ustawień witryny",
+    "Change general site settings": "Zmiana ogólnych ustawień witryny"
   }
 }

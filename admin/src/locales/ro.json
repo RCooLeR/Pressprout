@@ -6140,6 +6140,8 @@
     "CMS operations": "Operațiuni CMS",
     "Content permissions use your current account access and every selected content restriction.": "Permisiunile pentru conținut folosesc accesul contului tău actual și fiecare restricție de conținut selectată.",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Aprobarea unui comentariu îl poate face public. Această permisiune permite și mutarea comentariilor în așteptare, spam sau coșul de gunoi.",
-    "Your current account permissions are checked for each content item.": "Permisiunile contului tău actual sunt verificate pentru fiecare element de conținut."
+    "Your current account permissions are checked for each content item.": "Permisiunile contului tău actual sunt verificate pentru fiecare element de conținut.",
+    "Read general site settings": "Citește setările generale ale site-ului",
+    "Change general site settings": "Modifică setările generale ale site-ului"
   }
 }

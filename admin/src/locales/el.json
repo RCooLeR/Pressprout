@@ -6124,6 +6124,8 @@
     "CMS operations": "Λειτουργίες CMS",
     "Content permissions use your current account access and every selected content restriction.": "Τα δικαιώματα περιεχομένου χρησιμοποιούν την πρόσβαση του τρέχοντος λογαριασμού σας και κάθε επιλεγμένο περιορισμό περιεχομένου.",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Η έγκριση ενός σχολίου μπορεί να το δημοσιοποιήσει. Αυτό το δικαίωμα επιτρέπει επίσης τη μεταφορά σχολίων σε εκκρεμότητα, ανεπιθύμητα ή απορρίμματα.",
-    "Your current account permissions are checked for each content item.": "Τα δικαιώματα του τρέχοντος λογαριασμού σας ελέγχονται για κάθε στοιχείο περιεχομένου."
+    "Your current account permissions are checked for each content item.": "Τα δικαιώματα του τρέχοντος λογαριασμού σας ελέγχονται για κάθε στοιχείο περιεχομένου.",
+    "Read general site settings": "Ανάγνωση γενικών ρυθμίσεων ιστότοπου",
+    "Change general site settings": "Αλλαγή γενικών ρυθμίσεων ιστότοπου"
   }
 }

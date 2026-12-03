@@ -6140,6 +6140,8 @@
     "CMS operations": "Operacije CMS-a",
     "Content permissions use your current account access and every selected content restriction.": "Dozvole za sadržaj koriste pristup vašeg trenutačnog računa i sva odabrana ograničenja sadržaja.",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Odobravanje komentara može ga učiniti javnim. Ova dozvola omogućuje i premještanje komentara na čekanje, u neželjenu poštu ili u smeće.",
-    "Your current account permissions are checked for each content item.": "Dozvole vašeg trenutačnog računa provjeravaju se za svaku stavku sadržaja."
+    "Your current account permissions are checked for each content item.": "Dozvole vašeg trenutačnog računa provjeravaju se za svaku stavku sadržaja.",
+    "Read general site settings": "Čitati opće postavke web-mjesta",
+    "Change general site settings": "Mijenjati opće postavke web-mjesta"
   }
 }

@@ -6124,6 +6124,8 @@
     "CMS operations": "CMS-műveletek",
     "Content permissions use your current account access and every selected content restriction.": "A tartalmi jogosultságok az aktuális fiókod hozzáférését és minden kiválasztott tartalmi korlátozást figyelembe vesznek.",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Egy hozzászólás jóváhagyása nyilvánossá teheti azt. Ez a jogosultság a hozzászólások függőben lévő, spam vagy kuka állapotba helyezését is lehetővé teszi.",
-    "Your current account permissions are checked for each content item.": "Az aktuális fiókod jogosultságait minden tartalmi elemnél ellenőrizzük."
+    "Your current account permissions are checked for each content item.": "Az aktuális fiókod jogosultságait minden tartalmi elemnél ellenőrizzük.",
+    "Read general site settings": "Általános webhelybeállítások olvasása",
+    "Change general site settings": "Általános webhelybeállítások módosítása"
   }
 }

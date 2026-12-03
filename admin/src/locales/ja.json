@@ -6108,6 +6108,8 @@
     "CMS operations": "CMS 操作",
     "Content permissions use your current account access and every selected content restriction.": "コンテンツ権限には、現在のアカウントのアクセス権と選択したすべてのコンテンツ制限が適用されます。",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "コメントを承認すると公開される場合があります。この権限では、コメントを保留中、スパム、またはゴミ箱に移動することもできます。",
-    "Your current account permissions are checked for each content item.": "現在のアカウント権限はコンテンツ項目ごとに確認されます。"
+    "Your current account permissions are checked for each content item.": "現在のアカウント権限はコンテンツ項目ごとに確認されます。",
+    "Read general site settings": "サイトの一般設定を読む",
+    "Change general site settings": "サイトの一般設定を変更する"
   }
 }

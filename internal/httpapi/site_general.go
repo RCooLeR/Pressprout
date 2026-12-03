@@ -1,13 +1,13 @@
 package httpapi
 
 import (
-	"errors"
+	"context"
 	"net/http"
 	"strings"
-
-	"github.com/google/uuid"
+	"time"
 
 	"pressprout/internal/access"
+	"pressprout/internal/generalsettingsservice"
 	"pressprout/internal/storage"
 )
 
@@ -15,59 +15,141 @@ import (
 // date and time formats public pages use, the first day of the week and the
 // administration email. Version 0 is the default before the first save.
 func (a *API) siteGeneral(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Operate, "", uuid.Nil) {
-		problem(w, http.StatusForbidden, "forbidden", "General settings require a site-wide operator grant.")
+	authority, ok := a.draftAuthority(w, r, p)
+	if !ok {
 		return
 	}
+	op := "getGeneralSettings"
+	if r.Method == http.MethodPut {
+		op = "setGeneralSettings"
+	}
+	a.authorityGeneralSettings(w, r, storage.OperationAuthority(authority), op)
+}
+
+type generalSettingsInput struct {
+	TimeZone   string `json:"time_zone"`
+	DateFormat string `json:"date_format"`
+	TimeFormat string `json:"time_format"`
+	WeekStart  *int   `json:"week_start"`
+}
+
+func (input generalSettingsInput) settings() storage.SiteGeneralSettings {
+	return storage.SiteGeneralSettings{TimeZone: input.TimeZone, DateFormat: input.DateFormat, TimeFormat: input.TimeFormat, WeekStart: *input.WeekStart}
+}
+
+func (a *API) authorityGeneralSettings(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority, op string) {
+	if r.Method == http.MethodHead {
+		w = editorialHeadWriter{w}
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	ctx := r.Context()
-	if r.Method != http.MethodPut {
-		settings, err := a.store.SiteGeneral(ctx, a.siteID)
-		if err != nil {
-			failure(w, err)
-			return
+	service := generalsettingsservice.Service{Store: a.store}
+	session := authority.Kind == storage.EditorialSession
+	if op == "getGeneralSettings" {
+		if session {
+			result, err := service.ReadSession(ctx, authority)
+			releaseGeneralSettings(a, w, r, result, result.Data.Version, err, false)
+		} else {
+			result, err := service.Read(ctx, authority)
+			releaseGeneralSettings(a, w, r, result, result.Data.Version, err, false)
 		}
-		w.Header().Set("ETag", versionTag(settings.Version))
-		writeJSON(w, http.StatusOK, settings)
+		return
+	}
+	if op != "setGeneralSettings" {
+		editorialAuthorityFailure(w, storage.ErrEditorialCredentials)
+		return
+	}
+	if _, err := a.store.PrepareSiteOperation(ctx, authority, op); err != nil {
+		editorialAuthorityFailure(w, err)
 		return
 	}
 	expected, ok := requiredVersion(w, r, 0, "general settings")
 	if !ok {
 		return
 	}
-	var input struct {
-		TimeZone   string `json:"time_zone"`
-		DateFormat string `json:"date_format"`
-		TimeFormat string `json:"time_format"`
-		WeekStart  *int   `json:"week_start"`
-		AdminEmail string `json:"admin_email"`
-	}
-	if !decode(w, r, &input, 4<<10) {
-		return
+	var input generalSettingsInput
+	var email string
+	if session {
+		var native struct {
+			generalSettingsInput
+			AdminEmail string `json:"admin_email"`
+		}
+		if !decode(w, r, &native, 4<<10) {
+			return
+		}
+		input, email = native.generalSettingsInput, native.AdminEmail
+	} else {
+		// The machine input has no email member: any presence, including null or
+		// an empty string, is an unknown member and is rejected before mutation.
+		if !decode(w, r, &input, 4<<10) {
+			return
+		}
 	}
 	if input.WeekStart == nil {
-		problem(w, http.StatusUnprocessableEntity, "invalid", "Choose the first day of the week, 0 (Sunday) to 6 (Saturday).")
+		problem(w, 422, "invalid", "Choose the first day of the week, 0 (Sunday) to 6 (Saturday).")
 		return
 	}
-	settings := storage.SiteGeneralSettings{TimeZone: input.TimeZone, DateFormat: input.DateFormat, TimeFormat: input.TimeFormat,
-		WeekStart: *input.WeekStart, AdminEmail: input.AdminEmail}
+	settings := input.settings()
+	settings.AdminEmail = email
 	if err := storage.ValidateSiteGeneralSettings(settings); err != nil {
-		problem(w, http.StatusUnprocessableEntity, "invalid", strings.TrimPrefix(err.Error(), storage.ErrInvalid.Error()+": "))
+		problem(w, 422, "invalid", strings.TrimPrefix(err.Error(), storage.ErrInvalid.Error()+": "))
 		return
 	}
-	saved, err := a.store.SaveSiteGeneral(ctx, a.siteID, expected, settings)
-	if errors.Is(err, storage.ErrConflict) {
-		if current, readErr := a.store.SiteGeneral(ctx, a.siteID); readErr == nil {
-			w.Header().Set("ETag", versionTag(current.Version))
+	if session {
+		result, err := service.WriteSession(ctx, authority, expected, settings)
+		if err != nil {
+			editorialAuthorityFailure(w, err)
+			return
 		}
-		problem(w, http.StatusPreconditionFailed, "stale", "General settings have changed. Reload them before saving again.")
+		if result.Conflict {
+			a.generalSettingsConflict(w, r, result.Settings.Version, result.Release)
+			return
+		}
+		releaseGeneralSettings(a, w, r, generalsettingsservice.Result[storage.SiteGeneralSettings]{Data: result.Settings, Release: result.Release}, result.Settings.Version, nil, result.Release.Committed())
+	} else {
+		result, err := service.Write(ctx, authority, expected, settings.Delegated())
+		if err != nil {
+			editorialAuthorityFailure(w, err)
+			return
+		}
+		if result.Conflict {
+			a.generalSettingsConflict(w, r, result.Settings.Version, result.Release)
+			return
+		}
+		releaseGeneralSettings(a, w, r, generalsettingsservice.Result[storage.DelegatedGeneralSettings]{Data: result.Settings, Release: result.Release}, result.Settings.Version, nil, result.Release.Committed())
+	}
+}
+func (a *API) generalSettingsConflict(w http.ResponseWriter, r *http.Request, version int64, release storage.OperationRelease) {
+	if err := a.store.FenceOperationRelease(r.Context(), release); err != nil {
+		editorialAuthorityFailure(w, err)
 		return
 	}
+	w.Header().Set("ETag", versionTag(version))
+	problem(w, 412, "stale", "General settings have changed. Reload them before saving again.")
+}
+func releaseGeneralSettings[T any](a *API, w http.ResponseWriter, r *http.Request, result generalsettingsservice.Result[T], version int64, err error, committed bool) {
 	if err != nil {
-		failure(w, err)
+		editorialAuthorityFailure(w, err)
 		return
 	}
-	w.Header().Set("ETag", versionTag(saved.Version))
-	writeJSON(w, http.StatusOK, saved)
+	body, err := generalsettingsservice.EncodeAndFence(r.Context(), generalsettingsservice.Service{Store: a.store}, result)
+	if err != nil {
+		if committed {
+			problem(w, 503, "outcome-unknown", "General settings may have been saved. Reload them before retrying.")
+		} else {
+			editorialAuthorityFailure(w, err)
+		}
+		return
+	}
+	w.Header().Set("ETag", versionTag(version))
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodHead {
+		_, _ = w.Write(body)
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+	defer cancel()
+	_ = a.store.NoteOperationRelease(ctx, result.Release)
 }
 
 // siteDatesInfo is the public part of the General settings in the session:

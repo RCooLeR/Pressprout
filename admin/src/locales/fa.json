@@ -6124,6 +6124,8 @@
     "CMS operations": "عملیات CMS",
     "Content permissions use your current account access and every selected content restriction.": "مجوزهای محتوا از دسترسی حساب فعلی شما و همه محدودیت‌های محتوای انتخاب‌شده پیروی می‌کنند.",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "تأیید یک دیدگاه می‌تواند آن را عمومی کند. این مجوز همچنین اجازه می‌دهد دیدگاه‌ها به حالت در انتظار، هرزنامه یا زباله‌دان منتقل شوند.",
-    "Your current account permissions are checked for each content item.": "مجوزهای حساب فعلی شما برای هر مورد محتوا بررسی می‌شوند."
+    "Your current account permissions are checked for each content item.": "مجوزهای حساب فعلی شما برای هر مورد محتوا بررسی می‌شوند.",
+    "Read general site settings": "خواندن تنظیمات عمومی سایت",
+    "Change general site settings": "تغییر تنظیمات عمومی سایت"
   }
 }

@@ -23,7 +23,7 @@ func AllowsSiteOperation(grant UserGrant, id string) bool {
 		return false
 	}
 	switch id {
-	case "getAnalyticsSettings", "setAnalyticsSettings", "getDiscussionSettings", "setDiscussionSettings":
+	case "getAnalyticsSettings", "setAnalyticsSettings", "getDiscussionSettings", "setDiscussionSettings", "getGeneralSettings", "setGeneralSettings":
 		return grant.Allows("site.operate", "", uuid.Nil)
 	default:
 		return definition.Domain == "analytics" && CanReadSiteAnalytics(grant)

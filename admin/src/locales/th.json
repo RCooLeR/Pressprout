@@ -6108,6 +6108,8 @@
     "CMS operations": "การดำเนินการ CMS",
     "Content permissions use your current account access and every selected content restriction.": "สิทธิ์เนื้อหาจะใช้สิทธิ์การเข้าถึงของบัญชีปัจจุบันและข้อจำกัดเนื้อหาทุกรายการที่เลือกไว้",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "การอนุมัติความคิดเห็นอาจทำให้ความคิดเห็นนั้นเป็นสาธารณะ สิทธิ์นี้ยังอนุญาตให้ย้ายความคิดเห็นไปยังรายการรอดำเนินการ สแปม หรือถังขยะ",
-    "Your current account permissions are checked for each content item.": "ระบบจะตรวจสอบสิทธิ์ของบัญชีปัจจุบันสำหรับเนื้อหาแต่ละรายการ"
+    "Your current account permissions are checked for each content item.": "ระบบจะตรวจสอบสิทธิ์ของบัญชีปัจจุบันสำหรับเนื้อหาแต่ละรายการ",
+    "Read general site settings": "อ่านการตั้งค่าทั่วไปของไซต์",
+    "Change general site settings": "เปลี่ยนการตั้งค่าทั่วไปของไซต์"
   }
 }

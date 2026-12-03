@@ -6124,6 +6124,8 @@
     "CMS operations": "CMS işlemleri",
     "Content permissions use your current account access and every selected content restriction.": "İçerik izinleri, mevcut hesabınızın erişimini ve seçilen tüm içerik kısıtlamalarını kullanır.",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Bir yorumu onaylamak onu herkese açık hâle getirebilir. Bu izin, yorumları beklemeye, istenmeyenlere veya çöp kutusuna taşımaya da olanak tanır.",
-    "Your current account permissions are checked for each content item.": "Mevcut hesabınızın izinleri her içerik öğesi için denetlenir."
+    "Your current account permissions are checked for each content item.": "Mevcut hesabınızın izinleri her içerik öğesi için denetlenir.",
+    "Read general site settings": "Genel site ayarlarını oku",
+    "Change general site settings": "Genel site ayarlarını değiştir"
   }
 }

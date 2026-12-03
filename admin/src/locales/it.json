@@ -6140,6 +6140,8 @@
     "CMS operations": "Operazioni del CMS",
     "Content permissions use your current account access and every selected content restriction.": "Le autorizzazioni sui contenuti tengono conto dell’accesso del tuo account attuale e di ogni limitazione dei contenuti selezionata.",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Approvare un commento può renderlo pubblico. Questa autorizzazione consente anche di spostare i commenti tra quelli in attesa, spam o nel cestino.",
-    "Your current account permissions are checked for each content item.": "Le autorizzazioni del tuo account attuale vengono verificate per ogni elemento di contenuto."
+    "Your current account permissions are checked for each content item.": "Le autorizzazioni del tuo account attuale vengono verificate per ogni elemento di contenuto.",
+    "Read general site settings": "Leggere le impostazioni generali del sito",
+    "Change general site settings": "Modificare le impostazioni generali del sito"
   }
 }

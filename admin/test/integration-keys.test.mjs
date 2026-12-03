@@ -85,7 +85,7 @@ test("comment permissions preserve selectors while whole-site settings reject th
   for(const changes of [{locale:""},{type:""},{content:""},{locale:"en"},{adminOperations:["listDiscussion","setDiscussionPolicy"]}]) {
     assert.equal(validKeyForm({...form,...changes},90,now),false);
   }
-  for(const operation of ["getDiscussionSettings","setDiscussionSettings","getAnalyticsOverview","unknownRetainedOperation"]) {
+  for(const operation of ["getDiscussionSettings","setDiscussionSettings","getGeneralSettings","setGeneralSettings","getAnalyticsOverview","unknownRetainedOperation"]) {
     assert.equal(keyPolicy({...form,adminOperations:[...form.adminOperations,operation]}),undefined);
   }
 });

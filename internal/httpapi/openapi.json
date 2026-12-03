@@ -353,7 +353,7 @@
         "admin_mcp": "unsupported"
       },"summary":"Inspect the current browser-bound client request","responses":{"200":{"description":"Private client, redirect and requested scopes; live consent eligibility does not itself authorize an article. No OAuth state or credentials.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/RemoteMCPPending"}}}},"default":{"$ref":"#/components/responses/Problem"}}}
     },
-    "/remote-mcp/pending/approve": {"post":{"operationId":"remoteMCPApprove","x-pressprout-operation":{"version":1,"domain":"connections","credential":"cookie_session","scope":"self","interaction":"authentication_protocol","effects":["credential_write"],"preconditions":["admin_origin","review_context"],"replay":"one_time_protocol","registration":"remote_mcp","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},"summary":"Approve selected article fields or explicitly requested exact CMS operations","parameters":[{"$ref":"#/components/parameters/origin"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"oneOf":[{"type":"object","additionalProperties":false,"required":["pending_id","review_context","content_id","version","revision","text","seo","media"],"properties":{"pending_id":{"type":"string","format":"uuid"},"review_context":{"type":"string"},"content_id":{"type":"string","format":"uuid"},"version":{"type":"integer","format":"int64","minimum":1},"revision":{"type":"integer","format":"int64","minimum":1},"text":{"type":"boolean"},"seo":{"type":"boolean"},"media":{"type":"boolean"},"full_read":{"type":"boolean","default":false,"description":"Complete permitted saved article; explicitly requested article:full-read scope only."},"save":{"type":"boolean","default":false,"description":"Versioned draft save; requires full_read and requested article:save scope."},"history":{"type":"boolean","default":false,"description":"Retained private revision list/read; requires full_read and explicitly requested article:history scope."}}},{"type":"object","additionalProperties":false,"required":["pending_id","review_context","operations"],"properties":{"pending_id":{"type":"string","format":"uuid"},"review_context":{"type":"string"},"operations":{"type":"array","minItems":1,"maxItems":1024,"uniqueItems":true,"items":{"type":"string","maxLength":128,"enum":["getAnalyticsSummary","getAnalyticsOverview","listAnalyticsArticles","getAnalyticsArticle","listAnalyticsListings","listAnalyticsReferrers","listAnalyticsSearches","getAnalyticsNotFound","getAnalyticsSettings","setAnalyticsSettings","exportAnalytics","listDiscussion","getDiscussionPolicy","setDiscussionPolicy","moderateDiscussion","getDiscussionSettings","setDiscussionSettings"]}}}}]}}}},"responses":{"200":{"description":"One-time registered client redirect; do not cache."},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/remote-mcp/pending/approve": {"post":{"operationId":"remoteMCPApprove","x-pressprout-operation":{"version":1,"domain":"connections","credential":"cookie_session","scope":"self","interaction":"authentication_protocol","effects":["credential_write"],"preconditions":["admin_origin","review_context"],"replay":"one_time_protocol","registration":"remote_mcp","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},"summary":"Approve selected article fields or explicitly requested exact CMS operations","parameters":[{"$ref":"#/components/parameters/origin"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"oneOf":[{"type":"object","additionalProperties":false,"required":["pending_id","review_context","content_id","version","revision","text","seo","media"],"properties":{"pending_id":{"type":"string","format":"uuid"},"review_context":{"type":"string"},"content_id":{"type":"string","format":"uuid"},"version":{"type":"integer","format":"int64","minimum":1},"revision":{"type":"integer","format":"int64","minimum":1},"text":{"type":"boolean"},"seo":{"type":"boolean"},"media":{"type":"boolean"},"full_read":{"type":"boolean","default":false,"description":"Complete permitted saved article; explicitly requested article:full-read scope only."},"save":{"type":"boolean","default":false,"description":"Versioned draft save; requires full_read and requested article:save scope."},"history":{"type":"boolean","default":false,"description":"Retained private revision list/read; requires full_read and explicitly requested article:history scope."}}},{"type":"object","additionalProperties":false,"required":["pending_id","review_context","operations"],"properties":{"pending_id":{"type":"string","format":"uuid"},"review_context":{"type":"string"},"operations":{"type":"array","minItems":1,"maxItems":1024,"uniqueItems":true,"items":{"type":"string","maxLength":128,"enum":["getAnalyticsSummary","getAnalyticsOverview","listAnalyticsArticles","getAnalyticsArticle","listAnalyticsListings","listAnalyticsReferrers","listAnalyticsSearches","getAnalyticsNotFound","getAnalyticsSettings","setAnalyticsSettings","exportAnalytics","listDiscussion","getDiscussionPolicy","setDiscussionPolicy","moderateDiscussion","getDiscussionSettings","setDiscussionSettings","getGeneralSettings","setGeneralSettings"]}}}}]}}}},"responses":{"200":{"description":"One-time registered client redirect; do not cache."},"default":{"$ref":"#/components/responses/Problem"}}}},
     "/remote-mcp/pending/deny": {
       "post": {"operationId":"remoteMCPDeny",
       "x-pressprout-operation": {
@@ -8655,7 +8655,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "settings",
-          "credential": "cookie_session",
+          "credential": "cookie_or_personal_key",
           "scope": "site",
           "interaction": "business",
           "effects": [
@@ -8665,15 +8665,72 @@
           "replay": "read_again",
           "registration": "base",
           "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
+          "machine_http": "personal_key",
+          "admin_mcp": "remote_oauth",
+          "admin_mcp_relation": {
+            "transport": "remote_admin",
+            "tool": "getGeneralSettings",
+            "relation": "shared_authority"
+          }
         },
         "summary": "Read the site's General settings",
-        "description": "Requires a site-wide operator grant. The time zone, date and time formats and week start apply to public dates (theme .Dates helpers), the content list's months and the editorial calendar; feeds and sitemaps keep UTC. Version 0 is the default (UTC, Y-m-d, H:i, Monday) before the first save. The ETag carries the version.",
+        "description": "Requires a site-wide operator grant. The time zone, date and time formats and week start apply to public dates (theme .Dates helpers), the content list's months and the editorial calendar; feeds and sitemaps keep UTC. Version 0 is the default (UTC, Y-m-d, H:i, Monday) before the first save. The ETag carries the version. Personal keys and delegated MCP require this exact approved operation and current site-wide operator rights. Their typed projection excludes admin_email entirely; native Desk sessions retain administration-email access. Private responses are fenced before release.",
         "responses": {
-          "200": {"description": "Current General settings", "headers": {"ETag": {"schema": {"type": "string"}}},
-            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GeneralSettings"}}}},
-          "default": {"$ref": "#/components/responses/Problem"}
+          "200": {
+            "description": "Current General settings",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/GeneralSettings"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DelegatedGeneralSettings"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "loopbackSession": []
+          },
+          {
+            "personalIntegrationBearer": []
+          }
+        ],
+        "x-pressprout-credential-schemas": {
+          "session": {
+            "response": {
+              "$ref": "#/components/schemas/GeneralSettings"
+            }
+          },
+          "loopbackSession": {
+            "response": {
+              "$ref": "#/components/schemas/GeneralSettings"
+            }
+          },
+          "personalIntegrationBearer": {
+            "response": {
+              "$ref": "#/components/schemas/DelegatedGeneralSettings"
+            }
+          }
         }
       },
       "put": {
@@ -8681,7 +8738,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "settings",
-          "credential": "cookie_session",
+          "credential": "cookie_or_personal_key",
           "scope": "site",
           "interaction": "business",
           "effects": [
@@ -8694,31 +8751,118 @@
           "replay": "conditional_version",
           "registration": "base",
           "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
+          "machine_http": "personal_key",
+          "admin_mcp": "remote_oauth",
+          "admin_mcp_relation": {
+            "transport": "remote_admin",
+            "tool": "setGeneralSettings",
+            "relation": "shared_authority"
+          }
         },
         "summary": "Change the site's General settings",
-        "description": "Requires a site-wide operator grant, the configured admin Origin and the current version in If-Match (\"0\" before the first save). A change advances the site's settings generation, so cached pages render dates again. A stale version returns 412 with the current ETag; an invalid value returns 422.",
+        "description": "Requires a site-wide operator grant, the configured admin Origin for cookie sessions and the current version in If-Match (\"0\" before the first save). A change advances the site's settings generation, so cached pages render dates again. A stale version returns 412 with the current ETag; an invalid value returns 422. Personal keys and delegated MCP require this exact approved operation and current site-wide operator rights. Their typed projection excludes admin_email entirely; native Desk sessions retain administration-email access. Private responses are fenced before release. Machine requests reject any admin_email member, including null or an empty string, and preserve the current stored email inside the same locked CAS transaction. A committed save whose reply cannot be safely released has an unknown outcome; reload before retrying.",
         "parameters": [
-          {"$ref": "#/components/parameters/origin"},
-          {"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}}
-        ],
-        "requestBody": {"required": true, "content": {"application/json": {"schema": {
-          "type": "object", "additionalProperties": false, "required": ["time_zone", "date_format", "time_format", "week_start"],
-          "properties": {
-            "time_zone": {"type": "string", "maxLength": 64, "description": "IANA zone name such as Europe/Kyiv or UTC."},
-            "date_format": {"type": "string", "maxLength": 64, "description": "WordPress format letters, for example j F Y."},
-            "time_format": {"type": "string", "maxLength": 64, "description": "WordPress format letters, for example H:i."},
-            "week_start": {"type": "integer", "minimum": 0, "maximum": 6, "description": "0 Sunday to 6 Saturday."},
-            "admin_email": {"type": "string", "maxLength": 254, "description": "A bare mailbox, or empty."}
+          {
+            "$ref": "#/components/parameters/origin"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
-        }}}},
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GeneralSettingsInput"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DelegatedGeneralSettingsInput"
+                  }
+                ],
+                "description": "Credential selects the accepted schema, as x-pressprout-credential-schemas declares. Personal keys must use the email-free input."
+              }
+            }
+          }
+        },
         "responses": {
-          "200": {"description": "Saved General settings", "headers": {"ETag": {"schema": {"type": "string"}}},
-            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GeneralSettings"}}}},
-          "412": {"$ref": "#/components/responses/Problem"},
-          "422": {"$ref": "#/components/responses/Problem"},
-          "default": {"$ref": "#/components/responses/Problem"}
+          "200": {
+            "description": "Saved General settings",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/GeneralSettings"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DelegatedGeneralSettings"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "loopbackSession": []
+          },
+          {
+            "personalIntegrationBearer": []
+          }
+        ],
+        "x-pressprout-credential-schemas": {
+          "session": {
+            "response": {
+              "$ref": "#/components/schemas/GeneralSettings"
+            },
+            "request": {
+              "$ref": "#/components/schemas/GeneralSettingsInput"
+            }
+          },
+          "loopbackSession": {
+            "response": {
+              "$ref": "#/components/schemas/GeneralSettings"
+            },
+            "request": {
+              "$ref": "#/components/schemas/GeneralSettingsInput"
+            }
+          },
+          "personalIntegrationBearer": {
+            "response": {
+              "$ref": "#/components/schemas/DelegatedGeneralSettings"
+            },
+            "request": {
+              "$ref": "#/components/schemas/DelegatedGeneralSettingsInput"
+            }
+          }
         }
       }
     },
@@ -13576,8 +13720,8 @@
           }}
         }
       },
-      "RemoteMCPPending": {"oneOf":[{"type":"object","additionalProperties":false,"required":["can_share_legacy","can_full_read","can_save","can_history","account","review_context","pending_id","client_name","client_id","redirect_uri","resource","requested_scopes","expires_at"],"properties":{"can_share_legacy":{"type":"boolean"},"can_full_read":{"type":"boolean"},"can_save":{"type":"boolean"},"can_history":{"type":"boolean"},"account":{"type":"string"},"review_context":{"type":"string"},"pending_id":{"type":"string","format":"uuid"},"client_name":{"type":"string"},"client_id":{"type":"string"},"redirect_uri":{"type":"string","format":"uri"},"resource":{"type":"string","format":"uri"},"requested_scopes":{"type":"array","uniqueItems":true,"items":{"type":"string","enum":["article:text","article:seo","article:media","article:full-read","article:save","article:history"]}},"expires_at":{"type":"string","format":"date-time"}}},{"type":"object","additionalProperties":false,"required":["account","review_context","pending_id","client_name","client_id","redirect_uri","resource","requested_scopes","expires_at","kind","requested_operations","eligible_operations"],"properties":{"account":{"type":"string"},"review_context":{"type":"string"},"pending_id":{"type":"string","format":"uuid"},"client_name":{"type":"string"},"client_id":{"type":"string"},"redirect_uri":{"type":"string","format":"uri"},"resource":{"type":"string","format":"uri"},"requested_scopes":{"type":"array","minItems":1,"maxItems":3,"uniqueItems":true,"items":{"enum":["admin:read","admin:write","admin:transfer"]}},"expires_at":{"type":"string","format":"date-time"},"kind":{"const":"site_operations"},"requested_operations":{"type":"array","minItems":1,"maxItems":1024,"items":{"type":"object","additionalProperties":false,"required":["id","semantic_version"],"properties":{"id":{"type":"string","maxLength":128,"enum":["getAnalyticsSummary","getAnalyticsOverview","listAnalyticsArticles","getAnalyticsArticle","listAnalyticsListings","listAnalyticsReferrers","listAnalyticsSearches","getAnalyticsNotFound","getAnalyticsSettings","setAnalyticsSettings","exportAnalytics","listDiscussion","getDiscussionPolicy","setDiscussionPolicy","moderateDiscussion","getDiscussionSettings","setDiscussionSettings"]},"semantic_version":{"type":"integer","minimum":1,"maximum":2147483647}}}},"eligible_operations":{"type":"array","minItems":0,"maxItems":1024,"items":{"type":"object","additionalProperties":false,"required":["id","semantic_version"],"properties":{"id":{"type":"string","maxLength":128,"enum":["getAnalyticsSummary","getAnalyticsOverview","listAnalyticsArticles","getAnalyticsArticle","listAnalyticsListings","listAnalyticsReferrers","listAnalyticsSearches","getAnalyticsNotFound","getAnalyticsSettings","setAnalyticsSettings","exportAnalytics","listDiscussion","getDiscussionPolicy","setDiscussionPolicy","moderateDiscussion","getDiscussionSettings","setDiscussionSettings"]},"semantic_version":{"type":"integer","minimum":1,"maximum":2147483647}}}}}}]},
-      "RemoteMCPConnection": {"oneOf":[{"type":"object","additionalProperties":false,"required":["id","content_id","client_id","scope","approved_at","expires_at","revoked"],"properties":{"id":{"type":"string","format":"uuid"},"content_id":{"type":"string","format":"uuid"},"client_id":{"type":"string"},"approved_at":{"type":"string","format":"date-time"},"expires_at":{"type":"string","format":"date-time"},"revoked":{"type":"boolean"},"scope":{"type":"object","additionalProperties":false,"required":["share_text","share_seo","share_media","share_artwork"],"properties":{"share_text":{"type":"boolean"},"share_seo":{"type":"boolean"},"share_media":{"type":"boolean"},"share_artwork":{"type":"boolean","const":false},"share_full_read":{"type":"boolean","default":false},"share_save":{"type":"boolean","default":false},"share_history":{"type":"boolean","default":false}}}}},{"type":"object","additionalProperties":false,"required":["id","client_id","approved_at","expires_at","revoked","kind","operations"],"properties":{"id":{"type":"string","format":"uuid"},"client_id":{"type":"string"},"approved_at":{"type":"string","format":"date-time"},"expires_at":{"type":"string","format":"date-time"},"revoked":{"type":"boolean"},"kind":{"const":"site_operations"},"operations":{"type":"array","minItems":1,"maxItems":1024,"items":{"type":"object","additionalProperties":false,"required":["id","semantic_version"],"properties":{"id":{"type":"string","maxLength":128,"enum":["getAnalyticsSummary","getAnalyticsOverview","listAnalyticsArticles","getAnalyticsArticle","listAnalyticsListings","listAnalyticsReferrers","listAnalyticsSearches","getAnalyticsNotFound","getAnalyticsSettings","setAnalyticsSettings","exportAnalytics","listDiscussion","getDiscussionPolicy","setDiscussionPolicy","moderateDiscussion","getDiscussionSettings","setDiscussionSettings"]},"semantic_version":{"type":"integer","minimum":1,"maximum":2147483647}}}}}}]},
+      "RemoteMCPPending": {"oneOf":[{"type":"object","additionalProperties":false,"required":["can_share_legacy","can_full_read","can_save","can_history","account","review_context","pending_id","client_name","client_id","redirect_uri","resource","requested_scopes","expires_at"],"properties":{"can_share_legacy":{"type":"boolean"},"can_full_read":{"type":"boolean"},"can_save":{"type":"boolean"},"can_history":{"type":"boolean"},"account":{"type":"string"},"review_context":{"type":"string"},"pending_id":{"type":"string","format":"uuid"},"client_name":{"type":"string"},"client_id":{"type":"string"},"redirect_uri":{"type":"string","format":"uri"},"resource":{"type":"string","format":"uri"},"requested_scopes":{"type":"array","uniqueItems":true,"items":{"type":"string","enum":["article:text","article:seo","article:media","article:full-read","article:save","article:history"]}},"expires_at":{"type":"string","format":"date-time"}}},{"type":"object","additionalProperties":false,"required":["account","review_context","pending_id","client_name","client_id","redirect_uri","resource","requested_scopes","expires_at","kind","requested_operations","eligible_operations"],"properties":{"account":{"type":"string"},"review_context":{"type":"string"},"pending_id":{"type":"string","format":"uuid"},"client_name":{"type":"string"},"client_id":{"type":"string"},"redirect_uri":{"type":"string","format":"uri"},"resource":{"type":"string","format":"uri"},"requested_scopes":{"type":"array","minItems":1,"maxItems":3,"uniqueItems":true,"items":{"enum":["admin:read","admin:write","admin:transfer"]}},"expires_at":{"type":"string","format":"date-time"},"kind":{"const":"site_operations"},"requested_operations":{"type":"array","minItems":1,"maxItems":1024,"items":{"type":"object","additionalProperties":false,"required":["id","semantic_version"],"properties":{"id":{"type":"string","maxLength":128,"enum":["getAnalyticsSummary","getAnalyticsOverview","listAnalyticsArticles","getAnalyticsArticle","listAnalyticsListings","listAnalyticsReferrers","listAnalyticsSearches","getAnalyticsNotFound","getAnalyticsSettings","setAnalyticsSettings","exportAnalytics","listDiscussion","getDiscussionPolicy","setDiscussionPolicy","moderateDiscussion","getDiscussionSettings","setDiscussionSettings","getGeneralSettings","setGeneralSettings"]},"semantic_version":{"type":"integer","minimum":1,"maximum":2147483647}}}},"eligible_operations":{"type":"array","minItems":0,"maxItems":1024,"items":{"type":"object","additionalProperties":false,"required":["id","semantic_version"],"properties":{"id":{"type":"string","maxLength":128,"enum":["getAnalyticsSummary","getAnalyticsOverview","listAnalyticsArticles","getAnalyticsArticle","listAnalyticsListings","listAnalyticsReferrers","listAnalyticsSearches","getAnalyticsNotFound","getAnalyticsSettings","setAnalyticsSettings","exportAnalytics","listDiscussion","getDiscussionPolicy","setDiscussionPolicy","moderateDiscussion","getDiscussionSettings","setDiscussionSettings","getGeneralSettings","setGeneralSettings"]},"semantic_version":{"type":"integer","minimum":1,"maximum":2147483647}}}}}}]},
+      "RemoteMCPConnection": {"oneOf":[{"type":"object","additionalProperties":false,"required":["id","content_id","client_id","scope","approved_at","expires_at","revoked"],"properties":{"id":{"type":"string","format":"uuid"},"content_id":{"type":"string","format":"uuid"},"client_id":{"type":"string"},"approved_at":{"type":"string","format":"date-time"},"expires_at":{"type":"string","format":"date-time"},"revoked":{"type":"boolean"},"scope":{"type":"object","additionalProperties":false,"required":["share_text","share_seo","share_media","share_artwork"],"properties":{"share_text":{"type":"boolean"},"share_seo":{"type":"boolean"},"share_media":{"type":"boolean"},"share_artwork":{"type":"boolean","const":false},"share_full_read":{"type":"boolean","default":false},"share_save":{"type":"boolean","default":false},"share_history":{"type":"boolean","default":false}}}}},{"type":"object","additionalProperties":false,"required":["id","client_id","approved_at","expires_at","revoked","kind","operations"],"properties":{"id":{"type":"string","format":"uuid"},"client_id":{"type":"string"},"approved_at":{"type":"string","format":"date-time"},"expires_at":{"type":"string","format":"date-time"},"revoked":{"type":"boolean"},"kind":{"const":"site_operations"},"operations":{"type":"array","minItems":1,"maxItems":1024,"items":{"type":"object","additionalProperties":false,"required":["id","semantic_version"],"properties":{"id":{"type":"string","maxLength":128,"enum":["getAnalyticsSummary","getAnalyticsOverview","listAnalyticsArticles","getAnalyticsArticle","listAnalyticsListings","listAnalyticsReferrers","listAnalyticsSearches","getAnalyticsNotFound","getAnalyticsSettings","setAnalyticsSettings","exportAnalytics","listDiscussion","getDiscussionPolicy","setDiscussionPolicy","moderateDiscussion","getDiscussionSettings","setDiscussionSettings","getGeneralSettings","setGeneralSettings"]},"semantic_version":{"type":"integer","minimum":1,"maximum":2147483647}}}}}}]},
       "ExternalEditorialScope": {
         "type":"object","required":["share_text","share_seo","share_media"],
         "properties":{
@@ -16169,6 +16313,112 @@
           "indexes": {"type": "array", "items": {"type": "object", "required": ["locale", "ready"], "properties": {"locale": {"type": "string"}, "ready": {"type": "boolean"}}}}
         }
       },
+      "GeneralSettingsInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "time_zone",
+          "date_format",
+          "time_format",
+          "week_start"
+        ],
+        "properties": {
+          "time_zone": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "IANA zone name such as Europe/Kyiv or UTC."
+          },
+          "date_format": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "WordPress format letters, for example j F Y."
+          },
+          "time_format": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "WordPress format letters, for example H:i."
+          },
+          "week_start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6,
+            "description": "0 Sunday to 6 Saturday."
+          },
+          "admin_email": {
+            "type": "string",
+            "maxLength": 254,
+            "description": "A bare mailbox, or empty."
+          }
+        },
+        "description": "Desk cookie session input. Omitted administration email is cleared, matching the native General settings contract."
+      },
+      "DelegatedGeneralSettingsInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "time_zone",
+          "date_format",
+          "time_format",
+          "week_start"
+        ],
+        "properties": {
+          "time_zone": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "IANA zone name such as Europe/Kyiv or UTC."
+          },
+          "date_format": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "WordPress format letters, for example j F Y."
+          },
+          "time_format": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "WordPress format letters, for example H:i."
+          },
+          "week_start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6,
+            "description": "0 Sunday to 6 Saturday."
+          }
+        },
+        "description": "Personal integration key input. Administration email is not accepted, including null or an empty string. Its current stored value is preserved inside the locked CAS transaction."
+      },
+      "DelegatedGeneralSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "time_zone",
+          "date_format",
+          "time_format",
+          "week_start"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "date_format": {
+            "type": "string"
+          },
+          "time_format": {
+            "type": "string"
+          },
+          "week_start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          }
+        },
+        "description": "Personal-key and delegated MCP date conventions. No administration email member is returned."
+      },
       "GeneralSettings": {
         "type": "object",
         "required": ["version", "time_zone", "date_format", "time_format", "week_start", "admin_email"],
@@ -17624,8 +17874,8 @@
     }
   }
 },
-"PersonalIntegrationKeyPolicy": {"type":"object","additionalProperties":false,"required":["operations","expires_at"],"properties":{"operations":{"type":"array","minItems":1,"maxItems":1024,"uniqueItems":true,"items":{"type":"string","maxLength":128,"enum":["article","save","history","getAnalyticsSummary","getAnalyticsOverview","listAnalyticsArticles","getAnalyticsArticle","listAnalyticsListings","listAnalyticsReferrers","listAnalyticsSearches","getAnalyticsNotFound","getAnalyticsSettings","setAnalyticsSettings","exportAnalytics","listDiscussion","getDiscussionPolicy","setDiscussionPolicy","moderateDiscussion","getDiscussionSettings","setDiscussionSettings"]},"description":"Explicit implemented IDs only; save requires article. Whole-site operations reject all global locale/type/article selectors, including mixed policies. No wildcard or future operation grants."},"scope":{"$ref":"#/components/schemas/PersonalIntegrationKeyScope"},"expires_at":{"type":"string","format":"date-time","description":"Explicit future UTC-normalized expiry, no more than90days from trusted host issuance time. No immortal keys."}}},
-"PersonalIntegrationKeyCreate": {"type":"object","additionalProperties":false,"required":["name","operations","expires_at"],"properties":{"name":{"type":"string","minLength":1,"maxLength":80},"operations":{"type":"array","minItems":1,"maxItems":1024,"uniqueItems":true,"items":{"type":"string","maxLength":128,"enum":["article","save","history","getAnalyticsSummary","getAnalyticsOverview","listAnalyticsArticles","getAnalyticsArticle","listAnalyticsListings","listAnalyticsReferrers","listAnalyticsSearches","getAnalyticsNotFound","getAnalyticsSettings","setAnalyticsSettings","exportAnalytics","listDiscussion","getDiscussionPolicy","setDiscussionPolicy","moderateDiscussion","getDiscussionSettings","setDiscussionSettings"]},"description":"Explicit implemented IDs only; save requires article. Whole-site operations reject all global locale/type/article selectors, including mixed policies. No wildcard or future operation grants."},"scope":{"$ref":"#/components/schemas/PersonalIntegrationKeyScope"},"expires_at":{"type":"string","format":"date-time","description":"Explicit future UTC-normalized expiry, no more than90days from trusted host issuance time. No immortal keys."}}},
+"PersonalIntegrationKeyPolicy": {"type":"object","additionalProperties":false,"required":["operations","expires_at"],"properties":{"operations":{"type":"array","minItems":1,"maxItems":1024,"uniqueItems":true,"items":{"type":"string","maxLength":128,"enum":["article","save","history","getAnalyticsSummary","getAnalyticsOverview","listAnalyticsArticles","getAnalyticsArticle","listAnalyticsListings","listAnalyticsReferrers","listAnalyticsSearches","getAnalyticsNotFound","getAnalyticsSettings","setAnalyticsSettings","exportAnalytics","listDiscussion","getDiscussionPolicy","setDiscussionPolicy","moderateDiscussion","getDiscussionSettings","setDiscussionSettings","getGeneralSettings","setGeneralSettings"]},"description":"Explicit implemented IDs only; save requires article. Whole-site operations reject all global locale/type/article selectors, including mixed policies. No wildcard or future operation grants."},"scope":{"$ref":"#/components/schemas/PersonalIntegrationKeyScope"},"expires_at":{"type":"string","format":"date-time","description":"Explicit future UTC-normalized expiry, no more than90days from trusted host issuance time. No immortal keys."}}},
+"PersonalIntegrationKeyCreate": {"type":"object","additionalProperties":false,"required":["name","operations","expires_at"],"properties":{"name":{"type":"string","minLength":1,"maxLength":80},"operations":{"type":"array","minItems":1,"maxItems":1024,"uniqueItems":true,"items":{"type":"string","maxLength":128,"enum":["article","save","history","getAnalyticsSummary","getAnalyticsOverview","listAnalyticsArticles","getAnalyticsArticle","listAnalyticsListings","listAnalyticsReferrers","listAnalyticsSearches","getAnalyticsNotFound","getAnalyticsSettings","setAnalyticsSettings","exportAnalytics","listDiscussion","getDiscussionPolicy","setDiscussionPolicy","moderateDiscussion","getDiscussionSettings","setDiscussionSettings","getGeneralSettings","setGeneralSettings"]},"description":"Explicit implemented IDs only; save requires article. Whole-site operations reject all global locale/type/article selectors, including mixed policies. No wildcard or future operation grants."},"scope":{"$ref":"#/components/schemas/PersonalIntegrationKeyScope"},"expires_at":{"type":"string","format":"date-time","description":"Explicit future UTC-normalized expiry, no more than90days from trusted host issuance time. No immortal keys."}}},
 "PersonalIntegrationKey": {"type":"object","additionalProperties":false,"required":["id","owner_id","name","version","status","policy","created_at","updated_at","operation_versions"],"properties":{"id":{"type":"string","format":"uuid"},"owner_id":{"type":"string","format":"uuid"},"name":{"type":"string","maxLength":80},"version":{"type":"integer","format":"int64","minimum":1,"maximum":9007199254740991},"status":{"type":"string","enum":["active","expired","revoked","owner_changed","restore_disarmed","owner_erased"]},"policy":{"$ref":"#/components/schemas/PersonalIntegrationKeyPolicy"},"created_at":{"type":"string","format":"date-time"},"updated_at":{"type":"string","format":"date-time"},"revoked_at":{"type":"string","format":"date-time"},"last_used_at":{"type":"string","format":"date-time","description":"Monotonic best-effort observational metadata, throttled to at most one update per minute; not delivery or authorization proof."},"operation_versions":{"type":"object","readOnly":true,"minProperties":1,"maxProperties":1024,"additionalProperties":{"type":"integer","minimum":1,"maximum":2147483647},"propertyNames":{"type":"string","maxLength":128},"description":"Frozen granted semantic versions. A reduction preserves versions and cannot upgrade an old grant."}}},
 "PersonalIntegrationKeyResult": {
   "type": "object",
