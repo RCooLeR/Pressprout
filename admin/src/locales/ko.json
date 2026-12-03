@@ -6139,6 +6139,9 @@
     "Read draft SEO": "초안 SEO 정보 조회",
     "Read SEO overview": "SEO 개요 조회",
     "Read article focus phrases": "문서의 SEO 핵심 문구 조회",
-    "Read site SEO settings": "사이트 SEO 설정 조회"
+    "Read site SEO settings": "사이트 SEO 설정 조회",
+    "Save draft SEO": "초안 SEO 정보 저장",
+    "Change article focus phrases": "문서의 SEO 핵심 문구 변경",
+    "Change site SEO settings": "사이트 SEO 설정 변경"
   }
 }

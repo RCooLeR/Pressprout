@@ -234,3 +234,25 @@ Draft listings and overview intersect current owner restrictions with the key's 
 Draft queries accept only single nonempty `after`, `limit`, `locale` and `type` values; `type` is the native content type key. The native limit defaults to 50 and caps at 100. MCP uses these same named optional fields; focus requires canonical `content_id`. Other SEO tools take an empty object. API-key focus paths require a canonical UUID; API-key overview, focus and settings reject queries. Historical Desk focus/settings query acceptance is unchanged.
 
 Responses are private, no-store, with empty HEAD bodies; focus and site defaults retain their native strong ETags. MCP focus and settings return `{data, etag}`; the list and overview return the native JSON directly. The overview reads live data with the native 5000-draft ceiling and `complete` flag, rather than an immutable snapshot. Whole encoded responses are capped at 2 MiB for a draft page, 64 KiB for overview, 320 KiB for focus and 2 MiB for site defaults. Site defaults allow room for JSON escaping of all 256 per-type entries; the native settings request limit stays 512 KiB and the CLI file limit stays 16 KiB. Oversized output fails as a whole. Credentials, live owner rights, exact operation consent, restore epoch, active schemas and applicable target state are rechecked before buffered data or data-derived errors are released.
+
+## Exact SEO mutation authority
+
+Three independent version-1 write permissions reuse native SEO mutations:
+
+| Operation / MCP tool | HTTP route | Current owner requirement |
+| --- | --- | --- |
+| `saveEditorialSEO` | PATCH /api/v1/content/{id}/seo | Draft read and edit on the actual article |
+| `setArticleSEOFocus` | PUT /api/v1/content/{id}/seo-focus | Draft read and edit on the actual article |
+| `setSiteSEOSettings` | PUT /api/v1/site/seo | Site-wide operator, without editorial selectors |
+
+Article mutations intersect the current owner's rights with optional key locale, exact type UUID and article selectors. Their target must remain an active, nontrashed draft outside reusable sections. These choices are independent of article save, publication and SEO reads; existing credentials gain nothing automatically. Delegated callers cannot supply an actor, owner, site, administration email or deployment configuration. MCP requires a canonical `content_id` for article operations and a strong `if_match` ETag. The patch is supplied in `patch`, site defaults in `settings`; focus uses `phrases` and optional `related`.
+
+Draft SEO PATCH accepts the native eight optional scalar fields within 8 KiB. It requires the current draft ETag (version at least 1), preserves omitted overrides and clears an override with an empty string or false. A changed patch creates one draft revision while retaining unrelated body bytes, hidden field values, retained schema, media/reference claims, terms and module data. It does not publish. No-op patches create no revision. A stale version returns 412 with the current SEO projection and ETag.
+
+Focus PUT accepts the native 320 KiB object: at most six primary phrases, 32 related groups of at most six phrases each, and 256 UTF-8 bytes per phrase. Omitted `related` preserves existing groups; `related: []` clears them. This private resource has its own ETag, starting at zero. It changes no draft revision or article publication state; native audits record the actual consenting actor. A stale version returns 412 and current private focus. No-op focus saves retain their version.
+
+Site settings PUT replaces the complete native object within 512 KiB, starting at ETag zero. Native normalization, newly selected public-image validation, noindex mirroring and cross-process settings invalidation remain authoritative. **Changing site defaults immediately affects existing public SEO metadata, robots rules and sitemap behavior.** It publishes no article. A stale save returns 409 with the current ETag and no settings body; no-op saves retain their version and dependency generation. The CLI file ceiling remains 16 KiB.
+
+Successful responses retain native JSON and ETags; MCP returns `{data, etag}`. Article conflicts also return current `data` with `conflict: true`; site conflicts return only `conflict` and `etag`. Encoded receipts are bounded to 32 KiB for draft SEO, 320 KiB for private focus and 2 MiB for site settings. Current credential, operation, owner, schema, target, expiry and restore authority fence both results and data-derived errors. Key last-use recording is best effort only after HTTP success.
+
+Mutation transactions retain native revision, audit, quality queue, search projection and settings-dependency work. COMMIT acknowledgement failures and uncertain rollbacks are never replayed internally. A 503 or MCP outcome `unknown` can follow a committed write or a failed final receipt authorization; it returns no current data or ETag. Reload the appropriate resource successfully before deciding whether to retry with its current ETag.

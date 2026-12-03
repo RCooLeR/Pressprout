@@ -6155,6 +6155,9 @@
     "Read draft SEO": "Lue luonnosten SEO-tiedot",
     "Read SEO overview": "Lue SEO-yhteenveto",
     "Read article focus phrases": "Lue artikkelin kohdehakusanat",
-    "Read site SEO settings": "Lue sivuston SEO-asetukset"
+    "Read site SEO settings": "Lue sivuston SEO-asetukset",
+    "Save draft SEO": "Tallenna luonnoksen SEO-tiedot",
+    "Change article focus phrases": "Muuta artikkelin kohdehakusanoja",
+    "Change site SEO settings": "Muuta sivuston SEO-asetuksia"
   }
 }

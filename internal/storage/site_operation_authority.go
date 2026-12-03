@@ -16,18 +16,19 @@ import (
 type OperationAuthority EditorialAuthority
 
 type OperationRelease struct {
-	store        *Store
-	authority    OperationAuthority
-	operation    string
-	grant        UserGrant
-	key          personalKeyProof
-	oauth        remoteMCPSiteProof
-	correlation  uuid.UUID
-	committed    bool
-	content, typ uuid.UUID
-	locale       string
-	seoTypes     []seoTypeState
-	seoItems     []seoItemState
+	store          *Store
+	authority      OperationAuthority
+	operation      string
+	grant          UserGrant
+	key            personalKeyProof
+	oauth          remoteMCPSiteProof
+	correlation    uuid.UUID
+	committed      bool
+	content, typ   uuid.UUID
+	locale         string
+	seoTypes       []seoTypeState
+	seoItems       []seoItemState
+	seoWriteSchema int64
 }
 
 func (a OperationAuthority) validOperation(operation string) bool {
@@ -135,7 +136,17 @@ func (s *Store) FenceOperationRelease(ctx context.Context, release OperationRele
 		var key personalKeyProof
 		var oauth remoteMCPSiteProof
 		var err error
-		if release.operation == "listEditorialSEODrafts" || release.operation == "getSEOOverview" || release.operation == "getArticleSEOFocus" {
+		if release.operation == "saveEditorialSEO" || release.operation == "setArticleSEOFocus" {
+			current, deadline, e := s.lockSEOWrite(ctx, tx, release.authority, release.operation, release.content, false)
+			err = e
+			expiry = deadline
+			grant = current.grant
+			key = current.key
+			oauth = current.oauth
+			if err == nil && (current.typ != release.typ || current.locale != release.locale || current.seoWriteSchema != release.seoWriteSchema) {
+				return ErrEditorialCredentials
+			}
+		} else if release.operation == "listEditorialSEODrafts" || release.operation == "getSEOOverview" || release.operation == "getArticleSEOFocus" {
 			current, deadline, e := s.fenceSEORead(ctx, tx, release)
 			err = e
 			expiry = deadline

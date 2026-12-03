@@ -188,6 +188,7 @@ func ScheduleOperation(method, pattern string) string {
 func PerCallRoutes() []Route {
 	result := append(AnalyticsRoutes(), DiscussionRoutes()...)
 	result = append(result, SEOReadRoutes()...)
+	result = append(result, SEOWriteRoutes()...)
 	result = append(result, GeneralSettingsRoutes()...)
 	result = append(result, ReadingSettingsRoutes()...)
 	result = append(result, SearchSettingsRoutes()...)
@@ -227,6 +228,22 @@ func SEOReadRoutes() []Route {
 func SEOReadOperation(method, pattern string) string {
 	for _, route := range SEOReadRoutes() {
 		if pattern == route.Pattern && (method == route.Method || method == "HEAD") {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func SEOWriteRoutes() []Route {
+	return []Route{
+		{"saveEditorialSEO", "PATCH", "PATCH /api/v1/content/{id}/seo", "saveEditorialSEO"},
+		{"setArticleSEOFocus", "PUT", "PUT /api/v1/content/{id}/seo-focus", "setArticleSEOFocus"},
+		{"setSiteSEOSettings", "PUT", "PUT /api/v1/site/seo", "setSiteSEOSettings"},
+	}
+}
+func SEOWriteOperation(method, pattern string) string {
+	for _, route := range SEOWriteRoutes() {
+		if method == route.Method && pattern == route.Pattern {
 			return route.ID
 		}
 	}

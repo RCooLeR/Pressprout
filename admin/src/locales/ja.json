@@ -6139,6 +6139,9 @@
     "Read draft SEO": "下書きのSEO情報を確認",
     "Read SEO overview": "SEO概要を確認",
     "Read article focus phrases": "記事のフォーカスキーフレーズを確認",
-    "Read site SEO settings": "サイトのSEO設定を確認"
+    "Read site SEO settings": "サイトのSEO設定を確認",
+    "Save draft SEO": "下書きのSEO情報を保存",
+    "Change article focus phrases": "記事のフォーカスキーフレーズを変更",
+    "Change site SEO settings": "サイトのSEO設定を変更"
   }
 }

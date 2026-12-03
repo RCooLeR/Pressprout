@@ -6155,6 +6155,9 @@
     "Read draft SEO": "Les SEO-data for utkast",
     "Read SEO overview": "Les SEO-oversikt",
     "Read article focus phrases": "Les artikkelens fokusfraser",
-    "Read site SEO settings": "Les nettstedets SEO-innstillinger"
+    "Read site SEO settings": "Les nettstedets SEO-innstillinger",
+    "Save draft SEO": "Lagre SEO-data for utkast",
+    "Change article focus phrases": "Endre artikkelens fokusfraser",
+    "Change site SEO settings": "Endre nettstedets SEO-innstillinger"
   }
 }

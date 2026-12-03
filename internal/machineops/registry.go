@@ -26,6 +26,9 @@ type Definition struct {
 }
 
 var definitions = []Definition{
+	{"saveEditorialSEO", 1, "seo", "write", "article", "per_call"},
+	{"setArticleSEOFocus", 1, "seo", "write", "article", "per_call"},
+	{"setSiteSEOSettings", 1, "seo", "write", "site", "per_call"},
 	{"listEditorialSEODrafts", 1, "seo", "read", "editorial", "per_call"},
 	{"getSEOOverview", 1, "seo", "read", "editorial", "per_call"},
 	{"getArticleSEOFocus", 1, "seo", "read", "article", "per_call"},

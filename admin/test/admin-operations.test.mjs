@@ -120,3 +120,17 @@ test("SEO read consent keeps editorial, article and site authority distinct",()=
     }
   }
 });
+
+
+test("SEO writes require exact independent consent and preserve native scope",()=>{
+  const writes=[ref("saveEditorialSEO"),ref("setArticleSEOFocus"),ref("setSiteSEOSettings")];
+  const reads=[ref("getArticleSEOFocus"),ref("getSiteSEOSettings")];
+  const requested=[...writes,...reads,ref("publish")];
+  const catalog={presets:[],operations:requested.map(operation=>({...operation,eligible:true,domain:operation.id==="publish"?"content":"seo",effect:writes.some(write=>write.id===operation.id)||operation.id==="publish"?"write":"read",scope_kind:operation.id.includes("SiteSEO")?"site":"article",binding_kind:"per_call"}))};
+  assert.deepEqual([...selectableAdminOperations(reads,requested,catalog)],reads.map(operation=>operation.id));
+  for(const operation of catalog.operations.filter(operation=>writes.some(write=>write.id===operation.id))) {
+    assert.deepEqual([...selectableAdminOperations([ref(operation.id)],requested,catalog)],[operation.id]);
+    const changes=[... ["site","article","editorial"].filter(scope=>scope!==operation.scope_kind).map(scope_kind=>({scope_kind})),{binding_kind:"selected_article"},{domain:"content"},{semantic_version:2},{eligible:false}];
+    for(const change of changes) assert.equal(selectableAdminOperations([ref(operation.id)],requested,{presets:[],operations:[{...operation,...change}]}).size,0);
+  }
+});
