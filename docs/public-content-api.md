@@ -20,6 +20,7 @@ All endpoints accept GET and HEAD. An article's `canonical_url` opens its public
 | `/_pressprout/api/v1/navigation?locale=en&location=primary` | Eligible links at a declared active-theme location. |
 | `/_pressprout/api/v1/site?locale=en` | Public site branding and date conventions for that exact configured locale. |
 | `/_pressprout/api/v1/locales` | `default_locale` and the host's configured reader `locales`. |
+| `/_pressprout/api/v1/terms?locale=en&kind=category` | Localized categories or tags with direct current public members, their counts and native HTML archive URLs. |
 | `/_pressprout/api/v1/types?locale=en` | Active content types with a current public publication in that locale, identified by `namespace`, `key` and `label`. Private-only types are omitted. |
 | `/_pressprout/api/v1/content?locale=en` | Current public article summaries, newest publication first. |
 | `/_pressprout/api/v1/content?locale=en&type=core/post` | Summaries for an exact namespace/key. |
@@ -33,6 +34,12 @@ List requests require an exact canonical locale configured in **Reading settings
 The resolve endpoint takes a site path, not a URL. Encode the path as a query value; a Unicode canonical path uses its escaped URL spelling inside that value. Generated `detail_url` links already apply both encoding layers. Former paths and normalized spellings redirect to the current **API resolve address**. Literal percent characters are invalid under the existing publication route contract, including an escaped `%25`. There is no automatic language fallback. A current canonical route remains authoritative after the site's default language changes. Translation links include only currently configured host locales from the same publication snapshot.
 
 Unknown or repeated query parameters, invalid cursors and unsupported selectors return 400. An unconfigured locale, missing article, withdrawn article or private publication returns 404. `release=latest` remains unsupported: release relationships and preferences are never inferred from titles, paths or version ordering.
+
+## Discover taxonomy terms
+
+`GET /_pressprout/api/v1/terms?locale=en&kind=category` lists localized categories with at least one current public member. Use `kind=tag` for tags. Each item contains only the public term ID, kind, locale, label, slug, native HTML `canonical_url` and `published_count`. The count covers direct assignments on current published revisions on this host and locale; it does not include descendants. Draft-only terms, private and password-protected publications, withdrawn items, unconfigured locales and other hosts do not contribute. Public `noindex` articles remain eligible, matching native archive listings. No editorial term fields or account data are returned.
+
+Pages use an ID-ordered opaque `next_cursor`, bound to the host, locale, kind and restore epoch. The default limit is 20 and the maximum 50; use the same locale and kind for continuation. Pages are fresh observations, not frozen exports. Eligibility and term metadata are rechecked before output: a concurrent change can return 503 without a partial page. Counts may inspect more rows than the page limit within the normal request deadline. GET and HEAD use the normal anonymous CORS and Gate rules, with `Cache-Control: no-store`, no ETag or 304. The canonical link opens the native HTML archive; this endpoint does not provide a JSON archive filter.
 
 ## Search published articles
 
@@ -128,7 +135,7 @@ if (!response.ok) throw new Error(`Public API returned ${response.status}`);
 const page = await response.json();
 ```
 
-Only the seven public API routes receive this policy. Public JSON and Markdown still use GET or HEAD. A valid browser preflight uses OPTIONS, requests GET or HEAD, and may request `If-None-Match` for manual revalidation. Other extra headers, including `Authorization`, are refused. Valid preflights return 204 after runtime readiness checks and retain the public Gate and IP rules. They check transport availability, not whether an article currently exists. Preflight caching is disabled. Without a configured origin allowlist, OPTIONS retains the existing 405 behavior.
+Only explicitly registered public API routes receive this policy. Public JSON and Markdown still use GET or HEAD. A valid browser preflight uses OPTIONS, requests GET or HEAD, and may request `If-None-Match` for manual revalidation. Other extra headers, including `Authorization`, are refused. Valid preflights return 204 after runtime readiness checks and retain the public Gate and IP rules. They check transport availability, not whether an article currently exists. Preflight caching is disabled. Without a configured origin allowlist, OPTIONS retains the existing 405 behavior.
 
 An allowed response returns the exact origin and `Vary: Origin`; it never sends `Access-Control-Allow-Credentials`. JavaScript can inspect `ETag`, `Link`, `Content-Language`, `X-Pressprout-Markdown-Version` and `X-Pressprout-Markdown-Incomplete`. Allowed requests' API errors, canonical redirects and 304 responses retain those headers, so handle their normal status codes. Wrong hosts, unknown routes and denied origins/preflights grant no browser access. A known public route with a disallowed or malformed Origin returns 403. Requests without Origin retain the ordinary server-client contract; CORS is browser response-sharing policy, not authentication or content secrecy.
 
