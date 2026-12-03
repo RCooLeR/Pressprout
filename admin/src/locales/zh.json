@@ -6146,6 +6146,9 @@
     "Read site SEO settings": "查看站点 SEO 设置",
     "Save draft SEO": "保存草稿 SEO 数据",
     "Change article focus phrases": "更改文章 SEO 核心词组",
-    "Change site SEO settings": "更改站点 SEO 设置"
+    "Change site SEO settings": "更改站点 SEO 设置",
+    "Read editorial review queue": "查看编辑审核队列",
+    "Read review comments": "查看审核评论",
+    "Add review comments": "添加审核评论"
   }
 }

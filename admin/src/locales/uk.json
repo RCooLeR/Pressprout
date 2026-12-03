@@ -6194,6 +6194,9 @@
     "Read site SEO settings": "Перегляд налаштувань SEO сайту",
     "Save draft SEO": "Збереження SEO-даних чернетки",
     "Change article focus phrases": "Зміна ключових SEO-фраз статті",
-    "Change site SEO settings": "Зміна налаштувань SEO сайту"
+    "Change site SEO settings": "Зміна налаштувань SEO сайту",
+    "Read editorial review queue": "Перегляд черги редакційного рецензування",
+    "Read review comments": "Перегляд коментарів рецензування",
+    "Add review comments": "Додавання коментарів рецензування"
   }
 }

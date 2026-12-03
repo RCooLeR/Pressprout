@@ -6178,6 +6178,9 @@
     "Read site SEO settings": "Consultar la configuración SEO del sitio",
     "Save draft SEO": "Guardar el SEO del borrador",
     "Change article focus phrases": "Cambiar las frases clave del artículo",
-    "Change site SEO settings": "Cambiar la configuración SEO del sitio"
+    "Change site SEO settings": "Cambiar la configuración SEO del sitio",
+    "Read editorial review queue": "Consultar la cola de revisión editorial",
+    "Read review comments": "Consultar comentarios de revisión",
+    "Add review comments": "Añadir comentarios de revisión"
   }
 }

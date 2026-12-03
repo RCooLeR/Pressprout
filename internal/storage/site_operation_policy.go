@@ -2,6 +2,7 @@ package storage
 
 import (
 	"github.com/google/uuid"
+
 	"pressprout/internal/machineops"
 )
 
@@ -36,6 +37,12 @@ func AllowsPerCallOperation(grant UserGrant, id string) bool {
 	definition, ok := machineops.Lookup(id)
 	if !ok || definition.BindingKind != "per_call" {
 		return false
+	}
+	if id == "listEditorialReviews" {
+		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID)
+	}
+	if id == "appendEditorialReviewComment" {
+		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) && (grant.Allows("content.edit", grant.Locale, grant.ObjectID) || grant.AllowsPublication(grant.Locale, grant.ObjectID))
 	}
 	if definition.Domain == "reviews" && definition.ScopeKind == "article" {
 		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) &&

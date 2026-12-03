@@ -6194,6 +6194,9 @@
     "Read site SEO settings": "Zobrazit nastavení SEO webu",
     "Save draft SEO": "Uložit SEO údaje konceptu",
     "Change article focus phrases": "Změnit klíčové SEO fráze článku",
-    "Change site SEO settings": "Změnit SEO nastavení webu"
+    "Change site SEO settings": "Změnit SEO nastavení webu",
+    "Read editorial review queue": "Zobrazit frontu redakčních kontrol",
+    "Read review comments": "Zobrazit komentáře k recenzi",
+    "Add review comments": "Přidat komentář k recenzi"
   }
 }
