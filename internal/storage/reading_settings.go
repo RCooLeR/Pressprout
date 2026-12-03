@@ -86,74 +86,100 @@ func (s *Store) SetReadingSettings(ctx context.Context, site, host uuid.UUID, ex
 	if err := input.validate(); err != nil {
 		return ReadingSettings{}, err
 	}
-	homepages := make([]HomepageLocale, len(input.Locales))
-	for index, entry := range input.Locales {
-		homepages[index] = HomepageLocale{Locale: entry.Locale, ContentID: entry.ContentID}
-	}
-	raw, err := json.Marshal(homepages)
-	if err != nil {
-		return ReadingSettings{}, err
-	}
 	var result ReadingSettings
-	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		current, err := s.readReadingSettings(ctx, tx, site, host, true)
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		current, err := s.readCompleteReadingSettings(ctx, tx, site, host, true)
 		if err != nil {
 			return err
 		}
-		if current.Version != expected {
-			return ErrConflict
-		}
-		if err := s.readPostsPageAssignments(ctx, tx, site, host, &current); err != nil {
-			return err
-		}
-		if err := s.readSiteProfiles(ctx, tx, site, host, &current); err != nil {
-			return err
-		}
-		if current.Version != 0 && current.sameSelection(input) {
-			result = current
-			return nil
-		}
-		if err := s.validateHomepageSelections(ctx, tx, site, host, current, input); err != nil {
-			return err
-		}
-		if err := s.validatePostsPageSelections(ctx, tx, site, host, current, input); err != nil {
-			return err
-		}
-		if expected == 0 {
-			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO reading_settings
-				(site_id,host_id,version,default_locale,locales,posts_per_page,feed_items,feed_content) VALUES (?,?,1,?,?,?,?,?)`),
-				s.id(site), s.id(host), input.DefaultLocale, string(raw), input.PostsPerPage, input.FeedItems, input.FeedContent)
-			if uniqueViolation(err) {
-				return ErrConflict
-			}
-		} else {
-			_, err = tx.ExecContext(ctx, s.bind(`UPDATE reading_settings SET version=version+1,default_locale=?,locales=?,posts_per_page=?,
-				feed_items=?,feed_content=? WHERE site_id=? AND host_id=?`),
-				input.DefaultLocale, string(raw), input.PostsPerPage, input.FeedItems, input.FeedContent, s.id(site), s.id(host))
-		}
-		if err != nil {
-			return err
-		}
-		if err := s.writePostsPageAssignments(ctx, tx, site, host, current, input); err != nil {
-			return err
-		}
-		if err := s.writeSiteProfiles(ctx, tx, site, host, current, input); err != nil {
-			return err
-		}
-		// Pages link to language homes, archives and alternates by the language layout.
-		if !slices.Equal(current.layout().Locales, input.layout().Locales) || current.DefaultLocale != input.DefaultLocale {
-			if err := s.advanceSettingsGeneration(ctx, tx, site); err != nil {
-				return err
-			}
-		}
-		input.Version = expected + 1
-		result = input
-		return nil
+		result, err = s.setReadingSettingsTx(ctx, tx, site, host, expected, current, input)
+		return err
 	})
 	if err != nil {
 		return ReadingSettings{}, err
 	}
 	return result, nil
+}
+
+func (s *Store) readCompleteReadingSettings(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, lock bool) (ReadingSettings, error) {
+	current, err := s.readReadingSettings(ctx, tx, site, host, lock)
+	if err != nil {
+		return ReadingSettings{}, err
+	}
+	if err = s.readPostsPageAssignments(ctx, tx, site, host, &current); err != nil {
+		return ReadingSettings{}, err
+	}
+	if err = s.readSiteProfiles(ctx, tx, site, host, &current); err != nil {
+		return ReadingSettings{}, err
+	}
+	return current, nil
+}
+func (s *Store) setReadingSettingsTx(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, expected int64, current, input ReadingSettings) (ReadingSettings, error) {
+	if current.Version != expected {
+		return ReadingSettings{}, ErrConflict
+	}
+	if err := input.validate(); err != nil {
+		return ReadingSettings{}, err
+	}
+	homepages := make([]HomepageLocale, len(input.Locales))
+	for i, entry := range input.Locales {
+		homepages[i] = HomepageLocale{Locale: entry.Locale, ContentID: entry.ContentID}
+	}
+	raw, err := json.Marshal(homepages)
+	if err != nil {
+		return ReadingSettings{}, err
+	}
+	if current.Version != 0 && current.sameSelection(input) {
+		return current, nil
+	}
+	if err := s.validateHomepageSelections(ctx, tx, site, host, current, input); err != nil {
+		return ReadingSettings{}, err
+	}
+	if err := s.validatePostsPageSelections(ctx, tx, site, host, current, input); err != nil {
+		return ReadingSettings{}, err
+	}
+	if expected == 0 {
+		if err := s.provisionPoint("site-reading:before-first-insert"); err != nil {
+			return ReadingSettings{}, err
+		}
+		query := `INSERT INTO reading_settings (site_id,host_id,version,default_locale,locales,posts_per_page,feed_items,feed_content) VALUES (?,?,1,?,?,?,?,?)`
+		if s.engine == PostgreSQL {
+			query += " ON CONFLICT(site_id,host_id) DO NOTHING"
+		}
+		var inserted sql.Result
+		inserted, err = tx.ExecContext(ctx, s.bind(query), s.id(site), s.id(host), input.DefaultLocale, string(raw), input.PostsPerPage, input.FeedItems, input.FeedContent)
+		if uniqueViolation(err) {
+			return ReadingSettings{}, ErrConflict
+		}
+		if err == nil {
+			var count int64
+			count, err = inserted.RowsAffected()
+			if err == nil && count == 0 {
+				return ReadingSettings{}, ErrConflict
+			}
+		}
+	} else {
+		_, err = tx.ExecContext(ctx, s.bind(`UPDATE reading_settings SET version=version+1,default_locale=?,locales=?,posts_per_page=?,
+			feed_items=?,feed_content=? WHERE site_id=? AND host_id=?`),
+			input.DefaultLocale, string(raw), input.PostsPerPage, input.FeedItems, input.FeedContent, s.id(site), s.id(host))
+	}
+	if err != nil {
+		return ReadingSettings{}, err
+	}
+	if err := s.writePostsPageAssignments(ctx, tx, site, host, current, input); err != nil {
+		return ReadingSettings{}, err
+	}
+	if err := s.writeSiteProfiles(ctx, tx, site, host, current, input); err != nil {
+		return ReadingSettings{}, err
+	}
+	// Pages link to language homes, archives and alternates by the language layout.
+	if !slices.Equal(current.layout().Locales, input.layout().Locales) || current.DefaultLocale != input.DefaultLocale {
+		if err := s.advanceSettingsGeneration(ctx, tx, site); err != nil {
+			return ReadingSettings{}, err
+		}
+	}
+	input.Version = expected + 1
+	return input, nil
 }
 
 func (s *Store) readReadingSettings(ctx context.Context, q rowQueryer, site, host uuid.UUID, lock bool) (ReadingSettings, error) {

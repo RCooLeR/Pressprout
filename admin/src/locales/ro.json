@@ -6142,6 +6142,8 @@
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Aprobarea unui comentariu îl poate face public. Această permisiune permite și mutarea comentariilor în așteptare, spam sau coșul de gunoi.",
     "Your current account permissions are checked for each content item.": "Permisiunile contului tău actual sunt verificate pentru fiecare element de conținut.",
     "Read general site settings": "Citește setările generale ale site-ului",
-    "Change general site settings": "Modifică setările generale ale site-ului"
+    "Change general site settings": "Modifică setările generale ale site-ului",
+    "Read reading settings": "Vezi setările de lectură",
+    "Change reading settings": "Modifică setările de lectură"
   }
 }

@@ -6158,6 +6158,8 @@
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Zatwierdzenie komentarza może go upublicznić. To uprawnienie pozwala też przenosić komentarze do oczekujących, spamu lub kosza.",
     "Your current account permissions are checked for each content item.": "Uprawnienia bieżącego konta są sprawdzane dla każdego elementu treści.",
     "Read general site settings": "Odczyt ogólnych ustawień witryny",
-    "Change general site settings": "Zmiana ogólnych ustawień witryny"
+    "Change general site settings": "Zmiana ogólnych ustawień witryny",
+    "Read reading settings": "Wyświetl ustawienia czytania",
+    "Change reading settings": "Zmień ustawienia czytania"
   }
 }

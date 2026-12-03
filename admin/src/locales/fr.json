@@ -6142,6 +6142,8 @@
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Approuver un commentaire peut le rendre public. Cette autorisation permet aussi de déplacer des commentaires vers En attente, Indésirable ou la corbeille.",
     "Your current account permissions are checked for each content item.": "Les autorisations de votre compte actuel sont vérifiées pour chaque élément de contenu.",
     "Read general site settings": "Lire les réglages généraux du site",
-    "Change general site settings": "Modifier les réglages généraux du site"
+    "Change general site settings": "Modifier les réglages généraux du site",
+    "Read reading settings": "Consulter les réglages de lecture",
+    "Change reading settings": "Modifier les réglages de lecture"
   }
 }

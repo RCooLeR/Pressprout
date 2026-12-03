@@ -6126,6 +6126,8 @@
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Kommentin hyväksyminen voi tehdä siitä julkisen. Tällä käyttöoikeudella voi myös siirtää kommentteja odottaviin, roskapostiin tai roskakoriin.",
     "Your current account permissions are checked for each content item.": "Nykyisen tilisi käyttöoikeudet tarkistetaan jokaisen sisältökohteen kohdalla.",
     "Read general site settings": "Lue sivuston yleiset asetukset",
-    "Change general site settings": "Muuta sivuston yleisiä asetuksia"
+    "Change general site settings": "Muuta sivuston yleisiä asetuksia",
+    "Read reading settings": "Näytä lukemisen asetukset",
+    "Change reading settings": "Muuta lukemisen asetuksia"
   }
 }

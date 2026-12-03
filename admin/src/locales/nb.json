@@ -6126,6 +6126,8 @@
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Når en kommentar godkjennes, kan den bli offentlig. Denne tillatelsen gjør det også mulig å flytte kommentarer til ventende, søppelpost eller papirkurven.",
     "Your current account permissions are checked for each content item.": "Tillatelsene til den nåværende kontoen din kontrolleres for hvert innholdselement.",
     "Read general site settings": "Les generelle nettstedsinnstillinger",
-    "Change general site settings": "Endre generelle nettstedsinnstillinger"
+    "Change general site settings": "Endre generelle nettstedsinnstillinger",
+    "Read reading settings": "Vis leseinnstillinger",
+    "Change reading settings": "Endre leseinnstillinger"
   }
 }

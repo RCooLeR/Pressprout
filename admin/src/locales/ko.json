@@ -6110,6 +6110,8 @@
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "댓글을 승인하면 공개될 수 있습니다. 이 권한으로 댓글을 대기, 스팸 또는 휴지통으로 이동할 수도 있습니다.",
     "Your current account permissions are checked for each content item.": "현재 계정 권한은 콘텐츠 항목마다 확인됩니다.",
     "Read general site settings": "사이트 일반 설정 읽기",
-    "Change general site settings": "사이트 일반 설정 변경"
+    "Change general site settings": "사이트 일반 설정 변경",
+    "Read reading settings": "읽기 설정 보기",
+    "Change reading settings": "읽기 설정 변경"
   }
 }

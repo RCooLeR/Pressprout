@@ -33,6 +33,8 @@ export const operationLabels = {
   setDiscussionSettings: "Change discussion settings",
   getGeneralSettings: "Read general site settings",
   setGeneralSettings: "Change general site settings",
+  getReadingSettings: "Read reading settings",
+  setReadingSettings: "Change reading settings",
 } as const;
 
 export function operationLabel(id: string): typeof operationLabels[keyof typeof operationLabels] | undefined {
