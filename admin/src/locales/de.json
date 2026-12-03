@@ -6155,6 +6155,9 @@
     "Read draft SEO": "SEO-Daten für Entwürfe lesen",
     "Read SEO overview": "SEO-Übersicht lesen",
     "Read article focus phrases": "Fokusbegriffe eines Artikels lesen",
-    "Read site SEO settings": "SEO-Einstellungen der Website lesen"
+    "Read site SEO settings": "SEO-Einstellungen der Website lesen",
+    "Save draft SEO": "SEO-Daten des Entwurfs speichern",
+    "Change article focus phrases": "Fokusbegriffe des Artikels ändern",
+    "Change site SEO settings": "SEO-Einstellungen der Website ändern"
   }
 }

@@ -132,7 +132,7 @@ func (s *Store) SaveEditorialSEO(ctx context.Context, site, actor, id uuid.UUID,
 		return EditorialSEODraft{}, ErrInvalid
 	}
 	var result EditorialSEODraft
-	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+	err := s.runWriteWithoutCommitRetry(ctx, func(tx *sql.Tx) error {
 		item, err := s.saveEditorialSEO(ctx, tx, site, actor, id, expected, patch)
 		result = item
 		return err
@@ -160,15 +160,7 @@ func (s *Store) saveEditorialSEO(ctx context.Context, tx *sql.Tx, site, actor, i
 	if grant.ObjectID != uuid.Nil && grant.ObjectID != id {
 		return item, ErrNotFound
 	}
-	// A reference rebuild replaces a revision's usage set and its inherited
-	// image claims together. Hold its site cursor while cloning those records.
-	lock := " LOCK IN SHARE MODE"
-	if s.engine == PostgreSQL {
-		lock = " FOR SHARE"
-	}
-	var rebuildSite uuid.UUID
-	err = tx.QueryRowContext(ctx, s.bind("SELECT site_id FROM reference_usage_rebuilds WHERE site_id=?"+lock), s.id(site)).Scan(&rebuildSite)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err := s.lockSEOReferenceRebuild(ctx, tx, site); err != nil {
 		return item, err
 	}
 	item.ContentID = id
@@ -292,4 +284,17 @@ func (s *Store) appendEditorialSEORevision(ctx context.Context, tx *sql.Tx, site
 		return ErrConflict
 	}
 	return nil
+}
+
+func (s *Store) lockSEOReferenceRebuild(ctx context.Context, tx *sql.Tx, site uuid.UUID) error {
+	lock := " LOCK IN SHARE MODE"
+	if s.engine == PostgreSQL {
+		lock = " FOR SHARE"
+	}
+	var found uuid.UUID
+	err := tx.QueryRowContext(ctx, s.bind("SELECT site_id FROM reference_usage_rebuilds WHERE site_id=?"+lock), s.id(site)).Scan(&found)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	return err
 }

@@ -6139,6 +6139,9 @@
     "Read draft SEO": "查看草稿 SEO 数据",
     "Read SEO overview": "查看 SEO 概览",
     "Read article focus phrases": "查看文章 SEO 核心词组",
-    "Read site SEO settings": "查看站点 SEO 设置"
+    "Read site SEO settings": "查看站点 SEO 设置",
+    "Save draft SEO": "保存草稿 SEO 数据",
+    "Change article focus phrases": "更改文章 SEO 核心词组",
+    "Change site SEO settings": "更改站点 SEO 设置"
   }
 }

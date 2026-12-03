@@ -6171,6 +6171,9 @@
     "Read draft SEO": "Consultar dados SEO dos rascunhos",
     "Read SEO overview": "Consultar o resumo SEO",
     "Read article focus phrases": "Consultar as frases-chave de um artigo",
-    "Read site SEO settings": "Consultar as definições SEO do site"
+    "Read site SEO settings": "Consultar as definições SEO do site",
+    "Save draft SEO": "Guardar dados SEO do rascunho",
+    "Change article focus phrases": "Alterar as frases-chave do artigo",
+    "Change site SEO settings": "Alterar as definições SEO do site"
   }
 }

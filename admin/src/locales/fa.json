@@ -6155,6 +6155,9 @@
     "Read draft SEO": "خواندن داده‌های SEO پیش‌نویس‌ها",
     "Read SEO overview": "خواندن نمای کلی SEO",
     "Read article focus phrases": "خواندن عبارت‌های کلیدی مقاله",
-    "Read site SEO settings": "خواندن تنظیمات SEO سایت"
+    "Read site SEO settings": "خواندن تنظیمات SEO سایت",
+    "Save draft SEO": "ذخیره داده‌های SEO پیش‌نویس",
+    "Change article focus phrases": "تغییر عبارت‌های کلیدی مقاله",
+    "Change site SEO settings": "تغییر تنظیمات SEO سایت"
   }
 }

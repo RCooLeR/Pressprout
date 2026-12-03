@@ -34,6 +34,18 @@ func (s *Store) SiteSEOSettings(ctx context.Context, siteID uuid.UUID) (SiteSEOS
 // SetSiteSEOSettings replaces one site's metadata and advances the same
 // settings dependency used by anonymous render caches in every process.
 func (s *Store) SetSiteSEOSettings(ctx context.Context, siteID uuid.UUID, expected int64, settings content.SiteSEO) (SiteSEOSettings, error) {
+	var result SiteSEOSettings
+	err := s.runWriteWithoutCommitRetry(ctx, func(tx *sql.Tx) error {
+		var err error
+		result, err = s.setSiteSEOSettingsTx(ctx, tx, siteID, expected, settings)
+		return err
+	})
+	if err != nil {
+		return SiteSEOSettings{}, err
+	}
+	return result, nil
+}
+func (s *Store) setSiteSEOSettingsTx(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, expected int64, settings content.SiteSEO) (SiteSEOSettings, error) {
 	if siteID == uuid.Nil || expected < 0 || expected == math.MaxInt64 {
 		return SiteSEOSettings{}, ErrInvalid
 	}
@@ -46,7 +58,7 @@ func (s *Store) SetSiteSEOSettings(ctx context.Context, siteID uuid.UUID, expect
 		return SiteSEOSettings{}, err
 	}
 	var result SiteSEOSettings
-	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+	err = func() error {
 		current, err := scanSiteSEO(tx.QueryRowContext(ctx, s.bind("SELECT version,definition FROM site_seo_settings WHERE site_id=? FOR UPDATE"), s.id(siteID)))
 		if err != nil {
 			return err
@@ -75,7 +87,22 @@ func (s *Store) SetSiteSEOSettings(ctx context.Context, siteID uuid.UUID, expect
 			}
 		}
 		if expected == 0 {
-			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO site_seo_settings(site_id,version,definition) VALUES (?,1,?)"), s.id(siteID), string(raw))
+			if err = s.provisionPoint("site-seo:before-first-insert"); err != nil {
+				return err
+			}
+			query := "INSERT INTO site_seo_settings(site_id,version,definition) VALUES (?,1,?)"
+			if s.engine == PostgreSQL {
+				query += " ON CONFLICT(site_id) DO NOTHING"
+			}
+			var inserted sql.Result
+			inserted, err = tx.ExecContext(ctx, s.bind(query), s.id(siteID), string(raw))
+			if err == nil {
+				var count int64
+				count, err = inserted.RowsAffected()
+				if err == nil && count == 0 {
+					return ErrConflict
+				}
+			}
 			if uniqueViolation(err) {
 				return ErrConflict
 			}
@@ -106,7 +133,7 @@ func (s *Store) SetSiteSEOSettings(ctx context.Context, siteID uuid.UUID, expect
 		}
 		result = SiteSEOSettings{Version: expected + 1, Settings: settings}
 		return nil
-	})
+	}()
 	if err != nil {
 		return SiteSEOSettings{}, err
 	}

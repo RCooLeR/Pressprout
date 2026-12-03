@@ -6187,6 +6187,9 @@
     "Read draft SEO": "Zobrazit SEO údaje konceptů",
     "Read SEO overview": "Zobrazit přehled SEO",
     "Read article focus phrases": "Zobrazit klíčové SEO fráze článku",
-    "Read site SEO settings": "Zobrazit nastavení SEO webu"
+    "Read site SEO settings": "Zobrazit nastavení SEO webu",
+    "Save draft SEO": "Uložit SEO údaje konceptu",
+    "Change article focus phrases": "Změnit klíčové SEO fráze článku",
+    "Change site SEO settings": "Změnit SEO nastavení webu"
   }
 }
