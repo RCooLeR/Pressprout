@@ -131,6 +131,12 @@ The native list modes remain available. The default uses content-ID keyset order
 
 These read permissions grant no creation, draft save, publication, scheduling, trash, restore or credential management. Results are current reads, not immutable exports. Final private response release rechecks the exact issuing credential, owner rights, selectors, expiry and restore state. Rows are limited by native pagination; retained child metadata and encoded JSON are bounded to 8 MiB. An oversized response fails as a whole with 503 and no silent metadata truncation; narrow the filters or page size. No schema migration is required.
 
+## Translation discovery
+
+`listTranslations` is an independent version-1 per-call read on `GET /api/v1/content/{id}/translations`. It requires the owner's current draft-read access to the source article, intersected with every key locale, exact type and article restriction. A source outside that scope is unavailable. An article-scoped key or account does not see sibling identities; a locale restriction also limits the returned siblings. Existing `article`, `save`, `history` and selected-article MCP grants do not grant this operation.
+
+The native UUID cursor and page size rules apply, with at most 100 returned summaries. This read exposes no draft body and grants no translation creation or publication. Private no-store output is bounded and rechecks current credential, owner, source identity, expiry and restore state before release.
+
 ## Transport and requests
 
 Send Authorization: Bearer <credential> without a browser Origin header or a Desk session cookie. Ambiguous cookie-plus-key requests and every Origin-bearing key request are refused. The configured admin origin must be HTTPS, with the existing explicit localhost or loopback HTTP development exception. Reverse-proxy TLS is supported through the configured origin rather than the backend socket's TLS state. An insecure nonloopback Desk still works with its normal sessions, but key creation, rotation and use are unavailable; metadata, reduction and revocation remain available.

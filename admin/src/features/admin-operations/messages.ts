@@ -32,6 +32,7 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
   "Read media version history",
   "Find articles",
   "Read article filters and counts",
+  "Read article translations",
   "Read navigation menus",
   "Read a navigation menu",
   "Change a navigation menu",

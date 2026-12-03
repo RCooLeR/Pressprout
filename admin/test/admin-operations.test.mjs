@@ -50,3 +50,13 @@ test("navigation consent keeps independent exact site read and write permissions
   assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
  }
 });
+
+
+test("translation discovery is an independent per-call article permission",()=>{
+  const requested=[ref("listTranslations"),ref("article")];
+  const catalog={presets:[],operations:requested.map(operation=>({...operation,eligible:true,domain:"content",effect:"read",scope_kind:"article",binding_kind:operation.id==="article"?"selected_article":"per_call"}))};
+  assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],["listTranslations"]);
+  for(const change of [{scope_kind:"site"},{scope_kind:"editorial"},{binding_kind:"selected_article"},{domain:"discussion"},{semantic_version:2},{eligible:false}]) {
+    assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
+  }
+});
