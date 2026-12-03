@@ -6127,6 +6127,8 @@
     "Read content types": "콘텐츠 유형 확인",
     "Read a content type schema": "콘텐츠 유형 스키마 확인",
     "Read module field definitions": "모듈 필드 정의 확인",
+    "Publish articles": "문서 게시",
+    "Unpublish articles": "문서 게시 취소",
     "Read article translations": "문서 번역 확인"
   }
 }

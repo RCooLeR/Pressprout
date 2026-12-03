@@ -6159,6 +6159,8 @@
     "Read content types": "Pregled vrsta sadržaja",
     "Read a content type schema": "Pregled sheme vrste sadržaja",
     "Read module field definitions": "Pregled definicija polja modula",
+    "Publish articles": "Objaviti članke",
+    "Unpublish articles": "Povući članke iz objave",
     "Read article translations": "Pregled prijevoda članka"
   }
 }

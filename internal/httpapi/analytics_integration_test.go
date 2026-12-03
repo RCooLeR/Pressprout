@@ -198,7 +198,7 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 			overview.TopArticles[1].Title != "Чернетка" || overview.TopArticles[1].TypeLabel != "Posts" {
 			t.Fatalf("top articles %+v", overview.TopArticles)
 		}
-		if len(overview.TopReferrers) != 2 || overview.TopReferrers[0] != (categorizedReferrer{storage.AnalyticsReferrerCount{Host: "google.com", Views: 2}, "search"}) ||
+		if len(overview.TopReferrers) != 2 || overview.TopReferrers[0] != (categorizedReferrer{AnalyticsReferrerCount: storage.AnalyticsReferrerCount{Host: "google.com", Views: 2}, Category: "search"}) ||
 			overview.TopReferrers[1].Category != "social" {
 			t.Fatalf("top referrers %+v", overview.TopReferrers)
 		}

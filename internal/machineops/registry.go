@@ -30,6 +30,9 @@ var definitions = []Definition{
 	{"listTypes", 1, "schemas", "read", "editorial", "per_call"},
 	{"typeSchema", 1, "schemas", "read", "editorial", "per_call"},
 	{"listEditorialModuleFields", 1, "modules", "read", "editorial", "per_call"},
+
+	{"publish", 1, "content", "write", "article", "per_call"},
+	{"unpublish", 1, "content", "write", "article", "per_call"},
 	{"createDraft", 1, "content", "write", "editorial", "per_call"},
 	{"listNavigationMenus", 1, "navigation", "read", "site", "per_call"},
 	{"getNavigationMenu", 1, "navigation", "read", "site", "per_call"},

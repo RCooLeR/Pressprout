@@ -40,6 +40,9 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
   "Read content types",
   "Read a content type schema",
   "Read module field definitions",
+
+  "Publish articles",
+  "Unpublish articles",
   "Content permissions",
   "CMS operations",
   "Content permissions use your current account access and every selected content restriction.",

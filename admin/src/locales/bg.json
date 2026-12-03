@@ -6143,6 +6143,8 @@
     "Read content types": "Преглед на типовете съдържание",
     "Read a content type schema": "Преглед на схемата на тип съдържание",
     "Read module field definitions": "Преглед на дефинициите на полетата на модула",
+    "Publish articles": "Публикуване на статии",
+    "Unpublish articles": "Оттегляне на публикацията на статии",
     "Read article translations": "Преглед на преводите на статията"
   }
 }
