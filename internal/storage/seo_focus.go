@@ -139,7 +139,23 @@ func (s *Store) articleSEOFocus(ctx context.Context, site, content, actor uuid.U
 		return SEOFocus{}, ErrInvalid
 	}
 	var current SEOFocus
-	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+	run := s.runWrite
+	if expected != nil {
+		run = s.runWriteWithoutCommitRetry
+	}
+	err := run(ctx, func(tx *sql.Tx) error {
+		var err error
+		current, err = s.articleSEOFocusTx(ctx, tx, site, content, actor, expected, groups, replaceRelated)
+		return err
+	})
+	if err != nil && !errors.Is(err, ErrConflict) {
+		return SEOFocus{}, err
+	}
+	return current, err
+}
+func (s *Store) articleSEOFocusTx(ctx context.Context, tx *sql.Tx, site, content, actor uuid.UUID, expected *int64, groups SEOFocusGroups, replaceRelated bool) (SEOFocus, error) {
+	var current SEOFocus
+	err := func() error {
 		grant, err := s.lockSiteUserGrant(ctx, tx, site, actor)
 		if errors.Is(err, ErrNotFound) {
 			return ErrForbidden
@@ -181,7 +197,7 @@ func (s *Store) articleSEOFocus(ctx context.Context, site, content, actor uuid.U
 		}
 		current, err = s.writeSEOFocus(ctx, tx, item, current.Version, display)
 		return err
-	})
+	}()
 	if err != nil && !errors.Is(err, ErrConflict) {
 		return SEOFocus{}, err
 	}

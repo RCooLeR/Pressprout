@@ -6159,6 +6159,9 @@
     "Read draft SEO": "Преглед на SEO данните за чернови",
     "Read SEO overview": "Преглед на SEO обобщението",
     "Read article focus phrases": "Преглед на основните SEO фрази на статия",
-    "Read site SEO settings": "Преглед на SEO настройките на сайта"
+    "Read site SEO settings": "Преглед на SEO настройките на сайта",
+    "Save draft SEO": "Запазване на SEO данните за черновата",
+    "Change article focus phrases": "Промяна на SEO фразите на статия",
+    "Change site SEO settings": "Промяна на SEO настройките на сайта"
   }
 }
