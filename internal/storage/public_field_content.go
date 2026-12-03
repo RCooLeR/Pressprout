@@ -70,101 +70,13 @@ func (s *Store) ListPublicFieldContent(ctx context.Context, q PublicFieldQuery) 
 	if _, err = s.publicContentLayout(ctx, tx, base); err != nil {
 		return page, err
 	}
-	var typeID uuid.UUID
-	var namespace, key, label string
-	var version int64
-	var raw []byte
-	const schema = `SELECT t.type_id,t.namespace,t.api_key,t.label,t.active_schema_version,v.definition FROM content_types t JOIN schema_versions v ON v.type_id=t.type_id AND v.schema_version=t.active_schema_version WHERE t.site_id=? AND t.namespace=? AND t.api_key=? AND t.provisioning_state='active'`
-	err = tx.QueryRowContext(ctx, s.bind(schema), s.id(base.SiteID), base.Namespace, base.TypeKey).Scan(&typeID, &namespace, &key, &label, &version, &raw)
-	if errors.Is(err, sql.ErrNoRows) {
-		return page, ErrNotFound
-	}
+	resolved, err := s.resolvePublicFieldPolicy(ctx, tx, q)
 	if err != nil {
 		return page, err
 	}
-	if namespace != base.Namespace || key != base.TypeKey {
-		return page, ErrNotFound
-	}
-	// Type identities are discoverable only when a current public edition exists.
-	var count int
-	err = tx.QueryRowContext(ctx, s.bind("SELECT COUNT(*) FROM (SELECT p.content_id"+publicContentSource+" AND p.type_id=? LIMIT 1) public_type"), s.id(base.SiteID), base.Locale, s.id(base.HostID), s.id(typeID)).Scan(&count)
-	if err != nil {
-		return page, err
-	}
-	if count == 0 {
-		return page, ErrNotFound
-	}
-	active, err := decodeSchemaDefinition(raw)
-	if err != nil {
-		return page, err
-	}
-	fingerprint := sha256.Sum256(append(append([]byte(typeID.String()+"/"+strconv.FormatInt(version, 10)+"/"), raw...), 0))
-	page.Policy = hex.EncodeToString(fingerprint[:])
-	if q.After != nil && (q.After.Policy != page.Policy || q.After.ID == uuid.Nil || !(ArchiveCursor{ContentID: q.After.ID, PublishedAt: q.After.PublishedAt}).Valid() || q.Sort == "" && q.After.SortValue != nil) {
-		return page, ErrInvalid
-	}
-	byKey := map[string]FieldDefinition{}
-	for _, f := range active {
-		if f.ParentID == uuid.Nil && f.Public && f.Filterable && (f.Kind == "text" || f.Kind == "integer") && !f.ReferenceList {
-			byKey[f.Key] = f
-		}
-	}
-	required := map[uuid.UUID]FieldDefinition{}
-	expressions := make([]FilterExpr, 0, len(q.Filters))
-	for _, f := range q.Filters {
-		def, ok := byKey[f.Key]
-		if !ok {
-			return page, ErrInvalid
-		}
-		var value any = f.Value
-		if def.Kind == "integer" {
-			n, e := strconv.ParseInt(f.Value, 10, 64)
-			if e != nil || strconv.FormatInt(n, 10) != f.Value {
-				return page, ErrInvalid
-			}
-			value = n
-		}
-		expressions = append(expressions, FilterExpr{Op: "eq", FieldID: def.ID, Value: value})
-		required[def.ID] = def
-	}
-	var sortDef FieldDefinition
-	if q.Sort != "" {
-		var ok bool
-		sortDef, ok = byKey[sortKey]
-		if !ok || sortDef.Kind != "integer" {
-			return page, ErrInvalid
-		}
-		required[sortDef.ID] = sortDef
-	}
-	versions, err := s.publicFieldSchemaVersions(ctx, tx, base, typeID)
-	if err != nil {
-		return page, err
-	}
-	eligible := make([]int64, 0, len(versions))
-	for _, v := range versions {
-		retained := active
-		if v != version {
-			retained, err = s.retainedSchema(ctx, tx, typeID, v)
-			if err != nil {
-				return page, err
-			}
-		}
-		have := map[uuid.UUID]FieldDefinition{}
-		for _, f := range retained {
-			have[f.ID] = f
-		}
-		ok := true
-		for id, current := range required {
-			old, found := have[id]
-			if !found || old.ParentID != uuid.Nil || !old.Public || !old.Filterable || old.Kind != current.Kind || old.ReferenceList {
-				ok = false
-				break
-			}
-		}
-		if ok {
-			eligible = append(eligible, v)
-		}
-	}
+	typeID, namespace, key, label := resolved.typeID, resolved.namespace, resolved.key, resolved.label
+	sortDef, active, expressions, eligible := resolved.sortDef, resolved.active, resolved.expressions, resolved.eligible
+	page.Policy = resolved.policy
 	page.Items = []PublicFieldItem{}
 	if len(eligible) == 0 {
 		return page, tx.Commit()
@@ -203,6 +115,117 @@ func (s *Store) ListPublicFieldContent(ctx context.Context, q PublicFieldQuery) 
 		return page, err
 	}
 	return page, nil
+}
+
+type publicFieldPolicy struct {
+	typeID                        uuid.UUID
+	namespace, key, label, policy string
+	sortDef                       FieldDefinition
+	active                        []FieldDefinition
+	expressions                   []FilterExpr
+	eligible                      []int64
+}
+
+func (s *Store) resolvePublicFieldPolicy(ctx context.Context, tx *sql.Tx, q PublicFieldQuery) (publicFieldPolicy, error) {
+	base := q.Base
+	sortKey := strings.TrimPrefix(q.Sort, "-")
+	var err error
+	var typeID uuid.UUID
+	var namespace, key, label string
+	var version int64
+	var raw []byte
+	const schema = `SELECT t.type_id,t.namespace,t.api_key,t.label,t.active_schema_version,v.definition FROM content_types t JOIN schema_versions v ON v.type_id=t.type_id AND v.schema_version=t.active_schema_version WHERE t.site_id=? AND t.namespace=? AND t.api_key=? AND t.provisioning_state='active'`
+	err = tx.QueryRowContext(ctx, s.bind(schema), s.id(base.SiteID), base.Namespace, base.TypeKey).Scan(&typeID, &namespace, &key, &label, &version, &raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return publicFieldPolicy{}, ErrNotFound
+	}
+	if err != nil {
+		return publicFieldPolicy{}, err
+	}
+	if namespace != base.Namespace || key != base.TypeKey {
+		return publicFieldPolicy{}, ErrNotFound
+	}
+	// Type identities are discoverable only when a current public edition exists.
+	var count int
+	err = tx.QueryRowContext(ctx, s.bind("SELECT COUNT(*) FROM (SELECT p.content_id"+publicContentSource+" AND p.type_id=? LIMIT 1) public_type"), s.id(base.SiteID), base.Locale, s.id(base.HostID), s.id(typeID)).Scan(&count)
+	if err != nil {
+		return publicFieldPolicy{}, err
+	}
+	if count == 0 {
+		return publicFieldPolicy{}, ErrNotFound
+	}
+	active, err := decodeSchemaDefinition(raw)
+	if err != nil {
+		return publicFieldPolicy{}, err
+	}
+	fingerprint := sha256.Sum256(append(append([]byte(typeID.String()+"/"+strconv.FormatInt(version, 10)+"/"), raw...), 0))
+	policy := hex.EncodeToString(fingerprint[:])
+	if q.After != nil && (q.After.Policy != policy || q.After.ID == uuid.Nil || !(ArchiveCursor{ContentID: q.After.ID, PublishedAt: q.After.PublishedAt}).Valid() || q.Sort == "" && q.After.SortValue != nil) {
+		return publicFieldPolicy{}, ErrInvalid
+	}
+	byKey := map[string]FieldDefinition{}
+	for _, f := range active {
+		if f.ParentID == uuid.Nil && f.Public && f.Filterable && (f.Kind == "text" || f.Kind == "integer") && !f.ReferenceList {
+			byKey[f.Key] = f
+		}
+	}
+	required := map[uuid.UUID]FieldDefinition{}
+	expressions := make([]FilterExpr, 0, len(q.Filters))
+	for _, f := range q.Filters {
+		def, ok := byKey[f.Key]
+		if !ok {
+			return publicFieldPolicy{}, ErrInvalid
+		}
+		var value any = f.Value
+		if def.Kind == "integer" {
+			n, e := strconv.ParseInt(f.Value, 10, 64)
+			if e != nil || strconv.FormatInt(n, 10) != f.Value {
+				return publicFieldPolicy{}, ErrInvalid
+			}
+			value = n
+		}
+		expressions = append(expressions, FilterExpr{Op: "eq", FieldID: def.ID, Value: value})
+		required[def.ID] = def
+	}
+	var sortDef FieldDefinition
+	if q.Sort != "" {
+		var ok bool
+		sortDef, ok = byKey[sortKey]
+		if !ok || sortDef.Kind != "integer" {
+			return publicFieldPolicy{}, ErrInvalid
+		}
+		required[sortDef.ID] = sortDef
+	}
+	versions, err := s.publicFieldSchemaVersions(ctx, tx, base, typeID)
+	if err != nil {
+		return publicFieldPolicy{}, err
+	}
+	eligible := make([]int64, 0, len(versions))
+	for _, v := range versions {
+		retained := active
+		if v != version {
+			retained, err = s.retainedSchema(ctx, tx, typeID, v)
+			if err != nil {
+				return publicFieldPolicy{}, err
+			}
+		}
+		have := map[uuid.UUID]FieldDefinition{}
+		for _, f := range retained {
+			have[f.ID] = f
+		}
+		ok := true
+		for id, current := range required {
+			old, found := have[id]
+			if !found || old.ParentID != uuid.Nil || !old.Public || !old.Filterable || old.Kind != current.Kind || old.ReferenceList {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			eligible = append(eligible, v)
+		}
+	}
+	return publicFieldPolicy{typeID, namespace, key, label, policy, sortDef, active, expressions, eligible}, nil
 }
 
 // publicFieldContentSQL builds the page-limited selection for execution and plan checks.

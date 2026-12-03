@@ -17,11 +17,13 @@ import (
 
 type publicSearchFixture struct {
 	contentAPIFixture
-	selected storage.PublicSearchType
-	query    storage.ArchiveQuery
-	subject  bool
-	hits     []storage.PublishedItem
-	drop     bool
+	selected   storage.PublicSearchType
+	query      storage.ArchiveQuery
+	subject    bool
+	hits       []storage.PublishedItem
+	drop       bool
+	filters    []storage.PublicFieldFilter
+	fieldAfter *storage.ArchiveCursor
 }
 
 func (f *publicSearchFixture) SearchPublishedPage(_ context.Context, q storage.ArchiveQuery, _ string, subject bool) ([]storage.PublishedItem, bool, error) {
@@ -41,6 +43,16 @@ func (f *publicSearchFixture) RecheckPublicSearch(_ context.Context, _ storage.P
 		out = append(out, storage.PublicContentSummary{PublishedItem: hit, Type: storage.PublicContentType{Namespace: "site", Key: "documentation"}})
 	}
 	return out, nil
+}
+
+func (f *publicSearchFixture) SearchPublicFilteredPage(_ context.Context, q storage.PublicContentQuery, filters []storage.PublicFieldFilter, _ string, subject bool, policy string) ([]storage.PublishedItem, bool, storage.PublicSearchType, error) {
+	f.filters = filters
+	f.fieldAfter = q.After
+	f.subject = subject
+	return f.hits, true, f.selected, nil
+}
+func (f *publicSearchFixture) RecheckPublicFilteredSearch(ctx context.Context, q storage.PublicContentQuery, epoch uuid.UUID, selected storage.PublicSearchType, hits []storage.PublishedItem, _ []storage.PublicFieldFilter, _ string, _ bool) ([]storage.PublicContentSummary, error) {
+	return f.RecheckPublicSearch(ctx, q, epoch, selected, hits)
 }
 
 type publicSearchHybridFixture struct {
@@ -83,6 +95,21 @@ func TestPublicContentSearchAPI(t *testing.T) {
 	if json.Unmarshal(first.Body.Bytes(), &page) != nil || page.Mode != "keyword" || page.Fallback || page.Next == "" {
 		t.Fatal("keyword response missing scoped continuation")
 	}
+	filteredPath := path + "&filter.position=1&filter.release=v1"
+	filtered := request("GET", filteredPath, 200)
+	var filteredPage struct {
+		Next string `json:"next_cursor"`
+	}
+	if json.Unmarshal(filtered.Body.Bytes(), &filteredPage) != nil || filteredPage.Next == "" || len(f.filters) != 2 || f.filters[0].Key != "position" {
+		t.Fatal("filtered selection or cursor missing")
+	}
+	request("GET", filteredPath+"&after="+url.QueryEscape(filteredPage.Next), 200)
+	if f.fieldAfter == nil || !f.subject {
+		t.Fatal("filtered continuation missing")
+	}
+	request("GET", strings.Replace(filteredPath, "filter.position=1", "filter.position=2", 1)+"&after="+url.QueryEscape(filteredPage.Next), 400)
+	request("GET", filteredPath+"&filter.position=2", 400)
+	request("GET", path+"&mode=hybrid&filter.release=v1", 400)
 	f.drop = true
 	shortened := request("GET", path, 200)
 	var short struct {
