@@ -6139,6 +6139,9 @@
     "Read navigation menus": "Navigatiemenu’s bekijken",
     "Read a navigation menu": "Een navigatiemenu bekijken",
     "Change a navigation menu": "Een navigatiemenu wijzigen",
-    "Create article drafts": "Artikelconcepten maken"
+    "Create article drafts": "Artikelconcepten maken",
+    "Read content types": "Contenttypen bekijken",
+    "Read a content type schema": "Het schema van een contenttype bekijken",
+    "Read module field definitions": "Velddefinities van een module bekijken"
   }
 }

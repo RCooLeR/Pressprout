@@ -6139,6 +6139,9 @@
     "Read navigation menus": "Gezinme menülerini görüntüle",
     "Read a navigation menu": "Bir gezinme menüsünü görüntüle",
     "Change a navigation menu": "Bir gezinme menüsünü değiştir",
-    "Create article drafts": "Makale taslakları oluştur"
+    "Create article drafts": "Makale taslakları oluştur",
+    "Read content types": "İçerik türlerini görüntüle",
+    "Read a content type schema": "Bir içerik türünün şemasını görüntüle",
+    "Read module field definitions": "Modül alan tanımlarını görüntüle"
   }
 }

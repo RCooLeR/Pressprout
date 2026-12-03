@@ -6139,6 +6139,9 @@
     "Read navigation menus": "Navigációs menük megtekintése",
     "Read a navigation menu": "Egy navigációs menü megtekintése",
     "Change a navigation menu": "Egy navigációs menü módosítása",
-    "Create article drafts": "Cikkvázlatok létrehozása"
+    "Create article drafts": "Cikkvázlatok létrehozása",
+    "Read content types": "Tartalomtípusok megtekintése",
+    "Read a content type schema": "Egy tartalomtípus sémájának megtekintése",
+    "Read module field definitions": "Modulmező-definíciók megtekintése"
   }
 }

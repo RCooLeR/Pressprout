@@ -46,6 +46,9 @@ export const operationLabels = {
   getNavigationMenu: "Read a navigation menu",
   saveNavigationMenu: "Change a navigation menu",
   createDraft: "Create article drafts",
+  listTypes: "Read content types",
+  typeSchema: "Read a content type schema",
+  listEditorialModuleFields: "Read module field definitions",
 } as const;
 
 export function operationLabel(id: string): typeof operationLabels[keyof typeof operationLabels] | undefined {
@@ -72,9 +75,13 @@ export function editorialOperation(id: string): boolean {
   return editorialCollectionOperation(id) || draftCreationOperation(id);
 }
 
+export function editorialSchemaOperation(id: string): boolean {
+  return ["listTypes", "typeSchema", "listEditorialModuleFields"].includes(id);
+}
+
 // Unknown retained operations stay conservatively site-wide until removed.
 export function wholeSiteOperation(id: string): boolean {
-  return !selectedArticleOperation(id) && !editorialOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion"].includes(id);
+  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion"].includes(id);
 }
 
 // Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
@@ -83,8 +90,9 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
     eligible.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version) &&
     catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version &&
       operation.binding_kind === "per_call" &&
-      operation.scope_kind === (editorialOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
-      (!editorialOperation(operation.id) || operation.domain === "content") && operation.eligible)
+      operation.scope_kind === (editorialOperation(operation.id) || editorialSchemaOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
+      (!editorialOperation(operation.id) || operation.domain === "content") &&
+      (!editorialSchemaOperation(operation.id) || operation.domain === (operation.id === "listEditorialModuleFields" ? "modules" : "schemas")) && operation.eligible)
   ).map(operation => operation.id));
 }
 
