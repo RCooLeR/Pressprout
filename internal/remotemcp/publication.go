@@ -1,0 +1,117 @@
+package remotemcp
+
+import (
+	"context"
+	"encoding/json"
+	jsonv2 "encoding/json/v2"
+	"errors"
+	"strconv"
+
+	"github.com/google/uuid"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"pressprout/internal/editorialservice"
+	"pressprout/internal/storage"
+)
+
+type publicationInput struct {
+	ContentID  uuid.UUID `json:"content_id"`
+	IfMatch    string    `json:"if_match"`
+	Revision   int64     `json:"revision"`
+	Path       string    `json:"path"`
+	Visibility string    `json:"visibility"`
+}
+
+func publicationInputFields(op string) (map[string]any, []string) {
+	fields := map[string]any{"content_id": map[string]any{"type": "string", "format": "uuid"}, "if_match": map[string]any{"type": "string", "maxLength": 32}}
+	required := []string{"content_id", "if_match"}
+	if op == "publish" {
+		fields["revision"] = map[string]any{"type": "integer", "minimum": 1}
+		fields["path"] = map[string]any{"type": "string", "maxLength": 4096}
+		fields["visibility"] = map[string]any{"type": "string", "enum": []string{"public", "private"}}
+		required = append(required, "revision", "path", "visibility")
+	}
+	return fields, required
+}
+func parsePublicationInput(op string, raw []byte) (publicationInput, error) {
+	var in *publicationInput
+	if len(raw) == 0 || len(raw) > 8<<10 || jsonv2.Unmarshal(raw, &in, jsonv2.RejectUnknownMembers(true)) != nil || in == nil || in.ContentID == uuid.Nil || in.IfMatch == "" {
+		return publicationInput{}, storage.ErrInvalid
+	}
+	var fields map[string]json.RawMessage
+	if jsonv2.Unmarshal(raw, &fields) != nil {
+		return publicationInput{}, storage.ErrInvalid
+	}
+	for key, value := range fields {
+		if string(value) == "null" || (key != "content_id" && key != "if_match" && (op != "publish" || key != "revision" && key != "path" && key != "visibility")) {
+			return publicationInput{}, storage.ErrInvalid
+		}
+	}
+	if op == "publish" && (in.Revision < 1 || in.Path == "" || in.Visibility == "") || op != "publish" && op != "unpublish" {
+		return publicationInput{}, storage.ErrInvalid
+	}
+	return *in, nil
+}
+func (s *Server) publicationTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+	if err != nil {
+		return toolFailure("Publication is unavailable."), nil
+	}
+	in, err := parsePublicationInput(op, req.Params.Arguments)
+	if err != nil {
+		return toolFailure("Invalid publication arguments."), nil
+	}
+	if len(in.IfMatch) < 3 {
+		return toolFailure("Use the current strong article ETag."), nil
+	}
+	expected, err := strconv.ParseInt(in.IfMatch[1:len(in.IfMatch)-1], 10, 64)
+	if err != nil || expected < 1 || strongDraftTag(expected) != in.IfMatch {
+		return toolFailure("Use the current strong article ETag."), nil
+	}
+	current, err := s.Store.PreparePublicationOperation(ctx, authority, op, in.ContentID)
+	if err != nil {
+		return toolFailure("Publication is unavailable."), nil
+	}
+	if err = s.Store.FencePublicationRelease(ctx, current); err != nil {
+		return toolFailure("Publication is unavailable."), nil
+	}
+	if current.Status.Version != expected {
+		return toolFailure(`{"conflict":true,"etag":` + strconv.Quote(strongDraftTag(current.Status.Version)) + `}`), nil
+	}
+	result, err := s.Store.WritePublicationOperation(ctx, authority, op, storage.PublicationOperationInput{ContentID: in.ContentID, ExpectedVersion: expected, HostID: s.HostID, Revision: in.Revision, Path: in.Path, Visibility: in.Visibility})
+	if errors.Is(err, storage.ErrWriteOutcomeUnknown) {
+		return toolFailure("Publication may have changed. Check the article before retrying."), nil
+	}
+	if err != nil {
+		if fenceErr := s.Store.FencePublicationRelease(ctx, current); fenceErr != nil {
+			return toolFailure("Publication is unavailable."), nil
+		}
+		latest, fenceErr := s.Store.PreparePublicationOperation(ctx, authority, op, in.ContentID)
+		if fenceErr == nil {
+			fenceErr = s.Store.FencePublicationRelease(ctx, latest)
+		}
+		if fenceErr != nil {
+			return toolFailure("Publication is unavailable."), nil
+		}
+		if errors.Is(err, storage.ErrConflict) && latest.Status.Version != expected {
+			return toolFailure(`{"conflict":true,"etag":` + strconv.Quote(strongDraftTag(latest.Status.Version)) + `}`), nil
+		}
+		switch {
+		case errors.Is(err, storage.ErrReviewRequired):
+			return toolFailure(`{"code":"review_required"}`), nil
+		case errors.Is(err, storage.ErrConflict):
+			return toolFailure(`{"code":"conflict"}`), nil
+		case errors.Is(err, storage.ErrNotFound):
+			return toolFailure(`{"code":"not-found"}`), nil
+		case errors.Is(err, storage.ErrInvalid):
+			return toolFailure(`{"code":"invalid"}`), nil
+		case errors.Is(err, storage.ErrForbidden):
+			return toolFailure(`{"code":"forbidden"}`), nil
+		}
+		return toolFailure(`{"code":"unavailable"}`), nil
+	}
+	body, err := (editorialservice.Service{Store: s.Store}).EncodePublicationAndFence(ctx, result)
+	if err != nil {
+		return toolFailure("Publication may have changed. Check the article before retrying."), nil
+	}
+	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(body)}}}, nil
+}

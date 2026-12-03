@@ -6159,6 +6159,8 @@
     "Read content types": "Consultar tipos de conteúdo",
     "Read a content type schema": "Consultar o esquema de um tipo de conteúdo",
     "Read module field definitions": "Consultar as definições de campos de um módulo",
+    "Publish articles": "Publicar artigos",
+    "Unpublish articles": "Retirar artigos da publicação",
     "Read article translations": "Consultar as traduções do artigo"
   }
 }
