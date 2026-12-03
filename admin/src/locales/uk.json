@@ -6191,6 +6191,9 @@
     "Read draft SEO": "Перегляд SEO-даних чернеток",
     "Read SEO overview": "Перегляд огляду SEO",
     "Read article focus phrases": "Перегляд ключових SEO-фраз статті",
-    "Read site SEO settings": "Перегляд налаштувань SEO сайту"
+    "Read site SEO settings": "Перегляд налаштувань SEO сайту",
+    "Save draft SEO": "Збереження SEO-даних чернетки",
+    "Change article focus phrases": "Зміна ключових SEO-фраз статті",
+    "Change site SEO settings": "Зміна налаштувань SEO сайту"
   }
 }

@@ -6223,6 +6223,9 @@
     "Read draft SEO": "قراءة بيانات تحسين محركات البحث للمسودات",
     "Read SEO overview": "قراءة ملخص تحسين محركات البحث",
     "Read article focus phrases": "قراءة العبارات المفتاحية للمقال",
-    "Read site SEO settings": "قراءة إعدادات تحسين محركات البحث للموقع"
+    "Read site SEO settings": "قراءة إعدادات تحسين محركات البحث للموقع",
+    "Save draft SEO": "حفظ تحسين محركات البحث للمسودة",
+    "Change article focus phrases": "تغيير العبارات المفتاحية للمقال",
+    "Change site SEO settings": "تغيير إعدادات تحسين محركات البحث للموقع"
   }
 }
