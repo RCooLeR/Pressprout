@@ -1,12 +1,16 @@
+export type SearchContext = { q: string; type: string };
 export function current() {
-  const q = new URLSearchParams(location.search);
-  return { locale: q.get("locale") || "", path: q.get("path") || "" };
+  const params = new URLSearchParams(location.search);
+  return { locale: params.get("locale") || "", path: params.get("path") || "",
+    q: params.get("q") || "", type: params.get("type") || "" };
 }
-export function move(locale: string, path = "") {
-  const q = new URLSearchParams();
-  if (locale) q.set("locale", locale);
-  if (path) q.set("path", path);
-  history.pushState(null, "", `?${q}`);
+export function move(locale: string, path = "", search?: SearchContext) {
+  const params = new URLSearchParams();
+  if (locale) params.set("locale", locale);
+  if (path) params.set("path", path);
+  if (search?.q) params.set("q", search.q);
+  if (search?.q && search.type) params.set("type", search.type);
+  history.pushState(null, "", `?${params}`);
   window.dispatchEvent(new PopStateEvent("popstate"));
   window.scrollTo({ top: 0 });
 }

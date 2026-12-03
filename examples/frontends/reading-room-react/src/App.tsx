@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { api, link, localPath, origin, read } from "./api";
-import type { Article, Item, Nav, Page, Site } from "./api";
+import { api, contentPath, link, localPath, origin, publicTypes, read } from "./api";
+import type { Article, ContentType, Item, Nav, Page, Site } from "./api";
 import { Blocks } from "./Blocks";
 import { isRightToLeft, words } from "./locale";
 import { NavLinks } from "./Navigation";
@@ -13,6 +13,9 @@ export default function App() {
     [site, setSite] = useState<Site | null>(null),
     [nav, setNav] = useState<Nav[]>([]),
     [items, setItems] = useState<Item[]>([]),
+    [types, setTypes] = useState<ContentType[]>([]),
+    [query, setQuery] = useState(route.q),
+    [selectedType, setSelectedType] = useState(route.type),
     [cursor, setCursor] = useState(""),
     [article, setArticle] = useState<Article | null>(null),
     [status, setStatus] = useState<"loading" | "ready" | "error">("loading"),
@@ -20,6 +23,7 @@ export default function App() {
     [retry, setRetry] = useState(0);
   const generation = useRef(0);
   const moreController = useRef<AbortController | null>(null);
+  const languageController = useRef<AbortController | null>(null);
   let base = "";
   try {
     base = origin(window.PRESSPROUT_PUBLIC_ORIGIN);
@@ -28,10 +32,17 @@ export default function App() {
   const t = words(locale);
   const isRTL = isRightToLeft(locale);
   useEffect(() => {
-    const onPop = () => setRoute(current());
+    const onPop = () => {
+      languageController.current?.abort();
+      setRoute(current());
+    };
     addEventListener("popstate", onPop);
-    return () => removeEventListener("popstate", onPop);
+    return () => {
+      languageController.current?.abort();
+      removeEventListener("popstate", onPop);
+    };
   }, []);
+  useEffect(() => { setQuery(route.q); setSelectedType(route.type); }, [route.q, route.type]);
   useEffect(() => {
     const c = new AbortController();
     if (!base) {
@@ -56,6 +67,7 @@ export default function App() {
     const seq = ++generation.current;
     setStatus("loading");
     moreController.current?.abort();
+    languageController.current?.abort();
     setMoreBusy(false);
     setArticle(null);
     setSite(null);
@@ -68,7 +80,7 @@ export default function App() {
     }
     const list = read<Page>(
       base,
-      api("content", { locale, limit: "12" }),
+      contentPath(locale, route.q, route.type),
       c.signal,
     );
     const detail = route.path
@@ -87,12 +99,14 @@ export default function App() {
       ),
       list,
       detail,
-    ]).then(([s, n, p, a]) => {
+      publicTypes(base, locale, c.signal),
+    ]).then(([s, n, p, a, availableTypes]) => {
       if (seq !== generation.current) return;
       if (a && a.locale !== locale) throw new Error("Locale mismatch");
       setSite(s);
       setNav(n.items);
       setItems(p.items);
+      setTypes(availableTypes);
       setCursor(p.next_cursor || "");
       setArticle(a);
       setStatus("ready");
@@ -106,7 +120,7 @@ export default function App() {
       moreController.current?.abort();
       generation.current++;
     };
-  }, [base, locale, locales, route.path, retry]);
+  }, [base, locale, locales, route.path, route.q, route.type, retry]);
   useEffect(() => {
     document.documentElement.lang = locale || "en";
     document.documentElement.dir = isRTL ? "rtl" : "ltr";
@@ -120,7 +134,7 @@ export default function App() {
     try {
       const page = await read<Page>(
         base,
-        api("content", { locale, limit: "12", after: cursor }),
+        contentPath(locale, route.q, route.type, cursor),
         controller.signal,
       );
       if (seq === generation.current) {
@@ -132,6 +146,19 @@ export default function App() {
     } finally {
       if (seq === generation.current) setMoreBusy(false);
       if (moreController.current === controller) moreController.current = null;
+    }
+  }
+  async function changeLanguage(selected: string, path = "") {
+    languageController.current?.abort();
+    if (!route.q || !route.type) { move(selected, path, route); return; }
+    const controller = new AbortController();
+    languageController.current = controller;
+    try {
+      const available = await publicTypes(base, selected, controller.signal);
+      if (controller.signal.aborted) return;
+      move(selected, path, { q: route.q, type: available.some((x) => x.selector === route.type) ? route.type : "" });
+    } catch (e) {
+      if (!controller.signal.aborted) setStatus("error");
     }
   }
   const missing = article &&
@@ -173,7 +200,7 @@ export default function App() {
               const target = article?.translations.find((x) =>
                 x.locale === selected
               );
-              move(selected, target ? localPath(target.url, base) || "" : "");
+              void changeLanguage(selected, target ? localPath(target.url, base) || "" : "");
             }}
           >
             {locales.map((l) => (
@@ -187,6 +214,31 @@ export default function App() {
         <NavLinks items={nav} base={base} locale={locale} />
       </nav>
       <main id="main" tabIndex={-1}>
+        {!route.path && (
+          <form className="search-form" role="search" onSubmit={(e) => {
+            e.preventDefault();
+            const nextQuery = query.trim();
+            const nextType = nextQuery ? selectedType : "";
+            if (nextQuery === route.q && nextType === route.type) setRetry((n) => n + 1);
+            move(locale, "", { q: nextQuery, type: nextType });
+          }}>
+            <div className="search-field">
+              <label htmlFor="search-query">{t.search}</label>
+              <input id="search-query" type="search" value={query} placeholder={t.searchPlaceholder}
+                onChange={(e) => setQuery(e.target.value)} />
+            </div>
+            <div className="search-field">
+              <label htmlFor="search-type">{t.contentType}</label>
+              <select id="search-type" value={selectedType} onChange={(e) => setSelectedType(e.target.value)}>
+                <option value="">{t.allTypes}</option>
+                {selectedType && !types.some((x) => x.selector === selectedType) && <option value={selectedType}>{selectedType}</option>}
+                {types.map((x) => <option key={x.selector} value={x.selector}>{x.label}</option>)}
+              </select>
+            </div>
+            <button type="submit">{t.searchSubmit}</button>
+            {route.q && <button type="button" onClick={() => move(locale)}>{t.clearSearch}</button>}
+          </form>
+        )}
         {status === "loading"
           ? <p className="notice" role="status">{t.loading}</p>
           : status === "error"
@@ -201,9 +253,9 @@ export default function App() {
             <article className="article">
               <button
                 className="back"
-                onClick={() => move(locale)}
+                onClick={() => move(locale, "", route)}
               >
-                ← {t.back}
+                ← {route.q ? t.backToSearch : t.back}
               </button>
               <div className="eyebrow">
                 {site?.site_title || t.home} <span>/</span>{" "}
@@ -237,7 +289,7 @@ export default function App() {
                       ? (
                         <button
                           key={x.locale}
-                          onClick={() => move(x.locale, path)}
+                          onClick={() => void changeLanguage(x.locale, path)}
                         >
                           {x.locale.toUpperCase()}
                         </button>
@@ -268,8 +320,8 @@ export default function App() {
                 <div className="hero-symbol" aria-hidden="true">✳</div>
               </section>
               <section className="stories" aria-label={t.latest}>
-                {items.length === 0
-                  ? <p className="notice">{t.empty}</p>
+                {items.length === 0 && !cursor
+                  ? <p className="notice">{route.q ? t.searchEmpty : t.empty}</p>
                   : (
                     <div className="grid">
                       {items.map((item, i) => (
@@ -289,7 +341,7 @@ export default function App() {
                                     base,
                                   );
                                   if (path) {
-                                    move(locale, path);
+                                    move(locale, path, route);
                                   }
                                 }}
                               >

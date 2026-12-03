@@ -98,3 +98,24 @@ test("language direction respects explicit scripts", () => {
     assert.equal(locales.isRightToLeft(locale), false, locale);
   }
 });
+
+test("search pagination retains the query and exact type", () => {
+  const url = new URL(api.contentPath("uk", "quiet words", "site/docs", "next+cursor"), "https://cms.example");
+  assert.equal(url.pathname, "/_pressprout/api/v1/search");
+  assert.deepEqual(Object.fromEntries(url.searchParams), { locale: "uk", limit: "12", q: "quiet words", type: "site/docs", after: "next+cursor" });
+  assert.equal(new URL(api.contentPath("en", "", "site/docs"), "https://cms.example").pathname, "/_pressprout/api/v1/content");
+});
+
+test("public types follow all cursor pages", async () => {
+  const old = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (url) => {
+    const params = new URL(url).searchParams;
+    seen.push(params.get("after"));
+    return { ok: true, json: async () => params.has("after") ? { items: [{ selector: "site/b", label: "B" }] } : { items: [{ selector: "site/a", label: "A" }], next_cursor: "next" } };
+  };
+  try {
+    assert.equal((await api.publicTypes("https://cms.example", "en", new AbortController().signal)).length, 2);
+    assert.deepEqual(seen, [null, "next"]);
+  } finally { globalThis.fetch = old; }
+});

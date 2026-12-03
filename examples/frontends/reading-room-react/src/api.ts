@@ -58,6 +58,30 @@ export type Nav = {
 };
 export type Site = { site_title: string; tagline: string };
 export type Page = { items: Item[]; next_cursor?: string };
+export type ContentType = { selector: string; label: string };
+
+export async function publicTypes(base: string, locale: string, signal: AbortSignal): Promise<ContentType[]> {
+  const types: ContentType[] = [];
+  let after = "";
+  do {
+    const params: Record<string, string> = { locale, limit: "50" };
+    if (after) params.after = after;
+    const page = await read<{ items: ContentType[]; next_cursor?: string }>(base, api("types", params), signal);
+    types.push(...page.items);
+    after = page.next_cursor || "";
+  } while (after);
+  return types;
+}
+
+export function contentPath(locale: string, q: string, type: string, after = ""): string {
+  const params: Record<string, string> = { locale, limit: "12" };
+  if (q) {
+    params.q = q;
+    if (type) params.type = type;
+  }
+  if (after) params.after = after;
+  return api(q ? "search" : "content", params);
+}
 
 declare global {
   interface Window {
