@@ -6207,6 +6207,9 @@
     "Read content types": "قراءة أنواع المحتوى",
     "Read a content type schema": "قراءة مخطط نوع المحتوى",
     "Read module field definitions": "قراءة تعريفات حقول الوحدة",
-    "Read article translations": "قراءة ترجمات المقالات"
+    "Read article translations": "قراءة ترجمات المقالات",
+    "Read navigation locations": "قراءة مواضع التنقل",
+    "Assign navigation locations": "تعيين مواضع التنقل",
+    "Delete navigation menus": "حذف قوائم التنقل"
   }
 }

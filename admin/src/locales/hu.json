@@ -6143,6 +6143,9 @@
     "Read content types": "Tartalomtípusok megtekintése",
     "Read a content type schema": "Egy tartalomtípus sémájának megtekintése",
     "Read module field definitions": "Modulmező-definíciók megtekintése",
-    "Read article translations": "Cikkfordítások megtekintése"
+    "Read article translations": "Cikkfordítások megtekintése",
+    "Read navigation locations": "Navigációs helyek megtekintése",
+    "Assign navigation locations": "Navigációs helyek hozzárendelése",
+    "Delete navigation menus": "Navigációs menük törlése"
   }
 }

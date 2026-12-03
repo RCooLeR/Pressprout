@@ -6143,6 +6143,9 @@
     "Read content types": "Преглед на типовете съдържание",
     "Read a content type schema": "Преглед на схемата на тип съдържание",
     "Read module field definitions": "Преглед на дефинициите на полетата на модула",
-    "Read article translations": "Преглед на преводите на статията"
+    "Read article translations": "Преглед на преводите на статията",
+    "Read navigation locations": "Преглед на позициите в навигацията",
+    "Assign navigation locations": "Задаване на позиции в навигацията",
+    "Delete navigation menus": "Изтриване на навигационни менюта"
   }
 }

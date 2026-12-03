@@ -6143,6 +6143,9 @@
     "Read content types": "Læs indholdstyper",
     "Read a content type schema": "Læs en indholdstypes skema",
     "Read module field definitions": "Læs modullets feltdefinitioner",
-    "Read article translations": "Læs artikeloversættelser"
+    "Read article translations": "Læs artikeloversættelser",
+    "Read navigation locations": "Læs navigationsplaceringer",
+    "Assign navigation locations": "Tildel navigationsplaceringer",
+    "Delete navigation menus": "Slet navigationsmenuer"
   }
 }

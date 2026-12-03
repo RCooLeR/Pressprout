@@ -6143,6 +6143,9 @@
     "Read content types": "İçerik türlerini görüntüle",
     "Read a content type schema": "Bir içerik türünün şemasını görüntüle",
     "Read module field definitions": "Modül alan tanımlarını görüntüle",
-    "Read article translations": "Makale çevirilerini görüntüle"
+    "Read article translations": "Makale çevirilerini görüntüle",
+    "Read navigation locations": "Gezinme konumlarını görüntüle",
+    "Assign navigation locations": "Gezinme konumlarını ata",
+    "Delete navigation menus": "Gezinme menülerini sil"
   }
 }

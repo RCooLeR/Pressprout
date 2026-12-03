@@ -6127,6 +6127,9 @@
     "Read content types": "Lihat jenis konten",
     "Read a content type schema": "Lihat skema suatu jenis konten",
     "Read module field definitions": "Lihat definisi field modul",
-    "Read article translations": "Lihat terjemahan artikel"
+    "Read article translations": "Lihat terjemahan artikel",
+    "Read navigation locations": "Baca lokasi navigasi",
+    "Assign navigation locations": "Tetapkan lokasi navigasi",
+    "Delete navigation menus": "Hapus menu navigasi"
   }
 }

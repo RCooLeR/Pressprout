@@ -105,6 +105,9 @@ func ContentCollectionOperation(method, pattern string) string {
 }
 func NavigationRoutes() []Route {
 	return []Route{
+		{"getNavigationLocations", "GET", "GET /api/v1/navigation-locations/{locale}", "getNavigationLocations"},
+		{"assignNavigationLocations", "PUT", "PUT /api/v1/navigation-locations/{locale}", "assignNavigationLocations"},
+		{"deleteNavigationMenu", "DELETE", "DELETE /api/v1/navigation/{locale}/{key}", "deleteNavigationMenu"},
 		{"listNavigationMenus", "GET", "GET /api/v1/navigation/{locale}", "listNavigationMenus"},
 		{"getNavigationMenu", "GET", "GET /api/v1/navigation/{locale}/{key}", "getNavigationMenu"},
 		{"saveNavigationMenu", "PUT", "PUT /api/v1/navigation/{locale}/{key}", "saveNavigationMenu"},

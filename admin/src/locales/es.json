@@ -6159,6 +6159,9 @@
     "Read content types": "Consultar tipos de contenido",
     "Read a content type schema": "Consultar el esquema de un tipo de contenido",
     "Read module field definitions": "Consultar las definiciones de campos de un módulo",
-    "Read article translations": "Consultar las traducciones del artículo"
+    "Read article translations": "Consultar las traducciones del artículo",
+    "Read navigation locations": "Consultar ubicaciones de navegación",
+    "Assign navigation locations": "Asignar ubicaciones de navegación",
+    "Delete navigation menus": "Eliminar menús de navegación"
   }
 }

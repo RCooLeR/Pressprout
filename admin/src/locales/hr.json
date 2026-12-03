@@ -6159,6 +6159,9 @@
     "Read content types": "Pregled vrsta sadržaja",
     "Read a content type schema": "Pregled sheme vrste sadržaja",
     "Read module field definitions": "Pregled definicija polja modula",
-    "Read article translations": "Pregled prijevoda članka"
+    "Read article translations": "Pregled prijevoda članka",
+    "Read navigation locations": "Pregled lokacija navigacije",
+    "Assign navigation locations": "Dodjela lokacija navigacije",
+    "Delete navigation menus": "Brisanje navigacijskih izbornika"
   }
 }

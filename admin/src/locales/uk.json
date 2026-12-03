@@ -6175,6 +6175,9 @@
     "Read content types": "Переглянути типи вмісту",
     "Read a content type schema": "Переглянути схему типу вмісту",
     "Read module field definitions": "Переглянути визначення полів модуля",
-    "Read article translations": "Переглянути переклади статті"
+    "Read article translations": "Переглянути переклади статті",
+    "Read navigation locations": "Перегляд позицій навігації",
+    "Assign navigation locations": "Призначення позицій навігації",
+    "Delete navigation menus": "Видалення меню навігації"
   }
 }
