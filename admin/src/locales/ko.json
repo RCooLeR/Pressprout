@@ -6117,6 +6117,8 @@
     "Read Search settings and index readiness": "검색 설정 및 색인 준비 상태 확인",
     "Change Search settings": "검색 설정 변경",
     "Read media library": "미디어 라이브러리 확인",
-    "Read media version history": "미디어 버전 기록 확인"
+    "Read media version history": "미디어 버전 기록 확인",
+    "Find articles": "문서 찾기",
+    "Read article filters and counts": "문서 필터 및 개수 확인"
   }
 }

@@ -6133,6 +6133,8 @@
     "Read Search settings and index readiness": "Sucheinstellungen und Indexstatus lesen",
     "Change Search settings": "Sucheinstellungen ändern",
     "Read media library": "Mediathek lesen",
-    "Read media version history": "Versionsverlauf eines Mediums lesen"
+    "Read media version history": "Versionsverlauf eines Mediums lesen",
+    "Find articles": "Artikel finden",
+    "Read article filters and counts": "Artikelfilter und Trefferzahlen lesen"
   }
 }

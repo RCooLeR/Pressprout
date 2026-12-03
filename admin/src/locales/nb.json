@@ -6133,6 +6133,8 @@
     "Read Search settings and index readiness": "Les søkeinnstillinger og indeksstatus",
     "Change Search settings": "Endre søkeinnstillinger",
     "Read media library": "Les mediebiblioteket",
-    "Read media version history": "Les mediets versjonshistorikk"
+    "Read media version history": "Les mediets versjonshistorikk",
+    "Find articles": "Finn artikler",
+    "Read article filters and counts": "Les artikkelfiltre og antall"
   }
 }

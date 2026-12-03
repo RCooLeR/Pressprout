@@ -89,12 +89,27 @@ func MediaOperation(method, pattern string) string {
 	}
 	return ""
 }
+func ContentCollectionRoutes() []Route {
+	return []Route{
+		{"listArticles", "GET", "GET /api/v1/content", "listArticles"},
+		{"listArticleFilters", "GET", "GET /api/v1/content/filters", "listArticleFilters"},
+	}
+}
+func ContentCollectionOperation(method, pattern string) string {
+	for _, route := range ContentCollectionRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
 func PerCallRoutes() []Route {
 	result := append(AnalyticsRoutes(), DiscussionRoutes()...)
 	result = append(result, GeneralSettingsRoutes()...)
 	result = append(result, ReadingSettingsRoutes()...)
 	result = append(result, SearchSettingsRoutes()...)
-	return append(result, MediaRoutes()...)
+	result = append(result, MediaRoutes()...)
+	return append(result, ContentCollectionRoutes()...)
 }
 
 func SearchSettingsRoutes() []Route {

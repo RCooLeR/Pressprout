@@ -6133,6 +6133,8 @@
     "Read Search settings and index readiness": "Keresési beállítások és az index állapotának megtekintése",
     "Change Search settings": "Keresési beállítások módosítása",
     "Read media library": "Médiatár megtekintése",
-    "Read media version history": "Média verzióelőzményeinek megtekintése"
+    "Read media version history": "Média verzióelőzményeinek megtekintése",
+    "Find articles": "Cikkek keresése",
+    "Read article filters and counts": "Cikk-szűrők és darabszámok megtekintése"
   }
 }

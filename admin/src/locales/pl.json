@@ -6165,6 +6165,8 @@
     "Read Search settings and index readiness": "Odczytaj ustawienia wyszukiwania i gotowość indeksu",
     "Change Search settings": "Zmień ustawienia wyszukiwania",
     "Read media library": "Odczytaj bibliotekę multimediów",
-    "Read media version history": "Odczytaj historię wersji materiału"
+    "Read media version history": "Odczytaj historię wersji materiału",
+    "Find articles": "Znajdź artykuły",
+    "Read article filters and counts": "Odczytaj filtry i liczbę artykułów"
   }
 }

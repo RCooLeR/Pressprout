@@ -123,6 +123,14 @@ again before release, including after revocation or restore. A committed write
 whose reply cannot be released has an unknown outcome; read before retrying. No
 schema migration is required.
 
+## Exact editorial collection discovery authority
+
+`listArticles` and `listArticleFilters` are independent version-1 read permissions on `GET /api/v1/content` and `GET /api/v1/content/filters`. They use `scope_kind: editorial` and `binding_kind: per_call`. An owner must still have current draft-read rights. The live owner's locale/article restrictions intersect the key's locale, exact type UUID and article selectors before item selection, pagination, totals, status counts and filter choices. A friendly `type_key` request filter cannot replace or broaden an exact type selector. Existing `article`, `save`, `history`, site settings and selected-article MCP grants gain neither permission.
+
+The native list modes remain available. The default uses content-ID keyset order with `after`, `limit`, optional draft search `q`, `type_key` and `locale`; `state=trash` and `state=redirect-destinations` retain their native publication-right checks. Supplying `page` selects the Desk's numbered mode with `per_page`, status/author/category/month filters and native title/date/author ordering. Numbered and keyset pagination cannot be mixed. The native typed row representations, categories, translation metadata and error categories remain intact. Filters return the native scoped counts and author/month/locale/category choices; Mine uses the real issuing account, including the consenting OAuth actor.
+
+These read permissions grant no creation, draft save, publication, scheduling, trash, restore or credential management. Results are current reads, not immutable exports. Final private response release rechecks the exact issuing credential, owner rights, selectors, expiry and restore state. Rows are limited by native pagination; retained child metadata and encoded JSON are bounded to 8 MiB. An oversized response fails as a whole with 503 and no silent metadata truncation; narrow the filters or page size. No schema migration is required.
+
 ## Transport and requests
 
 Send Authorization: Bearer <credential> without a browser Origin header or a Desk session cookie. Ambiguous cookie-plus-key requests and every Origin-bearing key request are refused. The configured admin origin must be HTTPS, with the existing explicit localhost or loopback HTTP development exception. Reverse-proxy TLS is supported through the configured origin rather than the backend socket's TLS state. An insecure nonloopback Desk still works with its normal sessions, but key creation, rotation and use are unavailable; metadata, reduction and revocation remain available.
@@ -154,4 +162,4 @@ Native backup verification checks bounded key, allowlist, admission and event pa
 - GET /api/v1/users/{id}/integration-keys: operator metadata inspection.
 - DELETE /api/v1/users/{id}/integration-keys/{key}: operator revocation.
 
-These lifecycle and operation-choice routes require Desk sessions and never accept integration keys. Lists use bounded UUID keyset pagination (after and limit, maximum 100). The OpenAPI document preserves the existing cookie and external-editorial bearer schemes while adding the personal integration bearer alternative only to explicitly implemented article/history, analytics, discussion, General date-convention, Reading settings, Search settings and media metadata adapters. Other core admin domains keep their existing credential paths.
+These lifecycle and operation-choice routes require Desk sessions and never accept integration keys. Lists use bounded UUID keyset pagination (after and limit, maximum 100). The OpenAPI document preserves the existing cookie and external-editorial bearer schemes while adding the personal integration bearer alternative only to explicitly implemented article/history, analytics, discussion, General date-convention, Reading settings, Search settings, media metadata and editorial collection adapters. Other core admin domains keep their existing credential paths.

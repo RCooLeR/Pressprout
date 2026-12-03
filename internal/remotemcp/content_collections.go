@@ -1,0 +1,93 @@
+package remotemcp
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	jsonv2 "encoding/json/v2"
+	"net/url"
+	"strconv"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"pressprout/internal/contentservice"
+	"pressprout/internal/storage"
+)
+
+func contentCollectionFields(op string) (map[string]any, []string) {
+	fields := map[string]any{"type_key": map[string]any{"type": "string", "maxLength": 64}, "locale": map[string]any{"type": "string", "maxLength": 35}}
+	if op == "listArticles" {
+		for _, name := range []string{"after", "q", "state", "status", "author", "category", "month", "orderby", "order"} {
+			fields[name] = map[string]any{"type": "string"}
+		}
+		for _, name := range []string{"limit", "page", "per_page"} {
+			fields[name] = map[string]any{"type": "integer", "minimum": 1}
+		}
+		fields["q"] = map[string]any{"type": "string", "description": "Native current-draft search; up to 256 UTF-8 bytes and eight native terms."}
+	}
+	return fields, nil
+}
+func parseContentCollectionInput(op string, raw []byte) (string, error) {
+	if len(raw) == 0 {
+		raw = []byte("{}")
+	}
+	if len(raw) > 64<<10 {
+		return "", storage.ErrInvalid
+	}
+	var fields map[string]json.RawMessage
+	if jsonv2.Unmarshal(raw, &fields) != nil || fields == nil {
+		return "", storage.ErrInvalid
+	}
+	allowed, _ := contentCollectionFields(op)
+	values := url.Values{}
+	for name, value := range fields {
+		if _, ok := allowed[name]; !ok || bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+			return "", storage.ErrInvalid
+		}
+		if name == "limit" || name == "page" || name == "per_page" {
+			var n int
+			if json.Unmarshal(value, &n) != nil {
+				return "", storage.ErrInvalid
+			}
+			values.Set(name, strconv.Itoa(n))
+		} else {
+			var text string
+			if json.Unmarshal(value, &text) != nil {
+				return "", storage.ErrInvalid
+			}
+			values.Set(name, text)
+		}
+	}
+	return values.Encode(), nil
+}
+func (s *Server) contentCollectionTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+	if err != nil {
+		return toolFailure("The content collection is unavailable."), nil
+	}
+	raw, err := parseContentCollectionInput(op, req.Params.Arguments)
+	if err != nil {
+		return toolFailure("Invalid content collection arguments."), nil
+	}
+	service := contentservice.Service{Store: s.Store, HostID: s.HostID}
+	var body []byte
+	if op == "listArticles" {
+		result, e := service.List(ctx, authority, raw)
+		err = e
+		if err == nil {
+			body, err = service.EncodeList(ctx, result)
+		}
+	} else if op == "listArticleFilters" {
+		result, e := service.Filters(ctx, authority, raw)
+		err = e
+		if err == nil {
+			body, err = service.EncodeFilters(ctx, result)
+		}
+	} else {
+		err = storage.ErrInvalid
+	}
+	if err != nil {
+		return toolFailure("The content collection is unavailable or its arguments are invalid."), nil
+	}
+	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(body)}}}, nil
+}

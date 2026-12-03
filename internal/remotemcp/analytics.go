@@ -257,6 +257,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = searchSettingsInputFields(route.ID)
 			description = "Run the explicitly approved host-bound Search settings operation " + route.ID + ". Requires the owner's current site-wide operator grant. Read includes approved model fingerprint and current per-language index readiness, without inference. Writes select only a mode and the provisioned profile fingerprint; deployment origins, credentials and model configuration cannot be supplied."
 		}
+		if definition.Domain == "content" && definition.ScopeKind == "editorial" {
+			fields, required = contentCollectionFields(route.ID)
+			description = "Read the explicitly approved native editorial collection " + route.ID + ". Current owner rights and credential locale/type/article restrictions intersect on every call. Viewing Trash or redirect destinations additionally requires native publication rights; this operation grants no publication or mutation."
+		}
 		schema := map[string]any{"type": "object", "additionalProperties": false, "properties": fields}
 		if len(required) > 0 {
 			schema["required"] = required
@@ -264,6 +268,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(false)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			if route.ID == "getSearchSettings" || route.ID == "setSearchSettings" {
 				return s.searchSettingsTool(ctx, remote, route.ID, req)
+			}
+			if definition.Domain == "content" && definition.ScopeKind == "editorial" {
+				return s.contentCollectionTool(ctx, remote, route.ID, req)
 			}
 			if route.ID == "getReadingSettings" || route.ID == "setReadingSettings" || route.ID == "listReadingTargets" {
 				return s.readingTool(ctx, remote, route.ID, req)

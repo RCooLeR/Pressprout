@@ -143,6 +143,8 @@ func (s *Store) FenceOperationRelease(ctx context.Context, release OperationRele
 			if err == nil && (current.typ != release.typ || current.locale != release.locale) {
 				return ErrEditorialCredentials
 			}
+		} else if definition, ok := machineops.Lookup(release.operation); ok && definition.Domain == "content" && definition.ScopeKind == "editorial" {
+			grant, expiry, key, oauth, err = s.lockContentCollection(ctx, tx, release.authority, release.operation)
 		} else {
 			grant, expiry, key, oauth, err = s.lockSiteOperation(ctx, tx, release.authority, release.operation)
 		}
