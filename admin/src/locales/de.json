@@ -6151,6 +6151,10 @@
     "Cancel publication schedules": "Veröffentlichungszeitpläne abbrechen",
     "Read navigation locations": "Navigationspositionen anzeigen",
     "Assign navigation locations": "Navigationspositionen zuweisen",
-    "Delete navigation menus": "Navigationsmenüs löschen"
+    "Delete navigation menus": "Navigationsmenüs löschen",
+    "Read draft SEO": "SEO-Daten für Entwürfe lesen",
+    "Read SEO overview": "SEO-Übersicht lesen",
+    "Read article focus phrases": "Fokusbegriffe eines Artikels lesen",
+    "Read site SEO settings": "SEO-Einstellungen der Website lesen"
   }
 }

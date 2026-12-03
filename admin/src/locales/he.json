@@ -6167,6 +6167,10 @@
     "Cancel publication schedules": "ביטול לוחות זמנים לפרסום",
     "Read navigation locations": "קריאת מיקומי ניווט",
     "Assign navigation locations": "שיוך מיקומי ניווט",
-    "Delete navigation menus": "מחיקת תפריטי ניווט"
+    "Delete navigation menus": "מחיקת תפריטי ניווט",
+    "Read draft SEO": "קריאת נתוני SEO של טיוטות",
+    "Read SEO overview": "קריאת סקירת SEO",
+    "Read article focus phrases": "קריאת ביטויי המיקוד של מאמר",
+    "Read site SEO settings": "קריאת הגדרות SEO של האתר"
   }
 }

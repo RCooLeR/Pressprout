@@ -6135,6 +6135,10 @@
     "Cancel publication schedules": "取消发布计划",
     "Read navigation locations": "读取导航位置",
     "Assign navigation locations": "分配导航位置",
-    "Delete navigation menus": "删除导航菜单"
+    "Delete navigation menus": "删除导航菜单",
+    "Read draft SEO": "查看草稿 SEO 数据",
+    "Read SEO overview": "查看 SEO 概览",
+    "Read article focus phrases": "查看文章 SEO 核心词组",
+    "Read site SEO settings": "查看站点 SEO 设置"
   }
 }

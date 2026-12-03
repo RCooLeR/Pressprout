@@ -6151,6 +6151,10 @@
     "Cancel publication schedules": "Ακύρωση προγραμματισμένων δημοσιεύσεων",
     "Read navigation locations": "Ανάγνωση θέσεων πλοήγησης",
     "Assign navigation locations": "Αντιστοίχιση θέσεων πλοήγησης",
-    "Delete navigation menus": "Διαγραφή μενού πλοήγησης"
+    "Delete navigation menus": "Διαγραφή μενού πλοήγησης",
+    "Read draft SEO": "Ανάγνωση SEO στοιχείων προσχεδίων",
+    "Read SEO overview": "Ανάγνωση επισκόπησης SEO",
+    "Read article focus phrases": "Ανάγνωση φράσεων-στόχων SEO άρθρου",
+    "Read site SEO settings": "Ανάγνωση ρυθμίσεων SEO ιστότοπου"
   }
 }

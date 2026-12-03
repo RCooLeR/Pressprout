@@ -6135,6 +6135,10 @@
     "Cancel publication schedules": "ยกเลิกกำหนดการเผยแพร่",
     "Read navigation locations": "อ่านตำแหน่งเมนูนำทาง",
     "Assign navigation locations": "กำหนดตำแหน่งเมนูนำทาง",
-    "Delete navigation menus": "ลบเมนูนำทาง"
+    "Delete navigation menus": "ลบเมนูนำทาง",
+    "Read draft SEO": "อ่านข้อมูล SEO ของฉบับร่าง",
+    "Read SEO overview": "อ่านภาพรวม SEO",
+    "Read article focus phrases": "อ่านวลีเป้าหมาย SEO ของบทความ",
+    "Read site SEO settings": "อ่านการตั้งค่า SEO ของเว็บไซต์"
   }
 }

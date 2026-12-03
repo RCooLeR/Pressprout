@@ -6135,6 +6135,10 @@
     "Cancel publication schedules": "Hủy lịch xuất bản",
     "Read navigation locations": "Đọc vị trí điều hướng",
     "Assign navigation locations": "Gán vị trí điều hướng",
-    "Delete navigation menus": "Xóa menu điều hướng"
+    "Delete navigation menus": "Xóa menu điều hướng",
+    "Read draft SEO": "Đọc dữ liệu SEO của bản nháp",
+    "Read SEO overview": "Đọc tổng quan SEO",
+    "Read article focus phrases": "Đọc cụm từ trọng tâm của bài viết",
+    "Read site SEO settings": "Đọc cài đặt SEO của trang web"
   }
 }

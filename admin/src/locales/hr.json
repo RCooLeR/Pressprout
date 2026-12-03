@@ -6167,6 +6167,10 @@
     "Cancel publication schedules": "Otkazivanje rasporeda objave",
     "Read navigation locations": "Pregled lokacija navigacije",
     "Assign navigation locations": "Dodjela lokacija navigacije",
-    "Delete navigation menus": "Brisanje navigacijskih izbornika"
+    "Delete navigation menus": "Brisanje navigacijskih izbornika",
+    "Read draft SEO": "Pregled SEO podataka skica",
+    "Read SEO overview": "Pregled SEO sažetka",
+    "Read article focus phrases": "Pregled ključnih SEO izraza članka",
+    "Read site SEO settings": "Pregled SEO postavki web-mjesta"
   }
 }

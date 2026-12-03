@@ -233,6 +233,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		definition, _ := machineops.Lookup(route.ID)
 		fields, required := analyticsInputFields(route.ID)
 		description := "Run the explicitly approved native analytics operation " + route.ID + "."
+		if definition.Domain == "seo" {
+			fields, required = seoReadFields(route.ID)
+			description = "Read explicitly approved native SEO metadata using the current account and credential scope. Draft lists and overview require edit and draft-read rights. Private focus requires draft-read rights on the supplied article; site defaults require a site-wide operator. No SEO writes are granted."
+		}
 		if definition.Domain == "navigation" {
 			fields, required = navigationInputFields(route.ID)
 			description = "Run the explicitly approved native navigation menu operation " + route.ID + ". Requires the current site-wide operator grant."
@@ -293,6 +297,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			schema["required"] = required
 		}
 		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(route.ID == "publish" || route.ID == "unpublish" || route.ID == "schedule" || route.ID == "cancelSchedule")}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			if definition.Domain == "seo" {
+				return s.seoReadTool(ctx, remote, route.ID, req)
+			}
 			if route.ID == "getSchedule" || route.ID == "schedule" || route.ID == "cancelSchedule" {
 				return s.scheduleTool(ctx, remote, route.ID, req)
 			}
