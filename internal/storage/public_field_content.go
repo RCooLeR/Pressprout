@@ -242,6 +242,10 @@ func (s *Store) publicFieldContentSQL(q PublicFieldQuery, namespace, key, label 
 	}
 	query := archiveColumnsSQL + `,? ,? ,? ,` + publicDocumentationReleaseSQL + `,` + publicDocumentationTopicSQL + `,` + sortSQL + source + ` AND p.type_id=?`
 	args = append(args, s.id(base.SiteID), base.Locale, s.id(base.HostID), s.id(typeID))
+	if base.TermID != uuid.Nil {
+		query += publicTermMembershipSQL
+		args = append(args, s.id(base.TermID))
+	}
 	query += ` AND (SELECT a.schema_version FROM article_revisions a WHERE a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision) IN (` + strings.TrimRight(strings.Repeat("?,", len(eligible)), ",") + ")"
 	for _, v := range eligible {
 		args = append(args, v)

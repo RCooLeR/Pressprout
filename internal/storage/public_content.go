@@ -10,9 +10,9 @@ import (
 )
 
 // PublicContentQuery is deliberately independent of archive presentation and
-// editorial filters. The caller supplies only a configured locale and type key.
+// editorial filters. The caller supplies a configured locale and public selectors.
 type PublicContentQuery struct {
-	SiteID, HostID             uuid.UUID
+	SiteID, HostID, TermID     uuid.UUID
 	Locale, Namespace, TypeKey string
 	SoftwareRelease, TopicID   string
 	Limit                      int
@@ -72,7 +72,7 @@ func (s *Store) ListPublicContentTypes(ctx context.Context, q PublicContentQuery
 	if _, err = s.publicContentLayout(ctx, tx, q); err != nil {
 		return nil, err
 	}
-	if q.Namespace != "" || q.TypeKey != "" || q.After != nil || q.SoftwareRelease != "" || q.TopicID != "" {
+	if q.Namespace != "" || q.TypeKey != "" || q.After != nil || q.SoftwareRelease != "" || q.TopicID != "" || q.TermID != uuid.Nil {
 		return nil, ErrInvalid
 	}
 	query := `SELECT t.type_id,t.namespace,t.api_key,t.label FROM content_types t WHERE t.site_id=? AND t.provisioning_state='active'
@@ -115,6 +115,10 @@ func (s *Store) ListPublicContent(ctx context.Context, q PublicContentQuery) ([]
 	if q.Namespace != "" {
 		query += ` AND p.type_id IN (SELECT type_id FROM content_types WHERE site_id=? AND namespace=? AND api_key=?)`
 		args = append(args, s.id(q.SiteID), q.Namespace, q.TypeKey)
+	}
+	if q.TermID != uuid.Nil {
+		query += publicTermMembershipSQL
+		args = append(args, s.id(q.TermID))
 	}
 	if q.SoftwareRelease != "" {
 		query += ` AND EXISTS (SELECT 1 FROM documentation_import_editions de JOIN documentation_import_releases dr ON dr.site_id=de.site_id AND dr.software_release=de.software_release
@@ -210,3 +214,8 @@ func (s *Store) readPublicContentSnapshot(ctx context.Context, tx *sql.Tx, site,
 	}
 	return gate, page, nil
 }
+
+// A term filter matches only localized direct assignments on the live revision.
+const publicTermMembershipSQL = ` AND EXISTS (SELECT 1 FROM term_assignments ta
+    JOIN taxonomy_localizations l ON l.site_id=ta.site_id AND l.term_id=ta.term_id AND l.locale=p.locale
+    WHERE ta.site_id=p.site_id AND ta.content_id=p.content_id AND ta.revision=p.revision AND ta.term_id=?)`
