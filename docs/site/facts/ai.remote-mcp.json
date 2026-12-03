@@ -5,7 +5,7 @@
   "facts": [
     {
       "id": "single-article-boundary",
-      "statement": "Remote MCP grants address one saved article selected during the editor's approval. A connection cannot select another article, create or translate an article, restore one, or publish content.",
+      "statement": "Selected-article remote MCP grants address one saved article chosen during the editor's approval. Those connections cannot switch article, create or translate an article, restore one, or publish. Separately enabled analytics permissions use general grants with no selected article; each grant exposes only its explicitly approved operations. Other domains need their own implemented permissions and authority checks. Article and admin request scopes cannot be mixed; existing article grants do not become site grants.",
       "evidence": [
         {
           "path": "docs/remote-mcp.md",
@@ -51,7 +51,7 @@
     },
     {
       "id": "deployment-opt-in",
-      "statement": "Remote JSON configuration uses shared_article_operations and optional shared_article_history. History requires shared_article_operations to be true. An absent or false history option preserves the previous configuration fingerprint; absent or false shared_article_operations preserves legacy operation scope behavior. Enabling either expansion requires an explicit configuration update using the expected generation and a restart of serving processes. Configuration changes invalidate prior pending requests and grants; startup does not automatically activate or rewrite configuration.",
+      "statement": "Remote JSON configuration uses shared_article_operations, optional shared_article_history, and independent shared_site_operations. History requires shared_article_operations to be true; site analytics does not require either article flag. Each absent or false expansion preserves its preceding configuration fingerprint/behavior. Enabling an expansion requires an explicit configuration update using the expected generation and a restart of serving processes. Configuration changes invalidate prior pending requests and grants; startup does not automatically activate or rewrite configuration.",
       "evidence": [
         {
           "path": "docs/remote-mcp.md",
@@ -204,6 +204,74 @@
         {
           "path": "docs/remote-mcp.md",
           "locator": "Native saved-article tools"
+        }
+      ]
+    },
+    {
+      "id": "exact-site-consent",
+      "statement": "With shared_site_operations true, clients can request admin:read, admin:write or admin:transfer. These are request presets only: pending creation freezes the currently implemented exact IDs and semantic versions. Desk starts every choice off and approves only an explicit nonempty subset that the current owner may use. Read does not imply write or export. New operations or changed semantic versions do not widen old grants. Site grants have separate format4 storage and no selected article; legacy formats1/2/3 retain their selected-article meanings. Calls and result release recheck exact operation/version, live owner/session, expiry, revocation, configuration generation and restore epoch.",
+      "evidence": [
+        {
+          "path": "internal/machineops/registry.go",
+          "locator": "Requested; Set.Has; Set.Retain"
+        },
+        {
+          "path": "internal/storage/remote_mcp_site_transitions.go",
+          "locator": "ApproveRemoteMCPSiteGrant"
+        },
+        {
+          "path": "internal/storage/remote_mcp_operations.go",
+          "locator": "site operation authorization"
+        },
+        {
+          "path": "admin/src/features/remote-mcp/screen.tsx",
+          "locator": "exact consent choices"
+        }
+      ]
+    },
+    {
+      "id": "site-tools-and-owner",
+      "statement": "The implemented analytics tools are getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings and exportAnalytics. Names match the admin API operation IDs. The eight reports and export require a site-wide operator/editor/publisher or a site-wide custom role with draft-read plus edit/publish; scoped accounts and generic draft readers do not qualify. Settings read/write separately require a site operator. Analytics reports are whole-site authority even when a request selects a locale or article. Report JSON matches the native HTTP projection; counters are live, not snapshots. Only currently approved tools are exposed. No general admin parity is claimed.",
+      "evidence": [
+        {
+          "path": "internal/remotemcp/analytics.go",
+          "locator": "serveAnalytics; tool registration"
+        },
+        {
+          "path": "internal/storage/site_operation_policy.go",
+          "locator": "CanReadSiteAnalytics; AllowsSiteOperation"
+        },
+        {
+          "path": "internal/machineops/registry.go",
+          "locator": "definitions"
+        }
+      ]
+    },
+    {
+      "id": "analytics-settings-cas",
+      "statement": "getAnalyticsSettings returns JSON with setting and etag. setAnalyticsSettings accepts if_match containing the exact quoted strong etag plus enabled and not_found_monitor booleans. A successful result uses the same envelope. A stale authorized write returns an MCP error containing only conflict:true and etag, after the final authority check. An unknown result may follow a committed write. Read current settings and compare them before deciding to retry; consent does not require a fresh human prompt for each call.",
+      "evidence": [
+        {
+          "path": "internal/remotemcp/analytics.go",
+          "locator": "settings tools"
+        },
+        {
+          "path": "internal/analyticsservice/service.go",
+          "locator": "ReadSettings; WriteSettings"
+        }
+      ]
+    },
+    {
+      "id": "structured-analytics-export",
+      "statement": "exportAnalytics returns CSV-equivalent structured report,from,to,columns,rows,total_rows,total_csv_bytes and optional next, preserving native ordering and spreadsheet escaping. Optional initial arguments are report (default days), from, to (default last 30 site-calendar days through today), and limit (1–100, default 100). Continuation accepts cursor plus optional limit, without filters. Each page has at most 100 rows and 64 KiB encoded cells; each call enforces the overall 100000-data-row/16-MiB CSV ceiling. A cursor is a bounded selector, not a credential or immutable snapshot. Calls reread live data and recheck authority. The tool provides no arbitrary download URL or raw CSV file bytes. The HTTP API separately returns a CSV file.",
+      "evidence": [
+        {
+          "path": "internal/analyticsservice/export.go",
+          "locator": "ExportPage; encode/decode cursor; limits"
+        },
+        {
+          "path": "internal/remotemcp/analytics.go",
+          "locator": "exportAnalytics"
         }
       ]
     }

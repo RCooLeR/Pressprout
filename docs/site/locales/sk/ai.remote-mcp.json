@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "sk",
-  "title": "Zdieľanie jedného uloženého článku so vzdialeným klientom MCP",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Pripojte klienta MCP s výslovným súhlasom pre článok alebo analytiku",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Jedno spojenie, jeden článok"
+          "text": "Článok vyberte iba pri jeho zdieľaní"
         }
       },
       {
@@ -29,46 +29,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Vzdialené spojenie "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " sprístupní vopred registrovanému verejnému klientovi jediný uložený článok vybraný pri schválení. Zostáva viazané na tento článok a skontrolovanú aktuálnu verziu. Nedokáže vybrať iný článok, vytvoriť či preložiť obsah, obnoviť verziu ani publikovať. Nejde o úplný administrátorský prístup do Desk a osobné "
-                  },
-                  {
-                    "type": "text",
-                    "text": "API",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " kľúče nie sú na "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " prijímané."
+                    "text": "Súhlas MCP pre články a analytiku webu sú oddelené. Nekombinujte article:* a admin:*; filter článku nezmenšuje analytické oprávnenie."
                   }
                 ]
               }
@@ -500,6 +461,10 @@
                   {
                     "type": "text",
                     "text": "list_article_revisions a get_article_revision pracujú iba s vybraným článkom a neprijímajú jeho ID. Zoznam prijíma voliteľné kladné before a limit 1–100 (predvolene 20), vracia najnovšie súhrny ako prvé a výlučný ďalší kurzor; detail vyžaduje kladné revision. Server vracia uchovanú verziu podľa uloženej schémy a aktuálnych oprávnení schvaľujúceho používateľa na zobrazenie polí; najnovšia verzia môže obsahovať aktuálny koncept. Nástroje nevracajú ETag aktuálneho konceptu, neobnovujú ani nezverejňujú verzie, neposkytujú súkromné médiá a nečítajú odkazované články. Úspešné save_draft z tohto spojenia posunie vybranú verziu a zachová výslovné oprávnenie history. Zmena v Desk, aj od vlastníka, alebo uloženie z iného spojenia je externá zmena a vyžaduje nový súhlas."
+                  },
+                  {
+                    "type": "text",
+                    "text": " Toto pravidlo sa týka iba oprávnenia pre vybraný článok; analytické spojenie pre celý web nie je viazané na článok."
                   }
                 ],
                 "type": "paragraph"
@@ -721,6 +686,57 @@
                   {
                     "type": "text",
                     "text": ". Vyhraďte ďalšiu pamäť; špička celého SDK, databázy a prehliadača nie je známa. Miesto obmedzuje iba súbežnosť."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c0614063-9180-42ef-9059-b6f56af063a0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Schvaľte analytiku samostatne"
+        }
+      },
+      {
+        "id": "b7f0c809-0754-4098-a50d-b6488005da72",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "shared_site_operations sa nastavuje nezávisle od zdieľania článkov a je predvolene vypnuté. Klient žiada samostatne admin:read, admin:write a admin:transfer; nástroje zostávajú vypnuté do výslovného súhlasu vlastníka. Nekombinujte admin:* s article:*. Osem prehľadov je getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches a getAnalyticsNotFound; všetky majú oprávnenie pre celý web. Vlastník musí byť operátor/editor/publisher pre celý web alebo mať vlastnú rolu s čítaním konceptov a úpravou či publikovaním. Súhlas zmrazí presné ID operácií a sémantické verzie."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "4b90e101-cf75-45a8-8179-7f56460b4f8d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Nastavenia vyžadujú vlastníka-operátora celého webu. getAnalyticsSettings vracia obálku setting a etag. Pri setAnalyticsSettings odošlite enabled a not_found_monitor ako samostatné boolovské argumenty; v if_match pošlite iba citovanú hodnotu etag. Konflikt vráti conflict:true a aktuálny etag; pred ďalším pokusom znovu načítajte nastavenie. MCP exportAnalytics vracia štruktúrované riadky, HTTP súbor CSV. Predvolené report=days, posledných 30 kalendárnych dní webu po dnešok, limit=100. Ďalšiu stranu získate odoslaním next ako cursor bez úvodných filtrov. Stránka: 1–100 riadkov a 64 KiB buniek; spolu 100 000 riadkov a 16 MiB. Pokračovanie znovu načítava živé počítadlá, nejde o nemenný snímok. Externá úprava zneplatní iba oprávnenie vybraného článku; analytické spojenie nie je viazané na článok."
                   }
                 ]
               }

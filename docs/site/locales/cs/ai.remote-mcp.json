@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "cs",
-  "title": "Sdílení jednoho uloženého článku přes vzdáleného klienta MCP",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Sdílení článků nebo analytiky přes MCP",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Jedno spojení, jeden článek"
+          "text": "Články a analytika mají oddělené přístupy"
         }
       },
       {
@@ -27,6 +27,10 @@
               {
                 "type": "paragraph",
                 "content": [
+                  {
+                    "type": "text",
+                    "text": "Při sdílení článku: "
+                  },
                   {
                     "type": "text",
                     "text": "Vzdálené spojení "
@@ -69,6 +73,15 @@
                   {
                     "type": "text",
                     "text": " přijímány."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Sdílení článku je samostatný režim. Externí úprava zneplatní pouze oprávnění k vybranému článku; analytické připojení není na článek vázáno."
                   }
                 ]
               }
@@ -700,6 +713,54 @@
                   {
                     "type": "text",
                     "text": ". Vyhraďte další paměť procesu; špička celého SDK, databáze a prohlížeče nebyla stanovena. Jediný slot omezuje pouze souběh."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6e26f75a-fbf1-40d1-9bfa-a673cbebd382",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Schvalte přesné analytické operace"
+        }
+      },
+      {
+        "id": "c04a8682-78f9-4cbe-9fc8-6863b3da9bd0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Sdílení článku je jeden režim; analytika používá nezávislé shared_site_operations a připojení pro celý web bez výběru článku. Požádejte o admin:read, admin:write nebo admin:transfer; volby jsou vypnuté, schvalují se jednotlivě, zmrazí přesná ID i verze a nelze je míchat s article:*. Externí úprava zneplatní pouze spojení pro vybraný článek. Osm nástrojů pokrývá přehledy. getAnalyticsSettings/setAnalyticsSettings vracejí setting a etag; zápis používá enabled, not_found_monitor a if_match. Zastaralý zápis vrací conflict:true a aktuální etag. exportAnalytics vrací report/from/to/columns/rows/total_rows/total_csv_bytes/next; výchozí report je days, období posledních 30 kalendářních dnů do dneška a limit 100. Další stránka používá next jako cursor bez původních filtrů. Limit je 1–100 řádků a 64 KiB buněk na stránku, celkem 100 000 řádků a 16 MiB. Stránkování čte živá data; HTTP export je CSV."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Přístup k nastavení vyžaduje, aby vlastník byl operátorem pro celý web."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Nástroje pro přehledy jsou: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Přístup k přehledům vyžaduje vlastníka s rolí pro celý web: operátora, editora či vydavatele, nebo vlastní roli pro celý web s draft-read a edit či publish. Omezený účet, překladatel ani obecný čtenář konceptů podmínky nesplňují. Čtení i změna nastavení vyžadují vlastníka-operátora pro celý web."
                   }
                 ]
               }

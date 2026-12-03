@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "fr",
-  "title": "Partager un article enregistré avec un client MCP distant",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Articles ou statistiques via MCP",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Une connexion pour un seul article"
+          "text": "Séparer l’accès aux articles et aux statistiques"
         }
       },
       {
@@ -27,6 +27,10 @@
               {
                 "type": "paragraph",
                 "content": [
+                  {
+                    "type": "text",
+                    "text": "Pour le partage d’un article : "
+                  },
                   {
                     "type": "text",
                     "text": "La connexion "
@@ -101,6 +105,15 @@
                   {
                     "type": "text",
                     "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Le partage d’article est un mode distinct. Une modification externe invalide uniquement les droits liés à l’article choisi ; la connexion statistique n’est pas liée à un article."
                   }
                 ]
               }
@@ -794,6 +807,54 @@
                   {
                     "type": "text",
                     "text": ". Prévoyez de la mémoire supplémentaire ; le pic complet du SDK, de la base et du navigateur n’est pas établi. Cet emplacement limite le parallélisme uniquement."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "619dd70d-0a23-4ebd-ab31-79c1f00d173a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Autoriser les opérations statistiques"
+        }
+      },
+      {
+        "id": "5b0215e7-d56e-486f-9a58-90fb99b7890a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Les statistiques utilisent shared_site_operations et une connexion séparée à l’échelle du site, sans article sélectionné. Demandez admin:read, admin:write ou admin:transfer ; les options sont désactivées au départ, approuvées individuellement, figent les ID et versions exacts et ne se combinent pas avec article:*. Huit outils fournissent les rapports. getAnalyticsSettings/setAnalyticsSettings renvoient setting et etag ; l’écriture utilise enabled, not_found_monitor et if_match. Une valeur périmée renvoie conflict:true et l’etag actuel. exportAnalytics renvoie report/from/to/columns/rows/total_rows/total_csv_bytes/next ; par défaut days, les 30 derniers jours calendaires du site jusqu’à aujourd’hui et limit 100. La suite transmet next comme cursor sans filtres initiaux. Par page : 1–100 lignes et 64 KiB de cellules ; au total 100 000 lignes et 16 MiB. Les pages sont en direct ; l’export HTTP est un CSV."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pour accéder aux réglages, le propriétaire doit être opérateur sur tout le site."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Les outils de rapport sont : getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Pour les rapports, le propriétaire doit disposer de droits sur tout le site comme opérateur, éditeur ou publisher, ou d’un rôle personnalisé global avec draft-read et edit ou publish. Les comptes à portée limitée, les traducteurs et les lecteurs génériques de brouillons ne remplissent pas ce critère. Lire ou modifier les réglages exige un propriétaire opérateur sur tout le site."
                   }
                 ]
               }

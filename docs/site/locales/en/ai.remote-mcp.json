@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "en",
-  "title": "Connect an MCP client to one saved article",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Connect an MCP client with explicit article or analytics consent",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -29,7 +29,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "For an assistant that suggests a search description, start with selected-field sharing. For a client comparing an article’s current draft with yesterday’s revision, consider full read plus history. Ask for save only if the client must write a native draft. Each connection belongs to one Desk account, one saved article and the revision the editor approves."
+                    "text": "For an assistant suggesting a search description, start with selected-field article sharing. For comparing a draft with an earlier revision, consider full read plus history. Request save only when the client needs to write a native draft. An article connection belongs to one Desk account, one saved article and the revision approved by the editor."
                   }
                 ]
               },
@@ -38,7 +38,20 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "The client may send tool output to its model. Agree on the content the client may receive before the editor approves. A grant cannot create, translate, switch articles, restore a revision or publish. A personal integration key and an article-specific stdio connection have separate authorization workflows."
+                    "text": "For an assistant reporting on site traffic, use a separately enabled analytics connection and approve individual report tools. It has no selected article. The client may send tool output to its model, so review which data and actions it may receive. Article and analytics requests use separate consent flows and cannot mix their scopes. Personal integration keys are not accepted at "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
                   }
                 ]
               }
@@ -181,6 +194,28 @@
                 "content": [
                   {
                     "type": "text",
+                    "text": "For analytics, set the independent "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_site_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " option to true. It does not require either article option. Leave unused expansions false. Making a tool available in configuration does not grant it to a client; request and approval are still required."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
                     "text": "Run "
                   },
                   {
@@ -247,7 +282,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Approve from the editor’s account"
+          "text": "Approve a selected-article request"
         }
       },
       {
@@ -325,7 +360,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Check the tools the grant actually exposes"
+          "text": "Check the article tools the grant exposes"
         }
       },
       {
@@ -671,6 +706,652 @@
         }
       },
       {
+        "id": "e020cdb8-633e-5b31-83e1-8d64d9c64a0b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Approve exact analytics operations"
+        }
+      },
+      {
+        "id": "1a1a4e85-d441-5eb2-90de-c573790164ee",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Have the client request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:write",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:transfer",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as needed. The request freezes the current operation IDs and semantic versions. Desk displays individual eligible operations with every choice off. Check the client, account, resource and callback, then select the smallest useful set and approve. These presets cannot be mixed with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:*",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " scopes."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For example, a reporting assistant can request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " while the owner approves only "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getAnalyticsOverview",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". That connection receives neither settings writes nor export, and a later release cannot silently add another tool. Reports require a site-wide operator, editor or publisher, or a site-wide custom role with draft-read plus edit or publish. A scoped editor, translator or generic draft reader cannot approve whole-site analytics."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "bca6c677-a3d8-5991-a8bb-fa91242c4a62",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Read reports and change settings deliberately"
+        }
+      },
+      {
+        "id": "dd5546d9-1bdd-5b7b-aea6-d1b147ee5b9d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The report tools are "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getAnalyticsSummary",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getAnalyticsOverview",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listAnalyticsArticles",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getAnalyticsArticle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listAnalyticsListings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listAnalyticsReferrers",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listAnalyticsSearches",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getAnalyticsNotFound",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Their names match the admin API operation IDs and their JSON matches the native report projection. Use each discovered tool’s argument schema. Counts are live; separate calls are not one frozen snapshot. A locale or article argument filters the report and does not restrict the authority granted."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "An operator can separately approve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getAnalyticsSettings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "setAnalyticsSettings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The read returns "
+                  },
+                  {
+                    "type": "text",
+                    "text": "setting",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". To write, pass both "
+                  },
+                  {
+                    "type": "text",
+                    "text": "enabled",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "not_found_monitor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " booleans with that exact quoted tag in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". A successful call returns the same envelope. A stale write produces an MCP error with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "conflict:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and the current "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; reread and review before trying again. Consent can permit repeated writes without another human prompt. If the outcome is unknown, read current settings before retrying."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "88967bbe-33c4-599a-aef2-c3ab4d79c267",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Page through a structured analytics export"
+        }
+      },
+      {
+        "id": "cb3759ff-05ae-5a95-a775-a4ba493464b9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The separately approved "
+                  },
+                  {
+                    "type": "text",
+                    "text": "exportAnalytics",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tool returns "
+                  },
+                  {
+                    "type": "text",
+                    "text": "report",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "from",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "to",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "columns",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rows",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "total_rows",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "total_csv_bytes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and optional "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". It preserves the CSV’s ordering and spreadsheet escaping as structured values. The HTTP API offers a CSV file; the MCP tool supplies rows that the client can process."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Start with optional "
+                  },
+                  {
+                    "type": "text",
+                    "text": "report",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "from",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "to",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " arguments. The default report is "
+                  },
+                  {
+                    "type": "text",
+                    "text": "days",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", the default range is the last 30 site-calendar days through today, and the default limit is 100. For another page, pass "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with an optional "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; omit the initial filters. Limits are 1–100 rows and at most 64 KiB of encoded cells per page, with an overall ceiling of 100,000 data rows and 16 MiB of CSV. Narrow the initial range when the export is too large."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Continuation rereads live counters, so it is not an immutable export snapshot. A cursor grants no authority: each call still needs the approved operation and the owner’s current access. Write and export choices remain separate from report reads. Other admin domains are still being added; this tool set does not provide full administration parity."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "1d1f08f2-6f65-43ba-9e97-f742a820b06e",
         "type": "core.heading",
         "version": 1,
@@ -692,7 +1373,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A pending request lasts five minutes, the authorization code at most one minute and the connection at most 15 minutes from approval. The approving Desk session can expire sooner. Logout, revocation, permission changes, an external article edit or a new configuration generation can end access early. Open Connected clients in Desk to inspect retained metadata or revoke the grant. Reauthorize when more time is needed."
+                    "text": "A pending request lasts five minutes, the authorization code at most one minute and the connection at most 15 minutes from approval. The approving Desk session can expire sooner. Logout, revocation, permission changes or a new configuration generation can end either kind of connection early. An external article edit also invalidates a selected-article binding; site analytics connections have no article binding. Open Connected clients in Desk to inspect metadata or revoke a grant. Reauthorize when more time is needed."
                   }
                 ]
               }

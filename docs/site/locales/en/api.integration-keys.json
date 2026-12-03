@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Choose the article and the job"
+          "text": "Choose the job and its data"
         }
       },
       {
@@ -27,7 +27,16 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "For a server job that checks the title of one saved draft, start with the article’s UUID, the HTTPS Desk origin and an owner account that can read the draft. Keep the article selector narrow. A personal key can also save the selected draft or read retained revisions when the owner explicitly grants those operations. Publishing, creation, browsing the content registry, private-media delivery and MCP access use other workflows."
+                    "text": "For a job that checks one draft title, use a key restricted to that article. For a nightly traffic report, choose the exact analytics operation the job calls. These are different scopes: an article selector limits article access, while analytics operations require whole-site authority."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Personal keys support selected article reads, draft saves, retained history and eleven analytics operations. Publishing, article creation, browsing the content registry, private-media delivery and MCP use other workflows. Full administration parity is still being extended."
                   }
                 ]
               }
@@ -41,7 +50,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Give the job only the operations it uses"
+          "text": "Choose article permissions separately"
         }
       },
       {
@@ -145,7 +154,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Define which articles can match"
+          "text": "Choose which content can match"
         }
       },
       {
@@ -161,7 +170,16 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "In Profile → Integration keys, select the locale, content type and individual article as needed. Every supplied selector must match. For example, a key for English articles of one type and a particular UUID can read only that UUID, and only while the locale, type and owner’s access also qualify. Obtain the UUID from the trusted editorial workflow when arranging the job."
+                    "text": "In Profile → Integration keys, select the locale, content type and individual article as needed for operations scoped to content. Every supplied selector must match. For example, an English key for one type and UUID can read only that UUID while its locale, type and the owner’s access also qualify. Obtain the UUID from the trusted editorial workflow."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A key containing any analytics permission cannot have these selectors, even if it also contains article permissions. Use separate keys for a narrow article job and a reporting job so their policies stay easy to review. A locale or article filter in a report changes the requested data; it does not narrow the key’s authority."
                   }
                 ]
               }
@@ -192,6 +210,340 @@
                   {
                     "type": "text",
                     "text": "Choose a recognizable service name, the intended policy and an explicit expiry up to 90 days ahead. Create the key and transfer the one-time credential directly to the service’s server-side secret manager. Only the owner can create, reduce or rotate it. A site operator can inspect bounded metadata and revoke someone else’s key from that user’s detail screen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "96d36099-3bc1-52ac-a161-f2a29a356375",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Grant the reporting job its exact operations"
+        }
+      },
+      {
+        "id": "07c9f68e-097b-5610-963d-fd37fcef858c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For a traffic overview, select "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getAnalyticsOverview",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and call "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/analytics/overview",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Add only the other reports the job uses: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getAnalyticsSummary",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listAnalyticsArticles",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getAnalyticsArticle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listAnalyticsListings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listAnalyticsReferrers",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listAnalyticsSearches",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getAnalyticsNotFound",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getAnalyticsArticle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " still requires whole-site analytics authority. Selecting an article-read permission does not grant these reports."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The owner must be a site-wide operator, editor or publisher, or hold a site-wide custom role with draft-read plus edit or publish. A scoped editor, translator or generic draft reader cannot lend site statistics to a key. The operation picker shows currently eligible choices and presets; the resulting key stores individual IDs and versions."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Report requests use the same site-calendar ranges and pagination as Desk. Handle the results as private data. Counts are read live, so separate reports or pages need not describe one frozen instant. A newly added report never appears automatically in an existing key."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "879dccf9-3360-555e-ace4-0b61423b4ada",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Choose settings changes and exports explicitly"
+        }
+      },
+      {
+        "id": "c4e77ec4-3dad-5d51-adec-b30950c3b884",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Settings access is separate from reporting and requires an operator owner. Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getAnalyticsSettings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to read "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/analytics/settings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; retain its strong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " header. For an approved change, also grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "setAnalyticsSettings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", then PUT both "
+                  },
+                  {
+                    "type": "text",
+                    "text": "enabled",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "not_found_monitor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " booleans to the same route with the exact tag in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". An HTTP 409 means reload the setting and review the change. If a reply is lost, inspect the current setting before submitting again."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "exportAnalytics",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " only when the job needs "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/analytics/export.csv",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The CSV preserves native order and spreadsheet escaping. A transfer allows at most 100,000 data rows and 16 MiB; narrow the date range if it is too large. Read permission alone does not include export or settings changes. JSON report responses are bounded to 32 MiB."
                   }
                 ]
               }
@@ -493,6 +845,28 @@
                     "text": "Desk uses the key’s listed version for lifecycle changes. A 412 on a key change calls for reloading the key list. A 412 on a draft save calls for rereading the article. If a create or rotation response is lost, inspect the key list first, then rotate or revoke the affected key if necessary."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Each operation also has a frozen semantic version in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "operation_versions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Presets are selection shortcuts that resolve to exact IDs. Neither a later preset expansion nor a changed operation implementation expands an existing key. Reduction preserves retained versions; issue a new key after reviewing any additional or changed permission."
+                  }
+                ]
               }
             ]
           }
@@ -591,7 +965,7 @@
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Read and update a saved draft with a personal integration key",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Give a server integration explicit article or analytics access",
   "topic_id": "api.integration-keys"
 }

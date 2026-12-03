@@ -26,8 +26,17 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Osobní integrační klíč Bearer umožňuje číst uložené články a jejich uchované verze, pokud má výslovně povoleno history. Koncept může uložit jen při povoleních article i save; uložením se článek nepublikuje. Klíč nezakládá koncepty, neprochází registr obsahu, nečte ani nevybírá soukromá média, nespravuje klíče přes API a neopravňuje k MCP. Nejde o obecné přístupové údaje správce.",
+                    "text": "Pro čtení aktuálního článku nebo jeho uchovaných verzí slouží klíč jako Bearer přihlašovací údaj; přístup k historii vyžaduje výslovné oprávnění history. Koncept může uložit jen při povoleních article i save; uložením se článek nepublikuje. Klíč nezakládá koncepty, neprochází registr obsahu, nečte ani nevybírá soukromá média, nespravuje klíče přes API a neopravňuje k MCP. Nejde o obecné přístupové údaje správce.",
                     "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tyto selektory se vztahují na operace s konkrétním obsahem: čtení a ukládání článku, historii článku a moderování komentářů u konkrétní položky. Analytická oprávnění platí pro celý web, nemají selektor obsahu a nelze je kombinovat se selektory, ani ve smíšeném klíči."
                   }
                 ]
               }
@@ -89,7 +98,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Omezení se sčítají"
+          "text": "Selektory pro operace s konkrétním obsahem"
         }
       },
       {
@@ -525,10 +534,58 @@
             ]
           }
         }
+      },
+      {
+        "id": "96170430-b205-4144-bac5-9fc26615db9b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Analytická oprávnění pro celý web"
+        }
+      },
+      {
+        "id": "d12e16cd-1411-40e9-8893-ca3fd038576a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Udělujte jen potřebné z 11 operací: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings a exportAnalytics. I getAnalyticsArticle vyžaduje práva pro celý web. Vlastník musí být operátorem, editorem či vydavatelem pro celý web, nebo mít vlastní roli s draft-read a edit či publish; editor s omezeným rozsahem, překladatel ani obecný čtenář konceptů nestačí. Nastavení je oddělené: getAnalyticsSettings čte GET /api/v1/analytics/settings a ETag; setAnalyticsSettings zapisuje enabled a not_found_monitor s přesným ETag v If-Match. HTTP 409 vyžaduje nové načtení a kontrolu. exportAnalytics zpřístupní GET /api/v1/analytics/export.csv, nejvýše 100 000 řádků a 16 MiB; CSV zachovává pořadí a escapování. JSON přehledy mají limit 32 MiB."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Přístup k nastavení vyžaduje, aby vlastník byl operátorem pro celý web."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Předvolby operací se při vydání převedou na přesná aktuální ID a sémantické verze; klíč je ukládá v operation_versions. Rotace tyto verze zachová. Omezení nemůže přidat oprávnění ani rozšířit selektory. Pozdější rozšíření předvolby nebo nová sémantická verze stávající klíč nerozšíří; pro další oprávnění vydejte nový."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Osobní integrační klíče pro uložené články",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Klíče pro články a analytiku",
   "topic_id": "api.integration-keys"
 }

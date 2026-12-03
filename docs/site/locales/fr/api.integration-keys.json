@@ -26,7 +26,7 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Une clé Bearer personnelle peut lire les articles enregistrés et, si le droit history lui est explicitement accordé, leurs révisions conservées. Elle ne peut enregistrer un brouillon que si article et save sont autorisés ; cet enregistrement ne publie jamais l’article. Elle ne crée pas de brouillons, ne parcourt pas le registre de contenu, ne lit ni ne sélectionne de médias privés, ne gère pas les clés par API et n’autorise pas MCP. Ce n’est pas un accès administrateur général.",
+                    "text": "Pour lire l’article actuel ou ses révisions conservées, la clé sert d’identifiant Bearer ; l’accès à l’historique exige le droit explicite history. Elle ne peut enregistrer un brouillon que si article et save sont autorisés ; cet enregistrement ne publie jamais l’article. Elle ne crée pas de brouillons, ne parcourt pas le registre de contenu, ne lit ni ne sélectionne de médias privés, ne gère pas les clés par API et n’autorise pas MCP. Ce n’est pas un accès administrateur général.",
                     "type": "text"
                   }
                 ]
@@ -37,6 +37,15 @@
                   {
                     "text": "L’accès aux articles et à leur historique est régi par des autorisations distinctes. Réduire la politique n’ajoute pas history à une ancienne clé article ou save ; créez une nouvelle clé avec history. Une clé limitée à history ne peut ni lire l’article courant par GET ni enregistrer un brouillon par PUT. La dernière révision conservée peut contenir le brouillon courant et reste donc privée.",
                     "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ces filtres s’appliquent aux opérations visant un contenu précis : lecture et enregistrement d’articles, historique d’article et modération des commentaires d’un élément donné. Les droits statistiques couvrent tout le site, n’ont pas de filtre de contenu et ne se combinent pas avec des filtres, même dans une clé mixte."
                   }
                 ]
               }
@@ -89,7 +98,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Les filtres se cumulent"
+          "text": "Filtres pour les opérations liées à un contenu précis"
         }
       },
       {
@@ -495,10 +504,58 @@
             ]
           }
         }
+      },
+      {
+        "id": "6d51025d-39ad-4c55-9566-a3a8fe2e5a24",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Droits statistiques sur tout le site"
+        }
+      },
+      {
+        "id": "71aacf53-2bf0-44de-a089-6bed1d6d8a7c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "N’accordez que les opérations nécessaires parmi les 11 : getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings et exportAnalytics. Même getAnalyticsArticle exige des droits sur tout le site. Le propriétaire doit être opérateur, éditeur ou publisher sur tout le site, ou avoir un rôle personnalisé avec draft-read et edit ou publish ; un éditeur limité, un traducteur ou un lecteur générique ne suffit pas. Les réglages sont séparés : getAnalyticsSettings lit GET /api/v1/analytics/settings et l’ETag ; setAnalyticsSettings écrit enabled et not_found_monitor avec l’ETag exact dans If-Match. HTTP 409 impose de relire et vérifier. exportAnalytics autorise GET /api/v1/analytics/export.csv, jusqu’à 100 000 lignes et 16 MiB ; le CSV garde ordre et échappement. Les rapports JSON sont limités à 32 MiB."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pour accéder aux réglages, le propriétaire doit être opérateur sur tout le site."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Les présélections sont résolues, lors de l’émission, en identifiants et versions sémantiques exacts du moment ; la clé les conserve dans operation_versions. La rotation préserve ces versions. Une réduction ne peut ajouter de droits ni élargir les filtres. L’extension ultérieure d’une présélection ou une nouvelle version sémantique n’élargit pas une clé existante ; émettez-en une nouvelle pour ajouter des droits."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Clés personnelles pour articles enregistrés",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Clés pour articles et statistiques",
   "topic_id": "api.integration-keys"
 }

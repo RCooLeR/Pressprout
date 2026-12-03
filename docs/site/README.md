@@ -12,6 +12,11 @@ with phrasing and organization suited to each language. Their status remains
 or release approval. These topics are not the complete product documentation
 inventory.
 
+The integration-key and MCP chapters focus on article and analytics workflows.
+For the additional scoped comment-administration operations, see the
+[key permission reference](../personal-integration-keys.md) and
+[remote MCP reference](../remote-mcp.md).
+
 ## Read the guides and examples
 
 | Topic | English article source | Practical companion |
@@ -23,8 +28,8 @@ inventory.
 | Upgrade and recover | [Upgrade workflow](locales/en/operations.upgrades.json) | [Upgrade rehearsal](examples/operations.md#rehearse-an-upgrade) |
 | Configure local vector search | [Local search](locales/en/search.local.json) | [Indexing and reader judgments](examples/operations.md#index-and-evaluate-local-reader-search) |
 | Enable consent-gated GA4 | [Measurement](locales/en/measurement.ga4.json) | [Theme slot and browser checks](examples/operations.md#place-and-check-the-ga4-slot) |
-| Connect a server job | [Personal integration keys](locales/en/api.integration-keys.json) | [Read and save a draft](examples/operations.md#fetch-a-private-draft-then-save-one-change) |
-| Connect an AI client | [Remote MCP](locales/en/ai.remote-mcp.json) | [Registration and tool requests](examples/operations.md#register-a-remote-mcp-client-and-inspect-its-tools) |
+| Connect a server job | [Personal integration keys](locales/en/api.integration-keys.json) | [Article saves](examples/operations.md#fetch-a-private-draft-then-save-one-change) and [analytics requests](examples/integrations.md#read-a-report-from-a-server-process) |
+| Connect an AI client | [Remote MCP](locales/en/ai.remote-mcp.json) | [Registration](examples/operations.md#register-a-remote-mcp-client-and-inspect-its-tools) and [illustrated analytics consent](examples/integrations.md#review-the-clients-exact-mcp-request) |
 | Author release documentation | [Documentation workflow](locales/en/documentation.authoring.json) | [Ordinary content-package import](examples/documentation.md) |
 
 The JSON files are the authored article sources used by the importer. The

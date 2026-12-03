@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "ro",
-  "title": "Partajarea unui articol salvat cu un client MCP la distanță",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Conectați clientul MCP cu acord explicit pentru articole sau analize",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "O conexiune, un singur articol"
+          "text": "Selectați articolul doar pentru partajarea articolelor"
         }
       },
       {
@@ -29,46 +29,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Conexiunea "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " la distanță oferă unui client public preînregistrat acces la un singur articol salvat. Utilizatorul care aprobă îl selectează, iar conexiunea rămâne legată de articol și de versiunea curentă verificată. Nu poate selecta alt articol, crea sau traduce conținut, restaura o versiune ori publica. Nu este acces administrativ complet la Desk, iar cheile "
-                  },
-                  {
-                    "type": "text",
-                    "text": "API",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " personale nu sunt acceptate la "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "."
+                    "text": "Consimțământul MCP pentru articole și analiza întregului site sunt separate. Nu combinați article:* cu admin:*; filtrul nu restrânge permisiunea de analiză."
                   }
                 ]
               }
@@ -78,10 +39,23 @@
       },
       {
         "id": "b894b95a-0271-4a98-86c2-97747e4c9b9f",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "Înainte de activare, decide ce trebuie să facă serviciul cu articolul selectat. Cere article:full-read pentru o verificare fără modificări; adaugă article:save numai dacă serviciul trebuie să editeze ciorna; solicită article:history împreună cu full-read doar dacă trebuie să citească versiuni păstrate. De pildă, o verificare periodică a titlului nu are nevoie de save sau history."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Înainte de activare, decide ce trebuie să facă serviciul cu articolul selectat. Cere article:full-read pentru o verificare fără modificări; adaugă article:save numai dacă serviciul trebuie să editeze ciorna; solicită article:history împreună cu full-read doar dacă trebuie să citească versiuni păstrate. De pildă, o verificare periodică a titlului nu are nevoie de save sau history."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -500,6 +474,10 @@
                   {
                     "type": "text",
                     "text": ". Se aplică validarea native și compare-and-swap din Desk; nu se publică niciodată. Conexiunea poate citi propria versiune salvată. O modificare externă ori salvarea altei conexiuni necesită o nouă aprobare. Dacă rezultatul este incert, reconectați și citiți articolul înainte de a decide o nouă încercare; nu repetați automat."
+                  },
+                  {
+                    "type": "text",
+                    "text": " Această regulă se aplică doar grantului articolului selectat; conexiunea de analiză la nivel de site nu este legată de un articol."
                   }
                 ]
               },
@@ -508,6 +486,10 @@
                   {
                     "type": "text",
                     "text": "list_article_revisions și get_article_revision operează numai asupra articolului selectat și nu primesc un ID de articol. Lista acceptă before pozitiv opțional și limit 1–100 (implicit 20), returnează întâi rezumatele recente și un cursor următor exclusiv; detaliul cere revision pozitiv. Serverul returnează versiunea păstrată conform schemei salvate și drepturilor actuale de vizualizare a câmpurilor ale utilizatorului care a aprobat; ultima versiune poate conține schița curentă. Instrumentele nu returnează ETag-ul schiței curente, nu restaurează sau publică versiuni, nu oferă media private și nu citesc articole referite. Un save_draft reușit de pe această conexiune avansează versiunea selectată și păstrează permisiunea history acordată explicit. O editare în Desk, inclusiv cea făcută de proprietar, sau o salvare de pe altă conexiune este externă acestei permisiuni și necesită un nou acord."
+                  },
+                  {
+                    "type": "text",
+                    "text": " Această regulă se aplică doar grantului articolului selectat; conexiunea de analiză la nivel de site nu este legată de un articol."
                   }
                 ],
                 "type": "paragraph"
@@ -734,10 +716,23 @@
       },
       {
         "id": "2a341a9b-3f53-4723-b6ab-50b2e5f54c0d",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "Dacă lipsește un instrument, verifică separat opt-in-ul din configurația deployment, scope-urile cerute de client și acordul utilizatorului pentru articolul selectat. Compară fișierul și generația active pe fiecare proces MCP; toate trebuie pornite din nou cu aceeași configurație. Dacă un apel este ocupat, serializează operațiile mari: fiecare proces are un singur slot activ pentru payload. După un rezultat incert al salvării, reconectează-te și citește articolul înainte de a decide dacă reîncerci; nu repeta automat."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dacă lipsește un instrument, verifică separat configurația de deployment, scope-urile cerute și consimțământul: pentru un instrument de articol verifică aprobarea articolului selectat; pentru analitice verifică aprobarea fiecărui instrument admin. Compară fișierul și generația active pentru fiecare proces MCP; toate trebuie să folosească aceeași configurație. Operațiile mari trebuie serializate, deoarece fiecare proces are un singur slot pentru payload mare."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -751,10 +746,83 @@
       },
       {
         "id": "cf863e6a-ad66-476a-9b36-0787fee5d9d8",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "Pentru a opri accesul, retrage acordul din Desk și revocă înregistrarea clientului dacă nu va mai fi folosită. Conexiunea expiră în cel mult 15 minute și nu are refresh token; reconectarea cere o nouă aprobare pentru articolul și versiunea curente. Operatorul poate dezactiva integrarea cu remote-mcp disable, folosind ID-ul site-ului și generația curentă a configurației. Restaurarea dezarmează configurația; verific-o și configureaz-o din nou explicit înainte de restartul proceselor."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pentru a opri accesul, retrage consimțământul din Desk și revocă înregistrarea clientului dacă nu va mai fi folosită. O conexiune expiră în cel mult 15 minute și nu are refresh token. Pentru un grant de articol selectat, reconectarea cere aprobarea articolului și versiunii curente. O conexiune de analiză nu este legată de un articol; reconectarea ei cere consimțământ pentru instrumentele de analiză, nu pentru un articol. Operatorul poate dezactiva integrarea cu remote-mcp disable folosind ID-ul site-ului și generația curentă. Restaurarea dezarmează configurația; verific-o și configureaz-o explicit înainte de restart."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ae17f20c-3cb0-449d-a2ad-0a1733afb18e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Aprobați separat analiza"
+        }
+      },
+      {
+        "id": "1c05c1c7-a552-4e7d-820c-b4fc703c939f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "shared_site_operations este independent de partajarea articolelor și dezactivat implicit. Clientul cere separat admin:read, admin:write și admin:transfer; instrumentele rămân oprite până la aprobarea explicită a proprietarului. Nu combinați admin:* cu article:*. Rapoartele necesită operator/editor/publisher la nivel de site ori rol personalizat cu citire de ciorne și editare sau publicare. Aprobarea fixează ID-urile exacte și versiunile semantice."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Cele opt operații de raport sunt getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches și getAnalyticsNotFound."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "4660c0cf-45c9-4eee-a31a-bccfa9d18270",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Setările cer un proprietar operator al întregului site. getAnalyticsSettings returnează envelope-ul setting/etag. În setAnalyticsSettings trimiteți enabled și not_found_monitor ca argumente booleene separate, iar în if_match doar etag-ul citat. Conflictul returnează conflict:true și etag-ul curent; recitiți. MCP exportAnalytics returnează rânduri structurate, HTTP oferă CSV. Implicit report=days, ultimele 30 de zile calendaristice ale site-ului până azi, limit=100. Continuați cu next drept cursor și omiteți filtrele inițiale. Pagina: 1–100 rânduri și 64 KiB; total: 100.000 rânduri și 16 MiB. Continuarea recitește contoarele live, deci nu este instantaneu fix. Editarea externă invalidează doar grantul articolului selectat; conexiunea de analiză nu este legată de un articol."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ]

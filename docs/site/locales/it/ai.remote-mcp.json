@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "it",
-  "title": "Condividere un articolo salvato con un client MCP remoto",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Articoli o analisi tramite MCP",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Un solo articolo per connessione"
+          "text": "Accessi distinti per articoli e analisi"
         }
       },
       {
@@ -27,6 +27,10 @@
               {
                 "type": "paragraph",
                 "content": [
+                  {
+                    "type": "text",
+                    "text": "Quando si condivide un articolo: "
+                  },
                   {
                     "type": "text",
                     "text": "Una connessione "
@@ -69,6 +73,15 @@
                   {
                     "type": "text",
                     "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "La condivisione di un articolo è una modalità distinta. Una modifica esterna invalida solo i permessi legati all’articolo selezionato; la connessione di analisi non è associata a un articolo."
                   }
                 ]
               }
@@ -730,6 +743,54 @@
                   {
                     "type": "text",
                     "text": ". Prevedi memoria aggiuntiva; il picco dell’intero SDK, database e browser non è stato stabilito. Lo slot limita solo la concorrenza."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "218715dd-e66c-4f58-a306-af82c7fa10b5",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Approvare operazioni di analisi specifiche"
+        }
+      },
+      {
+        "id": "5a79bf6a-ec59-41df-9609-d75ef2b7cee7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Le analisi usano shared_site_operations e una connessione separata per l’intero sito senza articolo selezionato. Richiedere admin:read, admin:write o admin:transfer; opzioni disattivate per impostazione predefinita, approvate singolarmente, con ID e versioni esatti congelati e non combinabili con article:*. Gli otto strumenti forniscono i report. getAnalyticsSettings/setAnalyticsSettings restituiscono setting ed etag; la scrittura usa enabled, not_found_monitor e if_match. Una scrittura obsoleta restituisce conflict:true e l’etag corrente. exportAnalytics restituisce report/from/to/columns/rows/total_rows/total_csv_bytes/next; predefiniti days, ultimi 30 giorni di calendario del sito fino a oggi e limit 100. Per continuare inviare next come cursor senza filtri iniziali. Limite per pagina 1–100 righe e 64 KiB di celle, totale 100.000 righe e 16 MiB. Le pagine leggono dati live; l’export HTTP è CSV."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Per accedere alle impostazioni, il proprietario deve essere operator sull’intero sito."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Gli strumenti per i report sono: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Per i report, il proprietario deve avere diritti sull’intero sito come operator, editor o publisher, oppure un ruolo personalizzato globale con draft-read e edit o publish. Account con ambito limitato, traduttori e lettori generici di bozze non sono idonei. Per leggere o modificare le impostazioni, il proprietario deve essere operator sull’intero sito."
                   }
                 ]
               }

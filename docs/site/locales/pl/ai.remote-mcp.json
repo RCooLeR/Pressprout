@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "pl",
-  "title": "Udostępnianie jednego zapisanego artykułu zdalnemu klientowi MCP",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Artykuły lub analityka przez MCP",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Jedno połączenie dotyczy jednego artykułu"
+          "text": "Osobny dostęp do artykułów i analityki"
         }
       },
       {
@@ -27,6 +27,10 @@
               {
                 "type": "paragraph",
                 "content": [
+                  {
+                    "type": "text",
+                    "text": "Przy udostępnianiu artykułu: "
+                  },
                   {
                     "type": "text",
                     "text": "Zdalne połączenie "
@@ -69,6 +73,15 @@
                   {
                     "type": "text",
                     "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Udostępnianie artykułu to osobny tryb. Zewnętrzna zmiana unieważnia tylko uprawnienie do wybranego artykułu; połączenie analityczne nie jest z nim powiązane."
                   }
                 ]
               }
@@ -721,6 +734,54 @@
                   {
                     "type": "text",
                     "text": ". Zapewnij dodatkową pamięć; szczyt zużycia pełnego SDK, bazy i przeglądarki nie został ustalony. Miejsce ogranicza tylko współbieżność."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "29bb707b-49f4-47a1-8989-a9489c9799c7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Zatwierdzaj konkretne operacje analityczne"
+        }
+      },
+      {
+        "id": "9a6973c2-3034-48d6-a8df-2bc1adf6d8a8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Analityka korzysta z niezależnego shared_site_operations i połączenia dla całej witryny bez wyboru artykułu. Zażądaj admin:read, admin:write lub admin:transfer; opcje są domyślnie wyłączone, zatwierdzane osobno, utrwalają dokładne ID i wersje i nie łączą się z article:*. Osiem narzędzi służy raportom. getAnalyticsSettings/setAnalyticsSettings zwracają setting i etag; zapis używa enabled, not_found_monitor i if_match. Nieaktualny zapis zwraca conflict:true i bieżący etag. exportAnalytics zwraca report/from/to/columns/rows/total_rows/total_csv_bytes/next; domyślnie days, ostatnie 30 dni kalendarzowych do dziś i limit 100. Następna strona przekazuje next jako cursor bez początkowych filtrów. Limit strony to 1–100 wierszy i 64 KiB komórek, łącznie 100 000 wierszy i 16 MiB. Strony czytają bieżące dane; eksport HTTP to CSV."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dostęp do ustawień wymaga, by właściciel był operatorem całej witryny."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Narzędzia raportowe to: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Do raportów właściciel musi mieć uprawnienia dla całej witryny jako operator, redaktor lub wydawca albo niestandardową rolę dla całej witryny z draft-read oraz edit lub publish. Konta o ograniczonym zakresie, tłumacze i ogólni czytelnicy szkiców nie spełniają warunku. Odczyt i zmiana ustawień wymagają, by właściciel był operatorem całej witryny."
                   }
                 ]
               }

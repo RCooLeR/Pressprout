@@ -26,7 +26,7 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Ein persönlicher Bearer-Integrationsschlüssel kann gespeicherte Artikel und bei ausdrücklich erteiltem history-Recht auch ihre aufbewahrten Revisionen lesen. Einen Entwurf kann er nur speichern, wenn article und save erlaubt sind; dadurch wird nichts veröffentlicht. Der Schlüssel legt keine Entwürfe an, durchsucht nicht das Inhaltsregister, liest oder wählt keine privaten Medien aus, verwaltet keine Schlüssel per API und autorisiert kein MCP. Er ist kein allgemeiner Admin-Zugang.",
+                    "text": "Zum Lesen des aktuellen Artikels oder seiner aufbewahrten Revisionen dient der Schlüssel als Bearer-Zugang; der Verlauf erfordert die ausdrückliche Berechtigung history. Einen Entwurf kann er nur speichern, wenn article und save erlaubt sind; dadurch wird nichts veröffentlicht. Der Schlüssel legt keine Entwürfe an, durchsucht nicht das Inhaltsregister, liest oder wählt keine privaten Medien aus, verwaltet keine Schlüssel per API und autorisiert kein MCP. Er ist kein allgemeiner Admin-Zugang.",
                     "type": "text"
                   }
                 ]
@@ -37,6 +37,15 @@
                   {
                     "text": "history ist ein eigenes Recht neben article und save. Ein bestehender article- oder save-Schlüssel erhält durch eine Einschränkung kein history; stellen Sie dafür einen neuen Schlüssel mit history aus. Ein Schlüssel nur mit history kann den aktuellen Artikel nicht per GET lesen und keinen Entwurf per PUT speichern. Die jüngste aufbewahrte Revision kann den aktuellen Entwurf enthalten; der Verlauf umfasst daher private Inhalte.",
                     "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Diese Filter gelten für Aktionen zu einem bestimmten Inhalt: Artikel lesen und speichern, Artikelverlauf sowie Moderation von Kommentaren zu einem konkreten Element. Analyseberechtigungen gelten websiteweit, haben keinen Inhaltsfilter und lassen sich auch in einem gemischten Schlüssel nicht mit Filtern kombinieren."
                   }
                 ]
               }
@@ -89,7 +98,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Filter schränken gemeinsam ein"
+          "text": "Filter für inhaltsbezogene Aktionen"
         }
       },
       {
@@ -508,10 +517,58 @@
             ]
           }
         }
+      },
+      {
+        "id": "9284117f-bd3e-473c-8a44-c5eda6595c0a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Websiteweite Analyseberechtigungen"
+        }
+      },
+      {
+        "id": "c65d1315-890f-4b56-b910-881654c79ab2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Geben Sie nur benötigte der 11 Aktionen frei: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings und exportAnalytics. Auch getAnalyticsArticle verlangt websiteweite Rechte. Der Eigentümer muss websiteweiter Operator, Editor oder Publisher sein oder eine benutzerdefinierte Rolle mit draft-read und edit oder publish haben; eingeschränkte Editoren, Übersetzer und allgemeine Entwurfsleser reichen nicht. Einstellungen sind getrennt: getAnalyticsSettings liest GET /api/v1/analytics/settings und ETag; setAnalyticsSettings schreibt enabled und not_found_monitor mit dem exakten ETag in If-Match. HTTP 409 erfordert erneutes Laden und Prüfen. exportAnalytics erlaubt GET /api/v1/analytics/export.csv, maximal 100.000 Zeilen und 16 MiB; CSV behält Reihenfolge und Escaping bei. JSON-Berichte sind auf 32 MiB begrenzt."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Für den Zugriff auf Einstellungen muss der Eigentümer websiteweiter Operator sein."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Voreinstellungen werden beim Ausstellen in die exakt aktuellen Operations-IDs und semantischen Versionen aufgelöst; der Schlüssel speichert sie in operation_versions. Eine Rotation behält diese Versionen bei. Eine Einschränkung kann weder Rechte ergänzen noch Filter erweitern. Eine spätere Erweiterung einer Voreinstellung oder eine neue semantische Version erweitert keinen bestehenden Schlüssel; stellen Sie für zusätzliche Rechte einen neuen aus."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Persönliche Integrationsschlüssel für gespeicherte Artikel",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Schlüssel für Artikel und Analysen",
   "topic_id": "api.integration-keys"
 }

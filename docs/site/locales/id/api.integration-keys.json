@@ -26,19 +26,10 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Kunci integrasi Bearer pribadi dapat membaca artikel tersimpan dan revisi yang dipertahankan jika izin history diberikan secara eksplisit. Kunci hanya dapat menyimpan draf jika article dan save sama-sama diizinkan; penyimpanan tidak pernah menerbitkan artikel. Kunci tidak membuat draf, menelusuri registri konten, membaca atau memilih media privat, mengelola kunci melalui API, ataupun memberi akses MCP. Kunci ini bukan kredensial admin umum.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Kunci dipakai untuk pekerjaan artikel atau laporan situs. Filter bahasa, jenis, dan artikel dapat membatasi operasi artikel serta izin komentar per konten. Namun setiap izin analitik, termasuk getAnalyticsArticle, berlaku untuk seluruh situs dan tidak dapat digabungkan dengan selector artikel, termasuk saat izin artikel atau komentar juga dipilih."
                   }
                 ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "Izin history terpisah dari article dan save. Membatasi kunci article atau save lama tidak menambahkan history; terbitkan kunci baru yang secara jelas memiliki history. Kunci yang hanya memiliki history tidak dapat membaca artikel saat ini dengan GET atau menyimpan draf dengan PUT. Revisi tersimpan terbaru mungkin memuat draf saat ini, sehingga akses riwayat berarti akses ke konten privat.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
               }
             ]
           }
@@ -65,8 +56,8 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Operasi baca yang dapat dipilih adalah article, history, atau keduanya. save hanya dapat ditambahkan bersama article karena penyimpanan memerlukan akses artikel. Setidaknya satu operasi harus tetap aktif. Pembatasan izin dapat menghapus operasi, tetapi tidak menambahkan; terbitkan kunci terpisah untuk akses tambahan. Setiap permintaan diperiksa terhadap peran dan izin sumber daya pemilik saat ini, sementara skema aktif, visibilitas bidang, aturan penyuntingan, dan validasi native tetap berlaku. Perubahan izin pemilik atau generasi kredensial dapat membatalkan kunci yang ada.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Untuk membaca artikel saat ini atau revisi yang disimpan, izin baca kunci dapat mencakup article, history, atau keduanya. Izin tersebut hanya berlaku pada konten yang cocok dengan selector yang ditetapkan."
                   }
                 ]
               },
@@ -509,10 +500,70 @@
             ]
           }
         }
+      },
+      {
+        "id": "056ba321-d8d5-4fa7-aeff-ccb1f4e4904c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Akses analitik seluruh situs"
+        }
+      },
+      {
+        "id": "d7abfe8f-89c9-496b-8176-77c7a9de572b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Analitik situs: pilih hanya operasi yang diperlukan dari getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings, dan exportAnalytics. getAnalyticsArticle juga memerlukan kewenangan seluruh situs. Pemilik harus operator, editor, publisher seluruh situs, atau memiliki peran khusus dengan baca draf dan edit atau publish. ID dan versi operasi yang dipilih dikunci pada kunci."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kunci dengan izin analitik apa pun tidak dapat memakai selector artikel, termasuk bila juga memiliki izin artikel. ID operasi dan versi tepat disimpan dalam operation_versions."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ddd58708-4f7b-4a7b-bcd5-3537ec1e9ad9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Baik membaca maupun mengubah pengaturan analitik memerlukan pemilik yang merupakan operator seluruh situs. getAnalyticsSettings dan setAnalyticsSettings adalah izin terpisah: yang pertama untuk membaca, yang kedua untuk mengubah. Kirim enabled dan not_found_monitor sebagai dua boolean dalam body JSON PUT ke /api/v1/analytics/settings; kirim hanya ETag kuat yang dikutip pada If-Match. HTTP 409 berarti pengaturan berubah; baca dan tinjau ulang sebelum mengirim lagi. CSV memerlukan exportAnalytics tersendiri. Batasnya 100.000 baris dan 16 MiB; JSON laporan maksimal 32 MiB. Izin ekspor CSV mengikuti kelayakan baca laporan analitik di atas, bukan izin pengaturan."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Kunci integrasi pribadi untuk artikel tersimpan",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Kunci layanan dengan akses artikel atau analitik yang eksplisit",
   "topic_id": "api.integration-keys"
 }

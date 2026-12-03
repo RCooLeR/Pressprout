@@ -26,19 +26,10 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "個人用Bearerキーは、保存済みの記事と、history権限が明示的に付与されている場合は保持された改訂版を読み取れます。草稿の保存にはarticleとsaveの両方が許可されている必要があり、保存によって記事が公開されることはありません。キーは草稿を作成せず、コンテンツ一覧を閲覧せず、非公開メディアの読み取りや選択をせず、API経由でキーを管理せず、MCPの権限も付与しません。一般的な管理者用認証情報ではありません。",
-                    "type": "text"
+                    "type": "text",
+                    "text": "キーは記事作業またはサイトレポートに使います。言語・種類・記事のセレクターは、記事操作とコンテンツ単位のコメント権限を絞り込めます。一方、getAnalyticsArticle を含む分析権限はサイト全体に及び、記事やコメントの権限と併用する場合もセレクターとは組み合わせられません。"
                   }
                 ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "記事の読み書きと改訂履歴の閲覧は別々の権限です。権限を絞っても、既存のarticleまたはsaveキーにhistoryは追加されません。history付きの新しいキーを発行してください。historyだけのキーでは現在の記事をGETしたり、草稿をPUTしたりできません。保持された最新の改訂に現在の草稿が含まれる場合もあるため、その内容も非公開として扱われます。",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
               }
             ]
           }
@@ -65,8 +56,8 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "キーの読み取り操作は article、history、またはその両方から選べます。save は article と組み合わせる必要があります。保存には記事へのアクセス権が必要です。少なくとも1つの操作を有効にしておく必要があります。権限の縮小では操作を削除できますが追加はできません。権限を増やす場合は別のキーを発行してください。各リクエストは所有者の現在のロールとリソース権限に照らして確認され、現在のスキーマ、フィールドの表示権限、編集可能フィールドのルール、通常の検証も適用されます。所有者の権限や認証情報の世代が変わると、既存のキーが無効になることがあります。",
-                    "type": "text"
+                    "type": "text",
+                    "text": "現在の記事または保持された改訂版を読む場合、キーの読取権限は article、history、またはその両方を指定できます。指定されたセレクターに一致するコンテンツだけが対象です。"
                   }
                 ]
               },
@@ -483,10 +474,70 @@
             ]
           }
         }
+      },
+      {
+        "id": "77aa5584-206b-4ead-add4-3bb82683cbca",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "サイト全体の分析権限"
+        }
+      },
+      {
+        "id": "0aa1af68-74e7-4e14-a3d6-f7a63dbb75b9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "必要な11操作だけを選びます: getAnalyticsSummary、getAnalyticsOverview、listAnalyticsArticles、getAnalyticsArticle、listAnalyticsListings、listAnalyticsReferrers、listAnalyticsSearches、getAnalyticsNotFound、getAnalyticsSettings、setAnalyticsSettings、exportAnalytics。所有者はサイト全体の operator/editor/publisher、または下書き読取と編集か公開を持つカスタムロールが必要です。IDとバージョンは固定されます。"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "分析権限を1つでも含むキーでは記事セレクターを使えません。記事権限との併用時も同じです。選択した操作 ID とバージョンは operation_versions に保存されます。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7da25ba9-121e-4f89-b6a9-a0e9ff4619ee",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "分析設定の読取と変更のどちらにも、サイト全体の operator 権限を持つ所有者が必要です。getAnalyticsSettings と setAnalyticsSettings は別権限で、それぞれ読取と変更に使います。PUT /api/v1/analytics/settings の JSON 本文には enabled と not_found_monitor の2つの真偽値を入れ、If-Match には引用符付きの強い ETag だけを指定します。HTTP 409 は設定変更を示すため、再読込して確認します。CSV には別途 exportAnalytics が必要です。上限は100,000行・16 MiB、レポートJSONは32 MiBです。 CSV の利用条件は上記の分析レポート読取権限に従い、設定権限とは別です。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "保存記事用の個人連携キー",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "記事または分析への権限を明示するサーバー連携キー",
   "topic_id": "api.integration-keys"
 }

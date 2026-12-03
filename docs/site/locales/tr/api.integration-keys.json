@@ -26,19 +26,10 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Kişisel Bearer entegrasyon anahtarı, history izni açıkça verildiğinde kaydedilmiş makaleleri ve saklanan sürümlerini okuyabilir. Taslak kaydetmesi için hem article hem de save izni gerekir; kaydetme makaleyi hiçbir zaman yayımlamaz. Anahtar taslak oluşturmaz, içerik kayıt defterini taramaz, özel medyayı okumaz veya seçmez, API üzerinden anahtar yönetmez ve MCP yetkisi vermez. Genel yönetici erişimi değildir.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Anahtarlar makale işleri veya site raporları içindir. Dil, tür ve makale seçicileri makale işlemlerini ve içerik başına yorum izinlerini daraltabilir. Ancak getAnalyticsArticle dâhil tüm analiz izinleri site genelinde yetki verir; makale veya yorum izinleri birlikte seçilse bile makale seçicileriyle birleştirilemez."
                   }
                 ]
-              },
-              {
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Makale erişimi ile sürüm geçmişi ayrı izinlere bağlıdır. İzinleri daraltmak eski bir article veya save anahtarına history eklemez; history içeren yeni bir anahtar oluşturun. Yalnızca history izni olan bir anahtar güncel makaleyi GET ile okuyamaz veya taslağı PUT ile kaydedemez. Saklanan en yeni sürüm güncel taslağı içerebilir ve bu nedenle özel içerik sayılır."
-                  }
-                ],
-                "type": "paragraph"
               }
             ]
           }
@@ -65,8 +56,8 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Anahtarın okuma işlemleri article, history veya ikisini birden içerebilir. save yalnızca article ile birlikte eklenebilir; kaydetmek için makaleye erişim gerekir. En az bir işlemin etkin kalması gerekir. İzinleri daraltmak işlemleri kaldırabilir, ancak ekleyemez; daha geniş erişim için ayrı bir anahtar oluşturun. Her istek sahibin güncel rolü ve kaynak izinleriyle denetlenir; etkin şema, alan görünürlüğü, düzenleme kuralları ve yerel doğrulama geçerliliğini korur. Sahibin izinlerindeki veya kimlik bilgisi neslindeki değişiklikler mevcut anahtarları geçersiz kılabilir.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Güncel makaleyi veya saklanan sürümleri okumak için anahtarın okuma izinleri article, history ya da ikisini içerebilir. Yalnızca belirlenen seçicilerle eşleşen içerik için geçerlidir."
                   }
                 ]
               },
@@ -483,10 +474,70 @@
             ]
           }
         }
+      },
+      {
+        "id": "77f752c5-5b0e-4735-a3de-9342a0514c6f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Site genelinde analiz erişimi"
+        }
+      },
+      {
+        "id": "baa280df-b6b0-42bc-80b0-67d572a5854e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "11 işlemden yalnızca gerekenleri seçin: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings ve exportAnalytics. Sahip site genelinde operator/editor/publisher veya taslak okuma ve düzenleme ya da yayımlama yetkili özel role sahip olmalıdır. Seçilen işlem kimlikleri ve sürümleri sabitlenir."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Analiz izni içeren bir anahtar, makale izinleri de seçilmiş olsa bile makale seçicisi kullanamaz. Kesin işlem kimlikleri ve sürümleri operation_versions içinde tutulur."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b4310e7a-6642-4392-9bee-1b0a32dd7469",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Analiz ayarlarını hem okumak hem değiştirmek için sahip site genelinde operatör olmalıdır. getAnalyticsSettings ve setAnalyticsSettings ayrı izinlerdir; ilki okuma, ikincisi değişiklik içindir. PUT /api/v1/analytics/settings JSON gövdesinde enabled ve not_found_monitor değerlerini iki boolean olarak gönderin; If-Match içinde yalnızca tırnaklı güçlü ETag bulunsun. HTTP 409 ayarın değiştiğini gösterir; yeniden okuyup inceleyin. CSV için ayrı exportAnalytics gerekir. Sınır 100.000 satır ve 16 MiB; rapor JSON’u 32 MiB ile sınırlıdır. CSV dışa aktarma, yukarıdaki analiz raporlarını okuma uygunluğuna bağlıdır; ayar izninden ayrıdır."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Kaydedilmiş makaleler için kişisel entegrasyon anahtarları",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Makale veya analiz erişimini açıkça belirleyen hizmet anahtarı",
   "topic_id": "api.integration-keys"
 }

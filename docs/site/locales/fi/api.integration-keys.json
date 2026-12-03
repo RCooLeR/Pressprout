@@ -26,7 +26,7 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Henkilökohtainen Bearer-integraatioavain voi lukea tallennettuja artikkeleita ja niiden säilytettyjä versioita, kun history-oikeus on myönnetty erikseen. Luonnoksen tallennus onnistuu vain, kun sekä article- että save-oikeus on sallittu; tallennus ei koskaan julkaise artikkelia. Avain ei luo luonnoksia, selaa sisältörekisteriä, lue tai valitse yksityisiä medioita, hallitse avaimia API:n kautta eikä anna MCP-oikeuksia. Se ei ole yleinen ylläpitäjän tunniste.",
+                    "text": "Nykyisen artikkelin tai sen säilytettyjen versioiden lukemiseen käytetään avainta Bearer-tunnisteena; historian luku edellyttää erikseen myönnettyä history-oikeutta. Luonnoksen tallennus onnistuu vain, kun sekä article- että save-oikeus on sallittu; tallennus ei koskaan julkaise artikkelia. Avain ei luo luonnoksia, selaa sisältörekisteriä, lue tai valitse yksityisiä medioita, hallitse avaimia API:n kautta eikä anna MCP-oikeuksia. Se ei ole yleinen ylläpitäjän tunniste.",
                     "type": "text"
                   }
                 ]
@@ -39,6 +39,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Nämä suodattimet koskevat sisältökohteeseen rajattuja toimintoja: artikkelin lukua ja tallennusta, artikkelihistoriaa sekä tietyn kohteen kommenttien moderointia. Analytiikkaoikeudet kattavat koko sivuston, niillä ei ole sisältösuodatinta eikä niitä voi yhdistää suodattimiin edes yhdistelmäavaimessa."
+                  }
+                ]
               }
             ]
           }
@@ -89,7 +98,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Rajaukset yhdistyvät"
+          "text": "Suodattimet sisältökohteisiin rajatuille toiminnoille"
         }
       },
       {
@@ -392,10 +401,58 @@
             ]
           }
         }
+      },
+      {
+        "id": "ffa0d510-01a2-4c3c-91ac-d55ad46e07ce",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Koko sivuston analytiikkaoikeudet"
+        }
+      },
+      {
+        "id": "a8b6f84e-4e93-4d8e-be9b-a782212fc81e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Myönnä vain tarvittavat 11 toimintoa: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings ja exportAnalytics. Myös getAnalyticsArticle vaatii koko sivuston oikeudet. Omistajalla on oltava koko sivuston operator-, editor- tai publisher-oikeus tai mukautettu rooli, jossa ovat draft-read sekä edit tai publish; rajattu editori, kääntäjä ja yleinen luonnosten lukija eivät riitä. Asetukset ovat erilliset: getAnalyticsSettings lukee GET /api/v1/analytics/settings ja ETagin; setAnalyticsSettings kirjoittaa enabled- ja not_found_monitor-arvot täsmällisellä ETagilla If-Match-otsakkeessa. HTTP 409 vaatii uudelleenluvun. exportAnalytics sallii GET /api/v1/analytics/export.csv, enintään 100 000 riviä ja 16 MiB; CSV:n järjestys ja escaping säilyvät. JSON-raportit ovat enintään 32 MiB."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Asetusten käyttö edellyttää, että omistajalla on operaattorin oikeudet koko sivustoon."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Esiasetukset puretaan avainta myönnettäessä täsmällisiksi senhetkisiksi toimintotunnuksiksi ja semanttisiksi versioiksi; avain tallentaa ne operation_versions-kenttään. Kierto säilyttää versiot. Oikeuksien vähentäminen ei lisää uusia oikeuksia eikä laajenna suodattimia. Esiasetuksen myöhempi laajennus tai uusi semanttinen versio ei laajenna olemassa olevaa avainta; lisäoikeudet vaativat uuden avaimen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Henkilökohtaiset integraatioavaimet artikkeleille",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Avaimet artikkeleille ja analytiikalle",
   "topic_id": "api.integration-keys"
 }

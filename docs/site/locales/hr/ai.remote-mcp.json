@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "hr",
-  "title": "Dijeljenje jednog spremljenog članka s udaljenim MCP klijentom",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Članci ili analitika putem MCP-a",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Jedna veza, jedan članak"
+          "text": "Odvojeni pristup člancima i analitici"
         }
       },
       {
@@ -27,6 +27,10 @@
               {
                 "type": "paragraph",
                 "content": [
+                  {
+                    "type": "text",
+                    "text": "Pri dijeljenju članka: "
+                  },
                   {
                     "type": "text",
                     "text": "Udaljena "
@@ -69,6 +73,15 @@
                   {
                     "type": "text",
                     "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dijeljenje članka zaseban je način. Vanjska izmjena poništava samo prava povezana s odabranim člankom; analitička veza nije vezana uz članak."
                   }
                 ]
               }
@@ -782,6 +795,54 @@
         "version": 1,
         "attrs": {
           "text": "Da biste zatvorili pristup, opozovite suglasnost u Desk-u i uklonite registraciju klijenta ako se više neće rabiti. Veza istječe za najviše 15 minuta i nema refresh token; ponovno povezivanje traži novo odobrenje za članak i trenutačnu verziju. Operator može isključiti integraciju naredbom remote-mcp disable uz ID web-mjesta i trenutačnu generaciju konfiguracije. Obnova razoružava konfiguraciju; provjerite je i ponovno izričito postavite prije ponovnog pokretanja procesa."
+        }
+      },
+      {
+        "id": "ce22e42f-59d7-4c1e-aae1-6857bbe099bd",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Odobrite analitičke operacije"
+        }
+      },
+      {
+        "id": "21fda737-e52e-4a9e-893f-ee9c08e195c2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Analitika koristi zasebni shared_site_operations i vezu za cijelo web-mjesto bez odabranog članka. Zatražite admin:read, admin:write ili admin:transfer; sve je zadano isključeno, odobrava se zasebno, fiksira točne ID-jeve i verzije i ne kombinira s article:*. Osam alata pruža izvješća. getAnalyticsSettings/setAnalyticsSettings vraćaju setting i etag; zapis koristi enabled, not_found_monitor i if_match. Zastarjeli zapis vraća conflict:true i trenutačni etag. exportAnalytics vraća report/from/to/columns/rows/total_rows/total_csv_bytes/next; zadano days, posljednjih 30 kalendarskih dana do danas i limit 100. Sljedeća stranica šalje next kao cursor bez početnih filtara. Po stranici 1–100 redaka i 64 KiB ćelija, ukupno 100 000 redaka i 16 MiB. Stranice čitaju žive podatke; HTTP izvoz je CSV."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Za pristup postavkama vlasnik mora biti operator za cijelo web-mjesto."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Alati za izvješća su: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Za izvješća vlasnik mora imati prava za cijelo web-mjesto kao operator, urednik ili izdavač, ili prilagođenu ulogu za cijelo web-mjesto s draft-read i edit ili publish. Računi ograničenog opsega, prevoditelji i opći čitatelji skica ne ispunjavaju uvjet. Čitanje i promjena postavki zahtijevaju vlasnika koji je operator za cijelo web-mjesto."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ]

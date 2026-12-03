@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "nl",
-  "title": "Eén opgeslagen artikel delen met een externe MCP-client",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Artikelen of analyses via MCP",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Eén verbinding voor één artikel"
+          "text": "Aparte toegang voor artikelen en analyses"
         }
       },
       {
@@ -27,6 +27,10 @@
               {
                 "type": "paragraph",
                 "content": [
+                  {
+                    "type": "text",
+                    "text": "Bij het delen van een artikel: "
+                  },
                   {
                     "type": "text",
                     "text": "Een externe MCP-verbinding geeft een vooraf geregistreerde publieke client toegang tot één opgeslagen artikel. De goedkeurende gebruiker kiest het artikel; de verbinding blijft gekoppeld aan dat artikel en de gecontroleerde huidige versie. De verbinding kan geen ander artikel kiezen, inhoud maken of vertalen, een versie herstellen of publiceren. Dit is geen volledige Desk-beheerderstoegang en persoonlijke API-sleutels worden niet geaccepteerd op "
@@ -43,6 +47,15 @@
                   {
                     "type": "text",
                     "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Artikelen delen is een aparte modus. Een externe wijziging maakt alleen rechten voor het geselecteerde artikel ongeldig; de analyseverbinding is niet aan een artikel gekoppeld."
                   }
                 ]
               }
@@ -630,6 +643,54 @@
                   {
                     "type": "text",
                     "text": ". Reserveer extra geheugen; de volledige piek van SDK, database en browser is niet vastgesteld. De ene plaats begrenst alleen gelijktijdigheid."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "355c3fce-5e8f-4799-a2fd-f37e7e9875ca",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Keur specifieke analysebewerkingen goed"
+        }
+      },
+      {
+        "id": "5a66511f-1075-4c68-8ce1-7330738052c1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Analyses gebruiken het onafhankelijke shared_site_operations en een aparte sitebrede verbinding zonder artikelkeuze. Vraag admin:read, admin:write of admin:transfer aan; opties staan standaard uit, worden apart goedgekeurd, leggen exacte ID’s en versies vast en worden niet gecombineerd met article:*. De acht tools leveren rapporten. getAnalyticsSettings/setAnalyticsSettings geven setting en etag terug; schrijven gebruikt enabled, not_found_monitor en if_match. Verouderde wijzigingen geven conflict:true en de huidige etag. exportAnalytics retourneert report/from/to/columns/rows/total_rows/total_csv_bytes/next; standaard days, de laatste 30 sitekalenderdagen tot vandaag en limit 100. Voor een volgende pagina gebruik je next als cursor zonder beginfilters. Per pagina 1–100 rijen en 64 KiB cellen; totaal 100.000 rijen en 16 MiB. Pagina’s lezen live data; HTTP-export is CSV."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Voor toegang tot instellingen moet de eigenaar sitebreed operator zijn."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "De rapportagetools zijn: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Voor rapporten moet de eigenaar sitebrede rechten hebben als operator, editor of publisher, of een sitebrede aangepaste rol met draft-read en edit of publish. Accounts met beperkte toegang, vertalers en algemene conceptlezers voldoen niet. Instellingen lezen of wijzigen vereist een sitebrede operator als eigenaar."
                   }
                 ]
               }

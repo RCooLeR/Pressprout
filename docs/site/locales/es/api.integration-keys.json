@@ -26,7 +26,7 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "La clave personal bearer permite leer artículos guardados y sus revisiones conservadas cuando se concede explícitamente history. Puede guardar un borrador solo si tiene article y save; guardar nunca publica el artículo. La clave no crea borradores, consulta el registro de contenido, lee ni selecciona medios privados, administra claves por API ni autoriza MCP. No es una credencial general de administración.",
+                    "text": "Para leer el artículo actual o sus revisiones conservadas, la clave sirve como credencial bearer; el historial requiere el permiso explícito history. Puede guardar un borrador solo si tiene article y save; guardar nunca publica el artículo. La clave no crea borradores, consulta el registro de contenido, lee ni selecciona medios privados, administra claves por API ni autoriza MCP. No es una credencial general de administración.",
                     "type": "text"
                   }
                 ]
@@ -37,6 +37,15 @@
                   {
                     "text": "El acceso a artículos y el historial de revisiones son permisos independientes. Reducir la política no añade history a una clave antigua de article o save; emita una nueva clave con history. Una clave con solo history no puede leer el artículo actual con GET ni guardar un borrador con PUT, y la última revisión conservada puede contener el borrador actual, que sigue siendo privado.",
                     "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Estos filtros se aplican a operaciones sobre contenido concreto: leer y guardar artículos, consultar su historial y moderar comentarios de un elemento específico. Los permisos de analítica abarcan todo el sitio, no tienen selector de contenido y no se pueden combinar con filtros, ni siquiera en una clave mixta."
                   }
                 ]
               }
@@ -89,7 +98,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Los filtros se aplican a la vez"
+          "text": "Filtros para operaciones sobre contenido específico"
         }
       },
       {
@@ -495,10 +504,58 @@
             ]
           }
         }
+      },
+      {
+        "id": "9605f82c-f5c7-4d73-aaf6-9843705bbc3e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Permisos de analítica para todo el sitio"
+        }
+      },
+      {
+        "id": "42aaec77-8cb3-4b98-b9a4-c7bc0cfff778",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Concede solo las operaciones necesarias de estas 11: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings y exportAnalytics. Incluso getAnalyticsArticle requiere permisos de todo el sitio. El propietario necesita rol de operador, editor o publicador en todo el sitio, o un rol personalizado con draft-read y edit o publish; un editor limitado, traductor o lector general de borradores no basta. La configuración es independiente: getAnalyticsSettings lee GET /api/v1/analytics/settings y su ETag; setAnalyticsSettings escribe enabled y not_found_monitor con el ETag exacto en If-Match. HTTP 409 exige recargar y revisar. exportAnalytics permite GET /api/v1/analytics/export.csv, hasta 100.000 filas y 16 MiB; CSV conserva orden y escapado. Los informes JSON tienen un límite de 32 MiB."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Para acceder a la configuración, el propietario debe ser operador de todo el sitio."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Los conjuntos predefinidos se resuelven al emitir la clave en los ID y versiones semánticas exactos del momento; la clave los guarda en operation_versions. La rotación conserva esas versiones. Reducir permisos no puede añadirlos ni ampliar filtros. Una ampliación posterior del conjunto o una nueva versión semántica no amplía una clave existente; emite otra para conceder más acceso."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Claves personales para artículos guardados",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Claves para artículos y analítica",
   "topic_id": "api.integration-keys"
 }

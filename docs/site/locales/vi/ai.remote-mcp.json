@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "vi",
-  "title": "Chia sẻ một bài viết đã lưu với ứng dụng khách MCP từ xa",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Kết nối client MCP với sự đồng ý rõ ràng cho bài viết hoặc analytics",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Một kết nối chỉ gắn với một bài viết"
+          "text": "Chỉ chọn bài viết khi dùng quyền chia sẻ bài viết"
         }
       },
       {
@@ -29,46 +29,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Kết nối "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " từ xa cho ứng dụng khách công khai đã đăng ký trước quyền truy cập vào đúng một bài viết đã lưu do người biên tập chọn khi phê duyệt. Kết nối gắn với bài viết và phiên bản hiện tại đã được xem xét. Kết nối không thể chọn bài viết khác, tạo hoặc dịch nội dung, khôi phục phiên bản hay xuất bản. Đây không phải quyền quản trị Desk đầy đủ; "
-                  },
-                  {
-                    "type": "text",
-                    "text": "API",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " key cá nhân không được chấp nhận tại "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "."
+                    "text": "Đồng ý MCP cho bài viết và analytics toàn site là hai luồng riêng. Không trộn article:* với admin:*; bộ lọc bài viết không thu hẹp quyền analytics."
                   }
                 ]
               }
@@ -492,6 +453,10 @@
                   {
                     "type": "text",
                     "text": ". Quy tắc xác thực native và compare-and-swap của Desk vẫn áp dụng; thao tác không xuất bản. Kết nối có thể đọc phiên bản do chính nó lưu. Sửa đổi bên ngoài hoặc lần lưu từ kết nối khác cần được phê duyệt lại. Nếu kết quả không rõ, hãy kết nối lại và đọc bài viết trước khi quyết định thử lại; không tự động gửi lại."
+                  },
+                  {
+                    "type": "text",
+                    "text": " Quy tắc này chỉ áp dụng cho quyền của bài viết được chọn; kết nối analytics toàn site không gắn với bài viết."
                   }
                 ]
               },
@@ -501,6 +466,10 @@
                   {
                     "type": "text",
                     "text": "list_article_revisions và get_article_revision chỉ hoạt động trên bài viết đã chọn và không nhận article ID. Danh sách nhận before dương tùy chọn và limit 1–100 (mặc định 20), trả tóm tắt mới nhất trước cùng con trỏ tiếp theo loại trừ mục hiện tại; chi tiết cần revision dương. Máy chủ trả phiên bản được lưu theo lược đồ gắn với chính phiên bản đó và quyền xem trường hiện tại của người phê duyệt; phiên bản mới nhất có thể chứa bản nháp hiện tại. Các công cụ không trả ETag của bản nháp hiện tại, không khôi phục hay xuất bản phiên bản, không cung cấp media riêng tư và không đọc bài viết được tham chiếu. save_draft thành công từ chính kết nối này sẽ cập nhật phiên bản đã chọn và giữ nguyên quyền history được cấp rõ ràng. Chỉnh sửa trong Desk, kể cả do chủ sở hữu thực hiện, hoặc lưu từ kết nối khác là thay đổi bên ngoài và cần được đồng ý lại."
+                  },
+                  {
+                    "type": "text",
+                    "text": " Quy tắc này chỉ áp dụng cho quyền của bài viết được chọn; kết nối analytics toàn site không gắn với bài viết."
                   }
                 ]
               }
@@ -730,6 +699,57 @@
                   {
                     "type": "text",
                     "text": ". Hãy dự trù thêm bộ nhớ; chưa xác định mức đỉnh của toàn bộ SDK, cơ sở dữ liệu và trình duyệt. Ô duy nhất chỉ giới hạn mức đồng thời."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b97eff2d-c2e5-408d-a68e-77d8093c9f52",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Phê duyệt riêng công cụ analytics"
+        }
+      },
+      {
+        "id": "80aece33-6134-4906-88e4-3299760fcb76",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "shared_site_operations được cấu hình độc lập với chia sẻ bài viết và mặc định tắt. Client yêu cầu riêng admin:read, admin:write, admin:transfer; công cụ vẫn tắt đến khi chủ sở hữu phê duyệt rõ ràng. Không trộn admin:* với article:*. Tám công cụ báo cáo là getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches và getAnalyticsNotFound; đều có quyền toàn site. Chủ sở hữu phải là operator/editor/publisher toàn site hoặc có vai trò tùy chỉnh với quyền đọc bản nháp và sửa hay xuất bản. Phê duyệt cố định ID thao tác và phiên bản ngữ nghĩa."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d5f8afaa-edd3-4721-a6cc-0e8f7b93ff91",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Đọc và đổi cài đặt là quyền riêng; chủ sở hữu phải là operator toàn site. getAnalyticsSettings trả envelope setting/etag. Với setAnalyticsSettings, gửi enabled và not_found_monitor thành hai đối số boolean riêng; if_match chỉ chứa etag có dấu ngoặc kép. Xung đột trả conflict:true và etag hiện tại; đọc lại trước khi thử. exportAnalytics của MCP trả hàng có cấu trúc, HTTP trả CSV. Mặc định report=days, 30 ngày lịch gần nhất đến hôm nay, limit=100. Trang tiếp theo gửi next làm cursor và bỏ bộ lọc ban đầu. Mỗi trang 1–100 hàng và 64 KiB ô mã hóa; tổng 100.000 hàng và 16 MiB. Trang tiếp theo đọc lại bộ đếm trực tiếp nên không phải snapshot cố định. Sửa bên ngoài chỉ vô hiệu hóa quyền của bài viết được chọn; kết nối analytics không gắn với bài viết."
                   }
                 ]
               }

@@ -5,7 +5,7 @@
   "facts": [
     {
       "id": "supported-article-operations",
-      "statement": "Personal integration keys authorize saved-article reads with GET or HEAD /api/v1/content/{id}, versioned draft saves with PUT on that route, and explicitly allowed history reads with GET or HEAD /api/v1/content/{id}/revisions and /api/v1/content/{id}/revisions/{revision}. They do not publish, create drafts, restore revisions, browse the content registry, select or read private media, manage keys, authorize MCP tools, or provide full admin-API parity. Other admin operations retain their existing credentials. Operation-catalog metadata does not itself grant authority.",
+      "statement": "Personal integration keys authorize saved-article reads with GET or HEAD /api/v1/content/{id}, versioned draft saves with PUT on that route, explicitly allowed history reads with GET or HEAD /api/v1/content/{id}/revisions and /api/v1/content/{id}/revisions/{revision}, and the eleven separately selected analytics operations described in this packet. They do not publish, create drafts, restore revisions, browse the content registry, select or read private media, manage keys, authorize MCP tools, or provide full admin-API parity. Every other admin operation needs its own explicitly implemented credential adapter and permission. Operation-catalog metadata does not itself grant authority.",
       "evidence": [
         {
           "path": "docs/personal-integration-keys.md",
@@ -19,7 +19,7 @@
     },
     {
       "id": "owner-authority-and-intersecting-scope",
-      "statement": "The key allowlist contains article, history, or both; save additionally requires article. History is independent: old article/save keys gain no history access, and a history-only key cannot use the current-article read or save endpoint. The latest retained revision can contain the current draft body, so history is still private-body access. Optional locale, content-type and article selectors are conjunctive and narrow the current owner's live role and resource grants. Current role, active schema, hidden-field projection, editable-field rules and native authorization remain in force; relevant owner grant or credential-generation changes invalidate existing keys.",
+      "statement": "For article access, select article, history, or both; save additionally requires article. History is independent: old article/save keys gain no history access, and a history-only key cannot use the current-article read or save endpoint. The latest retained revision can contain the current draft body, so history is still private-body access. For policies containing only operations scoped to content, optional locale, content-type and article selectors are conjunctive and narrow the current owner's live role and resource grants. Current role, active schema, hidden-field projection, editable-field rules and native authorization remain in force; relevant owner grant or credential-generation changes invalidate existing keys.",
       "evidence": [
         {
           "path": "docs/personal-integration-keys.md",
@@ -184,6 +184,78 @@
         {
           "path": "docs/personal-integration-keys.md",
           "locator": "Exact article authority"
+        }
+      ]
+    },
+    {
+      "id": "exact-analytics-operations",
+      "statement": "The eleven exact analytics IDs and HTTP routes are getAnalyticsSummary GET /api/v1/analytics/summary; getAnalyticsOverview GET /api/v1/analytics/overview; listAnalyticsArticles GET /api/v1/analytics/articles; getAnalyticsArticle GET /api/v1/analytics/articles/{id}; listAnalyticsListings GET /api/v1/analytics/listings; listAnalyticsReferrers GET /api/v1/analytics/referrers; listAnalyticsSearches GET /api/v1/analytics/searches; getAnalyticsNotFound GET /api/v1/analytics/not-found; getAnalyticsSettings GET /api/v1/analytics/settings; setAnalyticsSettings PUT /api/v1/analytics/settings; exportAnalytics GET /api/v1/analytics/export.csv. GET operations also support HEAD. All currently have semantic version 1. The eight report IDs, settings read, settings write and export are independent choices. No operation wildcard or future operation is granted.",
+      "evidence": [
+        {
+          "path": "internal/machineops/registry.go",
+          "locator": "definitions"
+        },
+        {
+          "path": "internal/machineops/routes.go",
+          "locator": "AnalyticsRoutes"
+        },
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Exact site analytics authority"
+        }
+      ]
+    },
+    {
+      "id": "whole-site-owner-policy",
+      "statement": "Analytics operations require a policy without locale, content-type or article selectors, including policies mixing article and analytics operations. A report filter is not a permission boundary; getAnalyticsArticle remains a whole-site analytics operation despite its article argument. Reports and export require a site-wide operator, editor or publisher, or a site-wide custom role with draft-read plus edit or publish. Locale/article-scoped accounts, translators and generic draft readers do not qualify. Settings read and write require site-operator authority. Each selected operation still requires the owner's current rights at execution and result release; an operator owner does not implicitly grant settings or export.",
+      "evidence": [
+        {
+          "path": "internal/storage/site_operation_policy.go",
+          "locator": "CanReadSiteAnalytics; AllowsSiteOperation"
+        },
+        {
+          "path": "internal/storage/personal_key_management.go",
+          "locator": "validatePersonalKeyIssueScope"
+        },
+        {
+          "path": "internal/storage/site_operation_authority.go",
+          "locator": "PrepareSiteOperation; FenceOperationRelease"
+        }
+      ]
+    },
+    {
+      "id": "exact-version-lifecycle",
+      "statement": "The session-only GET /api/v1/session/integration-keys/operations lists eligible exact operations and convenience presets. A preset captures its currently listed IDs; stored policy contains exact IDs and semantic versions. Metadata exposes operation_versions. Rotation preserves them; reduction may remove entries but cannot add an operation or upgrade its retained semantic version. A newer implementation does not silently expand an old key. Old versions remain inspectable and revocable but cannot execute a different current semantic version. Existing article/save/history permissions gain no analytics rights.",
+      "evidence": [
+        {
+          "path": "internal/machineops/registry.go",
+          "locator": "Set.Has; Set.Retain"
+        },
+        {
+          "path": "internal/httpapi/personal_key_operations.go",
+          "locator": "personalKeyOperations"
+        },
+        {
+          "path": "internal/storage/personal_key_record.go",
+          "locator": "operation_versions metadata"
+        }
+      ]
+    },
+    {
+      "id": "analytics-response-contract",
+      "statement": "Analytics JSON is private, no-store and bounded to 32 MiB; translation groups accept at most 1024 items. Reports use native site-calendar date handling, current descriptions and live counters, not immutable snapshots. Settings GET returns the current setting and a strong ETag header; PUT requires enabled and not_found_monitor booleans plus the exact ETag in If-Match. An authorized stale settings write returns HTTP409 and the current ETag. A lost or refused response may follow a committed change: read current settings before retrying. CSV export preserves native order and spreadsheet formula escaping, is generated before response headers, and is bounded to 100000 data rows and 16 MiB. Narrow the range if that ceiling is exceeded. Authority is checked before reading and before releasing a report, missing-target response, settings result or export; this does not guarantee delivery to the client.",
+      "evidence": [
+        {
+          "path": "internal/analyticsservice/service.go",
+          "locator": "EncodeAndFence"
+        },
+        {
+          "path": "internal/analyticsservice/export.go",
+          "locator": "ExportCSV; transfer limits"
+        },
+        {
+          "path": "internal/httpapi/analytics.go",
+          "locator": "writeAnalyticsSettings; serveAnalytics"
         }
       ]
     }

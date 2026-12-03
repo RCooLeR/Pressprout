@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "ar",
-  "title": "مشاركة مقال محفوظ واحد مع عميل MCP بعيد",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "اربط عميل MCP بموافقة صريحة للمقالات أو التحليلات",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "اتصال واحد لمقال واحد"
+          "text": "اختر المقال عند مشاركة المقالات"
         }
       },
       {
@@ -29,46 +29,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "يتيح اتصال "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " البعيد لعميل عام مسجل مسبقًا الوصول إلى مقال محفوظ واحد يختاره المحرر عند الموافقة. يظل الاتصال مرتبطًا بذلك المقال وبنسخته الحالية التي تمت مراجعتها. لا يمكنه اختيار مقال آخر أو إنشاء محتوى أو ترجمته أو استعادة نسخة أو النشر. هذا ليس وصولًا إداريًا كاملًا إلى Desk، كما أن مفاتيح "
-                  },
-                  {
-                    "type": "text",
-                    "text": "API",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " الشخصية غير مقبولة على "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "."
+                    "text": "اتصال MCP للمقالات والتحليلات مساران منفصلان. لا تخلط article:* مع admin:*؛ ولا يقيّد مرشح المقال صلاحيات التحليلات."
                   }
                 ]
               }
@@ -496,6 +457,10 @@
                   {
                     "type": "text",
                     "text": ". تطبق قواعد التحقق وcompare-and-swap الأصلية في Desk ولا يحدث نشر. يستطيع الاتصال قراءة نسخته التي حفظها بنفسه. يتطلب التعديل الخارجي أو حفظ اتصال آخر موافقة جديدة. إذا كانت النتيجة غير واضحة، أعد الاتصال واقرأ المقال قبل تقرير المحاولة مجددًا؛ لا تكرر الكتابة تلقائيًا."
+                  },
+                  {
+                    "type": "text",
+                    "text": " هذا الحكم يخص إذن المقال المحدد فقط؛ اتصال التحليلات على مستوى الموقع غير مرتبط بمقال."
                   }
                 ]
               },
@@ -721,6 +686,66 @@
                   {
                     "type": "text",
                     "text": ". خصص ذاكرة إضافية؛ لم يُحدد ذروة استهلاك SDK الكامل وقاعدة البيانات والمتصفح. يحد المكان الواحد من التزامن فقط."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "784afd5d-3402-4736-a58f-3e052d4bd186",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "موافقة مستقلة لتحليلات الموقع"
+        }
+      },
+      {
+        "id": "3b1d9d36-fcc1-4d12-8578-8c7f41c457dc",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "shared_site_operations مستقل عن خيارات المقالات ويبدأ متوقفاً. يطلب العميل admin:read وadmin:write وadmin:transfer كلّاً على حدة، وتبقى كل أداة متوقفة حتى الموافقة الصريحة؛ لا تخلط admin:* مع article:*. تتطلب التقارير مالكاً بدور مشغّل أو محرر أو ناشر على مستوى الموقع، أو دور مخصص يجمع قراءة المسودات مع التحرير أو النشر. تثبّت الموافقة معرفات العمليات وإصداراتها الدلالية المحددة."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "عمليات التقارير الثماني هي getAnalyticsSummary وgetAnalyticsOverview وlistAnalyticsArticles وgetAnalyticsArticle وlistAnalyticsListings وlistAnalyticsReferrers وlistAnalyticsSearches وgetAnalyticsNotFound."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0b0a504e-8f0f-4c52-96d5-944b1dee3ebf",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "تتطلب الإعدادات مالكاً بدور مشغّل على مستوى الموقع. تعيد getAnalyticsSettings الغلاف setting وetag. في setAnalyticsSettings أرسل enabled وnot_found_monitor كوسيطين منطقيين، وأرسل قيمة etag المقتبسة وحدها في if_match. يعيد التعارض conflict:true وetag الحالي؛ أعد القراءة والمراجعة. يعيد exportAnalytics في MCP صفوفاً منظمة، وHTTP ملف CSV. الافتراضي report=days وآخر 30 يوماً تقويمياً للموقع حتى اليوم وlimit=100. للصفحات التالية أرسل next كـcursor واحذف مرشحات البداية. حد الصفحة 1–100 صف و64 KiB للخلايا المشفرة؛ الإجمالي 100,000 صف و16 MiB. تتابع القراءة من العدادات الحية وليست لقطة ثابتة. التعديل الخارجي يبطل إذن المقال المحدد فقط؛ لا يرتبط اتصال التحليلات بمقال."
                   }
                 ]
               }

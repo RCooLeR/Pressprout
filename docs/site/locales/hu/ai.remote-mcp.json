@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "hu",
-  "title": "Egy mentett cikk megosztása távoli MCP-ügyféllel",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Cikkek vagy elemzések MCP-n keresztül",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Egy kapcsolat, egy cikk"
+          "text": "A cikkek és az elemzések külön hozzáférése"
         }
       },
       {
@@ -27,6 +27,10 @@
               {
                 "type": "paragraph",
                 "content": [
+                  {
+                    "type": "text",
+                    "text": "Cikk megosztásakor: "
+                  },
                   {
                     "type": "text",
                     "text": "A távoli MCP-kapcsolat egy előre regisztrált nyilvános ügyfélnek hozzáférést ad egyetlen mentett cikkhez. A jóváhagyó felhasználó választja ki; a kapcsolat ehhez a cikkhez és az ellenőrzött aktuális verzióhoz kötődik. Nem választhat másik cikket, nem hozhat létre vagy fordíthat tartalmat, nem állíthat vissza verziót, és nem publikálhat. Ez nem teljes Desk-adminisztráció, személyes API-kulcs pedig nem használható a "
@@ -43,6 +47,15 @@
                   {
                     "type": "text",
                     "text": " végponton."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A cikkmegosztás külön mód. Külső módosítás csak a kiválasztott cikkhez kötött engedélyt érvényteleníti; az elemzési kapcsolat nem kötődik cikkhez."
                   }
                 ]
               }
@@ -500,6 +513,54 @@
         "version": 1,
         "attrs": {
           "text": "Ha a hitelesítés vagy az engedélyezés sikertelen, ellenőrizze, hogy minden szolgáló folyamat ugyanazt az aktív konfigurációs fájlt és generációt használja. Hasonlítsa össze az issuer és resource értékét a Desk HTTPS eredetével, a pontosan regisztrált redirect URI-t – loopbacknél a portot is –, az S256 PKCE támogatást, a kért hatóköröket és a jóváhagyó aktuális jogait. Ha egy eszköz hiányzik, külön ellenőrizze a három döntést: üzemeltetői konfiguráció, klienskérés és felhasználói hozzájárulás. A régi SSE GET/DELETE és állapottartó kliensek nem kompatibilisek; a végpont állapotmentes Streamable HTTP-t használ. Terhelési hibánál vegye figyelembe, hogy folyamatonként egy nagy natív payload futhat, és a szintetikus majdnem maximális válasz kb. 1 GiB memóriát ért el; egyetlen nagy kéréshez is hagyjon jelentős headroomot."
+        }
+      },
+      {
+        "id": "1f6b85cf-8080-4014-84fe-90557e945a8d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Pontos elemzési műveletek jóváhagyása"
+        }
+      },
+      {
+        "id": "4d0a8a7f-e2e9-4d45-9e55-381eafb23d3d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Az elemzés a független shared_site_operations beállítást és teljes webhelyre szóló, cikkválasztás nélküli kapcsolatot használ. Kérjen admin:read, admin:write vagy admin:transfer engedélyt; minden választás alapértelmezés szerint ki van kapcsolva, külön jóváhagyandó, rögzíti a pontos ID-ket és verziókat, és nem keverhető article:* scope-okkal. Nyolc eszköz szolgál jelentésre. getAnalyticsSettings/setAnalyticsSettings setting és etag mezőt ad vissza; íráskor enabled, not_found_monitor és if_match kell. Elavult írás conflict:true értéket és aktuális etaget ad. exportAnalytics strukturált report/from/to/columns/rows/total_rows/total_csv_bytes/next adatokat ad; alapértelmezés days, a mai nappal bezárólag az utolsó 30 webhely-naptári nap és limit 100. Folytatáskor next a cursor, kezdeti szűrők nélkül. Oldalanként 1–100 sor és 64 KiB cella, összesen 100 000 sor és 16 MiB. Az oldalak élő adatokat olvasnak; a HTTP-export CSV."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A beállításokhoz a tulajdonosnak teljes webhelyre szóló operátori joga szükséges."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A jelentési eszközök: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Jelentésekhez a tulajdonosnak teljes webhelyre szóló operator/editor/publisher joga vagy draft-read és edit vagy publish jogosultságú egyéni, teljes webhelyes szerepköre kell. Korlátozott fiókok, fordítók és általános piszkozatolvasók nem felelnek meg. A beállítások olvasásához és módosításához a tulajdonosnak teljes webhelyre szóló operátornak kell lennie."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ]

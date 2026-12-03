@@ -26,17 +26,8 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "个人 Bearer 集成密钥可以读取已保存的文章；明确授予 history 权限后，也可以读取保留的修订版本。只有同时允许 article 和 save 时，密钥才能保存草稿；保存不会发布文章。密钥不能创建草稿、浏览内容目录、读取或选择私密媒体、通过 API 管理密钥，也不能授权 MCP。它不是通用管理员凭据。",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
                     "type": "text",
-                    "text": "文章访问与修订历史使用不同的权限。收紧权限不会让旧的 article 或 save 密钥获得 history；需要时请签发包含 history 的新密钥。只有 history 权限的密钥不能通过 GET 读取当前文章，也不能通过 PUT 保存草稿。最新保留的修订可能包含当前草稿，因此其内容仍属私密信息。"
+                    "text": "密钥可用于文章任务或站点报告。语言、类型和文章选择器可以限制文章操作以及按内容范围授予的评论权限。但任何分析权限（包括 getAnalyticsArticle）都拥有全站权限，不能与文章选择器组合，即使同时授予文章或评论权限也不行。"
                   }
                 ]
               }
@@ -66,7 +57,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "密钥的读取操作可以是 article、history 或两者。只有同时具有 article 时才能添加 save，因为保存需要文章访问权限。至少必须保留一项操作。收紧权限可以移除操作，但不能添加操作；需要扩大访问范围时，请另发密钥。每个请求都会依据所有者当前的角色和资源权限检查；当前架构、字段可见性、可编辑字段规则及原生校验仍然适用。所有者权限或凭据代次发生相关变化时，现有密钥可能失效。"
+                    "text": "要读取当前文章或保留的修订版本，密钥的读取权限可以是 article、history 或两者。它们只适用于符合已设置选择器的内容。"
                   }
                 ]
               },
@@ -483,10 +474,70 @@
             ]
           }
         }
+      },
+      {
+        "id": "8b88cfd6-4251-4c50-a565-fee1577956ba",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "全站分析权限"
+        }
+      },
+      {
+        "id": "7c9ce45c-2fe7-44ef-b715-4aca20998d18",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "仅选择所需的 11 项操作：getAnalyticsSummary、getAnalyticsOverview、listAnalyticsArticles、getAnalyticsArticle、listAnalyticsListings、listAnalyticsReferrers、listAnalyticsSearches、getAnalyticsNotFound、getAnalyticsSettings、setAnalyticsSettings、exportAnalytics。所有者必须是全站 operator/editor/publisher，或拥有草稿读取与编辑或发布权限的全站自定义角色。密钥会固定所选操作 ID 和版本。"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "只要密钥含有任一分析权限，就不能使用文章选择器，即使同时授予文章权限。所选操作 ID 和版本保存在 operation_versions。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "bb62585f-dc88-44d4-bfc9-4b089aee40f4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "读取和更改分析设置都要求所有者是全站 operator。getAnalyticsSettings 与 setAnalyticsSettings 是独立权限，分别用于读取和更改。将 enabled 和 not_found_monitor 两个布尔值放入 PUT /api/v1/analytics/settings 的 JSON body；If-Match 中只放带引号的强 ETag。HTTP 409 表示设置已变化，请重新读取并检查后再提交。CSV 需要单独授予 exportAnalytics。上限为 100,000 行和 16 MiB；报告 JSON 响应上限为 32 MiB。 CSV 导出遵循上文的分析报告读取资格要求，与设置权限分开。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "用于已保存文章的个人集成密钥",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "明确授予文章或分析权限的服务密钥",
   "topic_id": "api.integration-keys"
 }
