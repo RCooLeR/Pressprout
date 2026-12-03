@@ -36,6 +36,10 @@ func TestOperationCatalogCurrentContracts(t *testing.T) {
 		{"save", operationcatalog.CookieOrPersonalKey, "article", "conditional_version", "if_match"},
 		{"listRevisions", operationcatalog.CookieOrPersonalKey, "article", "read_again", ""},
 		{"getRevision", operationcatalog.CookieOrPersonalKey, "article", "read_again", ""},
+		{"listArticleEditorialReviews", operationcatalog.CookieOrPersonalKey, "article", "read_again", ""},
+		{"listEligibleEditorialReviewers", operationcatalog.CookieOrPersonalKey, "article", "read_again", ""},
+		{"requestEditorialReview", operationcatalog.CookieOrPersonalKey, "article", "conditional_version", "if_match"},
+		{"decideEditorialReview", operationcatalog.CookieOrPersonalKey, "article", "conditional_version", "if_match"},
 		{"publish", operationcatalog.CookieOrPersonalKey, "article", "conditional_version", "if_match"},
 		{"unpublish", operationcatalog.CookieOrPersonalKey, "article", "conditional_version", "if_match"},
 		{"getNavigationLocations", operationcatalog.CookieOrPersonalKey, "site", "read_again", ""},
@@ -366,6 +370,16 @@ func TestRemoteMCPConsentOpenAPIContract(t *testing.T) {
 		wanted = append(wanted, route.ID)
 	}
 	slices.Sort(wanted)
+	defined := []string{}
+	for _, definition := range machineops.Definitions() {
+		if definition.BindingKind == "per_call" {
+			defined = append(defined, definition.ID)
+		}
+	}
+	slices.Sort(defined)
+	if !slices.Equal(wanted, defined) {
+		t.Fatal("per-call operation definitions and routes differ")
+	}
 	actual := slices.Clone(operations.Items.Enum)
 	slices.Sort(actual)
 	if !slices.Equal(actual, wanted) {

@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"errors"
 	"net/http"
 	"net/url"
 
@@ -27,16 +26,7 @@ func (a *API) reviewQueue(w http.ResponseWriter, r *http.Request, p access.Princ
 }
 
 func (a *API) articleReviews(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	item, ok := a.target(w, r, p)
-	if !ok {
-		return
-	}
-	query, ok := reviewQuery(w, r, false)
-	if !ok {
-		return
-	}
-	query.SiteID, query.ActorID, query.ContentID = a.siteID, p.UserID, item.ContentID
-	a.reviewPage(w, r, query)
+	a.sessionReviewOperation(w, r, p, "listArticleEditorialReviews")
 }
 
 func (a *API) reviewPage(w http.ResponseWriter, r *http.Request, query storage.EditorialReviewQuery) {
@@ -51,79 +41,11 @@ func (a *API) reviewPage(w http.ResponseWriter, r *http.Request, query storage.E
 }
 
 func (a *API) requestReview(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	item, ok := a.target(w, r, p)
-	if !ok {
-		return
-	}
-	if !p.Allows(access.Edit, item.Locale, item.ContentID) {
-		failure(w, storage.ErrReviewForbidden)
-		return
-	}
-	if !condition(w, r, item.Version) {
-		return
-	}
-	var in struct {
-		Revision   int64     `json:"revision"`
-		ReviewerID uuid.UUID `json:"reviewer_id"`
-		Note       string    `json:"note"`
-	}
-	if !decode(w, r, &in, reviewRequestBytes) {
-		return
-	}
-	review, err := a.store.SubmitEditorialReview(r.Context(), storage.EditorialReviewRequest{
-		SiteID: a.siteID, ContentID: item.ContentID, ActorID: p.UserID, ReviewerID: in.ReviewerID,
-		Revision: in.Revision, ExpectedVersion: item.Version, Note: in.Note,
-	})
-	if err != nil {
-		a.transitionError(w, r, item, err)
-		return
-	}
-	w.Header().Set("ETag", versionTag(review.Version))
-	writeJSON(w, http.StatusCreated, review)
+	a.sessionReviewOperation(w, r, p, "requestEditorialReview")
 }
 
 func (a *API) decideReview(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	item, ok := a.target(w, r, p)
-	if !ok {
-		return
-	}
-	if !p.Allows(access.Publish, item.Locale, item.ContentID) {
-		failure(w, storage.ErrReviewForbidden)
-		return
-	}
-	revision, ok := revisionNumber(r.PathValue("revision"))
-	if !ok {
-		failure(w, storage.ErrNotFound)
-		return
-	}
-	expected, ok := reviewCondition(w, r)
-	if !ok {
-		return
-	}
-	var in struct {
-		Decision string `json:"decision"`
-		Note     string `json:"note"`
-	}
-	if !decode(w, r, &in, reviewRequestBytes) {
-		return
-	}
-	review, err := a.store.DecideEditorialReview(r.Context(), storage.EditorialReviewDecision{
-		SiteID: a.siteID, ContentID: item.ContentID, ActorID: p.UserID, Revision: revision,
-		ExpectedVersion: expected, Decision: in.Decision, Note: in.Note,
-	})
-	if errors.Is(err, storage.ErrReviewStale) {
-		if review.Version > 0 {
-			w.Header().Set("ETag", versionTag(review.Version))
-		}
-		problem(w, 412, "stale", "This review has changed. Reload it before deciding again.")
-		return
-	}
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	w.Header().Set("ETag", versionTag(review.Version))
-	writeJSON(w, http.StatusOK, review)
+	a.sessionReviewOperation(w, r, p, "decideEditorialReview")
 }
 
 func (a *API) reviewComments(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -171,24 +93,7 @@ func (a *API) reviewComments(w http.ResponseWriter, r *http.Request, p access.Pr
 }
 
 func (a *API) reviewers(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	item, ok := a.target(w, r, p)
-	if !ok {
-		return
-	}
-	if !p.Allows(access.Edit, item.Locale, item.ContentID) {
-		failure(w, storage.ErrReviewForbidden)
-		return
-	}
-	query, ok := reviewQuery(w, r, false)
-	if !ok {
-		return
-	}
-	items, err := a.store.EditorialReviewers(r.Context(), a.siteID, p.UserID, item.ContentID, query.After, query.Limit+1)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	writeUUIDPage(w, items, query.Limit, func(reviewer storage.EditorialReviewer) uuid.UUID { return reviewer.ID })
+	a.sessionReviewOperation(w, r, p, "listEligibleEditorialReviewers")
 }
 
 type uuidPage[T any] struct {

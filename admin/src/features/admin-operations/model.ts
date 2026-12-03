@@ -52,6 +52,10 @@ export const operationLabels = {
   createDraft: "Create article drafts",
   publish: "Publish articles",
   unpublish: "Unpublish articles",
+  listArticleEditorialReviews: "Read article reviews",
+  listEligibleEditorialReviewers: "Find eligible reviewers",
+  requestEditorialReview: "Request article reviews",
+  decideEditorialReview: "Approve reviews or request changes",
   listEditorialSEODrafts: "Read draft SEO",
   getSEOOverview: "Read SEO overview",
   getArticleSEOFocus: "Read article focus phrases",
@@ -100,9 +104,13 @@ export function seoReadOperation(id: string): boolean {
   return editorialSEOOperation(id) || id === "getArticleSEOFocus" || id === "getSiteSEOSettings";
 }
 
+export function articleReviewOperation(id: string): boolean {
+  return ["listArticleEditorialReviews", "listEligibleEditorialReviewers", "requestEditorialReview", "decideEditorialReview"].includes(id);
+}
+
 // Unknown retained operations stay conservatively site-wide until removed.
 export function wholeSiteOperation(id: string): boolean {
-  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !editorialSEOOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule", "getArticleSEOFocus"].includes(id);
+  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !editorialSEOOperation(id) && !articleReviewOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule", "getArticleSEOFocus"].includes(id);
 }
 
 // Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
@@ -115,6 +123,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
       (!editorialOperation(operation.id) || operation.domain === "content") &&
       (!editorialSchemaOperation(operation.id) || operation.domain === (operation.id === "listEditorialModuleFields" ? "modules" : "schemas")) &&
       (!seoReadOperation(operation.id) || operation.domain === "seo") &&
+      (!articleReviewOperation(operation.id) || operation.domain === "reviews") &&
       (operation.id !== "listTranslations" || operation.domain === "content") &&
       (!["publish", "unpublish", "getSchedule", "schedule", "cancelSchedule"].includes(operation.id) || operation.domain === "content") && operation.eligible)
   ).map(operation => operation.id));
