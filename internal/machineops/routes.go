@@ -167,6 +167,21 @@ func PublicationOperation(method, pattern string) string {
 	}
 	return ""
 }
+func ScheduleRoutes() []Route {
+	return []Route{
+		{"getSchedule", "GET", "GET /api/v1/content/{id}/schedule", "getSchedule"},
+		{"schedule", "PUT", "PUT /api/v1/content/{id}/schedule", "schedule"},
+		{"cancelSchedule", "DELETE", "DELETE /api/v1/content/{id}/schedule", "cancelSchedule"},
+	}
+}
+func ScheduleOperation(method, pattern string) string {
+	for _, route := range ScheduleRoutes() {
+		if route.Pattern == pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
 func PerCallRoutes() []Route {
 	result := append(AnalyticsRoutes(), DiscussionRoutes()...)
 	result = append(result, GeneralSettingsRoutes()...)
@@ -178,7 +193,8 @@ func PerCallRoutes() []Route {
 	result = append(result, DraftCreationRoutes()...)
 	result = append(result, SchemaDiscoveryRoutes()...)
 	result = append(result, TranslationRoutes()...)
-	return append(result, PublicationRoutes()...)
+	result = append(result, PublicationRoutes()...)
+	return append(result, ScheduleRoutes()...)
 }
 
 func SearchSettingsRoutes() []Route {

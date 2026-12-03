@@ -6129,6 +6129,9 @@
     "Read module field definitions": "Lihat definisi field modul",
     "Publish articles": "Terbitkan artikel",
     "Unpublish articles": "Tarik artikel dari publikasi",
-    "Read article translations": "Lihat terjemahan artikel"
+    "Read article translations": "Lihat terjemahan artikel",
+    "Read publication schedules": "Baca jadwal penerbitan",
+    "Schedule article publication": "Jadwalkan penerbitan artikel",
+    "Cancel publication schedules": "Batalkan jadwal penerbitan"
   }
 }

@@ -6145,6 +6145,9 @@
     "Read module field definitions": "Modulmező-definíciók megtekintése",
     "Publish articles": "Cikkek közzététele",
     "Unpublish articles": "Cikkek közzétételének visszavonása",
-    "Read article translations": "Cikkfordítások megtekintése"
+    "Read article translations": "Cikkfordítások megtekintése",
+    "Read publication schedules": "Közzétételi ütemezések megtekintése",
+    "Schedule article publication": "Cikkek közzétételének ütemezése",
+    "Cancel publication schedules": "Közzétételi ütemezések lemondása"
   }
 }

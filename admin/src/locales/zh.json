@@ -6129,6 +6129,9 @@
     "Read module field definitions": "查看模块字段定义",
     "Publish articles": "发布文章",
     "Unpublish articles": "撤下文章",
-    "Read article translations": "查看文章翻译"
+    "Read article translations": "查看文章翻译",
+    "Read publication schedules": "查看发布计划",
+    "Schedule article publication": "计划发布文章",
+    "Cancel publication schedules": "取消发布计划"
   }
 }

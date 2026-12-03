@@ -6161,6 +6161,9 @@
     "Read module field definitions": "Leggere le definizioni dei campi di un modulo",
     "Publish articles": "Pubblicare articoli",
     "Unpublish articles": "Ritirare gli articoli dalla pubblicazione",
-    "Read article translations": "Leggere le traduzioni dell’articolo"
+    "Read article translations": "Leggere le traduzioni dell’articolo",
+    "Read publication schedules": "Consultare le pianificazioni di pubblicazione",
+    "Schedule article publication": "Pianificare la pubblicazione degli articoli",
+    "Cancel publication schedules": "Annullare le pianificazioni di pubblicazione"
   }
 }

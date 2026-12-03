@@ -291,3 +291,10 @@ Module-field receipts recheck the exact compiled declarations and every relevant
 `publish` and `unpublish` are separately approved `admin:write` operations. Each accepts `content_id` and a strong `if_match`; `publish` additionally requires `revision`, `path` and `visibility` (`public` or `private`). They use the owner's current article read and publish permissions and the same native publication and review rules. Their JSON result is the native field-projected article receipt. These permissions do not grant password management or settings changes.
 
 An uncertain commit or a withheld receipt can mean the publication changed. Inspect the article before retrying. A stale version is reported only after checking current authority, as are data-dependent rejection categories.
+
+
+## Publication schedules
+
+`getSchedule`, `schedule` and `cancelSchedule` are independent exact permissions for a target article. The owner must currently be able to read and publish it, and credential locale, type and article selectors apply. Read returns the current native schedule. Scheduling requires a strong article version and the expected schedule generation; cancellation uses only the expected schedule generation. The native revision approval, edition, time zone, action and publication-window rules apply. Existing credentials do not gain these permissions automatically.
+
+A committed schedule retains the real owner's identity. At its due time the worker rechecks that owner's publication grant; later expiry or revocation of the key or delegated connection does not itself cancel the schedule. A lost commit acknowledgement or withheld write receipt means the schedule may have changed; read it before retrying.

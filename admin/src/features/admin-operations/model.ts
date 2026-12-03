@@ -49,6 +49,9 @@ export const operationLabels = {
   createDraft: "Create article drafts",
   publish: "Publish articles",
   unpublish: "Unpublish articles",
+  getSchedule: "Read publication schedules",
+  schedule: "Schedule article publication",
+  cancelSchedule: "Cancel publication schedules",
   listTypes: "Read content types",
   typeSchema: "Read a content type schema",
   listEditorialModuleFields: "Read module field definitions",
@@ -84,7 +87,7 @@ export function editorialSchemaOperation(id: string): boolean {
 
 // Unknown retained operations stay conservatively site-wide until removed.
 export function wholeSiteOperation(id: string): boolean {
-  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "publish", "unpublish"].includes(id);
+  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule"].includes(id);
 }
 
 // Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
@@ -97,7 +100,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
       (!editorialOperation(operation.id) || operation.domain === "content") &&
       (!editorialSchemaOperation(operation.id) || operation.domain === (operation.id === "listEditorialModuleFields" ? "modules" : "schemas")) &&
       (operation.id !== "listTranslations" || operation.domain === "content") &&
-      (!["publish", "unpublish"].includes(operation.id) || operation.domain === "content") && operation.eligible)
+      (!["publish", "unpublish", "getSchedule", "schedule", "cancelSchedule"].includes(operation.id) || operation.domain === "content") && operation.eligible)
   ).map(operation => operation.id));
 }
 

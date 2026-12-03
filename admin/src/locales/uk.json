@@ -6177,6 +6177,9 @@
     "Read module field definitions": "Переглянути визначення полів модуля",
     "Publish articles": "Опублікувати статті",
     "Unpublish articles": "Відкликати публікацію статей",
-    "Read article translations": "Переглянути переклади статті"
+    "Read article translations": "Переглянути переклади статті",
+    "Read publication schedules": "Перегляд розкладів публікації",
+    "Schedule article publication": "Запланувати публікацію статей",
+    "Cancel publication schedules": "Скасувати розклади публікації"
   }
 }

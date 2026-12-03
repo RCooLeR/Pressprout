@@ -6145,6 +6145,9 @@
     "Read module field definitions": "Modül alan tanımlarını görüntüle",
     "Publish articles": "Makaleleri yayımla",
     "Unpublish articles": "Makalelerin yayımını geri çek",
-    "Read article translations": "Makale çevirilerini görüntüle"
+    "Read article translations": "Makale çevirilerini görüntüle",
+    "Read publication schedules": "Yayın planlarını görüntüle",
+    "Schedule article publication": "Makale yayımlamayı planla",
+    "Cancel publication schedules": "Yayın planlarını iptal et"
   }
 }

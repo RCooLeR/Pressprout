@@ -96,3 +96,14 @@ test("publication consent requires separate exact per-call permissions",()=>{
     assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
   }
 });
+
+
+test("scheduling consent preserves separate current read and write article permissions",()=>{
+  const requested=[ref("getSchedule"),ref("schedule"),ref("cancelSchedule"),ref("publish"),ref("article")];
+  const catalog={presets:[],operations:requested.map(operation=>({...operation,eligible:true,domain:"content",effect:["getSchedule","article"].includes(operation.id)?"read":"write",scope_kind:"article",binding_kind:operation.id==="article"?"selected_article":"per_call"}))};
+  assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],["getSchedule","schedule","cancelSchedule","publish"]);
+  assert.deepEqual([...selectableAdminOperations([ref("schedule")],requested,catalog)],["schedule"]);
+  for(const change of [{scope_kind:"site"},{scope_kind:"editorial"},{binding_kind:"selected_article"},{domain:"discussion"},{semantic_version:2},{eligible:false}]) {
+    assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
+  }
+});

@@ -6161,6 +6161,9 @@
     "Read module field definitions": "קריאת הגדרות השדות של מודול",
     "Publish articles": "פרסום מאמרים",
     "Unpublish articles": "ביטול פרסום מאמרים",
-    "Read article translations": "קריאת תרגומי מאמר"
+    "Read article translations": "קריאת תרגומי מאמר",
+    "Read publication schedules": "קריאת לוחות זמנים לפרסום",
+    "Schedule article publication": "תזמון פרסום מאמרים",
+    "Cancel publication schedules": "ביטול לוחות זמנים לפרסום"
   }
 }
