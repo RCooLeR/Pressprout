@@ -30,6 +30,11 @@ var definitions = []Definition{
 	{"getSEOOverview", 1, "seo", "read", "editorial", "per_call"},
 	{"getArticleSEOFocus", 1, "seo", "read", "article", "per_call"},
 	{"getSiteSEOSettings", 1, "seo", "read", "site", "per_call"},
+
+	{"listArticleEditorialReviews", 1, "reviews", "read", "article", "per_call"},
+	{"listEligibleEditorialReviewers", 1, "reviews", "read", "article", "per_call"},
+	{"requestEditorialReview", 1, "reviews", "write", "article", "per_call"},
+	{"decideEditorialReview", 1, "reviews", "write", "article", "per_call"},
 	{"getNavigationLocations", 1, "navigation", "read", "site", "per_call"},
 	{"assignNavigationLocations", 1, "navigation", "write", "site", "per_call"},
 	{"deleteNavigationMenu", 1, "navigation", "write", "site", "per_call"},
