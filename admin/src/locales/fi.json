@@ -6143,6 +6143,8 @@
     "Read content types": "Lue sisältötyypit",
     "Read a content type schema": "Lue sisältötyypin rakenne",
     "Read module field definitions": "Lue moduulin kenttämäärittelyt",
+    "Publish articles": "Julkaise artikkeleita",
+    "Unpublish articles": "Poista artikkeleita julkaisusta",
     "Read article translations": "Lue artikkelin käännökset"
   }
 }

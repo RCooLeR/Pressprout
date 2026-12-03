@@ -6159,6 +6159,8 @@
     "Read content types": "Consultă tipurile de conținut",
     "Read a content type schema": "Consultă schema unui tip de conținut",
     "Read module field definitions": "Consultă definițiile câmpurilor modulului",
+    "Publish articles": "Publică articole",
+    "Unpublish articles": "Retrage articolele din publicare",
     "Read article translations": "Consultă traducerile articolului"
   }
 }

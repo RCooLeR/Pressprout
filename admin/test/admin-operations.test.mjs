@@ -85,3 +85,14 @@ test("translation discovery is an independent per-call article permission",()=>{
     assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
   }
 });
+
+
+test("publication consent requires separate exact per-call permissions",()=>{
+  const requested=[ref("publish"),ref("unpublish"),ref("article"),ref("save")];
+  const catalog={presets:[],operations:requested.map(operation=>({...operation,eligible:true,domain:"content",effect:"write",scope_kind:"article",binding_kind:["article","save"].includes(operation.id)?"selected_article":"per_call"}))};
+  assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],["publish","unpublish"]);
+  assert.deepEqual([...selectableAdminOperations(requested,requested.slice(0,1),catalog)],["publish"]);
+  for(const change of [{scope_kind:"site"},{scope_kind:"editorial"},{binding_kind:"selected_article"},{domain:"discussion"},{semantic_version:2},{eligible:false}]) {
+    assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
+  }
+});

@@ -6143,6 +6143,8 @@
     "Read content types": "مشاهدهٔ انواع محتوا",
     "Read a content type schema": "مشاهدهٔ ساختار یک نوع محتوا",
     "Read module field definitions": "مشاهدهٔ تعریف فیلدهای ماژول",
+    "Publish articles": "انتشار مقاله‌ها",
+    "Unpublish articles": "لغو انتشار مقاله‌ها",
     "Read article translations": "مشاهدهٔ ترجمه‌های مقاله"
   }
 }

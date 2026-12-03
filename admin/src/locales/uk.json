@@ -6175,6 +6175,8 @@
     "Read content types": "Переглянути типи вмісту",
     "Read a content type schema": "Переглянути схему типу вмісту",
     "Read module field definitions": "Переглянути визначення полів модуля",
+    "Publish articles": "Опублікувати статті",
+    "Unpublish articles": "Відкликати публікацію статей",
     "Read article translations": "Переглянути переклади статті"
   }
 }

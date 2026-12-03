@@ -276,6 +276,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = contentCollectionFields(route.ID)
 			description = "Read the explicitly approved native editorial collection " + route.ID + ". Current owner rights and credential locale/type/article restrictions intersect on every call. Viewing Trash or redirect destinations additionally requires native publication rights; this operation grants no publication or mutation."
 		}
+		if route.ID == "publish" || route.ID == "unpublish" {
+			fields, required = publicationInputFields(route.ID)
+			description = "Change article publication through the explicitly approved native operation. Check the article before retrying an uncertain result."
+		}
 		if route.ID == "createDraft" {
 			fields, required = draftCreationInputFields()
 			description = "Create a new unpublished draft using native type, locale, field and reference rules. Requires exact creation permission and current edit access. No caller-selected identity or publishing. Non-idempotent: after an uncertain response, inspect the article list before creating again."
@@ -284,7 +288,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		if len(required) > 0 {
 			schema["required"] = required
 		}
-		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(false)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(route.ID == "publish" || route.ID == "unpublish")}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			if route.ID == "publish" || route.ID == "unpublish" {
+				return s.publicationTool(ctx, remote, route.ID, req)
+			}
 			if route.ID == "createDraft" {
 				return s.createDraftTool(ctx, remote, req)
 			}

@@ -6127,6 +6127,8 @@
     "Read content types": "Xem các loại nội dung",
     "Read a content type schema": "Xem lược đồ của một loại nội dung",
     "Read module field definitions": "Xem định nghĩa trường của mô-đun",
+    "Publish articles": "Xuất bản bài viết",
+    "Unpublish articles": "Gỡ bài viết khỏi xuất bản",
     "Read article translations": "Xem bản dịch bài viết"
   }
 }
