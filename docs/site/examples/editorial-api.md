@@ -19,8 +19,14 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Save a draft with a version precondition | `save` and `article` | `PUT /api/v1/content/{id}` |
 | Publish a reviewed revision | `publish` | `POST /api/v1/content/{id}/publication` |
 | Withdraw the current publication | `unpublish` | `DELETE /api/v1/content/{id}/publication` |
+| Inspect a publication schedule | `getSchedule` | `GET /api/v1/content/{id}/schedule` |
+| Create or change a publication schedule | `schedule` | `PUT /api/v1/content/{id}/schedule` |
+| Cancel a pending schedule | `cancelSchedule` | `DELETE /api/v1/content/{id}/schedule` |
 | Read a navigation menu | `getNavigationMenu` | `GET /api/v1/navigation/{locale}/{key}` |
 | Replace a navigation menu | `saveNavigationMenu` | `PUT /api/v1/navigation/{locale}/{key}` |
+| Read theme locations and assignments | `getNavigationLocations` | `GET /api/v1/navigation-locations/{locale}` |
+| Change selected location assignments | `assignNavigationLocations` | `PUT /api/v1/navigation-locations/{locale}` |
+| Delete a saved menu | `deleteNavigationMenu` | `DELETE /api/v1/navigation/{locale}/{key}` |
 
 The owner's current permissions remain the upper bound. Schema discovery follows
 field visibility; discovering module fields also needs edit rights. Locale,
@@ -184,6 +190,50 @@ strong `If-Match` and no request body. It returns the updated Article. Require
 unreadable success response calls for inspecting the current article before
 another write; the server does not automatically replay an uncertain commit.
 
+## Schedule an exact revision
+
+Scheduling uses three independent permissions. All require the owner's current
+draft-read and publication rights for the target article. A `schedule` grant
+does not grant immediate `publish`, schedule inspection or cancellation.
+
+Read the article and its current schedule before preparing a change. A PUT
+requires the article's strong `If-Match` and the schedule's
+`expected_generation`. Use zero only when the article has never had a schedule;
+canceled and completed records retain their generations. The generation check
+prevents replacing another editor's schedule unnoticed.
+
+For the first publication of an unpublished article, the body has this shape.
+Replace the revision, path and date with the reviewed revision, chosen public
+URL and intended future instant. The date below is an example, not a default.
+
+```json
+{"action":"publish","expected_generation":0,"revision":4,"path":"/en/launch","visibility":"public","due_at":"2030-01-15T09:00:00Z","timezone":"UTC"}
+```
+
+The native `replace` and `withdraw` actions also require the expected current
+public revision and publication generation. An optional `end_at` creates a
+publication window and must follow `due_at`. See the
+[editorial workflow reference](../../editorial-workflows.md) for edition and
+window rules. Exact revision review still applies.
+
+To cancel a pending schedule, send DELETE with its current generation:
+
+```json
+{"expected_generation":1}
+```
+
+Cancellation uses the schedule generation, so it does not require an article
+`If-Match`. A later draft save does not silently replace or cancel the scheduled
+revision. Successful writes return the native schedule record; inspect its
+`state` and `generation` before the next change. A stale generation requires a
+fresh read and an explicit decision about the new state.
+
+A committed schedule retains the actor who requested it. The worker checks that
+actor's publication rights when it runs. Revoking the API key or MCP connection
+later does not cancel an already committed schedule; cancel it separately when
+that is the intended result. After an uncertain write, inspect the schedule
+before retrying.
+
 ## Discover translations without widening access
 
 An MCP client with an approved `listTranslations` operation can use this request
@@ -205,7 +255,7 @@ approved tools with `tools/list` first. `typeSchema` returns `{data,etag}`;
 `createDraft` returns the native Article JSON. Legacy selected-article MCP grants
 remain separate from these per-call permissions.
 
-## Keep navigation writes conditional
+## Manage navigation and theme locations
 
 Read the exact locale/key with `getNavigationMenu` and retain its strong ETag.
 A valid menu that has never been saved has version zero. Submit the intended
@@ -219,8 +269,33 @@ this replaces the tree, rather than appending one entry. For example:
 The native limit is 100 entries in total and four levels. Use article or taxonomy
 targets when the link should follow a managed identity; native target validation
 also checks the locale. A stale write returns 412. A lost or unknown save outcome
-requires a fresh read before retrying. Deleting menus and assigning theme
-locations are separate operations.
+requires a fresh read before retrying.
+
+Location assignments have different concurrency semantics. Read
+`getNavigationLocations` for the locale to discover the active theme's locations
+and retained assignments. The response includes the immutable theme reference
+and reports unavailable theme metadata when it has to use the native fallback.
+It cannot activate or install a theme.
+
+`assignNavigationLocations` updates only the named locations. Its request has
+no `If-Match` or version comparison: the last committed change to a named
+location wins. Unmentioned locations keep their assignments. For example:
+
+```json
+{"assignments":[{"location":"primary","menu_key":"main"},{"location":"footer","menu_key":""}]}
+```
+
+The `main` menu must already exist in the same locale. An empty `menu_key`
+removes the explicit assignment; the location then falls back to a menu whose
+key matches its name. Use a deliberate empty string for clearing, and send at
+most 64 unique location names. Read the resulting assignments before deciding
+whether an uncertain request needs another write.
+
+Deleting a saved menu uses `deleteNavigationMenu` and its current strong
+`If-Match`. Success is HTTP 204 with no JSON body. Native deletion removes its
+references and explicit location assignments in that locale, retaining the
+audit history. If the menu is recreated, its version continues forward, so an
+old ETag cannot silently delete the replacement.
 
 These examples use placeholder identities and authored sample text. They are
 syntax-checked integration templates, not requests executed against a live site.
