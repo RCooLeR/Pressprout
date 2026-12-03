@@ -6159,6 +6159,9 @@
     "Read draft SEO": "SEO-Daten für Entwürfe lesen",
     "Read SEO overview": "SEO-Übersicht lesen",
     "Read article focus phrases": "Fokusbegriffe eines Artikels lesen",
-    "Read site SEO settings": "SEO-Einstellungen der Website lesen"
+    "Read site SEO settings": "SEO-Einstellungen der Website lesen",
+    "Read editorial review queue": "Redaktionelle Prüfliste lesen",
+    "Read review comments": "Kommentare zur Prüfung lesen",
+    "Add review comments": "Prüfkommentar hinzufügen"
   }
 }

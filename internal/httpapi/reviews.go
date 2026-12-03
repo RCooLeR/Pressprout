@@ -1,12 +1,13 @@
 package httpapi
 
 import (
+	"errors"
 	"net/http"
-	"net/url"
 
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/reviewservice"
 	"pressprout/internal/storage"
 )
 
@@ -17,12 +18,7 @@ func (a *API) reviewQueue(w http.ResponseWriter, r *http.Request, p access.Princ
 		failure(w, storage.ErrReviewForbidden)
 		return
 	}
-	query, ok := reviewQuery(w, r, true)
-	if !ok {
-		return
-	}
-	query.SiteID, query.ActorID = a.siteID, p.UserID
-	a.reviewPage(w, r, query)
+	a.sessionReviewOperation(w, r, p, "listEditorialReviews")
 }
 
 func (a *API) articleReviews(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -49,47 +45,11 @@ func (a *API) decideReview(w http.ResponseWriter, r *http.Request, p access.Prin
 }
 
 func (a *API) reviewComments(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	item, ok := a.target(w, r, p)
-	if !ok {
-		return
-	}
-	revision, ok := revisionNumber(r.PathValue("revision"))
-	if !ok {
-		failure(w, storage.ErrNotFound)
-		return
-	}
+	op := "listEditorialReviewComments"
 	if r.Method == http.MethodPost {
-		var in struct {
-			Body      string    `json:"body"`
-			RequestID uuid.UUID `json:"request_id"`
-		}
-		if !decode(w, r, &in, reviewRequestBytes) {
-			return
-		}
-		comment, err := a.store.AppendEditorialReviewComment(r.Context(), storage.EditorialReviewCommentInput{
-			SiteID: a.siteID, ContentID: item.ContentID, ActorID: p.UserID, Revision: revision,
-			Body: in.Body, RequestID: in.RequestID,
-		})
-		if err != nil {
-			failure(w, err)
-			return
-		}
-		writeJSON(w, http.StatusCreated, comment)
-		return
+		op = "appendEditorialReviewComment"
 	}
-	query, ok := reviewQuery(w, r, false)
-	if !ok {
-		return
-	}
-	items, err := a.store.EditorialReviewComments(r.Context(), storage.EditorialReviewCommentQuery{
-		SiteID: a.siteID, ContentID: item.ContentID, ActorID: p.UserID, Revision: revision,
-		After: query.After, Limit: query.Limit + 1,
-	})
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	writeUUIDPage(w, items, query.Limit, func(comment storage.EditorialReviewComment) uuid.UUID { return comment.ID })
+	a.sessionReviewOperation(w, r, p, op)
 }
 
 func (a *API) reviewers(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -118,42 +78,12 @@ func writeUUIDPage[T any](w http.ResponseWriter, items []T, limit int, id func(T
 }
 
 func reviewQuery(w http.ResponseWriter, r *http.Request, queue bool) (storage.EditorialReviewQuery, bool) {
-	var result storage.EditorialReviewQuery
-	query, err := url.ParseQuery(r.URL.RawQuery)
-	if err != nil {
-		problem(w, 400, "query", "Invalid query encoding.")
-		return result, false
+	query, err := reviewservice.ParseQuery(r.URL.RawQuery, queue)
+	if native, ok := errors.AsType[*reviewservice.PageError](err); ok {
+		problem(w, 400, native.Category, native.Detail)
+		return query, false
 	}
-	for name, values := range query {
-		if len(values) != 1 || values[0] == "" || (name != "after" && name != "limit" &&
-			(!queue || (name != "locale" && name != "pending" && name != "assigned_to_me"))) {
-			problem(w, 400, "query", "Invalid review filter.")
-			return result, false
-		}
-	}
-	after, limit, ok := pageParams(w, query)
-	if !ok {
-		return result, false
-	}
-	result.After, result.Limit = after, limit
-	if value := query.Get("locale"); value != "" {
-		result.Locale, err = storage.CanonicalLocale(value)
-		if err != nil {
-			problem(w, 400, "locale", "Invalid review locale.")
-			return result, false
-		}
-	}
-	for param, flag := range map[string]*bool{"pending": &result.PendingOnly, "assigned_to_me": &result.AssignedToMe} {
-		switch query.Get(param) {
-		case "", "false":
-		case "true":
-			*flag = true
-		default:
-			problem(w, 400, "query", "Review flags must be true or false.")
-			return result, false
-		}
-	}
-	return result, true
+	return query, err == nil
 }
 
 func reviewCondition(w http.ResponseWriter, r *http.Request) (int64, bool) {

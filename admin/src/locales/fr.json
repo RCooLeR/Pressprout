@@ -6175,6 +6175,9 @@
     "Read draft SEO": "Consulter le SEO des brouillons",
     "Read SEO overview": "Consulter la synthèse SEO",
     "Read article focus phrases": "Consulter les expressions clés d’un article",
-    "Read site SEO settings": "Consulter les paramètres SEO du site"
+    "Read site SEO settings": "Consulter les paramètres SEO du site",
+    "Read editorial review queue": "Consulter la file de révision éditoriale",
+    "Read review comments": "Consulter les commentaires de révision",
+    "Add review comments": "Ajouter un commentaire de révision"
   }
 }

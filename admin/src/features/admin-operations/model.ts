@@ -53,6 +53,9 @@ export const operationLabels = {
   publish: "Publish articles",
   unpublish: "Unpublish articles",
   listArticleEditorialReviews: "Read article reviews",
+  listEditorialReviews: "Read editorial review queue",
+  listEditorialReviewComments: "Read review comments",
+  appendEditorialReviewComment: "Add review comments",
   listEligibleEditorialReviewers: "Find eligible reviewers",
   requestEditorialReview: "Request article reviews",
   decideEditorialReview: "Approve reviews or request changes",
@@ -105,12 +108,16 @@ export function seoReadOperation(id: string): boolean {
 }
 
 export function articleReviewOperation(id: string): boolean {
-  return ["listArticleEditorialReviews", "listEligibleEditorialReviewers", "requestEditorialReview", "decideEditorialReview"].includes(id);
+  return ["listArticleEditorialReviews", "listEligibleEditorialReviewers", "requestEditorialReview", "decideEditorialReview", "listEditorialReviewComments", "appendEditorialReviewComment"].includes(id);
+}
+
+export function editorialReviewOperation(id: string): boolean {
+  return id === "listEditorialReviews";
 }
 
 // Unknown retained operations stay conservatively site-wide until removed.
 export function wholeSiteOperation(id: string): boolean {
-  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !editorialSEOOperation(id) && !articleReviewOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule", "getArticleSEOFocus"].includes(id);
+  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !editorialSEOOperation(id) && !articleReviewOperation(id) && !editorialReviewOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule", "getArticleSEOFocus"].includes(id);
 }
 
 // Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
@@ -119,11 +126,11 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
     eligible.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version) &&
     catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version &&
       operation.binding_kind === "per_call" &&
-      operation.scope_kind === (editorialOperation(operation.id) || editorialSchemaOperation(operation.id) || editorialSEOOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
+      operation.scope_kind === (editorialOperation(operation.id) || editorialSchemaOperation(operation.id) || editorialSEOOperation(operation.id) || editorialReviewOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
       (!editorialOperation(operation.id) || operation.domain === "content") &&
       (!editorialSchemaOperation(operation.id) || operation.domain === (operation.id === "listEditorialModuleFields" ? "modules" : "schemas")) &&
       (!seoReadOperation(operation.id) || operation.domain === "seo") &&
-      (!articleReviewOperation(operation.id) || operation.domain === "reviews") &&
+      (!(articleReviewOperation(operation.id) || editorialReviewOperation(operation.id)) || operation.domain === "reviews") &&
       (operation.id !== "listTranslations" || operation.domain === "content") &&
       (!["publish", "unpublish", "getSchedule", "schedule", "cancelSchedule"].includes(operation.id) || operation.domain === "content") && operation.eligible)
   ).map(operation => operation.id));

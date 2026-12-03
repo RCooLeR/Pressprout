@@ -6159,6 +6159,9 @@
     "Read draft SEO": "Taslak SEO verilerini görüntüle",
     "Read SEO overview": "SEO özetini görüntüle",
     "Read article focus phrases": "Makalenin odak SEO ifadelerini görüntüle",
-    "Read site SEO settings": "Site SEO ayarlarını görüntüle"
+    "Read site SEO settings": "Site SEO ayarlarını görüntüle",
+    "Read editorial review queue": "Editoryal inceleme kuyruğunu görüntüle",
+    "Read review comments": "İnceleme yorumlarını görüntüle",
+    "Add review comments": "İnceleme yorumu ekle"
   }
 }

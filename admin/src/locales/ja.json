@@ -6143,6 +6143,9 @@
     "Read draft SEO": "下書きのSEO情報を確認",
     "Read SEO overview": "SEO概要を確認",
     "Read article focus phrases": "記事のフォーカスキーフレーズを確認",
-    "Read site SEO settings": "サイトのSEO設定を確認"
+    "Read site SEO settings": "サイトのSEO設定を確認",
+    "Read editorial review queue": "編集レビュー待ち一覧を確認",
+    "Read review comments": "レビューコメントを確認",
+    "Add review comments": "レビューコメントを追加"
   }
 }

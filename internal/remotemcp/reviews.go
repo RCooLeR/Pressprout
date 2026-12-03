@@ -28,6 +28,9 @@ type reviewInput struct {
 }
 
 func reviewInputFields(op string) (map[string]any, []string) {
+	if reviewQueueCommentOperation(op) {
+		return reviewQueueCommentFields(op)
+	}
 	fields := map[string]any{"content_id": map[string]any{"type": "string", "format": "uuid"}}
 	required := []string{"content_id"}
 	if op == "listArticleEditorialReviews" || op == "listEligibleEditorialReviewers" {
@@ -91,6 +94,9 @@ func parseReviewInput(op string, raw []byte) (reviewInput, error) {
 	return *in, nil
 }
 func (s *Server) reviewTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if reviewQueueCommentOperation(op) {
+		return s.reviewQueueCommentTool(ctx, remote, op, req)
+	}
 	a, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("Editorial review is unavailable."), nil

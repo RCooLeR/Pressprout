@@ -6143,6 +6143,9 @@
     "Read draft SEO": "อ่านข้อมูล SEO ของฉบับร่าง",
     "Read SEO overview": "อ่านภาพรวม SEO",
     "Read article focus phrases": "อ่านวลีเป้าหมาย SEO ของบทความ",
-    "Read site SEO settings": "อ่านการตั้งค่า SEO ของเว็บไซต์"
+    "Read site SEO settings": "อ่านการตั้งค่า SEO ของเว็บไซต์",
+    "Read editorial review queue": "อ่านคิวตรวจทานโดยบรรณาธิการ",
+    "Read review comments": "อ่านความคิดเห็นในการตรวจทาน",
+    "Add review comments": "เพิ่มความคิดเห็นในการตรวจทาน"
   }
 }
