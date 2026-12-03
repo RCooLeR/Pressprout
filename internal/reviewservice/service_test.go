@@ -25,3 +25,15 @@ func TestEditorialReviewPageGrammar(t *testing.T) {
 		t.Fatal("empty page null")
 	}
 }
+
+func TestReviewQueueQueryGrammar(t *testing.T) {
+	in, err := ParseQuery("locale=uk-ua&pending=true&assigned_to_me=false&limit=900", true)
+	if err != nil || in.Locale != "uk-UA" || !in.PendingOnly || in.AssignedToMe || in.Limit != 100 {
+		t.Fatal("native queue grammar changed")
+	}
+	for _, raw := range []string{"pending=1", "assigned_to_me=TRUE", "locale=!!!", "locale=", "content_id=caller", "pending=true&pending=false"} {
+		if _, err := ParseQuery(raw, true); err == nil {
+			t.Fatal("invalid queue input accepted", raw)
+		}
+	}
+}

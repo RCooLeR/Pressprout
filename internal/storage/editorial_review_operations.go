@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"reflect"
 	"slices"
 	"strings"
@@ -32,7 +33,10 @@ type ReviewOperationResult struct {
 }
 
 func (s *Store) lockReviewAccess(ctx context.Context, tx *sql.Tx, a OperationAuthority, op string, id uuid.UUID, candidates []uuid.UUID) (ReviewAccess, time.Time, error) {
-	if op != "listArticleEditorialReviews" && op != "listEligibleEditorialReviewers" && op != "requestEditorialReview" && op != "decideEditorialReview" {
+	return s.lockReviewAccessMode(ctx, tx, a, op, id, candidates, false)
+}
+func (s *Store) lockReviewAccessMode(ctx context.Context, tx *sql.Tx, a OperationAuthority, op string, id uuid.UUID, candidates []uuid.UUID, exclusive bool) (ReviewAccess, time.Time, error) {
+	if op != "listArticleEditorialReviews" && op != "listEligibleEditorialReviewers" && op != "requestEditorialReview" && op != "decideEditorialReview" && op != "listEditorialReviewComments" && op != "appendEditorialReviewComment" {
 		return ReviewAccess{}, time.Time{}, ErrEditorialCredentials
 	}
 	if id == uuid.Nil {
@@ -68,7 +72,21 @@ func (s *Store) lockReviewAccess(ctx context.Context, tx *sql.Tx, a OperationAut
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {
 		return ReviewAccess{}, expiry, err
 	}
-	if err = s.lockEditorialItem(ctx, tx, a.SiteID, id); err != nil {
+	if exclusive {
+		// Mutations must never acquire SHARE then upgrade to UPDATE: two independent
+		// commenters would otherwise be able to deadlock while upgrading the item.
+		if err = s.provisionPoint("review-comment-operation:before-item-lock"); err != nil {
+			return ReviewAccess{}, expiry, err
+		}
+		var found uuid.UUID
+		err = tx.QueryRowContext(ctx, s.bind("SELECT content_id FROM content_items WHERE site_id=? AND content_id=? AND trashed=FALSE FOR UPDATE"), s.id(a.SiteID), s.id(id)).Scan(&found)
+		if errors.Is(err, sql.ErrNoRows) {
+			err = ErrNotFound
+		}
+	} else {
+		err = s.lockEditorialItem(ctx, tx, a.SiteID, id)
+	}
+	if err != nil {
 		return ReviewAccess{}, expiry, err
 	}
 	initial := status
