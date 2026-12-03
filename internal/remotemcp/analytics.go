@@ -263,6 +263,11 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = searchSettingsInputFields(route.ID)
 			description = "Run the explicitly approved host-bound Search settings operation " + route.ID + ". Requires the owner's current site-wide operator grant. Read includes approved model fingerprint and current per-language index readiness, without inference. Writes select only a mode and the provisioned profile fingerprint; deployment origins, credentials and model configuration cannot be supplied."
 		}
+		if definition.Domain == "schemas" || definition.Domain == "modules" {
+			fields, required = schemaInputFields(route.ID)
+			description = "Read explicitly approved native editorial type and schema metadata with the current owner and credential restrictions."
+		}
+
 		if definition.Domain == "content" && definition.ScopeKind == "editorial" {
 			fields, required = contentCollectionFields(route.ID)
 			description = "Read the explicitly approved native editorial collection " + route.ID + ". Current owner rights and credential locale/type/article restrictions intersect on every call. Viewing Trash or redirect destinations additionally requires native publication rights; this operation grants no publication or mutation."
@@ -281,6 +286,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			}
 			if route.ID == "getSearchSettings" || route.ID == "setSearchSettings" {
 				return s.searchSettingsTool(ctx, remote, route.ID, req)
+			}
+			if definition.Domain == "schemas" || definition.Domain == "modules" {
+				return s.schemaTool(ctx, remote, route.ID, req)
 			}
 			if definition.Domain == "content" && definition.ScopeKind == "editorial" {
 				return s.contentCollectionTool(ctx, remote, route.ID, req)

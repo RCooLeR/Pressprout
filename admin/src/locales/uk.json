@@ -6171,6 +6171,9 @@
     "Read navigation menus": "Переглянути меню навігації",
     "Read a navigation menu": "Переглянути одне меню навігації",
     "Change a navigation menu": "Змінити одне меню навігації",
-    "Create article drafts": "Створювати чернетки статей"
+    "Create article drafts": "Створювати чернетки статей",
+    "Read content types": "Переглянути типи вмісту",
+    "Read a content type schema": "Переглянути схему типу вмісту",
+    "Read module field definitions": "Переглянути визначення полів модуля"
   }
 }

@@ -6123,6 +6123,9 @@
     "Read navigation menus": "查看导航菜单",
     "Read a navigation menu": "查看一个导航菜单",
     "Change a navigation menu": "更改一个导航菜单",
-    "Create article drafts": "创建文章草稿"
+    "Create article drafts": "创建文章草稿",
+    "Read content types": "查看内容类型",
+    "Read a content type schema": "查看内容类型架构",
+    "Read module field definitions": "查看模块字段定义"
   }
 }

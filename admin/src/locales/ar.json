@@ -6203,6 +6203,9 @@
     "Read navigation menus": "قراءة قوائم التنقل",
     "Read a navigation menu": "قراءة قائمة تنقل",
     "Change a navigation menu": "تغيير قائمة تنقل",
-    "Create article drafts": "إنشاء مسودات مقالات"
+    "Create article drafts": "إنشاء مسودات مقالات",
+    "Read content types": "قراءة أنواع المحتوى",
+    "Read a content type schema": "قراءة مخطط نوع المحتوى",
+    "Read module field definitions": "قراءة تعريفات حقول الوحدة"
   }
 }

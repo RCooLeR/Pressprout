@@ -6139,6 +6139,9 @@
     "Read navigation menus": "Læs navigationsmenuer",
     "Read a navigation menu": "Læs en navigationsmenu",
     "Change a navigation menu": "Rediger en navigationsmenu",
-    "Create article drafts": "Oprette artikelkladder"
+    "Create article drafts": "Oprette artikelkladder",
+    "Read content types": "Læs indholdstyper",
+    "Read a content type schema": "Læs en indholdstypes skema",
+    "Read module field definitions": "Læs modullets feltdefinitioner"
   }
 }

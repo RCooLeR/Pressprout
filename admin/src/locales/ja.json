@@ -6123,6 +6123,9 @@
     "Read navigation menus": "ナビゲーションメニューを確認",
     "Read a navigation menu": "ナビゲーションメニューを確認",
     "Change a navigation menu": "ナビゲーションメニューを変更",
-    "Create article drafts": "記事の下書きを作成"
+    "Create article drafts": "記事の下書きを作成",
+    "Read content types": "コンテンツタイプを確認",
+    "Read a content type schema": "コンテンツタイプのスキーマを確認",
+    "Read module field definitions": "モジュールのフィールド定義を確認"
   }
 }

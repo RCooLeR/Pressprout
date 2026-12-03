@@ -60,3 +60,18 @@ test("draft creation is independent editorial consent and never inherits a selec
   assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
  }
 });
+
+
+test("schema consent keeps native read and edit-dependent discovery separate",()=>{
+  const requested=[ref("listTypes"),ref("typeSchema"),ref("listEditorialModuleFields"),ref("article")];
+  const definitions=requested.map(operation=>({...operation,eligible:true,
+    domain:operation.id==="listEditorialModuleFields"?"modules":operation.id==="article"?"content":"schemas",
+    effect:"read",scope_kind:operation.id==="article"?"article":"editorial",
+    binding_kind:operation.id==="article"?"selected_article":"per_call"}));
+  const catalog={presets:[],operations:definitions};
+  assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],["listTypes","typeSchema","listEditorialModuleFields"]);
+  assert.deepEqual([...selectableAdminOperations(requested,requested.slice(0,2),catalog)],["listTypes","typeSchema"]);
+  for(const change of [{scope_kind:"site"},{scope_kind:"article"},{binding_kind:"selected_article"},{domain:"content"},{semantic_version:2},{eligible:false}]) {
+    assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:definitions.map(operation=>({...operation,...change}))}).size,0);
+  }
+});

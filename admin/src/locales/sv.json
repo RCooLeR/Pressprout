@@ -6139,6 +6139,9 @@
     "Read navigation menus": "Läs navigeringsmenyer",
     "Read a navigation menu": "Läs en navigeringsmeny",
     "Change a navigation menu": "Ändra en navigeringsmeny",
-    "Create article drafts": "Skapa artikelutkast"
+    "Create article drafts": "Skapa artikelutkast",
+    "Read content types": "Läs innehållstyper",
+    "Read a content type schema": "Läs schemat för en innehållstyp",
+    "Read module field definitions": "Läs modulens fältdefinitioner"
   }
 }
