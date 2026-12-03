@@ -46,6 +46,34 @@ func TestRemoteMCPConfigurationFile(t *testing.T) {
 		t.Fatal("history did not change configured generation")
 	}
 
+	for _, old := range []string{value, strings.Replace(value, `"clients"`, `"shared_article_operations":true,"shared_article_history":true,"clients"`, 1)} {
+		save(old)
+		baseline, err := loadRemoteMCPFile(path, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		save(strings.Replace(old, `"clients"`, `"shared_site_operations":false,"clients"`, 1))
+		disabled, err := loadRemoteMCPFile(path, false)
+		if err != nil || disabled.Fingerprint() != baseline.Fingerprint() {
+			t.Fatal("opt-out site flag changed an existing fingerprint")
+		}
+		save(strings.Replace(old, `"clients"`, `"shared_site_operations":true,"clients"`, 1))
+		site, err := loadRemoteMCPFile(path, false)
+		if err != nil || site.Fingerprint() == baseline.Fingerprint() {
+			t.Fatal("site opt-in did not change fingerprint")
+		}
+		_, resource := site.Metadata()
+		for _, scope := range []string{"admin:read", "admin:write", "admin:transfer"} {
+			found := false
+			for _, supported := range resource.ScopesSupported {
+				found = found || scope == supported
+			}
+			if !found {
+				t.Fatal("site preset scope missing")
+			}
+		}
+	}
+
 	for _, bad := range []string{strings.Replace(value, `"issuer"`, `"unknown"`, 1), strings.Replace(value, `"name":"Client"`, `"name":"Client","name":"Duplicate"`, 1), strings.Repeat("x", (64<<10)+1)} {
 		save(bad)
 		if _, err := loadRemoteMCPFile(path, false); err == nil {

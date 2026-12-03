@@ -93,6 +93,10 @@ func (s *Store) mutatePersonalKey(ctx context.Context, a EditorialAuthority, own
 				if err != nil {
 					return err
 				}
+				policy.operations, err = record.policy.operations.Retain(input.Operations)
+				if err != nil {
+					return ErrForbidden
+				}
 				if !policy.reduces(record.policy) {
 					return ErrForbidden
 				}

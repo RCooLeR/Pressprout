@@ -13,10 +13,26 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/machineops"
 	"pressprout/internal/storage"
 )
 
 func TestPersonalKeyAdapterAllowlist(t *testing.T) {
+	for _, route := range machineops.AnalyticsRoutes() {
+		for _, method := range []string{route.Method, "HEAD"} {
+			want := route.ID
+			if method == "HEAD" && route.Method != "GET" {
+				want = ""
+			}
+			if got := personalKeyOperation(method, route.Pattern); got != want {
+				t.Fatal("analytics exact method binding changed")
+			}
+		}
+		if personalKeyOperation("POST", route.Pattern) != "" || personalKeyOperation(route.Method, route.Pattern+"/other") != "" {
+			t.Fatal("analytics adapter accepted an unreviewed route")
+		}
+	}
+
 	for _, tc := range []struct{ method, pattern, want string }{
 		{"GET", "GET /api/v1/content/{id}", storage.PersonalKeyArticle},
 		{"HEAD", "GET /api/v1/content/{id}", storage.PersonalKeyArticle},

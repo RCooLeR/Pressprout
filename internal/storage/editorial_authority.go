@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"pressprout/internal/machineops"
 )
 
 // EditorialCredentialKind identifies a concrete implemented credential path.
@@ -37,6 +38,9 @@ type EditorialAuthority struct {
 var ErrEditorialCredentials = errors.New("editorial credential is no longer valid")
 
 func (a EditorialAuthority) valid() bool {
+	return a.credentialShapeValid() && (a.Kind == EditorialSession || a.Operation == PersonalKeyArticle || a.Operation == PersonalKeySave || a.Operation == PersonalKeyHistory)
+}
+func (a EditorialAuthority) credentialShapeValid() bool {
 	if a.SiteID == uuid.Nil {
 		return false
 	}
@@ -44,9 +48,11 @@ func (a EditorialAuthority) valid() bool {
 	case EditorialSession:
 		return a.ActorID != uuid.Nil && a.OAuth == (RemoteMCPAuthority{}) && a.SessionDigest != [32]byte{} && a.KeyID == uuid.Nil && a.KeyDigest == [32]byte{} && a.KeyVersion == 0 && a.Operation == ""
 	case EditorialPersonalKey:
-		return a.ActorID != uuid.Nil && a.OAuth == (RemoteMCPAuthority{}) && a.SessionDigest == [32]byte{} && a.KeyID != uuid.Nil && a.KeyDigest != [32]byte{} && a.KeyVersion > 0 && a.KeyVersion <= PersonalKeyMaxVersion && (a.Operation == PersonalKeyArticle || a.Operation == PersonalKeySave || a.Operation == PersonalKeyHistory)
+		_, known := machineops.Lookup(a.Operation)
+		return a.ActorID != uuid.Nil && a.OAuth == (RemoteMCPAuthority{}) && a.SessionDigest == [32]byte{} && a.KeyID != uuid.Nil && a.KeyDigest != [32]byte{} && a.KeyVersion > 0 && a.KeyVersion <= PersonalKeyMaxVersion && known
 	case EditorialOAuth:
-		return a.ActorID == uuid.Nil && a.SessionDigest == [32]byte{} && a.KeyID == uuid.Nil && a.KeyDigest == [32]byte{} && a.KeyVersion == 0 && a.OAuth.SiteID == a.SiteID && a.OAuth.valid() && (a.Operation == PersonalKeyArticle || a.Operation == PersonalKeySave || a.Operation == PersonalKeyHistory)
+		_, known := machineops.Lookup(a.Operation)
+		return a.ActorID == uuid.Nil && a.SessionDigest == [32]byte{} && a.KeyID == uuid.Nil && a.KeyDigest == [32]byte{} && a.KeyVersion == 0 && a.OAuth.SiteID == a.SiteID && a.OAuth.valid() && known
 	default:
 		return false
 	}

@@ -1,0 +1,200 @@
+// Package machineops is the closed inventory of implemented delegated CMS
+// permissions. Catalog groups are request presets, never durable authority.
+package machineops
+
+import (
+	"errors"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+const (
+	MaxOperations      = 1024
+	MaxIDBytes         = 128
+	MaxSemanticVersion = 2147483647
+	MaxCanonicalBytes  = MaxOperations*(MaxIDBytes+12) + 1
+)
+
+type Definition struct {
+	ID              string `json:"id"`
+	SemanticVersion int    `json:"semantic_version"`
+	Domain          string `json:"domain"`
+	Effect          string `json:"effect"`
+	ScopeKind       string `json:"scope_kind"`
+	BindingKind     string `json:"binding_kind"`
+}
+
+var definitions = []Definition{
+	{"article", 1, "content", "read", "article", "selected_article"},
+	{"save", 1, "content", "write", "article", "selected_article"},
+	{"history", 1, "content", "read", "article", "selected_article"},
+	{"getAnalyticsSummary", 1, "analytics", "read", "site", "per_call"},
+	{"getAnalyticsOverview", 1, "analytics", "read", "site", "per_call"},
+	{"listAnalyticsArticles", 1, "analytics", "read", "site", "per_call"},
+	{"getAnalyticsArticle", 1, "analytics", "read", "site", "per_call"},
+	{"listAnalyticsListings", 1, "analytics", "read", "site", "per_call"},
+	{"listAnalyticsReferrers", 1, "analytics", "read", "site", "per_call"},
+	{"listAnalyticsSearches", 1, "analytics", "read", "site", "per_call"},
+	{"getAnalyticsNotFound", 1, "analytics", "read", "site", "per_call"},
+	{"getAnalyticsSettings", 1, "analytics", "read", "site", "per_call"},
+	{"setAnalyticsSettings", 1, "analytics", "write", "site", "per_call"},
+	{"exportAnalytics", 1, "analytics", "transfer", "site", "per_call"},
+}
+
+func Definitions() []Definition { return slices.Clone(definitions) }
+func Lookup(id string) (Definition, bool) {
+	for _, definition := range definitions {
+		if definition.ID == id {
+			return definition, true
+		}
+	}
+	return Definition{}, false
+}
+
+type Entry struct {
+	ID              string `json:"id"`
+	SemanticVersion int    `json:"semantic_version"`
+}
+
+// Set is immutable and comparable. Its canonical sorted exact entries remain
+// bounded independently of the number of operations implemented in this build.
+type Set struct{ encoded string }
+
+func New(ids []string) (Set, error) {
+	entries := make([]Entry, 0, len(ids))
+	for _, id := range ids {
+		definition, ok := Lookup(id)
+		if !ok {
+			return Set{}, errors.New("unsupported operation")
+		}
+		entries = append(entries, Entry{id, definition.SemanticVersion})
+	}
+	return FromEntries(entries)
+}
+
+func FromEntries(entries []Entry) (Set, error) {
+	if len(entries) < 1 || len(entries) > MaxOperations {
+		return Set{}, errors.New("invalid operation count")
+	}
+	entries = slices.Clone(entries)
+	slices.SortFunc(entries, func(a, b Entry) int { return strings.Compare(a.ID, b.ID) })
+	var encoded strings.Builder
+	encoded.WriteByte('\n')
+	for index, entry := range entries {
+		definition, ok := Lookup(entry.ID)
+		if !ok || len(entry.ID) > MaxIDBytes || entry.SemanticVersion < 1 || entry.SemanticVersion > MaxSemanticVersion || entry.SemanticVersion > definition.SemanticVersion || index > 0 && entries[index-1].ID == entry.ID {
+			return Set{}, errors.New("invalid operation entry")
+		}
+		encoded.WriteString(entry.ID)
+		encoded.WriteByte('@')
+		encoded.WriteString(strconv.Itoa(entry.SemanticVersion))
+		encoded.WriteByte('\n')
+	}
+	if encoded.Len() > MaxCanonicalBytes {
+		return Set{}, errors.New("operation set exceeds limit")
+	}
+	return Set{encoded.String()}, nil
+}
+
+func (s Set) Entries() []Entry {
+	result := []Entry{}
+	for _, value := range strings.Split(strings.Trim(s.encoded, "\n"), "\n") {
+		if value == "" {
+			continue
+		}
+		id, version, _ := strings.Cut(value, "@")
+		n, _ := strconv.Atoi(version)
+		result = append(result, Entry{id, n})
+	}
+	return result
+}
+func (s Set) IDs() []string {
+	result := []string{}
+	for _, entry := range s.Entries() {
+		result = append(result, entry.ID)
+	}
+	return result
+}
+func (s Set) Has(id string) bool {
+	definition, ok := Lookup(id)
+	return ok && strings.Contains(s.encoded, "\n"+id+"@"+strconv.Itoa(definition.SemanticVersion)+"\n")
+}
+func (s Set) HasEntry(entry Entry) bool {
+	return strings.Contains(s.encoded, "\n"+entry.ID+"@"+strconv.Itoa(entry.SemanticVersion)+"\n")
+}
+
+// ContainsID is metadata/set membership only; execution must use Has, which
+// additionally requires the current implemented semantic version.
+func (s Set) ContainsID(id string) bool {
+	for _, entry := range s.Entries() {
+		if entry.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// Retain preserves the old versions exactly. Policy reduction is not consent
+// to a newer implementation of a retained operation ID.
+func (s Set) Retain(ids []string) (Set, error) {
+	old := make(map[string]Entry)
+	for _, entry := range s.Entries() {
+		old[entry.ID] = entry
+	}
+	entries := make([]Entry, 0, len(ids))
+	for _, id := range ids {
+		entry, ok := old[id]
+		if !ok {
+			return Set{}, errors.New("operation was not granted")
+		}
+		entries = append(entries, entry)
+	}
+	return FromEntries(entries)
+}
+func (s Set) Empty() bool { return s.encoded == "" }
+func (s Set) IsSubsetOf(old Set) bool {
+	for _, entry := range s.Entries() {
+		if !old.HasEntry(entry) {
+			return false
+		}
+	}
+	return !s.Empty()
+}
+func (s Set) Versions() map[string]int {
+	result := make(map[string]int)
+	for _, entry := range s.Entries() {
+		result[entry.ID] = entry.SemanticVersion
+	}
+	return result
+}
+
+// Requested expands only currently implemented site operations into a frozen
+// request snapshot. Article requests use their existing separate vocabulary.
+func Requested(scopes string) (Set, error) {
+	effects := map[string]bool{}
+	for _, scope := range strings.Split(scopes, " ") {
+		var effect string
+		switch scope {
+		case "admin:read":
+			effect = "read"
+		case "admin:write":
+			effect = "write"
+		case "admin:transfer":
+			effect = "transfer"
+		default:
+			return Set{}, errors.New("unsupported site request scope")
+		}
+		if effects[effect] {
+			return Set{}, errors.New("duplicate site request scope")
+		}
+		effects[effect] = true
+	}
+	ids := []string{}
+	for _, definition := range definitions {
+		if definition.BindingKind == "per_call" && effects[definition.Effect] {
+			ids = append(ids, definition.ID)
+		}
+	}
+	return New(ids)
+}

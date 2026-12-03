@@ -69,6 +69,15 @@ func personalKeyLegacyOperationExpression(clause string) string {
 	}
 	var normalized strings.Builder
 	for len(clause) > 0 {
+		for _, cast := range []string{"::character varying[]", "::text[]", "::character varying", "::text"} {
+			if strings.HasPrefix(clause, cast) {
+				clause = clause[len(cast):]
+				break
+			}
+		}
+		if clause == "" {
+			break
+		}
 		for _, prefix := range []string{"_utf8mb4", "_utf8mb3", "_binary"} {
 			if len(clause) >= len(prefix)+len(delimiter) && strings.EqualFold(clause[:len(prefix)], prefix) && strings.HasPrefix(clause[len(prefix):], delimiter) {
 				clause = clause[len(prefix):]
@@ -114,6 +123,13 @@ func personalKeyHistoryConstraintName(name string) bool {
 // by that metadata name. Replacing the exact owned column definition removes
 // that inline check; the same ALTER adds the new named table constraint.
 func mariaPersonalKeyOperationRemoval(ctx context.Context, db *sql.DB, table, name string) (string, error) {
+	return mariaOwnedKeyColumnRemoval(ctx, db, table, name, "operation_id", 16)
+}
+
+func mariaOwnedKeyColumnRemoval(ctx context.Context, db *sql.DB, table, name, column string, width int) (string, error) {
+	if !(column == "operation_id" && width == 16 || column == "action" && width == 32) {
+		return "", ErrInvalid
+	}
 	var level string
 	if err := db.QueryRowContext(ctx, "SELECT `LEVEL` FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME=? AND CONSTRAINT_NAME=?", table, name).Scan(&level); err != nil {
 		return "", err
@@ -121,16 +137,22 @@ func mariaPersonalKeyOperationRemoval(ctx context.Context, db *sql.DB, table, na
 	if level == "Table" {
 		return "DROP CONSTRAINT " + quoteMigrationIdentifier(name), nil
 	}
-	if level != "Column" || name != "operation_id" {
+	if level != "Column" || name != column {
 		return "", errors.New("unexpected personal key operation constraint level")
 	}
 	var columnType, nullable, extra, comment, generation string
 	var defaultValue, charset, collation sql.NullString
-	if err := db.QueryRowContext(ctx, "SELECT COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT,EXTRA,COLUMN_COMMENT,CHARACTER_SET_NAME,COLLATION_NAME,COALESCE(GENERATION_EXPRESSION,'') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME='operation_id'", table).Scan(&columnType, &nullable, &defaultValue, &extra, &comment, &charset, &collation, &generation); err != nil {
+	if err := db.QueryRowContext(ctx, "SELECT COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT,EXTRA,COLUMN_COMMENT,CHARACTER_SET_NAME,COLLATION_NAME,COALESCE(GENERATION_EXPRESSION,'') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?", table, column).Scan(&columnType, &nullable, &defaultValue, &extra, &comment, &charset, &collation, &generation); err != nil {
 		return "", err
 	}
-	if columnType != "varbinary(16)" || nullable != "NO" || defaultValue.Valid || extra != "" || comment != "" || charset.Valid || collation.Valid || generation != "" {
+	expectedType := "varbinary(16)"
+	definition := "operation_id VARBINARY(16) NOT NULL"
+	if column == "action" {
+		expectedType = "varbinary(32)"
+		definition = "action VARBINARY(32) NOT NULL"
+	}
+	if columnType != expectedType || nullable != "NO" || defaultValue.Valid || extra != "" || comment != "" || charset.Valid || collation.Valid || generation != "" {
 		return "", errors.New("unexpected personal key operation column definition")
 	}
-	return "MODIFY COLUMN operation_id VARBINARY(16) NOT NULL", nil
+	return "MODIFY COLUMN " + definition, nil
 }

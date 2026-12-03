@@ -1,0 +1,1 @@
+DROP INDEX remote_mcp_site_grants_expiry;

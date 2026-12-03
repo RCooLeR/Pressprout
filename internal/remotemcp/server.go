@@ -18,6 +18,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"pressprout/internal/editorialmcp"
+	"pressprout/internal/machineops"
 	"pressprout/internal/rendering"
 	"pressprout/internal/storage"
 )
@@ -25,6 +26,7 @@ import (
 type Server struct {
 	Store         *storage.Store
 	Site          uuid.UUID
+	HostID        uuid.UUID
 	Protocol      *oauthserver.Server
 	Generation    int64
 	Origin        string
@@ -37,12 +39,24 @@ type Server struct {
 	bodyTimeout   time.Duration
 }
 
-func New(store *storage.Store, site uuid.UUID, protocol *oauthserver.Server, generation int64, origin string) (*Server, error) {
+func New(store *storage.Store, site uuid.UUID, protocol *oauthserver.Server, generation int64, origin string, hostIDs ...uuid.UUID) (*Server, error) {
 	u, err := url.Parse(origin)
 	if store == nil || site == uuid.Nil || protocol == nil || generation < 1 || err != nil || u.String() != origin || u.Host == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.ForceQuery || strings.Contains(origin, "#") || u.Hostname() != strings.ToLower(u.Hostname()) {
 		return nil, errors.New("invalid remote MCP configuration")
 	}
 	metadata, resource := protocol.Metadata()
+	hostID := uuid.Nil
+	if len(hostIDs) > 1 {
+		return nil, errors.New("invalid remote MCP host binding")
+	}
+	if len(hostIDs) == 1 {
+		hostID = hostIDs[0]
+	}
+	for _, scope := range resource.ScopesSupported {
+		if strings.HasPrefix(scope, "admin:") && hostID == uuid.Nil {
+			return nil, errors.New("site operations require a host binding")
+		}
+	}
 	if metadata.Issuer != origin+"/oauth" || resource.Resource != origin+"/mcp" {
 		return nil, errors.New("invalid remote MCP configuration")
 	}
@@ -50,7 +64,7 @@ func New(store *storage.Store, site uuid.UUID, protocol *oauthserver.Server, gen
 	if u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "localhost" || ip != nil && ip.IsLoopback())) {
 		return nil, errors.New("invalid remote MCP configuration")
 	}
-	return &Server{Store: store, Site: site, Protocol: protocol, Generation: generation, Origin: origin, host: u.Host, slots: make(chan struct{}, 16), nativeSlots: make(chan struct{}, 1), bodyTimeout: 15 * time.Second}, nil
+	return &Server{Store: store, Site: site, HostID: hostID, Protocol: protocol, Generation: generation, Origin: origin, host: u.Host, slots: make(chan struct{}, 16), nativeSlots: make(chan struct{}, 1), bodyTimeout: 15 * time.Second}, nil
 }
 
 // allowRequest never consults Forwarded or X-Forwarded-Host.
@@ -109,6 +123,21 @@ func (s *Server) TokenHandler() http.Handler {
 		}
 		if result.Scope.ShareSave {
 			scopes = append(scopes, "article:save")
+		}
+		if len(result.Operations) > 0 {
+			effects := map[string]bool{}
+			for _, entry := range result.Operations {
+				definition, ok := machineops.Lookup(entry.ID)
+				if !ok || definition.SemanticVersion != entry.SemanticVersion {
+					return oauthserver.TokenResult{}, oauthserver.ErrInvalidGrant
+				}
+				effects[definition.Effect] = true
+			}
+			for _, effect := range []string{"read", "write", "transfer"} {
+				if effects[effect] {
+					scopes = append(scopes, "admin:"+effect)
+				}
+			}
 		}
 		seconds := int64(time.Until(result.ExpiresAt).Seconds())
 		return oauthserver.TokenResult{AccessToken: token, ExpiresIn: seconds, Scopes: scopes}, nil
@@ -193,6 +222,19 @@ func (s *Server) Handler() http.Handler {
 		r = r.WithContext(ctx)
 		_, resource := s.Protocol.Metadata()
 		authority := storage.RemoteMCPAuthority{SiteID: s.Site, TokenDigest: digest, Configuration: s.Protocol.Fingerprint(), Generation: s.Generation, Resource: resource.Resource}
+		operations, siteErr := s.Store.RemoteMCPSitePermissions(ctx, authority)
+		if siteErr == nil {
+			if s.HostID == uuid.Nil {
+				reject()
+				return
+			}
+			s.serveAnalytics(w, r, authority, operations)
+			return
+		}
+		if !errors.Is(siteErr, storage.ErrNotFound) && !errors.Is(siteErr, storage.ErrForbidden) {
+			http.Error(w, "unavailable", http.StatusServiceUnavailable)
+			return
+		}
 		scopes, err := s.Store.RemoteMCPPermissions(ctx, authority)
 		if errors.Is(err, storage.ErrNotFound) || errors.Is(err, storage.ErrForbidden) {
 			reject()

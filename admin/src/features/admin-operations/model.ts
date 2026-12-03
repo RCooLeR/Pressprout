@@ -1,0 +1,47 @@
+export interface OperationReference {id: string; semantic_version: number;}
+export interface AdminOperation extends OperationReference {
+  domain: string;
+  effect: "read" | "write" | "transfer";
+  scope_kind: "article" | "site";
+  eligible: boolean;
+  reason?: string;
+}
+export interface OperationCatalog {
+  operations: AdminOperation[];
+  presets: {id: string; operations: string[]}[];
+}
+
+export const operationLabels = {
+  article: "Read drafts", history: "Read revision history", save: "Save drafts",
+  getAnalyticsSummary: "Read analytics summary",
+  getAnalyticsOverview: "Read analytics overview",
+  listAnalyticsArticles: "Read article statistics",
+  getAnalyticsArticle: "Read individual article statistics",
+  listAnalyticsListings: "Read listing statistics",
+  listAnalyticsReferrers: "Read referrer statistics",
+  listAnalyticsSearches: "Read search statistics",
+  getAnalyticsNotFound: "Read not-found statistics",
+  getAnalyticsSettings: "Read analytics settings",
+  setAnalyticsSettings: "Change analytics settings",
+  exportAnalytics: "Export analytics",
+} as const;
+
+export function operationLabel(id: string): typeof operationLabels[keyof typeof operationLabels] | undefined {
+  return Object.hasOwn(operationLabels, id) ? operationLabels[id as keyof typeof operationLabels] : undefined;
+}
+
+export function supportedOperation(operation: OperationReference): boolean {
+  return operation.semantic_version === 1 && Object.hasOwn(operationLabels, operation.id);
+}
+
+// Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
+export function selectableSiteOperations(requested: OperationReference[], eligible: OperationReference[], catalog?: OperationCatalog): Set<string> {
+  return new Set(requested.filter(request => supportedOperation(request) &&
+    eligible.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version) &&
+    catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version && operation.scope_kind === "site" && operation.eligible)
+  ).map(operation => operation.id));
+}
+
+export function siteOperationSelectionValid(selected: string[], allowed: Set<string>): boolean {
+  return selected.length > 0 && selected.length <= 1024 && new Set(selected).size === selected.length && selected.every(id => allowed.has(id));
+}

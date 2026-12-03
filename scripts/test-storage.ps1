@@ -47,7 +47,7 @@ param(
     [switch]$MCPSharedDraftsOnly,
     [ValidateSet('all','storage','app','remaining')]
     [string]$MCPSharedDraftsPart='all',
-    [ValidateSet('TestEditorialHistoryUpgrade','TestEditorialHistoryRestoreSource','TestRemoteMCPHistoryProtocolContract','TestPersonalKeyHTTPContract')]
+    [ValidateSet('TestEditorialHistoryUpgrade','TestEditorialHistoryRestoreSource','TestRemoteMCPHistoryProtocolContract','TestPersonalKeyHTTPContract','TestAnalyticsOperationsContract','TestAnalyticsOperationsAmbiguityContract','TestAnalyticsOperationsUpgrade','TestAnalyticsOperationsRestoreSource','TestAnalyticsHTTPContract','TestAnalyticsOperationsMCPContract')]
     [string[]]$MCPSharedDraftsContract = @(),
     [switch]$SearchLanguagesOnly,
     [switch]$PublicContentOnly,
@@ -781,6 +781,10 @@ try {
                 if ($MCPSharedDraftsPart -ne 'app') {
                     if ($MCPSharedDraftsPart -ne 'remaining') { Invoke-ManagedDatabaseContract storage.test TestRemoteMCPSharedDraftUpgrade -Upgrade -Required }
                     if ($MCPSharedDraftsPart -ne 'remaining') { Invoke-ManagedDatabaseContract storage.test TestEditorialHistoryUpgrade -Upgrade -Required }
+                    if ($MCPSharedDraftsPart -ne 'remaining') { Invoke-ManagedDatabaseContract storage.test TestAnalyticsOperationsUpgrade -Upgrade -Required }
+                    Invoke-ManagedDatabaseContract storage.test TestAnalyticsOperationsContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestAnalyticsOperationsAmbiguityContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestAnalyticsOperationsRestoreSource -RestoredTest TestAnalyticsOperationsRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestEditorialHistoryContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestEditorialHistoryRestoreSource -RestoredTest TestEditorialHistoryRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestRemoteMCPSharedDraftContract -RestoredTest TestRemoteMCPSharedDraftRestored -Required
@@ -788,6 +792,8 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestRemoteMCPAuthorityContract -Required
                 }
                 if ($MCPSharedDraftsPart -notin @('storage','remaining')) {
+                    Invoke-ManagedDatabaseContract httpapi.test TestAnalyticsHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestAnalyticsOperationsMCPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestRemoteMCPReadOnlyConsentHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPConsentContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPNativeProtocolContract -Required
@@ -956,6 +962,7 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestLifecycleHTTPContract -Required
                     Invoke-ManagedDatabaseContract downloads.test TestMediaPruneContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestAnalyticsHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestAnalyticsOperationsMCPContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestPatternRedirectContract -Required
                     Invoke-ManagedDatabaseContract app.test TestPatternRedirectHTTPAndCLIContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestPatternRedirectMigrationContract -Required

@@ -11,6 +11,7 @@ import (
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
 
+	"pressprout/internal/machineops"
 	"pressprout/internal/operationcatalog"
 	"pressprout/internal/remotemcp"
 	"pressprout/internal/storage"
@@ -36,7 +37,7 @@ func TestOperationCatalogCurrentContracts(t *testing.T) {
 		{"getRevision", operationcatalog.CookieOrPersonalKey, "article", "read_again", ""},
 		{"publish", operationcatalog.CookieSession, "article", "conditional_version", "if_match"},
 		{"setManagedUserGrant", operationcatalog.CookieSession, "user", "conditional_version", "if_match"},
-		{"getAnalyticsSummary", operationcatalog.CookieSession, "site", "read_again", ""},
+		{"getAnalyticsSummary", operationcatalog.CookieOrPersonalKey, "site", "read_again", ""},
 		{"setMeasurementSettings", operationcatalog.CookieSession, "site", "conditional_version", "if_match"},
 		{"runModuleManagementCommand", operationcatalog.CookieSession, "module", "request_id_receipt", "body_version"},
 		{"runModuleAction", operationcatalog.CookieSession, "module", "no_general_guarantee", "published_revision"},
@@ -63,6 +64,13 @@ func TestOperationCatalogCurrentContracts(t *testing.T) {
 	reviewedTools := map[string]string{"article": "get_saved_article", "save": "save_draft", "listRevisions": "list_article_revisions", "getRevision": "get_article_revision"}
 	for _, entry := range catalog.Operations() {
 		tool, reviewed := reviewedTools[entry.ID]
+		adminTool := ""
+		for _, route := range machineops.AnalyticsRoutes() {
+			if route.ID == entry.ID {
+				adminTool = route.Tool
+				reviewed = true
+			}
+		}
 		if reviewed {
 			if entry.Metadata.MachineHTTP != operationcatalog.PersonalKey || entry.Metadata.Credential != operationcatalog.CookieOrPersonalKey {
 				t.Fatalf("reviewed personal key adapter missing for %s", entry.ID)
@@ -71,7 +79,12 @@ func TestOperationCatalogCurrentContracts(t *testing.T) {
 			t.Fatalf("unreviewed machine operation %s", entry.ID)
 		}
 		if reviewed {
-			if entry.Metadata.AdminMCP != operationcatalog.RemoteOAuth || len(entry.Metadata.EditorialMCP) != 1 || entry.Metadata.EditorialMCP[0] != (operationcatalog.MCPRelation{Transport: "remote_editorial", Tool: tool, Relation: "shared_authority"}) {
+			if adminTool != "" {
+				relation := entry.Metadata.AdminMCPRelation
+				if entry.Metadata.AdminMCP != operationcatalog.RemoteOAuth || relation == nil || *relation != (operationcatalog.MCPRelation{Transport: "remote_admin", Tool: adminTool, Relation: "shared_authority"}) {
+					t.Fatalf("reviewed admin authority missing for %s", entry.ID)
+				}
+			} else if entry.Metadata.AdminMCP != operationcatalog.RemoteOAuth || len(entry.Metadata.EditorialMCP) != 1 || entry.Metadata.EditorialMCP[0] != (operationcatalog.MCPRelation{Transport: "remote_editorial", Tool: tool, Relation: "shared_authority"}) {
 				t.Fatalf("reviewed shared authority adapter missing for %s", entry.ID)
 			}
 		} else if entry.Metadata.AdminMCP != operationcatalog.Unsupported {
@@ -252,8 +265,22 @@ func TestOperationCatalogPreconditionDeclarations(t *testing.T) {
 	}
 }
 
-// Optional native approval choices cannot silently change a legacy request.
+// Article consent stays opt-in; site consent grants only selected exact operations.
 func TestRemoteMCPConsentOpenAPIContract(t *testing.T) {
+	type consentSchema struct {
+		Type                 string
+		Const                json.RawMessage
+		Default              *bool
+		AdditionalProperties *bool
+		Required             []string
+		Properties           map[string]consentSchema
+		OneOf                []consentSchema
+		Items                *consentSchema
+		Enum                 []string
+		MinItems             int
+		MaxItems             int
+		UniqueItems          bool
+	}
 	var spec struct {
 		Paths      map[string]map[string]json.RawMessage
 		Components struct{ Schemas map[string]json.RawMessage }
@@ -261,46 +288,144 @@ func TestRemoteMCPConsentOpenAPIContract(t *testing.T) {
 	if err := json.Unmarshal(openAPI, &spec); err != nil {
 		t.Fatal(err)
 	}
+	component := func(name string) consentSchema {
+		t.Helper()
+		var schema consentSchema
+		if err := json.Unmarshal(spec.Components.Schemas[name], &schema); err != nil {
+			t.Fatal(err)
+		}
+		return schema
+	}
 	var approval struct {
 		RequestBody struct {
-			Content map[string]struct {
-				Schema struct {
-					Required   []string
-					Properties map[string]struct {
-						Type    string
-						Default bool
-					}
-				}
-			}
+			Content map[string]struct{ Schema consentSchema }
 		}
 	}
 	if err := json.Unmarshal(spec.Paths["/remote-mcp/pending/approve"]["post"], &approval); err != nil {
 		t.Fatal(err)
 	}
-	schema := approval.RequestBody.Content["application/json"].Schema
-	for _, name := range []string{"full_read", "save"} {
-		prop, ok := schema.Properties[name]
-		if !ok || prop.Type != "boolean" || prop.Default || slices.Contains(schema.Required, name) {
+	variants := func(schema consentSchema, discriminator string) (consentSchema, consentSchema) {
+		t.Helper()
+		if len(schema.OneOf) != 2 || len(schema.Properties) != 0 {
+			t.Fatal("consent must have two distinct variants")
+		}
+		var article, site consentSchema
+		for _, variant := range schema.OneOf {
+			if variant.Type != "object" || variant.AdditionalProperties == nil || *variant.AdditionalProperties {
+				t.Fatal("consent variant must reject unknown fields")
+			}
+			if _, ok := variant.Properties[discriminator]; ok {
+				site = variant
+			} else {
+				article = variant
+			}
+		}
+		if article.Properties == nil || site.Properties == nil {
+			t.Fatal("missing article or site consent variant")
+		}
+		return article, site
+	}
+	require := func(schema consentSchema, names ...string) {
+		t.Helper()
+		for _, name := range names {
+			if _, ok := schema.Properties[name]; !ok || !slices.Contains(schema.Required, name) {
+				t.Fatal("missing required consent property", name)
+			}
+		}
+	}
+	exclude := func(schema consentSchema, names ...string) {
+		t.Helper()
+		for _, name := range names {
+			if _, ok := schema.Properties[name]; ok || slices.Contains(schema.Required, name) {
+				t.Fatal("consent variants overlap", name)
+			}
+		}
+	}
+	articleApproval, siteApproval := variants(approval.RequestBody.Content["application/json"].Schema, "operations")
+	require(articleApproval, "pending_id", "review_context", "content_id", "version", "revision", "text", "seo", "media")
+	for _, name := range []string{"full_read", "save", "history"} {
+		prop, ok := articleApproval.Properties[name]
+		if !ok || prop.Type != "boolean" || prop.Default == nil || *prop.Default || slices.Contains(articleApproval.Required, name) {
 			t.Fatal("native consent no longer explicit optional false", name)
 		}
 	}
-	var pending struct {
-		Required   []string
-		Properties map[string]json.RawMessage
+	exclude(articleApproval, "operations", "kind")
+	require(siteApproval, "pending_id", "review_context", "operations")
+	exclude(siteApproval, "content_id", "version", "revision", "text", "seo", "media", "full_read", "save", "history")
+	operations := siteApproval.Properties["operations"]
+	if operations.Type != "array" || operations.MinItems != 1 || operations.MaxItems != machineops.MaxOperations || !operations.UniqueItems || operations.Items == nil || operations.Items.Type != "string" {
+		t.Fatal("site consent must select bounded unique exact operations")
 	}
-	if err := json.Unmarshal(spec.Components.Schemas["RemoteMCPPending"], &pending); err != nil {
-		t.Fatal(err)
+	wanted := []string{}
+	for _, route := range machineops.AnalyticsRoutes() {
+		wanted = append(wanted, route.ID)
 	}
-	for _, name := range []string{"can_share_legacy", "can_full_read", "can_save"} {
-		if !slices.Contains(pending.Required, name) || len(pending.Properties[name]) == 0 {
+	slices.Sort(wanted)
+	actual := slices.Clone(operations.Items.Enum)
+	slices.Sort(actual)
+	if !slices.Equal(actual, wanted) {
+		t.Fatal("site approval exact operation inventory changed")
+	}
+	exactInventory := func(entries consentSchema) {
+		t.Helper()
+		if entries.Items == nil {
+			t.Fatal("missing exact operation entries")
+		}
+		actual := slices.Clone(entries.Items.Properties["id"].Enum)
+		slices.Sort(actual)
+		if !slices.Equal(actual, wanted) {
+			t.Fatal("site exact operation entry inventory changed")
+		}
+	}
+	articlePending, sitePending := variants(component("RemoteMCPPending"), "requested_operations")
+	for _, pending := range []consentSchema{articlePending, sitePending} {
+		require(pending, "account", "review_context", "pending_id", "client_name", "client_id", "redirect_uri", "resource", "requested_scopes", "expires_at")
+	}
+	for _, name := range []string{"can_share_legacy", "can_full_read", "can_save", "can_history"} {
+		require(articlePending, name)
+		if articlePending.Properties[name].Type != "boolean" {
 			t.Fatal("missing live eligibility contract", name)
 		}
 	}
-	var legacy struct{ Properties map[string]json.RawMessage }
-	if err := json.Unmarshal(spec.Components.Schemas["ExternalEditorialScope"], &legacy); err != nil {
-		t.Fatal(err)
+	exclude(articlePending, "kind", "requested_operations", "eligible_operations")
+	require(sitePending, "kind", "requested_operations", "eligible_operations")
+	if string(sitePending.Properties["kind"].Const) != `"site_operations"` {
+		t.Fatal("missing site consent discriminator")
 	}
-	if len(legacy.Properties["share_full_read"]) != 0 || len(legacy.Properties["share_save"]) != 0 {
-		t.Fatal("legacy external bearer schema gained native grants")
+	exclude(sitePending, "content_id", "version", "revision", "text", "seo", "media", "full_read", "save", "history", "can_share_legacy", "can_full_read", "can_save", "can_history")
+	for _, name := range []string{"requested_operations", "eligible_operations"} {
+		prop := sitePending.Properties[name]
+		if prop.Type != "array" || prop.MaxItems != machineops.MaxOperations || prop.Items == nil {
+			t.Fatal("missing bounded exact operation entries", name)
+		}
+		require(*prop.Items, "id", "semantic_version")
+		exactInventory(prop)
+		if prop.Items.Type != "object" || prop.Items.AdditionalProperties == nil || *prop.Items.AdditionalProperties || prop.Items.Properties["id"].Type != "string" || prop.Items.Properties["semantic_version"].Type != "integer" {
+			t.Fatal("invalid exact operation entry", name)
+		}
+	}
+	if sitePending.Properties["requested_operations"].MinItems != 1 || sitePending.Properties["eligible_operations"].MinItems != 0 {
+		t.Fatal("site request must permit an empty eligible selection")
+	}
+	articleConnection, siteConnection := variants(component("RemoteMCPConnection"), "operations")
+	for _, connection := range []consentSchema{articleConnection, siteConnection} {
+		require(connection, "id", "client_id", "approved_at", "expires_at", "revoked")
+	}
+	require(articleConnection, "content_id", "scope")
+	exclude(articleConnection, "kind", "operations")
+	require(siteConnection, "kind", "operations")
+	exclude(siteConnection, "content_id", "scope")
+	if string(siteConnection.Properties["kind"].Const) != `"site_operations"` {
+		t.Fatal("missing site connection discriminator")
+	}
+	connectionOps := siteConnection.Properties["operations"]
+	if connectionOps.Type != "array" || connectionOps.MinItems != 1 || connectionOps.MaxItems != machineops.MaxOperations {
+		t.Fatal("invalid site connection operation bounds")
+	}
+	exactInventory(connectionOps)
+	for _, name := range []string{"share_full_read", "share_save", "share_history"} {
+		if _, ok := component("ExternalEditorialScope").Properties[name]; ok {
+			t.Fatal("legacy external bearer schema gained native grants", name)
+		}
 	}
 }

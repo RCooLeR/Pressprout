@@ -19,7 +19,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 295
+const coreSchemaVersion = 302
 
 // RequiredSchemaVersion identifies the core migration expected by this binary.
 func RequiredSchemaVersion() int { return coreSchemaVersion }
@@ -127,13 +127,17 @@ func MigrateWithStatementTimeout(ctx context.Context, engine Engine, dsn string,
 
 func newCoreMigrationDriver(ctx context.Context, db *sql.DB, engine Engine, statementTimeout time.Duration) (database.Driver, error) {
 	if engine == PostgreSQL {
-		return migratepgx.WithInstance(db, &migratepgx.Config{StatementTimeout: statementTimeout})
+		driver, err := migratepgx.WithInstance(db, &migratepgx.Config{StatementTimeout: statementTimeout})
+		if err != nil {
+			return nil, err
+		}
+		return keyEventMigrationDriver{Driver: driver, db: db, ctx: ctx, engine: engine}, nil
 	}
 	driver, err := migratemysql.WithInstance(db, &migratemysql.Config{StatementTimeout: statementTimeout})
 	if err != nil {
 		return nil, err
 	}
-	return mysqlMigrationDriver{Driver: driver, db: db, ctx: ctx, engine: engine}, nil
+	return keyEventMigrationDriver{Driver: mysqlMigrationDriver{Driver: driver, db: db, ctx: ctx, engine: engine}, db: db, ctx: ctx, engine: engine}, nil
 }
 
 // CheckSchema is read-only: runtime credentials never create a migration journal.

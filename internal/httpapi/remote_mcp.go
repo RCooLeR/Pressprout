@@ -61,6 +61,19 @@ func (a *API) remoteMCPPending(w http.ResponseWriter, r *http.Request, principal
 		failure(w, err)
 		return
 	}
+	if p.Kind == "site_operations" {
+		authority, ok := a.draftAuthority(w, r, principal)
+		if !ok {
+			return
+		}
+		permissions, err := a.store.ReadRemoteMCPSiteConsentOperations(r.Context(), authority, p)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"kind": "site_operations", "account": principal.Username, "review_context": remoteMCPReviewContext(digest, p.ID), "pending_id": p.ID, "client_name": client.Name, "client_id": client.ID, "redirect_uri": p.RedirectURI, "resource": p.Resource, "requested_scopes": strings.Split(p.RequestedScopes, " "), "requested_operations": permissions.Requested, "eligible_operations": permissions.Eligible, "expires_at": p.ExpiresAt})
+		return
+	}
 	permissions, err := a.store.ReadRemoteMCPConsentPermissions(r.Context(), storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: a.siteID, ActorID: principal.UserID, SessionDigest: digest}, a.remoteMCP.Protocol.Fingerprint(), a.remoteMCP.Generation)
 	if err != nil {
 		failure(w, err)
@@ -100,6 +113,10 @@ func (a *API) clearRemoteFlow(w http.ResponseWriter) {
 func (a *API) remoteMCPApprove(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	pending, browser, ok := a.remoteFlow(w, r)
 	if !ok {
+		return
+	}
+	if pending.Kind == "site_operations" {
+		a.remoteMCPSiteApprove(w, r, p, pending, browser)
 		return
 	}
 	var in struct {

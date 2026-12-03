@@ -8,6 +8,7 @@ import (
 	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
+	"pressprout/internal/machineops"
 	"regexp"
 	"slices"
 	"sort"
@@ -56,19 +57,20 @@ type MCPRelation struct {
 // Metadata describes verified current mechanisms, not requirements that a new
 // adapter can satisfy by trusting this object. Existing services remain policy.
 type Metadata struct {
-	Version       int            `json:"version"`
-	Domain        Domain         `json:"domain"`
-	Credential    Credential     `json:"credential"`
-	Scope         Scope          `json:"scope"`
-	Interaction   Interaction    `json:"interaction"`
-	Effects       []Effect       `json:"effects"`
-	Preconditions []Precondition `json:"preconditions"`
-	Replay        Replay         `json:"replay"`
-	Registration  Registration   `json:"registration"`
-	Dispatch      Dispatch       `json:"dispatch"`
-	MachineHTTP   Readiness      `json:"machine_http"`
-	AdminMCP      Readiness      `json:"admin_mcp"`
-	EditorialMCP  []MCPRelation  `json:"editorial_mcp,omitempty"`
+	Version          int            `json:"version"`
+	Domain           Domain         `json:"domain"`
+	Credential       Credential     `json:"credential"`
+	Scope            Scope          `json:"scope"`
+	Interaction      Interaction    `json:"interaction"`
+	Effects          []Effect       `json:"effects"`
+	Preconditions    []Precondition `json:"preconditions"`
+	Replay           Replay         `json:"replay"`
+	Registration     Registration   `json:"registration"`
+	Dispatch         Dispatch       `json:"dispatch"`
+	MachineHTTP      Readiness      `json:"machine_http"`
+	AdminMCP         Readiness      `json:"admin_mcp"`
+	EditorialMCP     []MCPRelation  `json:"editorial_mcp,omitempty"`
+	AdminMCPRelation *MCPRelation   `json:"admin_mcp_relation,omitempty"`
 }
 
 type Operation struct {
@@ -92,6 +94,10 @@ func clone(o Operation) Operation {
 	o.Metadata.Effects = slices.Clone(o.Metadata.Effects)
 	o.Metadata.Preconditions = slices.Clone(o.Metadata.Preconditions)
 	o.Metadata.EditorialMCP = slices.Clone(o.Metadata.EditorialMCP)
+	if o.Metadata.AdminMCPRelation != nil {
+		r := *o.Metadata.AdminMCPRelation
+		o.Metadata.AdminMCPRelation = &r
+	}
 	return o
 }
 func (c *Catalog) Operations() []Operation {
@@ -163,7 +169,7 @@ func (c *Catalog) ValidateRegistrations(patterns []string, optional []Registrati
 	return nil
 }
 
-var idPattern = regexp.MustCompile("^[A-Za-z][A-Za-z0-9]{0,95}$")
+var idPattern = regexp.MustCompile("^[A-Za-z][A-Za-z0-9]{0,127}$")
 var segmentPattern = regexp.MustCompile("^[A-Za-z0-9_.-]+$")
 var variablePattern = regexp.MustCompile("^[A-Za-z][A-Za-z0-9_]{0,63}$")
 
@@ -222,6 +228,14 @@ func validateMetadata(m Metadata) error {
 			return oneOf(s, "admin_origin", "if_match", "conditional_if_match", "body_version", "query_version", "saved_revision", "published_revision", "scoped_editorial_grant", "protocol_state", "human_secret", "conditional_human_secret", "review_context", "module_binding")
 		}) {
 		return errors.New("invalid effect or precondition classification")
+	}
+	if m.AdminMCPRelation != nil {
+		r := m.AdminMCPRelation
+		d, ok := machineops.Lookup(r.Tool)
+		if m.AdminMCP != RemoteOAuth || m.Credential != CookieOrPersonalKey || m.Registration != BaseRegistration || m.Scope != "site" || !oneOf(string(m.Interaction), "business", "transfer") || len(m.EditorialMCP) != 0 || r.Transport != "remote_admin" || r.Relation != "shared_authority" || !ok || d.BindingKind != "per_call" || d.Domain != "analytics" {
+			return errors.New("remote admin relation requires exact shared operation authority")
+		}
+		return nil
 	}
 	if m.AdminMCP == RemoteOAuth {
 		if m.Credential != CookieOrPersonalKey || m.Registration != BaseRegistration || m.Scope != "article" || m.Interaction != "business" || len(m.EditorialMCP) != 1 || m.EditorialMCP[0].Transport != "remote_editorial" || m.EditorialMCP[0].Relation != "shared_authority" || !oneOf(m.EditorialMCP[0].Tool, "get_saved_article", "save_draft", "list_article_revisions", "get_article_revision") {
@@ -377,13 +391,18 @@ func Parse(raw []byte) (*Catalog, error) {
 				return nil, fmt.Errorf("credential classification disagrees with OpenAPI for %s", entry.ID)
 			}
 			if metadata.Credential == CookieOrPersonalKey {
-				if reviewedSharedTool(entry.ID, method, path) == "" || !validPersonalKeySecurityScheme(doc.Components.SecuritySchemes) {
+				if reviewedSharedTool(entry.ID, method, path) == "" && reviewedAdminTool(entry.ID, method, path) == "" || !validPersonalKeySecurityScheme(doc.Components.SecuritySchemes) {
 					return nil, errors.New("personal key adapter is not an explicitly reviewed operation")
 				}
 			}
 			if metadata.AdminMCP == RemoteOAuth {
 				tool := reviewedSharedTool(entry.ID, method, path)
-				if tool == "" || metadata.EditorialMCP[0].Tool != tool {
+				if metadata.AdminMCPRelation != nil {
+					tool = reviewedAdminTool(entry.ID, method, path)
+					if tool == "" || metadata.AdminMCPRelation.Tool != tool {
+						return nil, errors.New("remote admin adapter is not an exact reviewed operation")
+					}
+				} else if tool == "" || metadata.EditorialMCP[0].Tool != tool {
 					return nil, errors.New("remote OAuth adapter is not an explicitly reviewed shared operation")
 				}
 			}
@@ -422,4 +441,13 @@ func reviewedSharedTool(id, method, path string) string {
 	default:
 		return ""
 	}
+}
+
+func reviewedAdminTool(id, method, path string) string {
+	for _, route := range machineops.AnalyticsRoutes() {
+		if id == route.ID && strings.ToUpper(method) == route.Method && route.Pattern == route.Method+" "+BasePath+path {
+			return route.Tool
+		}
+	}
+	return ""
 }

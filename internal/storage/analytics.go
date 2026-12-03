@@ -27,7 +27,9 @@ const (
 	// until it has this many searches in the selected range.
 	AnalyticsTermThreshold = 3
 	// AnalyticsMaxRangeDays bounds one report or export.
-	AnalyticsMaxRangeDays = AnalyticsRetentionDays + 1
+	AnalyticsMaxRangeDays        = AnalyticsRetentionDays + 1
+	AnalyticsMaxTranslationItems = 1024
+	AnalyticsExportMaxRows       = 100000
 
 	analyticsDailyReferrers = 500
 	analyticsDailyTerms     = 500
@@ -186,11 +188,14 @@ type AnalyticsSetting struct {
 
 // GetAnalyticsSetting returns the site's collection setting.
 func (s *Store) GetAnalyticsSetting(ctx context.Context, siteID uuid.UUID) (AnalyticsSetting, error) {
+	return s.analyticsSetting(ctx, s.db, siteID)
+}
+func (s *Store) analyticsSetting(ctx context.Context, q revisionReader, siteID uuid.UUID) (AnalyticsSetting, error) {
 	if siteID == uuid.Nil {
 		return AnalyticsSetting{}, ErrInvalid
 	}
 	var setting AnalyticsSetting
-	err := s.db.QueryRowContext(ctx, s.bind("SELECT enabled,not_found_monitor,settings_version FROM analytics_settings WHERE site_id=?"), s.id(siteID)).
+	err := q.QueryRowContext(ctx, s.bind("SELECT enabled,not_found_monitor,settings_version FROM analytics_settings WHERE site_id=?"), s.id(siteID)).
 		Scan(&setting.Enabled, &setting.NotFoundMonitor, &setting.Version)
 	if errors.Is(err, sql.ErrNoRows) {
 		return AnalyticsSetting{Enabled: true, NotFoundMonitor: true}, nil
@@ -201,13 +206,22 @@ func (s *Store) GetAnalyticsSetting(ctx context.Context, siteID uuid.UUID) (Anal
 // SetAnalyticsSetting saves the collection and 404 monitor switches when the
 // stored version still equals expectedVersion (0 for a site that never saved them).
 func (s *Store) SetAnalyticsSetting(ctx context.Context, siteID uuid.UUID, expectedVersion int64, setting AnalyticsSetting) (AnalyticsSetting, error) {
+	var result AnalyticsSetting
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		var err error
+		result, err = s.setAnalyticsSettingTx(ctx, tx, siteID, expectedVersion, setting)
+		return err
+	})
+	return result, err
+}
+func (s *Store) setAnalyticsSettingTx(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, expectedVersion int64, setting AnalyticsSetting) (AnalyticsSetting, error) {
 	if siteID == uuid.Nil || expectedVersion < 0 {
 		return AnalyticsSetting{}, ErrInvalid
 	}
 	enabled, monitor := setting.Enabled, setting.NotFoundMonitor
 	updated := AnalyticsSetting{Enabled: enabled, NotFoundMonitor: monitor, Version: expectedVersion + 1}
 	now := s.now().UTC().Truncate(time.Microsecond)
-	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+	err := func() error {
 		var current int64
 		err := tx.QueryRowContext(ctx, s.bind("SELECT settings_version FROM analytics_settings WHERE site_id=? FOR UPDATE"), s.id(siteID)).Scan(&current)
 		switch {
@@ -229,7 +243,7 @@ func (s *Store) SetAnalyticsSetting(ctx context.Context, siteID uuid.UUID, expec
 		_, err = tx.ExecContext(ctx, s.bind("UPDATE analytics_settings SET enabled=?,not_found_monitor=?,settings_version=?,updated_at=? WHERE site_id=?"),
 			enabled, monitor, updated.Version, now, s.id(siteID))
 		return err
-	})
+	}()
 	if err != nil {
 		return AnalyticsSetting{}, err
 	}
@@ -709,7 +723,7 @@ func (s *Store) AnalyticsArticleGroup(ctx context.Context, siteID, contentID uui
 	}
 	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT c2.content_id,c2.locale FROM content_items c
 		JOIN content_items c2 ON c2.translation_group_id=c.translation_group_id AND c2.site_id=c.site_id
-		WHERE c.site_id=? AND c.content_id=? ORDER BY c2.locale,c2.content_id`), s.id(siteID), s.id(contentID))
+		WHERE c.site_id=? AND c.content_id=? ORDER BY c2.locale,c2.content_id LIMIT ?`), s.id(siteID), s.id(contentID), AnalyticsMaxTranslationItems+1)
 	if err != nil {
 		return nil, err
 	}
@@ -725,6 +739,9 @@ func (s *Store) AnalyticsArticleGroup(ctx context.Context, siteID, contentID uui
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, err
+	}
+	if len(items) > AnalyticsMaxTranslationItems {
+		return nil, ErrInvalid
 	}
 	if len(items) == 0 {
 		item := AnalyticsArticleTotal{ContentID: contentID}
@@ -897,13 +914,27 @@ type AnalyticsArticleDayRow struct {
 // from one query, with the current public title and path when there is one.
 // The visitor runs with the query open and should avoid network I/O.
 func (s *Store) VisitAnalyticsArticleDays(ctx context.Context, siteID uuid.UUID, from, to int64, visit func(AnalyticsArticleDayRow) error) error {
+	return s.visitAnalyticsArticleDays(ctx, siteID, from, to, 0, visit)
+}
+func (s *Store) VisitAnalyticsArticleDaysBounded(ctx context.Context, siteID uuid.UUID, from, to int64, limit int, visit func(AnalyticsArticleDayRow) error) error {
+	if limit < 1 || limit > AnalyticsExportMaxRows+1 {
+		return ErrInvalid
+	}
+	return s.visitAnalyticsArticleDays(ctx, siteID, from, to, limit, visit)
+}
+func (s *Store) visitAnalyticsArticleDays(ctx context.Context, siteID uuid.UUID, from, to int64, limit int, visit func(AnalyticsArticleDayRow) error) error {
 	args, err := s.analyticsRangeArgs(siteID, from, to)
 	if err != nil || visit == nil {
 		return ErrInvalid
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT a.utc_day,a.content_id,a.locale,SUM(a.views),COALESCE(MAX(p.title),''),COALESCE(MAX(p.canonical_path),'')
+	query := `SELECT a.utc_day,a.content_id,a.locale,SUM(a.views),COALESCE(MAX(p.title),''),COALESCE(MAX(p.canonical_path),'')
 		FROM analytics_article_days a LEFT JOIN published_items p ON p.content_id=a.content_id AND p.site_id=a.site_id
-		WHERE a.site_id=? AND a.utc_day BETWEEN ? AND ? GROUP BY a.utc_day,a.content_id,a.locale ORDER BY a.utc_day,a.content_id`), args...)
+		WHERE a.site_id=? AND a.utc_day BETWEEN ? AND ? GROUP BY a.utc_day,a.content_id,a.locale ORDER BY a.utc_day,a.content_id,a.locale`
+	if limit > 0 {
+		query += " LIMIT ?"
+		args = append(args, limit)
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(query), args...)
 	if err != nil {
 		return err
 	}
@@ -999,13 +1030,27 @@ type AnalyticsListingDayRow struct {
 
 // VisitAnalyticsListingDays visits listing views by day and listing in the range.
 func (s *Store) VisitAnalyticsListingDays(ctx context.Context, siteID uuid.UUID, from, to int64, visit func(AnalyticsListingDayRow) error) error {
+	return s.visitAnalyticsListingDays(ctx, siteID, from, to, 0, visit)
+}
+func (s *Store) VisitAnalyticsListingDaysBounded(ctx context.Context, siteID uuid.UUID, from, to int64, limit int, visit func(AnalyticsListingDayRow) error) error {
+	if limit < 1 || limit > AnalyticsExportMaxRows+1 {
+		return ErrInvalid
+	}
+	return s.visitAnalyticsListingDays(ctx, siteID, from, to, limit, visit)
+}
+func (s *Store) visitAnalyticsListingDays(ctx context.Context, siteID uuid.UUID, from, to int64, limit int, visit func(AnalyticsListingDayRow) error) error {
 	args, err := s.analyticsRangeArgs(siteID, from, to)
 	if err != nil || visit == nil {
 		return ErrInvalid
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT utc_day,listing_kind,listing_ref,locale,SUM(views) FROM analytics_listing_days
+	query := `SELECT utc_day,listing_kind,listing_ref,locale,SUM(views) FROM analytics_listing_days
 		WHERE site_id=? AND utc_day BETWEEN ? AND ? GROUP BY utc_day,listing_kind,listing_ref,locale
-		ORDER BY utc_day,listing_kind,listing_ref,locale`), args...)
+		ORDER BY utc_day,listing_kind,listing_ref,locale`
+	if limit > 0 {
+		query += " LIMIT ?"
+		args = append(args, limit)
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(query), args...)
 	if err != nil {
 		return err
 	}
@@ -1031,12 +1076,26 @@ type AnalyticsReferrerDayRow struct {
 
 // VisitAnalyticsReferrerDays visits referred views by day and host in the range.
 func (s *Store) VisitAnalyticsReferrerDays(ctx context.Context, siteID uuid.UUID, from, to int64, visit func(AnalyticsReferrerDayRow) error) error {
+	return s.visitAnalyticsReferrerDays(ctx, siteID, from, to, 0, visit)
+}
+func (s *Store) VisitAnalyticsReferrerDaysBounded(ctx context.Context, siteID uuid.UUID, from, to int64, limit int, visit func(AnalyticsReferrerDayRow) error) error {
+	if limit < 1 || limit > AnalyticsExportMaxRows+1 {
+		return ErrInvalid
+	}
+	return s.visitAnalyticsReferrerDays(ctx, siteID, from, to, limit, visit)
+}
+func (s *Store) visitAnalyticsReferrerDays(ctx context.Context, siteID uuid.UUID, from, to int64, limit int, visit func(AnalyticsReferrerDayRow) error) error {
 	args, err := s.analyticsRangeArgs(siteID, from, to)
 	if err != nil || visit == nil {
 		return ErrInvalid
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT utc_day,referrer_host,SUM(views) FROM analytics_referrer_days
-		WHERE site_id=? AND utc_day BETWEEN ? AND ? GROUP BY utc_day,referrer_host ORDER BY utc_day,referrer_host`), args...)
+	query := `SELECT utc_day,referrer_host,SUM(views) FROM analytics_referrer_days
+		WHERE site_id=? AND utc_day BETWEEN ? AND ? GROUP BY utc_day,referrer_host ORDER BY utc_day,referrer_host`
+	if limit > 0 {
+		query += " LIMIT ?"
+		args = append(args, limit)
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(query), args...)
 	if err != nil {
 		return err
 	}

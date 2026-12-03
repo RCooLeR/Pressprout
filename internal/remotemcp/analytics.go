@@ -1,0 +1,241 @@
+package remotemcp
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	jsonv2 "encoding/json/v2"
+	"github.com/google/uuid"
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"net/http"
+	"pressprout/internal/analyticsservice"
+	"pressprout/internal/machineops"
+	"pressprout/internal/storage"
+	"strconv"
+)
+
+type analyticsInput struct {
+	From            string `json:"from,omitempty"`
+	To              string `json:"to,omitempty"`
+	Locale          string `json:"locale,omitempty"`
+	Sort            string `json:"sort,omitempty"`
+	Report          string `json:"report,omitempty"`
+	ContentID       string `json:"content_id,omitempty"`
+	Cursor          string `json:"cursor,omitempty"`
+	IfMatch         string `json:"if_match,omitempty"`
+	Page            int    `json:"page,omitempty"`
+	PerPage         int    `json:"per_page,omitempty"`
+	Limit           int    `json:"limit,omitempty"`
+	Enabled         *bool  `json:"enabled,omitempty"`
+	NotFoundMonitor *bool  `json:"not_found_monitor,omitempty"`
+}
+
+func analyticsInputFields(operation string) (map[string]any, []string) {
+	fields := map[string]any{}
+	stringField := func(names ...string) {
+		for _, name := range names {
+			fields[name] = map[string]any{"type": "string"}
+		}
+	}
+	integerField := func(names ...string) {
+		for _, name := range names {
+			fields[name] = map[string]any{"type": "integer"}
+		}
+	}
+	var required []string
+	switch operation {
+	case "getAnalyticsOverview", "getAnalyticsArticle", "listAnalyticsArticles", "listAnalyticsListings", "listAnalyticsReferrers", "listAnalyticsSearches", "exportAnalytics":
+		stringField("from", "to")
+	}
+	switch operation {
+	case "getAnalyticsArticle":
+		stringField("content_id")
+		required = []string{"content_id"}
+	case "listAnalyticsArticles":
+		stringField("locale")
+		integerField("page", "per_page")
+	case "listAnalyticsListings", "listAnalyticsReferrers":
+		integerField("page", "per_page")
+	case "listAnalyticsSearches":
+		stringField("sort")
+		integerField("page", "per_page")
+	case "exportAnalytics":
+		stringField("report", "cursor")
+		fields["limit"] = map[string]any{"type": "integer", "minimum": 1, "maximum": analyticsservice.MaxExportPageRows}
+	case "setAnalyticsSettings":
+		stringField("if_match")
+		fields["enabled"] = map[string]any{"type": "boolean"}
+		fields["not_found_monitor"] = map[string]any{"type": "boolean"}
+		required = []string{"if_match", "enabled", "not_found_monitor"}
+	}
+	return fields, required
+}
+
+func parseAnalyticsInput(operation string, raw []byte) (analyticsInput, analyticsservice.Query, error) {
+	if len(raw) == 0 {
+		raw = []byte("{}")
+	}
+	var input *analyticsInput
+	var fields map[string]json.RawMessage
+	if len(raw) > 64<<10 || jsonv2.Unmarshal(raw, &input, jsonv2.RejectUnknownMembers(true)) != nil || input == nil || jsonv2.Unmarshal(raw, &fields) != nil {
+		return analyticsInput{}, analyticsservice.Query{}, storage.ErrInvalid
+	}
+	allowed, required := analyticsInputFields(operation)
+	for name, value := range fields {
+		if _, ok := allowed[name]; !ok || bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+			return analyticsInput{}, analyticsservice.Query{}, storage.ErrInvalid
+		}
+	}
+	for _, name := range required {
+		if _, ok := fields[name]; !ok {
+			return analyticsInput{}, analyticsservice.Query{}, storage.ErrInvalid
+		}
+	}
+	q := analyticsservice.Query{From: input.From, To: input.To, Locale: input.Locale, Sort: input.Sort, Report: input.Report, Page: input.Page, PerPage: input.PerPage}
+	_, q.FromPresent = fields["from"]
+	_, q.ToPresent = fields["to"]
+	if input.Limit == 0 {
+		if _, ok := fields["limit"]; ok {
+			return analyticsInput{}, q, storage.ErrInvalid
+		}
+		input.Limit = analyticsservice.MaxExportPageRows
+	}
+	return *input, q, nil
+}
+
+func analyticsToolResult[T any](ctx context.Context, s *Server, result analyticsservice.Result[T], err error) (*mcp.CallToolResult, error) {
+	if err != nil {
+		return toolFailure("The analytics operation is unavailable or its arguments are invalid."), nil
+	}
+	body, err := analyticsservice.EncodeAndFence(ctx, analyticsservice.Service{Store: s.Store, HostID: s.HostID}, result)
+	if err != nil {
+		return toolFailure("The analytics operation is unavailable."), nil
+	}
+	out := &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(body)}}}
+	if err := s.Store.FenceOperationRelease(ctx, result.Release); err != nil {
+		return toolFailure("The analytics operation is unavailable."), nil
+	}
+	return out, nil
+}
+
+type analyticsSettingsEnvelope struct {
+	Setting storage.AnalyticsSetting `json:"setting"`
+	ETag    string                   `json:"etag"`
+}
+
+func (s *Server) analyticsTool(ctx context.Context, remote storage.RemoteMCPAuthority, operation string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	a, err := s.Store.LookupRemoteMCPOperation(ctx, remote, operation)
+	if err != nil {
+		return toolFailure("The analytics operation is unavailable."), nil
+	}
+	in, q, err := parseAnalyticsInput(operation, req.Params.Arguments)
+	if err != nil {
+		return toolFailure("Invalid tool arguments."), nil
+	}
+	service := analyticsservice.Service{Store: s.Store, HostID: s.HostID}
+	switch operation {
+	case "getAnalyticsSummary":
+		r, err := service.Summary(ctx, a)
+		return analyticsToolResult(ctx, s, r, err)
+	case "getAnalyticsOverview":
+		r, err := service.Overview(ctx, a, q)
+		return analyticsToolResult(ctx, s, r, err)
+	case "listAnalyticsArticles":
+		r, err := service.Articles(ctx, a, q)
+		return analyticsToolResult(ctx, s, r, err)
+	case "getAnalyticsArticle":
+		id, err := uuid.Parse(in.ContentID)
+		if err != nil || id == uuid.Nil || id.String() != in.ContentID {
+			return toolFailure("Invalid content_id."), nil
+		}
+		r, err := service.Article(ctx, a, id, q)
+		return analyticsToolResult(ctx, s, r, err)
+	case "listAnalyticsListings":
+		r, err := service.Listings(ctx, a, q)
+		return analyticsToolResult(ctx, s, r, err)
+	case "listAnalyticsReferrers":
+		r, err := service.Referrers(ctx, a, q)
+		return analyticsToolResult(ctx, s, r, err)
+	case "listAnalyticsSearches":
+		r, err := service.Searches(ctx, a, q)
+		return analyticsToolResult(ctx, s, r, err)
+	case "getAnalyticsNotFound":
+		r, err := service.NotFound(ctx, a)
+		return analyticsToolResult(ctx, s, r, err)
+	case "getAnalyticsSettings":
+		r, err := service.ReadSettings(ctx, a)
+		return analyticsToolResult(ctx, s, analyticsservice.Result[analyticsSettingsEnvelope]{Data: analyticsSettingsEnvelope{r.Data, strongDraftTag(r.Data.Version)}, Release: r.Release}, err)
+	case "setAnalyticsSettings":
+		if len(in.IfMatch) < 3 || in.IfMatch[0] != '"' || in.IfMatch[len(in.IfMatch)-1] != '"' || in.Enabled == nil || in.NotFoundMonitor == nil {
+			return toolFailure("Supply one strong if_match version and both settings."), nil
+		}
+		expected, err := strconv.ParseInt(in.IfMatch[1:len(in.IfMatch)-1], 10, 64)
+		if err != nil || expected < 0 || strongDraftTag(expected) != in.IfMatch {
+			return toolFailure("Supply one strong if_match version."), nil
+		}
+		r, err := service.WriteSettings(ctx, a, expected, storage.AnalyticsSetting{Enabled: *in.Enabled, NotFoundMonitor: *in.NotFoundMonitor})
+		if err != nil {
+			return toolFailure("The analytics settings could not be saved."), nil
+		}
+		if r.Conflict {
+			result, err := analyticsToolResult(ctx, s, analyticsservice.Result[struct {
+				Conflict bool   `json:"conflict"`
+				ETag     string `json:"etag"`
+			}]{Data: struct {
+				Conflict bool   `json:"conflict"`
+				ETag     string `json:"etag"`
+			}{true, strongDraftTag(r.Setting.Version)}, Release: r.Release}, nil)
+			if result != nil {
+				result.IsError = true
+			}
+			return result, err
+		}
+		result, err := analyticsToolResult(ctx, s, analyticsservice.Result[analyticsSettingsEnvelope]{Data: analyticsSettingsEnvelope{r.Setting, strongDraftTag(r.Setting.Version)}, Release: r.Release}, nil)
+		if err != nil || result.IsError {
+			return toolFailure(`{"outcome":"unknown","message":"Settings may have been saved; read them before retrying."}`), nil
+		}
+		return result, nil
+	case "exportAnalytics":
+		r, err := service.ExportRows(ctx, a, q, in.Cursor, in.Limit)
+		return analyticsToolResult(ctx, s, r, err)
+	}
+	return toolFailure("Unsupported analytics operation."), nil
+}
+
+func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote storage.RemoteMCPAuthority, operations machineops.Set) {
+	server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Instructions: "Use only the exact approved CMS operations. Analytics reports read live counters; export continuation is not an immutable snapshot.", PageSize: 100})
+	server.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
+		return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
+			result, err := next(ctx, method, request)
+			if method != "tools/list" || err != nil {
+				return result, err
+			}
+			current, err := s.Store.RemoteMCPSitePermissions(ctx, remote)
+			if err != nil || current != operations {
+				return nil, &jsonrpc.Error{Code: jsonrpc.CodeInternalError, Message: "the approved operations are unavailable"}
+			}
+			list, ok := result.(*mcp.ListToolsResult)
+			if !ok {
+				return nil, &jsonrpc.Error{Code: jsonrpc.CodeInternalError, Message: "the approved operations are unavailable"}
+			}
+			list.Cacheable = mcp.Cacheable{CacheScope: "private", TTLMs: 0}
+			return list, nil
+		}
+	})
+	for _, route := range machineops.AnalyticsRoutes() {
+		if !operations.Has(route.ID) {
+			continue
+		}
+		definition, _ := machineops.Lookup(route.ID)
+		fields, required := analyticsInputFields(route.ID)
+		schema := map[string]any{"type": "object", "additionalProperties": false, "properties": fields}
+		if len(required) > 0 {
+			schema["required"] = required
+		}
+		server.AddTool(&mcp.Tool{Name: route.Tool, Description: "Run the explicitly approved native analytics operation " + route.ID + ".", InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(false)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			return s.analyticsTool(ctx, remote, route.ID, req)
+		})
+	}
+	mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: 64 << 10, DisableLocalhostProtection: true}).ServeHTTP(w, r)
+}

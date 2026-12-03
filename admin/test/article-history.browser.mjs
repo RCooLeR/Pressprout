@@ -3,6 +3,7 @@ import test from "node:test";
 import {readFile, mkdir} from "node:fs/promises";
 import {join} from "node:path";
 import {openDesk, origin, id, operatorSession} from "./analytics-fixture.mjs";
+import {operationCatalog} from "./operation-fixture.mjs";
 
 const history = "Read revision history";
 const read = "Read saved article and fields";
@@ -26,6 +27,7 @@ test("history-only keys and reductions preserve operation boundaries", {timeout:
   await page.route(origin+"/api/v1/types",route=>route.fulfill({json:{items:[]}}));
   await page.route(origin+"/api/v1/session/integration-keys**",route=>{
    const req=route.request(), path=new URL(req.url()).pathname;
+   if(path.endsWith("/operations")) return route.fulfill({json:operationCatalog()});
    if(req.method()==="GET") return route.fulfill({json:{available:true,can_create_read:true,can_create_history:true,can_create_save:true,items:keys,limits}});
    const body=req.postDataJSON(); writes.push({path,body,tag:req.headers()["if-match"]});
    if(path.endsWith("integration-keys")) {const created={...key(72,body.name,body.operations),policy:body};keys.push(created);return route.fulfill({json:{key:created,credential:`ppk1_${created.id}_${"A".repeat(43)}`}});}

@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/machineops"
 	"pressprout/internal/storage"
 )
 
@@ -30,6 +31,7 @@ type personalKeyLimits struct {
 }
 
 func (a *API) registerPersonalKeys() {
+	a.mux.HandleFunc("GET /api/v1/session/integration-keys/operations", a.auth(a.personalKeyOperations))
 	a.mux.HandleFunc("GET /api/v1/session/integration-keys", a.auth(a.ownPersonalKeys))
 	a.mux.HandleFunc("POST /api/v1/session/integration-keys", a.auth(a.ownPersonalKeys))
 	a.mux.HandleFunc("PUT /api/v1/session/integration-keys/{key}/policy", a.auth(a.changePersonalKey))
@@ -82,7 +84,7 @@ func (a *API) writePersonalKeyResult(w http.ResponseWriter, r *http.Request, dat
 		fail(err)
 		return
 	}
-	if body.Len() > 256<<10 {
+	if body.Len() > 100*(2*machineops.MaxOperations*(machineops.MaxIDBytes+24)+(4<<10)) {
 		fail(storage.ErrInvalid)
 		return
 	}
@@ -180,7 +182,7 @@ func (a *API) ownPersonalKeys(w http.ResponseWriter, r *http.Request, p access.P
 		Name string `json:"name"`
 		storage.PersonalKeyPolicy
 	}
-	if !decode(w, r, &in, 4096) {
+	if !decode(w, r, &in, machineops.MaxOperations*(machineops.MaxIDBytes+4)+(4<<10)) {
 		return
 	}
 	issued, err := a.store.CreatePersonalKey(r.Context(), authority, in.Name, in.PersonalKeyPolicy)
@@ -220,7 +222,7 @@ func (a *API) changePersonalKey(w http.ResponseWriter, r *http.Request, p access
 		a.writePersonalKeyResult(w, r, issued, issued.Release, 200, issued.Key.Version)
 	case http.MethodPut:
 		var in storage.PersonalKeyPolicy
-		if !decode(w, r, &in, 4096) {
+		if !decode(w, r, &in, machineops.MaxOperations*(machineops.MaxIDBytes+4)+(4<<10)) {
 			return
 		}
 		result, err := a.store.ReducePersonalKey(r.Context(), authority, id, expected, in)

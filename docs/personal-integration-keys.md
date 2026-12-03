@@ -1,6 +1,6 @@
 # Personal integration keys
 
-Personal integration keys are an owner-managed server-to-server credential for saved-article operations: read a private draft with GET (or HEAD) /api/v1/content/{id}, save its versioned draft with PUT on the same path, or explicitly read retained history with GET (or HEAD) /api/v1/content/{id}/revisions and /api/v1/content/{id}/revisions/{revision}. They do not publish articles, create drafts, browse the content registry, read/select private media, manage keys, or authorize MCP tools. Other admin operations continue to use their existing credential paths. The operation catalog records this limited support; its metadata does not authorize requests.
+Personal integration keys are owner-managed server-to-server credentials for explicitly selected saved-article and site analytics operations. Existing `article`, `save` and `history` permissions retain their meanings. Analytics permissions use the exact existing API operation IDs below. Keys do not authorize MCP tools; delegated MCP has its own explicit consent. The operation catalog describes implemented adapters and never authorizes a request.
 
 ## Issue and manage
 
@@ -10,7 +10,7 @@ Choose an explicit expiry no later than 90 days ahead. There are fixed limits of
 
 The credential is shown once after a successful create or rotation. Store it in the integrating service's secret manager; do not put it in browser code, URLs, source control, screenshots or logs. Listing keys never returns credentials or digests. The canonical credential format is ppk1_<UUID>_<43-character base64url secret>; the random secret has 32 bytes of entropy. Storage retains its SHA-256 verifier, never the credential. The UUID identifies a candidate row and grants no authority by itself.
 
-Rotation atomically replaces the verifier under the same key identity and increments its version, with no overlap between the old and new secret. It preserves the scope and expiry. Reduction may remove write access, narrow selectors or shorten expiry; it cannot widen an existing policy. A key invalidated by owner changes, expiry or restore cannot be revived through rotation. Any unrevoked metadata row can be explicitly revoked, including an expired row. Mutations require the listed strong If-Match version. A 412 requires a fresh list and an intentional retry. A 5xx or lost response may follow a committed change: reload successfully before another lifecycle change; a lost one-time secret cannot be retrieved.
+Rotation atomically replaces the verifier under the same key identity and increments its version, with no overlap between the old and new secret. It preserves the scope and expiry. Reduction may remove exact operations, narrow compatible selectors or shorten expiry; it cannot widen an existing policy or upgrade its frozen semantic versions. Metadata exposes readonly `operation_versions` beside `policy`; an older semantic version remains visible and revocable, but cannot execute a newer operation. A key invalidated by owner changes, expiry or restore cannot be revived through rotation. Any unrevoked metadata row can be explicitly revoked, including an expired row. Mutations require the listed strong If-Match version. A 412 requires a fresh list and an intentional retry. A 5xx or lost response may follow a committed change: reload successfully before another lifecycle change; a lost one-time secret cannot be retrieved.
 
 ## Exact article authority
 
@@ -24,6 +24,32 @@ Read, save and buffered response release recheck native authority, key revision/
 
 Keys cannot select a new private-media version merely because the owner is a site operator. Retained unchanged references preserve the existing native draft rules. New article and reusable-section references are constrained by the key's locale/article/type selectors as applicable; a type-scoped key therefore cannot add cross-type reusable-section references. No private-media read or picker operation is granted by this first slice.
 
+## Exact site analytics authority
+
+Select each operation explicitly, with no locale, type or article selector. A selector is rejected for a whole-site operation, including a policy mixing article and site permissions. Selecting `article`, `save`, `history` or an article preset grants no site statistics.
+
+| Permission / MCP tool | HTTP route | Live owner requirement |
+| --- | --- | --- |
+| `getAnalyticsSummary` | GET /api/v1/analytics/summary | Site analytics reader |
+| `getAnalyticsOverview` | GET /api/v1/analytics/overview | Site analytics reader |
+| `listAnalyticsArticles` | GET /api/v1/analytics/articles | Site analytics reader |
+| `getAnalyticsArticle` | GET /api/v1/analytics/articles/{id} | Site analytics reader |
+| `listAnalyticsListings` | GET /api/v1/analytics/listings | Site analytics reader |
+| `listAnalyticsReferrers` | GET /api/v1/analytics/referrers | Site analytics reader |
+| `listAnalyticsSearches` | GET /api/v1/analytics/searches | Site analytics reader |
+| `getAnalyticsNotFound` | GET /api/v1/analytics/not-found | Site analytics reader |
+| `getAnalyticsSettings` | GET /api/v1/analytics/settings | Site operator |
+| `setAnalyticsSettings` | PUT /api/v1/analytics/settings | Site operator |
+| `exportAnalytics` | GET /api/v1/analytics/export.csv | Site analytics reader |
+
+A site analytics reader is a site-wide operator, editor or publisher, or a site-wide custom role with draft-read plus edit or publish permission. Locale/article scoped accounts, translators and generic draft readers do not qualify. Settings read, settings write and export are independent choices; an operator owner does not implicitly lend those operations to a key. The 404 report's redirect-management hint is available only to an operator Desk session.
+
+Reports keep the native site-day ranges, pagination, search-term threshold and current article descriptions. Reads observe live counters across separate queries, so they are not immutable snapshots. Native authority is checked before reading and again before releasing bounded JSON or a missing-target response. Responses are private, no-store; HEAD returns no body. Settings PUT retains the strong If-Match CAS contract and returns 409 with the current ETag after an authorized stale write. If response authority fails after a committed save, reload before retrying.
+
+CSV export is generated and authorized before response headers, with at most 100000 data rows and 16 MiB of CSV. Narrow the date range when that ceiling is exceeded. Spreadsheet formula escaping and native row order are preserved. Article translation-group reports accept at most 1024 items, and encoded JSON responses are bounded to 32 MiB.
+
+Exact policies contain at most 1024 supported IDs, each at most 128 bytes, with no wildcard or future operations. The session-only GET /api/v1/session/integration-keys/operations returns current operation eligibility and exact convenience presets. Selecting a preset captures its listed IDs; later additions do not expand an existing key.
+
 ## Transport and requests
 
 Send Authorization: Bearer <credential> without a browser Origin header or a Desk session cookie. Ambiguous cookie-plus-key requests and every Origin-bearing key request are refused. The configured admin origin must be HTTPS, with the existing explicit localhost or loopback HTTP development exception. Reverse-proxy TLS is supported through the configured origin rather than the backend socket's TLS state. An insecure nonloopback Desk still works with its normal sessions, but key creation, rotation and use are unavailable; metadata, reduction and revocation remain available.
@@ -36,12 +62,13 @@ Each API instance admits four concurrent key operations and 32 waiting requests,
 
 Key-specific events contain closed metadata: bare site/key/actor/owner identities, action, operation, outcome, version, target, correlation and time. They do not contain secrets, verifiers, key labels, article bodies or raw request/error details. Lifecycle and request events have separate fixed pools of 2,000 and 8,000 rows per site, so request flooding cannot evict lifecycle history. Each pool removes expired events in bounded batches and evicts its oldest rows when full; saturated drop counters record capacity evictions. Ninety-day history is a retention ceiling targeted by bounded recurring worker maintenance and activity cleanup, not a minimum guaranteed retention under pool pressure. This slice does not provide a Desk event-history viewer.
 
-A prepared read, committed save and authorized response release are distinct event outcomes. Release authorization records the immediate native fence, not proof that a remote client received network bytes. Last-used time is observational, updated at most about once per minute after response output, and conditional on the same live key revision. It cannot extend lifetime or reactivate a rotated/revoked key.
+A prepared read/operation, committed save/operation and authorized response release are distinct event outcomes. Release authorization records the immediate native fence, not proof that a remote client received network bytes. Last-used time is observational, updated at most about once per minute after response output, and conditional on the same live key revision. It cannot extend lifetime or reactivate a rotated/revoked key.
 
 Native backup verification checks bounded key, allowlist, admission and event pages before credentials are scrubbed. Past key metadata (created, updated, revoked and last-used) and event times must fit the portable UTC year range 1000–9999 and cannot exceed the verification host clock by more than five minutes. Malformed restored times are rejected without rewriting them; ordinary future expiry remains permitted within the key lifetime. Restore explicitly clears copied verifiers for every retained site and uses the fresh global restore epoch; a separately configured secondary site is not exempt. Copied keys remain disarmed even when account credential versions happen to match. Account erasure clears key labels and verifiers while retaining bare identity receipts. Restoring old credential material is not a supported way to reactivate a key: sign in with a fresh session and issue a new key after restore verification.
 
 ## Lifecycle HTTP routes
 
+- GET /api/v1/session/integration-keys/operations: current exact operation choices and presets.
 - GET /api/v1/session/integration-keys: owner metadata and fixed limits.
 - POST /api/v1/session/integration-keys: create an owner key with name, operations, scope and expires_at.
 - PUT /api/v1/session/integration-keys/{key}/policy: reduce the complete policy.
@@ -50,4 +77,4 @@ Native backup verification checks bounded key, allowlist, admission and event pa
 - GET /api/v1/users/{id}/integration-keys: operator metadata inspection.
 - DELETE /api/v1/users/{id}/integration-keys/{key}: operator revocation.
 
-These seven lifecycle operations require Desk sessions and never accept integration keys. Lists use bounded UUID keyset pagination (after and limit, maximum 100). The OpenAPI document preserves the existing cookie and external-editorial bearer schemes while adding the personal integration bearer alternative only to the two supported article operations. This is a personal article-authoring slice, not complete admin-machine or MCP parity.
+These lifecycle and operation-choice routes require Desk sessions and never accept integration keys. Lists use bounded UUID keyset pagination (after and limit, maximum 100). The OpenAPI document preserves the existing cookie and external-editorial bearer schemes while adding the personal integration bearer alternative only to explicitly implemented article/history and analytics adapters. Other core admin domains keep their existing credential paths.

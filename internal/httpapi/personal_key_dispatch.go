@@ -9,6 +9,7 @@ import (
 	"github.com/RCooLeR/kit/webauth"
 	"github.com/google/uuid"
 
+	"pressprout/internal/machineops"
 	"pressprout/internal/storage"
 )
 
@@ -24,6 +25,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if op := machineops.AnalyticsOperation(method, pattern); op != "" {
+		return op
+	}
 	if (pattern == "GET /api/v1/content/{id}/revisions" || pattern == "GET /api/v1/content/{id}/revisions/{revision}") && (method == http.MethodGet || method == http.MethodHead) {
 		return storage.PersonalKeyHistory
 	}
@@ -84,8 +88,9 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	}
 	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/content/"), "/")
 	pathID := parts[0]
+	isAnalytics := machineops.AnalyticsOperation(r.Method, pattern) != ""
 	target, err := uuid.Parse(pathID)
-	if err != nil || target == uuid.Nil || target.String() != pathID || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
+	if !isAnalytics && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
 		failure(w, storage.ErrNotFound)
 		return true
 	}
@@ -129,7 +134,15 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	authority := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: a.siteID, ActorID: identity.OwnerID, ExpectedEpoch: epoch, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, Operation: operation}
 	tracked := &personalKeyResponse{ResponseWriter: w}
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
-	if operation == storage.PersonalKeyHistory {
+	if isAnalytics {
+		target = uuid.Nil
+		if operation == "getAnalyticsArticle" {
+			// This exact adapter runs before ServeMux binds path variables.
+			// The shared handler still validates the canonical UUID itself.
+			r.SetPathValue("id", strings.TrimPrefix(r.URL.Path, "/api/v1/analytics/articles/"))
+		}
+		a.authorityAnalytics(tracked, r, storage.OperationAuthority(authority), operation)
+	} else if operation == storage.PersonalKeyHistory {
 		revision := ""
 		if len(parts) == 3 {
 			revision = parts[2]

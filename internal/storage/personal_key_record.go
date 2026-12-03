@@ -8,6 +8,7 @@ import (
 
 	"github.com/RCooLeR/kit/webauth"
 	"github.com/google/uuid"
+	"pressprout/internal/machineops"
 )
 
 const personalKeyColumns = "key_id,owner_id,name,secret_digest,key_version,credential_version,policy_version,restore_epoch,scope_locale,scope_type_id,scope_content_id,created_at,updated_at,expires_at,revoked_at,revoked_reason,last_used_at"
@@ -70,36 +71,28 @@ func (s *Store) readPersonalKey(ctx context.Context, q revisionReader, site, id 
 	if err != nil {
 		return personalKeyRecord{}, err
 	}
-	rows, err := q.QueryContext(ctx, s.bind("SELECT operation_id FROM site_api_key_operations WHERE site_id=? AND key_id=? ORDER BY operation_id"), s.id(site), s.id(id))
+	rows, err := q.QueryContext(ctx, s.bind("SELECT operation_id,semantic_version FROM site_api_key_operations WHERE site_id=? AND key_id=? ORDER BY operation_id LIMIT ?"), s.id(site), s.id(id), machineops.MaxOperations+1)
 	if err != nil {
 		return personalKeyRecord{}, err
 	}
 	defer rows.Close()
-	count := 0
+	entries := []machineops.Entry{}
 	for rows.Next() {
-		count++
-		var operation string
-		if err := rows.Scan(&operation); err != nil {
+		var entry machineops.Entry
+		if err := rows.Scan(&entry.ID, &entry.SemanticVersion); err != nil {
 			return personalKeyRecord{}, err
 		}
-		var bit uint8
-		switch operation {
-		case PersonalKeyArticle:
-			bit = 1
-		case PersonalKeySave:
-			bit = 2
-		case PersonalKeyHistory:
-			bit = 4
-		default:
+		entries = append(entries, entry)
+		if len(entries) > machineops.MaxOperations {
 			return personalKeyRecord{}, ErrInvalid
 		}
-		if count > 3 || record.policy.operations&bit != 0 {
-			return personalKeyRecord{}, ErrInvalid
-		}
-		record.policy.operations |= bit
 	}
 	if err := rows.Err(); err != nil {
 		return personalKeyRecord{}, err
+	}
+	record.policy.operations, err = machineops.FromEntries(entries)
+	if err != nil {
+		return personalKeyRecord{}, ErrInvalid
 	}
 	if err := record.validStored(); err != nil {
 		return personalKeyRecord{}, err
@@ -109,7 +102,7 @@ func (s *Store) readPersonalKey(ctx context.Context, q revisionReader, site, id 
 
 func (r personalKeyRecord) validStored() error {
 	m := r.metadata
-	if m.ID == uuid.Nil || m.OwnerID == uuid.Nil || m.Version < 1 || m.Version > PersonalKeyMaxVersion || r.credentialVersion < 1 || r.policyVersion != PersonalKeyPolicyVersion || r.policy.operations == 0 || r.policy.operations&3 == 2 || r.policy.operations&^uint8(7) != 0 {
+	if m.ID == uuid.Nil || m.OwnerID == uuid.Nil || m.Version < 1 || m.Version > PersonalKeyMaxVersion || r.credentialVersion < 1 || r.policyVersion != PersonalKeyPolicyVersion || r.policy.operations.Empty() || r.policy.operations.ContainsID(PersonalKeySave) && !r.policy.operations.ContainsID(PersonalKeyArticle) {
 		return ErrInvalid
 	}
 	if m.CreatedAt.IsZero() || m.UpdatedAt.Before(m.CreatedAt) || !r.policy.expires.After(m.CreatedAt) || r.policy.expires.After(m.CreatedAt.Add(PersonalKeyMaxLifetime)) {
@@ -118,6 +111,12 @@ func (r personalKeyRecord) validStored() error {
 	if r.policy.locale != "" {
 		canonical, err := CanonicalLocale(r.policy.locale)
 		if err != nil || canonical != r.policy.locale {
+			return ErrInvalid
+		}
+	}
+	for _, id := range r.policy.operations.IDs() {
+		definition, _ := machineops.Lookup(id)
+		if definition.ScopeKind == "site" && (r.policy.locale != "" || r.policy.typ != uuid.Nil || r.policy.content != uuid.Nil) {
 			return ErrInvalid
 		}
 	}
@@ -148,6 +147,7 @@ func oneOfPersonalKeyReason(reason string) bool {
 func (r personalKeyRecord) public(now time.Time, ownerVersion int64, ownerActive bool, epoch uuid.UUID) PersonalKeyMetadata {
 	m := r.metadata
 	m.Policy = r.policy.public()
+	m.OperationVersions = r.policy.operations.Versions()
 	switch {
 	case m.RevokedAt != nil:
 		switch r.reason {

@@ -11,6 +11,7 @@ import (
 
 	"github.com/RCooLeR/kit/webauth"
 	"github.com/google/uuid"
+	"pressprout/internal/machineops"
 )
 
 const (
@@ -47,16 +48,17 @@ type PersonalKeyPolicy struct {
 
 // PersonalKeyMetadata contains no secret, digest or private account data.
 type PersonalKeyMetadata struct {
-	ID         uuid.UUID         `json:"id"`
-	OwnerID    uuid.UUID         `json:"owner_id"`
-	Name       string            `json:"name"`
-	Version    int64             `json:"version"`
-	Status     string            `json:"status"`
-	Policy     PersonalKeyPolicy `json:"policy"`
-	CreatedAt  time.Time         `json:"created_at"`
-	UpdatedAt  time.Time         `json:"updated_at"`
-	RevokedAt  *time.Time        `json:"revoked_at,omitempty"`
-	LastUsedAt *time.Time        `json:"last_used_at,omitempty"`
+	OperationVersions map[string]int    `json:"operation_versions,omitempty"`
+	ID                uuid.UUID         `json:"id"`
+	OwnerID           uuid.UUID         `json:"owner_id"`
+	Name              string            `json:"name"`
+	Version           int64             `json:"version"`
+	Status            string            `json:"status"`
+	Policy            PersonalKeyPolicy `json:"policy"`
+	CreatedAt         time.Time         `json:"created_at"`
+	UpdatedAt         time.Time         `json:"updated_at"`
+	RevokedAt         *time.Time        `json:"revoked_at,omitempty"`
+	LastUsedAt        *time.Time        `json:"last_used_at,omitempty"`
 }
 
 // IssuedPersonalKey is returned once after a committed create/rotation.
@@ -68,50 +70,40 @@ type IssuedPersonalKey struct {
 }
 
 type personalKeyPolicy struct {
-	operations   uint8
+	operations   machineops.Set
 	locale       string
 	typ, content uuid.UUID
 	expires      time.Time
 }
 
-func policyOperations(bits uint8) []string {
+func policyOperations(operations machineops.Set) []string {
 	result := []string{}
-	if bits&1 != 0 {
-		result = append(result, PersonalKeyArticle)
+	// Keep published legacy presentation order; the immutable set itself is sorted.
+	for _, id := range []string{PersonalKeyArticle, PersonalKeySave, PersonalKeyHistory} {
+		if operations.ContainsID(id) {
+			result = append(result, id)
+		}
 	}
-	if bits&2 != 0 {
-		result = append(result, PersonalKeySave)
-	}
-	if bits&4 != 0 {
-		result = append(result, PersonalKeyHistory)
+	for _, id := range operations.IDs() {
+		if id != PersonalKeyArticle && id != PersonalKeySave && id != PersonalKeyHistory {
+			result = append(result, id)
+		}
 	}
 	return result
 }
 
 func normalizePersonalKeyPolicy(in PersonalKeyPolicy, now time.Time) (personalKeyPolicy, error) {
-	if len(in.Operations) < 1 || len(in.Operations) > 3 || in.ExpiresAt.IsZero() {
+	if len(in.Operations) < 1 || len(in.Operations) > machineops.MaxOperations || in.ExpiresAt.IsZero() {
 		return personalKeyPolicy{}, ErrInvalid
 	}
 	out := personalKeyPolicy{locale: in.Scope.Locale, expires: in.ExpiresAt.UTC().Truncate(time.Microsecond)}
-	for _, operation := range in.Operations {
-		var bit uint8
-		switch operation {
-		case PersonalKeyArticle:
-			bit = 1
-		case PersonalKeySave:
-			bit = 2
-		case PersonalKeyHistory:
-			bit = 4
-		default:
-			return personalKeyPolicy{}, ErrInvalid
-		}
-		if out.operations&bit != 0 {
-			return personalKeyPolicy{}, ErrInvalid
-		}
-		out.operations |= bit
+	var err error
+	out.operations, err = machineops.New(in.Operations)
+	if err != nil {
+		return personalKeyPolicy{}, ErrInvalid
 	}
 	// Native authoring reads before save. Do not advertise write-only permission.
-	if out.operations&2 != 0 && out.operations&1 == 0 {
+	if out.operations.Has(PersonalKeySave) && !out.operations.Has(PersonalKeyArticle) {
 		return personalKeyPolicy{}, ErrInvalid
 	}
 	if out.locale != "" {
@@ -132,6 +124,12 @@ func normalizePersonalKeyPolicy(in PersonalKeyPolicy, now time.Time) (personalKe
 		}
 		out.content = *in.Scope.ContentID
 	}
+	for _, id := range out.operations.IDs() {
+		definition, _ := machineops.Lookup(id)
+		if definition.ScopeKind == "site" && (out.locale != "" || out.typ != uuid.Nil || out.content != uuid.Nil) {
+			return personalKeyPolicy{}, ErrInvalid
+		}
+	}
 	if !now.Before(out.expires) || out.expires.After(now.Add(PersonalKeyMaxLifetime)) {
 		return personalKeyPolicy{}, ErrInvalid
 	}
@@ -149,13 +147,13 @@ func (p personalKeyPolicy) public() PersonalKeyPolicy {
 	return out
 }
 func (p personalKeyPolicy) allows(operation string) bool {
-	return operation == PersonalKeyArticle && p.operations&1 != 0 || operation == PersonalKeySave && p.operations&3 == 3 || operation == PersonalKeyHistory && p.operations&4 != 0
+	return p.operations.Has(operation) && (operation != PersonalKeySave || p.operations.Has(PersonalKeyArticle))
 }
 func (p personalKeyPolicy) covers(status ContentStatus) bool {
 	return (p.locale == "" || p.locale == status.Locale) && (p.typ == uuid.Nil || p.typ == status.TypeID) && (p.content == uuid.Nil || p.content == status.ContentID)
 }
 func (p personalKeyPolicy) reduces(old personalKeyPolicy) bool {
-	return p.operations&old.operations == p.operations && (old.locale == "" || p.locale == old.locale) && (old.typ == uuid.Nil || p.typ == old.typ) && (old.content == uuid.Nil || p.content == old.content) && !p.expires.After(old.expires)
+	return p.operations.IsSubsetOf(old.operations) && (old.locale == "" || p.locale == old.locale) && (old.typ == uuid.Nil || p.typ == old.typ) && (old.content == uuid.Nil || p.content == old.content) && !p.expires.After(old.expires)
 }
 func validPersonalKeyName(name string) bool {
 	return name != "" && len(name) <= 320 && utf8.ValidString(name) && utf8.RuneCountInString(name) <= 80 && strings.TrimSpace(name) == name && strings.IndexFunc(name, func(r rune) bool { return unicode.IsControl(r) || r == 0x2028 || r == 0x2029 }) < 0

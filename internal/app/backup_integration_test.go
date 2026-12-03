@@ -516,6 +516,7 @@ func TestBackupCLIContract(t *testing.T) {
 	check(cli(sourceFile, "module", "disable", "--module", sampleModule))
 	checkSourceMCP := prepareEditorialMCPBackup(t, ctx, store, site, grantOperator, draft.ContentID)
 	checkSharedMCP, prepareRepeatSharedMCP := prepareSharedMCPBackup(t, ctx, store, site, grantOperator)
+	checkAnalyticsOperations, prepareRepeatAnalyticsOperations := prepareAnalyticsOperationsBackup(t, ctx, store, site, grantOperator)
 	checkArticlePasswordBackup := prepareArticlePasswordBackup(t, ctx, store, site, host, kind, grantOperator, library)
 	checkMeasurementBackup := prepareMeasurementBackup(t, ctx, store, site, host, kind, grantOperator, library)
 	checkSecondaryEpoch := prepareSecondaryEpochBackup(t, ctx, store, privateDir)
@@ -880,6 +881,7 @@ func TestBackupCLIContract(t *testing.T) {
 	checkSourceRecovery(restoredStore)
 	checkSourceKeys(restoredStore, targetDSN)
 	checkSharedMCP(restoredStore)
+	checkAnalyticsOperations(restoredStore)
 
 	// Use a fresh asset path and a stopped target so the command must
 	// distinguish a populated database from a truly empty destination.
@@ -967,6 +969,7 @@ func TestBackupCLIContract(t *testing.T) {
 	checkRepeatOptionsBackup := prepareRepeatOptionsBackup(restoredStore)
 	checkRepeatKeys := prepareRepeatKeys(restoredStore)
 	checkRepeatSharedMCP := prepareRepeatSharedMCP(restoredStore)
+	checkRepeatAnalyticsOperations := prepareRepeatAnalyticsOperations(restoredStore)
 	check(cli(targetFile, "backup", "--site-id", site.String(), "--output", nextBundle,
 		"--private-files-dir", filepath.Join(assets, "private"), "--themes-dir", filepath.Join(assets, "themes")))
 	check(cli(repeatFile, "restore", "--input", nextBundle, "--assets-dir", nextAssets))
@@ -988,6 +991,8 @@ func TestBackupCLIContract(t *testing.T) {
 	checkRepeatKeys(repeatStore, repeatDSN)
 	checkSharedMCP(repeatStore)
 	checkRepeatSharedMCP(repeatStore)
+	checkAnalyticsOperations(repeatStore)
+	checkRepeatAnalyticsOperations(repeatStore)
 	repeatDatabase, err := sql.Open(driver, repeatDSN)
 	check(err)
 	t.Cleanup(func() { _ = repeatDatabase.Close() })

@@ -25,6 +25,29 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		return err
 	}
 	script := string(raw)
+	if d.engine == MariaDB {
+		for _, name := range []string{"site_api_key_history_operations", "site_api_key_exact_operation_ids", "site_api_key_history_events", "site_api_key_exact_event_operations", "site_api_key_event_actions"} {
+			script = strings.ReplaceAll(script, "DROP CHECK "+name, "DROP CONSTRAINT "+name)
+		}
+	}
+	for _, guard := range []struct{ marker, table, condition, problem string }{
+		{"-- require_no_extended_personal_key_operations", "site_api_key_operations", "operation_id NOT IN ('article','save','history') OR semantic_version<>1", "retained exact operation permissions require a verified pre-update backup"},
+		{"-- require_no_extended_personal_key_event_operations", "site_api_key_events", "operation_id NOT IN ('','article','save','history','unsupported')", "retained exact operation audit data require a verified pre-update backup"},
+		{"-- require_no_personal_key_operation_event_actions", "site_api_key_events", "action IN ('operation_prepared','operation_committed')", "retained operation audit actions require a verified pre-update backup"},
+	} {
+		if strings.HasPrefix(script, guard.marker) {
+			return d.runGuardedDDL(guard.table+" WRITE", "SELECT EXISTS(SELECT 1 FROM "+guard.table+" WHERE "+guard.condition+")", strings.TrimSpace(strings.TrimPrefix(script, guard.marker)), guard.problem)
+		}
+	}
+	if strings.HasPrefix(script, "-- require_no_remote_mcp_site_pending") {
+		return d.runGuardedDDL("remote_mcp_pending_operations WRITE, remote_mcp_pending READ", "SELECT EXISTS(SELECT 1 FROM remote_mcp_pending_operations) OR EXISTS(SELECT 1 FROM remote_mcp_pending WHERE requested_scopes LIKE '%admin:%')", strings.TrimSpace(strings.TrimPrefix(script, "-- require_no_remote_mcp_site_pending")), "retained site operation requests require a verified pre-update backup")
+	}
+	for _, table := range []string{"remote_mcp_site_grants", "remote_mcp_site_grant_operations"} {
+		marker := "-- require_empty_" + table
+		if strings.HasPrefix(script, marker) {
+			return d.dropEmptyManagedTable(table, "retained site operation grants require a verified pre-update backup")
+		}
+	}
 
 	for _, owned := range []struct{ marker, table string }{
 		{"{{legacy_personal_key_operations}}", "site_api_key_operations"},
