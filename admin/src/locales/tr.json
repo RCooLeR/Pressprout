@@ -6131,6 +6131,8 @@
     "Change reading settings": "Okuma ayarlarını değiştir",
     "Find homepage and posts page choices": "Ana sayfa ve yazılar sayfası seçeneklerini bul",
     "Read Search settings and index readiness": "Arama ayarlarını ve dizin durumunu görüntüle",
-    "Change Search settings": "Arama ayarlarını değiştir"
+    "Change Search settings": "Arama ayarlarını değiştir",
+    "Read media library": "Medya kitaplığını görüntüle",
+    "Read media version history": "Medyanın sürüm geçmişini görüntüle"
   }
 }

@@ -6115,6 +6115,8 @@
     "Change reading settings": "เปลี่ยนการตั้งค่าการอ่าน",
     "Find homepage and posts page choices": "ค้นหาตัวเลือกสำหรับหน้าแรกและหน้าบทความ",
     "Read Search settings and index readiness": "ดูการตั้งค่าการค้นหาและความพร้อมของดัชนี",
-    "Change Search settings": "เปลี่ยนการตั้งค่าการค้นหา"
+    "Change Search settings": "เปลี่ยนการตั้งค่าการค้นหา",
+    "Read media library": "ดูคลังสื่อ",
+    "Read media version history": "ดูประวัติเวอร์ชันของสื่อ"
   }
 }

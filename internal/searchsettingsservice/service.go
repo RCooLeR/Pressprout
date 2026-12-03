@@ -88,14 +88,18 @@ func (s Service) Write(ctx context.Context, a storage.OperationAuthority, expect
 }
 func EncodeAndFence[T any](ctx context.Context, s Service, result Result[T]) ([]byte, error) {
 	body, err := json.Marshal(result.Data)
+	if s.Store == nil {
+		return nil, storage.ErrEditorialCredentials
+	}
+	// Size and encoding errors also describe private data; authorize their release.
+	if fence := s.Store.FenceOperationRelease(ctx, result.Release); fence != nil {
+		return nil, fence
+	}
 	if err != nil {
 		return nil, err
 	}
 	if len(body) > ResultBodyLimit {
 		return nil, storage.ErrInvalid
-	}
-	if err := s.Store.FenceOperationRelease(ctx, result.Release); err != nil {
-		return nil, err
 	}
 	return body, nil
 }

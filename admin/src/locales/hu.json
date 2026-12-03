@@ -6131,6 +6131,8 @@
     "Change reading settings": "Olvasási beállítások módosítása",
     "Find homepage and posts page choices": "Kezdőlap és bejegyzésoldal lehetőségeinek keresése",
     "Read Search settings and index readiness": "Keresési beállítások és az index állapotának megtekintése",
-    "Change Search settings": "Keresési beállítások módosítása"
+    "Change Search settings": "Keresési beállítások módosítása",
+    "Read media library": "Médiatár megtekintése",
+    "Read media version history": "Média verzióelőzményeinek megtekintése"
   }
 }
