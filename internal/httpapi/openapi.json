@@ -156,7 +156,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "seo",
-          "credential": "cookie_session",
+          "credential": "cookie_or_personal_key",
           "scope": "editorial",
           "interaction": "business",
           "effects": [
@@ -166,9 +166,15 @@
           "replay": "read_again",
           "registration": "base",
           "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
+          "machine_http": "personal_key",
+          "admin_mcp": "remote_oauth",
+          "admin_mcp_relation": {
+            "transport": "remote_admin",
+            "tool": "listEditorialSEODrafts",
+            "relation": "shared_authority"
+          }
         },
+        "security": [{"session": []}, {"loopbackSession": []}, {"personalIntegrationBearer": []}],
         "summary": "List draft SEO within the editor's grant",
         "description": "Requires draft read and edit permission. Locale and type filters apply before paging in ascending content ID order.",
         "parameters": [
@@ -197,8 +203,8 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "seo",
-          "credential": "cookie_session",
-          "scope": "site",
+          "credential": "cookie_or_personal_key",
+          "scope": "editorial",
           "interaction": "business",
           "effects": [
             "read"
@@ -207,9 +213,15 @@
           "replay": "read_again",
           "registration": "base",
           "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
+          "machine_http": "personal_key",
+          "admin_mcp": "remote_oauth",
+          "admin_mcp_relation": {
+            "transport": "remote_admin",
+            "tool": "getSEOOverview",
+            "relation": "shared_authority"
+          }
         },
+        "security": [{"session": []}, {"loopbackSession": []}, {"personalIntegrationBearer": []}],
         "summary": "Count the SEO state of the drafts within the editor's grant",
         "description": "Requires draft read and edit permission, like /seo/drafts, and reads the same drafts: at most the first 5,000 by content ID (complete is false beyond that). Quality counts are open findings by rule in the account's grant scope, absent without a site grant. Takes no query.",
         "responses": {
@@ -271,8 +283,8 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "seo",
-          "credential": "cookie_session",
-          "scope": "editorial",
+          "credential": "cookie_or_personal_key",
+          "scope": "article",
           "interaction": "business",
           "effects": [
             "read"
@@ -281,9 +293,15 @@
           "replay": "read_again",
           "registration": "base",
           "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
+          "machine_http": "personal_key",
+          "admin_mcp": "remote_oauth",
+          "admin_mcp_relation": {
+            "transport": "remote_admin",
+            "tool": "getArticleSEOFocus",
+            "relation": "shared_authority"
+          }
         },
+        "security": [{"session": []}, {"loopbackSession": []}, {"personalIntegrationBearer": []}],
         "summary": "Read private SEO focus phrases for one draft",
         "description": "Requires read_draft in the article's scope. Each translation has its own focus phrases and version. An unconfigured draft starts at version 0 with an empty array.",
         "responses": {
@@ -7850,7 +7868,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "seo",
-          "credential": "cookie_session",
+          "credential": "cookie_or_personal_key",
           "scope": "site",
           "interaction": "business",
           "effects": [
@@ -7860,9 +7878,15 @@
           "replay": "read_again",
           "registration": "base",
           "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
+          "machine_http": "personal_key",
+          "admin_mcp": "remote_oauth",
+          "admin_mcp_relation": {
+            "transport": "remote_admin",
+            "tool": "getSiteSEOSettings",
+            "relation": "shared_authority"
+          }
         },
+        "security": [{"session": []}, {"loopbackSession": []}, {"personalIntegrationBearer": []}],
         "summary": "Read the site's SEO defaults",
         "description": "Requires a site-wide operator grant. The same versioned settings as the seo show command: title pattern and description defaults (site-wide and per content type key), social defaults, the X account and the organization for structured data. Version 0 means built-in defaults before the first save. The ETag carries the version.",
         "responses": {

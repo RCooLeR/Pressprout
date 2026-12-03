@@ -6183,6 +6183,10 @@
     "Cancel publication schedules": "Zrušit plány publikování",
     "Read navigation locations": "Zobrazit umístění navigace",
     "Assign navigation locations": "Přiřadit umístění navigace",
-    "Delete navigation menus": "Smazat navigační nabídky"
+    "Delete navigation menus": "Smazat navigační nabídky",
+    "Read draft SEO": "Zobrazit SEO údaje konceptů",
+    "Read SEO overview": "Zobrazit přehled SEO",
+    "Read article focus phrases": "Zobrazit klíčové SEO fráze článku",
+    "Read site SEO settings": "Zobrazit nastavení SEO webu"
   }
 }

@@ -11,6 +11,10 @@ import (
 )
 
 func (a *API) articleSEOFocus(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if r.Method != http.MethodPut {
+		a.sessionSEORead(w, r, p, "getArticleSEOFocus")
+		return
+	}
 	item, ok := a.target(w, r, p)
 	if !ok {
 		return

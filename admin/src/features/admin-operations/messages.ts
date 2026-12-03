@@ -46,6 +46,10 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
 
   "Publish articles",
   "Unpublish articles",
+  "Read draft SEO",
+  "Read SEO overview",
+  "Read article focus phrases",
+  "Read site SEO settings",
   "Read publication schedules",
   "Schedule article publication",
   "Cancel publication schedules",

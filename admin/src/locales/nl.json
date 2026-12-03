@@ -6151,6 +6151,10 @@
     "Cancel publication schedules": "Publicatieschema’s annuleren",
     "Read navigation locations": "Navigatieposities lezen",
     "Assign navigation locations": "Navigatieposities toewijzen",
-    "Delete navigation menus": "Navigatiemenu’s verwijderen"
+    "Delete navigation menus": "Navigatiemenu’s verwijderen",
+    "Read draft SEO": "SEO-gegevens van concepten lezen",
+    "Read SEO overview": "SEO-overzicht lezen",
+    "Read article focus phrases": "Focuszinnen van een artikel lezen",
+    "Read site SEO settings": "SEO-instellingen van de site lezen"
   }
 }

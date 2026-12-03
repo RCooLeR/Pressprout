@@ -306,3 +306,20 @@ All three permissions require the current unrestricted operator grant and indepe
 `getSchedule`, `schedule` and `cancelSchedule` are independent exact permissions for a target article. The owner must currently be able to read and publish it, and credential locale, type and article selectors apply. Read returns the current native schedule. Scheduling requires a strong article version and the expected schedule generation; cancellation uses only the expected schedule generation. The native revision approval, edition, time zone, action and publication-window rules apply. Existing credentials do not gain these permissions automatically.
 
 A committed schedule retains the real owner's identity. At its due time the worker rechecks that owner's publication grant; later expiry or revocation of the key or delegated connection does not itself cancel the schedule. A lost commit acknowledgement or withheld write receipt means the schedule may have changed; read it before retrying.
+
+## Exact SEO read authority
+
+Four independent version-1 operations share native SEO reads with Desk sessions:
+
+| Operation / MCP tool | HTTP route | Current owner requirement |
+| --- | --- | --- |
+| `listEditorialSEODrafts` | GET /api/v1/seo/drafts | Draft read and edit in the intersected editorial scope |
+| `getSEOOverview` | GET /api/v1/seo/overview | Draft read and edit in the intersected editorial scope |
+| `getArticleSEOFocus` | GET /api/v1/content/{id}/seo-focus | Draft read on the actual current article |
+| `getSiteSEOSettings` | GET /api/v1/site/seo | Site-wide operator, without key selectors |
+
+Draft listings and overview intersect current owner restrictions with the key's optional locale, exact type UUID and article selectors before pages or totals. Quality finding counts additionally retain the native owner's quality eligibility. Focus phrases are private editorial metadata; the article must remain a nontrashed draft outside reusable sections. Site defaults include native public metadata, verification codes, robots rules and per-type defaults. Administration email is excluded. These permissions grant no SEO write, publication or private-media delivery. Existing selected-article grants and keys receive no new operation automatically.
+
+Draft queries accept only single nonempty `after`, `limit`, `locale` and `type` values; `type` is the native content type key. The native limit defaults to 50 and caps at 100. MCP uses these same named optional fields; focus requires canonical `content_id`. Other SEO tools take an empty object. API-key focus paths require a canonical UUID; API-key overview, focus and settings reject queries. Historical Desk focus/settings query acceptance is unchanged.
+
+Responses are private, no-store, with empty HEAD bodies; focus and site defaults retain their native strong ETags. MCP focus and settings return `{data, etag}`; the list and overview return the native JSON directly. The overview reads live data with the native 5000-draft ceiling and `complete` flag, rather than an immutable snapshot. Whole encoded responses are capped at 2 MiB for a draft page, 64 KiB for overview, 320 KiB for focus and 2 MiB for site defaults. Site defaults allow room for JSON escaping of all 256 per-type entries; the native settings request limit stays 512 KiB and the CLI file limit stays 16 KiB. Oversized output fails as a whole. Credentials, live owner rights, exact operation consent, restore epoch, active schemas and applicable target state are rechecked before buffered data or data-derived errors are released.
