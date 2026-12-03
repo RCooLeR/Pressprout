@@ -222,3 +222,42 @@ func TestAnalyticsOperationsContract(t *testing.T) {
 		t.Fatal("revoked OAuth release not fenced")
 	}
 }
+
+// The approving session can outlive its delegated grant. The earlier expiry
+// must fence a settings transaction even after its authority lock succeeded.
+func TestAnalyticsOperationGrantCommitExpiry(t *testing.T) {
+	ctx, s, _, _ := contractStore(t, false)
+	now := sharedMCPClock
+	s.now = func() time.Time { return now }
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	owner := analyticsOperationSession(t, s, contractSite, "analytics-commit-expiry", UserGrant{Role: "admin"}, true)
+	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("analytics-commit-expiry")))
+	must(err)
+	delegated := issueAnalyticsOAuth(t, ctx, s, owner, config, "admin:write", "setAnalyticsSettings")
+	authority, err := s.LookupRemoteMCPOperation(ctx, delegated.authority, "setAnalyticsSettings")
+	must(err)
+	before, err := s.GetAnalyticsSetting(ctx, contractSite)
+	must(err)
+	s.provisionHook = func(point string) error {
+		if point == "site-operation:settings-before-commit" {
+			now = sharedMCPClock.Add(16 * time.Minute)
+		}
+		return nil
+	}
+	result, err := s.WriteOperationAnalyticsSettings(ctx, authority, before.Version, AnalyticsSetting{Enabled: !before.Enabled, NotFoundMonitor: !before.NotFoundMonitor})
+	s.provisionHook = nil
+	now = sharedMCPClock
+	if !errors.Is(err, ErrEditorialCredentials) || result.Release.Committed() {
+		t.Fatal("expired delegated grant committed analytics settings")
+	}
+	after, err := s.GetAnalyticsSetting(ctx, contractSite)
+	must(err)
+	if after != before {
+		t.Fatal("expired analytics settings mutation was not rolled back")
+	}
+}

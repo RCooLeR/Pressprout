@@ -49,6 +49,9 @@ func (s *Store) lockSiteOperation(ctx context.Context, tx *sql.Tx, a OperationAu
 	case EditorialOAuth:
 		var g remoteMCPSiteGrant
 		grant, expiry, g, err = s.lockRemoteMCPSiteState(ctx, tx, a.OAuth)
+		if err == nil {
+			expiry = minRemoteDeadline(expiry, g.expires)
+		}
 		if err == nil && (!g.operations.Has(operation) || g.epoch != a.ExpectedEpoch) {
 			err = ErrEditorialCredentials
 		}
