@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "id",
-  "title": "Bagikan satu artikel tersimpan kepada klien MCP jarak jauh",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Hubungkan klien MCP dengan persetujuan artikel atau analitik yang jelas",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Satu koneksi untuk satu artikel"
+          "text": "Pilih artikel hanya untuk berbagi artikel"
         }
       },
       {
@@ -29,46 +29,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Koneksi "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " jarak jauh memberi klien publik yang telah didaftarkan akses ke satu artikel tersimpan yang dipilih saat persetujuan. Koneksi terikat pada artikel dan versi terkini yang ditinjau. Koneksi tidak dapat memilih artikel lain, membuat atau menerjemahkan konten, memulihkan versi, maupun menerbitkan. Ini bukan akses admin penuh Desk, dan kunci "
-                  },
-                  {
-                    "type": "text",
-                    "text": "API",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " pribadi tidak diterima di "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "."
+                    "text": "Persetujuan MCP untuk artikel dan analitik seluruh situs terpisah. Jangan campur article:* dengan admin:*; filter artikel tidak membatasi kewenangan analitik."
                   }
                 ]
               }
@@ -501,6 +462,10 @@
                   {
                     "type": "text",
                     "text": ". Validasi native dan compare-and-swap Desk tetap berlaku; ini tidak menerbitkan artikel. Koneksi dapat membaca versinya sendiri setelah berhasil menyimpan. Perubahan dari luar atau simpanan koneksi lain memerlukan persetujuan baru. Jika hasilnya tidak pasti, sambungkan kembali dan baca artikel sebelum memutuskan percobaan berikutnya; jangan mencoba ulang secara otomatis."
+                  },
+                  {
+                    "type": "text",
+                    "text": " Ketentuan ini hanya berlaku untuk grant artikel terpilih; koneksi analitik seluruh situs tidak terikat artikel."
                   }
                 ]
               },
@@ -509,6 +474,10 @@
                   {
                     "text": "list_article_revisions dan get_article_revision hanya bekerja pada artikel yang dipilih dan tidak menerima ID artikel. Daftar menerima before positif opsional dan limit 1–100 (bawaan 20), menampilkan ringkasan terbaru lebih dulu dengan kursor berikutnya yang eksklusif; detail memerlukan revision positif. Server mengembalikan revisi tersimpan dengan skema tersimpannya serta izin pengguna pemberi persetujuan saat ini untuk melihat bidang; revisi terbaru mungkin memuat draf saat ini. Alat ini tidak mengembalikan ETag draf saat ini, memulihkan atau menerbitkan revisi, menyediakan media privat, atau membaca artikel rujukan. save_draft yang berhasil dari koneksi ini memajukan revisi terpilih dan mempertahankan izin history yang diberikan secara eksplisit. Perubahan di Desk, termasuk oleh pemilik, atau penyimpanan dari koneksi lain berada di luar izin ini dan memerlukan persetujuan baru.",
                     "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "text": " Ketentuan ini hanya berlaku untuk grant artikel terpilih; koneksi analitik seluruh situs tidak terikat artikel."
                   }
                 ],
                 "type": "paragraph"
@@ -748,6 +717,66 @@
                   {
                     "type": "text",
                     "text": ". Sediakan memori proses tambahan; puncak lengkap SDK, database, dan browser belum ditetapkan. Slot tunggal hanya membatasi konkurensi."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1fc56d03-e882-4b5d-a693-5888432c6e22",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Setujui analitik situs secara terpisah"
+        }
+      },
+      {
+        "id": "107c8545-fa9e-487c-8e95-7c4192003ded",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "shared_site_operations dikonfigurasi terpisah dari opsi artikel dan nonaktif secara default. Klien meminta admin:read, admin:write, dan admin:transfer secara terpisah; alat tetap mati sampai disetujui pemilik. Jangan campur admin:* dengan article:*. Laporan memerlukan pemilik operator/editor/publisher seluruh situs atau peran khusus dengan baca draf serta edit/publish. Persetujuan membekukan ID operasi dan versi semantik."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Delapan operasi laporan adalah getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, dan getAnalyticsNotFound."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ede89ab8-5ed7-47b8-8d8d-150d1daac7ef",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pemilik harus operator seluruh situs untuk pengaturan. getAnalyticsSettings mengembalikan envelope setting dan etag. Pada setAnalyticsSettings, kirim enabled dan not_found_monitor sebagai argumen boolean; hanya etag yang dikutip dikirim pada if_match. Konflik mengembalikan conflict:true dan etag terkini; baca ulang. MCP exportAnalytics memberi baris terstruktur, HTTP berkas CSV. Default report=days, 30 hari kalender situs terakhir hingga hari ini, limit=100. Halaman berikutnya memakai next sebagai cursor tanpa filter awal. Batas per halaman 1–100 baris dan 64 KiB sel; total 100.000 baris dan 16 MiB. Kelanjutan membaca ulang penghitung langsung sehingga bukan snapshot. Edit eksternal hanya membatalkan grant artikel terpilih; koneksi analitik tidak terikat artikel."
                   }
                 ]
               }

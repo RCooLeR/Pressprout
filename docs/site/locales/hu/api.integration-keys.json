@@ -27,7 +27,16 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A személyes Bearer-integrációs kulcs elolvashatja a mentett cikkeket és a megőrzött verzióikat, ha a history jogosultságot kifejezetten megkapta. Vázlatot csak akkor menthet, ha az article és a save is engedélyezett; a mentés soha nem teszi közzé a cikket. A kulcs nem hoz létre vázlatokat, nem böngészi a tartalomjegyzéket, nem olvas vagy választ ki privát médiát, nem kezeli API-n keresztül a kulcsokat, és nem ad MCP-hozzáférést. Nem általános rendszergazdai hitelesítő adat.A history jogosultság különáll az article és save jogtól. Egy régi article- vagy save-kulcs szűkítése nem ad hozzá history jogot; ehhez új, history jogosultságot tartalmazó kulcsot kell kiadni. A csak history jogú kulcs nem olvashatja GET-tel az aktuális cikket, és nem menthet piszkozatot PUT-tal. A legutóbb megőrzött verzió az aktuális piszkozatot is tartalmazhatja, ezért az előzmények olvasása privát tartalomhoz ad hozzáférést."
+                    "text": "Az aktuális cikk vagy a megőrzött verziók olvasásához a kulcs Bearer-hitelesítő adatként szolgál; az előzményekhez külön history jogosultság kell. Vázlatot csak akkor menthet, ha az article és a save is engedélyezett; a mentés soha nem teszi közzé a cikket. A kulcs nem hoz létre vázlatokat, nem böngészi a tartalomjegyzéket, nem olvas vagy választ ki privát médiát, nem kezeli API-n keresztül a kulcsokat, és nem ad MCP-hozzáférést. Nem általános rendszergazdai hitelesítő adat.A history jogosultság különáll az article és save jogtól. Egy régi article- vagy save-kulcs szűkítése nem ad hozzá history jogot; ehhez új, history jogosultságot tartalmazó kulcsot kell kiadni. A csak history jogú kulcs nem olvashatja GET-tel az aktuális cikket, és nem menthet piszkozatot PUT-tal. A legutóbb megőrzött verzió az aktuális piszkozatot is tartalmazhatja, ezért az előzmények olvasása privát tartalomhoz ad hozzáférést."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ezek a szűrők konkrét tartalomhoz kötött műveletekre vonatkoznak: cikk olvasása és mentése, cikkelőzmények, valamint egy adott elemhez tartozó megjegyzések moderálása. Az elemzési jogok a teljes webhelyre szólnak, nincs tartalomszűrőjük, és vegyes kulcsban sem kombinálhatók szűrőkkel."
                   }
                 ]
               }
@@ -71,7 +80,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "A szűrők együtt szűkítik a kört"
+          "text": "Szűrők tartalomspecifikus műveletekhez"
         }
       },
       {
@@ -283,10 +292,58 @@
             ]
           }
         }
+      },
+      {
+        "id": "bbe10ba6-fa87-414a-923f-f6ceca0ff17b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Teljes webhelyre szóló elemzési jogok"
+        }
+      },
+      {
+        "id": "289e84a5-66fd-4edd-a144-d110a57de725",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Csak a szükséges 11 műveletet engedélyezze: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings és exportAnalytics. A getAnalyticsArticle is teljes webhelyjogot kíván. A tulajdonosnak teljes webhelyre szóló operator/editor/publisher jogosultság vagy draft-read és edit vagy publish jogú egyéni szerepkör kell; a korlátozott szerkesztő, fordító és általános piszkozatolvasó nem elegendő. A beállítások különállnak: getAnalyticsSettings olvassa a GET /api/v1/analytics/settings útvonalat és az ETaget; setAnalyticsSettings az enabled és not_found_monitor értékeket írja a pontos ETaggel az If-Match mezőben. HTTP 409 újraolvasást kíván. exportAnalytics hozzáférést ad a GET /api/v1/analytics/export.csv művelethez, legfeljebb 100 000 sorral és 16 MiB-bal; a CSV megőrzi a sorrendet és az escape-elést. A JSON-jelentések felső határa 32 MiB."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A beállításokhoz a tulajdonosnak teljes webhelyre szóló operátori joga szükséges."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A művelet-előbeállítások a kulcs kiadásakor az akkori pontos műveletazonosítókra és szemantikai verziókra oldódnak fel; a kulcs ezeket az operation_versions mezőben tárolja. A kulcsrotáció megőrzi a verziókat. A jogosultságok szűkítése nem adhat hozzá jogokat és nem bővítheti a szűrőket. Az előbeállítás későbbi bővítése vagy új szemantikai verzió nem terjeszti ki a meglévő kulcsot; további jogokhoz új kulcsot adjon ki."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Személyes integrációs kulcsok mentett cikkekhez",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Kulcsok cikkekhez és elemzésekhez",
   "topic_id": "api.integration-keys"
 }

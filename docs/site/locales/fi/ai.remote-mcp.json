@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "fi",
-  "title": "Jaa yksi tallennettu artikkeli etä-MCP-asiakkaalle",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Artikkelit tai analytiikka MCP:n kautta",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Yhteys koskee yhtä artikkelia"
+          "text": "Artikkelit ja analytiikka erillään"
         }
       },
       {
@@ -29,7 +29,20 @@
                 "content": [
                   {
                     "type": "text",
+                    "text": "Artikkelia jaettaessa: "
+                  },
+                  {
+                    "type": "text",
                     "text": "Etä-MCP-yhteys antaa ennalta rekisteröidylle asiakkaalle pääsyn yhteen tallennettuun artikkeliin, jonka muokkaaja valitsee hyväksymisen yhteydessä. Yhteys on sidottu tähän artikkeliin ja tarkistettuun nykyiseen versioon. Sillä ei voi valita toista artikkelia, luoda tai kääntää sisältöä, palauttaa versiota eikä julkaista. Kyse ei ole täydestä Desk-hallintaoikeudesta, eikä henkilökohtaisia API-avaimia hyväksytä /mcp-osoitteessa."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Artikkelin jakaminen on erillinen yhteystapa. Ulkoinen muokkaus mitätöi vain valittuun artikkeliin sidotun luvan; analytiikkayhteyttä ei ole sidottu artikkeliin."
                   }
                 ]
               }
@@ -487,6 +500,54 @@
         "version": 1,
         "attrs": {
           "text": "Jos valtuutus epäonnistuu, varmista, että jokainen palveleva prosessi käyttää samaa aktiivista asetustiedostoa ja sukupolvea. Vertaa issuer- ja resource-arvoja Desk-palvelun HTTPS-alkuperään, täsmällisesti rekisteröityyn redirect URI:in (myös loopback-porttiin), S256 PKCE -tukeen, pyydettyihin oikeuksiin ja hyväksyjän nykyisiin valtuuksiin. Jos työkalu puuttuu, tarkista kolme erillistä päätöstä: käyttöönoton asetukset, asiakkaan pyyntö ja käyttäjän suostumus. Vanhat SSE GET/DELETE- ja istunnolliset asiakkaat eivät ole yhteensopivia; päätepiste käyttää tilatonta Streamable HTTP:tä. Kuormitusvirheissä muista, että prosessissa on vain yksi suuri natiivi payload-paikka. Lähes enimmäiskokoisen synteettisen vastauksen testissä muistihuippu oli noin 1 GiB, joten varaa reilusti muistia jo yksittäiselle toiminnolle."
+        }
+      },
+      {
+        "id": "1e7dda2f-ce15-4106-83d8-2f4ec28cbdd9",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Hyväksy tarkat analytiikkatoiminnot"
+        }
+      },
+      {
+        "id": "bde8d3c7-6638-4c6a-a911-4491c5a83a78",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Analytiikka käyttää erillistä shared_site_operations-asetusta ja koko sivuston yhteyttä ilman artikkelivalintaa. Pyydä admin:read, admin:write tai admin:transfer; valinnat ovat oletuksena pois, hyväksytään erikseen, lukitsevat tarkat ID:t ja versiot eivätkä yhdisty article:*-scopeihin. Raporttityökaluja on kahdeksan. getAnalyticsSettings/setAnalyticsSettings palauttavat setting- ja etag-arvot; kirjoitus käyttää enabled-, not_found_monitor- ja if_match-arvoja. Vanhentunut kirjoitus palauttaa conflict:true ja nykyisen etagin. exportAnalytics palauttaa report/from/to/columns/rows/total_rows/total_csv_bytes/next; oletuksena days, viimeiset 30 sivuston kalenteripäivää ja limit 100. Jatko käyttää next-arvoa cursorina ilman alun suodattimia. Sivulla 1–100 riviä ja enintään 64 KiB soluja; yhteensä 100 000 riviä ja 16 MiB. Sivut ovat live-dataa; HTTP-vienti on CSV."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Asetusten käyttö edellyttää, että omistajalla on operaattorin oikeudet koko sivustoon."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Raportointityökalut ovat: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Raportointi edellyttää omistajalta koko sivuston oikeuksia operaattorina, editorina tai julkaisijana tai mukautettua koko sivuston roolia, jossa ovat draft-read sekä edit tai publish. Rajatut tilit, kääntäjät ja yleiset luonnosten lukijat eivät täytä ehtoa. Asetusten luku ja muutos edellyttävät koko sivuston operaattoriomistajaa."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ]

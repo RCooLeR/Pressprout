@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "pt",
-  "title": "Compartilhar um artigo salvo com um cliente MCP remoto",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Artigos ou análises via MCP",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Uma conexão, um artigo"
+          "text": "Acesso separado a artigos e análises"
         }
       },
       {
@@ -27,6 +27,10 @@
               {
                 "type": "paragraph",
                 "content": [
+                  {
+                    "type": "text",
+                    "text": "Ao partilhar um artigo: "
+                  },
                   {
                     "type": "text",
                     "text": "A conexão "
@@ -69,6 +73,15 @@
                   {
                     "type": "text",
                     "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Partilhar um artigo é um modo separado. Uma edição externa invalida apenas a permissão ligada ao artigo selecionado; a ligação de análise não está associada a artigos."
                   }
                 ]
               }
@@ -721,6 +734,54 @@
                   {
                     "type": "text",
                     "text": ". Reserve memória adicional; o pico total do SDK, banco e navegador não foi estabelecido. O slot limita apenas a concorrência."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2034c197-8a1d-4463-ba67-9ea80bbc4af0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Aprovar operações de análise específicas"
+        }
+      },
+      {
+        "id": "3cab4e73-6428-4e70-992c-dacc4ecebfd5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "As análises usam shared_site_operations e uma ligação separada para todo o site, sem artigo selecionado. Peça admin:read, admin:write ou admin:transfer; tudo começa desativado, é aprovado separadamente, fixa IDs e versões exatos e não se mistura com article:*. As oito ferramentas fornecem relatórios. getAnalyticsSettings/setAnalyticsSettings devolvem setting e etag; a escrita usa enabled, not_found_monitor e if_match. Uma versão desatualizada devolve conflict:true e o etag atual. exportAnalytics devolve report/from/to/columns/rows/total_rows/total_csv_bytes/next; por defeito days, últimos 30 dias de calendário do site até hoje e limit 100. Para continuar, passe next como cursor sem filtros iniciais. Cada página admite 1–100 linhas e 64 KiB de células; no total 100 000 linhas e 16 MiB. As páginas consultam dados atuais; a exportação HTTP é CSV."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Para aceder às definições, o proprietário tem de ser operador em todo o site."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "As ferramentas de relatório são: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Para relatórios, o proprietário precisa de direitos em todo o site como operador, editor ou publisher, ou de uma função personalizada para todo o site com draft-read e edit ou publish. Contas de âmbito limitado, tradutores e leitores gerais de rascunhos não são elegíveis. Ler ou alterar definições exige que o proprietário seja operador em todo o site."
                   }
                 ]
               }

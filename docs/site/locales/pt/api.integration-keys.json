@@ -26,7 +26,7 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Uma chave Bearer pessoal pode ler artigos guardados e as respetivas revisões retidas, quando a permissão history é concedida expressamente. Só pode guardar um rascunho se article e save estiverem autorizados; guardar nunca publica o artigo. A chave não cria rascunhos, não consulta o registo de conteúdo, não lê nem seleciona multimédia privada, não gere chaves pela API e não autoriza MCP. Não é uma credencial geral de administração.",
+                    "text": "Para ler o artigo atual ou as respetivas revisões retidas, a chave funciona como credencial Bearer; o histórico requer a permissão history concedida expressamente. Só pode guardar um rascunho se article e save estiverem autorizados; guardar nunca publica o artigo. A chave não cria rascunhos, não consulta o registo de conteúdo, não lê nem seleciona multimédia privada, não gere chaves pela API e não autoriza MCP. Não é uma credencial geral de administração.",
                     "type": "text"
                   }
                 ]
@@ -39,6 +39,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Estes filtros aplicam-se a operações sobre conteúdo específico: ler e guardar artigos, consultar o histórico do artigo e moderar comentários de um item concreto. As permissões de análise abrangem todo o site, não têm filtro de conteúdo e não podem ser combinadas com filtros, nem numa chave mista."
+                  }
+                ]
               }
             ]
           }
@@ -89,7 +98,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Os filtros são cumulativos"
+          "text": "Filtros para operações sobre conteúdo específico"
         }
       },
       {
@@ -495,10 +504,58 @@
             ]
           }
         }
+      },
+      {
+        "id": "1d69a342-dbcc-4f43-bf2d-fea9503307aa",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Permissões de análise para todo o site"
+        }
+      },
+      {
+        "id": "774c7cca-f993-4a7c-a308-69a1f4a90856",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Conceda apenas as operações necessárias entre as 11: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings e exportAnalytics. Até getAnalyticsArticle exige direitos para todo o site. O proprietário precisa de direitos de operador, editor ou publisher em todo o site, ou de função personalizada com draft-read e edit ou publish; editor limitado, tradutor e leitor geral de rascunhos não bastam. As definições são separadas: getAnalyticsSettings lê GET /api/v1/analytics/settings e o ETag; setAnalyticsSettings grava enabled e not_found_monitor com o ETag exato em If-Match. HTTP 409 exige nova leitura e revisão. exportAnalytics permite GET /api/v1/analytics/export.csv, até 100 000 linhas e 16 MiB; o CSV mantém ordem e escaping. Relatórios JSON têm limite de 32 MiB."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Para aceder às definições, o proprietário tem de ser operador em todo o site."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "As predefinições são resolvidas, no momento da emissão, para os IDs e versões semânticas exatos então disponíveis; a chave guarda-os em operation_versions. A rotação preserva essas versões. A redução não pode acrescentar permissões nem alargar filtros. Uma expansão posterior da predefinição ou uma nova versão semântica não amplia uma chave existente; emita outra para conceder mais direitos."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Chaves pessoais para artigos guardados",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Chaves para artigos e análises",
   "topic_id": "api.integration-keys"
 }

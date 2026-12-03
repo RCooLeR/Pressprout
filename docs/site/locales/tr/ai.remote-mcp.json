@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "tr",
-  "title": "Tek bir kayıtlı makaleyi uzak bir MCP istemcisiyle paylaşma",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Makale veya analiz için açık onayla MCP istemcisi bağlayın",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Her bağlantı tek bir makaleyle sınırlıdır"
+          "text": "Makaleyi yalnızca makale paylaşımı seçildiğinde belirleyin"
         }
       },
       {
@@ -29,46 +29,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Uzak "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " bağlantısı, önceden kaydedilmiş bir genel istemciye onay sırasında seçilen tek bir kayıtlı makaleye erişim verir. Bağlantı bu makaleye ve incelenen güncel sürüme bağlı kalır. Başka makale seçemez, içerik oluşturamaz veya çeviremez, sürümü geri yükleyemez ve yayınlayamaz. Bu, Desk için tam yönetici erişimi değildir; kişisel "
-                  },
-                  {
-                    "type": "text",
-                    "text": "API",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " anahtarları "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " üzerinde kabul edilmez."
+                    "text": "Makale MCP izni ve site analizi ayrı onay akışlarıdır. article:* ile admin:* karıştırılamaz; makale filtresi analiz yetkisini daraltmaz."
                   }
                 ]
               }
@@ -722,6 +683,57 @@
                   {
                     "type": "text",
                     "text": " tepe bellek kullandı. Ek bellek ayırın; SDK, veritabanı ve tarayıcının tamamındaki tepe kullanım belirlenmedi. Tek yuva yalnızca eşzamanlılığı sınırlar."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0d9fd9ba-2dd2-40f4-bb9d-2829daefb833",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Analiz araçlarını ayrıca onaylayın"
+        }
+      },
+      {
+        "id": "49fca7c4-db2c-44ca-a3ae-3b2541243430",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "shared_site_operations makale paylaşım seçeneklerinden bağımsız ve varsayılan kapalıdır. İstemci admin:read, admin:write ve admin:transfer değerlerini ayrı ister; sahip açıkça onaylayana kadar araçlar kapalı kalır. admin:* ile article:* kapsamlarını karıştırmayın. Sekiz rapor aracı getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches ve getAnalyticsNotFound’tur; site geneli yetki ister. Sahip site genelinde operator/editor/publisher veya taslak okuma ve düzenleme/yayımlama yetkili özel role sahip olmalıdır. Onay, işlem kimliklerini ve anlamsal sürümleri sabitler."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "33e5315a-26e3-464b-87f5-102ca7504045",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ayar okuma ve değişiklik ayrı izinlerdir; sahip site genelinde operatör olmalıdır. getAnalyticsSettings setting/etag zarfını döndürür. setAnalyticsSettings içinde enabled ve not_found_monitor ayrı boolean argümanlardır; if_match içinde yalnızca tırnaklı etag bulunur. Çakışma conflict:true ve güncel etag verir; yeniden okuyun. MCP exportAnalytics yapılandırılmış satırlar, HTTP CSV döndürür. Varsayılan report=days, son 30 site takvim günü bugüne kadar, limit=100. Sonraki sayfada next değerini cursor olarak gönderip ilk filtreleri atlayın. Sayfa 1–100 satır ve 64 KiB; toplam 100.000 satır ve 16 MiB sınırındadır. Devam sayfası canlı sayaçları yeniden okur, sabit snapshot değildir. Harici düzenleme yalnızca seçili makale iznini geçersiz kılar; analiz bağlantısı makaleye bağlı değildir."
                   }
                 ]
               }

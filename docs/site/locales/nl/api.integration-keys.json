@@ -26,7 +26,7 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Een persoonlijke Bearer-integratiesleutel kan opgeslagen artikelen lezen en bewaarde revisies bekijken als history expliciet is verleend. De sleutel kan alleen een concept opslaan wanneer zowel article als save zijn toegestaan; opslaan publiceert het artikel nooit. De sleutel maakt geen concepten aan, doorzoekt het contentregister niet, leest of selecteert geen privémedia, beheert geen sleutels via de API en verleent geen MCP-toegang. Het is geen algemene beheerdersreferentie.",
+                    "text": "Voor het lezen van het huidige artikel of bewaarde revisies dient de sleutel als Bearer-referentie; toegang tot de geschiedenis vereist expliciet history-recht. De sleutel kan alleen een concept opslaan wanneer zowel article als save zijn toegestaan; opslaan publiceert het artikel nooit. De sleutel maakt geen concepten aan, doorzoekt het contentregister niet, leest of selecteert geen privémedia, beheert geen sleutels via de API en verleent geen MCP-toegang. Het is geen algemene beheerdersreferentie.",
                     "type": "text"
                   }
                 ]
@@ -39,6 +39,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Deze filters gelden voor bewerkingen van specifieke inhoud: artikelen lezen en opslaan, artikelgeschiedenis bekijken en reacties bij een specifiek item modereren. Analytische rechten gelden voor de hele site, hebben geen inhoudsfilter en kunnen ook in een gemengde sleutel niet met filters worden gecombineerd."
+                  }
+                ]
               }
             ]
           }
@@ -89,7 +98,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Filters beperken samen"
+          "text": "Filters voor inhoudsspecifieke bewerkingen"
         }
       },
       {
@@ -495,10 +504,58 @@
             ]
           }
         }
+      },
+      {
+        "id": "6ebc817a-d211-40f0-b32f-ce8c232863d0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Analytische rechten voor de hele site"
+        }
+      },
+      {
+        "id": "9891b37b-4246-431d-b2da-45f1c9e62169",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Geef alleen de benodigde van 11 bewerkingen vrij: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings en exportAnalytics. Ook getAnalyticsArticle vereist rechten voor de hele site. De eigenaar moet sitebreed operator, editor of publisher zijn, of een aangepaste rol hebben met draft-read en edit of publish; een beperkte editor, vertaler of algemene conceptlezer volstaat niet. Instellingen staan los: getAnalyticsSettings leest GET /api/v1/analytics/settings en de ETag; setAnalyticsSettings schrijft enabled en not_found_monitor met de exacte ETag in If-Match. HTTP 409 vereist opnieuw laden en controleren. exportAnalytics geeft toegang tot GET /api/v1/analytics/export.csv, maximaal 100.000 rijen en 16 MiB; CSV behoudt volgorde en escaping. JSON-rapporten zijn beperkt tot 32 MiB."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Voor toegang tot instellingen moet de eigenaar sitebreed operator zijn."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Voorinstellingen worden bij uitgifte omgezet naar de exacte actuele bewerkings-ID’s en semantische versies; de sleutel bewaart die in operation_versions. Rotatie behoudt deze versies. Beperken kan geen rechten toevoegen of filters verruimen. Een latere uitbreiding van een voorinstelling of nieuwe semantische versie verruimt een bestaande sleutel niet; geef voor extra rechten een nieuwe uit."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Persoonlijke integratiesleutels voor opgeslagen artikelen",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Sleutels voor artikelen en analyses",
   "topic_id": "api.integration-keys"
 }

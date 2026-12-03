@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "da",
-  "title": "Del én gemt artikel med en ekstern MCP-klient",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Del artikler eller analyse via MCP",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Én forbindelse til én artikel"
+          "text": "Artikler og analyse har adskilt adgang"
         }
       },
       {
@@ -27,6 +27,10 @@
               {
                 "type": "paragraph",
                 "content": [
+                  {
+                    "type": "text",
+                    "text": "Ved deling af en artikel: "
+                  },
                   {
                     "type": "text",
                     "text": "En ekstern MCP-forbindelse giver en forhåndsregistreret klient adgang til én gemt artikel, som redaktøren vælger ved godkendelsen. Forbindelsen er bundet til artiklen og den aktuelle version, der blev gennemgået. Den kan ikke vælge andre artikler, oprette eller oversætte indhold, gendanne en version eller udgive. Det er ikke fuld Desk-adgang, og personlige API-nøgler accepteres ikke på "
@@ -43,6 +47,15 @@
                   {
                     "type": "text",
                     "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Artikeldeling er én tilstand. En ekstern artikelændring ugyldiggør kun tilladelser til en valgt artikel; analyseforbindelsen er ikke knyttet til en artikel."
                   }
                 ]
               }
@@ -648,6 +661,54 @@
                   {
                     "type": "text",
                     "text": ". Afsæt ekstra proceshukommelse; spidsforbruget for det fulde SDK, databasen og browseren er ikke fastlagt. Pladsen begrænser kun samtidighed."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6875aaa3-cf95-4074-847e-9f9ea5c21c5a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Godkend præcise analysehandlinger"
+        }
+      },
+      {
+        "id": "db9c37e0-92de-490a-81a3-c51dcd7376e0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Analyse bruger en separat forbindelse for hele sitet og den uafhængige shared_site_operations. Anmod om admin:read, admin:write eller admin:transfer; valg er slået fra som standard, godkendes enkeltvis, fastlåser ID'er og versioner og må ikke blandes med article:*. Rapportværktøjerne er de otte analysehandlinger. getAnalyticsSettings/setAnalyticsSettings returnerer setting og etag; skrivning bruger enabled, not_found_monitor og if_match, og forældet skrivning giver conflict:true med aktuel etag. exportAnalytics returnerer report/from/to/columns/rows/total_rows/total_csv_bytes/next; standard er days, sitets seneste 30 kalenderdage til i dag og limit 100. Næste side bruger next som cursor uden startfiltre. Grænsen er 1–100 rækker og 64 KiB celler pr. side, samlet 100.000 rækker og 16 MiB. Sider læser live data; HTTP-eksporten er CSV."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Adgang til indstillinger kræver, at ejeren er operatør for hele sitet."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Rapportværktøjerne er: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Rapportadgang kræver en ejer med rettigheder for hele sitet: operatør, redaktør eller udgiver, eller en tilpasset rolle for hele sitet med draft-read og edit eller publish. En konto med begrænset adgang, oversætter eller almindelig kladdelæser kvalificerer ikke. Læsning og ændring af indstillinger kræver en operatørejer for hele sitet."
                   }
                 ]
               }

@@ -26,7 +26,7 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "En personlig Bearer-integrasjonsnøkkel kan lese lagrede artikler og bevarte revisjoner når history er uttrykkelig gitt. Den kan bare lagre et utkast når både article og save er tillatt; lagringen publiserer aldri artikkelen. Nøkkelen oppretter ikke utkast, blar ikke i innholdsregisteret, leser eller velger ikke private medier, administrerer ikke nøkler via API og gir ikke MCP-tilgang. Den er ikke en generell administratortilgang.",
+                    "text": "For å lese gjeldende artikkel eller bevarte revisjoner brukes nøkkelen som Bearer-legitimasjon; historikk krever uttrykkelig history-rettighet. Den kan bare lagre et utkast når både article og save er tillatt; lagringen publiserer aldri artikkelen. Nøkkelen oppretter ikke utkast, blar ikke i innholdsregisteret, leser eller velger ikke private medier, administrerer ikke nøkler via API og gir ikke MCP-tilgang. Den er ikke en generell administratortilgang.",
                     "type": "text"
                   }
                 ]
@@ -39,6 +39,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Disse filtrene gjelder operasjoner knyttet til et bestemt innhold: lesing og lagring av artikler, artikkelhistorikk og moderering av kommentarer på et bestemt element. Analysetilgang gjelder hele nettstedet, har ingen innholdsfilter og kan ikke kombineres med filtre, heller ikke i en blandet nøkkel."
+                  }
+                ]
               }
             ]
           }
@@ -89,7 +98,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Begrensningene virker sammen"
+          "text": "Filtre for innholdsspesifikke operasjoner"
         }
       },
       {
@@ -495,10 +504,58 @@
             ]
           }
         }
+      },
+      {
+        "id": "0f26a30f-df3b-4071-a28a-d8bbc79845b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Analyserettigheter for hele nettstedet"
+        }
+      },
+      {
+        "id": "6f515614-b23a-4ba2-b087-38b4612259a5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Gi bare tilgang til de nødvendige av 11 operasjoner: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings og exportAnalytics. Også getAnalyticsArticle krever rettigheter for hele nettstedet. Eieren må være operatør, redaktør eller utgiver for hele nettstedet, eller ha en tilpasset rolle med draft-read og edit eller publish; en begrenset redaktør, oversetter eller generell utkastleser er ikke nok. Innstillinger er separate: getAnalyticsSettings leser GET /api/v1/analytics/settings og ETag; setAnalyticsSettings skriver enabled og not_found_monitor med nøyaktig ETag i If-Match. HTTP 409 krever ny innlasting og kontroll. exportAnalytics gir GET /api/v1/analytics/export.csv, maksimalt 100 000 rader og 16 MiB; CSV beholder rekkefølge og escaping. JSON-rapporter er begrenset til 32 MiB."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Eieren må være operatør for hele nettstedet for å bruke innstillingene."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Forhåndsvalg løses ved utstedelse til de nøyaktige gjeldende operasjons-ID-ene og semantiske versjonene; nøkkelen lagrer dem i operation_versions. Rotering bevarer versjonene. Innsnevring kan ikke legge til rettigheter eller utvide filtre. En senere utvidelse av et forhåndsvalg eller en ny semantisk versjon utvider ikke en eksisterende nøkkel; utsted en ny for flere rettigheter."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Personlige integrasjonsnøkler for lagrede artikler",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Nøkler for artikler og analyse",
   "topic_id": "api.integration-keys"
 }

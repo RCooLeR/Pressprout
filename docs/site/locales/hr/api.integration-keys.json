@@ -26,7 +26,7 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Osobni Bearer ključ može čitati spremljene članke i njihove sačuvane verzije ako mu je izričito odobren history. Nacrt može spremiti samo ako su dopušteni i article i save; spremanje nikada ne objavljuje članak. Ključ ne stvara nacrte, ne pregledava registar sadržaja, ne čita ni ne odabire privatne medije, ne upravlja ključevima putem API-ja i ne daje pristup MCP-u. To nije opći administratorski pristup.",
+                    "text": "Za čitanje trenutačnog članka ili njegovih sačuvanih verzija ključ služi kao Bearer vjerodajnica; pristup povijesti zahtijeva izričito pravo history. Nacrt može spremiti samo ako su dopušteni i article i save; spremanje nikada ne objavljuje članak. Ključ ne stvara nacrte, ne pregledava registar sadržaja, ne čita ni ne odabire privatne medije, ne upravlja ključevima putem API-ja i ne daje pristup MCP-u. To nije opći administratorski pristup.",
                     "type": "text"
                   }
                 ]
@@ -37,6 +37,15 @@
                   {
                     "text": "Pravo history odvojeno je od prava article i save. Suzivanjem postojećeg ključa article ili save ne dodaje se history; za to izdajte novi ključ koji ga izričito uključuje. Ključ koji ima samo history ne može metodom GET čitati trenutačni članak ni metodom PUT spremiti nacrt. Najnovija sačuvana verzija može sadržavati trenutačni nacrt pa je pristup povijesti pristup privatnom sadržaju.",
                     "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ovi se filtri primjenjuju na operacije vezane uz određeni sadržaj: čitanje i spremanje članka, povijest članka te moderiranje komentara za određenu stavku. Analitička prava vrijede za cijelo web-mjesto, nemaju filtar sadržaja i ne mogu se kombinirati s filtrima, ni u mješovitom ključu."
                   }
                 ]
               }
@@ -89,7 +98,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Ograničenja se zbrajaju"
+          "text": "Filtri za operacije vezane uz određeni sadržaj"
         }
       },
       {
@@ -503,10 +512,58 @@
         "attrs": {
           "text": "Revizijski događaji sadrže ograničene metapodatke o web-mjestu, ključu, akteru, vlasniku, radnji, ishodu, verziji, cilju, korelaciji i vremenu. Ne uključuju tajne, sažetke provjere, oznake, tijela članaka ni sirove zahtjeve i pogreške. Zasebni skupovi po web-mjestu čuvaju 2.000 lifecycle i 8.000 request događaja; pritisak kapaciteta može ih ranije izbaciti, a postupno čišćenje nakon 90 dana ne jamči minimalno čuvanje. Desk nema pregled povijesti događaja. Last-used je samo informativan, ažurira se najviše otprilike jednom u minuti nakon slanja odgovora i ne produljuje ključ."
         }
+      },
+      {
+        "id": "66a961c5-ffba-42fe-ac1b-6bc49e940132",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Analitička prava za cijelo web-mjesto"
+        }
+      },
+      {
+        "id": "f9f04f7e-b951-4be4-ac0c-02b1c9feb22c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Omogućite samo potrebne od 11 operacija: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings i exportAnalytics. I getAnalyticsArticle traži prava za cijelo web-mjesto. Vlasnik mora imati ulogu operatora, urednika ili izdavača za cijelo web-mjesto ili prilagođenu ulogu s draft-read i edit ili publish; ograničeni urednik, prevoditelj i opći čitatelj skica nisu dovoljni. Postavke su zasebne: getAnalyticsSettings čita GET /api/v1/analytics/settings i ETag; setAnalyticsSettings zapisuje enabled i not_found_monitor s točnim ETag-om u If-Match. HTTP 409 traži ponovno učitavanje i provjeru. exportAnalytics omogućuje GET /api/v1/analytics/export.csv, do 100 000 redaka i 16 MiB; CSV čuva redoslijed i escaping. JSON izvješća imaju granicu 32 MiB."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Za pristup postavkama vlasnik mora biti operator za cijelo web-mjesto."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Predlošci se pri izdavanju razrješavaju u točne trenutačne ID-jeve operacija i semantičke verzije; ključ ih sprema u operation_versions. Rotacija čuva te verzije. Smanjivanje prava ne može dodati prava ni proširiti filtre. Kasnije proširenje predloška ili nova semantička verzija ne proširuje postojeći ključ; za dodatna prava izradite novi."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Osobni integracijski ključevi za spremljene članke",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Ključevi za članke i analitiku",
   "topic_id": "api.integration-keys"
 }

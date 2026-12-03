@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "el",
-  "title": "Κοινοποίηση ενός αποθηκευμένου άρθρου μέσω απομακρυσμένου MCP",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Κοινοποίηση άρθρων ή αναλυτικών στοιχείων μέσω MCP",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Μία σύνδεση για ένα άρθρο"
+          "text": "Ξεχωριστή πρόσβαση σε άρθρα και αναλύσεις"
         }
       },
       {
@@ -27,6 +27,10 @@
               {
                 "type": "paragraph",
                 "content": [
+                  {
+                    "type": "text",
+                    "text": "Κατά την κοινοποίηση άρθρου: "
+                  },
                   {
                     "type": "text",
                     "text": "Η απομακρυσμένη σύνδεση "
@@ -69,6 +73,15 @@
                   {
                     "type": "text",
                     "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Η κοινοποίηση άρθρου είναι ξεχωριστή λειτουργία. Εξωτερική αλλαγή ακυρώνει μόνο την έγκριση για επιλεγμένο άρθρο· η σύνδεση αναλυτικών στοιχείων δεν συνδέεται με άρθρο."
                   }
                 ]
               }
@@ -565,6 +578,54 @@
         "version": 1,
         "attrs": {
           "text": "Αν αποτύχει η εξουσιοδότηση, βεβαιωθείτε ότι κάθε διεργασία χρησιμοποιεί το ίδιο ενεργό αρχείο και generation διαμόρφωσης. Συγκρίνετε issuer/resource με το HTTPS origin του Desk, το ακριβές καταχωρισμένο redirect URI (και τη θύρα loopback), την υποστήριξη S256 PKCE, τα ζητούμενα scopes και τα τρέχοντα δικαιώματα του χρήστη. Αν λείπει εργαλείο, ελέγξτε χωριστά τρεις αποφάσεις: διαμόρφωση deployment, αίτημα client και συγκατάθεση χρήστη. Παλιά SSE GET/DELETE ή stateful clients δεν είναι συμβατά· το endpoint χρησιμοποιεί stateless Streamable HTTP. Σε σφάλματα φόρτου, κάθε διεργασία επιτρέπει ένα μεγάλο native payload· συνθετική δοκιμή σχεδόν μέγιστης απάντησης έφτασε περίπου 1 GiB, οπότε απαιτείται σημαντικό περιθώριο ακόμη και για μία εργασία."
+        }
+      },
+      {
+        "id": "50038715-bdb2-4368-87dd-d76391ba0425",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Έγκριση συγκεκριμένων λειτουργιών"
+        }
+      },
+      {
+        "id": "5ef45cfa-35aa-49a4-abc3-12e39100bee3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Τα αναλυτικά στοιχεία χρησιμοποιούν ανεξάρτητο shared_site_operations και σύνδεση για όλο το site χωρίς άρθρο. Ζητήστε admin:read, admin:write ή admin:transfer· οι επιλογές είναι αρχικά κλειστές, εγκρίνονται χωριστά, παγώνουν τα ακριβή ID και versions και δεν συνδυάζονται με article:*. Τα οκτώ εργαλεία αναφορών εγκρίνονται ξεχωριστά. getAnalyticsSettings/setAnalyticsSettings επιστρέφουν setting και etag· εγγραφή με enabled, not_found_monitor και if_match, ενώ παλιό αίτημα δίνει conflict:true και τρέχον etag. exportAnalytics επιστρέφει report/from/to/columns/rows/total_rows/total_csv_bytes/next· προεπιλογές days, τελευταίες 30 ημερολογιακές ημέρες έως σήμερα και limit 100. Συνέχεια με next ως cursor χωρίς αρχικά φίλτρα. Ανά σελίδα 1–100 γραμμές και 64 KiB κελιών· συνολικά 100.000 γραμμές και 16 MiB. Οι σελίδες έχουν ζωντανά δεδομένα· το HTTP export είναι CSV."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Για πρόσβαση στις ρυθμίσεις, ο κάτοχος πρέπει να είναι operator σε όλο το site."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Τα εργαλεία αναφορών είναι: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Για αναφορές, ο κάτοχος χρειάζεται δικαιώματα σε όλο το site ως operator, editor ή publisher ή προσαρμοσμένο ρόλο για όλο το site με draft-read και edit ή publish. Λογαριασμοί περιορισμένου εύρους, translators και γενικοί αναγνώστες προσχεδίων δεν πληρούν τις προϋποθέσεις. Η ανάγνωση και η αλλαγή ρυθμίσεων απαιτούν κάτοχο operator για όλο το site."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ]

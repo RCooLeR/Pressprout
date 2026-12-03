@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "es",
-  "title": "Compartir un artículo guardado con un cliente MCP remoto",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Artículos o analítica con MCP",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Una conexión, un solo artículo"
+          "text": "Accesos separados para artículos y analítica"
         }
       },
       {
@@ -27,6 +27,10 @@
               {
                 "type": "paragraph",
                 "content": [
+                  {
+                    "type": "text",
+                    "text": "Al compartir un artículo: "
+                  },
                   {
                     "type": "text",
                     "text": "La conexión "
@@ -69,6 +73,15 @@
                   {
                     "type": "text",
                     "text": " personales."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Compartir un artículo es un modo distinto. Una edición externa invalida únicamente permisos ligados al artículo seleccionado; la conexión de analítica no tiene esa vinculación."
                   }
                 ]
               }
@@ -726,6 +739,54 @@
                   {
                     "type": "text",
                     "text": ". Reserva memoria adicional; no se ha establecido el pico del SDK completo, la base de datos y el navegador. El espacio único limita la concurrencia."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a9857bfd-957f-43d1-a728-5f1911d6acf6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Aprobar operaciones de analítica"
+        }
+      },
+      {
+        "id": "f3d74e8c-fb5a-4b2b-894d-ed9963ae78f2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "La analítica usa shared_site_operations y una conexión independiente de todo el sitio, sin artículo seleccionado. Solicita admin:read, admin:write o admin:transfer; todo empieza desactivado, se aprueba por separado, fija ID y versiones exactos y no se mezcla con article:*. Hay ocho herramientas de informes. getAnalyticsSettings/setAnalyticsSettings devuelven setting y etag; los cambios usan enabled, not_found_monitor e if_match. Un valor obsoleto devuelve conflict:true y el etag actual. exportAnalytics devuelve report/from/to/columns/rows/total_rows/total_csv_bytes/next; por defecto days, últimos 30 días del sitio hasta hoy y limit 100. Para continuar, pasa next como cursor sin filtros iniciales. Cada página admite 1–100 filas y 64 KiB de celdas; el total, 100.000 filas y 16 MiB. Las páginas consultan datos vivos; la API HTTP ofrece CSV."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Para acceder a la configuración, el propietario debe ser operador de todo el sitio."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Las herramientas de informes son: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Para informes, el propietario debe tener permisos para todo el sitio como operador, editor o publicador, o un rol personalizado de ese alcance con draft-read y edit o publish. Las cuentas de alcance limitado, los traductores y los lectores generales de borradores no cumplen el requisito. Leer o cambiar la configuración requiere que el propietario sea operador de todo el sitio."
                   }
                 ]
               }

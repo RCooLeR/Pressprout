@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "de",
-  "title": "Einen gespeicherten Artikel über MCP teilen",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Artikel oder Analysen per MCP teilen",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Eine Verbindung, ein Artikel"
+          "text": "Artikel und Analysen getrennt freigeben"
         }
       },
       {
@@ -27,6 +27,10 @@
               {
                 "type": "paragraph",
                 "content": [
+                  {
+                    "type": "text",
+                    "text": "Beim Teilen eines Artikels: "
+                  },
                   {
                     "type": "text",
                     "text": "Eine Remote-MCP-Verbindung gibt einem vorregistrierten Client Zugriff auf genau einen gespeicherten Artikel. Die freigebende Person wählt ihn bei der Zustimmung aus; die Verbindung bleibt an diesen Artikel und die geprüfte aktuelle Version gebunden. Sie kann weder einen anderen Artikel auswählen noch Inhalte erstellen oder übersetzen, Versionen wiederherstellen oder veröffentlichen. Es handelt sich nicht um einen vollständigen Desk-Adminzugang. Persönliche API-Schlüssel werden unter "
@@ -43,6 +47,15 @@
                   {
                     "type": "text",
                     "text": " nicht akzeptiert."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Artikelfreigabe ist ein eigener Modus. Eine externe Änderung macht nur Freigaben für den ausgewählten Artikel ungültig; Analyseverbindungen sind nicht an Artikel gebunden."
                   }
                 ]
               }
@@ -636,6 +649,54 @@
                   {
                     "type": "text",
                     "text": ". Planen Sie zusätzlichen Prozessspeicher ein; der Spitzenbedarf des vollständigen SDK-, Datenbank- und Browserbetriebs ist nicht ermittelt. Der Platz begrenzt nur Parallelität."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "22215176-6ff7-4557-97ed-8de7e14dfdcb",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Analyseaktionen gezielt freigeben"
+        }
+      },
+      {
+        "id": "2a6f6874-86d1-4070-a2b1-a499f480d85e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Analysen nutzen shared_site_operations und eine separate websiteweite Verbindung ohne Artikelauswahl. Fordern Sie admin:read, admin:write oder admin:transfer an; Optionen sind standardmäßig aus, werden einzeln genehmigt, fixieren genaue IDs und Versionen und dürfen nicht mit article:* gemischt werden. Die acht Berichtstools sind einzeln freizugeben. getAnalyticsSettings/setAnalyticsSettings liefern setting und etag; Schreibvorgänge verwenden enabled, not_found_monitor und if_match. Veraltete Schreibvorgänge liefern conflict:true und den aktuellen etag. exportAnalytics liefert report/from/to/columns/rows/total_rows/total_csv_bytes/next; Standard sind days, die letzten 30 Website-Kalendertage bis heute und limit 100. Für Folgeseiten next als cursor ohne Anfangsfilter senden. Pro Seite 1–100 Zeilen und 64 KiB Zellen, insgesamt 100.000 Zeilen und 16 MiB. Seiten lesen Live-Daten; der HTTP-Export ist CSV."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Für den Zugriff auf Einstellungen muss der Eigentümer websiteweiter Operator sein."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Die Berichtstools sind: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Für Berichte braucht der Eigentümer websiteweite Rechte als Operator, Editor oder Publisher oder eine benutzerdefinierte websiteweite Rolle mit draft-read sowie edit oder publish. Eingeschränkte Konten, Übersetzer und allgemeine Entwurfsleser sind nicht berechtigt. Lesen und Ändern der Einstellungen erfordern einen websiteweiten Operator als Eigentümer."
                   }
                 ]
               }

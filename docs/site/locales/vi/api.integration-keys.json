@@ -26,17 +26,8 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Khóa tích hợp Bearer cá nhân có thể đọc bài viết đã lưu và các phiên bản được giữ lại khi quyền history được cấp rõ ràng. Khóa chỉ lưu được bản nháp khi cả article và save đều được cho phép; việc lưu không bao giờ xuất bản bài viết. Khóa không tạo bản nháp, không duyệt danh mục nội dung, không đọc hoặc chọn media riêng tư, không quản lý khóa qua API và không cấp quyền MCP. Đây không phải thông tin xác thực quản trị chung.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
                     "type": "text",
-                    "text": "Quyền truy cập bài viết và lịch sử phiên bản là hai quyền riêng biệt. Việc thu hẹp quyền không bổ sung history cho khóa article hoặc save cũ; hãy cấp khóa mới có history. Khóa chỉ có history không thể GET bài viết hiện tại hoặc PUT bản nháp. Phiên bản mới nhất được lưu có thể chứa bản nháp hiện tại, vì vậy nội dung đó vẫn được xem là riêng tư."
+                    "text": "Khóa dùng cho công việc bài viết hoặc báo cáo site. Bộ lọc ngôn ngữ, loại và bài viết có thể giới hạn thao tác bài viết và quyền bình luận theo từng nội dung. Tuy nhiên mọi quyền analytics, kể cả getAnalyticsArticle, áp dụng toàn site và không thể kết hợp với bộ lọc bài viết, ngay cả khi khóa cũng có quyền bài viết hoặc bình luận."
                   }
                 ]
               }
@@ -66,7 +57,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Các quyền đọc của khóa có thể là article, history hoặc cả hai. Chỉ có thể thêm save cùng với article vì việc lưu cần quyền truy cập bài viết. Phải giữ lại ít nhất một thao tác. Thu hẹp quyền có thể xóa thao tác nhưng không thể thêm; hãy cấp khóa riêng nếu cần thêm quyền. Mỗi yêu cầu được kiểm tra theo vai trò và quyền tài nguyên hiện tại của chủ sở hữu; lược đồ hiện hành, quyền hiển thị trường, quy tắc chỉnh sửa và xác thực native vẫn được áp dụng. Thay đổi quyền của chủ sở hữu hoặc generation thông tin xác thực có thể vô hiệu hóa khóa hiện có."
+                    "text": "Để đọc bài viết hiện tại hoặc các phiên bản được giữ lại, quyền đọc của khóa có thể gồm article, history hoặc cả hai. Chúng chỉ áp dụng cho nội dung khớp với bộ lọc đã đặt."
                   }
                 ]
               },
@@ -483,10 +474,70 @@
             ]
           }
         }
+      },
+      {
+        "id": "9c997ab9-8783-4c5e-9908-7d6c3a338139",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Quyền analytics trên toàn site"
+        }
+      },
+      {
+        "id": "7c46b954-a3a7-4e67-82c4-6a785936375c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Chỉ chọn 11 thao tác cần thiết: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings, exportAnalytics. Chủ sở hữu phải là operator/editor/publisher toàn site hoặc có vai trò cho phép đọc bản nháp và sửa hay xuất bản. ID và phiên bản được cố định trong khóa."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Khóa có bất kỳ quyền analytics nào không thể dùng bộ chọn bài viết, kể cả khi cũng có quyền bài viết. ID thao tác và phiên bản chính xác được lưu trong operation_versions."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0b78883f-e71c-49de-bb3b-ad9d5f5c203d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Cả đọc lẫn thay đổi cài đặt analytics đều yêu cầu chủ sở hữu là operator toàn site. getAnalyticsSettings và setAnalyticsSettings là hai quyền riêng: quyền đầu để đọc, quyền sau để thay đổi. Gửi enabled và not_found_monitor thành hai giá trị boolean trong JSON body của PUT tới /api/v1/analytics/settings; chỉ gửi ETag mạnh có dấu ngoặc kép trong If-Match. HTTP 409 nghĩa là cài đặt đã đổi; đọc lại và xem xét trước khi gửi lại. CSV cần exportAnalytics riêng. Giới hạn 100.000 hàng và 16 MiB; JSON báo cáo tối đa 32 MiB. Quyền xuất CSV theo điều kiện đọc báo cáo analytics nêu trên, không theo quyền cài đặt."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Khóa tích hợp cá nhân cho bài viết đã lưu",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Khóa dịch vụ nêu rõ quyền bài viết hoặc analytics",
   "topic_id": "api.integration-keys"
 }

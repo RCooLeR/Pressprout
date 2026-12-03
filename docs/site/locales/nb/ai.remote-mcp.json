@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "nb",
-  "title": "Del én lagret artikkel med en ekstern MCP-klient",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Artikler eller analyse via MCP",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Én tilkobling, én artikkel"
+          "text": "Artikler og analyse har separat tilgang"
         }
       },
       {
@@ -27,6 +27,10 @@
               {
                 "type": "paragraph",
                 "content": [
+                  {
+                    "type": "text",
+                    "text": "Ved deling av en artikkel: "
+                  },
                   {
                     "type": "text",
                     "text": "En ekstern MCP-tilkobling gir en forhåndsregistrert offentlig klient tilgang til én lagret artikkel. Den som godkjenner, velger artikkelen; tilkoblingen er bundet til artikkelen og den gjeldende versjonen som ble gjennomgått. Den kan ikke velge en annen artikkel, opprette eller oversette innhold, gjenopprette en versjon eller publisere. Dette er ikke full administratortilgang til Desk, og personlige API-nøkler godtas ikke på "
@@ -43,6 +47,15 @@
                   {
                     "type": "text",
                     "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Artikkeldeling er én tilkoblingstype. En ekstern artikkelendring gjør bare tillatelser for den valgte artikkelen ugyldige; analysetilkoblingen er ikke knyttet til en artikkel."
                   }
                 ]
               }
@@ -617,6 +630,54 @@
                   {
                     "type": "text",
                     "text": ". Sett av ekstra minne; toppforbruket for hele SDK-en, databasen og nettleseren er ikke kjent. Plassen begrenser bare samtidighet."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "fafaf2ca-cbaf-4a28-80a0-5568373b38f3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Godkjenn bestemte analyseoperasjoner"
+        }
+      },
+      {
+        "id": "be413dd2-49a3-4730-b9a8-3c966b073f6d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Analyse bruker uavhengig shared_site_operations og en tilkobling for hele nettstedet uten valgt artikkel. Be om admin:read, admin:write eller admin:transfer; valg er slått av som standard, godkjennes hver for seg, låser eksakte ID-er og versjoner og kan ikke blandes med article:*. De åtte verktøyene gir rapporter. getAnalyticsSettings/setAnalyticsSettings returnerer setting og etag; skriving bruker enabled, not_found_monitor og if_match. Foreldet skriving gir conflict:true og gjeldende etag. exportAnalytics returnerer report/from/to/columns/rows/total_rows/total_csv_bytes/next; standard er days, de siste 30 kalenderdagene til i dag og limit 100. Neste side sender next som cursor uten startfiltre. Grensen er 1–100 rader og 64 KiB celler per side, totalt 100 000 rader og 16 MiB. Sidene leser live data; HTTP-eksporten er CSV."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Eieren må være operatør for hele nettstedet for å bruke innstillingene."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Rapportverktøyene er: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. For rapporter må eieren ha rettigheter for hele nettstedet som operatør, redaktør eller utgiver, eller en egendefinert rolle for hele nettstedet med draft-read og edit eller publish. Kontoer med begrenset tilgang, oversettere og generelle utkastlesere kvalifiserer ikke. Lesing og endring av innstillinger krever at eieren er operatør for hele nettstedet."
                   }
                 ]
               }

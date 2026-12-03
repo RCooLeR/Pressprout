@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "sv",
-  "title": "Dela en sparad artikel med en fjärransluten MCP-klient",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Anslut en MCP-klient med uttryckligt medgivande för artikel eller analys",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "En anslutning gäller en artikel"
+          "text": "Välj artikel endast när artikeldelning används"
         }
       },
       {
@@ -29,20 +29,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "En fjärransluten MCP-anslutning ger en förregistrerad offentlig klient åtkomst till en enda sparad artikel som väljs vid godkännandet. Anslutningen är knuten till artikeln och den granskade aktuella versionen. Den kan inte välja en annan artikel, skapa eller översätta innehåll, återställa en version eller publicera. Detta ger inte full administratörsbehörighet i Desk, och personliga API-nycklar godtas inte på "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "."
+                    "text": "MCP-godkännande för artiklar och analys för hela webbplatsen är separata. Blanda inte article:* och admin:*; ett artikelfilter begränsar inte analysbehörigheten."
                   }
                 ]
               }
@@ -427,6 +414,10 @@
                   {
                     "type": "text",
                     "text": ". Desk:s native validering och compare-and-swap gäller; inget publiceras. Anslutningen kan läsa sin egen sparade version. En extern ändring eller en annan anslutnings sparning kräver ett nytt godkännande. Om resultatet är osäkert ska du ansluta igen och läsa artikeln innan du medvetet försöker på nytt; försök inte automatiskt."
+                  },
+                  {
+                    "type": "text",
+                    "text": " Detta gäller endast behörigheten för den valda artikeln; analysanslutningen för hela webbplatsen är inte knuten till en artikel."
                   }
                 ]
               },
@@ -435,6 +426,10 @@
                   {
                     "text": "list_article_revisions och get_article_revision gäller bara den valda artikeln och tar inte emot något artikel-ID. Listan accepterar valfri positiv before och limit 1–100 (standard 20), visar nyaste sammanfattningarna först med en exklusiv nästa markör; detaljen kräver positiv revision. Servern returnerar den bevarade revisionen med dess lagrade schema och den godkännande användarens aktuella rätt att se fält; den senaste revisionen kan innehålla det aktuella utkastet. Verktygen returnerar ingen ETag för det aktuella utkastet, återställer eller publicerar inga revisioner, lämnar inte ut privat media och läser inte hänvisade artiklar. En lyckad save_draft från samma anslutning för fram den valda revisionen och behåller uttrycklig history-behörighet. En Desk-ändring, även av ägaren, eller en sparning från en annan anslutning är extern och kräver nytt samtycke.",
                     "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "text": " Detta gäller endast behörigheten för den valda artikeln; analysanslutningen för hela webbplatsen är inte knuten till en artikel."
                   }
                 ],
                 "type": "paragraph"
@@ -630,6 +625,57 @@
                   {
                     "type": "text",
                     "text": ". Avsätt extra minne; maximal användning för hela SDK:n, databasen och webbläsaren är inte fastställd. Platsen begränsar bara samtidighet."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3fdf1f29-114c-4003-a540-19e1bb9fdbbb",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Godkänn analysverktyg separat"
+        }
+      },
+      {
+        "id": "bb246dd5-ecb6-426e-a898-2dc7dade279c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "shared_site_operations konfigureras oberoende av alternativen för artikeldelning och är avstängt som standard. Klienten begär admin:read, admin:write och admin:transfer separat; verktygen förblir avstängda tills ägaren uttryckligen godkänner. Blanda inte admin:* med article:*. De åtta rapportverktygen är getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches och getAnalyticsNotFound; alla gäller hela webbplatsen. Ägaren måste vara operatör/redaktör/utgivare för hela webbplatsen eller ha en anpassad roll med utkastläsning och redigering eller publicering. Godkännandet låser operations-ID:n och semantiska versioner."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b8c2033c-0026-456d-815b-516ab9445241",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Inställningsläsning och ändring kräver skilda behörigheter; ägaren måste vara operatör för hela webbplatsen. getAnalyticsSettings returnerar setting/etag. För setAnalyticsSettings skickar du enabled och not_found_monitor som separata booleska argument och endast den citerade etag-taggen i if_match. Konflikt ger conflict:true och aktuell etag; läs om och granska. MCP exportAnalytics returnerar strukturerade rader, HTTP ger CSV. Standard report=days, webbplatsens senaste 30 kalenderdagar till och med i dag, limit=100. Skicka next som cursor för nästa sida och utelämna startfiltren. Per sida: 1–100 rader och 64 KiB kodade celler; totalt 100 000 rader och 16 MiB. Fortsättningen läser om live-räknare och är ingen fryst ögonblicksbild. Extern redigering ogiltigförklarar bara behörigheten för den valda artikeln; analysanslutningen är inte knuten till någon artikel."
                   }
                 ]
               }

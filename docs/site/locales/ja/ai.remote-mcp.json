@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "ja",
-  "title": "保存済み記事をリモート MCP クライアントと共有する",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "記事または分析への同意を明示して MCP クライアントを接続",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "接続ごとに選べる記事は1件"
+          "text": "記事共有を選んだ場合に記事を指定"
         }
       },
       {
@@ -29,46 +29,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "リモート "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 接続では、事前登録済みの公開クライアントに、承認時に選んだ保存済み記事を1件だけ共有します。接続はその記事と確認済みの現在版に固定されます。別の記事の選択、記事の新規作成や翻訳、版の復元、公開はできません。Desk の管理機能全般を渡すものではなく、個人用 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "API",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " キーも "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " では使えません。"
+                    "text": "記事 MCP とサイト分析は別々に同意します。article:* と admin:* は混在できず、記事フィルターで分析権限は狭まりません。"
                   }
                 ]
               }
@@ -484,6 +445,10 @@
                   {
                     "type": "text",
                     "text": " にそのまま渡します。Desk と同じ native 検証と compare-and-swap が適用され、公開は行われません。自分の保存内容は同じ接続で読み直せます。外部編集や別接続からの保存があれば、再承認が必要です。結果が不明なら再接続して読み直してから再実行を判断してください。自動再試行はしません。"
+                  },
+                  {
+                    "type": "text",
+                    "text": " これは選択記事の grant にだけ適用されます。サイト全体の分析接続は記事に結び付きません。"
                   }
                 ]
               },
@@ -492,6 +457,10 @@
                   {
                     "text": "list_article_revisionsとget_article_revisionは選択済みの記事だけを対象とし、記事IDは受け取りません。一覧は任意の正のbeforeとlimit 1〜100（既定20）を受け付け、新しい順の要約と排他的な次カーソルを返します。詳細のrevisionは正の値が必要です。サーバーは保存時のスキーマと、承認したユーザーに現在適用されるフィールド表示権限に従って保持済みの版を返します。最新の版には現在の草稿が含まれる場合があります。これらのツールは現在の草稿のETagを返さず、版の復元や公開、非公開メディアの提供、参照先記事の読み取りを行いません。同じ接続でsave_draftが成功すると選択中の版が進み、明示的に付与されたhistory権限は維持されます。所有者によるDeskでの編集も、別の接続からの保存も、この権限にとっては外部の変更なので再承認が必要です。",
                     "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "text": " これは選択記事の grant にだけ適用されます。サイト全体の分析接続は記事に結び付きません。"
                   }
                 ],
                 "type": "paragraph"
@@ -731,6 +700,66 @@
                   {
                     "type": "text",
                     "text": "のピークに達しました。追加メモリを確保してください。SDK、DB、ブラウザーを含む全体のピークは未確認です。1件のスロットが制限するのは同時実行数だけです。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "807c44f4-87c0-418b-92f7-4760c2a0551c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "分析ツールへの個別同意"
+        }
+      },
+      {
+        "id": "1205385a-98da-42b6-b3a2-3b2ca0bfd7b4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "shared_site_operations は記事共有とは独立し、既定で無効です。クライアントは admin:read、admin:write、admin:transfer を個別に要求し、所有者の明示承認まで各ツールは無効です。admin:* と article:* は併用できません。レポートにはサイト全体の operator/editor/publisher または下書き読取と編集/公開を持つカスタムロールが必要です。同意時に操作 ID とセマンティックバージョンが固定されます。"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "8つのレポート操作は getAnalyticsSummary、getAnalyticsOverview、listAnalyticsArticles、getAnalyticsArticle、listAnalyticsListings、listAnalyticsReferrers、listAnalyticsSearches、getAnalyticsNotFound です。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "161a45e6-aef4-4178-809b-5c471c3ce660",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "設定の読取・変更にはサイト全体の operator 所有者が必要です。getAnalyticsSettings は setting/etag を返します。setAnalyticsSettings には enabled と not_found_monitor を別々の真偽値引数で渡し、if_match には引用符付き etag だけを指定します。競合は conflict:true と現在の etag を返すため再読込します。MCP exportAnalytics は構造化行、HTTP は CSV。既定 report=days、サイト暦の直近30日から今日まで、limit=100。続きは next を cursor として渡し、初期フィルターを省略します。ページは1–100行・64 KiB、全体は100,000行・16 MiB。続きの取得ではライブカウンターを再読込し、固定スナップショットにはなりません。外部編集が無効にするのは選択記事の grant だけで、分析接続は記事に結び付きません。"
                   }
                 ]
               }

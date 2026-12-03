@@ -26,19 +26,10 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "En personlig Bearer-integrationsnyckel kan läsa sparade artiklar och deras bevarade revisioner när history har beviljats uttryckligen. Den kan spara ett utkast endast när både article och save är tillåtna; sparandet publicerar aldrig artikeln. Nyckeln skapar inte utkast, bläddrar inte i innehållsregistret, läser eller väljer inte privat media, hanterar inte nycklar via API och ger inte MCP-behörighet. Den är ingen allmän administratörsbehörighet.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Nycklar används för artikeljobb eller webbplatsrapporter. Filter för språk, typ och artikel kan begränsa artikelåtgärder och kommentarsbehörighet för enskilt innehåll. Analysbehörighet, även getAnalyticsArticle, gäller däremot hela webbplatsen och kan inte kombineras med artikelfilter, inte heller när artikel- eller kommentarbehörighet ingår."
                   }
                 ]
-              },
-              {
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Behörighet att läsa artiklar och att läsa revisionshistorik är skilda. En begränsning av rättigheter ger inte en äldre article- eller save-nyckel history; skapa en ny nyckel med history. En nyckel med bara history kan varken hämta den aktuella artikeln med GET eller spara ett utkast med PUT. Den senaste sparade revisionen kan innehålla det aktuella utkastet och är därför privat."
-                  }
-                ],
-                "type": "paragraph"
               }
             ]
           }
@@ -65,8 +56,8 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Nyckelns läsbehörighet kan omfatta article, history eller båda. save får bara läggas till tillsammans med article, eftersom sparande kräver artikelåtkomst. Minst en åtgärd måste vara aktiv. En begränsning kan ta bort åtgärder, men inte lägga till dem; skapa en separat nyckel för utökad åtkomst. Varje begäran kontrolleras mot ägarens aktuella roll och resursbehörigheter, och gällande schema, fältsynlighet, redigeringsregler och inbyggd validering gäller fortsatt. Ändringar i ägarens behörigheter eller autentiseringsgeneration kan ogiltigförklara befintliga nycklar.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "För läsning av den aktuella artikeln eller bevarade revisioner kan nyckelns läsbehörigheter omfatta article, history eller båda. De gäller bara innehåll som matchar angivna filter."
                   }
                 ]
               },
@@ -460,10 +451,23 @@
       },
       {
         "id": "38e26e3d-34a4-46a8-aace-923d97b1ddb9",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "När du ändrar ett utkast returnerar GET /api/v1/content/{id} den aktuella artikeln, alla redigerbara data och en stark ETag inom citationstecken. Ändra det avsedda fältet, behåll övriga värden —slug, brödtext, fält, layout och referenser— och skicka hela JSON-utkastet med PUT och exakt samma ETag i If-Match. Svaret identifierar den sparade revisionen; det offentliga valet ändras inte. Vid 412 för artikeln läser du in utkastet igen och jämför; vid 412 för nyckeln läser du in nyckellistan igen. Efter ett förlorat svar kontrollerar du först läget; en historisk revisionsnummer är ingen aktuell skrivförutsättning."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "När du ändrar ett utkast returnerar GET /api/v1/content/{id} den aktuella artikeln, alla redigerbara data och en stark ETag inom citationstecken. Ändra det avsedda fältet, behåll övriga värden —slug, brödtext, fält, layout och referenser— och skicka hela JSON-utkastet med PUT och exakt samma ETag i If-Match. Svaret identifierar den sparade revisionen; det offentliga valet ändras inte. Vid 412 för artikeln läser du in utkastet igen och jämför; vid 412 för nyckeln läser du in nyckellistan igen. Efter ett förlorat svar kontrollerar du först läget; en historisk revisionsnummer är ingen aktuell skrivförutsättning."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -495,10 +499,70 @@
             ]
           }
         }
+      },
+      {
+        "id": "cc0a2d0b-ac4b-4e56-ab98-90bb3f72de36",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Analysbehörighet för hela webbplatsen"
+        }
+      },
+      {
+        "id": "80a20c64-17d7-4305-9f88-1ffb20e510bd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Välj nödvändiga av dessa elva: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings och exportAnalytics. Ägaren måste ha webbplatsrollen operatör/redaktör/utgivare eller en anpassad roll med utkastläsning och redigering eller publicering. Valda ID:n och versioner låses i nyckeln."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "En nyckel med någon analysbehörighet kan inte ha artikelfilter, även om nyckeln också har artikelbehörighet. Exakta operations-ID:n och versioner sparas i operation_versions."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8e488e82-bef2-44bd-bf33-603d60a94a81",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Både läsning och ändring av analysinställningar kräver att ägaren är operatör för hela webbplatsen. getAnalyticsSettings och setAnalyticsSettings är separata behörigheter: den första för läsning, den andra för ändring. Skicka enabled och not_found_monitor som två booleska värden i JSON-kroppen för PUT till /api/v1/analytics/settings, och skicka endast den citerade starka ETag-taggen i If-Match. HTTP 409 betyder att inställningen ändrats; läs om och granska innan du skickar igen. CSV kräver separat exportAnalytics. Gränsen är 100 000 rader och 16 MiB; rapport-JSON begränsas till 32 MiB. CSV-export följer behörigheten för att läsa analysrapporter ovan, inte inställningsbehörigheten."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Personliga integrationsnycklar för sparade artiklar",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Tjänstenyckel med uttrycklig åtkomst till artiklar eller analys",
   "topic_id": "api.integration-keys"
 }

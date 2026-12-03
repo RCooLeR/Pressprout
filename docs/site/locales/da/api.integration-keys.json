@@ -26,7 +26,7 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "En personlig integrationsnøgle er en Bearer-legitimation til at læse gemte artikler og deres gemte revisioner, når history udtrykkeligt er tilladt. Den kan gemme et udkast, når både article og save er tilladt; gemning udgiver ikke artiklen. Nøglen opretter ikke udkast, gennemser ikke indholdsregistret, læser eller vælger ikke private medier, administrerer ikke nøgler via API og giver ikke adgang til MCP. Det er ikke en generel administratorkonto.",
+                    "text": "Til læsning af den aktuelle artikel eller dens gemte revisioner bruges nøglen som Bearer-legitimation; adgang til historik kræver udtrykkelig tilladelse til history. Den kan gemme et udkast, når både article og save er tilladt; gemning udgiver ikke artiklen. Nøglen opretter ikke udkast, gennemser ikke indholdsregistret, læser eller vælger ikke private medier, administrerer ikke nøgler via API og giver ikke adgang til MCP. Det er ikke en generel administratorkonto.",
                     "type": "text"
                   }
                 ]
@@ -37,6 +37,15 @@
                   {
                     "text": "Tilladelsen history er uafhængig af article og save. En eksisterende nøgle med article eller save får ikke history ved at indsnævre rettighederne; udsted en ny nøgle med history. En nøgle med kun history kan ikke hente den aktuelle artikel med GET eller gemme et udkast med PUT. Den senest bevarede revision kan indeholde det aktuelle udkast, så historikadgang omfatter privat indhold.",
                     "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Disse filtre gælder handlinger knyttet til et bestemt indhold: læsning og lagring af artikler, artikelhistorik og moderering af kommentarer til et bestemt element. Analysetilladelser gælder hele sitet, har ingen indholdsfilter og kan ikke kombineres med filtre, heller ikke i en blandet nøgle."
                   }
                 ]
               }
@@ -89,7 +98,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Begrænsninger virker sammen"
+          "text": "Filtre til indholdsspecifikke handlinger"
         }
       },
       {
@@ -495,10 +504,58 @@
             ]
           }
         }
+      },
+      {
+        "id": "d1f42629-731a-4c92-ad57-5a33f499159c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Analyserettigheder for hele sitet"
+        }
+      },
+      {
+        "id": "17d91a4e-8d26-4838-a899-326ce1053d85",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Vælg kun de nødvendige af 11 handlinger: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings og exportAnalytics. Også getAnalyticsArticle kræver rettigheder for hele sitet. Ejeren skal være operatør, redaktør eller udgiver for hele sitet eller have en tilpasset rolle med draft-read samt edit eller publish; en afgrænset redaktør, oversætter eller almindelig kladdelæser er ikke nok. Indstillinger er adskilt: getAnalyticsSettings læser GET /api/v1/analytics/settings og ETag; setAnalyticsSettings skriver enabled og not_found_monitor med den præcise ETag i If-Match. HTTP 409 kræver genindlæsning og kontrol. exportAnalytics giver GET /api/v1/analytics/export.csv, højst 100.000 rækker og 16 MiB; CSV bevarer rækkefølge og escaping. JSON-rapporter er begrænset til 32 MiB."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Adgang til indstillinger kræver, at ejeren er operatør for hele sitet."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Forudindstillinger udfoldes ved udstedelse til de præcise aktuelle ID'er og semantiske versioner; nøglen gemmer dem i operation_versions. Rotation bevarer versionerne. En begrænsning kan ikke tilføje rettigheder eller udvide filtre. Senere udvidelse af en forudindstilling eller en ny semantisk version udvider ikke en eksisterende nøgle; udsted en ny nøgle for flere rettigheder."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Personlige integrationsnøgler til gemte artikler",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Nøgler til artikler og analyse",
   "topic_id": "api.integration-keys"
 }

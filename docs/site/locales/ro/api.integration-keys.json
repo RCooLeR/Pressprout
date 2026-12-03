@@ -26,19 +26,10 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "O cheie personală Bearer poate citi articolele salvate și versiunile lor păstrate, dacă permisiunea history este acordată explicit. Poate salva o schiță numai dacă sunt permise atât article, cât și save; salvarea nu publică niciodată articolul. Cheia nu creează schițe, nu navighează în registrul de conținut, nu citește și nu selectează media private, nu gestionează chei prin API și nu autorizează MCP. Nu este un acces general de administrator.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Cheile sunt pentru sarcini cu articole sau rapoarte ale site-ului. Filtrele pentru limbă, tip și articol pot restrânge operațiile asupra articolelor și permisiunile de comentarii pentru fiecare conținut. Orice permisiune de analiză, inclusiv getAnalyticsArticle, se aplică întregului site și nu poate fi combinată cu filtrele de articol, nici când cheia include permisiuni pentru articole sau comentarii."
                   }
                 ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "Accesul la articol și istoricul versiunilor au permisiuni separate. Restrângerea drepturilor nu adaugă history unei chei vechi article sau save; emiteți o cheie nouă cu history. O cheie doar cu history nu poate citi articolul curent prin GET și nici salva o schiță prin PUT. Cea mai recentă versiune păstrată poate conține schița curentă, deci conținutul ei rămâne privat.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
               }
             ]
           }
@@ -66,7 +57,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Operațiile de citire ale cheii pot fi article, history sau ambele. save poate fi adăugat numai împreună cu article, deoarece salvarea necesită acces la articol. Cel puțin o operație trebuie să rămână activă. Restrângerea poate elimina operații, dar nu le poate adăuga; pentru acces extins emiteți o cheie separată. Fiecare cerere este verificată față de rolul și drepturile curente ale proprietarului asupra resurselor; schema activă, vizibilitatea câmpurilor, regulile de editare și validarea nativă rămân aplicabile. Modificarea drepturilor proprietarului sau a generației acreditărilor poate invalida cheile existente."
+                    "text": "Pentru citirea articolului curent sau a versiunilor păstrate, permisiunile de citire ale cheii pot include article, history sau ambele. Se aplică doar conținutului care corespunde filtrelor configurate."
                   }
                 ]
               },
@@ -473,10 +464,23 @@
       },
       {
         "id": "18def38b-8f08-41f4-b4f6-707dfc12205e",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "Exemplu de flux: un serviciu citește ciorna curentă cu GET /api/v1/content/{id}, păstrează ETag-ul puternic din răspuns, schimbă doar titlul și retrimite toate câmpurile editabile păstrate în corpul JSON prin PUT. Un răspuns reușit identifică revizia nouă; articolul public rămâne pe revizia deja selectată. La 412, reîncarcă și compară starea înainte de o nouă salvare intenționată. Dacă răspunsul lipsește, verifică starea articolului înainte de retry."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Exemplu de flux: un serviciu citește ciorna curentă cu GET /api/v1/content/{id}, păstrează ETag-ul puternic din răspuns, schimbă doar titlul și retrimite toate câmpurile editabile păstrate în corpul JSON prin PUT. Un răspuns reușit identifică revizia nouă; articolul public rămâne pe revizia deja selectată. La 412, reîncarcă și compară starea înainte de o nouă salvare intenționată. Dacă răspunsul lipsește, verifică starea articolului înainte de retry."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -511,15 +515,88 @@
       },
       {
         "id": "6108d182-7446-47a4-a024-27344afd75ca",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "Evenimentele de audit conțin metadate limitate despre site, cheie, actor, proprietar, acțiune, rezultat, versiune, țintă, corelație și timp. Nu includ secretele, digesturile verificatoarelor, etichetele, corpurile articolelor ori cereri și erori brute. Pool-urile separate per site păstrează 2.000 de evenimente lifecycle și 8.000 de request; presiunea capacității poate evacua evenimente mai devreme, iar curățarea graduală de 90 de zile nu garantează retenție minimă. Desk nu are vizualizator de istoric al evenimentelor. Last-used este doar observațional, se actualizează cel mult aproximativ o dată pe minut după trimiterea răspunsului și nu prelungește cheia."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Evenimentele de audit conțin metadate limitate despre site, cheie, actor, proprietar, acțiune, rezultat, versiune, țintă, corelație și timp. Nu includ secretele, digesturile verificatoarelor, etichetele, corpurile articolelor ori cereri și erori brute. Pool-urile separate per site păstrează 2.000 de evenimente lifecycle și 8.000 de request; presiunea capacității poate evacua evenimente mai devreme, iar curățarea graduală de 90 de zile nu garantează retenție minimă. Desk nu are vizualizator de istoric al evenimentelor. Last-used este doar observațional, se actualizează cel mult aproximativ o dată pe minut după trimiterea răspunsului și nu prelungește cheia."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a9c3dccb-1960-4603-a8e9-91b87f79236b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Acces de analiză la nivel de site"
+        }
+      },
+      {
+        "id": "024f9792-e33b-454b-a869-4d7b2530bb28",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Alegeți doar operațiile necesare dintre cele 11: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings și exportAnalytics. Proprietarul trebuie să fie operator/editor/publisher la nivel de site ori să aibă citire de ciorne și editare sau publicare. ID-urile și versiunile alese se fixează în cheie."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "O cheie cu orice permisiune de analiză nu poate folosi filtre de articol, nici când include și drepturi pentru articole. ID-urile exacte și versiunile operațiilor sunt păstrate în operation_versions."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8cd4ce28-b82e-4c53-a838-927bf4df5104",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Atât citirea, cât și modificarea setărilor de analiză necesită un proprietar operator la nivelul întregului site. getAnalyticsSettings și setAnalyticsSettings sunt permisiuni separate: prima pentru citire, a doua pentru modificare. Trimiteți enabled și not_found_monitor ca două valori booleene în corpul JSON al PUT către /api/v1/analytics/settings, iar în If-Match doar ETag-ul puternic între ghilimele. HTTP 409 înseamnă că setarea s-a schimbat; recitiți și verificați înainte de retrimitere. CSV necesită exportAnalytics separat: max. 100.000 rânduri și 16 MiB; JSON-ul rapoartelor max. 32 MiB. Exportul CSV urmează eligibilitatea pentru citirea rapoartelor de analiză de mai sus, nu permisiunea pentru setări."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Chei personale pentru articole salvate",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Cheie de serviciu cu acces explicit la articole sau analize",
   "topic_id": "api.integration-keys"
 }

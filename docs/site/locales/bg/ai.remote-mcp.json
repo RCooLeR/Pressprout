@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "bg",
-  "title": "Споделяне на една запазена статия чрез отдалечен MCP клиент",
-  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
+  "title": "Споделяне на статии или анализи чрез MCP",
+  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -13,7 +13,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Само една статия"
+          "text": "Статии или анализи"
         }
       },
       {
@@ -27,6 +27,10 @@
               {
                 "type": "paragraph",
                 "content": [
+                  {
+                    "type": "text",
+                    "text": "При споделяне на статия: "
+                  },
                   {
                     "type": "text",
                     "text": "Отдалечената "
@@ -69,6 +73,15 @@
                   {
                     "type": "text",
                     "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Достъп за статията се дава отделно от отчетите. Външна редакция обезсилва само права за избрана статия; правата за анализи не са обвързани с нея."
                   }
                 ]
               }
@@ -764,6 +777,54 @@
         "version": 1,
         "attrs": {
           "text": "За да спрете достъпа, оттеглете съгласието в Desk и премахнете регистрацията на клиента, ако няма да се използва. Връзката изтича до 15 минути и няма refresh token; повторното свързване изисква ново одобрение за статията и текущата ѝ версия. Операторът може да изключи интеграцията с remote-mcp disable, като подаде ID на сайта и текущото поколение на конфигурацията. Възстановяването обезсилва конфигурацията; проверете я и я настройте изрично отново преди рестартиране на процесите."
+        }
+      },
+      {
+        "id": "ea3a2b0e-dd78-43d5-9061-04ece2de8de5",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Одобрете точните аналитични операции"
+        }
+      },
+      {
+        "id": "d89031c1-afac-45ab-a5af-05c236fc3599",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Споделянето на статия е отделен режим. Анализите ползват отделна връзка за целия сайт и независима настройка shared_site_operations. Заявете admin:read, admin:write или admin:transfer според нуждата; опциите са изключени по подразбиране, одобряват се поотделно, фиксират точните ID и версии и не се смесват с article:*. Отчетните инструменти са осемте операции за анализи. getAnalyticsSettings/setAnalyticsSettings връщат setting и etag; записът използва enabled, not_found_monitor и if_match, а остарял запис връща conflict:true и текущия etag. exportAnalytics връща структурирани report/from/to/columns/rows/total_rows/total_csv_bytes/next. По подразбиране report е days, периодът е последните 30 календарни дни до днес, а limit е 100. За следваща страница подайте next като cursor без началните филтри. Лимитът е 1–100 реда и 64 KiB клетки на страница, общо 100 000 реда и 16 MiB. Страниците са живи данни; HTTP експортът е CSV."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Достъпът до настройките изисква собственикът да е оператор за целия сайт."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Инструментите за отчети са: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Достъпът до отчети изисква собственик с роля за целия сайт: оператор, редактор или издател, или персонализирана роля за целия сайт с draft-read и edit или publish. Ограничен профил, преводач или общ читател на чернови не отговаря. Четенето и промяната на настройките изискват собственик оператор за целия сайт."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ]

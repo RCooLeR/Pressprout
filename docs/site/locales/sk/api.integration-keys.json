@@ -26,19 +26,10 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Osobný integračný kľúč Bearer môže čítať uložené články a ich uchované verzie, ak má výslovne udelené oprávnenie history. Koncept môže uložiť iba vtedy, keď sú povolené article aj save; uložením sa článok nikdy nezverejní. Kľúč nevytvára koncepty, neprehľadáva register obsahu, nečíta ani nevyberá súkromné médiá, nespravuje kľúče cez API a neposkytuje oprávnenia pre MCP. Nie je to všeobecný administrátorský prístup.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Kľúče slúžia na úlohy s článkami alebo prehľady webu. Filtre jazyka, typu a článku môžu obmedziť operácie s článkami aj oprávnenia na komentovanie konkrétneho obsahu. Každé analytické oprávnenie vrátane getAnalyticsArticle však platí pre celý web a nemožno ho kombinovať s filtrami článkov, ani keď kľúč obsahuje aj práva na články či komentáre."
                   }
                 ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "Prístup k článku a k histórii verzií majú samostatné oprávnenia. Obmedzením práv sa starému kľúču article ani save nepridá history; vydajte nový kľúč s týmto oprávnením. Kľúč iba s history nemôže cez GET čítať aktuálny článok ani cez PUT uložiť koncept. Najnovšia uchovaná verzia môže obsahovať aktuálny koncept, preto jej obsah zostáva súkromný.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
               }
             ]
           }
@@ -66,7 +57,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Operácie čítania kľúča môžu byť article, history alebo obe. save možno pridať iba spolu s article, pretože uloženie vyžaduje prístup k článku. Aspoň jedna operácia musí zostať zapnutá. Obmedzenie môže operácie odstrániť, nie pridať; na rozšírenie prístupu vydajte samostatný kľúč. Každá požiadavka sa overuje podľa aktuálnej roly a oprávnení vlastníka k zdrojom; naďalej platí aktívna schéma, viditeľnosť polí, pravidlá úprav a natívna validácia. Zmeny oprávnení vlastníka alebo generácie poverení môžu zneplatniť existujúce kľúče."
+                    "text": "Na čítanie aktuálneho článku alebo uchovaných revízií môžu čítacie oprávnenia kľúča zahŕňať article, history alebo obe. Vzťahujú sa iba na obsah zodpovedajúci nastaveným filtrom."
                   }
                 ]
               },
@@ -145,10 +136,23 @@
       },
       {
         "id": "6bdad65c-85b4-4350-89a9-c8e4941f6669",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "Aktuálny uložený článok načítajte cez GET /api/v1/content/{id}; HEAD overí verziu bez tela. Odpoveď obsahuje článok a silný ETag v úvodzovkách. Uložte cez PUT na tú istú cestu a tento ETag bez zmeny vložte do If-Match. Odošlite celý upraviteľný obsah: zmeňte zamýšľané pole, ale ponechajte nezmenené slug, body, field values, terms, layout, featured image a module overrides. Číslo revision z histórie nie je podmienkou uloženia. Po 412 načítajte najnovší koncept a porovnajte zmeny; ak sa odpoveď stratila, najprv overte výsledok, pretože uloženie už mohlo prebehnúť."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Aktuálny uložený článok načítajte cez GET /api/v1/content/{id}; HEAD overí verziu bez tela. Odpoveď obsahuje článok a silný ETag v úvodzovkách. Uložte cez PUT na tú istú cestu a tento ETag bez zmeny vložte do If-Match. Odošlite celý upraviteľný obsah: zmeňte zamýšľané pole, ale ponechajte nezmenené slug, body, field values, terms, layout, featured image a module overrides. Číslo revision z histórie nie je podmienkou uloženia. Po 412 načítajte najnovší koncept a porovnajte zmeny; ak sa odpoveď stratila, najprv overte výsledok, pretože uloženie už mohlo prebehnúť."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -495,10 +499,70 @@
             ]
           }
         }
+      },
+      {
+        "id": "0ed54897-15aa-4ce4-83ce-1aa1278cd6ad",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Analytický prístup pre celý web"
+        }
+      },
+      {
+        "id": "8f56b8cf-cbf8-4e20-8c87-f0f3a9187858",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Vyberte len potrebné z 11 operácií: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings a exportAnalytics. Vlastník musí byť operátor/editor/publisher pre celý web alebo mať čítanie konceptov a úpravu či publikovanie. ID a verzie sa v kľúči zmrazia."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kľúč s akýmkoľvek analytickým oprávnením nemôže použiť filtre článkov, ani keď má aj práva k článkom. Presné ID a verzie operácií sa ukladajú v operation_versions."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "98aad1ac-f599-4727-b3b8-f4a529482297",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Na čítanie aj zmenu analytických nastavení musí byť vlastník operátorom celého webu. getAnalyticsSettings a setAnalyticsSettings sú samostatné oprávnenia: prvé na čítanie, druhé na zmenu. V tele JSON požiadavky PUT na /api/v1/analytics/settings odošlite oba boolovské údaje enabled a not_found_monitor; do If-Match vložte iba citovaný silný ETag. HTTP 409 znamená, že sa nastavenie zmenilo; znovu ho načítajte a skontrolujte. CSV vyžaduje samostatné exportAnalytics. Limit je 100 000 riadkov a 16 MiB; JSON prehľadov má limit 32 MiB. Export CSV sa riadi oprávnením na čítanie analytických prehľadov uvedeným vyššie, nie oprávnením na nastavenia."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Osobné integračné kľúče pre uložené články",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Servisný kľúč s výslovným prístupom k článkom alebo analytike",
   "topic_id": "api.integration-keys"
 }

@@ -26,7 +26,7 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Osobisty klucz Bearer może odczytywać zapisane artykuły oraz zachowane wersje, jeśli jawnie przyznano mu history. Szkic może zapisać tylko wtedy, gdy ma uprawnienia article i save; zapis nigdy nie publikuje artykułu. Klucz nie tworzy szkiców, nie przegląda rejestru treści, nie odczytuje ani nie wybiera prywatnych mediów, nie zarządza kluczami przez API i nie daje uprawnień MCP. Nie jest ogólnym dostępem administratora.",
+                    "text": "Do odczytu bieżącego artykułu lub zachowanych wersji klucz służy jako poświadczenie Bearer; historia wymaga jawnego uprawnienia history. Szkic może zapisać tylko wtedy, gdy ma uprawnienia article i save; zapis nigdy nie publikuje artykułu. Klucz nie tworzy szkiców, nie przegląda rejestru treści, nie odczytuje ani nie wybiera prywatnych mediów, nie zarządza kluczami przez API i nie daje uprawnień MCP. Nie jest ogólnym dostępem administratora.",
                     "type": "text"
                   }
                 ]
@@ -39,6 +39,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Te filtry dotyczą operacji na konkretnych treściach: odczytu i zapisu artykułu, historii artykułu oraz moderowania komentarzy do określonego elementu. Uprawnienia analityczne obejmują całą witrynę, nie mają filtra treści i nie łączą się z filtrami, również w kluczu mieszanym."
+                  }
+                ]
               }
             ]
           }
@@ -89,7 +98,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Ograniczenia działają łącznie"
+          "text": "Filtry dla operacji na konkretnych treściach"
         }
       },
       {
@@ -495,10 +504,58 @@
             ]
           }
         }
+      },
+      {
+        "id": "336a7429-3c72-4e46-8581-904a54d8ca69",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Uprawnienia analityczne dla całej witryny"
+        }
+      },
+      {
+        "id": "30a6438b-34c0-4061-90d8-e21e0999b9fb",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Przyznaj tylko potrzebne z 11 operacji: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings i exportAnalytics. Nawet getAnalyticsArticle wymaga uprawnień do całej witryny. Właściciel musi być operatorem, redaktorem lub wydawcą w całej witrynie albo mieć rolę niestandardową z draft-read oraz edit lub publish; ograniczony redaktor, tłumacz i ogólny czytelnik szkiców nie wystarczą. Ustawienia są osobne: getAnalyticsSettings odczytuje GET /api/v1/analytics/settings i ETag; setAnalyticsSettings zapisuje enabled i not_found_monitor z dokładnym ETag w If-Match. HTTP 409 wymaga ponownego odczytu i sprawdzenia. exportAnalytics udostępnia GET /api/v1/analytics/export.csv, maksymalnie 100 000 wierszy i 16 MiB; CSV zachowuje kolejność i escapowanie. Raporty JSON mają limit 32 MiB."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dostęp do ustawień wymaga, by właściciel był operatorem całej witryny."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zestawy operacji są przy wystawieniu rozwijane do dokładnych bieżących identyfikatorów i wersji semantycznych; klucz zapisuje je w operation_versions. Rotacja zachowuje te wersje. Ograniczenie uprawnień nie może ich dodawać ani rozszerzać filtrów. Późniejsze rozszerzenie zestawu lub nowa wersja semantyczna nie rozszerza istniejącego klucza; dodatkowe prawa wymagają nowego klucza."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
-  "title": "Osobiste klucze integracyjne do zapisanych artykułów",
+  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
+  "title": "Klucze do artykułów i analityki",
   "topic_id": "api.integration-keys"
 }
