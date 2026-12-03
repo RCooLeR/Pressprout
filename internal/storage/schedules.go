@@ -302,21 +302,29 @@ func (s *Store) CancelSchedule(ctx context.Context, siteID, contentID, actorID u
 		if !grant.AllowsPublication(p.Locale, p.ContentID) {
 			return ErrScheduleForbidden
 		}
-		if p.Generation != expectedGeneration || p.State != "pending" {
-			return ErrConflict
-		}
-		p.Generation++
-		p.State = "canceled"
-		if err = s.recordScheduleOutcome(ctx, tx, p); err != nil {
-			return err
-		}
-		canceled = p
-		return nil
+		canceled, err = s.cancelScheduleLocked(ctx, tx, p, expectedGeneration)
+		return err
 	})
 	if err != nil {
 		return PublicationSchedule{}, err
 	}
 	return canceled, nil
+}
+
+// cancelScheduleLocked applies the shared native generation and state guard.
+func (s *Store) cancelScheduleLocked(ctx context.Context, tx *sql.Tx, p PublicationSchedule, expectedGeneration int64) (PublicationSchedule, error) {
+	if expectedGeneration < 1 || expectedGeneration == math.MaxInt64 {
+		return PublicationSchedule{}, ErrInvalid
+	}
+	if p.Generation != expectedGeneration || p.State != "pending" {
+		return PublicationSchedule{}, ErrConflict
+	}
+	p.Generation++
+	p.State = "canceled"
+	if err := s.recordScheduleOutcome(ctx, tx, p); err != nil {
+		return PublicationSchedule{}, err
+	}
+	return p, nil
 }
 
 func (s *Store) lockScheduleGrant(ctx context.Context, tx *sql.Tx, siteID, actorID uuid.UUID) (UserGrant, error) {

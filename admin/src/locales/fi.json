@@ -6146,6 +6146,9 @@
     "Publish articles": "Julkaise artikkeleita",
     "Unpublish articles": "Poista artikkeleita julkaisusta",
     "Read article translations": "Lue artikkelin käännökset",
+    "Read publication schedules": "Lue julkaisuaikatauluja",
+    "Schedule article publication": "Ajasta artikkeleiden julkaisu",
+    "Cancel publication schedules": "Peruuta julkaisuaikatauluja",
     "Read navigation locations": "Näytä navigointipaikat",
     "Assign navigation locations": "Määritä navigointipaikat",
     "Delete navigation menus": "Poista navigointivalikot"
