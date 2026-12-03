@@ -17,6 +17,14 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Create an unpublished draft | `createDraft` | `POST /api/v1/content` |
 | Read a saved draft | `article` | `GET /api/v1/content/{id}` |
 | Save a draft with a version precondition | `save` and `article` | `PUT /api/v1/content/{id}` |
+| Read an article's review history | `listArticleEditorialReviews` | `GET /api/v1/content/{id}/reviews` |
+| Find eligible reviewers | `listEligibleEditorialReviewers` | `GET /api/v1/content/{id}/reviewers` |
+| Request review of the current draft | `requestEditorialReview` | `POST /api/v1/content/{id}/reviews` |
+| Approve a review or request changes | `decideEditorialReview` | `POST /api/v1/content/{id}/reviews/{revision}/decision` |
+| Find drafts for SEO editing | `listEditorialSEODrafts` | `GET /api/v1/seo/drafts` |
+| Read the scoped SEO overview | `getSEOOverview` | `GET /api/v1/seo/overview` |
+| Read private article focus phrases | `getArticleSEOFocus` | `GET /api/v1/content/{id}/seo-focus` |
+| Read public SEO defaults | `getSiteSEOSettings` | `GET /api/v1/site/seo` |
 | Publish a reviewed revision | `publish` | `POST /api/v1/content/{id}/publication` |
 | Withdraw the current publication | `unpublish` | `DELETE /api/v1/content/{id}/publication` |
 | Inspect a publication schedule | `getSchedule` | `GET /api/v1/content/{id}/schedule` |
@@ -125,6 +133,101 @@ article.
 For later saves, read the article with `article`, keep its exact `ETag`, and send
 that value in `If-Match` with the native draft payload. A stale save returns 412.
 Reread and reconcile the change before sending a new write.
+
+## Request a review before publication
+
+Review requests and decisions have different preconditions. A request uses the
+current **article** ETag and pins its current draft revision. A decision uses the
+**review** ETag. Neither operation publishes the article or grants the other
+operation. Review listing and reviewer discovery are also separate permissions.
+
+The helper below requires `article` plus `requestEditorialReview`. Pass the
+revision that the requester intends to submit; it refuses to substitute a newer
+draft. Obtain an optional reviewer UUID from `listEligibleEditorialReviewers`.
+Omitting it creates an unassigned review. This function is defined without
+invoking it.
+
+```javascript
+async function requestReview({contentID, revision, reviewerID, note = ""}) {
+  const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+  if (!uuid.test(contentID ?? "") || !Number.isSafeInteger(revision) || revision < 1 ||
+      (reviewerID !== undefined && !uuid.test(reviewerID)) || typeof note !== "string") {
+    throw new Error("Supply the intended article revision and optional reviewer UUID");
+  }
+  const target = `/api/v1/content/${contentID}`;
+  const currentResponse = await request(target);
+  if (!currentResponse.ok) throw new Error(`Article unavailable (${currentResponse.status})`);
+  const etag = currentResponse.headers.get("ETag");
+  const current = await currentResponse.json();
+  if (!/^"[1-9]\d*"$/.test(etag ?? "") || current.draft_revision !== revision) {
+    throw new Error("The draft changed. Check the intended revision before requesting review.");
+  }
+  const input = {revision, note, ...(reviewerID === undefined ? {} : {reviewer_id: reviewerID})};
+  try {
+    const response = await request(`${target}/reviews`, {
+      method: "POST", headers: {"If-Match": etag}, body: JSON.stringify(input),
+    });
+    if (response.status !== 201) {
+      throw new Error(`Review request returned HTTP ${response.status}`);
+    }
+    return {review: await response.json(), etag: response.headers.get("ETag")};
+  } catch (error) {
+    throw new Error("Review request was not confirmed. Inspect current reviews before retrying.", {cause: error});
+  }
+}
+```
+
+The request leaves the article version unchanged and returns the review's ETag.
+Only one request exists per revision. Entering review activates the native
+approval requirement for subsequent publication of that article. Native notification delivery is queued
+transactionally when configured; the HTTP handler does not send mail directly.
+
+The reviewer needs their own credential with `decideEditorialReview`, current
+publication rights and native reviewer eligibility. They must differ from both
+the requester and article owner; an assigned review belongs to its assignee.
+Read the intended revision through an authorized article/history workflow and
+inspect the current review before deciding. The `can_decide` flag reports native
+eligibility; it is not an extra credential permission.
+
+Send the decision to the exact review revision route with the current strong
+**review** `If-Match`. For a request to revise the article:
+
+```json
+{"decision":"changes_requested","note":"Please add a source for the release date."}
+```
+
+A nonblank note is required for `changes_requested`. Use `approved` only after
+reviewing that revision. A pending review changes once to a terminal decision;
+a superseded draft cannot be decided. HTTP 412 requires a fresh review read,
+and 409 may indicate that its state no longer permits the action. There is no
+reopen, reassign or revoke operation. Notes allow at most 4,000 UTF-8 bytes.
+Approval itself never publishes; publication remains a separately authorized
+step. A lost response or `outcome-unknown` is not a replay receipt: inspect the
+review state before deciding whether any further request is appropriate.
+
+## Inspect SEO within the credential's scope
+
+`listEditorialSEODrafts` and `getSEOOverview` require both draft-read and edit
+rights in scope. `getArticleSEOFocus` needs read rights on the target article;
+focus phrases are private editorial metadata. `getSiteSEOSettings` requires an
+unrestricted site operator, so use a separate key when the editorial job has
+locale, type or article selectors.
+
+The draft list uses `after`, `limit`, `locale` and the native type key in `type`.
+Its default limit is 50 and its cap is 100. The overview is live, not a frozen
+export; inspect its `complete` flag because it has a 5,000-draft ceiling.
+Overview, focus and site-default key requests accept no query parameters.
+
+An approved MCP client can read focus phrases with this placeholder request:
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"getArticleSEOFocus","arguments":{"content_id":"00000000-0000-4000-8000-000000000001"}}}
+```
+
+Focus and site-default MCP responses contain `data` and `etag`; HTTP returns the
+native JSON plus an ETag header. The tag belongs to that resource, not the
+article draft or a review. Each read is independent and grants no SEO write or
+publication. Discover approved tools and their schemas with `tools/list`.
 
 ## Publish the revision that was reviewed
 
