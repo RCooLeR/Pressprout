@@ -6129,6 +6129,9 @@
     "Read module field definitions": "모듈 필드 정의 확인",
     "Publish articles": "문서 게시",
     "Unpublish articles": "문서 게시 취소",
-    "Read article translations": "문서 번역 확인"
+    "Read article translations": "문서 번역 확인",
+    "Read publication schedules": "게시 일정 조회",
+    "Schedule article publication": "문서 게시 예약",
+    "Cancel publication schedules": "게시 일정 취소"
   }
 }

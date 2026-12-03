@@ -6129,6 +6129,9 @@
     "Read module field definitions": "ดูคำจำกัดความฟิลด์ของโมดูล",
     "Publish articles": "เผยแพร่บทความ",
     "Unpublish articles": "ถอนการเผยแพร่บทความ",
-    "Read article translations": "ดูคำแปลของบทความ"
+    "Read article translations": "ดูคำแปลของบทความ",
+    "Read publication schedules": "อ่านกำหนดการเผยแพร่",
+    "Schedule article publication": "กำหนดเวลาเผยแพร่บทความ",
+    "Cancel publication schedules": "ยกเลิกกำหนดการเผยแพร่"
   }
 }

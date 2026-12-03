@@ -6177,6 +6177,9 @@
     "Read module field definitions": "Zobrazit definice polí modulu",
     "Publish articles": "Publikovat články",
     "Unpublish articles": "Zrušit publikování článků",
-    "Read article translations": "Zobrazit překlady článku"
+    "Read article translations": "Zobrazit překlady článku",
+    "Read publication schedules": "Číst plány publikování",
+    "Schedule article publication": "Naplánovat publikování článků",
+    "Cancel publication schedules": "Zrušit plány publikování"
   }
 }

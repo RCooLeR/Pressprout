@@ -37,7 +37,7 @@ func AllowsPerCallOperation(grant UserGrant, id string) bool {
 	if !ok || definition.BindingKind != "per_call" {
 		return false
 	}
-	if id == "publish" || id == "unpublish" {
+	if id == "publish" || id == "unpublish" || id == "getSchedule" || id == "schedule" || id == "cancelSchedule" {
 		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) && grant.Allows("content.publish", grant.Locale, grant.ObjectID)
 	}
 	if id == "createDraft" {

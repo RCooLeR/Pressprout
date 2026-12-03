@@ -200,3 +200,10 @@ The schema response retains the native role projection: hidden fields and confid
 `publish` and `unpublish` are separate exact write permissions for the native article publication route. Each call requires the owner's current draft-read and publication rights, intersected with any key locale, type and article selectors. Existing keys acquire neither permission automatically. Send the current strong `If-Match`; publish uses the native revision, path and public or private visibility fields. The same native review, section approval, route, audit and invalidation rules apply.
 
 The issuing key and current article scope are checked through the transaction and before releasing its field-projected receipt or data-dependent error. An unacknowledged commit or a withheld receipt returns `outcome-unknown`: check the article before trying again. Neither operation grants password management or changes any publication settings.
+
+
+## Publication schedules
+
+`getSchedule`, `schedule` and `cancelSchedule` are independent exact permissions for a target article. The owner must currently be able to read and publish it, and credential locale, type and article selectors apply. Read returns the current native schedule. Scheduling requires a strong article version and the expected schedule generation; cancellation uses only the expected schedule generation. The native revision approval, edition, time zone, action and publication-window rules apply. Existing credentials do not gain these permissions automatically.
+
+A committed schedule retains the real owner's identity. At its due time the worker rechecks that owner's publication grant; later expiry or revocation of the key or delegated connection does not itself cancel the schedule. A lost commit acknowledgement or withheld write receipt means the schedule may have changed; read it before retrying.

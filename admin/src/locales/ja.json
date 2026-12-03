@@ -6129,6 +6129,9 @@
     "Read module field definitions": "モジュールのフィールド定義を確認",
     "Publish articles": "記事を公開",
     "Unpublish articles": "記事の公開を取り下げ",
-    "Read article translations": "記事の翻訳を確認"
+    "Read article translations": "記事の翻訳を確認",
+    "Read publication schedules": "公開スケジュールを確認",
+    "Schedule article publication": "記事の公開を予約",
+    "Cancel publication schedules": "公開予約を取り消す"
   }
 }

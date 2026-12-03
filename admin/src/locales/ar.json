@@ -6209,6 +6209,9 @@
     "Read module field definitions": "قراءة تعريفات حقول الوحدة",
     "Publish articles": "نشر المقالات",
     "Unpublish articles": "سحب نشر المقالات",
-    "Read article translations": "قراءة ترجمات المقالات"
+    "Read article translations": "قراءة ترجمات المقالات",
+    "Read publication schedules": "قراءة جداول النشر المجدول",
+    "Schedule article publication": "جدولة نشر المقالات",
+    "Cancel publication schedules": "إلغاء جداول النشر"
   }
 }

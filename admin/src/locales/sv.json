@@ -6145,6 +6145,9 @@
     "Read module field definitions": "Läs modulens fältdefinitioner",
     "Publish articles": "Publicera artiklar",
     "Unpublish articles": "Dra tillbaka artiklar från publicering",
-    "Read article translations": "Läs artikelöversättningar"
+    "Read article translations": "Läs artikelöversättningar",
+    "Read publication schedules": "Läs publiceringsscheman",
+    "Schedule article publication": "Schemalägg publicering av artiklar",
+    "Cancel publication schedules": "Avbryt publiceringsscheman"
   }
 }

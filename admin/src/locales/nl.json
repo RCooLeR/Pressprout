@@ -6145,6 +6145,9 @@
     "Read module field definitions": "Velddefinities van een module bekijken",
     "Publish articles": "Artikelen publiceren",
     "Unpublish articles": "Publicatie van artikelen intrekken",
-    "Read article translations": "Artikelvertalingen bekijken"
+    "Read article translations": "Artikelvertalingen bekijken",
+    "Read publication schedules": "Publicatieschema’s lezen",
+    "Schedule article publication": "Artikelpublicatie plannen",
+    "Cancel publication schedules": "Publicatieschema’s annuleren"
   }
 }
