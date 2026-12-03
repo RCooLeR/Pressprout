@@ -1,0 +1,72 @@
+package editorialservice
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+
+	"github.com/google/uuid"
+	"pressprout/internal/content"
+	"pressprout/internal/storage"
+)
+
+const CreateBodyLimit = storage.MaxFieldsDocumentBytes + storage.MaxJSONBytes + (1 << 20)
+
+type CreateDraft struct {
+	Draft
+	TypeID uuid.UUID `json:"type_id"`
+	Locale string    `json:"locale"`
+}
+
+func (s Service) Create(ctx context.Context, authority storage.OperationAuthority, in CreateDraft) (storage.DraftCreationResult, error) {
+	locale, err := storage.CanonicalLocale(in.Locale)
+	if err != nil {
+		return storage.DraftCreationResult{}, err
+	}
+	if in.TypeID == uuid.Nil {
+		return storage.DraftCreationResult{}, storage.ErrInvalid
+	}
+	prepared, err := s.Store.PrepareDraftCreation(ctx, authority, in.TypeID, locale)
+	if err != nil {
+		return storage.DraftCreationResult{}, err
+	}
+	if in.LayoutKey != nil && *in.LayoutKey != "" {
+		valid := false
+		if content.ValidLayoutKey(*in.LayoutKey) && s.Layouts != nil {
+			layouts, layoutErr := s.Layouts(ctx)
+			err = layoutErr
+			for _, layout := range layouts {
+				if layout.Key == *in.LayoutKey {
+					valid = true
+					break
+				}
+			}
+		}
+		if err != nil || !valid {
+			if fenceErr := s.Store.FenceDraftCreationRelease(ctx, prepared); fenceErr != nil {
+				return storage.DraftCreationResult{}, fenceErr
+			}
+			if err != nil {
+				return storage.DraftCreationResult{}, err
+			}
+			return storage.DraftCreationResult{}, ErrInvalidLayout
+		}
+	}
+	return s.Store.CreateEditorialDraft(ctx, authority, storage.EditorialDraftCreation{TypeID: in.TypeID, Locale: locale,
+		EditorialDraftChange: storage.EditorialDraftChange{Title: in.Title, Slug: in.Slug, Body: in.Body, Values: in.Values, TermIDs: in.TermIDs,
+			LayoutKey: in.LayoutKey, FeaturedImageVersionID: in.FeaturedImage.VersionID, ModuleOverrides: in.ModuleOverrides}})
+}
+
+func (s Service) EncodeCreatedAndFence(ctx context.Context, result storage.DraftCreationResult) ([]byte, error) {
+	var body bytes.Buffer
+	if err := json.NewEncoder(&body).Encode(View(result.Status, result.Snapshot)); err != nil {
+		return nil, err
+	}
+	if body.Len() > storage.MaxFieldsDocumentBytes+6*storage.MaxJSONBytes+(1<<20) {
+		return nil, storage.ErrInvalid
+	}
+	if err := s.Store.FenceDraftCreationRelease(ctx, result.Release); err != nil {
+		return nil, err
+	}
+	return body.Bytes(), nil
+}

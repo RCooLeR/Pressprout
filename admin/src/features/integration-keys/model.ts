@@ -1,4 +1,4 @@
-import {wholeSiteOperation} from "../admin-operations/model";
+import {draftCreationOperation, wholeSiteOperation} from "../admin-operations/model";
 
 export interface KeyScope {locale?: string; type_id?: string; content_id?: string;}
 export interface KeyPolicy {operations: string[]; scope: KeyScope; expires_at: string;}
@@ -28,7 +28,7 @@ export function editKey(key?: IntegrationKey): KeyForm {
     expires: key ? localDateTime(key.policy.expires_at) : "", original: key};
 }
 export function keyPolicy(form: KeyForm): KeyPolicy | undefined {
-  if (form.save && !form.read || form.adminOperations.some(wholeSiteOperation) && (form.locale || form.type || form.content)) return;
+  if (form.adminOperations.some(draftCreationOperation) && form.content || form.save && !form.read || form.adminOperations.some(wholeSiteOperation) && (form.locale || form.type || form.content)) return;
   const operations: KeyPolicy["operations"] = [];
   if (form.read) operations.push("article");
   if (form.history) operations.push("history");

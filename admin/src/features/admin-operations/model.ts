@@ -45,6 +45,7 @@ export const operationLabels = {
   listNavigationMenus: "Read navigation menus",
   getNavigationMenu: "Read a navigation menu",
   saveNavigationMenu: "Change a navigation menu",
+  createDraft: "Create article drafts",
 } as const;
 
 export function operationLabel(id: string): typeof operationLabels[keyof typeof operationLabels] | undefined {
@@ -63,9 +64,17 @@ export function editorialCollectionOperation(id: string): boolean {
   return id === "listArticles" || id === "listArticleFilters";
 }
 
+export function draftCreationOperation(id: string): boolean {
+  return id === "createDraft";
+}
+
+export function editorialOperation(id: string): boolean {
+  return editorialCollectionOperation(id) || draftCreationOperation(id);
+}
+
 // Unknown retained operations stay conservatively site-wide until removed.
 export function wholeSiteOperation(id: string): boolean {
-  return !selectedArticleOperation(id) && !editorialCollectionOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion"].includes(id);
+  return !selectedArticleOperation(id) && !editorialOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion"].includes(id);
 }
 
 // Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
@@ -74,8 +83,8 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
     eligible.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version) &&
     catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version &&
       operation.binding_kind === "per_call" &&
-      operation.scope_kind === (editorialCollectionOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
-      (!editorialCollectionOperation(operation.id) || operation.domain === "content") && operation.eligible)
+      operation.scope_kind === (editorialOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
+      (!editorialOperation(operation.id) || operation.domain === "content") && operation.eligible)
   ).map(operation => operation.id));
 }
 
