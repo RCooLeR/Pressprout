@@ -232,7 +232,7 @@ func validateMetadata(m Metadata) error {
 	if m.AdminMCPRelation != nil {
 		r := m.AdminMCPRelation
 		d, ok := machineops.Lookup(r.Tool)
-		if m.AdminMCP != RemoteOAuth || m.Credential != CookieOrPersonalKey || m.Registration != BaseRegistration || m.Scope != "site" || !oneOf(string(m.Interaction), "business", "transfer") || len(m.EditorialMCP) != 0 || r.Transport != "remote_admin" || r.Relation != "shared_authority" || !ok || d.BindingKind != "per_call" || d.Domain != "analytics" {
+		if m.AdminMCP != RemoteOAuth || m.Credential != CookieOrPersonalKey || m.Registration != BaseRegistration || string(m.Scope) != d.ScopeKind || !oneOf(string(m.Interaction), "business", "transfer") || len(m.EditorialMCP) != 0 || r.Transport != "remote_admin" || r.Relation != "shared_authority" || !ok || d.BindingKind != "per_call" || !oneOf(d.Domain, "analytics", "discussion") {
 			return errors.New("remote admin relation requires exact shared operation authority")
 		}
 		return nil
@@ -444,7 +444,7 @@ func reviewedSharedTool(id, method, path string) string {
 }
 
 func reviewedAdminTool(id, method, path string) string {
-	for _, route := range machineops.AnalyticsRoutes() {
+	for _, route := range machineops.PerCallRoutes() {
 		if id == route.ID && strings.ToUpper(method) == route.Method && route.Pattern == route.Method+" "+BasePath+path {
 			return route.Tool
 		}

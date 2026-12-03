@@ -6029,8 +6029,7 @@
     "Product access changed. Your selection is preserved.": "Pristup proizvodima se promijenio. Vaš je odabir sačuvan.",
     "Loading products…": "Učitavanje proizvoda…",
     "More products": "Više proizvoda"
-  }
-,
+  },
   "features/integration-keys/messages": {
     "Integration keys": "Integracijski ključevi",
     "User integration keys": "Korisnički integracijski ključevi",
@@ -6130,6 +6129,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "Odaberite pojedinačne operacije koje ovaj klijent smije izvršavati. Ništa se ne odabire automatski.",
     "Only the selected operations are granted. Future operations require new consent.": "Dodjeljuju se samo odabrane operacije. Buduće operacije zahtijevaju novu suglasnost.",
     "This permission is not available to your current account.": "Ovo dopuštenje nije dostupno za vaš trenutačni račun.",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "Ovaj Desk ne može odobriti ovu operaciju. Ponovno učitajte stranicu da provjerite postoji li novija verzija."
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "Ovaj Desk ne može odobriti ovu operaciju. Ponovno učitajte stranicu da provjerite postoji li novija verzija.",
+    "Read comments": "Čitanje komentara",
+    "Read article comment policy": "Čitanje pravila za komentare na člancima",
+    "Change article comment policy": "Promjena pravila za komentare na člancima",
+    "Moderate comments": "Moderiranje komentara",
+    "Read discussion settings": "Čitanje postavki rasprave",
+    "Change discussion settings": "Promjena postavki rasprave",
+    "Content permissions": "Dozvole za sadržaj",
+    "CMS operations": "Operacije CMS-a",
+    "Content permissions use your current account access and every selected content restriction.": "Dozvole za sadržaj koriste pristup vašeg trenutačnog računa i sva odabrana ograničenja sadržaja.",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Odobravanje komentara može ga učiniti javnim. Ova dozvola omogućuje i premještanje komentara na čekanje, u neželjenu poštu ili u smeće.",
+    "Your current account permissions are checked for each content item.": "Dozvole vašeg trenutačnog računa provjeravaju se za svaku stavku sadržaja."
   }
 }

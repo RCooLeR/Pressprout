@@ -6013,8 +6013,7 @@
     "Product access changed. Your selection is preserved.": "Достъпът до продукти се промени. Изборът ви е запазен.",
     "Loading products…": "Зареждане на продукти…",
     "More products": "Още продукти"
-  }
-,
+  },
   "features/integration-keys/messages": {
     "Integration keys": "Ключове за интеграция",
     "User integration keys": "Потребителски ключове за интеграция",
@@ -6114,6 +6113,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "Изберете отделните операции, които този клиент може да изпълнява. Нищо не се избира автоматично.",
     "Only the selected operations are granted. Future operations require new consent.": "Предоставят се само избраните операции. За бъдещи операции е необходимо ново съгласие.",
     "This permission is not available to your current account.": "Това разрешение не е достъпно за текущия ви профил.",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "Тази Desk среда не може да одобри операцията. Презаредете, за да проверите за по-нова версия."
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "Тази Desk среда не може да одобри операцията. Презаредете, за да проверите за по-нова версия.",
+    "Read comments": "Четене на коментарите",
+    "Read article comment policy": "Четене на правилата за коментари към статии",
+    "Change article comment policy": "Промяна на правилата за коментари към статии",
+    "Moderate comments": "Модериране на коментари",
+    "Read discussion settings": "Четене на настройките за дискусии",
+    "Change discussion settings": "Промяна на настройките за дискусии",
+    "Content permissions": "Права за съдържание",
+    "CMS operations": "Операции в CMS",
+    "Content permissions use your current account access and every selected content restriction.": "Правата за съдържание използват достъпа на текущия ви акаунт и всяко избрано ограничение за съдържание.",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Одобряването на коментар може да го направи публичен. Това право позволява и преместване на коментари в чакащи, спам или кошчето.",
+    "Your current account permissions are checked for each content item.": "Правата на текущия ви акаунт се проверяват за всеки елемент със съдържание."
   }
 }

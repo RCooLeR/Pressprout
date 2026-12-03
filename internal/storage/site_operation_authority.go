@@ -12,28 +12,30 @@ import (
 
 // OperationAuthority is server-prepared issuing credential identity. Format4
 // carries exact operations; a service still resolves each operation's targets.
-// This site's report service supports whole-site operations only.
+// Each application service resolves the operation's real target.
 type OperationAuthority EditorialAuthority
 
 type OperationRelease struct {
-	store       *Store
-	authority   OperationAuthority
-	operation   string
-	grant       UserGrant
-	key         personalKeyProof
-	oauth       remoteMCPSiteProof
-	correlation uuid.UUID
-	committed   bool
+	store        *Store
+	authority    OperationAuthority
+	operation    string
+	grant        UserGrant
+	key          personalKeyProof
+	oauth        remoteMCPSiteProof
+	correlation  uuid.UUID
+	committed    bool
+	content, typ uuid.UUID
+	locale       string
 }
 
-func (a OperationAuthority) validSiteOperation(operation string) bool {
+func (a OperationAuthority) validOperation(operation string) bool {
 	credential := EditorialAuthority(a)
 	definition, ok := machineops.Lookup(operation)
-	return credential.credentialShapeValid() && ok && definition.BindingKind == "per_call" && definition.ScopeKind == "site" && (a.Kind == EditorialSession || a.Operation == operation)
+	return credential.credentialShapeValid() && ok && definition.BindingKind == "per_call" && (a.Kind == EditorialSession || a.Operation == operation)
 }
 
-func (s *Store) lockSiteOperation(ctx context.Context, tx *sql.Tx, a OperationAuthority, operation string) (UserGrant, time.Time, personalKeyProof, remoteMCPSiteProof, error) {
-	if !a.validSiteOperation(operation) {
+func (s *Store) lockOperationCredential(ctx context.Context, tx *sql.Tx, a OperationAuthority, operation string) (UserGrant, time.Time, personalKeyProof, remoteMCPSiteProof, error) {
+	if !a.validOperation(operation) {
 		return UserGrant{}, time.Time{}, personalKeyProof{}, remoteMCPSiteProof{}, ErrEditorialCredentials
 	}
 	var grant UserGrant
@@ -70,14 +72,22 @@ func (s *Store) lockSiteOperation(ctx context.Context, tx *sql.Tx, a OperationAu
 	if recovery.epoch != a.ExpectedEpoch {
 		return UserGrant{}, time.Time{}, key, oauth, ErrRestoreMaintenance
 	}
-	if !AllowsSiteOperation(grant, operation) {
-		return UserGrant{}, time.Time{}, key, oauth, ErrForbidden
-	}
-	if key.id != uuid.Nil && (key.policy.locale != "" || key.policy.typ != uuid.Nil || key.policy.content != uuid.Nil) {
-		return UserGrant{}, time.Time{}, key, oauth, ErrEditorialCredentials
-	}
 	if err := s.provisionPoint("site-operation:authority-locked"); err != nil {
 		return UserGrant{}, time.Time{}, key, oauth, err
+	}
+	return grant, expiry, key, oauth, nil
+}
+
+func (s *Store) lockSiteOperation(ctx context.Context, tx *sql.Tx, a OperationAuthority, operation string) (UserGrant, time.Time, personalKeyProof, remoteMCPSiteProof, error) {
+	grant, expiry, key, oauth, err := s.lockOperationCredential(ctx, tx, a, operation)
+	if err != nil {
+		return grant, expiry, key, oauth, err
+	}
+	if !AllowsSiteOperation(grant, operation) {
+		return grant, expiry, key, oauth, ErrForbidden
+	}
+	if key.id != uuid.Nil && (key.policy.locale != "" || key.policy.typ != uuid.Nil || key.policy.content != uuid.Nil) {
+		return grant, expiry, key, oauth, ErrEditorialCredentials
 	}
 	return grant, expiry, key, oauth, nil
 }
@@ -86,7 +96,7 @@ func (s *Store) siteOperationEvent(ctx context.Context, tx *sql.Tx, release Oper
 	if release.key.id == uuid.Nil {
 		return nil
 	}
-	return s.writePersonalKeyEvents(ctx, tx, release.authority.SiteID, "request", []PersonalKeyEvent{{Pool: "request", KeyID: release.key.id, ActorID: release.key.owner, OwnerID: release.key.owner, Operation: release.operation, Action: action, Outcome: outcome, Version: release.key.version, CorrelationID: release.correlation}})
+	return s.writePersonalKeyEvents(ctx, tx, release.authority.SiteID, "request", []PersonalKeyEvent{{Pool: "request", KeyID: release.key.id, ActorID: release.key.owner, OwnerID: release.key.owner, Operation: release.operation, Action: action, Outcome: outcome, Version: release.key.version, CorrelationID: release.correlation, TargetID: release.content}})
 }
 
 // PrepareSiteOperation pins credential authority, not a report-data snapshot.
@@ -118,7 +128,24 @@ func (s *Store) FenceOperationRelease(ctx context.Context, release OperationRele
 		return ErrEditorialCredentials
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		grant, expiry, key, oauth, err := s.lockSiteOperation(ctx, tx, release.authority, release.operation)
+		var grant UserGrant
+		var expiry time.Time
+		var key personalKeyProof
+		var oauth remoteMCPSiteProof
+		var err error
+		if release.content != uuid.Nil {
+			current, deadline, e := s.lockDiscussionOperation(ctx, tx, release.authority, release.operation, release.content, false)
+			err = e
+			expiry = deadline
+			grant = current.grant
+			key = current.key
+			oauth = current.oauth
+			if err == nil && (current.typ != release.typ || current.locale != release.locale) {
+				return ErrEditorialCredentials
+			}
+		} else {
+			grant, expiry, key, oauth, err = s.lockSiteOperation(ctx, tx, release.authority, release.operation)
+		}
 		if err != nil {
 			return err
 		}

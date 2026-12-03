@@ -6097,6 +6097,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "このクライアントに許可する操作を個別に選択してください。初期状態では何も選択されません。",
     "Only the selected operations are granted. Future operations require new consent.": "選択した操作だけが許可されます。今後操作を追加するには、あらためて同意が必要です。",
     "This permission is not available to your current account.": "この権限は現在のアカウントでは利用できません。",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "このDeskではこの操作を承認できません。更新されたバージョンがないか、再読み込みして確認してください。"
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "このDeskではこの操作を承認できません。更新されたバージョンがないか、再読み込みして確認してください。",
+    "Read comments": "コメントを読む",
+    "Read article comment policy": "記事のコメントポリシーを読む",
+    "Change article comment policy": "記事のコメントポリシーを変更",
+    "Moderate comments": "コメントを管理",
+    "Read discussion settings": "ディスカッション設定を読む",
+    "Change discussion settings": "ディスカッション設定を変更",
+    "Content permissions": "コンテンツ権限",
+    "CMS operations": "CMS 操作",
+    "Content permissions use your current account access and every selected content restriction.": "コンテンツ権限には、現在のアカウントのアクセス権と選択したすべてのコンテンツ制限が適用されます。",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "コメントを承認すると公開される場合があります。この権限では、コメントを保留中、スパム、またはゴミ箱に移動することもできます。",
+    "Your current account permissions are checked for each content item.": "現在のアカウント権限はコンテンツ項目ごとに確認されます。"
   }
 }

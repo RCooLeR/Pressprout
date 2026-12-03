@@ -6013,8 +6013,7 @@
     "Product access changed. Your selection is preserved.": "A termékhozzáférés megváltozott. A kiválasztás megmarad.",
     "Loading products…": "Termékek betöltése…",
     "More products": "További termékek"
-  }
-,
+  },
   "features/integration-keys/messages": {
     "Integration keys": "Integrációs kulcsok",
     "User integration keys": "Felhasználói integrációs kulcsok",
@@ -6114,6 +6113,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "Válassza ki az egyes műveleteket, amelyeket ez az ügyfél végrehajthat. A rendszer semmit sem választ ki automatikusan.",
     "Only the selected operations are granted. Future operations require new consent.": "Csak a kiválasztott műveletek kapnak engedélyt. A későbbi műveletekhez új hozzájárulás szükséges.",
     "This permission is not available to your current account.": "Ez a jogosultság nem érhető el a jelenlegi fiókja számára.",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "Ez a Desk nem tudja jóváhagyni ezt a műveletet. Töltse újra az oldalt, hogy ellenőrizze, elérhető-e újabb verzió."
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "Ez a Desk nem tudja jóváhagyni ezt a műveletet. Töltse újra az oldalt, hogy ellenőrizze, elérhető-e újabb verzió.",
+    "Read comments": "Hozzászólások olvasása",
+    "Read article comment policy": "Cikkhozzászólási szabályzat olvasása",
+    "Change article comment policy": "Cikkhozzászólási szabályzat módosítása",
+    "Moderate comments": "Hozzászólások moderálása",
+    "Read discussion settings": "Vita beállításainak olvasása",
+    "Change discussion settings": "Vita beállításainak módosítása",
+    "Content permissions": "Tartalmi jogosultságok",
+    "CMS operations": "CMS-műveletek",
+    "Content permissions use your current account access and every selected content restriction.": "A tartalmi jogosultságok az aktuális fiókod hozzáférését és minden kiválasztott tartalmi korlátozást figyelembe vesznek.",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Egy hozzászólás jóváhagyása nyilvánossá teheti azt. Ez a jogosultság a hozzászólások függőben lévő, spam vagy kuka állapotba helyezését is lehetővé teszi.",
+    "Your current account permissions are checked for each content item.": "Az aktuális fiókod jogosultságait minden tartalmi elemnél ellenőrizzük."
   }
 }

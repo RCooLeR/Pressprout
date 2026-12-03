@@ -4,20 +4,29 @@ import {build} from "esbuild";
 import {fileURLToPath} from "node:url";
 
 const {outputFiles}=await build({entryPoints:[fileURLToPath(new URL("../src/features/admin-operations/model.ts",import.meta.url))],bundle:true,format:"esm",write:false});
-const {selectableSiteOperations,siteOperationSelectionValid}=await import("data:text/javascript;base64,"+Buffer.from(outputFiles[0].text).toString("base64"));
+const {selectableAdminOperations,adminOperationSelectionValid}=await import("data:text/javascript;base64,"+Buffer.from(outputFiles[0].text).toString("base64"));
 const ref=(id,semantic_version=1)=>({id,semantic_version});
 
 test("site consent cannot expand a frozen request through a later catalog or changed permission meaning",()=>{
   const requested=[ref("getAnalyticsSummary"),ref("getAnalyticsSettings"),ref("exportAnalytics",2),ref("futureOperation")];
   const eligible=[...requested,ref("setAnalyticsSettings")];
-  const catalog={presets:[],operations:eligible.map(operation=>({...operation,eligible:operation.id!=="getAnalyticsSettings",domain:"analytics",effect:"read",scope_kind:"site"}))};
-  const allowed=selectableSiteOperations(requested,eligible,catalog);
+  const catalog={presets:[],operations:eligible.map(operation=>({...operation,eligible:operation.id!=="getAnalyticsSettings",domain:"analytics",effect:"read",scope_kind:"site",binding_kind:"per_call"}))};
+  const allowed=selectableAdminOperations(requested,eligible,catalog);
   assert.deepEqual([...allowed],["getAnalyticsSummary"]);
-  assert.equal(siteOperationSelectionValid(["getAnalyticsSummary"],allowed),true);
+  assert.equal(adminOperationSelectionValid(["getAnalyticsSummary"],allowed),true);
   for(const selected of [[],["setAnalyticsSettings"],["getAnalyticsSettings"],["exportAnalytics"],["futureOperation"],["getAnalyticsSummary","getAnalyticsSummary"]]) {
-    assert.equal(siteOperationSelectionValid(selected,allowed),false);
+    assert.equal(adminOperationSelectionValid(selected,allowed),false);
   }
-  assert.equal(selectableSiteOperations(requested,eligible).size,0);
-  assert.equal(selectableSiteOperations(requested,[ref("getAnalyticsSummary",2)],catalog).size,0);
-  assert.equal(selectableSiteOperations(requested,eligible,{...catalog,operations:catalog.operations.map(operation=>({...operation,scope_kind:"article"}))}).size,0);
+  assert.equal(selectableAdminOperations(requested,eligible).size,0);
+  assert.equal(selectableAdminOperations(requested,[ref("getAnalyticsSummary",2)],catalog).size,0);
+  assert.equal(selectableAdminOperations(requested,eligible,{...catalog,operations:catalog.operations.map(operation=>({...operation,scope_kind:"article"}))}).size,0);
+});
+
+test("content targets use per-call consent without inheriting a selected article grant",()=>{
+  const requested=[ref("listDiscussion"),ref("moderateDiscussion"),ref("article")];
+  const catalog={presets:[],operations:requested.map(operation=>({...operation,eligible:true,domain:"discussion",effect:"read",scope_kind:"article",binding_kind:operation.id==="article"?"selected_article":"per_call"}))};
+  assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],["listDiscussion","moderateDiscussion"]);
+  for(const change of [{scope_kind:"site"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}]) {
+    assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
+  }
 });

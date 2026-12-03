@@ -10,7 +10,7 @@ import {articleHistoryMessages} from "../article-history/messages";
 import {editKey, keyPolicy, localDateTime, validKeyForm} from "./model";
 import type {IntegrationKey, IssuedKey, KeyForm, KeyPage} from "./model";
 import {adminOperationMessages} from "../admin-operations/messages";
-import {operationLabel, supportedOperation} from "../admin-operations/model";
+import {operationLabel, supportedOperation, wholeSiteOperation} from "../admin-operations/model";
 import type {OperationCatalog} from "../admin-operations/model";
 
 type Action = {kind: "rotate" | "revoke"; key: IntegrationKey};
@@ -52,11 +52,11 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
   const locked = pending || loading || problem || !!issued || !!blocked;
   const canCreate = !!catalog?.operations.some(operation => operation.eligible && supportedOperation(operation));
   const restricted = !!form && !!(form.locale || form.type || form.content);
-  const siteAccess = !!form?.siteOperations.length;
+  const siteAccess = !!form?.adminOperations.some(wholeSiteOperation);
   const canSubmit = !!form && !!page && validKeyForm(form, page.limits.max_expiry_days) &&
     (!!form.original || !!keyPolicy(form)?.operations.every(id => catalog?.operations.some(operation => operation.id === id && operation.eligible && supportedOperation(operation))));
-  const siteOperations = [...new Set([
-    ...catalog?.operations.filter(operation => operation.scope_kind === "site").map(operation => operation.id) ?? [],
+  const adminOperations = [...new Set([
+    ...catalog?.operations.filter(operation => operation.binding_kind === "per_call").map(operation => operation.id) ?? [],
     ...form?.original?.policy.operations.filter(id => !["article", "history", "save"].includes(id)) ?? [],
   ])];
   const time = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"});
@@ -133,7 +133,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
       if (mounted.current) setPending(false);
     }
   }
-  const scope = (key: IntegrationKey) => key.policy.operations.some(id => !["article", "history", "save"].includes(id))
+  const scope = (key: IntegrationKey) => key.policy.operations.some(wholeSiteOperation)
     ? operationText("Site-wide access") : [key.policy.scope.locale || t("All permitted languages"), key.policy.scope.type_id, key.policy.scope.content_id || t("All permitted articles")].filter(Boolean).join(" · ");
   return <main id="main" className="ps-main ps-users ps-integration-keys" lang={locale}>
     <ScreenHeader title={t(own ? "Integration keys" : "User integration keys")}>
@@ -188,20 +188,26 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
                 onChange={event => setForm({...form, history: event.target.checked})}/> {historyText("Read revision history")}</label>
               <p>{historyText("History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.")}</p>
               <label><input type="checkbox" checked={form.save} disabled={locked || !form.read || (!form.original ? !page.can_create_save : !form.original.policy.operations.includes("save"))} onChange={event => setForm({...form, save: event.target.checked})}/> {t("Save drafts")}</label>
-              {!form.read && !form.history && !siteAccess && <p role="status">{operationText("Choose at least one permission.")}</p>}
+              {!form.read && !form.history && !form.adminOperations.length && <p role="status">{operationText("Choose at least one permission.")}</p>}
             </div>}
           </FormTableRow>
-          {siteOperations.length > 0 && <FormTableRow label={operationText("Site permissions")} description={operationText("Site permissions apply across the site and cannot be combined with language, content type or article restrictions.")}>
-            {() => <div className="ps-users-stack">
-              {restricted && <p>{operationText("Remove the content restrictions before selecting a site permission.")}</p>}
-              {siteOperations.map(id => {
-                const operation = catalog?.operations.find(item => item.id === id);
-                const allowed = form.original ? form.original.policy.operations.includes(id) : !!operation && operation.eligible && supportedOperation(operation);
-                return <label key={id}><input type="checkbox" checked={form.siteOperations.includes(id)} disabled={locked || restricted || !allowed}
-                  onChange={event => setForm({...form, siteOperations: event.target.checked ? [...form.siteOperations, id] : form.siteOperations.filter(selected => selected !== id)})}/>{" "}{permissionLabel(id)}</label>;
-              })}
-            </div>}
-          </FormTableRow>}
+          {([false, true] as const).map(wholeSite => {
+            const choices = adminOperations.filter(id => wholeSiteOperation(id) === wholeSite);
+            return choices.length > 0 && <FormTableRow key={String(wholeSite)} label={operationText(wholeSite ? "Site permissions" : "Content permissions")}
+              description={operationText(wholeSite ? "Site permissions apply across the site and cannot be combined with language, content type or article restrictions." : "Content permissions use your current account access and every selected content restriction.")}>
+              {() => <div className="ps-key-permissions">
+                {restricted && wholeSite && <p>{operationText("Remove the content restrictions before selecting a site permission.")}</p>}
+                {choices.map(id => {
+                  const operation = catalog?.operations.find(item => item.id === id);
+                  const allowed = form.original ? form.original.policy.operations.includes(id) : !!operation && operation.eligible && supportedOperation(operation);
+                  return <div key={id}><label><input type="checkbox" checked={form.adminOperations.includes(id)} disabled={locked || restricted && wholeSite || !allowed}
+                    onChange={event => setForm({...form, adminOperations: event.target.checked ? [...form.adminOperations, id] : form.adminOperations.filter(selected => selected !== id)})}/>{" "}{permissionLabel(id)}</label>
+                    {id === "moderateDiscussion" && <p>{operationText("Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.")}</p>}
+                  </div>;
+                })}
+              </div>}
+            </FormTableRow>;
+          })}
           {siteAccess && <FormTableRow label={operationText("Site-wide access")}>{() => <p>{operationText("Remove all site permissions before adding content restrictions.")}</p>}</FormTableRow>}
           <FormTableRow label={t("Language")} description={t("Every selected restriction applies. Leaving a restriction empty keeps your account’s existing scope.")}>
             {control => <input {...control} className="form-control ps-users-short" maxLength={64} autoCapitalize="none" spellCheck={false} disabled={locked || siteAccess || !!form.original?.policy.scope.locale} value={form.locale} onChange={event => setForm({...form, locale: event.target.value})}/>}

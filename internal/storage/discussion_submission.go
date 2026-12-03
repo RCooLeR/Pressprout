@@ -268,20 +268,28 @@ func (s *Store) SetDiscussionRatePolicy(ctx context.Context, siteID uuid.UUID, e
 	}
 	updated := DiscussionRatePolicy{ClientLimit: clientLimit, SiteLimit: siteLimit, Version: expectedVersion + 1}
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		limits, err := s.lockDiscussionSubmissionLimits(ctx, tx, siteID)
-		if err != nil {
-			return err
-		}
-		if limits.policy.Version != expectedVersion {
-			return ErrConflict
-		}
-		_, err = tx.ExecContext(ctx, s.bind(`UPDATE discussion_submission_limits SET
-			client_limit=?,site_limit=?,policy_version=? WHERE site_id=?`),
-			updated.ClientLimit, updated.SiteLimit, updated.Version, s.id(siteID))
+		var err error
+		updated, err = s.setDiscussionRatePolicyTx(ctx, tx, siteID, expectedVersion, clientLimit, siteLimit)
 		return err
 	})
 	if err != nil {
 		return DiscussionRatePolicy{}, err
 	}
 	return updated, nil
+}
+
+func (s *Store) setDiscussionRatePolicyTx(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, expectedVersion int64, clientLimit, siteLimit int) (DiscussionRatePolicy, error) {
+	updated := DiscussionRatePolicy{ClientLimit: clientLimit, SiteLimit: siteLimit, Version: expectedVersion + 1}
+
+	limits, err := s.lockDiscussionSubmissionLimits(ctx, tx, siteID)
+	if err != nil {
+		return updated, err
+	}
+	if limits.policy.Version != expectedVersion {
+		return DiscussionRatePolicy{}, ErrConflict
+	}
+	_, err = tx.ExecContext(ctx, s.bind(`UPDATE discussion_submission_limits SET
+			client_limit=?,site_limit=?,policy_version=? WHERE site_id=?`),
+		updated.ClientLimit, updated.SiteLimit, updated.Version, s.id(siteID))
+	return updated, err
 }

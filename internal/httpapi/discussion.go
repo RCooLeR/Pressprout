@@ -1,221 +1,210 @@
 package httpapi
 
 import (
-	"encoding/base64"
-	"errors"
-	"net/http"
-	"net/url"
-	"strings"
-	"time"
-
+	"context"
 	"github.com/google/uuid"
-
+	"net/http"
 	"pressprout/internal/access"
+	"pressprout/internal/discussionservice"
 	"pressprout/internal/storage"
+	"time"
 )
 
-type discussionItem struct {
-	ID               uuid.UUID                `json:"id"`
-	ParentID         *uuid.UUID               `json:"parent_id,omitempty"`
-	ParentAuthorName string                   `json:"parent_author_name,omitempty"`
-	Status           storage.DiscussionStatus `json:"status"`
-	Kind             storage.DiscussionKind   `json:"kind"`
-	AuthorName       string                   `json:"author_name"`
-	Body             string                   `json:"body"`
-	CreatedAt        time.Time                `json:"created_at"`
-	Version          int64                    `json:"version"`
+// Keep native query helper names for existing callers and contract checks.
+func discussionQuery(raw string) (storage.DiscussionQuery, error) {
+	return discussionservice.ParseQuery(raw)
 }
-
-func discussionView(comment storage.DiscussionComment) discussionItem {
-	item := discussionItem{
-		ID: comment.ID, Status: comment.Status, Kind: comment.Kind, AuthorName: comment.AuthorName,
-		Body: comment.Body, CreatedAt: comment.CreatedAt.UTC(), Version: comment.Version, ParentAuthorName: comment.ParentAuthorName,
-	}
-	if comment.ParentID != uuid.Nil {
-		item.ParentID = &comment.ParentID
-	}
-	return item
-}
-
-func moderationStatus(status storage.DiscussionStatus) bool {
-	switch status {
-	case storage.DiscussionApproved, storage.DiscussionPending, storage.DiscussionSpam, storage.DiscussionTrash:
-		return true
-	default:
-		return false
-	}
-}
-
-func discussionQuery(rawQuery string) (storage.DiscussionQuery, error) {
-	query := storage.DiscussionQuery{Limit: 20}
-	values, err := url.ParseQuery(rawQuery)
-	if err != nil || len(values["status"]) > 1 || len(values["limit"]) > 1 || len(values["after"]) > 1 {
-		return query, storage.ErrInvalid
-	}
-	if values.Has("status") {
-		query.Status = storage.DiscussionStatus(values.Get("status"))
-		if !moderationStatus(query.Status) && query.Status != storage.DiscussionPostTrashed {
-			return query, storage.ErrInvalid
-		}
-	}
-	if values.Has("limit") {
-		n, valid := revisionNumber(values.Get("limit"))
-		if !valid || n > 100 {
-			return query, storage.ErrInvalid
-		}
-		query.Limit = int(n)
-	}
-	if values.Has("after") {
-		token := values.Get("after")
-		if len(token) > 100 {
-			return query, storage.ErrInvalid
-		}
-		raw, err := base64.RawURLEncoding.DecodeString(token)
-		date, idText, found := strings.Cut(string(raw), "/")
-		when, dateErr := time.Parse(time.RFC3339Nano, date)
-		id, idErr := uuid.Parse(idText)
-		if err != nil || !found || dateErr != nil || when.IsZero() || idErr != nil || id == uuid.Nil ||
-			discussionCursor(storage.DiscussionCursor{CreatedAt: when, ID: id}) != token {
-			return query, storage.ErrInvalid
-		}
-		query.After = &storage.DiscussionCursor{CreatedAt: when, ID: id}
-	}
-	return query, nil
-}
-
 func discussionCursor(cursor storage.DiscussionCursor) string {
-	raw := cursor.CreatedAt.UTC().Format(time.RFC3339Nano) + "/" + cursor.ID.String()
-	return base64.RawURLEncoding.EncodeToString([]byte(raw))
+	return discussionservice.Cursor(cursor)
 }
-
-func (a *API) discussionTarget(w http.ResponseWriter, r *http.Request, p access.Principal) (storage.ContentStatus, bool) {
-	item, ok := a.target(w, r, p)
-	if ok && !p.Allows(access.ModerateDiscussion, item.Locale, item.ContentID) {
-		problem(w, http.StatusForbidden, "forbidden", "This account cannot moderate discussion for this item.")
-		return item, false
+func (a *API) discussionService() discussionservice.Service {
+	return discussionservice.Service{Store: a.store}
+}
+func (a *API) sessionDiscussion(w http.ResponseWriter, r *http.Request, p access.Principal, op string) {
+	authority, ok := a.draftAuthority(w, r, p)
+	if ok {
+		a.authorityDiscussion(w, r, storage.OperationAuthority(authority), op)
 	}
-	return item, ok
 }
-
 func (a *API) discussion(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	item, ok := a.discussionTarget(w, r, p)
-	if !ok {
-		return
-	}
-	query, err := discussionQuery(r.URL.RawQuery)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	query.SiteID, query.ContentID = p.SiteID, item.ContentID
-	page, err := a.store.ListDiscussion(r.Context(), query)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	out := struct {
-		Items []discussionItem `json:"items"`
-		Next  string           `json:"next,omitempty"`
-	}{Items: make([]discussionItem, 0, len(page.Comments))}
-	for _, comment := range page.Comments {
-		out.Items = append(out.Items, discussionView(comment))
-	}
-	if page.Next != nil {
-		out.Next = discussionCursor(*page.Next)
-	}
-	writeJSON(w, http.StatusOK, out)
+	a.sessionDiscussion(w, r, p, "listDiscussion")
 }
-
 func (a *API) moderateDiscussion(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	item, ok := a.discussionTarget(w, r, p)
-	if !ok {
-		return
-	}
-	id, err := uuid.Parse(r.PathValue("comment"))
-	if err != nil || id == uuid.Nil {
-		failure(w, storage.ErrNotFound)
-		return
-	}
-	current, err := a.store.GetDiscussionComment(r.Context(), p.SiteID, item.ContentID, id)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	if !condition(w, r, current.Version) {
-		return
-	}
-	var in struct {
-		Status storage.DiscussionStatus `json:"status"`
-	}
-	if !decode(w, r, &in, 512) {
-		return
-	}
-	if !moderationStatus(in.Status) {
-		failure(w, storage.ErrInvalid)
-		return
-	}
-	updated, err := a.store.ModerateDiscussion(r.Context(), storage.DiscussionModeration{
-		SiteID: p.SiteID, ContentID: item.ContentID, ID: id, ActorID: p.UserID, Status: in.Status, ExpectedVersion: current.Version,
-	})
-	if errors.Is(err, storage.ErrConflict) {
-		current, err = a.store.GetDiscussionComment(r.Context(), p.SiteID, item.ContentID, id)
-		if err == nil && condition(w, r, current.Version) {
-			failure(w, storage.ErrConflict)
-		} else if err != nil {
-			failure(w, err)
-		}
-		return
-	}
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	w.Header().Set("ETag", versionTag(updated.Version))
-	writeJSON(w, http.StatusOK, discussionView(updated))
+	a.sessionDiscussion(w, r, p, "moderateDiscussion")
 }
-
 func (a *API) discussionPolicy(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	item, ok := a.discussionTarget(w, r, p)
-	if !ok {
-		return
-	}
-	policy, err := a.store.GetDiscussionPolicy(r.Context(), p.SiteID, item.ContentID)
-	if err != nil {
-		failure(w, err)
-		return
-	}
+	op := "getDiscussionPolicy"
 	if r.Method == http.MethodPut {
-		if !condition(w, r, policy.Version) {
+		op = "setDiscussionPolicy"
+	}
+	a.sessionDiscussion(w, r, p, op)
+}
+func releaseDiscussion[T any](a *API, w http.ResponseWriter, r *http.Request, result discussionservice.Result[T], err error, version *int64) {
+	if err != nil {
+		editorialAuthorityFailure(w, err)
+		return
+	}
+	body, err := discussionservice.EncodeAndFence(r.Context(), a.discussionService(), result)
+	if err != nil {
+		editorialAuthorityFailure(w, err)
+		return
+	}
+	if version != nil {
+		w.Header().Set("ETag", versionTag(*version))
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	if r.Method != http.MethodHead {
+		_, _ = w.Write(body)
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+	defer cancel()
+	_ = a.store.NoteOperationRelease(ctx, result.Release)
+}
+func releaseDiscussionMutation[T any](a *API, w http.ResponseWriter, r *http.Request, result discussionservice.Mutation[T], err error, settings bool) {
+	if err != nil {
+		editorialAuthorityFailure(w, err)
+		return
+	}
+	body, err := discussionservice.EncodeAndFence(r.Context(), a.discussionService(), result.Result)
+	if err != nil {
+		if result.Release.Committed() {
+			problem(w, 503, "outcome-unknown", "The discussion change may have been saved. Reload before retrying.")
+		} else {
+			editorialAuthorityFailure(w, err)
+		}
+		return
+	}
+	w.Header().Set("ETag", versionTag(result.Version))
+	if result.Conflict {
+		status := 412
+		if settings {
+			status = 409
+		}
+		problem(w, status, "stale", "Discussion has changed. Reload before saving again.")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, _ = w.Write(body)
+	ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+	defer cancel()
+	_ = a.store.NoteOperationRelease(ctx, result.Release)
+}
+func (a *API) authorityDiscussion(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority, op string) {
+	if r.Method == http.MethodHead {
+		w = editorialHeadWriter{w}
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	service := a.discussionService()
+	ctx := r.Context()
+	id := uuid.Nil
+	if op != "getDiscussionSettings" && op != "setDiscussionSettings" {
+		var err error
+		id, err = uuid.Parse(r.PathValue("id"))
+		if err != nil || id == uuid.Nil {
+			failure(w, storage.ErrNotFound)
 			return
 		}
-		var in struct {
-			CommentsOpen *bool `json:"comments_open"`
-		}
-		if !decode(w, r, &in, 512) {
-			return
-		}
-		if in.CommentsOpen == nil {
-			failure(w, storage.ErrInvalid)
-			return
-		}
-		policy, err = a.store.SetDiscussionPolicy(r.Context(), storage.DiscussionPolicyChange{
-			SiteID: p.SiteID, ContentID: item.ContentID, ActorID: p.UserID,
-			CommentsOpen: *in.CommentsOpen, ExpectedVersion: policy.Version,
-		})
-		if errors.Is(err, storage.ErrConflict) {
-			policy, err = a.store.GetDiscussionPolicy(r.Context(), p.SiteID, item.ContentID)
-			if err == nil && condition(w, r, policy.Version) {
-				failure(w, storage.ErrConflict)
-			} else if err != nil {
-				failure(w, err)
-			}
-			return
-		}
+	}
+	if _, err := service.Prepare(ctx, authority, op, id); err != nil {
+		editorialAuthorityFailure(w, err)
+		return
+	}
+	switch op {
+	case "listDiscussion":
+		q, err := discussionservice.ParseQuery(r.URL.RawQuery)
 		if err != nil {
 			failure(w, err)
 			return
 		}
+		result, err := service.List(ctx, authority, id, q)
+		releaseDiscussion(a, w, r, result, err, nil)
+	case "getDiscussionPolicy", "setDiscussionPolicy":
+		result, err := service.Policy(ctx, authority, op, id)
+		if err != nil {
+			editorialAuthorityFailure(w, err)
+			return
+		}
+		if op == "getDiscussionPolicy" {
+			releaseDiscussion(a, w, r, result, nil, &result.Data.Version)
+			return
+		}
+		if err = a.store.FenceOperationRelease(ctx, result.Release); err != nil {
+			editorialAuthorityFailure(w, err)
+			return
+		}
+		if !condition(w, r, result.Data.Version) {
+			return
+		}
+		var input struct {
+			CommentsOpen *bool `json:"comments_open"`
+		}
+		if !decode(w, r, &input, 512) {
+			return
+		}
+		if input.CommentsOpen == nil {
+			failure(w, storage.ErrInvalid)
+			return
+		}
+		changed, err := service.WritePolicy(ctx, authority, id, result.Data.Version, *input.CommentsOpen)
+		releaseDiscussionMutation(a, w, r, changed, err, false)
+	case "moderateDiscussion":
+		comment, err := uuid.Parse(r.PathValue("comment"))
+		if err != nil || comment == uuid.Nil {
+			failure(w, storage.ErrNotFound)
+			return
+		}
+		result, err := service.Comment(ctx, authority, id, comment)
+		if err != nil {
+			editorialAuthorityFailure(w, err)
+			return
+		}
+		if err = a.store.FenceOperationRelease(ctx, result.Release); err != nil {
+			editorialAuthorityFailure(w, err)
+			return
+		}
+		if !condition(w, r, result.Data.Version) {
+			return
+		}
+		var input struct {
+			Status storage.DiscussionStatus `json:"status"`
+		}
+		if !decode(w, r, &input, 512) {
+			return
+		}
+		if !discussionservice.ModerationStatus(input.Status) {
+			failure(w, storage.ErrInvalid)
+			return
+		}
+		changed, err := service.Moderate(ctx, authority, id, comment, result.Data.Version, input.Status)
+		releaseDiscussionMutation(a, w, r, changed, err, false)
+	case "getDiscussionSettings":
+		result, err := service.Settings(ctx, authority, op)
+		releaseDiscussion(a, w, r, result, err, &result.Data.Version)
+	case "setDiscussionSettings":
+		expected, ok := requiredVersion(w, r, 0, "discussion settings")
+		if !ok {
+			return
+		}
+		var input struct {
+			ClientLimit int `json:"client_limit"`
+			SiteLimit   int `json:"site_limit"`
+		}
+		if !decode(w, r, &input, 1<<10) {
+			return
+		}
+		if input.ClientLimit < 1 || input.ClientLimit > 255 {
+			problem(w, 422, "client-limit", "Choose 1 to 255 comments per visitor group.")
+			return
+		}
+		if input.SiteLimit < input.ClientLimit || input.SiteLimit > 100000 {
+			problem(w, 422, "site-limit", "Choose a site limit from the visitor limit up to 100000.")
+			return
+		}
+		changed, err := service.WriteSettings(ctx, authority, expected, input.ClientLimit, input.SiteLimit)
+		releaseDiscussionMutation(a, w, r, changed, err, true)
+	default:
+		editorialAuthorityFailure(w, storage.ErrEditorialCredentials)
 	}
-	w.Header().Set("ETag", versionTag(policy.Version))
-	writeJSON(w, http.StatusOK, policy)
 }

@@ -6145,6 +6145,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "Vyberte jednotlivé operácie, ktoré môže tento klient vykonávať. Nič sa nevyberá automaticky.",
     "Only the selected operations are granted. Future operations require new consent.": "Udelia sa iba vybrané operácie. Budúce operácie vyžadujú nový súhlas.",
     "This permission is not available to your current account.": "Toto oprávnenie nie je dostupné pre váš aktuálny účet.",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "Toto prostredie Desk nemôže schváliť túto operáciu. Znova načítajte stránku a skontrolujte, či je dostupná novšia verzia."
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "Toto prostredie Desk nemôže schváliť túto operáciu. Znova načítajte stránku a skontrolujte, či je dostupná novšia verzia.",
+    "Read comments": "Čítať komentáre",
+    "Read article comment policy": "Čítať pravidlá komentárov k článkom",
+    "Change article comment policy": "Meniť pravidlá komentárov k článkom",
+    "Moderate comments": "Moderovať komentáre",
+    "Read discussion settings": "Čítať nastavenia diskusie",
+    "Change discussion settings": "Meniť nastavenia diskusie",
+    "Content permissions": "Oprávnenia k obsahu",
+    "CMS operations": "Operácie CMS",
+    "Content permissions use your current account access and every selected content restriction.": "Oprávnenia k obsahu vychádzajú z prístupu vášho aktuálneho účtu a všetkých vybraných obmedzení obsahu.",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Schválením komentára sa môže stať verejným. Toto oprávnenie umožňuje aj presúvať komentáre medzi čakajúce, spam a kôš.",
+    "Your current account permissions are checked for each content item.": "Oprávnenia vášho aktuálneho účtu sa kontrolujú pri každej položke obsahu."
   }
 }

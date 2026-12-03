@@ -6013,8 +6013,7 @@
     "Product access changed. Your selection is preserved.": "Produktadgangen er ændret. Dit valg er bevaret.",
     "Loading products…": "Indlæser produkter…",
     "More products": "Flere produkter"
-  }
-,
+  },
   "features/integration-keys/messages": {
     "Integration keys": "Integrationsnøgler",
     "User integration keys": "Brugerens integrationsnøgler",
@@ -6114,6 +6113,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "Vælg de enkelte handlinger, som denne klient må udføre. Intet vælges automatisk.",
     "Only the selected operations are granted. Future operations require new consent.": "Kun de valgte handlinger gives. Fremtidige handlinger kræver nyt samtykke.",
     "This permission is not available to your current account.": "Denne tilladelse er ikke tilgængelig for din aktuelle konto.",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "Dette Desk kan ikke godkende handlingen. Genindlæs for at se, om der findes en nyere version."
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "Dette Desk kan ikke godkende handlingen. Genindlæs for at se, om der findes en nyere version.",
+    "Read comments": "Læs kommentarer",
+    "Read article comment policy": "Læs artikelkommentarpolitik",
+    "Change article comment policy": "Skift artikelkommentarpolitik",
+    "Moderate comments": "Moderér kommentarer",
+    "Read discussion settings": "Læs diskussionsindstillinger",
+    "Change discussion settings": "Skift diskussionsindstillinger",
+    "Content permissions": "Indholdstilladelser",
+    "CMS operations": "CMS-handlinger",
+    "Content permissions use your current account access and every selected content restriction.": "Indholdstilladelser bruger din nuværende kontoadgang og alle valgte indholdsbegrænsninger.",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Når en kommentar godkendes, kan den blive offentlig. Denne tilladelse gør det også muligt at flytte kommentarer til afventer, spam eller papirkurv.",
+    "Your current account permissions are checked for each content item.": "Dine nuværende kontotilladelser kontrolleres for hvert indholdselement."
   }
 }

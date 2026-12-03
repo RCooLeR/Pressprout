@@ -26,3 +26,24 @@ func AnalyticsOperation(method, pattern string) string {
 	}
 	return ""
 }
+
+// DiscussionRoutes bind existing native moderation paths, never visitor submission.
+func DiscussionRoutes() []Route {
+	return []Route{
+		{"listDiscussion", "GET", "GET /api/v1/content/{id}/discussion", "listDiscussion"},
+		{"getDiscussionPolicy", "GET", "GET /api/v1/content/{id}/discussion/policy", "getDiscussionPolicy"},
+		{"setDiscussionPolicy", "PUT", "PUT /api/v1/content/{id}/discussion/policy", "setDiscussionPolicy"},
+		{"moderateDiscussion", "PUT", "PUT /api/v1/content/{id}/discussion/{comment}", "moderateDiscussion"},
+		{"getDiscussionSettings", "GET", "GET /api/v1/site/discussion", "getDiscussionSettings"},
+		{"setDiscussionSettings", "PUT", "PUT /api/v1/site/discussion", "setDiscussionSettings"},
+	}
+}
+func DiscussionOperation(method, pattern string) string {
+	for _, route := range DiscussionRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
+func PerCallRoutes() []Route { return append(AnalyticsRoutes(), DiscussionRoutes()...) }

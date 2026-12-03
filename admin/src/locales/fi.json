@@ -6013,8 +6013,7 @@
     "Product access changed. Your selection is preserved.": "Tuotteiden käyttöoikeus muuttui. Valintasi säilytetään.",
     "Loading products…": "Ladataan tuotteita…",
     "More products": "Lisää tuotteita"
-  }
-,
+  },
   "features/integration-keys/messages": {
     "Integration keys": "Integraatioavaimet",
     "User integration keys": "Käyttäjän integraatioavaimet",
@@ -6114,6 +6113,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "Valitse yksittäiset toiminnot, joita tämä asiakasohjelma saa suorittaa. Mitään ei valita automaattisesti.",
     "Only the selected operations are granted. Future operations require new consent.": "Vain valitut toiminnot sallitaan. Tulevat toiminnot vaativat uuden suostumuksen.",
     "This permission is not available to your current account.": "Tämä oikeus ei ole nykyisen tilisi käytettävissä.",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "Tämä Desk ei voi hyväksyä tätä toimintoa. Päivitä sivu tarkistaaksesi, onko uudempi versio saatavilla."
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "Tämä Desk ei voi hyväksyä tätä toimintoa. Päivitä sivu tarkistaaksesi, onko uudempi versio saatavilla.",
+    "Read comments": "Lue kommentit",
+    "Read article comment policy": "Lue artikkelien kommentointikäytäntö",
+    "Change article comment policy": "Muuta artikkelien kommentointikäytäntöä",
+    "Moderate comments": "Moderoi kommentteja",
+    "Read discussion settings": "Lue keskusteluasetukset",
+    "Change discussion settings": "Muuta keskusteluasetuksia",
+    "Content permissions": "Sisällön käyttöoikeudet",
+    "CMS operations": "CMS-toiminnot",
+    "Content permissions use your current account access and every selected content restriction.": "Sisällön käyttöoikeuksissa huomioidaan nykyisen tilisi käyttöoikeudet ja kaikki valitut sisältörajoitukset.",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Kommentin hyväksyminen voi tehdä siitä julkisen. Tällä käyttöoikeudella voi myös siirtää kommentteja odottaviin, roskapostiin tai roskakoriin.",
+    "Your current account permissions are checked for each content item.": "Nykyisen tilisi käyttöoikeudet tarkistetaan jokaisen sisältökohteen kohdalla."
   }
 }

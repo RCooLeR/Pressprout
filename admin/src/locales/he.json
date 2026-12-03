@@ -6029,8 +6029,7 @@
     "Product access changed. Your selection is preserved.": "הגישה למוצרים השתנתה. הבחירה שלך נשמרת.",
     "Loading products…": "טוען מוצרים…",
     "More products": "מוצרים נוספים"
-  }
-,
+  },
   "features/integration-keys/messages": {
     "Integration keys": "מפתחות אינטגרציה",
     "User integration keys": "מפתחות אינטגרציה של משתמש",
@@ -6130,6 +6129,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "בחרו את הפעולות המסוימות שהלקוח הזה רשאי לבצע. שום פעולה לא נבחרת אוטומטית.",
     "Only the selected operations are granted. Future operations require new consent.": "יינתנו רק הפעולות שנבחרו. פעולות עתידיות ידרשו הסכמה חדשה.",
     "This permission is not available to your current account.": "ההרשאה הזאת אינה זמינה לחשבון הנוכחי שלך.",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "ה-Desk הזה אינו יכול לאשר את הפעולה. טען מחדש כדי לבדוק אם קיימת גרסה מעודכנת."
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "ה-Desk הזה אינו יכול לאשר את הפעולה. טען מחדש כדי לבדוק אם קיימת גרסה מעודכנת.",
+    "Read comments": "קריאת תגובות",
+    "Read article comment policy": "קריאת מדיניות התגובות למאמרים",
+    "Change article comment policy": "שינוי מדיניות התגובות למאמרים",
+    "Moderate comments": "ניהול תגובות",
+    "Read discussion settings": "קריאת הגדרות דיון",
+    "Change discussion settings": "שינוי הגדרות דיון",
+    "Content permissions": "הרשאות תוכן",
+    "CMS operations": "פעולות CMS",
+    "Content permissions use your current account access and every selected content restriction.": "הרשאות התוכן משתמשות בגישה של החשבון הנוכחי שלך ובכל הגבלת תוכן שנבחרה.",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "אישור תגובה עשוי להפוך אותה לציבורית. הרשאה זו מאפשרת גם להעביר תגובות לממתינות, לספאם או לאשפה.",
+    "Your current account permissions are checked for each content item.": "הרשאות החשבון הנוכחי שלך נבדקות עבור כל פריט תוכן."
   }
 }
