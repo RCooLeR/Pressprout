@@ -6158,6 +6158,7 @@
     "Create article drafts": "Crear borradores de artículos",
     "Read content types": "Consultar tipos de contenido",
     "Read a content type schema": "Consultar el esquema de un tipo de contenido",
-    "Read module field definitions": "Consultar las definiciones de campos de un módulo"
+    "Read module field definitions": "Consultar las definiciones de campos de un módulo",
+    "Read article translations": "Consultar las traducciones del artículo"
   }
 }

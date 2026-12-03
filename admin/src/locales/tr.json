@@ -6142,6 +6142,7 @@
     "Create article drafts": "Makale taslakları oluştur",
     "Read content types": "İçerik türlerini görüntüle",
     "Read a content type schema": "Bir içerik türünün şemasını görüntüle",
-    "Read module field definitions": "Modül alan tanımlarını görüntüle"
+    "Read module field definitions": "Modül alan tanımlarını görüntüle",
+    "Read article translations": "Makale çevirilerini görüntüle"
   }
 }

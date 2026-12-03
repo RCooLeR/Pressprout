@@ -6142,6 +6142,7 @@
     "Create article drafts": "Δημιουργία πρόχειρων άρθρων",
     "Read content types": "Προβολή τύπων περιεχομένου",
     "Read a content type schema": "Προβολή σχήματος ενός τύπου περιεχομένου",
-    "Read module field definitions": "Προβολή ορισμών πεδίων μονάδας"
+    "Read module field definitions": "Προβολή ορισμών πεδίων μονάδας",
+    "Read article translations": "Προβολή μεταφράσεων άρθρου"
   }
 }
