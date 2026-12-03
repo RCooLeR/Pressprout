@@ -240,3 +240,7 @@ issuing credential, live operator grant, restore epoch and earlier grant/session
 expiry are locked through the native CAS and checked again before private output.
 A committed write whose reply is withheld has an unknown outcome: read before
 retrying. No schema migration is required.
+
+## Private media metadata
+
+`listMedia` and `listMediaVersions` are independent, explicitly approved read operations for the operator's private media metadata. They require the owner's current unrestricted site-wide operator grant. `listMedia` accepts optional `before`, `limit`, `view`, `type`, `month`, `unattached` and `prefix`; `listMediaVersions` requires `file_id` and accepts the same filters except `view`. The site is fixed by the connection, pages contain at most 100 rows, and continuation uses the native `next` version ID. Unknown or null inputs are rejected. The results contain metadata, not private file bytes or previews, and are fenced before release.

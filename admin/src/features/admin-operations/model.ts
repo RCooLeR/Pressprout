@@ -38,6 +38,8 @@ export const operationLabels = {
   listReadingTargets: "Find homepage and posts page choices",
   getSearchSettings: "Read Search settings and index readiness",
   setSearchSettings: "Change Search settings",
+  listMedia: "Read media library",
+  listMediaVersions: "Read media version history",
 } as const;
 
 export function operationLabel(id: string): typeof operationLabels[keyof typeof operationLabels] | undefined {

@@ -6163,6 +6163,8 @@
     "Change reading settings": "Змінити налаштування читання",
     "Find homepage and posts page choices": "Знайти варіанти головної сторінки та сторінки дописів",
     "Read Search settings and index readiness": "Переглянути налаштування пошуку та готовність індексу",
-    "Change Search settings": "Змінити налаштування пошуку"
+    "Change Search settings": "Змінити налаштування пошуку",
+    "Read media library": "Переглянути медіатеку",
+    "Read media version history": "Переглянути історію версій медіафайлу"
   }
 }

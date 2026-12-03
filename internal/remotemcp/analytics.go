@@ -231,6 +231,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		definition, _ := machineops.Lookup(route.ID)
 		fields, required := analyticsInputFields(route.ID)
 		description := "Run the explicitly approved native analytics operation " + route.ID + "."
+		if definition.Domain == "media" {
+			fields, required = mediaInputFields(route.ID)
+			description = "Read private media metadata using the explicitly approved operator operation " + route.ID + "."
+		}
 		if definition.Domain == "discussion" {
 			fields, required = discussionInputFields(route.ID)
 			description = "Run the explicitly approved native discussion operation " + route.ID + "."
@@ -266,6 +270,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			}
 			if definition.Domain == "settings" {
 				return s.generalSettingsTool(ctx, remote, route.ID, req)
+			}
+			if definition.Domain == "media" {
+				return s.mediaTool(ctx, remote, route.ID, req)
 			}
 			if definition.Domain == "discussion" {
 				return s.discussionTool(ctx, remote, route.ID, req)
