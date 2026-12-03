@@ -1,0 +1,283 @@
+{
+  "topic_id": "extensions.development",
+  "locale": "cs",
+  "title": "Vývoj vlastního modulu a administračního pracovního postupu",
+  "facts_sha256": "35ef0f485c85e64a28df4fbfb47403dcd8dcbe1dad67781e4976607fa577dc13",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "00000003-0000-4000-8000-000000000001",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Nejprve ověřte nativní možnosti",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-000000000002",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Modul přidává důvěryhodný kód do spustitelného programu, který patří webu. Nejdřív ověřte, zda běžný typ obsahu už neposkytuje potřebná pole, překlady a publikování. Dokumentační knihovna může využívat běžný obsah a volitelný import. Veřejné vstupy jsou pressprout/pkg/host a pressprout/pkg/extension; internal/ obsahuje podrobnosti implementace. Nativní Go kód běží s oprávněními hostitelského procesu; mechanismy oprávnění tato oprávnění neomezují."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-000000000003",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Oddělte web a jeho moduly",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-000000000004",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "U rostoucího webu umístěte spustitelný program do cmd/site, popis modulu, obsluhu a testy do modules/<name>, upravitelný zdroj motivu do themes a případnou samostatnou sestavu Desk do frontend/desk. Jde o doporučené uspořádání, nikoli požadavek běhového prostředí. Začněte příkladem examples/site/cmd/site. Když funkce poroste, přesuňte registraci a vykreslování do samostatného Go balíčku a exportujte registrační funkci."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-000000000005",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Propojte popis modulu s obsluhou",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-000000000006",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Uložte module.json vedle implementace. Zvolte trvalé ID s oborem názvů, stabilní verzi balíčku, požadavek extension_api a kind trusted-go. Uvádějte pouze skutečně podporované závislosti a rozšiřující body. ModuleWithHandlers propojí popis s Go obsluhou. Registr ověří identity, kompatibilitu verzí, pořadí závislostí a vazby; chyba příkaz zastaví. Registrace modul neaktivuje. example.callout deklaruje blok obsahu verze 1. Vykreslovací komponenta ověřuje zrušení, dekóduje a ořízne text, odmítá prázdný vstup a vrací BlockOutput.Text k escapování hostitelem. Nedostává přístup k databázi a nevytváří tlačítko pro vložení ani článek. BlockInput nese připravené hodnoty a cíle schválené hostitelem."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-000000000007",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Zaznamenejte původ sestavení",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-000000000008",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Postupujte podle examples/site/README.md a použijte nástroje z vybrané pracovní kopie core. pressprout není veřejná adresa ke stažení; místní replace míří do pracovní kopie a v0.0.0 je jen zástupná hodnota. Zaznamenejte revizi, neuložené změny a uzamčené verze závislostí. Po sestavení zkontrolujte obsah pomocí ./site module check a ./site module list a uchovejte kontrolní součet z ./site version --sha256. Otisk balíčku zahrnuje popis modulu a migrace, nikoli veškerý Go kód. Změna chování vyžaduje novou verzi modulu."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-000000000009",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Aktivujte a aktualizujte uvážlivě",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-00000000000a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "První životní cyklus ověřte na místní instalaci, kterou lze zahodit. S její konfigurací databáze spusťte ./site migrate a poté ./site module enable --module example.callout. Server i pracovní procesy musí používat kompatibilní programy. Při aktualizaci zachovejte ID, zvyšte verzi, přidejte migrace a postup nacvičte na obnovené záloze. Kompatibilní aktualizace zachová aktivaci; náhrada změní její generaci. Modul vypněte před odebráním ze sestavení: data, projekce a historie doručení zůstanou, schéma se nevrací zpět. Nová závislost může vyžadovat vypnutí závislého modulu, migraci a následné zapnutí v pořadí. Běžící program neumí za chodu vyměnit Go kód."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-00000000000b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Používejte existující rozhraní",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-00000000000c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Typ Handlers uvádí dostupné body rozšíření: Actions, Consumers, Renderers, Management, Aggregates, PublicAggregates a ManagementReferences. Zvolte nejmenší vhodné rozhraní; obecný filtr pro všechny nativní operace není k dispozici. Deklarace oprávnění popisují potřebná práva, ale uživateli je nepřidělují. Události publikování procházejí nativní frontou outbox, doručují se alespoň jednou a nemají společné pořadí. Zachovejte stálou identitu příjemců, odstraňujte duplicity a zohledněte generace publikací i značky stažení. Opakovatelný výpočet nesmí vyvolat nevratný účinek; místní záznam nezaručuje jediné doručení externí službě."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-00000000000d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Historii migrací jen rozšiřujte",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-00000000000e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Modul s vlastním úložištěm deklaruje module.storage a navazující ID migrací od 001-. Každý krok obsahuje postgres.sql a mysql.sql; MySQL a MariaDB používají druhý soubor. Vlastní tabulky oslovujte přes {{prefix}}. Nástroj podporuje jen stanovené tvary: vytvoření vlastní tabulky, přidání sloupce povolujícího NULL a import staré projekce. Pro každou rodinu databází je na krok povolen jeden SQL příkaz. Použité bajty jsou neměnné; přidejte další krok místo úpravy již provedeného."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-00000000000f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Vytvořte pohled Desk",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-000000000010",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Úplný postup najdete v docs/admin-extensions.md. Místně vytvořte soukromý archiv pressprout-admin, nainstalujte přesné verze závislostí React a používejte jedinou instanci Reactu. Popisná data vygenerujte pomocí host.DescribeAdminModules ještě před vznikem souborů rozhraní. Sestavte do prázdné složky, načtěte vložený výsledek přes host.LoadAdminBundle a spusťte host.RunWithOptions se stejnými registracemi. Kontrola ověřuje deklarace a integritu souborů, nezabezpečuje však libovolný JavaScript. Pohled modulu je dostupný jen přihlášeným operátorům bez omezení a přesně tomu balíčku, který je povolený. Současné ovládací prvky podporují řízený text a logické hodnoty v похледи на модул, ne vlastní pole v nativním modelu obsahu."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-000000000011",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Ověřte celý postup",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000003-0000-4000-8000-000000000012",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dodržujte přístupné identifikátory, jazyk, RTL a stavy přístupu a jen pro čtení. Použijte klienta omezeného na modul a přesné identifikátory operací. Host při každém volání ověřuje aktuálního uživatele, web, balíček a generaci aktivace. Při konfliktu změnu potichu neposílejte znovu. Koncepty zůstávají jen omezeně v paměti panelu a po obnovení či zavření zmizí. Otestujte správné i chybné vstupy, zrušení, podporované verze, klávesnici, RTL, režim jen pro čtení a ztrátu relace. Změna schématu vyžaduje ověření migrace a obnovy pro konkrétní databázi; test rendereru nedokazuje přístupnost ani obnovitelnost."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

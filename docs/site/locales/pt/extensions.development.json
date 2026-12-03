@@ -1,0 +1,283 @@
+{
+  "topic_id": "extensions.development",
+  "locale": "pt",
+  "title": "Desenvolver um módulo próprio e um fluxo de administração",
+  "facts_sha256": "35ef0f485c85e64a28df4fbfb47403dcd8dcbe1dad67781e4976607fa577dc13",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "00000015-0000-4000-8000-000000000001",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Comece pelas funções nativas",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-000000000002",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Um módulo acrescenta código confiável ao executável controlado pelo site. Primeiro, confirme se um tipo de conteúdo comum já oferece os campos, traduções e etapas de publicação necessários. Uma biblioteca documental pode usar conteúdo normal e uma ferramenta de importação opcional. Os pontos de entrada públicos são pressprout/pkg/host e pressprout/pkg/extension; internal/ contém detalhes da implementação. O código Go nativo usa as permissões do processo anfitrião; mecanismos de autorização não as limitam."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-000000000003",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Separe o site dos módulos",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-000000000004",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Num projeto em crescimento, coloque o executável em cmd/site, a descrição do módulo, os controladores e os testes em modules/<name>, o código editável do tema em themes e uma compilação Desk independente opcional em frontend/desk. É uma recomendação de organização, não uma exigência do ambiente de execução. Comece por examples/site/cmd/site. Quando a funcionalidade crescer, mova o registo e a apresentação para um pacote Go próprio e exporte a função de registo."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-000000000005",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Associe a declaração aos handlers",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-000000000006",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Coloque module.json junto da implementação. Defina um ID permanente com espaço de nomes, uma versão estável do pacote, o requisito extension_api e kind trusted-go. Declare apenas dependências e pontos de extensão implementados. ModuleWithHandlers associa as declarações aos controladores Go. O registo verifica identidades, compatibilidade, ordem das dependências e associações; um erro impede o comando. Registar não ativa o módulo. example.callout declara um bloco de conteúdo versão 1. O componente de apresentação verifica cancelamento, descodifica e limpa o texto, rejeita valores vazios e devolve BlockOutput.Text para o anfitrião escapar. Não recebe acesso à base de dados e não cria botão de inserção nem artigo. BlockInput fornece valores preparados e destinos autorizados pelo anfitrião."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-000000000007",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Registe a origem da compilação",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-000000000008",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Siga examples/site/README.md com as ferramentas da cópia de trabalho core escolhida. pressprout não é um endereço público de transferência; o replace local aponta para essa cópia e v0.0.0 é apenas um marcador. Registe a revisão, as alterações ainda não guardadas no controlo de versões e os ficheiros de bloqueio das dependências. Depois de compilar, verifique o conteúdo com ./site module check e ./site module list e guarde a soma de verificação de ./site version --sha256. A impressão digital do pacote inclui descrição do módulo e migrações, mas não todos os controladores Go. Se o comportamento mudar, publique nova versão."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-000000000009",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Ative e atualize com cuidado",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-00000000000a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Faça o primeiro ciclo numa instalação local descartável. Com a configuração da base de dados dessa instalação, execute ./site migrate e depois ./site module enable --module example.callout. O servidor e os processos de trabalho precisam de executáveis compatíveis. Numa atualização, mantenha o ID, aumente a versão, acrescente migrações e ensaie numa cópia de segurança restaurada. Uma atualização compatível mantém a ativação; uma substituição altera a respetiva geração. Desative o módulo antes de o remover da compilação: dados, projeções e histórico de entregas permanecem, sem reverter o esquema. Uma nova dependência pode exigir desativar o módulo dependente, migrar e ativar primeiro a dependência. O código Go não pode ser substituído enquanto o programa está em execução."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-00000000000b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Use os contratos disponíveis",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-00000000000c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "O tipo Handlers enumera Actions, Consumers, Renderers, Management, Aggregates, PublicAggregates e ManagementReferences. Escolha o contrato mais restrito que resolva o caso; não existe um filtro geral para todas as operações nativas. As declarações de permissões indicam a autoridade necessária, mas não a concedem ao utilizador. Os eventos de publicação passam pela fila nativa de eventos, são entregues pelo menos uma vez e não têm uma ordem global. Mantenha estáveis as identidades dos consumidores, elimine duplicados e tenha em conta as gerações de publicação e as marcas de retirada. Os cálculos que podem ser repetidos não devem causar efeitos irreversíveis; um registo local não garante uma única entrega externa."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-00000000000d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Acrescente migrations, não altere as aplicadas",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-00000000000e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Um módulo com armazenamento próprio declara module.storage e IDs de migração consecutivos a partir de 001-. Cada etapa inclui postgres.sql e mysql.sql; MySQL e MariaDB usam o segundo ficheiro. Use {{prefix}} para referenciar as tabelas do módulo. O executor aceita apenas operações específicas, como criar uma tabela própria, acrescentar uma coluna que aceite NULL ou importar uma projeção antiga. Cada etapa admite uma instrução SQL por família de bases de dados. Os bytes aplicados ficam fixos: acrescente uma nova etapa em vez de alterar uma já executada."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-00000000000f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Construa uma vista Desk",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-000000000010",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A receita completa está em docs/admin-extensions.md. Crie localmente o arquivo privado pressprout-admin, instale as versões exatas das dependências React e use uma única instância React. Gere metadados com host.DescribeAdminModules antes de existirem os ficheiros da interface. Compile para uma pasta vazia, carregue o resultado incorporado por host.LoadAdminBundle e execute host.RunWithOptions com os mesmos registos. A validação confirma declarações e integridade dos ficheiros, mas não torna seguro JavaScript arbitrário. A vista do módulo só está disponível para operadores autenticados sem restrições e para o pacote exato que está ativo. Os controlos da interface atuais aceitam texto controlado e valores booleanos nas vistas dos módulos, não campos personalizados no modelo de conteúdo nativo."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-000000000011",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Verifique o fluxo completo",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000015-0000-4000-8000-000000000012",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Respeite os identificadores acessíveis, o idioma, RTL e os estados de acesso e só de leitura. Use o cliente limitado ao módulo e os identificadores exatos das operações. A cada pedido, o anfitrião verifica o utilizador, o site, o pacote e a geração de ativação atuais. Em caso de conflito, não volte a enviar uma alteração sem avisar. Os rascunhos só ficam temporariamente na memória do separador e perdem-se ao recarregar ou fechar. Teste entradas aceites e rejeitadas, cancelamento, versões suportadas, teclado, RTL, só de leitura e perda da sessão. Alterações ao esquema exigem testes de migração e recuperação para cada base de dados; um teste de renderização não prova acessibilidade nem recuperação."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

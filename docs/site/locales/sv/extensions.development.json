@@ -1,0 +1,283 @@
+{
+  "topic_id": "extensions.development",
+  "locale": "sv",
+  "title": "Utveckla en egen modul och ett administrationsflöde",
+  "facts_sha256": "35ef0f485c85e64a28df4fbfb47403dcd8dcbe1dad67781e4976607fa577dc13",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "00000018-0000-4000-8000-000000000001",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Börja med webbplatsens inbyggda funktioner",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-000000000002",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "En modul lägger till betrodd kod i det körbara program som webbplatsen äger. Kontrollera först om en vanlig innehållstyp redan ger de fält, översättningar och publiceringssteg som behövs. Ett dokumentationsbibliotek kan använda vanligt innehåll och ett valfritt importverktyg. De offentliga ingångarna är pressprout/pkg/host och pressprout/pkg/extension; internal/ innehåller implementeringsdetaljer. Inbyggd Go-kod körs med värdprocessens rättigheter; behörighetsmekanismer begränsar dem inte."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-000000000003",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Håll webbplats och moduler åtskilda",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-000000000004",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "På en växande webbplats ligger programmet i cmd/site, modulbeskrivning, hanterare och tester i modules/<name>, redigerbar temakod i themes och en valfri separat Desk-version i frontend/desk. Det är en rekommendation för struktur, inte ett krav för körmiljön. Börja med examples/site/cmd/site. När funktionen växer flyttar du registrering och visning till ett eget Go-paket och exporterar registreringsfunktionen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-000000000005",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Koppla beskrivningen till hanterarna",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-000000000006",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Lägg module.json intill implementationen. Ange ett beständigt ID med namnrymd, en stabil paketversion, krav på extension_api och värdet kind trusted-go. Beskriv endast genomförda beroenden och utökningspunkter. ModuleWithHandlers kopplar beskrivningen till Go-hanterarna. Registret kontrollerar identiteter, versionskompatibilitet, beroendeordning och kopplingar; fel stoppar kommandot. Registrering aktiverar inte modulen. example.callout deklarerar innehållsblock version 1. Renderaren kontrollerar om avbrott har begärts, avkodar texten, tar bort inledande och avslutande blanksteg, avvisar tomma värden och returnerar BlockOutput.Text så att värden kan koda utdata säkert. Den får ingen databasåtkomst och skapar ingen infogningsknapp eller artikel. BlockInput innehåller förberedda värden och mål som värden har godkänt."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-000000000007",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Dokumentera var bygget kommer ifrån",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-000000000008",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Följ examples/site/README.md med verktygen från den valda core-arbetskopian. pressprout är ingen offentlig nedladdningsadress; lokal replace pekar på arbetskopian och v0.0.0 är bara ett exempelvärde. Anteckna ändringsnummer, ändringar som ännu inte har sparats i versionshanteringen och låsfiler för beroenden. Kontrollera efter kompileringen innehållet med ./site module check och ./site module list, och spara kontrollsumman från ./site version --sha256. Paketets avtryck omfattar beskrivning och migreringar, men inte varje Go-hanterare. Ändrat beteende kräver en ny modulversion."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-000000000009",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Aktivera och uppdatera varsamt",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-00000000000a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Gör den första livscykelkontrollen på en lokal installation som kan tas bort. Kör ./site migrate med dess databasinställningar och sedan ./site module enable --module example.callout. Server och bakgrundsprocesser måste använda kompatibla program. Vid uppdatering behåller du ID, höjer versionen, lägger till migreringar och övar på en återställd säkerhetskopia. En kompatibel uppgradering behåller aktiveringen; ett byte ändrar dess aktiveringsgeneration. Inaktivera före borttagning ur bygget: data, projektioner och leveranshistorik sparas, schemat återställs inte. Ett nytt beroende kan kräva att den beroende modulen inaktiveras, att du migrerar och sedan aktiverar i rätt ordning. Go-kod kan inte bytas ut medan programmet körs."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-00000000000b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Använd befintliga gränssnitt",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-00000000000c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Handlers räknar upp Actions, Consumers, Renderers, Management, Aggregates, PublicAggregates och ManagementReferences. Välj det minsta gränssnitt som passar; ett allmänt filter för varje inbyggd åtgärd finns inte. Behörighetsdeklarationer anger vilka rättigheter som krävs men ger dem inte till användaren. Publiceringsevenemang går via den inbyggda outbox-kön, levereras minst en gång och saknar global ordning. Behåll stabila konsument-ID:n, ta bort dubbletter och hantera publiceringsgenerationer och återkallelsemarkeringar. Beräkningar som kan köras igen får inte orsaka oåterkalleliga effekter; lokal färdigställning garanterar inte exakt en extern leverans."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-00000000000d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Lägg till migreringar, ändra inte körda steg",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-00000000000e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "En modul med eget lager deklarerar module.storage och löpande migration-ID:n från 001-. Varje steg innehåller postgres.sql och mysql.sql; MySQL och MariaDB använder den senare. Använd {{prefix}} för egna tabeller. Migreringsverktyget stöder bara bestämda former: skapa en egen tabell, lägga till en kolumn som tillåter NULL eller importera en äldre projektion. Varje steg får innehålla en SQL-sats per databastyp. Tillämpade byte är låsta; lägg till ett nytt steg i stället för att ändra ett som körts."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-00000000000f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Bygg en administrationsvy i Desk",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-000000000010",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Den fullständiga instruktionen finns i docs/admin-extensions.md. Skapa det privata pressprout-admin-arkivet lokalt, installera exakt rätt React-beroenden och använd en enda React-instans. Skapa beskrivande data med host.DescribeAdminModules innan gränssnittsfilerna finns. Bygg i en tom mapp, läs in det inbäddade resultatet med host.LoadAdminBundle och starta host.RunWithOptions med samma registreringar. Kontrollen verifierar deklarationer och filintegritet, men gör inte godtycklig JavaScript säker. En modulvy visas bara för inloggade operatörer utan begränsningar och för exakt det aktiverade paketet. Nuvarande styrreglage stöder styrd text och booleska värden i modulvyer, inte egna fält i den inbyggda innehållsmodellen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-000000000011",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kontrollera hela arbetsflödet",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000018-0000-4000-8000-000000000012",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Följ tillgängliga ID:n, språk, RTL samt åtkomst- och skrivskyddade lägen. Använd klienten som är avgränsad till modulen och exakta åtgärds-ID:n. Värden kontrollerar aktuell användare, webbplats, paket och aktiveringsgeneration vid varje anrop. Skicka inte om ändringar i tysthet vid konflikt. Utkast sparas bara tillfälligt i flikens minne och försvinner vid omladdning eller stängning. Testa godkända och avvisade indata, avbrott, stödda versioner, tangentbord, RTL, skrivskydd och förlorad session. Schemaändringar kräver migrerings- och återställningsprov för varje databas; ett renderartest bevisar inte tillgänglighet eller återställningsförmåga."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
