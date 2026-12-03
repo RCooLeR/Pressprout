@@ -6135,6 +6135,9 @@
     "Read media library": "Προβολή βιβλιοθήκης πολυμέσων",
     "Read media version history": "Προβολή ιστορικού εκδόσεων πολυμέσου",
     "Find articles": "Εύρεση άρθρων",
-    "Read article filters and counts": "Προβολή φίλτρων και πλήθους άρθρων"
+    "Read article filters and counts": "Προβολή φίλτρων και πλήθους άρθρων",
+    "Read navigation menus": "Προβολή μενού πλοήγησης",
+    "Read a navigation menu": "Προβολή ενός μενού πλοήγησης",
+    "Change a navigation menu": "Αλλαγή ενός μενού πλοήγησης"
   }
 }

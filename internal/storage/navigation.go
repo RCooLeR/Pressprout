@@ -248,11 +248,27 @@ func (s *Store) replaceNavigationMenu(ctx context.Context, tx *sql.Tx, site, act
 		if audited == math.MaxInt64 {
 			return ErrInvalid
 		}
+		if err := s.provisionPoint("navigation:before-first-insert"); err != nil {
+			return err
+		}
 		menu.Version = audited + 1
-		_, err = tx.ExecContext(ctx, s.bind("INSERT INTO navigation_menus(site_id,locale,menu_key,version,definition,name) VALUES (?,?,?,?,?,?)"),
-			append(key, menu.Version, string(definition), menu.Name)...)
+		query := "INSERT INTO navigation_menus(site_id,locale,menu_key,version,definition,name) VALUES (?,?,?,?,?,?)"
+		if s.engine == PostgreSQL {
+			query += " ON CONFLICT(site_id,locale,menu_key) DO NOTHING"
+		}
+		var inserted sql.Result
+		inserted, err = tx.ExecContext(ctx, s.bind(query), append(key, menu.Version, string(definition), menu.Name)...)
 		if uniqueViolation(err) {
 			return ErrConflict
+		}
+		if err == nil {
+			count, countErr := inserted.RowsAffected()
+			if countErr != nil {
+				return countErr
+			}
+			if count == 0 {
+				return ErrConflict
+			}
 		}
 	} else {
 		menu.Version = current + 1

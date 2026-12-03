@@ -6167,6 +6167,9 @@
     "Read media library": "Переглянути медіатеку",
     "Read media version history": "Переглянути історію версій медіафайлу",
     "Find articles": "Знайти статті",
-    "Read article filters and counts": "Переглянути фільтри та кількість статей"
+    "Read article filters and counts": "Переглянути фільтри та кількість статей",
+    "Read navigation menus": "Переглянути меню навігації",
+    "Read a navigation menu": "Переглянути одне меню навігації",
+    "Change a navigation menu": "Змінити одне меню навігації"
   }
 }

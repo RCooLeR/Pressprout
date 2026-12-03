@@ -6167,6 +6167,9 @@
     "Read media library": "Zobraziť knižnicu médií",
     "Read media version history": "Zobraziť históriu verzií médií",
     "Find articles": "Nájsť články",
-    "Read article filters and counts": "Zobraziť filtre článkov a ich počty"
+    "Read article filters and counts": "Zobraziť filtre článkov a ich počty",
+    "Read navigation menus": "Zobraziť navigačné ponuky",
+    "Read a navigation menu": "Zobraziť navigačnú ponuku",
+    "Change a navigation menu": "Zmeniť navigačnú ponuku"
   }
 }
