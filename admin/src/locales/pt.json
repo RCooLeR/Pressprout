@@ -6149,6 +6149,8 @@
     "Read Search settings and index readiness": "Consultar as definições de pesquisa e o estado do índice",
     "Change Search settings": "Alterar as definições de pesquisa",
     "Read media library": "Consultar a biblioteca de multimédia",
-    "Read media version history": "Consultar o histórico de versões do conteúdo multimédia"
+    "Read media version history": "Consultar o histórico de versões do conteúdo multimédia",
+    "Find articles": "Encontrar artigos",
+    "Read article filters and counts": "Consultar filtros e contagens de artigos"
   }
 }

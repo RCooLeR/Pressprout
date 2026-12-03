@@ -6117,6 +6117,8 @@
     "Read Search settings and index readiness": "ดูการตั้งค่าการค้นหาและความพร้อมของดัชนี",
     "Change Search settings": "เปลี่ยนการตั้งค่าการค้นหา",
     "Read media library": "ดูคลังสื่อ",
-    "Read media version history": "ดูประวัติเวอร์ชันของสื่อ"
+    "Read media version history": "ดูประวัติเวอร์ชันของสื่อ",
+    "Find articles": "ค้นหาบทความ",
+    "Read article filters and counts": "ดูตัวกรองและจำนวนบทความ"
   }
 }

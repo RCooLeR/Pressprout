@@ -6165,6 +6165,8 @@
     "Read Search settings and index readiness": "Zobraziť nastavenia vyhľadávania a pripravenosť indexu",
     "Change Search settings": "Zmeniť nastavenia vyhľadávania",
     "Read media library": "Zobraziť knižnicu médií",
-    "Read media version history": "Zobraziť históriu verzií médií"
+    "Read media version history": "Zobraziť históriu verzií médií",
+    "Find articles": "Nájsť články",
+    "Read article filters and counts": "Zobraziť filtre článkov a ich počty"
   }
 }

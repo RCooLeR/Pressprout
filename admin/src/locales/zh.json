@@ -6117,6 +6117,8 @@
     "Read Search settings and index readiness": "查看搜索设置和索引就绪状态",
     "Change Search settings": "更改搜索设置",
     "Read media library": "查看媒体库",
-    "Read media version history": "查看媒体版本历史"
+    "Read media version history": "查看媒体版本历史",
+    "Find articles": "查找文章",
+    "Read article filters and counts": "查看文章筛选条件和数量"
   }
 }

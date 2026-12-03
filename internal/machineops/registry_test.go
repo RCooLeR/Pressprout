@@ -186,3 +186,32 @@ func TestSearchSettingsExactAuthority(t *testing.T) {
 		t.Fatal("Search route scope changed")
 	}
 }
+
+func TestContentCollectionAuthorityIsIndependent(t *testing.T) {
+	old, err := New([]string{"article", "save", "history"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if old.Has("listArticles") || old.Has("listArticleFilters") {
+		t.Fatal("selected-article policy widened to collection discovery")
+	}
+	for _, route := range ContentCollectionRoutes() {
+		if ContentCollectionOperation(route.Method, route.Pattern) != route.ID {
+			t.Fatal("collection exact route binding missing")
+		}
+	}
+	reads, err := Requested("admin:read")
+	if err != nil {
+		t.Fatal(err)
+	}
+	writes, err := Requested("admin:write")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reads.Has("listArticles") || !reads.Has("listArticleFilters") || writes.Has("listArticles") {
+		t.Fatal("collection read choices mixed with writes")
+	}
+	if ContentCollectionOperation("POST", "GET /api/v1/content") != "" {
+		t.Fatal("collection permission grants creation")
+	}
+}

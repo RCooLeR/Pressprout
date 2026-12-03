@@ -6133,6 +6133,8 @@
     "Read Search settings and index readiness": "Arama ayarlarını ve dizin durumunu görüntüle",
     "Change Search settings": "Arama ayarlarını değiştir",
     "Read media library": "Medya kitaplığını görüntüle",
-    "Read media version history": "Medyanın sürüm geçmişini görüntüle"
+    "Read media version history": "Medyanın sürüm geçmişini görüntüle",
+    "Find articles": "Makaleleri bul",
+    "Read article filters and counts": "Makale filtrelerini ve sayılarını görüntüle"
   }
 }

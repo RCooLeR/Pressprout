@@ -6197,6 +6197,8 @@
     "Read Search settings and index readiness": "قراءة إعدادات البحث وجاهزية الفهرس",
     "Change Search settings": "تغيير إعدادات البحث",
     "Read media library": "قراءة مكتبة الوسائط",
-    "Read media version history": "قراءة سجل إصدارات الوسائط"
+    "Read media version history": "قراءة سجل إصدارات الوسائط",
+    "Find articles": "العثور على المقالات",
+    "Read article filters and counts": "قراءة عوامل تصفية المقالات وأعدادها"
   }
 }
