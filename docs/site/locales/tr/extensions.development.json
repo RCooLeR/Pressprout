@@ -1,0 +1,283 @@
+{
+  "topic_id": "extensions.development",
+  "locale": "tr",
+  "title": "Özel modül ve yönetim iş akışı geliştirme",
+  "facts_sha256": "35ef0f485c85e64a28df4fbfb47403dcd8dcbe1dad67781e4976607fa577dc13",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "0000001a-0000-4000-8000-000000000001",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Önce yerleşik özellikleri değerlendirin",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-000000000002",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Modül, sitenin sahip olduğu çalıştırılabilir programa güvenilir kod ekler. Önce sıradan bir içerik türünün gerekli alanları, çevirileri ve yayımlama adımlarını zaten sağlayıp sağlamadığını kontrol edin. Dokümantasyon kitaplığı normal içerik ve isteğe bağlı içe aktarma aracı kullanabilir. Genel giriş noktaları pressprout/pkg/host ve pressprout/pkg/extension; internal/ uygulama ayrıntılarını içerir. Yerel Go kodu host sürecinin yetkileriyle çalışır; yetkilendirme mekanizmaları bu yetkileri sınırlamaz."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-000000000003",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Siteyi ve modülleri ayrı tutun",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-000000000004",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Büyüyen bir sitede programı cmd/site, modül açıklamasını, işleyicileri ve testleri modules/<name>, düzenlenebilir tema kaynağını themes, isteğe bağlı bağımsız Desk derlemesini frontend/desk altında tutun. Bu bir düzenleme önerisidir, çalışma ortamı şartı değildir. examples/site/cmd/site ile başlayın. Özellik büyüyünce kayıt ve görüntülemeyi ayrı bir Go paketine taşıyın, kayıt işlevini dışa aktarın."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-000000000005",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Açıklamayı işleyicilere bağlayın",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-000000000006",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "module.json dosyasını uygulamanın yanına koyun. Kalıcı bir ad alanlı kimlik, kararlı paket sürümü, extension_api gereksinimi ve kind trusted-go belirtin. Yalnızca uygulanmış bağımlılıkları ve genişletme noktalarını bildirin. ModuleWithHandlers açıklamayı Go işleyicilerine bağlar. Kayıt defteri kimlikleri, sürüm uyumunu, bağımlılık sırasını ve bağlantıları denetler; hata komutu durdurur. Kayıt modülü etkinleştirmez. example.callout, içerik bloğu sürüm 1 bildirir. Görüntüleme bileşeni iptali denetler, metni çözüp temizler, boş değeri reddeder ve host’un kaçışlaması için BlockOutput.Text döndürür. Veritabanına erişmez; ekleme düğmesi veya makale oluşturmaz. BlockInput hazırlanmış değerleri ve host tarafından izin verilmiş hedefleri içerir."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-000000000007",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Derlemenin kaynağını kaydedin",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-000000000008",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Seçtiğiniz core çalışma kopyasının araçlarıyla examples/site/README.md yönergelerini izleyin. pressprout herkese açık bir indirme adresi değildir; yerel replace çalışma kopyasına işaret eder, v0.0.0 ise geçici bir örnek değerdir. Revizyonu, sürüm denetimine kaydedilmemiş değişiklikleri ve dependency kilit dosyalarını kaydedin. Derlemeden sonra ./site module check ve ./site module list ile içeriği inceleyin, ./site version --sha256 kontrol toplamını saklayın. Paket özeti modül açıklaması ve migration’ları kapsar, her Go işleyicisini kapsamaz. Davranış değişirse yeni modül sürümü yayımlayın."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-000000000009",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Etkinleştirme ve güncellemeyi dikkatle yapın",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-00000000000a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "İlk yaşam döngüsü denemesini silinebilecek yerel kurulumda yapın. Veritabanı ayarıyla ./site migrate, ardından ./site module enable --module example.callout çalıştırın. Sunucu ve arka plan işçileri uyumlu program kullanmalıdır. Güncellemede ID’yi koruyun, sürümü artırın, migration ekleyin ve geri yüklenmiş yedekle prova yapın. Uyumlu yükseltme etkinleştirmeyi korur; paketi değiştirmek etkinleştirme neslini değiştirir. Derlemeden çıkarmadan önce modülü devre dışı bırakın: veri, türetilmiş görünüm ve teslimat geçmişi kalır, şema geri alınmaz. Yeni dependency, bağımlı modülün kapatılmasını, migration’ı ve doğru sırayla yeniden etkinleştirmeyi gerektirebilir. Program çalışırken Go kodu değiştirilemez."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-00000000000b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Mevcut arayüzleri kullanın",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-00000000000c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Handlers türü Actions, Consumers, Renderers, Management, Aggregates, PublicAggregates ve ManagementReferences genişletme noktalarını listeler. İhtiyacı karşılayan en dar arayüzü seçin; her yerel işlem için genel bir filtre yoktur. İzin bildirimleri gereken yetkiyi açıklar ama kullanıcıya vermez. Yayın olayları yerel outbox kuyruğundan geçer, en az bir kez teslim edilir ve genel bir sıraları yoktur. Consumer kimliklerini sabit tutun, tekrarları ayıklayın, yayın nesillerini ve geri çekme işaretlerini dikkate alın. Tekrarlanabilir hesaplamalar geri alınamaz sonuç doğurmamalıdır; yerel tamamlanma dış teslimatın tam bir kez olacağını garanti etmez."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-00000000000d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Migration geçmişine ekleme yapın",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-00000000000e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kendi depolaması olan modül module.storage ve 001- ile başlayan ardışık migration ID’leri bildirir. Her adımda postgres.sql ve mysql.sql bulunur; MySQL ve MariaDB ikinci dosyayı kullanır. Modülün kendi tabloları için {{prefix}} kullanın. Yürütücü yalnızca belirli işlemleri kabul eder: tablo oluşturma, NULL kabul eden sütun ekleme ve eski türetilmiş görünüm’ı içe aktarma. Her veritabanı ailesi için adım başına tek SQL ifadesi kullanılır. Uygulanan baytlar sabitlenir; kullanılan adımı değiştirmek yerine yenisini ekleyin."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-00000000000f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Desk yönetim görünümü oluşturun",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-000000000010",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tam yönerge docs/admin-extensions.md içindedir. Özel pressprout-admin arşivini yerelde oluşturun, doğru React bağımlılıklarını yükleyin ve tek React örneği kullanın. Arayüz dosyaları oluşmadan host.DescribeAdminModules ile açıklayıcı veriler üretin. Boş klasöre derleyin, gömülü sonucu host.LoadAdminBundle ile yükleyin ve aynı kayıtlarla host.RunWithOptions çalıştırın. Denetimler bildirimleri ve dosya bütünlüğünü doğrular; rastgele JavaScript’i güvenli hâle getirmez. Modül görünümü yalnızca kısıtlamasız oturum açmış operatörlere ve tam olarak etkin pakete açıktır. Mevcut araçlar modül görünümlerinde denetimli metin ve boolean değerleri destekler, yerel içerik şemasına özel alan eklemez."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-000000000011",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "İş akışının tamamını doğrulayın",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000001a-0000-4000-8000-000000000012",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Erişilebilir kimliklere, dile, RTL’ye, erişim ve salt okunur durumlarına uyun. Modülle sınırlı istemciyi ve tam işlem kimliklerini kullanın. Host her istekte mevcut kullanıcıyı, siteyi, paketi ve etkinleştirme neslini denetler. Çakışmada değişikliği sessizce yeniden göndermeyin. Taslaklar yalnızca sekme belleğinde sınırlı süre kalır; yeniden yükleme veya kapatma bunları siler. Geçerli ve reddedilen girdileri, iptali, desteklenen sürümleri, klavyeyi, RTL’yi, salt okunur durumu ve oturum kaybını sınayın. Şema değişikliği veritabanına özgü migration ve kurtarma doğrulaması ister; görüntüleme bileşeni testi erişilebilirliği veya kurtarılabilirliği kanıtlamaz."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

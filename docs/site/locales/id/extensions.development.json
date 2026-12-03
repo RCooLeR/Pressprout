@@ -1,0 +1,283 @@
+{
+  "topic_id": "extensions.development",
+  "locale": "id",
+  "title": "Mengembangkan modul khusus dan alur kerja administrasi",
+  "facts_sha256": "35ef0f485c85e64a28df4fbfb47403dcd8dcbe1dad67781e4976607fa577dc13",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "0000000e-0000-4000-8000-000000000001",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Mulai dari kemampuan bawaan",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000002",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Modul menambahkan kode tepercaya ke program yang dimiliki situs. Periksa terlebih dahulu apakah jenis konten biasa sudah menyediakan kolom, terjemahan, dan proses penerbitan yang diperlukan. Pustaka dokumentasi dapat memakai konten umum serta alat impor opsional. Titik masuk publik adalah pressprout/pkg/host dan pressprout/pkg/extension; internal/ berisi rincian penerapan. Kode Go bawaan berjalan dengan hak proses host; mekanisme pembatasan hak tidak mengisolasinya."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000003",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Pisahkan situs dan modul",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000004",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Untuk situs yang berkembang, tempatkan program di cmd/site, berkas deklarasi, fungsi penanganan, dan pengujian di modules/<name>, sumber tema yang dapat disunting di themes, serta antarmuka Desk mandiri opsional di frontend/desk. Ini saran organisasi, bukan keharusan lingkungan jalan. Mulailah dari examples/site/cmd/site. Saat fitur bertambah, pindahkan pendaftaran dan tampilan ke paket Go tersendiri lalu ekspor fungsi pendaftarannya."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000005",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Hubungkan deklarasi dengan fungsi penanganan",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000006",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Letakkan module.json di samping implementasi. Tetapkan ID bernama ruang lingkup yang tahan lama, versi paket yang stabil, syarat extension_api, serta kind trusted-go. Nyatakan hanya dependensi dan titik perluasan yang diterapkan. ModuleWithHandlers menghubungkan deklarasi dengan fungsi Go. Sistem pendaftaran memeriksa identitas, kecocokan versi, urutan dependensi, dan pengaitan fungsi; kesalahan menghentikan perintah. Pendaftaran tidak mengaktifkan modul. example.callout mendeklarasikan blok konten versi 1. Fungsi penampil memeriksa pembatalan, mengurai teks dan membuang spasi di awal/akhir, menolak nilai kosong, lalu mengembalikan BlockOutput.Text untuk diamankan host. Fungsi ini tidak mendapat akses basis data dan tidak membuat tombol sisip atau artikel. BlockInput berisi nilai yang telah disiapkan serta sasaran yang diizinkan host."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000007",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Catat asal program hasil kompilasi",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000008",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ikuti examples/site/README.md dengan perkakas dari salinan kerja core yang dipilih. pressprout bukan alamat unduhan publik; arahan replace lokal menunjuk ke salinan kerja itu, sedangkan v0.0.0 hanya nilai contoh. Catat revisi, perubahan yang belum direkam, dan berkas pengunci versi dependensi. Setelah kompilasi, periksa isi dengan ./site module check dan ./site module list, lalu simpan nilai pemeriksaan dari ./site version --sha256. Sidik paket mencakup deklarasi dan migrasi, bukan semua fungsi Go. Jika perilaku berubah, terbitkan versi modul baru."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000009",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Aktifkan dan perbarui dengan cermat",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-00000000000a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Lakukan siklus awal pada pemasangan lokal yang dapat dihapus. Dengan konfigurasi basis datanya, jalankan ./site migrate lalu ./site module enable --module example.callout. Server dan pekerja latar belakang harus memakai program yang kompatibel. Saat memperbarui, pertahankan ID, naikkan versi, tambahkan langkah migrasi, dan latih proses pada cadangan yang sudah dipulihkan. Peningkatan yang kompatibel mempertahankan aktivasi; penggantian mengubah generasi aktivasi. Nonaktifkan modul sebelum menghapusnya dari program hasil kompilasi: data, tampilan turunan, dan riwayat pengiriman tetap ada, sedangkan struktur basis data tidak dipulihkan. Dependensi baru mungkin mengharuskan modul pemakai dinonaktifkan, migrasi dijalankan, lalu dependensi dan modul diaktifkan berurutan. Kode Go tidak dapat diganti saat program berjalan."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-00000000000b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Gunakan antarmuka yang tersedia",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-00000000000c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tipe Handlers mencantumkan Actions, Consumers, Renderers, Management, Aggregates, PublicAggregates, dan ManagementReferences. Pilih antarmuka paling sederhana yang sesuai; tidak ada penyaring umum untuk setiap operasi bawaan. Pernyataan izin menjelaskan kewenangan yang diperlukan, bukan memberikannya kepada pengguna. Peristiwa penerbitan masuk ke antrean peristiwa bawaan, dikirim setidaknya sekali, dan tidak memiliki urutan global. Pertahankan identitas consumer, hilangkan duplikasi, dan perhatikan generasi penerbitan serta penanda penarikan. Perhitungan yang dapat diulang tidak boleh menimbulkan dampak yang tak dapat dibatalkan; catatan lokal tidak menjamin pengiriman eksternal tepat satu kali."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-00000000000d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Tambahkan migrasi tanpa mengubah langkah yang telah berjalan",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-00000000000e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Modul dengan penyimpanan sendiri menyatakan module.storage dan ID migrasi berurutan mulai 001-. Setiap langkah menyertakan postgres.sql dan mysql.sql; MySQL dan MariaDB memakai berkas kedua. Gunakan {{prefix}} untuk tabel milik modul. Pelaksana hanya menerima bentuk terbatas, seperti membuat tabel, menambahkan kolom yang menerima NULL, dan mengimpor tampilan turunan lama. Setiap langkah hanya boleh berisi satu perintah SQL untuk tiap keluarga basis data. Isi langkah yang sudah dijalankan tetap; tambahkan langkah baru, jangan mengubah yang lama."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-00000000000f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Buat antarmuka administrasi Desk",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000010",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Panduan lengkap ada di docs/admin-extensions.md. Buat arsip privat pressprout-admin secara lokal, pasang versi dependensi React yang tepat, dan gunakan satu salinan React saja. Hasilkan data deskriptif dengan host.DescribeAdminModules sebelum berkas antarmuka tersedia. Kompilasi ke direktori kosong, muat hasil tertanam dengan host.LoadAdminBundle, lalu jalankan host.RunWithOptions dengan pendaftaran modul yang sama. Pemeriksaan memvalidasi deklarasi dan keutuhan berkas, tetapi tidak mengamankan JavaScript sembarang. Tampilan modul hanya tersedia bagi operator yang telah masuk tanpa pembatasan, dan hanya untuk paket yang persis sedang aktif. Komponen antarmuka saat ini mendukung teks terkendali dan nilai benar/salah di tampilan modul, bukan kolom khusus dalam model konten bawaan."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000011",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Uji seluruh alur",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000e-0000-4000-8000-000000000012",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Patuhi ID aksesibel, bahasa, RTL, serta status akses dan hanya-baca. Gunakan klien yang dibatasi ke modul dan ID operasi yang tepat. Pada setiap permintaan, host memeriksa pengguna, situs, paket, dan generasi aktivasi terkini. Jangan kirim ulang perubahan diam-diam saat terjadi konflik. Draf hanya tersimpan sementara di memori tab dan hilang saat halaman dimuat ulang atau tab ditutup. Uji masukan yang diterima dan ditolak, pembatalan, versi yang didukung, papan ketik, RTL, hanya-baca, dan sesi yang terputus. Perubahan struktur basis data memerlukan pengujian migrasi dan pemulihan untuk tiap jenis basis data; tes fungsi penampil tidak membuktikan aksesibilitas atau kemampuan pemulihan."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

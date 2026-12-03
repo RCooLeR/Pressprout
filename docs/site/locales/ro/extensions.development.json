@@ -1,0 +1,283 @@
+{
+  "topic_id": "extensions.development",
+  "locale": "ro",
+  "title": "Dezvoltarea unui modul propriu și a fluxului de administrare",
+  "facts_sha256": "35ef0f485c85e64a28df4fbfb47403dcd8dcbe1dad67781e4976607fa577dc13",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "00000016-0000-4000-8000-000000000001",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Începe cu funcțiile native",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-000000000002",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Un modul adaugă cod de încredere executabilului controlat de site. Verifică mai întâi dacă un tip obișnuit de conținut oferă deja câmpurile, traducerile și publicarea necesare. O bibliotecă de documentație poate folosi conținut normal și un instrument opțional de import. Punctele publice de intrare sunt pressprout/pkg/host și pressprout/pkg/extension; internal/ conține detalii de implementare. Codul Go nativ rulează cu drepturile procesului gazdă; mecanisme de autorizare nu le limitează."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-000000000003",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Separă site-ul de module",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-000000000004",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Într-un proiect în creștere, pune executabilul în cmd/site, descrierea modulului, funcțiile de tratare și testele în modules/<name>, sursa editabilă a temei în themes, iar interfața Desk independentă, dacă este necesară, în frontend/desk. Aceasta este o recomandare de organizare, nu o cerință a mediului de execuție. Începe cu examples/site/cmd/site. Când funcționalitatea crește, mută înregistrarea și randarea într-un pachet Go separat și exportă funcția de înregistrare."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-000000000005",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Leagă descrierea de handler-e",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-000000000006",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pune module.json lângă implementare. Alege un ID permanent cu spațiu de nume, o versiune stabilă a pachetului, cerința extension_api și kind trusted-go. Declară doar dependențele și punctele de extensie implementate. ModuleWithHandlers leagă descrierea de handler-ele Go. Registrul verifică identitățile, compatibilitatea versiunilor, ordinea dependențelor și asocierile; o eroare oprește comanda. Înregistrarea nu activează modulul. example.callout declară bloc de conținut versiunea 1. Rendererul verifică anularea, decodează și curăță textul, respinge valoarea goală și întoarce BlockOutput.Text pentru escaparea de către gazdă. Nu primește acces la baza de date și nu creează buton de inserare sau articol. BlockInput conține valori pregătite și destinații autorizate de gazdă."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-000000000007",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Înregistrează proveniența build-ului",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-000000000008",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Urmează examples/site/README.md cu instrumentele din copia de lucru core aleasă. pressprout nu este o adresă publică de descărcare; replace-ul local indică spre acea copie, iar v0.0.0 este doar o valoare provizorie. Notează revizia, modificările încă neînregistrate și fișierele de blocare ale dependențelor. După compilare, verifică inventarul cu ./site module check și ./site module list și păstrează suma de control din ./site version --sha256. Amprenta pachetului acoperă descrierea și migrări, nu fiecare handler Go. Dacă se schimbă comportamentul, publică o versiune nouă."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-000000000009",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Activează și actualizează cu grijă",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-00000000000a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Fă primul ciclu pe o instalare locală care poate fi ștearsă. Cu setările ei pentru baza de date, rulează ./site migrate, apoi ./site module enable --module example.callout. Serverul și procesele din fundal trebuie să folosească executabile compatibile. La actualizare, păstrează ID-ul, mărește versiunea, adaugă migrări și repetă procedura pe o copie de siguranță restaurată. O actualizare compatibilă păstrează activarea; înlocuirea îi schimbă generația. Dezactivează modulul înainte să-l elimini din program: datele, proiecțiile și istoricul livrărilor rămân, iar structura bazei de date nu revine la forma anterioară. O dependență nouă poate impune dezactivarea modulului dependent, rularea migrării și apoi activarea în ordinea corectă. Codul Go nu poate fi înlocuit în timpul funcționării programului."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-00000000000b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Folosește contractele existente",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-00000000000c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Handlers enumeră Actions, Consumers, Renderers, Management, Aggregates, PublicAggregates și ManagementReferences. Alege contractul minim potrivit; nu există un filtru general pentru fiecare operație nativă. Declarațiile de permisiune descriu autoritatea necesară, dar nu o acordă utilizatorului. Evenimentele de publicare trec prin coada coadă nativă de evenimente, se livrează cel puțin o dată și nu au ordine globală. Păstrează identitățile consumerilor, elimină duplicatele și ține cont de generațiile publicării și marcajele de retragere. Calculele repetabile nu trebuie să aibă efecte ireversibile; înregistrarea locală nu garantează o singură livrare externă."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-00000000000d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Adaugă migrări fără să schimbi pașii aplicați",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-00000000000e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Un modul cu stocare proprie declară module.storage și ID-uri de migrare consecutive începând de la 001-. Fiecare pas include postgres.sql și mysql.sql; MySQL și MariaDB folosesc al doilea fișier. Folosește {{prefix}} pentru tabelele proprii. Executorul acceptă doar forme limitate: crearea unui tabel propriu, adăugarea unei coloane care permite NULL și importarea unei proiecții vechi. Pentru fiecare familie de baze de date este permisă o singură instrucțiune SQL pe pas. Octeții aplicați rămân fixați; adaugă un pas nou în loc să-l modifici pe cel deja rulat."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-00000000000f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Construiește o vedere Desk",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-000000000010",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Procedura completă este în docs/admin-extensions.md. Creează local arhiva privată pressprout-admin, instalează versiunile exacte ale dependențelor React și folosește o singură instanță React. Generează metadatele cu host.DescribeAdminModules înainte să existe fișierele interfeței. Construiește într-un director gol, încarcă rezultatul încorporat cu host.LoadAdminBundle și pornește host.RunWithOptions cu aceleași înregistrări. Verificările confirmă declarațiile și integritatea fișierelor, dar nu securizează JavaScript arbitrar. Vederea modulului este disponibilă doar operatorilor autentificați fără restricții și pachetului activ exact. Widgeturile actuale acceptă text controlat și valori booleene în vizualizările modulelor, nu câmpuri proprii în modelul nativ de conținut."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-000000000011",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Verifică întregul flux",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000016-0000-4000-8000-000000000012",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Respectă identificatorii accesibili, limba, RTL și stările de acces și doar-citire. Folosește clientul limitat la modul și ID-urile exacte ale operațiilor. La fiecare apel, gazda verifică utilizatorul, site-ul, pachetul și generația de activare curente. La conflict, nu retrimite modificarea fără să informezi. Ciornele sunt păstrate doar temporar în memoria filei și dispar la reîncărcare ori închidere. Testează intrări valide și respinse, anularea, versiunile acceptate, tastatura, RTL, doar-citire și pierderea sesiunii. Schimbările de schemă cer verificarea migrării și recuperării pentru fiecare bază; un test de randare nu dovedește accesibilitatea sau recuperarea."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

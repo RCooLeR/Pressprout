@@ -1,0 +1,283 @@
+{
+  "topic_id": "extensions.development",
+  "locale": "nl",
+  "title": "Een eigen module en beheerproces ontwikkelen",
+  "facts_sha256": "35ef0f485c85e64a28df4fbfb47403dcd8dcbe1dad67781e4976607fa577dc13",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "00000013-0000-4000-8000-000000000001",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Begin met de bestaande mogelijkheden",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-000000000002",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Een module voegt vertrouwde code toe aan het uitvoerbare programma dat de site beheert. Controleer eerst of een gewoon contenttype al de benodigde velden, vertalingen en publicatiestappen biedt. Een documentatiebibliotheek kan gewone inhoud en een optioneel importhulpmiddel gebruiken. De openbare ingangen zijn pressprout/pkg/host en pressprout/pkg/extension; internal/ bevat uitvoeringsdetails. Native Go-code draait met de rechten van het hostproces; deze mogelijkheden vormen geen afscherming."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-000000000003",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Houd site en modules gescheiden",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-000000000004",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Bij een groeiende site staat het programma in cmd/site, de modulebeschrijving, afhandelingsfuncties en tests in modules/<name>, de bewerkbare themabron in themes en een optionele zelfstandige Desk-interface in frontend/desk. Dit is een organisatieadvies, geen eis van de uitvoering. Begin bij examples/site/cmd/site. Verplaats registratie en weergave naar een eigen Go-pakket als de functie groeit en exporteer de registratiefunctie."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-000000000005",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Koppel de modulebeschrijving aan de handlers",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-000000000006",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Plaats module.json naast de implementatie. Kies een blijvende ID met naamruimte, een stabiele pakketversie, een extension_api-eis en kind trusted-go. Beschrijf alleen gerealiseerde afhankelijkheden en uitbreidingspunten. ModuleWithHandlers verbindt de beschrijving met Go-handlers. Het register controleert identiteit, versiecompatibiliteit, volgorde van afhankelijkheden en koppelingen; fouten stoppen de opdracht. Registratie schakelt de module niet in. example.callout beschrijft een inhoudsblok van versie 1. De weergavefunctie controleert annulering, decodeert en schoont de tekst op, verwijdert witruimte aan begin en einde, weigert lege invoer en retourneert BlockOutput.Text zodat de host die veilig kan verwerken. De functie krijgt geen databaseverbinding en maakt geen invoegknop of artikel. BlockInput bevat voorbereide waarden en doelen die door de host zijn toegestaan."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-000000000007",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Leg de herkomst van het programma vast",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-000000000008",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Volg examples/site/README.md met de gereedschappen uit de gekozen core-werkkopie. pressprout is geen openbaar downloadadres; de lokale replace-aanwijzing verwijst naar die werkkopie en v0.0.0 is alleen een voorbeeldwaarde. Noteer de revisie, wijzigingen die nog niet zijn vastgelegd en de vergrendelbestanden voor afhankelijkheden. Controleer na compilatie de inhoud met ./site module check en ./site module list en bewaar de controlesom van ./site version --sha256. De pakketvingerafdruk omvat de modulebeschrijving en migraties, niet elke Go-handler. Bij gewijzigd gedrag hoort een nieuwe moduleversie."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-000000000009",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Activeer en wijzig zorgvuldig",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-00000000000a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Voer de eerste proef uit op een lokale installatie die weg mag. Gebruik de database-instellingen daarvan voor ./site migrate en daarna ./site module enable --module example.callout. Server en achtergrondwerkers moeten compatibele programma’s gebruiken. Behoud bij een update de ID, verhoog de versie, voeg migraties toe en oefen op een herstelde reservekopie. Een compatibele upgrade behoudt de activering; vervanging verhoogt de activeringsgeneratie. Schakel de module uit voordat u hem uit de programmaversie verwijdert: gegevens, projecties en bezorggeschiedenis blijven behouden; de databasestructuur wordt niet teruggedraaid. Een nieuwe afhankelijkheid kan vragen om de afhankelijke module uit te schakelen, te migreren en daarna eerst de afhankelijkheid en vervolgens de module in te schakelen. Go-code kan tijdens uitvoering niet worden vervangen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-00000000000b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Gebruik de beschikbare uitbreidingspunten",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-00000000000c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "De structuur Handlers noemt Actions, Consumers, Renderers, Management, Aggregates, PublicAggregates en ManagementReferences. Kies het kleinste passende contract; er is geen algemeen filter voor elke ingebouwde bewerking. Machtigingsverklaringen geven aan welke bevoegdheid nodig is, maar kennen die niet aan gebruikers toe. Publicatiegebeurtenissen gaan via de ingebouwde gebeurtenissenwachtrij, worden minstens eenmaal bezorgd en hebben geen algemene volgorde. Houd identificaties van verbruikers stabiel, verwijder duplicaten en verwerk publicatiegeneraties en intrekkingsmarkeringen. Herhaalbare berekeningen mogen geen onomkeerbare gevolgen hebben; lokale voltooiing garandeert geen eenmalige externe bezorging."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-00000000000d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Voeg migraties toe; wijzig geen uitgevoerde stap",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-00000000000e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Een module met eigen opslag declareert module.storage en opeenvolgende migratie-ID’s vanaf 001-. Elke stap bevat postgres.sql en mysql.sql; MySQL en MariaDB gebruiken het tweede bestand. Gebruik {{prefix}} voor eigen tabellen. De migratie-uitvoerder accepteert alleen bepaalde vormen: een eigen tabel maken, een kolom toevoegen die NULL toestaat of een oude projectie importeren. Per databasetype is één SQL-opdracht per stap toegestaan. Toegepaste bytes liggen vast; voeg daarom een volgende stap toe in plaats van een gebruikte stap te wijzigen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-00000000000f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Bouw een Desk-beheerscherm",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-000000000010",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "De volledige werkwijze staat in docs/admin-extensions.md. Maak lokaal het private pressprout-admin-archief, installeer de exacte React-afhankelijkheden en gebruik één React-exemplaar. Genereer beschrijvende gegevens met host.DescribeAdminModules voordat interfacebestanden bestaan. Maak de interface in een lege map, laad het ingebedde resultaat via host.LoadAdminBundle en start host.RunWithOptions met dezelfde module-registraties. De controle bevestigt verklaringen en bestandsintegriteit, maar maakt willekeurige JavaScript niet veilig. Een moduleweergave is alleen beschikbaar voor aangemelde beheerders zonder beperkingen en precies het ingeschakelde pakket. De huidige bedieningselementen ondersteunen instelbare tekst en booleaanse waarden in moduleweergaven, geen eigen velden in het standaard inhoudsmodel."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-000000000011",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Controleer de hele workflow",
+          "level": 2
+        }
+      },
+      {
+        "id": "00000013-0000-4000-8000-000000000012",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Respecteer toegankelijke ID’s, taal, RTL en toegangs- en alleen-lezenstatussen. Gebruik de client die tot de module is beperkt en de exacte bewerkings-ID’s. Bij elk verzoek controleert de host de huidige gebruiker, site, pakket en activeringsgeneratie. Dien een wijziging bij een conflict niet stilzwijgend opnieuw in. Concepten blijven beperkt in het geheugen van het tabblad en verdwijnen bij herladen of sluiten. Test geldige en afgewezen invoer, annulering, ondersteunde versies, toetsenbord, RTL, alleen-lezen en sessieverlies. Schemawijzigingen vragen migratie- en herstelcontroles per database; een test van de weergavefunctie bewijst geen toegankelijkheid of herstelbaarheid."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
