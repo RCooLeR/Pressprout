@@ -2,7 +2,7 @@
   "format": "pressprout.documentation-source",
   "version": 1,
   "software_release": "next",
-  "docs_revision": 16,
+  "docs_revision": 17,
   "required_locales": [
     "ar",
     "bg",
@@ -1293,6 +1293,16 @@
         {
           "locale": "zh",
           "file": "locales/zh/writing.articles.json"
+        }
+      ]
+    },
+    {
+      "id": "extensions.development",
+      "facts": "facts/extensions.development.json",
+      "editions": [
+        {
+          "locale": "en",
+          "file": "locales/en/extensions.development.json"
         }
       ]
     }
