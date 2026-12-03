@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"net/http/httptest"
 	"net/url"
 	"reflect"
@@ -17,6 +18,7 @@ import (
 	"pressprout/internal/access"
 	"pressprout/internal/machineops"
 	"pressprout/internal/remotemcp"
+	"pressprout/internal/searchsettingsservice"
 	"pressprout/internal/semantic"
 	"pressprout/internal/storage"
 )
@@ -266,6 +268,21 @@ func TestSearchSettingsOperationsHTTPMCPContract(t *testing.T) {
 	}
 	if index.queries != 0 {
 		t.Fatal("Search settings ran model/vector queries")
+	}
+	_, keyDigest, err := storage.ParsePersonalKeyCredential(issued.Credential)
+	must(err)
+	keyAuthority := storage.OperationAuthority{Kind: storage.EditorialPersonalKey, SiteID: site, ActorID: actor, ExpectedEpoch: epoch, KeyID: issued.Key.ID, KeyVersion: 1, KeyDigest: keyDigest, Operation: "getSearchSettings"}
+	service := searchsettingsservice.Service{Store: s, HostID: host}
+	prepared, err := service.Read(ctx, keyAuthority)
+	must(err)
+	oversized := searchsettingsservice.Result[string]{Data: strings.Repeat("x", searchsettingsservice.ResultBodyLimit), Release: prepared.Release}
+	if _, err = searchsettingsservice.EncodeAndFence(ctx, service, oversized); !errors.Is(err, storage.ErrInvalid) {
+		t.Fatalf("authorized oversized Search response lost its bound: %v", err)
+	}
+	_, err = s.RevokePersonalKey(ctx, authority, issued.Key.ID, 1)
+	must(err)
+	if _, err = searchsettingsservice.EncodeAndFence(ctx, service, oversized); !errors.Is(err, storage.ErrEditorialCredentials) {
+		t.Fatalf("revoked key learned the Search response size: %v", err)
 	}
 	must(s.RevokeRemoteMCP(ctx, site, actor, grant, digest))
 }
