@@ -6113,6 +6113,8 @@
     "Change general site settings": "サイトの一般設定を変更する",
     "Read reading settings": "表示設定の参照",
     "Change reading settings": "表示設定の変更",
-    "Find homepage and posts page choices": "ホームページと投稿ページの候補を検索"
+    "Find homepage and posts page choices": "ホームページと投稿ページの候補を検索",
+    "Read Search settings and index readiness": "検索設定とインデックスの準備状況を確認",
+    "Change Search settings": "検索設定を変更"
   }
 }

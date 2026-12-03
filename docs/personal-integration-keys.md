@@ -95,6 +95,34 @@ Supply a canonical `locale`. Optional `q` searches the published revision using 
 
 The typed response is `{items:[{content_id,title,path}],next?}`. Only current public, untrashed publications on the configured host in the requested locale appear. Private, wrong-host, wrong-locale and draft-only editions are absent; unpublished draft edits do not replace published titles or search terms. A response selects at most 100 items plus one lookahead and is bounded to 1 MiB of encoded JSON, with no partial oversized result. It contains no administration-email or credential fields. Private no-store responses, including HEAD, retain the current credential, operator and restore release fences. No schema migration is required.
 
+## Exact Search settings authority
+
+`getSearchSettings` and `setSearchSettings` are independent version-1 site settings
+permissions on `GET`/`HEAD` and `PUT /api/v1/site/search`. Both require the owner's
+current site-wide operator rights and reject global locale, type or article
+selectors. Existing permissions and frozen pending requests do not expand.
+
+The read and successful write return the same native DTO as Desk: desired policy,
+version, provisioned profile fingerprint/model/dimensions, effective mode, reason
+and current language-index readiness. Readiness checks do not invoke the embedding
+model and do not prove inference-provider health. Deployment origins, credentials,
+database details and administration email have no delegated input or output fields.
+
+Writes accept native `mode` (`runtime`, `keyword` or `hybrid`) and `profile_id`,
+with the strong current `If-Match` version and the native 1 KiB JSON input bound.
+Hybrid requires the exact profile fingerprint provisioned on this server. Missing
+or changed runtimes retain the saved approval and use the native keyword fallback;
+these operations cannot configure providers, install models or rebuild indexes.
+The serving configuration fixes the publication host and runtime. Native no-op
+versions, 412 `stale` conflicts with the authorized current ETag and 422
+`profile_unavailable` failures remain unchanged.
+
+Issuing credential, current operator rights, profile approval, host-bound CAS and
+commit-time expiry are checked together. Replies are bounded to 16 KiB and fenced
+again before release, including after revocation or restore. A committed write
+whose reply cannot be released has an unknown outcome; read before retrying. No
+schema migration is required.
+
 ## Transport and requests
 
 Send Authorization: Bearer <credential> without a browser Origin header or a Desk session cookie. Ambiguous cookie-plus-key requests and every Origin-bearing key request are refused. The configured admin origin must be HTTPS, with the existing explicit localhost or loopback HTTP development exception. Reverse-proxy TLS is supported through the configured origin rather than the backend socket's TLS state. An insecure nonloopback Desk still works with its normal sessions, but key creation, rotation and use are unavailable; metadata, reduction and revocation remain available.

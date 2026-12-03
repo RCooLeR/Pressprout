@@ -76,5 +76,20 @@ func ReadingSettingsOperation(method, pattern string) string {
 	return ""
 }
 func PerCallRoutes() []Route {
-	return append(append(append(AnalyticsRoutes(), DiscussionRoutes()...), GeneralSettingsRoutes()...), ReadingSettingsRoutes()...)
+	return append(append(append(append(AnalyticsRoutes(), DiscussionRoutes()...), GeneralSettingsRoutes()...), ReadingSettingsRoutes()...), SearchSettingsRoutes()...)
+}
+
+func SearchSettingsRoutes() []Route {
+	return []Route{
+		{"getSearchSettings", "GET", "GET /api/v1/site/search", "getSearchSettings"},
+		{"setSearchSettings", "PUT", "PUT /api/v1/site/search", "setSearchSettings"},
+	}
+}
+func SearchSettingsOperation(method, pattern string) string {
+	for _, route := range SearchSettingsRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
 }

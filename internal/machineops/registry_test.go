@@ -157,3 +157,32 @@ func TestReadingTargetIndependentAuthority(t *testing.T) {
 		t.Fatal("target exact route binding changed")
 	}
 }
+
+func TestSearchSettingsExactAuthority(t *testing.T) {
+	old, err := New([]string{"getReadingSettings", "setGeneralSettings"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if old.Has("getSearchSettings") || old.Has("setSearchSettings") {
+		t.Fatal("existing settings consent widened")
+	}
+	read, err := Requested("admin:read")
+	if err != nil {
+		t.Fatal(err)
+	}
+	write, err := Requested("admin:write")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !read.Has("getSearchSettings") || read.Has("setSearchSettings") || write.Has("getSearchSettings") || !write.Has("setSearchSettings") {
+		t.Fatal("Search effects mixed")
+	}
+	for _, route := range SearchSettingsRoutes() {
+		if SearchSettingsOperation(route.Method, route.Pattern) != route.ID {
+			t.Fatal("Search exact route missing")
+		}
+	}
+	if SearchSettingsOperation("HEAD", "GET /api/v1/site/search") != "getSearchSettings" || SearchSettingsOperation("GET", "GET /api/v1/site/search/other") != "" || SearchSettingsOperation("POST", "PUT /api/v1/site/search") != "" {
+		t.Fatal("Search route scope changed")
+	}
+}

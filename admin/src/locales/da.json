@@ -6129,6 +6129,8 @@
     "Change general site settings": "Ændr generelle webstedsindstillinger",
     "Read reading settings": "Se læseindstillinger",
     "Change reading settings": "Ændr læseindstillinger",
-    "Find homepage and posts page choices": "Find muligheder for hjemmeside og indlægsside"
+    "Find homepage and posts page choices": "Find muligheder for hjemmeside og indlægsside",
+    "Read Search settings and index readiness": "Læs søgeindstillinger og indeksstatus",
+    "Change Search settings": "Rediger søgeindstillinger"
   }
 }

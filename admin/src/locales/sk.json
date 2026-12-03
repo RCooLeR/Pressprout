@@ -6161,6 +6161,8 @@
     "Change general site settings": "Meniť všeobecné nastavenia webu",
     "Read reading settings": "Zobraziť nastavenia čítania",
     "Change reading settings": "Zmeniť nastavenia čítania",
-    "Find homepage and posts page choices": "Nájsť možnosti pre domovskú stránku a stránku príspevkov"
+    "Find homepage and posts page choices": "Nájsť možnosti pre domovskú stránku a stránku príspevkov",
+    "Read Search settings and index readiness": "Zobraziť nastavenia vyhľadávania a pripravenosť indexu",
+    "Change Search settings": "Zmeniť nastavenia vyhľadávania"
   }
 }
