@@ -6129,6 +6129,10 @@
     "Read module field definitions": "モジュールのフィールド定義を確認",
     "Publish articles": "記事を公開",
     "Unpublish articles": "記事の公開を取り下げ",
-    "Read article translations": "記事の翻訳を確認"
+    "Read article translations": "記事の翻訳を確認",
+    "Read draft SEO": "下書きのSEO情報を確認",
+    "Read SEO overview": "SEO概要を確認",
+    "Read article focus phrases": "記事のフォーカスキーフレーズを確認",
+    "Read site SEO settings": "サイトのSEO設定を確認"
   }
 }

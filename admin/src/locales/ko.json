@@ -6129,6 +6129,10 @@
     "Read module field definitions": "모듈 필드 정의 확인",
     "Publish articles": "문서 게시",
     "Unpublish articles": "문서 게시 취소",
-    "Read article translations": "문서 번역 확인"
+    "Read article translations": "문서 번역 확인",
+    "Read draft SEO": "초안 SEO 정보 조회",
+    "Read SEO overview": "SEO 개요 조회",
+    "Read article focus phrases": "문서의 SEO 핵심 문구 조회",
+    "Read site SEO settings": "사이트 SEO 설정 조회"
   }
 }

@@ -6145,6 +6145,10 @@
     "Read module field definitions": "Les modullets feltdefinisjoner",
     "Publish articles": "Publiser artikler",
     "Unpublish articles": "Trekk artikler tilbake fra publisering",
-    "Read article translations": "Les artikkeloversettelser"
+    "Read article translations": "Les artikkeloversettelser",
+    "Read draft SEO": "Les SEO-data for utkast",
+    "Read SEO overview": "Les SEO-oversikt",
+    "Read article focus phrases": "Les artikkelens fokusfraser",
+    "Read site SEO settings": "Les nettstedets SEO-innstillinger"
   }
 }

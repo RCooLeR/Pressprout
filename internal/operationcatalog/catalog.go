@@ -232,7 +232,7 @@ func validateMetadata(m Metadata) error {
 	if m.AdminMCPRelation != nil {
 		r := m.AdminMCPRelation
 		d, ok := machineops.Lookup(r.Tool)
-		if m.AdminMCP != RemoteOAuth || m.Credential != CookieOrPersonalKey || m.Registration != BaseRegistration || string(m.Scope) != d.ScopeKind || !oneOf(string(m.Interaction), "business", "transfer") || len(m.EditorialMCP) != 0 || r.Transport != "remote_admin" || r.Relation != "shared_authority" || !ok || d.BindingKind != "per_call" || !oneOf(d.Domain, "analytics", "discussion", "settings", "media", "content", "navigation", "schemas", "modules") {
+		if m.AdminMCP != RemoteOAuth || m.Credential != CookieOrPersonalKey || m.Registration != BaseRegistration || string(m.Scope) != d.ScopeKind || !oneOf(string(m.Interaction), "business", "transfer") || len(m.EditorialMCP) != 0 || r.Transport != "remote_admin" || r.Relation != "shared_authority" || !ok || d.BindingKind != "per_call" || !oneOf(d.Domain, "analytics", "discussion", "settings", "media", "content", "navigation", "schemas", "modules", "seo") {
 			return errors.New("remote admin relation requires exact shared operation authority")
 		}
 		return nil

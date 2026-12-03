@@ -6177,6 +6177,10 @@
     "Read module field definitions": "Переглянути визначення полів модуля",
     "Publish articles": "Опублікувати статті",
     "Unpublish articles": "Відкликати публікацію статей",
-    "Read article translations": "Переглянути переклади статті"
+    "Read article translations": "Переглянути переклади статті",
+    "Read draft SEO": "Перегляд SEO-даних чернеток",
+    "Read SEO overview": "Перегляд огляду SEO",
+    "Read article focus phrases": "Перегляд ключових SEO-фраз статті",
+    "Read site SEO settings": "Перегляд налаштувань SEO сайту"
   }
 }

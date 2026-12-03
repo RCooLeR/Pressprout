@@ -6145,6 +6145,10 @@
     "Read module field definitions": "Velddefinities van een module bekijken",
     "Publish articles": "Artikelen publiceren",
     "Unpublish articles": "Publicatie van artikelen intrekken",
-    "Read article translations": "Artikelvertalingen bekijken"
+    "Read article translations": "Artikelvertalingen bekijken",
+    "Read draft SEO": "SEO-gegevens van concepten lezen",
+    "Read SEO overview": "SEO-overzicht lezen",
+    "Read article focus phrases": "Focuszinnen van een artikel lezen",
+    "Read site SEO settings": "SEO-instellingen van de site lezen"
   }
 }

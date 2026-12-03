@@ -6145,6 +6145,10 @@
     "Read module field definitions": "Преглед на дефинициите на полетата на модула",
     "Publish articles": "Публикуване на статии",
     "Unpublish articles": "Оттегляне на публикацията на статии",
-    "Read article translations": "Преглед на преводите на статията"
+    "Read article translations": "Преглед на преводите на статията",
+    "Read draft SEO": "Преглед на SEO данните за чернови",
+    "Read SEO overview": "Преглед на SEO обобщението",
+    "Read article focus phrases": "Преглед на основните SEO фрази на статия",
+    "Read site SEO settings": "Преглед на SEO настройките на сайта"
   }
 }

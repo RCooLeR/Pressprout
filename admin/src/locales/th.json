@@ -6129,6 +6129,10 @@
     "Read module field definitions": "ดูคำจำกัดความฟิลด์ของโมดูล",
     "Publish articles": "เผยแพร่บทความ",
     "Unpublish articles": "ถอนการเผยแพร่บทความ",
-    "Read article translations": "ดูคำแปลของบทความ"
+    "Read article translations": "ดูคำแปลของบทความ",
+    "Read draft SEO": "อ่านข้อมูล SEO ของฉบับร่าง",
+    "Read SEO overview": "อ่านภาพรวม SEO",
+    "Read article focus phrases": "อ่านวลีเป้าหมาย SEO ของบทความ",
+    "Read site SEO settings": "อ่านการตั้งค่า SEO ของเว็บไซต์"
   }
 }

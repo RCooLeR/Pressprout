@@ -6161,6 +6161,10 @@
     "Read module field definitions": "קריאת הגדרות השדות של מודול",
     "Publish articles": "פרסום מאמרים",
     "Unpublish articles": "ביטול פרסום מאמרים",
-    "Read article translations": "קריאת תרגומי מאמר"
+    "Read article translations": "קריאת תרגומי מאמר",
+    "Read draft SEO": "קריאת נתוני SEO של טיוטות",
+    "Read SEO overview": "קריאת סקירת SEO",
+    "Read article focus phrases": "קריאת ביטויי המיקוד של מאמר",
+    "Read site SEO settings": "קריאת הגדרות SEO של האתר"
   }
 }

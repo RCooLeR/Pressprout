@@ -6145,6 +6145,10 @@
     "Read module field definitions": "مشاهدهٔ تعریف فیلدهای ماژول",
     "Publish articles": "انتشار مقاله‌ها",
     "Unpublish articles": "لغو انتشار مقاله‌ها",
-    "Read article translations": "مشاهدهٔ ترجمه‌های مقاله"
+    "Read article translations": "مشاهدهٔ ترجمه‌های مقاله",
+    "Read draft SEO": "خواندن داده‌های SEO پیش‌نویس‌ها",
+    "Read SEO overview": "خواندن نمای کلی SEO",
+    "Read article focus phrases": "خواندن عبارت‌های کلیدی مقاله",
+    "Read site SEO settings": "خواندن تنظیمات SEO سایت"
   }
 }

@@ -26,6 +26,10 @@ type Definition struct {
 }
 
 var definitions = []Definition{
+	{"listEditorialSEODrafts", 1, "seo", "read", "editorial", "per_call"},
+	{"getSEOOverview", 1, "seo", "read", "editorial", "per_call"},
+	{"getArticleSEOFocus", 1, "seo", "read", "article", "per_call"},
+	{"getSiteSEOSettings", 1, "seo", "read", "site", "per_call"},
 	{"listTranslations", 1, "content", "read", "article", "per_call"},
 	{"listTypes", 1, "schemas", "read", "editorial", "per_call"},
 	{"typeSchema", 1, "schemas", "read", "editorial", "per_call"},

@@ -26,6 +26,8 @@ type OperationRelease struct {
 	committed    bool
 	content, typ uuid.UUID
 	locale       string
+	seoTypes     []seoTypeState
+	seoItems     []seoItemState
 }
 
 func (a OperationAuthority) validOperation(operation string) bool {
@@ -133,7 +135,14 @@ func (s *Store) FenceOperationRelease(ctx context.Context, release OperationRele
 		var key personalKeyProof
 		var oauth remoteMCPSiteProof
 		var err error
-		if release.operation == "listTranslations" {
+		if release.operation == "listEditorialSEODrafts" || release.operation == "getSEOOverview" || release.operation == "getArticleSEOFocus" {
+			current, deadline, e := s.fenceSEORead(ctx, tx, release)
+			err = e
+			expiry = deadline
+			grant = current.grant
+			key = current.key
+			oauth = current.oauth
+		} else if release.operation == "listTranslations" {
 			current, deadline, e := s.lockTranslationRead(ctx, tx, release.authority, release.content)
 			err = e
 			expiry = deadline

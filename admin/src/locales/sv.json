@@ -6145,6 +6145,10 @@
     "Read module field definitions": "Läs modulens fältdefinitioner",
     "Publish articles": "Publicera artiklar",
     "Unpublish articles": "Dra tillbaka artiklar från publicering",
-    "Read article translations": "Läs artikelöversättningar"
+    "Read article translations": "Läs artikelöversättningar",
+    "Read draft SEO": "Läs SEO-data för utkast",
+    "Read SEO overview": "Läs SEO-översikt",
+    "Read article focus phrases": "Läs artikelns fokusfraser",
+    "Read site SEO settings": "Läs webbplatsens SEO-inställningar"
   }
 }

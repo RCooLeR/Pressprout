@@ -6129,6 +6129,10 @@
     "Read module field definitions": "Lihat definisi field modul",
     "Publish articles": "Terbitkan artikel",
     "Unpublish articles": "Tarik artikel dari publikasi",
-    "Read article translations": "Lihat terjemahan artikel"
+    "Read article translations": "Lihat terjemahan artikel",
+    "Read draft SEO": "Baca data SEO draf",
+    "Read SEO overview": "Baca ringkasan SEO",
+    "Read article focus phrases": "Baca frasa fokus artikel",
+    "Read site SEO settings": "Baca pengaturan SEO situs"
   }
 }

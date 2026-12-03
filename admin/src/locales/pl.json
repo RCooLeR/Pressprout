@@ -6177,6 +6177,10 @@
     "Read module field definitions": "Odczyt definicji pól modułu",
     "Publish articles": "Opublikuj artykuły",
     "Unpublish articles": "Wycofaj artykuły z publikacji",
-    "Read article translations": "Odczyt tłumaczeń artykułu"
+    "Read article translations": "Odczyt tłumaczeń artykułu",
+    "Read draft SEO": "Odczytuj dane SEO szkiców",
+    "Read SEO overview": "Odczytuj przegląd SEO",
+    "Read article focus phrases": "Odczytuj frazy kluczowe artykułu",
+    "Read site SEO settings": "Odczytuj ustawienia SEO witryny"
   }
 }
