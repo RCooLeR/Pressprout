@@ -1,0 +1,42 @@
+package remotemcp
+
+import (
+	"errors"
+	"pressprout/internal/editorialservice"
+	"pressprout/internal/machineops"
+	"pressprout/internal/storage"
+	"strings"
+	"testing"
+)
+
+func TestDraftCreationToolArguments(t *testing.T) {
+	valid := `{"type_id":"10000000-0000-4000-8000-000000000001","locale":"en","title":"Draft","body":[],"layout_key":null}`
+	if _, err := parseDraftCreation([]byte(valid)); err != nil {
+		t.Fatal(err)
+	}
+	for _, raw := range []string{`null`, `[]`, `{"locale":"en","locale":"uk"}`, `{"site_id":"x"}`, `{"content_id":"x"}`, `{"owner_id":"x"}`, `{"editor_id":"x"}`, `{"translation_group_id":"x"}`, `{"published":true}`, `{"admin_email":null}`, strings.Repeat(" ", editorialservice.CreateBodyLimit) + valid} {
+		if _, err := parseDraftCreation([]byte(raw)); err == nil {
+			t.Fatal("invalid creation accepted", raw[:min(len(raw), 128)])
+		}
+	}
+}
+
+func TestDraftCreationUnknownOutcomePrecedesWrappedValidation(t *testing.T) {
+	unknown := errors.Join(storage.ErrWriteOutcomeUnknown, storage.ErrInvalid)
+	if !strings.Contains(draftCreationErrorMessage(unknown), "may have completed") {
+		t.Fatal("uncertain rollback was reported as safe validation failure")
+	}
+	if strings.Contains(draftCreationErrorMessage(storage.ErrInvalid), "may have completed") {
+		t.Fatal("known validation failure lost its meaning")
+	}
+}
+
+func TestDraftCreationMixedRequestLimit(t *testing.T) {
+	mixed, err := machineops.New([]string{"createDraft", "saveNavigationMenu"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if maxSiteRequest(mixed) != editorialservice.CreateBodyLimit+(64<<10) {
+		t.Fatal("mixed grant lost native draft size")
+	}
+}

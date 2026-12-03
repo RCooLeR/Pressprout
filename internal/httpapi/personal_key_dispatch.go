@@ -25,6 +25,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if op := machineops.DraftCreationOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.NavigationOperation(method, pattern); op != "" {
 		return op
 	}
@@ -109,6 +112,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	}
 	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/content/"), "/")
 	pathID := parts[0]
+	isCreate := operation == "createDraft"
 	isNavigation := machineops.NavigationOperation(r.Method, pattern) != ""
 	isCollection := machineops.ContentCollectionOperation(r.Method, pattern) != ""
 	isSearch := machineops.SearchSettingsOperation(r.Method, pattern) != ""
@@ -118,7 +122,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	isAnalytics := machineops.AnalyticsOperation(r.Method, pattern) != ""
 	isDiscussion := machineops.DiscussionOperation(r.Method, pattern) != ""
 	target, err := uuid.Parse(pathID)
-	if !isNavigation && !isCollection && !isSearch && !isMedia && !isReading && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
+	if !isCreate && !isNavigation && !isCollection && !isSearch && !isMedia && !isReading && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
 		failure(w, storage.ErrNotFound)
 		return true
 	}
@@ -162,7 +166,10 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	authority := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: a.siteID, ActorID: identity.OwnerID, ExpectedEpoch: epoch, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, Operation: operation}
 	tracked := &personalKeyResponse{ResponseWriter: w}
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
-	if isNavigation {
+	if isCreate {
+		target = uuid.Nil
+		a.authorityCreateDraft(tracked, r, storage.OperationAuthority(authority))
+	} else if isNavigation {
 		target = uuid.Nil
 		navigationParts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/navigation/"), "/")
 		r.SetPathValue("locale", navigationParts[0])

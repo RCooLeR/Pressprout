@@ -6122,6 +6122,7 @@
     "Read article filters and counts": "문서 필터 및 개수 확인",
     "Read navigation menus": "탐색 메뉴 확인",
     "Read a navigation menu": "탐색 메뉴 하나 확인",
-    "Change a navigation menu": "탐색 메뉴 하나 변경"
+    "Change a navigation menu": "탐색 메뉴 하나 변경",
+    "Create article drafts": "기사 초안 만들기"
   }
 }

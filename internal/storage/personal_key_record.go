@@ -114,6 +114,9 @@ func (r personalKeyRecord) validStored() error {
 			return ErrInvalid
 		}
 	}
+	if r.policy.operations.Has("createDraft") && r.policy.content != uuid.Nil {
+		return ErrInvalid
+	}
 	for _, id := range r.policy.operations.IDs() {
 		definition, _ := machineops.Lookup(id)
 		if definition.ScopeKind == "site" && (r.policy.locale != "" || r.policy.typ != uuid.Nil || r.policy.content != uuid.Nil) {

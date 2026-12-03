@@ -37,6 +37,9 @@ func AllowsPerCallOperation(grant UserGrant, id string) bool {
 	if !ok || definition.BindingKind != "per_call" {
 		return false
 	}
+	if id == "createDraft" {
+		return grant.ObjectID == uuid.Nil && grant.Allows("content.edit", grant.Locale, uuid.Nil) && grant.Allows("content.read_draft", grant.Locale, uuid.Nil)
+	}
 	if definition.ScopeKind == "site" {
 		return AllowsSiteOperation(grant, id)
 	}

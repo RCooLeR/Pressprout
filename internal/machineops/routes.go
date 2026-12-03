@@ -118,6 +118,15 @@ func NavigationOperation(method, pattern string) string {
 	}
 	return ""
 }
+func DraftCreationRoutes() []Route {
+	return []Route{{"createDraft", "POST", "POST /api/v1/content", "createDraft"}}
+}
+func DraftCreationOperation(method, pattern string) string {
+	if method == "POST" && pattern == "POST /api/v1/content" {
+		return "createDraft"
+	}
+	return ""
+}
 func PerCallRoutes() []Route {
 	result := append(AnalyticsRoutes(), DiscussionRoutes()...)
 	result = append(result, GeneralSettingsRoutes()...)
@@ -125,7 +134,8 @@ func PerCallRoutes() []Route {
 	result = append(result, SearchSettingsRoutes()...)
 	result = append(result, MediaRoutes()...)
 	result = append(result, ContentCollectionRoutes()...)
-	return append(result, NavigationRoutes()...)
+	result = append(result, NavigationRoutes()...)
+	return append(result, DraftCreationRoutes()...)
 }
 
 func SearchSettingsRoutes() []Route {
