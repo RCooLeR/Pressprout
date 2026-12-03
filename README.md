@@ -1471,6 +1471,17 @@ Validate a synthetic mail intent locally with `mail test --simulate`. For delive
 go run ./cmd/pressprout mail test --simulate --from editor@example.org --to operator@example.org --idempotency-key delivery-check
 ```
 
+For a server with an existing local MTA, `worker --mail-local-fallback` (or
+`PRESSPROUT_MAIL_LOCAL_FALLBACK=true`) opts into unauthenticated SMTP at
+`127.0.0.1:25` before the site's mail routes have ever been configured. It is off
+by default and cannot be combined with a routes file or individual SMTP settings.
+Saved site routes take precedence; removing them stops delivery, including after
+a worker restart. Database or configuration failures never trigger local delivery.
+The normal durable queue and password recovery sender/key requirements still
+apply. Pressprout does not install a mail server, and local acceptance does not
+guarantee mailbox or spam-folder delivery. See [local server mail](docs/mail-providers.md#send-through-the-local-server-before-configuring-a-provider)
+for deployment requirements and worker diagnostics.
+
 #### Route mail by sender
 
 For multiple SMTP, Postmark, Amazon SES, Mailgun or SendGrid connections, set `PRESSPROUT_SMTP_ROUTES_FILE` to a local JSON file, or pass `--smtp-routes-file` to `mail test`, `mail drain` or `worker`. Remove the individual SMTP settings from that process's environment. Use the same configuration on each mail worker for the site. A running worker loads it at startup. Restart workers after changing the file or rotating a credential.
