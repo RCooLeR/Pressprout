@@ -6133,6 +6133,8 @@
     "Read Search settings and index readiness": "Προβολή ρυθμίσεων αναζήτησης και ετοιμότητας ευρετηρίου",
     "Change Search settings": "Αλλαγή ρυθμίσεων αναζήτησης",
     "Read media library": "Προβολή βιβλιοθήκης πολυμέσων",
-    "Read media version history": "Προβολή ιστορικού εκδόσεων πολυμέσου"
+    "Read media version history": "Προβολή ιστορικού εκδόσεων πολυμέσου",
+    "Find articles": "Εύρεση άρθρων",
+    "Read article filters and counts": "Προβολή φίλτρων και πλήθους άρθρων"
   }
 }

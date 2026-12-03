@@ -77,6 +77,10 @@ func (s *Store) ArticleRedirectDestinations(ctx context.Context, scope Editorial
 	// the whole host's publications before applying a deep cursor.
 	page := `SELECT p.content_id FROM published_items p WHERE p.site_id=? AND p.visibility='public'` + archiveHostSQL
 	args := []any{s.id(scope.SiteID), s.id(host)}
+	if scope.TypeID != uuid.Nil {
+		page += " AND p.type_id=?"
+		args = append(args, s.id(scope.TypeID))
+	}
 	page += ` AND (SELECT 1 FROM content_items i
 		JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id AND t.provisioning_state='active'
 		WHERE i.content_id=p.content_id AND i.site_id=p.site_id AND i.trashed=FALSE`
@@ -141,6 +145,10 @@ func (s *Store) editorialList(ctx context.Context, scope EditorialScope, after u
 	q := `SELECT i.content_id FROM content_items i WHERE i.site_id=? AND i.trashed=?
 		AND (SELECT 1 FROM content_types t WHERE t.type_id=i.type_id AND t.site_id=i.site_id AND t.provisioning_state='active'`
 	args := []any{s.id(scope.SiteID), trashed}
+	if scope.TypeID != uuid.Nil {
+		q += " AND t.type_id=?"
+		args = append(args, s.id(scope.TypeID))
+	}
 	if scope.TypeKey != "" {
 		q += " AND t.api_key=?"
 		args = append(args, scope.TypeKey)

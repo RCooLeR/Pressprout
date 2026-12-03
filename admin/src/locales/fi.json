@@ -6133,6 +6133,8 @@
     "Read Search settings and index readiness": "Lue hakuasetukset ja indeksin valmius",
     "Change Search settings": "Muuta hakuasetuksia",
     "Read media library": "Lue mediakirjastoa",
-    "Read media version history": "Lue median versiohistoriaa"
+    "Read media version history": "Lue median versiohistoriaa",
+    "Find articles": "Etsi artikkeleita",
+    "Read article filters and counts": "Lue artikkelisuodattimet ja määrät"
   }
 }

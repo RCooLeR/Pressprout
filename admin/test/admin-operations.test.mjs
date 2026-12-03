@@ -30,3 +30,12 @@ test("content targets use per-call consent without inheriting a selected article
     assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
   }
 });
+
+test("editorial collection consent requires its exact current scope and does not imply article access",()=>{
+  const requested=[ref("listArticles"),ref("listArticleFilters"),ref("article")];
+  const catalog={presets:[],operations:requested.map(operation=>({...operation,eligible:true,domain:"content",effect:"read",scope_kind:operation.id==="article"?"article":"editorial",binding_kind:operation.id==="article"?"selected_article":"per_call"}))};
+  assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],["listArticles","listArticleFilters"]);
+  for(const change of [{scope_kind:"site"},{scope_kind:"article"},{binding_kind:"selected_article"},{domain:"analytics"},{semantic_version:2},{eligible:false}]) {
+    assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
+  }
+});

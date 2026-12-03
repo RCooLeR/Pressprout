@@ -6117,6 +6117,8 @@
     "Read Search settings and index readiness": "検索設定とインデックスの準備状況を確認",
     "Change Search settings": "検索設定を変更",
     "Read media library": "メディアライブラリを確認",
-    "Read media version history": "メディアのバージョン履歴を確認"
+    "Read media version history": "メディアのバージョン履歴を確認",
+    "Find articles": "記事を検索",
+    "Read article filters and counts": "記事の絞り込み条件と件数を確認"
   }
 }
