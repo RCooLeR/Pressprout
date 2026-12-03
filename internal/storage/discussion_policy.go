@@ -44,27 +44,8 @@ func (s *Store) SetDiscussionPolicy(ctx context.Context, in DiscussionPolicyChan
 	}
 	var updated DiscussionPolicy
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		trashed, err := s.lockDiscussionContent(ctx, tx, in.SiteID, in.ContentID)
-		if err != nil {
-			return err
-		}
-		if trashed {
-			return ErrNotFound
-		}
-		current, _, err := s.readDiscussionPolicy(ctx, tx, in.SiteID, in.ContentID)
-		if err != nil {
-			return err
-		}
-		if current.Version != in.ExpectedVersion {
-			return ErrConflict
-		}
-		updated = DiscussionPolicy{CommentsOpen: in.CommentsOpen, Version: current.Version + 1}
-		if err := s.writeDiscussionPolicy(ctx, tx, in.SiteID, in.ContentID, updated, true); err != nil {
-			return err
-		}
-		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO discussion_policy_audit
-			(site_id,content_id,version,actor_id,previous_comments_open,comments_open,created_at) VALUES (?,?,?,?,?,?,?)`),
-			s.id(in.SiteID), s.id(in.ContentID), updated.Version, s.id(in.ActorID), current.CommentsOpen, updated.CommentsOpen, s.now().UTC())
+		var err error
+		updated, err = s.setDiscussionPolicyTx(ctx, tx, in)
 		return err
 	})
 	if err != nil {
@@ -115,4 +96,31 @@ func (s *Store) importDiscussionPolicy(ctx context.Context, tx *sql.Tx, siteID, 
 	}
 	return s.writeDiscussionPolicy(ctx, tx, siteID, contentID,
 		DiscussionPolicy{CommentsOpen: open, Version: current.Version + 1}, false)
+}
+
+func (s *Store) setDiscussionPolicyTx(ctx context.Context, tx *sql.Tx, in DiscussionPolicyChange) (DiscussionPolicy, error) {
+	var updated DiscussionPolicy
+
+	trashed, err := s.lockDiscussionContent(ctx, tx, in.SiteID, in.ContentID)
+	if err != nil {
+		return DiscussionPolicy{}, err
+	}
+	if trashed {
+		return DiscussionPolicy{}, ErrNotFound
+	}
+	current, _, err := s.readDiscussionPolicy(ctx, tx, in.SiteID, in.ContentID)
+	if err != nil {
+		return DiscussionPolicy{}, err
+	}
+	if current.Version != in.ExpectedVersion {
+		return DiscussionPolicy{}, ErrConflict
+	}
+	updated = DiscussionPolicy{CommentsOpen: in.CommentsOpen, Version: current.Version + 1}
+	if err := s.writeDiscussionPolicy(ctx, tx, in.SiteID, in.ContentID, updated, true); err != nil {
+		return DiscussionPolicy{}, err
+	}
+	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO discussion_policy_audit
+			(site_id,content_id,version,actor_id,previous_comments_open,comments_open,created_at) VALUES (?,?,?,?,?,?,?)`),
+		s.id(in.SiteID), s.id(in.ContentID), updated.Version, s.id(in.ActorID), current.CommentsOpen, updated.CommentsOpen, s.now().UTC())
+	return updated, err
 }

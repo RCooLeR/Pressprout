@@ -6,7 +6,7 @@ import {remoteMCPMessages} from "./messages";
 import {articleHistoryMessages} from "../article-history/messages";
 import {overviewMessages} from "../overview/overview-messages";
 import {adminOperationMessages} from "../admin-operations/messages";
-import {operationLabel, selectableSiteOperations, siteOperationSelectionValid, supportedOperation} from "../admin-operations/model";
+import {operationLabel, selectableAdminOperations, adminOperationSelectionValid, supportedOperation} from "../admin-operations/model";
 import type {OperationCatalog, OperationReference} from "../admin-operations/model";
 
 type Pending = {
@@ -125,8 +125,8 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
   const canSave = canFullRead && !!pending?.can_save && pending.requested_scopes.includes("article:save");
   const canHistory = canFullRead && !!pending?.can_history && pending.requested_scopes.includes("article:history");
   const siteRequest = pending?.kind === "site_operations";
-  const selectable = selectableSiteOperations(pending?.requested_operations ?? [], pending?.eligible_operations ?? [], catalog);
-  const hasSelection = siteRequest ? siteOperationSelectionValid(operations, selectable) :
+  const selectable = selectableAdminOperations(pending?.requested_operations ?? [], pending?.eligible_operations ?? [], catalog);
+  const hasSelection = siteRequest ? adminOperationSelectionValid(operations, selectable) :
     !!chosen && ((canText && text) || (canSEO && seo) || (canMedia && media) || (canFullRead && fullRead));
   const respond = async (approve: boolean) => {
     if (!pending || busy || (approve && !hasSelection)) return;
@@ -194,16 +194,18 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
         <p>{operationText("Choose the individual operations this client may perform. Nothing is selected automatically.")}</p>
         {catalogProblem && <p role="alert">{operationText("Could not load available permissions. Reload before creating a key or approving site access.")}</p>}
         <fieldset disabled={busy}>
-          <legend>{operationText("Site permissions")}</legend>
+          <legend>{operationText("CMS operations")}</legend>
           {(pending.requested_operations ?? []).map(operation => <div key={operation.id}>
             <label><input type="checkbox" checked={operations.includes(operation.id)} disabled={!selectable.has(operation.id)}
               onChange={event => setOperations(selected => event.target.checked ? [...selected, operation.id] : selected.filter(id => id !== operation.id))}/>
               {permissionLabel(operation.id)}</label>
+            {operation.id === "moderateDiscussion" && <p>{operationText("Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.")}</p>}
             {!supportedOperation(operation) ? <p>{operationText("This Desk cannot approve this operation. Reload to check for an updated version.")}</p> :
               catalog && !selectable.has(operation.id) && <p>{operationText("This permission is not available to your current account.")}</p>}
           </div>)}
         </fieldset>
         <p>{operationText("Only the selected operations are granted. Future operations require new consent.")}</p>
+        <p>{operationText("Your current account permissions are checked for each content item.")}</p>
       </> : <>
       <label htmlFor="remote-mcp-article">{t("Choose a saved article")}</label>
       <select id="remote-mcp-article" value={selected} disabled={busy} onChange={event => setSelected(event.target.value)}>
@@ -249,7 +251,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
     {!consent && <section>
       <h2>{t("Connections")}</h2>
       {connections.length === 0 ? <p>{t("No connections found.")}</p> : <ul>{connections.map(item =>
-        <li key={item.id}><bdi>{item.client_id}</bdi> - {item.kind === "site_operations" ? operationText("Site-wide access") : item.content_id} - {t("Expires")}: {item.expires_at}{" "}
+        <li key={item.id}><bdi>{item.client_id}</bdi> - {item.kind === "site_operations" ? operationText("CMS operations") : item.content_id} - {t("Expires")}: {item.expires_at}{" "}
           {item.kind === "site_operations" && <div>{t("Granted access")}: <ul>{item.operations?.map(operation => <li key={operation.id}>{permissionLabel(operation.id)}</li>)}</ul></div>}
           {item.scope && <div>{t("Granted access")}: <ul>
             {item.scope.share_text && <li>{t("Article text")}</li>}

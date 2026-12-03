@@ -229,8 +229,8 @@ func (s *Store) listPersonalKeys(ctx context.Context, a EditorialAuthority, owne
 func (s *Store) validatePersonalKeyIssueScope(ctx context.Context, tx *sql.Tx, a EditorialAuthority, grant UserGrant, policy personalKeyPolicy) error {
 	for _, id := range policy.operations.IDs() {
 		definition, _ := machineops.Lookup(id)
-		if definition.ScopeKind == "site" {
-			if !AllowsSiteOperation(grant, id) {
+		if definition.BindingKind == "per_call" {
+			if !AllowsPerCallOperation(grant, id) {
 				return ErrForbidden
 			}
 		}

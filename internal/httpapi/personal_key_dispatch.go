@@ -25,6 +25,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if op := machineops.DiscussionOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.AnalyticsOperation(method, pattern); op != "" {
 		return op
 	}
@@ -89,8 +92,9 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/content/"), "/")
 	pathID := parts[0]
 	isAnalytics := machineops.AnalyticsOperation(r.Method, pattern) != ""
+	isDiscussion := machineops.DiscussionOperation(r.Method, pattern) != ""
 	target, err := uuid.Parse(pathID)
-	if !isAnalytics && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
+	if !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
 		failure(w, storage.ErrNotFound)
 		return true
 	}
@@ -134,7 +138,17 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	authority := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: a.siteID, ActorID: identity.OwnerID, ExpectedEpoch: epoch, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, Operation: operation}
 	tracked := &personalKeyResponse{ResponseWriter: w}
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
-	if isAnalytics {
+	if isDiscussion {
+		target = uuid.Nil
+		if operation != "getDiscussionSettings" && operation != "setDiscussionSettings" {
+			r.SetPathValue("id", parts[0])
+			target, _ = uuid.Parse(parts[0])
+			if operation == "moderateDiscussion" && len(parts) == 3 {
+				r.SetPathValue("comment", parts[2])
+			}
+		}
+		a.authorityDiscussion(tracked, r, storage.OperationAuthority(authority), operation)
+	} else if isAnalytics {
 		target = uuid.Nil
 		if operation == "getAnalyticsArticle" {
 			// This exact adapter runs before ServeMux binds path variables.

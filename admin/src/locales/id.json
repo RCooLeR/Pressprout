@@ -5997,8 +5997,7 @@
     "Product access changed. Your selection is preserved.": "Akses produk berubah. Pilihan Anda tetap tersimpan.",
     "Loading products…": "Memuat produk…",
     "More products": "Produk lainnya"
-  }
-,
+  },
   "features/integration-keys/messages": {
     "Integration keys": "Kunci integrasi",
     "User integration keys": "Kunci integrasi pengguna",
@@ -6098,6 +6097,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "Pilih operasi tertentu yang boleh dilakukan klien ini. Tidak ada yang dipilih secara otomatis.",
     "Only the selected operations are granted. Future operations require new consent.": "Hanya operasi yang dipilih yang diberikan. Operasi di masa mendatang memerlukan persetujuan baru.",
     "This permission is not available to your current account.": "Izin ini tidak tersedia untuk akun Anda saat ini.",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "Desk ini tidak dapat menyetujui operasi tersebut. Muat ulang untuk memeriksa apakah ada versi terbaru."
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "Desk ini tidak dapat menyetujui operasi tersebut. Muat ulang untuk memeriksa apakah ada versi terbaru.",
+    "Read comments": "Baca komentar",
+    "Read article comment policy": "Baca kebijakan komentar artikel",
+    "Change article comment policy": "Ubah kebijakan komentar artikel",
+    "Moderate comments": "Moderasi komentar",
+    "Read discussion settings": "Baca pengaturan diskusi",
+    "Change discussion settings": "Ubah pengaturan diskusi",
+    "Content permissions": "Izin konten",
+    "CMS operations": "Operasi CMS",
+    "Content permissions use your current account access and every selected content restriction.": "Izin konten mengikuti akses akun Anda saat ini dan setiap pembatasan konten yang dipilih.",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Menyetujui komentar dapat membuatnya publik. Izin ini juga memungkinkan pemindahan komentar ke status tertunda, spam, atau sampah.",
+    "Your current account permissions are checked for each content item.": "Izin akun Anda saat ini diperiksa untuk setiap item konten."
   }
 }

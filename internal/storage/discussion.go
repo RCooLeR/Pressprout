@@ -187,32 +187,40 @@ func (s *Store) ModerateDiscussion(ctx context.Context, in DiscussionModeration)
 	}
 	var comment DiscussionComment
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		current, err := s.getDiscussionComment(ctx, tx, in.SiteID, in.ContentID, in.ID, " FOR UPDATE")
-		if err != nil {
-			return err
-		}
-		if current.Version != in.ExpectedVersion {
-			return ErrConflict
-		}
-		_, err = tx.ExecContext(ctx, s.bind(`UPDATE discussion_comments SET status=?,locally_moderated=true,version=version+1
-			WHERE site_id=? AND content_id=? AND comment_id=?`), in.Status, s.id(in.SiteID), s.id(in.ContentID), s.id(in.ID))
-		if err != nil {
-			return err
-		}
-		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO discussion_moderation_audit
-			(site_id,content_id,comment_id,version,actor_id,previous_status,status,created_at) VALUES (?,?,?,?,?,?,?,?)`),
-			s.id(in.SiteID), s.id(in.ContentID), s.id(in.ID), current.Version+1, s.id(in.ActorID),
-			current.Status, in.Status, s.now().UTC())
-		if err != nil {
-			return err
-		}
-		current.Status = in.Status
-		current.Version++
-		comment = current
-		return nil
+		var err error
+		comment, err = s.moderateDiscussionTx(ctx, tx, in)
+		return err
 	})
 	if err != nil {
 		return DiscussionComment{}, err
 	}
+	return comment, nil
+}
+
+func (s *Store) moderateDiscussionTx(ctx context.Context, tx *sql.Tx, in DiscussionModeration) (DiscussionComment, error) {
+	var comment DiscussionComment
+
+	current, err := s.getDiscussionComment(ctx, tx, in.SiteID, in.ContentID, in.ID, " FOR UPDATE")
+	if err != nil {
+		return DiscussionComment{}, err
+	}
+	if current.Version != in.ExpectedVersion {
+		return DiscussionComment{}, ErrConflict
+	}
+	_, err = tx.ExecContext(ctx, s.bind(`UPDATE discussion_comments SET status=?,locally_moderated=true,version=version+1
+			WHERE site_id=? AND content_id=? AND comment_id=?`), in.Status, s.id(in.SiteID), s.id(in.ContentID), s.id(in.ID))
+	if err != nil {
+		return DiscussionComment{}, err
+	}
+	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO discussion_moderation_audit
+			(site_id,content_id,comment_id,version,actor_id,previous_status,status,created_at) VALUES (?,?,?,?,?,?,?,?)`),
+		s.id(in.SiteID), s.id(in.ContentID), s.id(in.ID), current.Version+1, s.id(in.ActorID),
+		current.Status, in.Status, s.now().UTC())
+	if err != nil {
+		return DiscussionComment{}, err
+	}
+	current.Status = in.Status
+	current.Version++
+	comment = current
 	return comment, nil
 }

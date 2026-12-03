@@ -65,7 +65,7 @@ func TestOperationCatalogCurrentContracts(t *testing.T) {
 	for _, entry := range catalog.Operations() {
 		tool, reviewed := reviewedTools[entry.ID]
 		adminTool := ""
-		for _, route := range machineops.AnalyticsRoutes() {
+		for _, route := range machineops.PerCallRoutes() {
 			if route.ID == entry.ID {
 				adminTool = route.Tool
 				reviewed = true
@@ -357,7 +357,7 @@ func TestRemoteMCPConsentOpenAPIContract(t *testing.T) {
 		t.Fatal("site consent must select bounded unique exact operations")
 	}
 	wanted := []string{}
-	for _, route := range machineops.AnalyticsRoutes() {
+	for _, route := range machineops.PerCallRoutes() {
 		wanted = append(wanted, route.ID)
 	}
 	slices.Sort(wanted)

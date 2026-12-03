@@ -6113,6 +6113,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "Wählen Sie die einzelnen Vorgänge aus, die dieser Client ausführen darf. Es wird nichts automatisch ausgewählt.",
     "Only the selected operations are granted. Future operations require new consent.": "Es werden nur die ausgewählten Vorgänge gewährt. Für weitere Vorgänge ist eine neue Zustimmung erforderlich.",
     "This permission is not available to your current account.": "Diese Berechtigung ist für Ihr aktuelles Konto nicht verfügbar.",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "Dieses Desk kann den Vorgang nicht genehmigen. Laden Sie die Seite neu, um nach einer aktualisierten Version zu suchen."
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "Dieses Desk kann den Vorgang nicht genehmigen. Laden Sie die Seite neu, um nach einer aktualisierten Version zu suchen.",
+    "Read comments": "Kommentare lesen",
+    "Read article comment policy": "Richtlinie für Artikelkommentare lesen",
+    "Change article comment policy": "Richtlinie für Artikelkommentare ändern",
+    "Moderate comments": "Kommentare moderieren",
+    "Read discussion settings": "Diskussionseinstellungen lesen",
+    "Change discussion settings": "Diskussionseinstellungen ändern",
+    "Content permissions": "Inhaltsberechtigungen",
+    "CMS operations": "CMS-Vorgänge",
+    "Content permissions use your current account access and every selected content restriction.": "Inhaltsberechtigungen richten sich nach dem Zugriff deines aktuellen Kontos und allen ausgewählten Inhaltseinschränkungen.",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Durch die Freigabe eines Kommentars kann dieser öffentlich werden. Diese Berechtigung erlaubt auch, Kommentare in „Ausstehend“, Spam oder den Papierkorb zu verschieben.",
+    "Your current account permissions are checked for each content item.": "Die Berechtigungen deines aktuellen Kontos werden für jedes Inhaltselement geprüft."
   }
 }

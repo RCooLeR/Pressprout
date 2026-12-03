@@ -6145,6 +6145,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "Виберіть окремі операції, які може виконувати цей клієнт. Автоматично нічого не вибрано.",
     "Only the selected operations are granted. Future operations require new consent.": "Надаються лише вибрані операції. Для майбутніх операцій потрібна нова згода.",
     "This permission is not available to your current account.": "Цей дозвіл недоступний для вашого облікового запису.",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "Цей Desk не може схвалити цю операцію. Перезавантажте сторінку, щоб перевірити наявність оновленої версії."
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "Цей Desk не може схвалити цю операцію. Перезавантажте сторінку, щоб перевірити наявність оновленої версії.",
+    "Read comments": "Читати коментарі",
+    "Read article comment policy": "Читати правила коментування статей",
+    "Change article comment policy": "Змінювати правила коментування статей",
+    "Moderate comments": "Модерувати коментарі",
+    "Read discussion settings": "Читати налаштування обговорень",
+    "Change discussion settings": "Змінювати налаштування обговорень",
+    "Content permissions": "Дозволи на вміст",
+    "CMS operations": "Операції CMS",
+    "Content permissions use your current account access and every selected content restriction.": "Дозволи на вміст враховують доступ поточного облікового запису та всі вибрані обмеження вмісту.",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Схвалення коментаря може зробити його публічним. Цей дозвіл також дає змогу переміщувати коментарі в очікування, спам або кошик.",
+    "Your current account permissions are checked for each content item.": "Дозволи поточного облікового запису перевіряються для кожного елемента вмісту."
   }
 }

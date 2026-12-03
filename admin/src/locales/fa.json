@@ -6013,8 +6013,7 @@
     "Product access changed. Your selection is preserved.": "دسترسی به محصولات تغییر کرد. انتخاب شما حفظ شده است.",
     "Loading products…": "در حال بارگیری محصولات…",
     "More products": "محصولات بیشتر"
-  }
-,
+  },
   "features/integration-keys/messages": {
     "Integration keys": "کلیدهای یکپارچه‌سازی",
     "User integration keys": "کلیدهای یکپارچه‌سازی کاربر",
@@ -6114,6 +6113,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "عملیات مشخصی را که این کلاینت می‌تواند انجام دهد انتخاب کنید. هیچ عملیاتی به‌طور خودکار انتخاب نمی‌شود.",
     "Only the selected operations are granted. Future operations require new consent.": "فقط عملیات انتخاب‌شده مجاز می‌شوند. برای عملیات آینده باید دوباره رضایت بگیرید.",
     "This permission is not available to your current account.": "این مجوز برای حساب فعلی شما در دسترس نیست.",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "این Desk نمی‌تواند این عملیات را تأیید کند. برای بررسی نسخهٔ جدیدتر، صفحه را دوباره بارگیری کنید."
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "این Desk نمی‌تواند این عملیات را تأیید کند. برای بررسی نسخهٔ جدیدتر، صفحه را دوباره بارگیری کنید.",
+    "Read comments": "خواندن دیدگاه‌ها",
+    "Read article comment policy": "خواندن خط‌مشی دیدگاه‌های مقاله",
+    "Change article comment policy": "تغییر خط‌مشی دیدگاه‌های مقاله",
+    "Moderate comments": "مدیریت دیدگاه‌ها",
+    "Read discussion settings": "خواندن تنظیمات گفت‌وگو",
+    "Change discussion settings": "تغییر تنظیمات گفت‌وگو",
+    "Content permissions": "مجوزهای محتوا",
+    "CMS operations": "عملیات CMS",
+    "Content permissions use your current account access and every selected content restriction.": "مجوزهای محتوا از دسترسی حساب فعلی شما و همه محدودیت‌های محتوای انتخاب‌شده پیروی می‌کنند.",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "تأیید یک دیدگاه می‌تواند آن را عمومی کند. این مجوز همچنین اجازه می‌دهد دیدگاه‌ها به حالت در انتظار، هرزنامه یا زباله‌دان منتقل شوند.",
+    "Your current account permissions are checked for each content item.": "مجوزهای حساب فعلی شما برای هر مورد محتوا بررسی می‌شوند."
   }
 }

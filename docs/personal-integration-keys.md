@@ -1,6 +1,6 @@
 # Personal integration keys
 
-Personal integration keys are owner-managed server-to-server credentials for explicitly selected saved-article and site analytics operations. Existing `article`, `save` and `history` permissions retain their meanings. Analytics permissions use the exact existing API operation IDs below. Keys do not authorize MCP tools; delegated MCP has its own explicit consent. The operation catalog describes implemented adapters and never authorizes a request.
+Personal integration keys are owner-managed server-to-server credentials for explicitly selected saved-article, site analytics and discussion administration operations. Existing `article`, `save` and `history` permissions retain their meanings. Analytics permissions use the exact existing API operation IDs below. Keys do not authorize MCP tools; delegated MCP has its own explicit consent. The operation catalog describes implemented adapters and never authorizes a request.
 
 ## Issue and manage
 
@@ -50,6 +50,27 @@ CSV export is generated and authorized before response headers, with at most 100
 
 Exact policies contain at most 1024 supported IDs, each at most 128 bytes, with no wildcard or future operations. The session-only GET /api/v1/session/integration-keys/operations returns current operation eligibility and exact convenience presets. Selecting a preset captures its listed IDs; later additions do not expand an existing key.
 
+## Exact discussion authority
+
+These six version-1 permissions reuse the existing native paths. Each operation is an independent choice; `article`, `save` and `history` do not imply discussion access.
+
+| Operation | Native HTTP route | Current owner authority |
+| --- | --- | --- |
+| `listDiscussion` | GET /api/v1/content/{id}/discussion | Draft read and discussion moderation on the actual edition |
+| `getDiscussionPolicy` | GET /api/v1/content/{id}/discussion/policy | Same actual edition authority |
+| `setDiscussionPolicy` | PUT /api/v1/content/{id}/discussion/policy | Same actual edition authority |
+| `moderateDiscussion` | PUT /api/v1/content/{id}/discussion/{comment} | Same actual edition authority |
+| `getDiscussionSettings` | GET /api/v1/site/discussion | Site-wide operator |
+| `setDiscussionSettings` | PUT /api/v1/site/discussion | Site-wide operator |
+
+The four edition operations have `scope_kind: article` and `binding_kind: per_call`. They resolve the real current content, locale and type on every call and intersect the owner's current draft-read/moderation rights with the key's explicit locale/type/content selectors. A scoped moderator may delegate only reachable editions. The two site settings operations cannot use editorial selectors and remain operator-only. General operation eligibility is not target authority.
+
+`listDiscussion` preserves the native private administration projection and newest-first cursor paging: `status`, `limit` (1 to 100, default 20), and `after`. Duplicate known parameters and noncanonical cursors are rejected. Existing unknown HTTP query parameters remain ignored. Author contact/IP data, import identifiers and credential data are excluded. Editorial review comments are a separate workflow.
+
+Policy changes and moderation use the current strong If-Match ETag and return 412 when stale. Site rate settings retain their own CAS and return 409 when stale. Policy saves retain their native import override and native audits. Moderation accepts only `approved`, `pending`, `spam` and `trash`; `post_trashed` is a readable internal status, never a requested transition. **Approving a comment can make it public when its parent content is eligible.** This permission does not grant article publication or visitor submission.
+
+Reads fence the issuing credential, owner rights and real target before private delivery. Mutations retain those locks through the native CAS, native audit and final credential expiry check; OAuth uses the earlier grant/session expiry. Revocation, reduction, demotion, restore or a trashed parent prevents later release. A committed write whose safe reply cannot be released reports an unknown outcome: reload before retrying. Existing trusted local storage entry points remain explicit and are never inferred from missing web credentials. No additional schema migration is required beyond exact operation storage introduced for analytics.
+
 ## Transport and requests
 
 Send Authorization: Bearer <credential> without a browser Origin header or a Desk session cookie. Ambiguous cookie-plus-key requests and every Origin-bearing key request are refused. The configured admin origin must be HTTPS, with the existing explicit localhost or loopback HTTP development exception. Reverse-proxy TLS is supported through the configured origin rather than the backend socket's TLS state. An insecure nonloopback Desk still works with its normal sessions, but key creation, rotation and use are unavailable; metadata, reduction and revocation remain available.
@@ -77,4 +98,4 @@ Native backup verification checks bounded key, allowlist, admission and event pa
 - GET /api/v1/users/{id}/integration-keys: operator metadata inspection.
 - DELETE /api/v1/users/{id}/integration-keys/{key}: operator revocation.
 
-These lifecycle and operation-choice routes require Desk sessions and never accept integration keys. Lists use bounded UUID keyset pagination (after and limit, maximum 100). The OpenAPI document preserves the existing cookie and external-editorial bearer schemes while adding the personal integration bearer alternative only to explicitly implemented article/history and analytics adapters. Other core admin domains keep their existing credential paths.
+These lifecycle and operation-choice routes require Desk sessions and never accept integration keys. Lists use bounded UUID keyset pagination (after and limit, maximum 100). The OpenAPI document preserves the existing cookie and external-editorial bearer schemes while adding the personal integration bearer alternative only to explicitly implemented article/history, analytics and discussion adapters. Other core admin domains keep their existing credential paths.

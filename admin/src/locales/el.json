@@ -6113,6 +6113,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "Επιλέξτε τις μεμονωμένες λειτουργίες που μπορεί να εκτελεί αυτός ο πελάτης. Δεν επιλέγεται τίποτα αυτόματα.",
     "Only the selected operations are granted. Future operations require new consent.": "Χορηγούνται μόνο οι επιλεγμένες λειτουργίες. Για μελλοντικές λειτουργίες απαιτείται νέα συγκατάθεση.",
     "This permission is not available to your current account.": "Αυτό το δικαίωμα δεν είναι διαθέσιμο στον τρέχοντα λογαριασμό σας.",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "Αυτό το Desk δεν μπορεί να εγκρίνει αυτήν τη λειτουργία. Επαναφορτώστε για να ελέγξετε αν υπάρχει νεότερη έκδοση."
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "Αυτό το Desk δεν μπορεί να εγκρίνει αυτήν τη λειτουργία. Επαναφορτώστε για να ελέγξετε αν υπάρχει νεότερη έκδοση.",
+    "Read comments": "Ανάγνωση σχολίων",
+    "Read article comment policy": "Ανάγνωση πολιτικής σχολίων άρθρων",
+    "Change article comment policy": "Αλλαγή πολιτικής σχολίων άρθρων",
+    "Moderate comments": "Συντονισμός σχολίων",
+    "Read discussion settings": "Ανάγνωση ρυθμίσεων συζήτησης",
+    "Change discussion settings": "Αλλαγή ρυθμίσεων συζήτησης",
+    "Content permissions": "Δικαιώματα περιεχομένου",
+    "CMS operations": "Λειτουργίες CMS",
+    "Content permissions use your current account access and every selected content restriction.": "Τα δικαιώματα περιεχομένου χρησιμοποιούν την πρόσβαση του τρέχοντος λογαριασμού σας και κάθε επιλεγμένο περιορισμό περιεχομένου.",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Η έγκριση ενός σχολίου μπορεί να το δημοσιοποιήσει. Αυτό το δικαίωμα επιτρέπει επίσης τη μεταφορά σχολίων σε εκκρεμότητα, ανεπιθύμητα ή απορρίμματα.",
+    "Your current account permissions are checked for each content item.": "Τα δικαιώματα του τρέχοντος λογαριασμού σας ελέγχονται για κάθε στοιχείο περιεχομένου."
   }
 }

@@ -223,17 +223,28 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			return list, nil
 		}
 	})
-	for _, route := range machineops.AnalyticsRoutes() {
+	for _, route := range machineops.PerCallRoutes() {
 		if !operations.Has(route.ID) {
 			continue
 		}
 		definition, _ := machineops.Lookup(route.ID)
 		fields, required := analyticsInputFields(route.ID)
+		description := "Run the explicitly approved native analytics operation " + route.ID + "."
+		if definition.Domain == "discussion" {
+			fields, required = discussionInputFields(route.ID)
+			description = "Run the explicitly approved native discussion operation " + route.ID + "."
+			if route.ID == "moderateDiscussion" {
+				description += " Approving a comment can make it public on eligible published content."
+			}
+		}
 		schema := map[string]any{"type": "object", "additionalProperties": false, "properties": fields}
 		if len(required) > 0 {
 			schema["required"] = required
 		}
-		server.AddTool(&mcp.Tool{Name: route.Tool, Description: "Run the explicitly approved native analytics operation " + route.ID + ".", InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(false)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(false)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			if definition.Domain == "discussion" {
+				return s.discussionTool(ctx, remote, route.ID, req)
+			}
 			return s.analyticsTool(ctx, remote, route.ID, req)
 		})
 	}

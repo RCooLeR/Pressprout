@@ -33,8 +33,8 @@ func (s *Store) ReadPersonalKeyOperationChoices(ctx context.Context, a Editorial
 		}
 		result.Operations = []PersonalKeyOperationChoice{}
 		for _, definition := range machineops.Definitions() {
-			eligible := AllowsSiteOperation(manager.grant, definition.ID)
-			if definition.ScopeKind == "article" {
+			eligible := AllowsPerCallOperation(manager.grant, definition.ID)
+			if definition.BindingKind == "selected_article" {
 				eligible = manager.grant.Allows("content.read_draft", manager.grant.Locale, manager.grant.ObjectID) && (definition.ID != PersonalKeySave || manager.grant.Allows("content.edit", manager.grant.Locale, manager.grant.ObjectID))
 			}
 			choice := PersonalKeyOperationChoice{Definition: definition, Eligible: eligible}

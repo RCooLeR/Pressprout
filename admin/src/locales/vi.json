@@ -6097,6 +6097,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "Chọn riêng từng thao tác mà ứng dụng này được phép thực hiện. Không có thao tác nào được chọn sẵn.",
     "Only the selected operations are granted. Future operations require new consent.": "Chỉ các thao tác được chọn mới được cấp quyền. Muốn dùng thao tác khác sau này phải xin đồng ý mới.",
     "This permission is not available to your current account.": "Quyền này không khả dụng với tài khoản hiện tại của bạn.",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "Desk này không thể phê duyệt thao tác này. Hãy tải lại để kiểm tra phiên bản mới hơn."
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "Desk này không thể phê duyệt thao tác này. Hãy tải lại để kiểm tra phiên bản mới hơn.",
+    "Read comments": "Đọc bình luận",
+    "Read article comment policy": "Đọc chính sách bình luận bài viết",
+    "Change article comment policy": "Thay đổi chính sách bình luận bài viết",
+    "Moderate comments": "Kiểm duyệt bình luận",
+    "Read discussion settings": "Đọc cài đặt thảo luận",
+    "Change discussion settings": "Thay đổi cài đặt thảo luận",
+    "Content permissions": "Quyền nội dung",
+    "CMS operations": "Thao tác CMS",
+    "Content permissions use your current account access and every selected content restriction.": "Quyền nội dung sử dụng quyền truy cập của tài khoản hiện tại và mọi giới hạn nội dung đã chọn.",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Phê duyệt một bình luận có thể khiến bình luận đó được công khai. Quyền này cũng cho phép chuyển bình luận sang trạng thái chờ, thư rác hoặc thùng rác.",
+    "Your current account permissions are checked for each content item.": "Quyền của tài khoản hiện tại được kiểm tra cho từng mục nội dung."
   }
 }

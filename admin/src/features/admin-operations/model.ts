@@ -3,6 +3,7 @@ export interface AdminOperation extends OperationReference {
   domain: string;
   effect: "read" | "write" | "transfer";
   scope_kind: "article" | "site";
+  binding_kind: "selected_article" | "per_call";
   eligible: boolean;
   reason?: string;
 }
@@ -24,6 +25,12 @@ export const operationLabels = {
   getAnalyticsSettings: "Read analytics settings",
   setAnalyticsSettings: "Change analytics settings",
   exportAnalytics: "Export analytics",
+  listDiscussion: "Read comments",
+  getDiscussionPolicy: "Read article comment policy",
+  setDiscussionPolicy: "Change article comment policy",
+  moderateDiscussion: "Moderate comments",
+  getDiscussionSettings: "Read discussion settings",
+  setDiscussionSettings: "Change discussion settings",
 } as const;
 
 export function operationLabel(id: string): typeof operationLabels[keyof typeof operationLabels] | undefined {
@@ -34,14 +41,24 @@ export function supportedOperation(operation: OperationReference): boolean {
   return operation.semantic_version === 1 && Object.hasOwn(operationLabels, operation.id);
 }
 
+export function selectedArticleOperation(id: string): boolean {
+  return ["article", "history", "save"].includes(id);
+}
+
+// Unknown retained operations stay conservatively site-wide until removed.
+export function wholeSiteOperation(id: string): boolean {
+  return !selectedArticleOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion"].includes(id);
+}
+
 // Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
-export function selectableSiteOperations(requested: OperationReference[], eligible: OperationReference[], catalog?: OperationCatalog): Set<string> {
-  return new Set(requested.filter(request => supportedOperation(request) &&
+export function selectableAdminOperations(requested: OperationReference[], eligible: OperationReference[], catalog?: OperationCatalog): Set<string> {
+  return new Set(requested.filter(request => supportedOperation(request) && !selectedArticleOperation(request.id) &&
     eligible.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version) &&
-    catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version && operation.scope_kind === "site" && operation.eligible)
+    catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version &&
+      operation.binding_kind === "per_call" && operation.scope_kind === (wholeSiteOperation(operation.id) ? "site" : "article") && operation.eligible)
   ).map(operation => operation.id));
 }
 
-export function siteOperationSelectionValid(selected: string[], allowed: Set<string>): boolean {
+export function adminOperationSelectionValid(selected: string[], allowed: Set<string>): boolean {
   return selected.length > 0 && selected.length <= 1024 && new Set(selected).size === selected.length && selected.every(id => allowed.has(id));
 }

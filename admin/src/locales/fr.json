@@ -6129,6 +6129,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "Choisissez les opérations que ce client peut effectuer. Aucune n’est sélectionnée automatiquement.",
     "Only the selected operations are granted. Future operations require new consent.": "Seules les opérations sélectionnées sont accordées. Toute nouvelle opération nécessitera un nouveau consentement.",
     "This permission is not available to your current account.": "Cette autorisation n’est pas disponible pour votre compte actuel.",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "Ce Desk ne peut pas approuver cette opération. Rechargez pour vérifier si une version plus récente est disponible."
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "Ce Desk ne peut pas approuver cette opération. Rechargez pour vérifier si une version plus récente est disponible.",
+    "Read comments": "Lire les commentaires",
+    "Read article comment policy": "Lire la politique de commentaires des articles",
+    "Change article comment policy": "Modifier la politique de commentaires des articles",
+    "Moderate comments": "Modérer les commentaires",
+    "Read discussion settings": "Lire les paramètres de discussion",
+    "Change discussion settings": "Modifier les paramètres de discussion",
+    "Content permissions": "Autorisations sur le contenu",
+    "CMS operations": "Opérations du CMS",
+    "Content permissions use your current account access and every selected content restriction.": "Les autorisations sur le contenu tiennent compte de l’accès de votre compte actuel et de chaque restriction de contenu sélectionnée.",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Approuver un commentaire peut le rendre public. Cette autorisation permet aussi de déplacer des commentaires vers En attente, Indésirable ou la corbeille.",
+    "Your current account permissions are checked for each content item.": "Les autorisations de votre compte actuel sont vérifiées pour chaque élément de contenu."
   }
 }

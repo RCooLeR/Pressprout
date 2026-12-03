@@ -23,9 +23,22 @@ func AllowsSiteOperation(grant UserGrant, id string) bool {
 		return false
 	}
 	switch id {
-	case "getAnalyticsSettings", "setAnalyticsSettings":
+	case "getAnalyticsSettings", "setAnalyticsSettings", "getDiscussionSettings", "setDiscussionSettings":
 		return grant.Allows("site.operate", "", uuid.Nil)
 	default:
 		return definition.Domain == "analytics" && CanReadSiteAnalytics(grant)
 	}
+}
+
+// AllowsPerCallOperation is eligibility only. Article operations must also
+// intersect the actual target and credential selectors inside the transaction.
+func AllowsPerCallOperation(grant UserGrant, id string) bool {
+	definition, ok := machineops.Lookup(id)
+	if !ok || definition.BindingKind != "per_call" {
+		return false
+	}
+	if definition.ScopeKind == "site" {
+		return AllowsSiteOperation(grant, id)
+	}
+	return definition.Domain == "discussion" && grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) && grant.Allows("discussion.moderate", grant.Locale, grant.ObjectID)
 }

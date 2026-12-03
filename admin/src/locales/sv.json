@@ -6113,6 +6113,17 @@
     "Choose the individual operations this client may perform. Nothing is selected automatically.": "Välj vilka enskilda åtgärder klienten får utföra. Inget väljs automatiskt.",
     "Only the selected operations are granted. Future operations require new consent.": "Endast de valda åtgärderna beviljas. Framtida åtgärder kräver ett nytt samtycke.",
     "This permission is not available to your current account.": "Den här behörigheten är inte tillgänglig för ditt nuvarande konto.",
-    "This Desk cannot approve this operation. Reload to check for an updated version.": "Det här Desk kan inte godkänna åtgärden. Läs in sidan igen för att kontrollera om det finns en uppdaterad version."
+    "This Desk cannot approve this operation. Reload to check for an updated version.": "Det här Desk kan inte godkänna åtgärden. Läs in sidan igen för att kontrollera om det finns en uppdaterad version.",
+    "Read comments": "Läs kommentarer",
+    "Read article comment policy": "Läs kommentarsregler för artiklar",
+    "Change article comment policy": "Ändra kommentarsregler för artiklar",
+    "Moderate comments": "Moderera kommentarer",
+    "Read discussion settings": "Läs diskussionsinställningar",
+    "Change discussion settings": "Ändra diskussionsinställningar",
+    "Content permissions": "Innehållsbehörigheter",
+    "CMS operations": "CMS-åtgärder",
+    "Content permissions use your current account access and every selected content restriction.": "Innehållsbehörigheter utgår från åtkomsten för ditt nuvarande konto och alla valda innehållsbegränsningar.",
+    "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "När en kommentar godkänns kan den bli offentlig. Den här behörigheten gör det också möjligt att flytta kommentarer till väntande, skräppost eller papperskorgen.",
+    "Your current account permissions are checked for each content item.": "Behörigheterna för ditt nuvarande konto kontrolleras för varje innehållsobjekt."
   }
 }

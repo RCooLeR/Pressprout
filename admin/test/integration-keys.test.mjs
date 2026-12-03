@@ -58,17 +58,34 @@ test("reducing history access cannot grant draft access or resurrect a removed p
 test("site permissions preserve exact selected operations and cannot hide content restrictions", async () => {
   const {editKey,keyPolicy,localDateTime,validKeyForm} = await model();
   const now=Date.now(),expires_at=new Date(now+86400000).toISOString();
-  const form={...editKey(),read:false,name:"Reports",expires:localDateTime(expires_at),siteOperations:["getAnalyticsSummary","exportAnalytics"]};
+  const form={...editKey(),read:false,name:"Reports",expires:localDateTime(expires_at),adminOperations:["getAnalyticsSummary","exportAnalytics"]};
   assert.deepEqual(keyPolicy(form).operations,["getAnalyticsSummary","exportAnalytics"]);
   assert.equal(validKeyForm(form,90,now),true);
   for(const restriction of [{locale:"uk"},{type:"type"},{content:"article"}]) assert.equal(keyPolicy({...form,...restriction}),undefined);
-  assert.equal(keyPolicy({...form,siteOperations:["getAnalyticsSummary","getAnalyticsSummary"]}),undefined);
-  const original={name:"Reports",policy:{operations:form.siteOperations,scope:{},expires_at},operation_versions:{getAnalyticsSummary:1,exportAnalytics:1}};
+  assert.equal(keyPolicy({...form,adminOperations:["getAnalyticsSummary","getAnalyticsSummary"]}),undefined);
+  const original={name:"Reports",policy:{operations:form.adminOperations,scope:{},expires_at},operation_versions:{getAnalyticsSummary:1,exportAnalytics:1}};
   const reduced=editKey(original);
-  assert.equal(validKeyForm({...reduced,siteOperations:["getAnalyticsSummary"]},90,now),true);
-  assert.equal(validKeyForm({...reduced,siteOperations:["getAnalyticsSummary","setAnalyticsSettings"]},90,now),false);
-  assert.equal(validKeyForm({...reduced,siteOperations:[]},90,now),false);
+  assert.equal(validKeyForm({...reduced,adminOperations:["getAnalyticsSummary"]},90,now),true);
+  assert.equal(validKeyForm({...reduced,adminOperations:["getAnalyticsSummary","setAnalyticsSettings"]},90,now),false);
+  assert.equal(validKeyForm({...reduced,adminOperations:[]},90,now),false);
   assert.equal(validKeyForm({...reduced,read:true},90,now),false);
   assert.equal(keyPolicy(reduced).expires_at,expires_at);
   assert.equal(Object.hasOwn(keyPolicy(reduced),"operation_versions"),false);
+});
+
+test("comment permissions preserve selectors while whole-site settings reject them", async () => {
+  const {editKey,keyPolicy,validKeyForm}=await model();
+  const now=Date.now(),expires_at=new Date(now+86400000).toISOString();
+  const original={name:"Moderator",policy:{operations:["listDiscussion","moderateDiscussion"],scope:{locale:"uk",type_id:"type",content_id:"article"},expires_at}};
+  const form=editKey(original);
+  assert.equal(form.read,false);
+  assert.deepEqual(keyPolicy(form).scope,original.policy.scope);
+  assert.equal(validKeyForm(form,90,now),true);
+  assert.equal(validKeyForm({...form,adminOperations:["listDiscussion"]},90,now),true);
+  for(const changes of [{locale:""},{type:""},{content:""},{locale:"en"},{adminOperations:["listDiscussion","setDiscussionPolicy"]}]) {
+    assert.equal(validKeyForm({...form,...changes},90,now),false);
+  }
+  for(const operation of ["getDiscussionSettings","setDiscussionSettings","getAnalyticsOverview","unknownRetainedOperation"]) {
+    assert.equal(keyPolicy({...form,adminOperations:[...form.adminOperations,operation]}),undefined);
+  }
 });
