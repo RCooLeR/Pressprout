@@ -6131,6 +6131,8 @@
     "Change reading settings": "Ändra läsinställningar",
     "Find homepage and posts page choices": "Hitta alternativ för startsida och inläggssida",
     "Read Search settings and index readiness": "Läs sökinställningar och indexstatus",
-    "Change Search settings": "Ändra sökinställningar"
+    "Change Search settings": "Ändra sökinställningar",
+    "Read media library": "Läs mediebiblioteket",
+    "Read media version history": "Läs mediets versionshistorik"
   }
 }

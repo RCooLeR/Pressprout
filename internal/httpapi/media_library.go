@@ -4,8 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"slices"
-	"time"
+	"pressprout/internal/mediaservice"
 
 	"github.com/google/uuid"
 
@@ -17,44 +16,7 @@ import (
 // view=files (one row per logical file), type, month (YYYY-MM, UTC),
 // unattached=1 and a literal filename prefix, besides limit and before.
 func mediaLibraryQuery(query url.Values) (storage.MediaLibraryQuery, error) {
-	limit, before, err := mediaPage(query)
-	if err != nil {
-		return storage.MediaLibraryQuery{}, err
-	}
-	for _, name := range []string{"view", "type", "month", "unattached", "prefix"} {
-		if len(query[name]) > 1 {
-			return storage.MediaLibraryQuery{}, storage.ErrInvalid
-		}
-	}
-	q := storage.MediaLibraryQuery{Limit: limit + 1, Before: before, Prefix: query.Get("prefix")}
-	switch query.Get("view") {
-	case "":
-	case "files":
-		q.Files = true
-	default:
-		return storage.MediaLibraryQuery{}, storage.ErrInvalid
-	}
-	if kind := query.Get("type"); kind != "" {
-		if !slices.Contains(storage.MediaTypes, kind) {
-			return storage.MediaLibraryQuery{}, storage.ErrInvalid
-		}
-		q.Type = kind
-	}
-	if month := query.Get("month"); month != "" {
-		start, err := time.Parse("2006-01", month)
-		if err != nil || start.Format("2006-01") != month {
-			return storage.MediaLibraryQuery{}, storage.ErrInvalid
-		}
-		q.From, q.Until = start, start.AddDate(0, 1, 0)
-	}
-	switch query.Get("unattached") {
-	case "":
-	case "1", "true":
-		q.Unattached = true
-	default:
-		return storage.MediaLibraryQuery{}, storage.ErrInvalid
-	}
-	return q, nil
+	return mediaservice.ParseQuery(query)
 }
 
 // mediaFileMonths lists the months for the library's date filter.

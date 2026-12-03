@@ -6163,6 +6163,8 @@
     "Change reading settings": "Zmeniť nastavenia čítania",
     "Find homepage and posts page choices": "Nájsť možnosti pre domovskú stránku a stránku príspevkov",
     "Read Search settings and index readiness": "Zobraziť nastavenia vyhľadávania a pripravenosť indexu",
-    "Change Search settings": "Zmeniť nastavenia vyhľadávania"
+    "Change Search settings": "Zmeniť nastavenia vyhľadávania",
+    "Read media library": "Zobraziť knižnicu médií",
+    "Read media version history": "Zobraziť históriu verzií médií"
   }
 }

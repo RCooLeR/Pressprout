@@ -75,8 +75,26 @@ func ReadingSettingsOperation(method, pattern string) string {
 	}
 	return ""
 }
+func MediaRoutes() []Route {
+	return []Route{
+		{"listMedia", "GET", "GET /api/v1/media/files", "listMedia"},
+		{"listMediaVersions", "GET", "GET /api/v1/media/files/{id}/versions", "listMediaVersions"},
+	}
+}
+func MediaOperation(method, pattern string) string {
+	for _, route := range MediaRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
 func PerCallRoutes() []Route {
-	return append(append(append(append(AnalyticsRoutes(), DiscussionRoutes()...), GeneralSettingsRoutes()...), ReadingSettingsRoutes()...), SearchSettingsRoutes()...)
+	result := append(AnalyticsRoutes(), DiscussionRoutes()...)
+	result = append(result, GeneralSettingsRoutes()...)
+	result = append(result, ReadingSettingsRoutes()...)
+	result = append(result, SearchSettingsRoutes()...)
+	return append(result, MediaRoutes()...)
 }
 
 func SearchSettingsRoutes() []Route {

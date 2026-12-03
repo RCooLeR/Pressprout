@@ -6147,6 +6147,8 @@
     "Change reading settings": "Modifier les réglages de lecture",
     "Find homepage and posts page choices": "Rechercher les choix de page d’accueil et de page des articles",
     "Read Search settings and index readiness": "Consulter les paramètres de recherche et l’état de l’index",
-    "Change Search settings": "Modifier les paramètres de recherche"
+    "Change Search settings": "Modifier les paramètres de recherche",
+    "Read media library": "Consulter la médiathèque",
+    "Read media version history": "Consulter l’historique des versions du média"
   }
 }
