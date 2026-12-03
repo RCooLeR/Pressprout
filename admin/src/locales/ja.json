@@ -6130,6 +6130,9 @@
     "Publish articles": "記事を公開",
     "Unpublish articles": "記事の公開を取り下げ",
     "Read article translations": "記事の翻訳を確認",
+    "Read publication schedules": "公開スケジュールを確認",
+    "Schedule article publication": "記事の公開を予約",
+    "Cancel publication schedules": "公開予約を取り消す",
     "Read navigation locations": "ナビゲーション位置を読み取る",
     "Assign navigation locations": "ナビゲーション位置を割り当てる",
     "Delete navigation menus": "ナビゲーションメニューを削除"
