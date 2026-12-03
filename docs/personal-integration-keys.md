@@ -139,6 +139,10 @@ A prepared read/operation, committed save/operation and authorized response rele
 
 Native backup verification checks bounded key, allowlist, admission and event pages before credentials are scrubbed. Past key metadata (created, updated, revoked and last-used) and event times must fit the portable UTC year range 1000–9999 and cannot exceed the verification host clock by more than five minutes. Malformed restored times are rejected without rewriting them; ordinary future expiry remains permitted within the key lifetime. Restore explicitly clears copied verifiers for every retained site and uses the fresh global restore epoch; a separately configured secondary site is not exempt. Copied keys remain disarmed even when account credential versions happen to match. Account erasure clears key labels and verifiers while retaining bare identity receipts. Restoring old credential material is not a supported way to reactivate a key: sign in with a fresh session and issue a new key after restore verification.
 
+## Media library reads
+
+`listMedia` and `listMediaVersions` independently delegate the native private media metadata lists at `GET /api/v1/media/files` and `GET /api/v1/media/files/{id}/versions`. Each requires its exact permission and the owner's current unrestricted site-wide operator grant. A global locale, type or article selector is not valid for either site operation. Existing keys do not gain these permissions automatically. Native filters and a maximum page size of 100 apply; the result contains metadata, not file bytes. Responses are private, no-store and recheck authority before release.
+
 ## Lifecycle HTTP routes
 
 - GET /api/v1/session/integration-keys/operations: current exact operation choices and presets.
@@ -150,4 +154,4 @@ Native backup verification checks bounded key, allowlist, admission and event pa
 - GET /api/v1/users/{id}/integration-keys: operator metadata inspection.
 - DELETE /api/v1/users/{id}/integration-keys/{key}: operator revocation.
 
-These lifecycle and operation-choice routes require Desk sessions and never accept integration keys. Lists use bounded UUID keyset pagination (after and limit, maximum 100). The OpenAPI document preserves the existing cookie and external-editorial bearer schemes while adding the personal integration bearer alternative only to explicitly implemented article/history, analytics, discussion, General date-convention and Reading settings adapters. Other core admin domains keep their existing credential paths.
+These lifecycle and operation-choice routes require Desk sessions and never accept integration keys. Lists use bounded UUID keyset pagination (after and limit, maximum 100). The OpenAPI document preserves the existing cookie and external-editorial bearer schemes while adding the personal integration bearer alternative only to explicitly implemented article/history, analytics, discussion, General date-convention, Reading settings, Search settings and media metadata adapters. Other core admin domains keep their existing credential paths.

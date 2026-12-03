@@ -6131,6 +6131,8 @@
     "Change reading settings": "Muuta lukemisen asetuksia",
     "Find homepage and posts page choices": "Etsi vaihtoehtoja etusivulle ja artikkelisivulle",
     "Read Search settings and index readiness": "Lue hakuasetukset ja indeksin valmius",
-    "Change Search settings": "Muuta hakuasetuksia"
+    "Change Search settings": "Muuta hakuasetuksia",
+    "Read media library": "Lue mediakirjastoa",
+    "Read media version history": "Lue median versiohistoriaa"
   }
 }
