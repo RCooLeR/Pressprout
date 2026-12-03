@@ -5,6 +5,8 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"reflect"
@@ -16,6 +18,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/content"
 	"pressprout/internal/machineops"
 	"pressprout/internal/remotemcp"
 	"pressprout/internal/seoreadservice"
@@ -158,6 +161,54 @@ func TestSEOReadsHTTPMCPContract(t *testing.T) {
 	must(err)
 	_, err = s.SetArticleSEOFocus(ctx, site, item.ContentID, actor, 0, []string{"private phrase"})
 	must(err)
+
+	// A valid compact native request can expand beyond 512 KiB when JSON
+	// escapes HTML characters in the complete per-type settings response.
+	maximum := content.SiteSEO{Types: map[string]content.TypeSEO{}}
+	for i := range 256 {
+		maximum.Types[fmt.Sprintf("type-%03d", i)] = content.TypeSEO{TitlePattern: "{title}" + strings.Repeat("<", 249), Description: strings.Repeat("<", 512)}
+	}
+	must(maximum.Validate())
+	var compact bytes.Buffer
+	encoder := json.NewEncoder(&compact)
+	encoder.SetEscapeHTML(false)
+	must(encoder.Encode(maximum))
+	if compact.Len() > siteSEOBodyLimit {
+		t.Fatal("maximum settings fixture exceeds native request limit")
+	}
+	nativeWrite := httptest.NewRequest("PUT", origin.String()+"/api/v1/site/seo", &compact)
+	nativeWrite.Header.Set("Origin", origin.String())
+	nativeWrite.Header.Set("Content-Type", "application/json")
+	nativeWrite.Header.Set("If-Match", `"0"`)
+	nativeWrite.AddCookie(&http.Cookie{Name: "__Host-pressprout", Value: session.Token})
+	nativeReply := httptest.NewRecorder()
+	api.ServeHTTP(nativeReply, nativeWrite)
+	if nativeReply.Code != 200 {
+		t.Fatal("maximum settings native write failed", nativeReply.Code)
+	}
+	expectedMaximum := storage.SiteSEOSettings{Version: 1, Settings: maximum}
+	for _, reply := range []*httptest.ResponseRecorder{desk("GET", "/api/v1/site/seo", session.Token, "", nil, 200), key("GET", "/api/v1/site/seo", "", nil, 200)} {
+		if reply.Body.Len() <= 512<<10 || reply.Body.Len() > seoreadservice.SettingsLimit {
+			t.Fatal("maximum settings response did not exercise expanded bound", reply.Body.Len())
+		}
+		var actual storage.SiteSEOSettings
+		must(json.Unmarshal(reply.Body.Bytes(), &actual))
+		if !reflect.DeepEqual(actual, expectedMaximum) {
+			t.Fatal("maximum settings read was truncated")
+		}
+	}
+	var maximumEnvelope struct {
+		Data storage.SiteSEOSettings
+		ETag string
+	}
+	maximumTool := call("getSiteSEOSettings", map[string]any{}, false)
+	if len(maximumTool) <= 512<<10 || len(maximumTool) > seoreadservice.SettingsLimit {
+		t.Fatal("maximum MCP settings response did not exercise expanded bound", len(maximumTool))
+	}
+	must(json.Unmarshal(maximumTool, &maximumEnvelope))
+	if !reflect.DeepEqual(maximumEnvelope.Data, expectedMaximum) || maximumEnvelope.ETag != `"1"` {
+		t.Fatal("MCP maximum settings read was truncated or lost its ETag")
+	}
 	cases := []struct {
 		op, path  string
 		args      map[string]any
@@ -218,11 +269,11 @@ func TestSEOReadsHTTPMCPContract(t *testing.T) {
 	key("PATCH", "/api/v1/content/"+item.ContentID.String()+"/seo", `"1"`, map[string]any{}, 401)
 	_, keyDigest, err := storage.ParsePersonalKeyCredential(issued.Credential)
 	must(err)
-	keyAuthority := storage.OperationAuthority{Kind: storage.EditorialPersonalKey, SiteID: site, ActorID: actor, ExpectedEpoch: epoch, KeyID: issued.Key.ID, KeyVersion: 1, KeyDigest: keyDigest, Operation: "getSEOOverview"}
-	prepared, err := seoreadservice.Read(ctx, s, keyAuthority, "getSEOOverview", uuid.Nil, "", false)
+	keyAuthority := storage.OperationAuthority{Kind: storage.EditorialPersonalKey, SiteID: site, ActorID: actor, ExpectedEpoch: epoch, KeyID: issued.Key.ID, KeyVersion: 1, KeyDigest: keyDigest, Operation: "getSiteSEOSettings"}
+	prepared, err := seoreadservice.Read(ctx, s, keyAuthority, "getSiteSEOSettings", uuid.Nil, "", false)
 	must(err)
 	oversized := prepared
-	oversized.Data = strings.Repeat("x", seoreadservice.OverviewLimit)
+	oversized.Data = strings.Repeat("x", seoreadservice.SettingsLimit)
 	if _, err = seoreadservice.EncodeAndFence(ctx, s, oversized); !errors.Is(err, storage.ErrInvalid) {
 		t.Fatal("SEO response bound lost", err)
 	}
