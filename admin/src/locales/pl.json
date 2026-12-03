@@ -6177,6 +6177,9 @@
     "Read module field definitions": "Odczyt definicji pól modułu",
     "Publish articles": "Opublikuj artykuły",
     "Unpublish articles": "Wycofaj artykuły z publikacji",
-    "Read article translations": "Odczyt tłumaczeń artykułu"
+    "Read article translations": "Odczyt tłumaczeń artykułu",
+    "Read navigation locations": "Odczytuj pozycje nawigacji",
+    "Assign navigation locations": "Przypisuj pozycje nawigacji",
+    "Delete navigation menus": "Usuwaj menu nawigacyjne"
   }
 }

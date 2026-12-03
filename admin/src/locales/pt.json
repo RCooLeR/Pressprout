@@ -6161,6 +6161,9 @@
     "Read module field definitions": "Consultar as definições de campos de um módulo",
     "Publish articles": "Publicar artigos",
     "Unpublish articles": "Retirar artigos da publicação",
-    "Read article translations": "Consultar as traduções do artigo"
+    "Read article translations": "Consultar as traduções do artigo",
+    "Read navigation locations": "Consultar posições de navegação",
+    "Assign navigation locations": "Atribuir posições de navegação",
+    "Delete navigation menus": "Eliminar menus de navegação"
   }
 }

@@ -6145,6 +6145,9 @@
     "Read module field definitions": "Modül alan tanımlarını görüntüle",
     "Publish articles": "Makaleleri yayımla",
     "Unpublish articles": "Makalelerin yayımını geri çek",
-    "Read article translations": "Makale çevirilerini görüntüle"
+    "Read article translations": "Makale çevirilerini görüntüle",
+    "Read navigation locations": "Gezinme konumlarını görüntüle",
+    "Assign navigation locations": "Gezinme konumlarını ata",
+    "Delete navigation menus": "Gezinme menülerini sil"
   }
 }

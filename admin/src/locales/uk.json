@@ -6177,6 +6177,9 @@
     "Read module field definitions": "Переглянути визначення полів модуля",
     "Publish articles": "Опублікувати статті",
     "Unpublish articles": "Відкликати публікацію статей",
-    "Read article translations": "Переглянути переклади статті"
+    "Read article translations": "Переглянути переклади статті",
+    "Read navigation locations": "Перегляд позицій навігації",
+    "Assign navigation locations": "Призначення позицій навігації",
+    "Delete navigation menus": "Видалення меню навігації"
   }
 }
