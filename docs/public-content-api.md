@@ -9,6 +9,8 @@ The public specification is available at `/_pressprout/api/v1/openapi.json` whil
 The [standalone React and Vue readers](../examples/frontends/README.md) provide
 complete local build examples with search, pagination, native translation
 links, browser history and safe structured rendering.
+The [category browser walkthrough](site/examples/headless-api.md) shows term
+discovery, filtered article pages and cursor handling with plain JavaScript.
 
 ## Read publications
 
