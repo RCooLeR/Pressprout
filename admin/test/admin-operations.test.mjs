@@ -120,3 +120,15 @@ test("SEO read consent keeps editorial, article and site authority distinct",()=
     }
   }
 });
+
+
+test("article review consent requires exact permissions and does not imply publication",()=>{
+  const requested=[ref("listArticleEditorialReviews"),ref("listEligibleEditorialReviewers"),ref("requestEditorialReview"),ref("decideEditorialReview")];
+  const catalog={presets:[],operations:requested.map(operation=>({...operation,eligible:true,domain:"reviews",effect:["requestEditorialReview","decideEditorialReview"].includes(operation.id)?"write":"read",scope_kind:"article",binding_kind:"per_call"}))};
+  assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],requested.map(operation=>operation.id));
+  assert.deepEqual([...selectableAdminOperations([ref("requestEditorialReview")],requested,catalog)],["requestEditorialReview"]);
+  assert.equal(selectableAdminOperations([ref("publish")],requested,catalog).size,0);
+  for(const change of [{scope_kind:"site"},{scope_kind:"editorial"},{binding_kind:"selected_article"},{domain:"content"},{semantic_version:2},{eligible:false}]) {
+    assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
+  }
+});

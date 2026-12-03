@@ -198,7 +198,8 @@ func PerCallRoutes() []Route {
 	result = append(result, SchemaDiscoveryRoutes()...)
 	result = append(result, TranslationRoutes()...)
 	result = append(result, PublicationRoutes()...)
-	return append(result, ScheduleRoutes()...)
+	result = append(result, ScheduleRoutes()...)
+	return append(result, EditorialReviewRoutes()...)
 }
 
 func SearchSettingsRoutes() []Route {
@@ -227,6 +228,23 @@ func SEOReadRoutes() []Route {
 func SEOReadOperation(method, pattern string) string {
 	for _, route := range SEOReadRoutes() {
 		if pattern == route.Pattern && (method == route.Method || method == "HEAD") {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func EditorialReviewRoutes() []Route {
+	return []Route{
+		{"listArticleEditorialReviews", "GET", "GET /api/v1/content/{id}/reviews", "listArticleEditorialReviews"},
+		{"listEligibleEditorialReviewers", "GET", "GET /api/v1/content/{id}/reviewers", "listEligibleEditorialReviewers"},
+		{"requestEditorialReview", "POST", "POST /api/v1/content/{id}/reviews", "requestEditorialReview"},
+		{"decideEditorialReview", "POST", "POST /api/v1/content/{id}/reviews/{revision}/decision", "decideEditorialReview"},
+	}
+}
+func EditorialReviewOperation(method, pattern string) string {
+	for _, route := range EditorialReviewRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
 			return route.ID
 		}
 	}
