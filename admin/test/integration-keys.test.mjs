@@ -99,3 +99,16 @@ test("article discovery retains every selected content restriction", async () =>
   assert.deepEqual(keyPolicy(form).scope,{locale:"uk",type_id:"type",content_id:"article"});
   assert.equal(keyPolicy({...form,adminOperations:["listArticles","getAnalyticsSettings"]}),undefined);
 });
+
+
+test("creation keys retain locale and type restrictions but cannot target an existing article",async()=>{
+ const {editKey,keyPolicy,localDateTime,validKeyForm}=await model();
+ const now=Date.now(),expires=localDateTime(new Date(now+86400000).toISOString());
+ const form={...editKey(),read:false,name:"Creator",expires,adminOperations:["createDraft"],locale:"uk",type:"type"};
+ assert.equal(validKeyForm(form,90,now),true);
+ assert.deepEqual(keyPolicy(form).operations,["createDraft"]);
+ assert.deepEqual(keyPolicy(form).scope,{locale:"uk",type_id:"type",content_id:undefined});
+ assert.equal(keyPolicy({...form,content:"existing-article"}),undefined);
+ assert.equal(keyPolicy({...form,adminOperations:["createDraft","listArticles"],content:"existing-article"}),undefined);
+ assert.equal(validKeyForm({...form,content:"existing-article"},90,now),false);
+});

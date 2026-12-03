@@ -50,3 +50,13 @@ test("navigation consent keeps independent exact site read and write permissions
   assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
  }
 });
+
+
+test("draft creation is independent editorial consent and never inherits a selected article grant",()=>{
+ const requested=[ref("createDraft"),ref("article"),ref("save")];
+ const catalog={presets:[],operations:requested.map(operation=>({...operation,eligible:true,domain:"content",effect:"write",scope_kind:operation.id==="createDraft"?"editorial":"article",binding_kind:operation.id==="createDraft"?"per_call":"selected_article"}))};
+ assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],["createDraft"]);
+ for(const change of [{scope_kind:"article"},{scope_kind:"site"},{domain:"analytics"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}]) {
+  assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
+ }
+});
