@@ -8,8 +8,10 @@ import (
 	"pressprout/internal/storage"
 )
 
-func TestSearchSettingsResponseBound(t *testing.T) {
-	if _, err := EncodeAndFence(t.Context(), Service{}, Result[string]{Data: strings.Repeat("x", ResultBodyLimit)}); !errors.Is(err, storage.ErrInvalid) {
-		t.Fatal("oversized Search response bypassed the bound")
+func TestSearchSettingsResponseRequiresAuthority(t *testing.T) {
+	for _, service := range []Service{{}, {Store: &storage.Store{}}} {
+		if _, err := EncodeAndFence(t.Context(), service, Result[string]{Data: strings.Repeat("x", ResultBodyLimit)}); !errors.Is(err, storage.ErrEditorialCredentials) {
+			t.Fatalf("oversized Search response disclosed its bound without authority: %v", err)
+		}
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"net/http/httptest"
 	"net/url"
 	"reflect"
@@ -229,8 +230,16 @@ func TestMediaOperationsHTTPMCPContract(t *testing.T) {
 	must(err)
 	prepared, err := mediaservice.List(ctx, s, keyAuthority, "listMedia", query)
 	must(err)
+	oversized := prepared
+	oversized.Data.Items = make([]storage.MediaLibraryItem, 16384)
+	if _, err = mediaservice.EncodeAndFence(ctx, s, oversized); !errors.Is(err, storage.ErrInvalid) {
+		t.Fatalf("authorized oversized media response lost its bound: %v", err)
+	}
 	_, err = s.RevokePersonalKey(ctx, authority, issued.Key.ID, 1)
 	must(err)
+	if _, err = mediaservice.EncodeAndFence(ctx, s, oversized); !errors.Is(err, storage.ErrEditorialCredentials) {
+		t.Fatalf("revoked key learned the media response size: %v", err)
+	}
 	if _, err = mediaservice.EncodeAndFence(ctx, s, prepared); err == nil {
 		t.Fatal("revoked key released media")
 	}
