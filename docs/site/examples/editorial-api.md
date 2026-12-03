@@ -21,10 +21,16 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Find eligible reviewers | `listEligibleEditorialReviewers` | `GET /api/v1/content/{id}/reviewers` |
 | Request review of the current draft | `requestEditorialReview` | `POST /api/v1/content/{id}/reviews` |
 | Approve a review or request changes | `decideEditorialReview` | `POST /api/v1/content/{id}/reviews/{revision}/decision` |
+| Read the scoped review queue | `listEditorialReviews` | `GET /api/v1/reviews` |
+| Read a review's comments | `listEditorialReviewComments` | `GET /api/v1/content/{id}/reviews/{revision}/comments` |
+| Add a review comment | `appendEditorialReviewComment` | `POST /api/v1/content/{id}/reviews/{revision}/comments` |
 | Find drafts for SEO editing | `listEditorialSEODrafts` | `GET /api/v1/seo/drafts` |
 | Read the scoped SEO overview | `getSEOOverview` | `GET /api/v1/seo/overview` |
 | Read private article focus phrases | `getArticleSEOFocus` | `GET /api/v1/content/{id}/seo-focus` |
 | Read public SEO defaults | `getSiteSEOSettings` | `GET /api/v1/site/seo` |
+| Patch draft SEO overrides | `saveEditorialSEO` | `PATCH /api/v1/content/{id}/seo` |
+| Replace private focus phrases | `setArticleSEOFocus` | `PUT /api/v1/content/{id}/seo-focus` |
+| Replace site SEO defaults | `setSiteSEOSettings` | `PUT /api/v1/site/seo` |
 | Publish a reviewed revision | `publish` | `POST /api/v1/content/{id}/publication` |
 | Withdraw the current publication | `unpublish` | `DELETE /api/v1/content/{id}/publication` |
 | Inspect a publication schedule | `getSchedule` | `GET /api/v1/content/{id}/schedule` |
@@ -205,6 +211,74 @@ Approval itself never publishes; publication remains a separately authorized
 step. A lost response or `outcome-unknown` is not a replay receipt: inspect the
 review state before deciding whether any further request is appropriate.
 
+## Read the review queue and append comments
+
+`GET /api/v1/reviews?pending=true&assigned_to_me=true` selects pending reviews
+of current drafts assigned explicitly to the credential's real account. It
+does not include unassigned work. Optional `locale`, `after` and `limit` refine
+the page; the default limit is 50 and the cap is 100. Owner and credential
+restrictions apply before pagination. Results use ascending review IDs, and
+`next` continues as `after`; this differs from an article's revision-ordered
+review history.
+
+Comments have their own read and append permissions. Append requires current
+draft-read rights and either edit rights or native reviewer eligibility for that review. It
+can be available on historical and terminal reviews, so do not infer its
+availability from whether the review can still be decided. `can_comment`
+describes native eligibility; it does not add the append permission.
+
+Read comments with GET on the exact article and review revision's `/comments`
+route. Pages use ascending comment IDs and `next` as `after`. Appending takes a
+nonzero `request_id` and a nonblank `body` of at most 4,000 UTF-8 bytes. It does
+not use an article or review ETag and does not approve or publish anything.
+
+Create a request UUID once, and persist it together with the intended article,
+revision and exact body **before sending**. The following helper accepts that
+persisted intent; it never generates a replacement UUID or retries internally.
+It uses the server-side `request` helper defined earlier.
+
+```javascript
+async function appendReviewComment({contentID, revision, requestID, body}) {
+  const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+  if (!uuid.test(contentID ?? "") || !uuid.test(requestID ?? "") ||
+      requestID === "00000000-0000-0000-0000-000000000000" ||
+      !Number.isSafeInteger(revision) || revision < 1 ||
+      typeof body !== "string" || !body.trim() ||
+      new TextEncoder().encode(body).length > 4_000) {
+    throw new Error("Supply a persisted review-comment intent");
+  }
+  const path = `/api/v1/content/${contentID}/reviews/${revision}/comments`;
+  let response;
+  try {
+    response = await request(path, {
+      method: "POST", body: JSON.stringify({request_id: requestID, body}),
+    });
+  } catch (error) {
+    throw new Error("Comment outcome is unconfirmed. Retain and retry the same intent.", {cause: error});
+  }
+  if (response.status !== 201) {
+    throw new Error(`Comment returned HTTP ${response.status}. Inspect the rejection; retain the original intent.`);
+  }
+  try {
+    return await response.json();
+  } catch (error) {
+    throw new Error("Comment receipt is unreadable. Retain and retry the same intent.", {cause: error});
+  }
+}
+```
+
+An exact replay returns the same comment with 201 while current authority and
+eligibility still permit it. Request IDs are unique across the site: using one
+for another review, body or author conflicts. After a timeout or
+`outcome-unknown`, use only the original request ID, target and body. A newly
+generated ID could append a duplicate comment. Revocation or changed rights
+can reject a replay; the request ID grants no continuing access.
+
+The MCP operations use the same names. For append, send `content_id`, positive
+`revision`, the persisted `request_id` and `body` as the tool arguments. Neither
+an article-read grant nor review-decision permission implicitly adds comment
+access. Discover the approved tool schema before constructing the call.
+
 ## Inspect SEO within the credential's scope
 
 `listEditorialSEODrafts` and `getSEOOverview` require both draft-read and edit
@@ -228,6 +302,60 @@ Focus and site-default MCP responses contain `data` and `etag`; HTTP returns the
 native JSON plus an ETag header. The tag belongs to that resource, not the
 article draft or a review. Each read is independent and grants no SEO write or
 publication. Discover approved tools and their schemas with `tools/list`.
+
+## Change SEO with the correct version
+
+SEO changes have three independent write permissions. `saveEditorialSEO` and
+`setArticleSEOFocus` require current draft-read and edit rights in scope.
+`setSiteSEOSettings` requires an unrestricted operator and cannot be combined
+with global content selectors. Each write uses the ETag of its own resource:
+
+| Write | Read the precondition from | Stale response |
+| --- | --- | --- |
+| Draft SEO patch | Current article or SEO draft row's article version | 412 with current SEO state and ETag |
+| Focus phrases | GET article SEO focus | 412 with current focus and its ETag |
+| Site defaults | GET site SEO settings | 409 and current settings ETag; reread the settings |
+
+Preserve the strong ETag's quotes in `If-Match`. The initial focus or site-default
+version can be zero; an article version is positive. Do not substitute a review
+version or an SEO-focus version for the article's version.
+
+For a draft SEO change, PATCH only the intended overrides to the article's
+`/seo` route. This body changes the SEO description while retaining its other
+SEO fields:
+
+```json
+{"description":"Install a Pressprout site and publish its first article."}
+```
+
+An empty string clears a text override. A changed patch creates a new draft
+revision while preserving unrelated body, fields, terms, media and module
+data. It does not change the selected public revision. An unchanged normalized
+patch does not manufacture another revision.
+
+Focus phrases are private editorial metadata. PUT the required `phrases`
+array to `/seo-focus`; include `related` only when replacing the related phrase
+groups as well. Omission preserves those groups, while `related: []` clears
+them. For example:
+
+```json
+{"phrases":["Pressprout setup"],"related":[["CMS installation","first publication"]]}
+```
+
+For site defaults, GET `/api/v1/site/seo`, retain its ETag, and edit the returned
+`settings` object. PUT that complete settings object as the request body,
+without the outer `version`/`settings` response wrapper. Omitted settings
+return to defaults; this is not a partial patch. Changes can affect existing
+public titles, robots rules, verification metadata and sitemap eligibility
+immediately. Newly selected images need public renditions.
+
+An MCP client uses `if_match` plus `patch` for `saveEditorialSEO`, `phrases`
+and optional `related` for `setArticleSEOFocus`, or the complete `settings`
+for `setSiteSEOSettings`. Article operations also require `content_id`.
+Successful tool responses contain `data` and `etag`. On a stale version,
+reload the correct resource and reconcile the edit. After an uncertain write
+or an unreadable receipt, inspect current state before considering another
+write; these SEO operations do not use the comment request-ID replay protocol.
 
 ## Publish the revision that was reviewed
 
