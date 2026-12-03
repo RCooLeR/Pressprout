@@ -6158,6 +6158,7 @@
     "Create article drafts": "Creează ciorne de articole",
     "Read content types": "Consultă tipurile de conținut",
     "Read a content type schema": "Consultă schema unui tip de conținut",
-    "Read module field definitions": "Consultă definițiile câmpurilor modulului"
+    "Read module field definitions": "Consultă definițiile câmpurilor modulului",
+    "Read article translations": "Consultă traducerile articolului"
   }
 }

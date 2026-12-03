@@ -42,6 +42,7 @@ export const operationLabels = {
   listMediaVersions: "Read media version history",
   listArticles: "Find articles",
   listArticleFilters: "Read article filters and counts",
+  listTranslations: "Read article translations",
   listNavigationMenus: "Read navigation menus",
   getNavigationMenu: "Read a navigation menu",
   saveNavigationMenu: "Change a navigation menu",
@@ -81,7 +82,7 @@ export function editorialSchemaOperation(id: string): boolean {
 
 // Unknown retained operations stay conservatively site-wide until removed.
 export function wholeSiteOperation(id: string): boolean {
-  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion"].includes(id);
+  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations"].includes(id);
 }
 
 // Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
@@ -92,7 +93,8 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
       operation.binding_kind === "per_call" &&
       operation.scope_kind === (editorialOperation(operation.id) || editorialSchemaOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
       (!editorialOperation(operation.id) || operation.domain === "content") &&
-      (!editorialSchemaOperation(operation.id) || operation.domain === (operation.id === "listEditorialModuleFields" ? "modules" : "schemas")) && operation.eligible)
+      (!editorialSchemaOperation(operation.id) || operation.domain === (operation.id === "listEditorialModuleFields" ? "modules" : "schemas")) &&
+      (operation.id !== "listTranslations" || operation.domain === "content") && operation.eligible)
   ).map(operation => operation.id));
 }
 

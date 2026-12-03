@@ -6126,6 +6126,7 @@
     "Create article drafts": "สร้างฉบับร่างบทความ",
     "Read content types": "ดูประเภทเนื้อหา",
     "Read a content type schema": "ดูโครงสร้างของประเภทเนื้อหา",
-    "Read module field definitions": "ดูคำจำกัดความฟิลด์ของโมดูล"
+    "Read module field definitions": "ดูคำจำกัดความฟิลด์ของโมดูล",
+    "Read article translations": "ดูคำแปลของบทความ"
   }
 }

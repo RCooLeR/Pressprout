@@ -6174,6 +6174,7 @@
     "Create article drafts": "Tworzenie szkiców artykułów",
     "Read content types": "Odczyt typów treści",
     "Read a content type schema": "Odczyt schematu typu treści",
-    "Read module field definitions": "Odczyt definicji pól modułu"
+    "Read module field definitions": "Odczyt definicji pól modułu",
+    "Read article translations": "Odczyt tłumaczeń artykułu"
   }
 }
