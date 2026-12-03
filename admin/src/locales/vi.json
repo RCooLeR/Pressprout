@@ -6129,6 +6129,10 @@
     "Read module field definitions": "Xem định nghĩa trường của mô-đun",
     "Publish articles": "Xuất bản bài viết",
     "Unpublish articles": "Gỡ bài viết khỏi xuất bản",
-    "Read article translations": "Xem bản dịch bài viết"
+    "Read article translations": "Xem bản dịch bài viết",
+    "Read draft SEO": "Đọc dữ liệu SEO của bản nháp",
+    "Read SEO overview": "Đọc tổng quan SEO",
+    "Read article focus phrases": "Đọc cụm từ trọng tâm của bài viết",
+    "Read site SEO settings": "Đọc cài đặt SEO của trang web"
   }
 }

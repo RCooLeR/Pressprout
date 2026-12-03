@@ -6161,6 +6161,10 @@
     "Read module field definitions": "Consulter les définitions de champs d’un module",
     "Publish articles": "Publier des articles",
     "Unpublish articles": "Dépublier des articles",
-    "Read article translations": "Consulter les traductions de l’article"
+    "Read article translations": "Consulter les traductions de l’article",
+    "Read draft SEO": "Consulter le SEO des brouillons",
+    "Read SEO overview": "Consulter la synthèse SEO",
+    "Read article focus phrases": "Consulter les expressions clés d’un article",
+    "Read site SEO settings": "Consulter les paramètres SEO du site"
   }
 }

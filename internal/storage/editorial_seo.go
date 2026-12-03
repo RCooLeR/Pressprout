@@ -16,6 +16,7 @@ import (
 
 // EditorialSEODraft describes the current draft and its editable SEO overrides.
 type EditorialSEODraft struct {
+	typeID        uuid.UUID   // Retained authority identity; never part of the public DTO.
 	ContentID     uuid.UUID   `json:"content_id"`
 	TypeKey       string      `json:"type_key"`
 	Locale        string      `json:"locale"`
@@ -43,6 +44,10 @@ func (s *Store) EditorialSEODrafts(ctx context.Context, scope EditorialScope, af
 	}
 	page += `) IS NOT NULL
 		AND (SELECT 1 FROM article_revisions a WHERE a.content_id=i.content_id AND a.revision=i.draft_revision) IS NOT NULL`
+	if scope.TypeID != uuid.Nil {
+		page += " AND i.type_id=?"
+		args = append(args, s.id(scope.TypeID))
+	}
 	if scope.Locale != "" {
 		page += " AND i.locale=?"
 		args = append(args, scope.Locale)
@@ -56,7 +61,7 @@ func (s *Store) EditorialSEODrafts(ctx context.Context, scope EditorialScope, af
 		args = append(args, s.id(after))
 	}
 	projection, metadataJoin := s.editorialSEOProjection()
-	query := `SELECT i.content_id,t.api_key,i.locale,a.title,i.concurrency_version,i.draft_revision,` + projection +
+	query := `SELECT i.content_id,i.type_id,t.api_key,i.locale,a.title,i.concurrency_version,i.draft_revision,` + projection +
 		` FROM (` + page + ` ORDER BY i.content_id LIMIT ?) found
 		JOIN content_items i ON i.content_id=found.content_id
 		JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id
@@ -71,7 +76,7 @@ func (s *Store) EditorialSEODrafts(ctx context.Context, scope EditorialScope, af
 	for rows.Next() {
 		var item EditorialSEODraft
 		var format, version, seo, legacyBody []byte
-		if err := rows.Scan(&item.ContentID, &item.TypeKey, &item.Locale, &item.Title, &item.Version, &item.DraftRevision,
+		if err := rows.Scan(&item.ContentID, &item.typeID, &item.TypeKey, &item.Locale, &item.Title, &item.Version, &item.DraftRevision,
 			&format, &version, &seo, &legacyBody); err != nil {
 			return nil, err
 		}

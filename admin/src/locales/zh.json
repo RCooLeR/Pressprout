@@ -6129,6 +6129,10 @@
     "Read module field definitions": "查看模块字段定义",
     "Publish articles": "发布文章",
     "Unpublish articles": "撤下文章",
-    "Read article translations": "查看文章翻译"
+    "Read article translations": "查看文章翻译",
+    "Read draft SEO": "查看草稿 SEO 数据",
+    "Read SEO overview": "查看 SEO 概览",
+    "Read article focus phrases": "查看文章 SEO 核心词组",
+    "Read site SEO settings": "查看站点 SEO 设置"
   }
 }

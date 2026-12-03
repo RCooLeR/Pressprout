@@ -6177,6 +6177,10 @@
     "Read module field definitions": "Zobrazit definice polí modulu",
     "Publish articles": "Publikovat články",
     "Unpublish articles": "Zrušit publikování článků",
-    "Read article translations": "Zobrazit překlady článku"
+    "Read article translations": "Zobrazit překlady článku",
+    "Read draft SEO": "Zobrazit SEO údaje konceptů",
+    "Read SEO overview": "Zobrazit přehled SEO",
+    "Read article focus phrases": "Zobrazit klíčové SEO fráze článku",
+    "Read site SEO settings": "Zobrazit nastavení SEO webu"
   }
 }

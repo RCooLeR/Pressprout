@@ -49,6 +49,10 @@ export const operationLabels = {
   createDraft: "Create article drafts",
   publish: "Publish articles",
   unpublish: "Unpublish articles",
+  listEditorialSEODrafts: "Read draft SEO",
+  getSEOOverview: "Read SEO overview",
+  getArticleSEOFocus: "Read article focus phrases",
+  getSiteSEOSettings: "Read site SEO settings",
   listTypes: "Read content types",
   typeSchema: "Read a content type schema",
   listEditorialModuleFields: "Read module field definitions",
@@ -82,9 +86,17 @@ export function editorialSchemaOperation(id: string): boolean {
   return ["listTypes", "typeSchema", "listEditorialModuleFields"].includes(id);
 }
 
+export function editorialSEOOperation(id: string): boolean {
+  return id === "listEditorialSEODrafts" || id === "getSEOOverview";
+}
+
+export function seoReadOperation(id: string): boolean {
+  return editorialSEOOperation(id) || id === "getArticleSEOFocus" || id === "getSiteSEOSettings";
+}
+
 // Unknown retained operations stay conservatively site-wide until removed.
 export function wholeSiteOperation(id: string): boolean {
-  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "publish", "unpublish"].includes(id);
+  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !editorialSEOOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "publish", "unpublish", "getArticleSEOFocus"].includes(id);
 }
 
 // Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
@@ -93,9 +105,10 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
     eligible.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version) &&
     catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version &&
       operation.binding_kind === "per_call" &&
-      operation.scope_kind === (editorialOperation(operation.id) || editorialSchemaOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
+      operation.scope_kind === (editorialOperation(operation.id) || editorialSchemaOperation(operation.id) || editorialSEOOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
       (!editorialOperation(operation.id) || operation.domain === "content") &&
       (!editorialSchemaOperation(operation.id) || operation.domain === (operation.id === "listEditorialModuleFields" ? "modules" : "schemas")) &&
+      (!seoReadOperation(operation.id) || operation.domain === "seo") &&
       (operation.id !== "listTranslations" || operation.domain === "content") &&
       (!["publish", "unpublish"].includes(operation.id) || operation.domain === "content") && operation.eligible)
   ).map(operation => operation.id));

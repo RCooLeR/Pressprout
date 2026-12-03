@@ -6145,6 +6145,10 @@
     "Read module field definitions": "Felddefinitionen eines Moduls lesen",
     "Publish articles": "Artikel veröffentlichen",
     "Unpublish articles": "Veröffentlichung von Artikeln zurücknehmen",
-    "Read article translations": "Artikelübersetzungen lesen"
+    "Read article translations": "Artikelübersetzungen lesen",
+    "Read draft SEO": "SEO-Daten für Entwürfe lesen",
+    "Read SEO overview": "SEO-Übersicht lesen",
+    "Read article focus phrases": "Fokusbegriffe eines Artikels lesen",
+    "Read site SEO settings": "SEO-Einstellungen der Website lesen"
   }
 }

@@ -169,6 +169,7 @@ func PublicationOperation(method, pattern string) string {
 }
 func PerCallRoutes() []Route {
 	result := append(AnalyticsRoutes(), DiscussionRoutes()...)
+	result = append(result, SEOReadRoutes()...)
 	result = append(result, GeneralSettingsRoutes()...)
 	result = append(result, ReadingSettingsRoutes()...)
 	result = append(result, SearchSettingsRoutes()...)
@@ -190,6 +191,23 @@ func SearchSettingsRoutes() []Route {
 func SearchSettingsOperation(method, pattern string) string {
 	for _, route := range SearchSettingsRoutes() {
 		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func SEOReadRoutes() []Route {
+	return []Route{
+		{"listEditorialSEODrafts", "GET", "GET /api/v1/seo/drafts", "listEditorialSEODrafts"},
+		{"getSEOOverview", "GET", "GET /api/v1/seo/overview", "getSEOOverview"},
+		{"getArticleSEOFocus", "GET", "GET /api/v1/content/{id}/seo-focus", "getArticleSEOFocus"},
+		{"getSiteSEOSettings", "GET", "GET /api/v1/site/seo", "getSiteSEOSettings"},
+	}
+}
+func SEOReadOperation(method, pattern string) string {
+	for _, route := range SEOReadRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD") {
 			return route.ID
 		}
 	}
