@@ -20,13 +20,16 @@ import (
 	"pressprout/internal/editorialmcp"
 	"pressprout/internal/machineops"
 	"pressprout/internal/rendering"
+	"pressprout/internal/semantic"
 	"pressprout/internal/storage"
 )
 
 type Server struct {
-	Store         *storage.Store
-	Site          uuid.UUID
-	HostID        uuid.UUID
+	Store  *storage.Store
+	Site   uuid.UUID
+	HostID uuid.UUID
+	// Search is the deployment runtime shared with Desk, set before serving.
+	Search        *semantic.Search
 	Protocol      *oauthserver.Server
 	Generation    int64
 	Origin        string

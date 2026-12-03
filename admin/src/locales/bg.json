@@ -6129,6 +6129,8 @@
     "Change general site settings": "Промяна на общите настройки на сайта",
     "Read reading settings": "Преглед на настройките за четене",
     "Change reading settings": "Промяна на настройките за четене",
-    "Find homepage and posts page choices": "Търсене на опции за начална страница и страница с публикации"
+    "Find homepage and posts page choices": "Търсене на опции за начална страница и страница с публикации",
+    "Read Search settings and index readiness": "Преглед на настройките за търсене и готовността на индекса",
+    "Change Search settings": "Промяна на настройките за търсене"
   }
 }

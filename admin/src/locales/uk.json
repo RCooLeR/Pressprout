@@ -6161,6 +6161,8 @@
     "Change general site settings": "Змінювати загальні налаштування сайту",
     "Read reading settings": "Переглянути налаштування читання",
     "Change reading settings": "Змінити налаштування читання",
-    "Find homepage and posts page choices": "Знайти варіанти головної сторінки та сторінки дописів"
+    "Find homepage and posts page choices": "Знайти варіанти головної сторінки та сторінки дописів",
+    "Read Search settings and index readiness": "Переглянути налаштування пошуку та готовність індексу",
+    "Change Search settings": "Змінити налаштування пошуку"
   }
 }

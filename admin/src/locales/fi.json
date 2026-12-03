@@ -6129,6 +6129,8 @@
     "Change general site settings": "Muuta sivuston yleisiä asetuksia",
     "Read reading settings": "Näytä lukemisen asetukset",
     "Change reading settings": "Muuta lukemisen asetuksia",
-    "Find homepage and posts page choices": "Etsi vaihtoehtoja etusivulle ja artikkelisivulle"
+    "Find homepage and posts page choices": "Etsi vaihtoehtoja etusivulle ja artikkelisivulle",
+    "Read Search settings and index readiness": "Lue hakuasetukset ja indeksin valmius",
+    "Change Search settings": "Muuta hakuasetuksia"
   }
 }
