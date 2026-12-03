@@ -6119,6 +6119,9 @@
     "Read media library": "查看媒体库",
     "Read media version history": "查看媒体版本历史",
     "Find articles": "查找文章",
-    "Read article filters and counts": "查看文章筛选条件和数量"
+    "Read article filters and counts": "查看文章筛选条件和数量",
+    "Read content types": "查看内容类型",
+    "Read a content type schema": "查看内容类型架构",
+    "Read module field definitions": "查看模块字段定义"
   }
 }

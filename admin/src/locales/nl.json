@@ -6135,6 +6135,9 @@
     "Read media library": "Mediabibliotheek bekijken",
     "Read media version history": "Versiegeschiedenis van media bekijken",
     "Find articles": "Artikelen zoeken",
-    "Read article filters and counts": "Artikelfilters en aantallen bekijken"
+    "Read article filters and counts": "Artikelfilters en aantallen bekijken",
+    "Read content types": "Contenttypen bekijken",
+    "Read a content type schema": "Het schema van een contenttype bekijken",
+    "Read module field definitions": "Velddefinities van een module bekijken"
   }
 }

@@ -197,6 +197,10 @@ func (s *Store) EditorialTypes(ctx context.Context, scope EditorialScope, after 
 		LEFT JOIN content_type_settings s ON s.site_id=t.site_id AND s.type_id=t.type_id
 		WHERE t.site_id=? AND t.provisioning_state='active'`
 	args := []any{s.id(scope.SiteID)}
+	if scope.TypeID != uuid.Nil {
+		q += " AND t.type_id=?"
+		args = append(args, s.id(scope.TypeID))
+	}
 	if scope.ContentID != uuid.Nil {
 		q += " AND EXISTS (SELECT 1 FROM content_items i WHERE i.site_id=t.site_id AND i.type_id=t.type_id AND i.content_id=? AND i.trashed=FALSE"
 		args = append(args, s.id(scope.ContentID))
@@ -216,6 +220,7 @@ func (s *Store) EditorialTypes(ctx context.Context, scope EditorialScope, after 
 	}
 	defer rows.Close()
 	items := make([]TypeSummary, 0, limit)
+	budget := contentCollectionBudget{remaining: ContentCollectionResponseLimit}
 	for rows.Next() {
 		var item TypeSummary
 		var settings []byte
@@ -229,7 +234,9 @@ func (s *Store) EditorialTypes(ctx context.Context, scope EditorialScope, after 
 			}
 			item.Settings = &decoded
 		}
-		items = append(items, item)
+		if err := appendCollectionValue(&budget, &items, item); err != nil {
+			return nil, err
+		}
 	}
 	return items, rows.Err()
 }

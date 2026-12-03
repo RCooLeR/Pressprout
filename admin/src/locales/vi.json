@@ -6119,6 +6119,9 @@
     "Read media library": "Xem thư viện phương tiện",
     "Read media version history": "Xem lịch sử phiên bản của phương tiện",
     "Find articles": "Tìm bài viết",
-    "Read article filters and counts": "Xem bộ lọc và số lượng bài viết"
+    "Read article filters and counts": "Xem bộ lọc và số lượng bài viết",
+    "Read content types": "Xem các loại nội dung",
+    "Read a content type schema": "Xem lược đồ của một loại nội dung",
+    "Read module field definitions": "Xem định nghĩa trường của mô-đun"
   }
 }

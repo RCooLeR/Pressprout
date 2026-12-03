@@ -40,6 +40,9 @@ func AllowsPerCallOperation(grant UserGrant, id string) bool {
 	if definition.ScopeKind == "site" {
 		return AllowsSiteOperation(grant, id)
 	}
+	if (definition.Domain == "schemas" || definition.Domain == "modules") && definition.ScopeKind == "editorial" {
+		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) && (id != "listEditorialModuleFields" || grant.Allows("content.edit", grant.Locale, grant.ObjectID))
+	}
 	if definition.Domain == "content" && definition.ScopeKind == "editorial" {
 		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID)
 	}

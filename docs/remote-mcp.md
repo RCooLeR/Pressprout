@@ -252,3 +252,9 @@ retrying. No schema migration is required.
 ## Private media metadata
 
 `listMedia` and `listMediaVersions` are independent, explicitly approved read operations for the operator's private media metadata. They require the owner's current unrestricted site-wide operator grant. `listMedia` accepts optional `before`, `limit`, `view`, `type`, `month`, `unattached` and `prefix`; `listMediaVersions` requires `file_id` and accepts the same filters except `view`. The site is fixed by the connection, pages contain at most 100 rows, and continuation uses the native `next` version ID. Unknown or null inputs are rejected. The results contain metadata, not private file bytes or previews, and are fenced before release.
+
+## Exact type and schema discovery tools
+
+`listTypes`, `typeSchema` and `listEditorialModuleFields` are separately approved editorial reads. `listTypes` accepts optional `after` and `limit` using native type UUID pagination. The other tools require `type_id`; `typeSchema` returns `{data,etag}` and module-field discovery returns `{items}`. Draft-read rights are required, with edit rights also required for module-field discovery. Live account and credential selectors intersect on every request. Selected-article access is limited to that article's type; an exact key type also applies before pagination. Schema definitions follow the native field-visibility projection, including hidden pending-update suppression. Credential, selected-object and schema-policy changes fence private output; no field values, schema edits or module configuration are exposed.
+
+Module-field receipts recheck the exact compiled declarations and every relevant package’s activation state and generation. Disabling, replacing or re-enabling a module before release invalidates a prepared response.

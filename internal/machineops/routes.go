@@ -103,13 +103,29 @@ func ContentCollectionOperation(method, pattern string) string {
 	}
 	return ""
 }
+func SchemaDiscoveryRoutes() []Route {
+	return []Route{
+		{"listTypes", "GET", "GET /api/v1/types", "listTypes"},
+		{"typeSchema", "GET", "GET /api/v1/types/{id}", "typeSchema"},
+		{"listEditorialModuleFields", "GET", "GET /api/v1/types/{id}/module-fields", "listEditorialModuleFields"},
+	}
+}
+func SchemaDiscoveryOperation(method, pattern string) string {
+	for _, route := range SchemaDiscoveryRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
 func PerCallRoutes() []Route {
 	result := append(AnalyticsRoutes(), DiscussionRoutes()...)
 	result = append(result, GeneralSettingsRoutes()...)
 	result = append(result, ReadingSettingsRoutes()...)
 	result = append(result, SearchSettingsRoutes()...)
 	result = append(result, MediaRoutes()...)
-	return append(result, ContentCollectionRoutes()...)
+	result = append(result, ContentCollectionRoutes()...)
+	return append(result, SchemaDiscoveryRoutes()...)
 }
 
 func SearchSettingsRoutes() []Route {

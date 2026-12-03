@@ -6151,6 +6151,9 @@
     "Read media library": "Pregled medijske knjižnice",
     "Read media version history": "Pregled povijesti verzija medija",
     "Find articles": "Pronalaženje članaka",
-    "Read article filters and counts": "Pregled filtara i broja članaka"
+    "Read article filters and counts": "Pregled filtara i broja članaka",
+    "Read content types": "Pregled vrsta sadržaja",
+    "Read a content type schema": "Pregled sheme vrste sadržaja",
+    "Read module field definitions": "Pregled definicija polja modula"
   }
 }

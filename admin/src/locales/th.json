@@ -6119,6 +6119,9 @@
     "Read media library": "ดูคลังสื่อ",
     "Read media version history": "ดูประวัติเวอร์ชันของสื่อ",
     "Find articles": "ค้นหาบทความ",
-    "Read article filters and counts": "ดูตัวกรองและจำนวนบทความ"
+    "Read article filters and counts": "ดูตัวกรองและจำนวนบทความ",
+    "Read content types": "ดูประเภทเนื้อหา",
+    "Read a content type schema": "ดูโครงสร้างของประเภทเนื้อหา",
+    "Read module field definitions": "ดูคำจำกัดความฟิลด์ของโมดูล"
   }
 }

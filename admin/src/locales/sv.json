@@ -6135,6 +6135,9 @@
     "Read media library": "Läs mediebiblioteket",
     "Read media version history": "Läs mediets versionshistorik",
     "Find articles": "Hitta artiklar",
-    "Read article filters and counts": "Läs artikelfilter och antal"
+    "Read article filters and counts": "Läs artikelfilter och antal",
+    "Read content types": "Läs innehållstyper",
+    "Read a content type schema": "Läs schemat för en innehållstyp",
+    "Read module field definitions": "Läs modulens fältdefinitioner"
   }
 }

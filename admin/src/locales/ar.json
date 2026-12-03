@@ -6199,6 +6199,9 @@
     "Read media library": "قراءة مكتبة الوسائط",
     "Read media version history": "قراءة سجل إصدارات الوسائط",
     "Find articles": "العثور على المقالات",
-    "Read article filters and counts": "قراءة عوامل تصفية المقالات وأعدادها"
+    "Read article filters and counts": "قراءة عوامل تصفية المقالات وأعدادها",
+    "Read content types": "قراءة أنواع المحتوى",
+    "Read a content type schema": "قراءة مخطط نوع المحتوى",
+    "Read module field definitions": "قراءة تعريفات حقول الوحدة"
   }
 }

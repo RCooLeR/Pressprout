@@ -6167,6 +6167,9 @@
     "Read media library": "Zobrazit knihovnu médií",
     "Read media version history": "Zobrazit historii verzí médií",
     "Find articles": "Najít články",
-    "Read article filters and counts": "Zobrazit filtry článků a jejich počty"
+    "Read article filters and counts": "Zobrazit filtry článků a jejich počty",
+    "Read content types": "Zobrazit typy obsahu",
+    "Read a content type schema": "Zobrazit schéma typu obsahu",
+    "Read module field definitions": "Zobrazit definice polí modulu"
   }
 }
