@@ -268,6 +268,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			description = "Read explicitly approved native editorial type and schema metadata with the current owner and credential restrictions."
 		}
 
+		if route.ID == "listTranslations" {
+			fields, required = translationInputFields()
+			description = "List readable translations of the specified source using current account and credential restrictions."
+		}
 		if definition.Domain == "content" && definition.ScopeKind == "editorial" {
 			fields, required = contentCollectionFields(route.ID)
 			description = "Read the explicitly approved native editorial collection " + route.ID + ". Current owner rights and credential locale/type/article restrictions intersect on every call. Viewing Trash or redirect destinations additionally requires native publication rights; this operation grants no publication or mutation."
@@ -289,6 +293,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			}
 			if definition.Domain == "schemas" || definition.Domain == "modules" {
 				return s.schemaTool(ctx, remote, route.ID, req)
+			}
+			if route.ID == "listTranslations" {
+				return s.translationTool(ctx, remote, req)
 			}
 			if definition.Domain == "content" && definition.ScopeKind == "editorial" {
 				return s.contentCollectionTool(ctx, remote, route.ID, req)

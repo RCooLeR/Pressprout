@@ -6142,6 +6142,7 @@
     "Create article drafts": "Създаване на чернови на статии",
     "Read content types": "Преглед на типовете съдържание",
     "Read a content type schema": "Преглед на схемата на тип съдържание",
-    "Read module field definitions": "Преглед на дефинициите на полетата на модула"
+    "Read module field definitions": "Преглед на дефинициите на полетата на модула",
+    "Read article translations": "Преглед на преводите на статията"
   }
 }

@@ -280,3 +280,8 @@ This tool is non-idempotent. It has no replay token; an uncertain commit or lost
 `listTypes`, `typeSchema` and `listEditorialModuleFields` are separately approved editorial reads. `listTypes` accepts optional `after` and `limit` using native type UUID pagination. The other tools require `type_id`; `typeSchema` returns `{data,etag}` and module-field discovery returns `{items}`. Draft-read rights are required, with edit rights also required for module-field discovery. Live account and credential selectors intersect on every request. Selected-article access is limited to that article's type; an exact key type also applies before pagination. Schema definitions follow the native field-visibility projection, including hidden pending-update suppression. Credential, selected-object and schema-policy changes fence private output; no field values, schema edits or module configuration are exposed.
 
 Module-field receipts recheck the exact compiled declarations and every relevant package’s activation state and generation. Disabling, replacing or re-enabling a module before release invalidates a prepared response.
+
+
+## Translation discovery tool
+
+`listTranslations` is a separate exact per-call read; it takes `content_id` and optional `after` and `limit`, returning the native `{items,next?}` page. The current owner must be able to read the source, and the owner and credential selectors restrict the source and siblings. An article-scoped grant returns no sibling identities. This permission does not create or publish translations, and legacy selected-article permissions do not imply it. Responses are bounded and fenced against credential, owner and source changes before release.

@@ -6174,6 +6174,7 @@
     "Create article drafts": "Створювати чернетки статей",
     "Read content types": "Переглянути типи вмісту",
     "Read a content type schema": "Переглянути схему типу вмісту",
-    "Read module field definitions": "Переглянути визначення полів модуля"
+    "Read module field definitions": "Переглянути визначення полів модуля",
+    "Read article translations": "Переглянути переклади статті"
   }
 }

@@ -6142,6 +6142,7 @@
     "Create article drafts": "Skapa artikelutkast",
     "Read content types": "Läs innehållstyper",
     "Read a content type schema": "Läs schemat för en innehållstyp",
-    "Read module field definitions": "Läs modulens fältdefinitioner"
+    "Read module field definitions": "Läs modulens fältdefinitioner",
+    "Read article translations": "Läs artikelöversättningar"
   }
 }

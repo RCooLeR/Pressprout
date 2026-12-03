@@ -25,6 +25,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if op := machineops.TranslationOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.SchemaDiscoveryOperation(method, pattern); op != "" {
 		return op
 	}
@@ -170,7 +173,9 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	authority := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: a.siteID, ActorID: identity.OwnerID, ExpectedEpoch: epoch, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, Operation: operation}
 	tracked := &personalKeyResponse{ResponseWriter: w}
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
-	if isSchema {
+	if operation == "listTranslations" {
+		a.authorityTranslations(tracked, r, storage.OperationAuthority(authority), target)
+	} else if isSchema {
 		target = uuid.Nil
 		if operation != "listTypes" {
 			parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/types/"), "/")

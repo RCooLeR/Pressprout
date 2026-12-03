@@ -6206,6 +6206,7 @@
     "Create article drafts": "إنشاء مسودات مقالات",
     "Read content types": "قراءة أنواع المحتوى",
     "Read a content type schema": "قراءة مخطط نوع المحتوى",
-    "Read module field definitions": "قراءة تعريفات حقول الوحدة"
+    "Read module field definitions": "قراءة تعريفات حقول الوحدة",
+    "Read article translations": "قراءة ترجمات المقالات"
   }
 }

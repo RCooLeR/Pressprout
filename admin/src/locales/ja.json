@@ -6126,6 +6126,7 @@
     "Create article drafts": "記事の下書きを作成",
     "Read content types": "コンテンツタイプを確認",
     "Read a content type schema": "コンテンツタイプのスキーマを確認",
-    "Read module field definitions": "モジュールのフィールド定義を確認"
+    "Read module field definitions": "モジュールのフィールド定義を確認",
+    "Read article translations": "記事の翻訳を確認"
   }
 }

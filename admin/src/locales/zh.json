@@ -6126,6 +6126,7 @@
     "Create article drafts": "创建文章草稿",
     "Read content types": "查看内容类型",
     "Read a content type schema": "查看内容类型架构",
-    "Read module field definitions": "查看模块字段定义"
+    "Read module field definitions": "查看模块字段定义",
+    "Read article translations": "查看文章翻译"
   }
 }
