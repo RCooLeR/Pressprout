@@ -6207,6 +6207,8 @@
     "Read content types": "قراءة أنواع المحتوى",
     "Read a content type schema": "قراءة مخطط نوع المحتوى",
     "Read module field definitions": "قراءة تعريفات حقول الوحدة",
+    "Publish articles": "نشر المقالات",
+    "Unpublish articles": "سحب نشر المقالات",
     "Read article translations": "قراءة ترجمات المقالات"
   }
 }

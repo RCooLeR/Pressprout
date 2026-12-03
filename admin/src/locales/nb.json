@@ -6143,6 +6143,8 @@
     "Read content types": "Les innholdstyper",
     "Read a content type schema": "Les skjemaet for en innholdstype",
     "Read module field definitions": "Les modullets feltdefinisjoner",
+    "Publish articles": "Publiser artikler",
+    "Unpublish articles": "Trekk artikler tilbake fra publisering",
     "Read article translations": "Les artikkeloversettelser"
   }
 }

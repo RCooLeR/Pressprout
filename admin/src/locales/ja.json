@@ -6127,6 +6127,8 @@
     "Read content types": "コンテンツタイプを確認",
     "Read a content type schema": "コンテンツタイプのスキーマを確認",
     "Read module field definitions": "モジュールのフィールド定義を確認",
+    "Publish articles": "記事を公開",
+    "Unpublish articles": "記事の公開を取り下げ",
     "Read article translations": "記事の翻訳を確認"
   }
 }

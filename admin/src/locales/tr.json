@@ -6143,6 +6143,8 @@
     "Read content types": "İçerik türlerini görüntüle",
     "Read a content type schema": "Bir içerik türünün şemasını görüntüle",
     "Read module field definitions": "Modül alan tanımlarını görüntüle",
+    "Publish articles": "Makaleleri yayımla",
+    "Unpublish articles": "Makalelerin yayımını geri çek",
     "Read article translations": "Makale çevirilerini görüntüle"
   }
 }

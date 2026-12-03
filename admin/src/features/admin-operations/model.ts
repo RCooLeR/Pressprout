@@ -47,6 +47,8 @@ export const operationLabels = {
   getNavigationMenu: "Read a navigation menu",
   saveNavigationMenu: "Change a navigation menu",
   createDraft: "Create article drafts",
+  publish: "Publish articles",
+  unpublish: "Unpublish articles",
   listTypes: "Read content types",
   typeSchema: "Read a content type schema",
   listEditorialModuleFields: "Read module field definitions",
@@ -82,7 +84,7 @@ export function editorialSchemaOperation(id: string): boolean {
 
 // Unknown retained operations stay conservatively site-wide until removed.
 export function wholeSiteOperation(id: string): boolean {
-  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations"].includes(id);
+  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "publish", "unpublish"].includes(id);
 }
 
 // Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
@@ -94,7 +96,8 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
       operation.scope_kind === (editorialOperation(operation.id) || editorialSchemaOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
       (!editorialOperation(operation.id) || operation.domain === "content") &&
       (!editorialSchemaOperation(operation.id) || operation.domain === (operation.id === "listEditorialModuleFields" ? "modules" : "schemas")) &&
-      (operation.id !== "listTranslations" || operation.domain === "content") && operation.eligible)
+      (operation.id !== "listTranslations" || operation.domain === "content") &&
+      (!["publish", "unpublish"].includes(operation.id) || operation.domain === "content") && operation.eligible)
   ).map(operation => operation.id));
 }
 

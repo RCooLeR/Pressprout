@@ -89,64 +89,19 @@ func (a *API) content(w http.ResponseWriter, r *http.Request, p access.Principal
 		a.sessionDraft(w, r, p)
 		return
 	}
-	status, ok := a.target(w, r, p)
+	id, ok := pathID(w, r)
 	if !ok {
 		return
 	}
-	cap := access.Publish
-	if !p.Allows(cap, status.Locale, status.ContentID) {
-		problem(w, 403, "forbidden", "This account cannot perform this action.")
+	authority, ok := a.draftAuthority(w, r, p)
+	if !ok {
 		return
 	}
-	if !condition(w, r, status.Version) {
-		return
-	}
-	ctx, capture := a.beginPublicationTrace(r)
-	snap, err := a.store.GetRevision(ctx, status.ContentID, status.TypeID, status.DraftRevision)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	if !a.projectSnapshot(w, r, p, &snap) {
-		return
-	}
-	change := storage.PublicationChange{SiteID: a.siteID, ContentID: status.ContentID, ActorID: p.UserID, ExpectedVersion: status.Version}
-	var eventID uuid.UUID
-	var revision int64
-	outcome := "content.published"
+	op := "publish"
 	if r.Method == http.MethodDelete {
-		eventID, err = a.store.UnpublishWithEvent(ctx, change)
-		if err != nil {
-			a.transitionError(w, r, status, err)
-			return
-		}
-		outcome = "content.unpublished"
-		if status.PublishedRevision != nil {
-			revision = *status.PublishedRevision
-		}
-		status.PublishedRevision, status.Path, status.Visibility = nil, nil, nil
-		status.Generation++
-	} else {
-		var in struct {
-			Revision   int64  `json:"revision"`
-			Path       string `json:"path"`
-			Visibility string `json:"visibility"`
-		}
-		if !decode(w, r, &in, 8<<10) {
-			return
-		}
-		published, committed, err := a.store.PublishWithEvent(ctx, storage.PublishInput{PublicationChange: change, HostID: a.hostID,
-			Revision: in.Revision, Path: in.Path, Visibility: in.Visibility})
-		if err != nil {
-			a.transitionError(w, r, status, err)
-			return
-		}
-		status.PublishedRevision, status.Path, status.Visibility = &published.Revision, &published.Path, &in.Visibility
-		status.Generation = published.Generation
-		eventID, revision = committed, published.Revision
+		op = "unpublish"
 	}
-	status.Version++
-	a.sendPublication(w, view(status, snap), capture, eventID, outcome, revision)
+	a.authorityPublication(w, r, storage.OperationAuthority(authority), id, op)
 }
 
 func (a *API) transitionError(w http.ResponseWriter, r *http.Request, prior storage.ContentStatus, err error) {

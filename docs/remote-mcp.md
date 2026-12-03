@@ -285,3 +285,9 @@ Module-field receipts recheck the exact compiled declarations and every relevant
 ## Translation discovery tool
 
 `listTranslations` is a separate exact per-call read; it takes `content_id` and optional `after` and `limit`, returning the native `{items,next?}` page. The current owner must be able to read the source, and the owner and credential selectors restrict the source and siblings. An article-scoped grant returns no sibling identities. This permission does not create or publish translations, and legacy selected-article permissions do not imply it. Responses are bounded and fenced against credential, owner and source changes before release.
+
+## Explicit publication tools
+
+`publish` and `unpublish` are separately approved `admin:write` operations. Each accepts `content_id` and a strong `if_match`; `publish` additionally requires `revision`, `path` and `visibility` (`public` or `private`). They use the owner's current article read and publish permissions and the same native publication and review rules. Their JSON result is the native field-projected article receipt. These permissions do not grant password management or settings changes.
+
+An uncertain commit or a withheld receipt can mean the publication changed. Inspect the article before retrying. A stale version is reported only after checking current authority, as are data-dependent rejection categories.

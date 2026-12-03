@@ -6175,6 +6175,8 @@
     "Read content types": "Zobraziť typy obsahu",
     "Read a content type schema": "Zobraziť schému typu obsahu",
     "Read module field definitions": "Zobraziť definície polí modulu",
+    "Publish articles": "Publikovať články",
+    "Unpublish articles": "Stiahnuť články z publikovania",
     "Read article translations": "Zobraziť preklady článku"
   }
 }
