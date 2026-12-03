@@ -216,5 +216,5 @@ func (s *Store) VerifyRemoteMCPState(ctx context.Context) error {
 			return errors.New("invalid remote MCP configuration binding")
 		}
 	}
-	return nil
+	return s.verifyRemoteMCPOperationState(ctx)
 }

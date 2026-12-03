@@ -54,3 +54,21 @@ test("reducing history access cannot grant draft access or resurrect a removed p
   assert.deepEqual(keyPolicy(reduced).operations,["history"]);
   assert.equal(validKeyForm({...reduced,history:false},90,now),false);
 });
+
+test("site permissions preserve exact selected operations and cannot hide content restrictions", async () => {
+  const {editKey,keyPolicy,localDateTime,validKeyForm} = await model();
+  const now=Date.now(),expires_at=new Date(now+86400000).toISOString();
+  const form={...editKey(),read:false,name:"Reports",expires:localDateTime(expires_at),siteOperations:["getAnalyticsSummary","exportAnalytics"]};
+  assert.deepEqual(keyPolicy(form).operations,["getAnalyticsSummary","exportAnalytics"]);
+  assert.equal(validKeyForm(form,90,now),true);
+  for(const restriction of [{locale:"uk"},{type:"type"},{content:"article"}]) assert.equal(keyPolicy({...form,...restriction}),undefined);
+  assert.equal(keyPolicy({...form,siteOperations:["getAnalyticsSummary","getAnalyticsSummary"]}),undefined);
+  const original={name:"Reports",policy:{operations:form.siteOperations,scope:{},expires_at},operation_versions:{getAnalyticsSummary:1,exportAnalytics:1}};
+  const reduced=editKey(original);
+  assert.equal(validKeyForm({...reduced,siteOperations:["getAnalyticsSummary"]},90,now),true);
+  assert.equal(validKeyForm({...reduced,siteOperations:["getAnalyticsSummary","setAnalyticsSettings"]},90,now),false);
+  assert.equal(validKeyForm({...reduced,siteOperations:[]},90,now),false);
+  assert.equal(validKeyForm({...reduced,read:true},90,now),false);
+  assert.equal(keyPolicy(reduced).expires_at,expires_at);
+  assert.equal(Object.hasOwn(keyPolicy(reduced),"operation_versions"),false);
+});

@@ -3,6 +3,7 @@ import test from "node:test";
 import {mkdir, readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {openDesk, origin, id, operatorSession, editorSession} from "./analytics-fixture.mjs";
+import {operationCatalog} from "./operation-fixture.mjs";
 
 const limits={max_active_per_owner:25,max_active_per_site:1000,max_expiry_days:90,max_retained_per_owner:250,max_retained_per_site:10000};
 const keyID=id(60), typeID=id(61), articleID=id(62);
@@ -24,6 +25,7 @@ test("owner key controls preserve consent, exact CAS, one-time secrets and uncer
     await page.route(origin+"/api/v1/content**",route=>route.fulfill({json:{items:[{content_id:articleID,type_id:typeID,locale:"uk",title:"Field guide"}]}}));
     await page.route(origin+"/api/v1/session/integration-keys**",async route=>{
       const request=route.request(), path=new URL(request.url()).pathname;
+      if(path.endsWith("/operations")) return route.fulfill({json:operationCatalog(["article","save"])});
       if(request.method()==="GET") return route.fulfill({status:readFailure?503:200,json:readFailure?{title:"Unavailable"}:{available:true,can_create_read:true,can_create_save:true,items:key?[key]:[],limits}});
       const body=request.postDataJSON();
       writes.push({method:request.method(),path,tag:request.headers()["if-match"],body});
@@ -129,7 +131,7 @@ test("Arabic key controls retain RTL layout and keyboard access on mobile",{time
   const catalog=JSON.parse(await readFile(new URL("../src/locales/ar.json",import.meta.url),"utf8"))["features/integration-keys/messages"];
   try {
     await page.addInitScript(()=>localStorage.setItem("pressprout.desk.language","ar"));
-    await page.route(origin+"/api/v1/session/integration-keys**",route=>route.fulfill({json:{available:true,can_create_read:true,can_create_save:false,items:[],limits}}));
+    await page.route(origin+"/api/v1/session/integration-keys**",route=>route.fulfill({json:route.request().url().endsWith("/operations") ? operationCatalog(["article"]) : {available:true,can_create_read:true,can_create_save:false,items:[],limits}}));
     await page.goto(origin+"/admin/integration-keys");
     await page.getByRole("heading",{name:catalog["Integration keys"],exact:true}).waitFor();
     assert.equal(await page.locator("html").getAttribute("dir"),"rtl");

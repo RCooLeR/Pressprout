@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"pressprout/internal/machineops"
 )
 
 type PersonalKeyRelease struct {
@@ -226,7 +227,15 @@ func (s *Store) listPersonalKeys(ctx context.Context, a EditorialAuthority, owne
 }
 
 func (s *Store) validatePersonalKeyIssueScope(ctx context.Context, tx *sql.Tx, a EditorialAuthority, grant UserGrant, policy personalKeyPolicy) error {
-	if !grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) || policy.operations&2 != 0 && !grant.Allows("content.edit", grant.Locale, grant.ObjectID) {
+	for _, id := range policy.operations.IDs() {
+		definition, _ := machineops.Lookup(id)
+		if definition.ScopeKind == "site" {
+			if !AllowsSiteOperation(grant, id) {
+				return ErrForbidden
+			}
+		}
+	}
+	if !grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) || policy.operations.Has(PersonalKeySave) && !grant.Allows("content.edit", grant.Locale, grant.ObjectID) {
 		return ErrForbidden
 	}
 	if grant.Locale != "" && policy.locale != "" && grant.Locale != policy.locale {
@@ -251,7 +260,7 @@ func (s *Store) validatePersonalKeyIssueScope(ctx context.Context, tx *sql.Tx, a
 	if err != nil {
 		return err
 	}
-	if status.Trashed || !policy.covers(status) || !grant.Allows("content.read_draft", status.Locale, content) || policy.operations&2 != 0 && !grant.Allows("content.edit", status.Locale, content) {
+	if status.Trashed || !policy.covers(status) || !grant.Allows("content.read_draft", status.Locale, content) || policy.operations.Has(PersonalKeySave) && !grant.Allows("content.edit", status.Locale, content) {
 		return ErrForbidden
 	}
 	if err := s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {
@@ -356,9 +365,9 @@ func nullableKeyLocale(locale string) any {
 	}
 	return locale
 }
-func (s *Store) writePersonalKeyOperations(ctx context.Context, tx *sql.Tx, site, key uuid.UUID, operations uint8) error {
-	for _, operation := range policyOperations(operations) {
-		if _, err := tx.ExecContext(ctx, s.bind("INSERT INTO site_api_key_operations(site_id,key_id,operation_id) VALUES(?,?,?)"), s.id(site), s.id(key), operation); err != nil {
+func (s *Store) writePersonalKeyOperations(ctx context.Context, tx *sql.Tx, site, key uuid.UUID, operations machineops.Set) error {
+	for _, operation := range operations.Entries() {
+		if _, err := tx.ExecContext(ctx, s.bind("INSERT INTO site_api_key_operations(site_id,key_id,operation_id,semantic_version) VALUES(?,?,?,?)"), s.id(site), s.id(key), operation.ID, operation.SemanticVersion); err != nil {
 			return err
 		}
 	}

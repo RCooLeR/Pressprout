@@ -15,6 +15,7 @@ import (
 type remoteMCPFile struct {
 	SharedArticleOperations bool   `json:"shared_article_operations"`
 	SharedArticleHistory    bool   `json:"shared_article_history"`
+	SharedSiteOperations    bool   `json:"shared_site_operations"`
 	Issuer                  string `json:"issuer"`
 	Resource                string `json:"resource"`
 	Clients                 []struct {
@@ -47,6 +48,9 @@ func loadRemoteMCPFile(path string, loopback bool) (*oauthserver.Server, error) 
 	}
 	if file.SharedArticleHistory {
 		cfg.Scopes = append(cfg.Scopes, "article:history")
+	}
+	if file.SharedSiteOperations {
+		cfg.Scopes = append(cfg.Scopes, "admin:read", "admin:write", "admin:transfer")
 	}
 	for _, c := range file.Clients {
 		cfg.Clients = append(cfg.Clients, oauthserver.Client{ID: c.ID, Name: c.Name, RedirectURIs: c.RedirectURIs})

@@ -1,0 +1,71 @@
+package machineops
+
+import "testing"
+
+func TestSemanticTransitionPreservesMetadataAndReduction(t *testing.T) {
+	old, err := New([]string{"article", "save", "history"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	previous := definitions[0].SemanticVersion
+	definitions[0].SemanticVersion = 2
+	defer func() { definitions[0].SemanticVersion = previous }()
+	if old.Has("article") || !old.ContainsID("article") || old.Versions()["article"] != 1 {
+		t.Fatal("old semantic authority was hidden or upgraded")
+	}
+	retained, err := old.Retain([]string{"article", "history"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !retained.IsSubsetOf(old) || !retained.HasEntry(Entry{"article", 1}) || retained.Has("article") {
+		t.Fatal("reduction escalated old semantic version")
+	}
+	newer, err := New([]string{"article"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if newer.IsSubsetOf(old) {
+		t.Fatal("new semantic version became reduction")
+	}
+	if _, err := FromEntries([]Entry{{"article", 3}}); err == nil {
+		t.Fatal("unknown semantic version accepted")
+	}
+}
+
+func TestExactOperationSetsAndRequestSnapshots(t *testing.T) {
+	old, err := New([]string{"article", "save", "history"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reports, err := Requested("admin:read")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if old.Has("getAnalyticsSummary") || reports.Has("article") || reports.Has("setAnalyticsSettings") || reports.Has("exportAnalytics") || !reports.Has("getAnalyticsSummary") {
+		t.Fatal("request preset broadened across effects/scope")
+	}
+	for _, ids := range [][]string{nil, {"*"}, {"getAnalyticsSummary", "getAnalyticsSummary"}, {"futureOperation"}} {
+		if _, err := New(ids); err == nil {
+			t.Fatal("unimplemented operation selection accepted")
+		}
+	}
+	for _, entries := range [][]Entry{{{"article", 0}}, {{"article", 2}}, {{"getAnalyticsSummary", 2}}, {{"futureOperation", 1}}} {
+		if _, err := FromEntries(entries); err == nil {
+			t.Fatal("unknown operation/version accepted")
+		}
+	}
+	read, _ := New([]string{"article"})
+	if !read.IsSubsetOf(old) || old.IsSubsetOf(read) {
+		t.Fatal("reduction changed authority")
+	}
+	entries := reports.Entries()
+	entries[0].ID = "setAnalyticsSettings"
+	if reports.Has("setAnalyticsSettings") {
+		t.Fatal("request metadata mutated frozen set")
+	}
+	for _, scope := range []string{"admin:read admin:read", "admin:read article:full-read", "admin:*", ""} {
+		if _, err := Requested(scope); err == nil {
+			t.Fatal("unknown/mixed request accepted")
+		}
+	}
+}

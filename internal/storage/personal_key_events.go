@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"pressprout/internal/machineops"
 )
 
 // PersonalKeyEvent is closed redacted metadata. There is intentionally no raw
@@ -49,7 +50,8 @@ func validPersonalKeyEvent(e PersonalKeyEvent) bool {
 	if e.Version < 0 || e.Version > PersonalKeyMaxVersion {
 		return false
 	}
-	if e.Operation != "" && e.Operation != PersonalKeyArticle && e.Operation != PersonalKeySave && e.Operation != PersonalKeyHistory && e.Operation != "unsupported" {
+	definition, known := machineops.Lookup(e.Operation)
+	if e.Operation != "" && !known && e.Operation != "unsupported" {
 		return false
 	}
 	switch e.Reason {
@@ -70,10 +72,14 @@ func validPersonalKeyEvent(e PersonalKeyEvent) bool {
 	if e.Pool != "request" {
 		return false
 	}
-	if e.Action != "refused" && (e.KeyID == uuid.Nil || e.ActorID == uuid.Nil || e.ActorID != e.OwnerID || e.Version < 1 || (e.Operation != PersonalKeyArticle && e.Operation != PersonalKeySave && e.Operation != PersonalKeyHistory)) {
+	if e.Action != "refused" && (e.KeyID == uuid.Nil || e.ActorID == uuid.Nil || e.ActorID != e.OwnerID || e.Version < 1 || !known) {
 		return false
 	}
 	switch e.Action {
+	case "operation_prepared":
+		return known && definition.BindingKind == "per_call" && e.Outcome == "prepared"
+	case "operation_committed":
+		return known && definition.BindingKind == "per_call" && definition.Effect == "write" && e.Outcome == "committed"
 	case "read_prepared":
 		return (e.Operation == PersonalKeyArticle || e.Operation == PersonalKeySave || e.Operation == PersonalKeyHistory) && e.Outcome == "prepared"
 	case "save_committed":

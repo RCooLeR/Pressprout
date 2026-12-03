@@ -52,9 +52,16 @@ func (s *Store) lockRemoteMCPState(ctx context.Context, tx *sql.Tx, a RemoteMCPA
 	if !a.valid() {
 		return UserGrant{}, time.Time{}, remoteMCPGrant{}, ErrNotFound
 	}
+	shape, err := s.remoteMCPGrantShape(ctx, tx, a.SiteID, "token_digest", a.TokenDigest[:])
+	if err != nil || shape != 1 {
+		if err == nil {
+			err = ErrNotFound
+		}
+		return UserGrant{}, time.Time{}, remoteMCPGrant{}, err
+	}
 	var g remoteMCPGrant
 	var session []byte
-	err := tx.QueryRowContext(ctx, s.bind("SELECT grant_id,actor_id,content_id,session_digest FROM remote_mcp_grants WHERE site_id=? AND token_digest=?"), s.id(a.SiteID), a.TokenDigest[:]).Scan(&g.id, &g.actor, &g.content, &session)
+	err = tx.QueryRowContext(ctx, s.bind("SELECT grant_id,actor_id,content_id,session_digest FROM remote_mcp_grants WHERE site_id=? AND token_digest=?"), s.id(a.SiteID), a.TokenDigest[:]).Scan(&g.id, &g.actor, &g.content, &session)
 	if errors.Is(err, sql.ErrNoRows) {
 		return UserGrant{}, time.Time{}, remoteMCPGrant{}, ErrNotFound
 	}
@@ -70,6 +77,13 @@ func (s *Store) lockRemoteMCPState(ctx context.Context, tx *sql.Tx, a RemoteMCPA
 		return UserGrant{}, time.Time{}, remoteMCPGrant{}, err
 	}
 	if err := s.requireRemoteMCPConfig(ctx, tx, a.SiteID, a.Generation, a.Configuration); err != nil {
+		return UserGrant{}, time.Time{}, remoteMCPGrant{}, err
+	}
+	shape, err = s.remoteMCPGrantShape(ctx, tx, a.SiteID, "token_digest", a.TokenDigest[:])
+	if err != nil || shape != 1 {
+		if err == nil {
+			err = ErrNotFound
+		}
 		return UserGrant{}, time.Time{}, remoteMCPGrant{}, err
 	}
 	err = tx.QueryRowContext(ctx, s.bind("SELECT content_version,draft_revision,share_text,share_seo,share_media,full_read,save_draft,read_history,grant_format,expires_at,resource_uri,revoked,client_id,redirect_uri,challenge FROM remote_mcp_grants WHERE site_id=? AND grant_id=? AND actor_id=? AND content_id=? AND session_digest=? AND token_digest=? AND config_digest=? AND config_generation=? AND code_consumed=TRUE"), s.id(a.SiteID), s.id(g.id), s.id(g.actor), s.id(g.content), g.session[:], a.TokenDigest[:], a.Configuration[:], a.Generation).Scan(&g.version, &g.revision, &g.text, &g.seo, &g.media, &g.full, &g.save, &g.history, &g.format, &g.expires, &g.resource, &g.revoked, &g.client, &g.redirect, &g.challenge)

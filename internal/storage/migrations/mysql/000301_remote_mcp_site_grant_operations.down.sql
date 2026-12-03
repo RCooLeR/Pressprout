@@ -1,0 +1,2 @@
+-- require_empty_remote_mcp_site_grant_operations
+DROP TABLE remote_mcp_site_grant_operations;

@@ -2,8 +2,8 @@
 
 A site can offer an editor-approved MCP connection to a pre-registered public client. By default,
 its legacy tools share only selected text, search description or eligible cover images from one saved
-article. A deployment may explicitly enable native full-article read and versioned draft save. No
-connection can publish, create another article or broaden its selected article. The existing
+article. A deployment may explicitly enable native full-article read and versioned draft save. A deployment can separately enable explicit site analytics operations. No
+connection can publish or create another article. Selected-article grants cannot broaden their article binding. The existing
 article-specific stdio connection and personal integration keys remain separate.
 
 The deployment owns a JSON configuration file with its canonical HTTPS desk origin and exact client
@@ -15,6 +15,7 @@ redirects. For example, replace the example origins with those registered for th
   "resource": "https://desk.example.org/mcp",
   "shared_article_operations": false,
   "shared_article_history": false,
+  "shared_site_operations": false,
   "clients": [{
     "id": "editor-client",
     "name": "Editor client",
@@ -118,7 +119,8 @@ complete live grant, active schema, article binding, config generation, expiry a
 rechecked immediately before private output. That fence cannot retract network bytes already sent.
 OAuth consent grants authority for the connection; it is not per-call human confirmation of a model's
 proposed edit. API keys are never accepted at /mcp, and the native OAuth bearer is not a general REST
-admin credential. Only these two reviewed admin operations are mapped to the new tools.
+admin credential. These two tools cover native article read/save; history and site analytics
+have their own separately approved operations described in this guide.
 
 Native grants use a separate single active large-request slot, with busy calls refused; legacy-only
 grants retain their 128 KiB input limit and existing bounded admission. Native input is bounded by the
@@ -141,6 +143,20 @@ cannot interpret. Use the normal offline migration/release workflow and verified
 there is no automatic permission downgrade. Restore verifies the grant format/scope/binding and
 then disarms its configuration generation and copied issuing sessions before release. Reusing the
 old configuration fingerprint in a later generation cannot reactivate an old token.
+
+## Explicit site analytics operations
+
+Set `shared_site_operations` to true, explicitly configure the new generation and restart serving processes to offer the analytics tools listed in [Personal integration keys](personal-integration-keys.md#exact-site-analytics-authority). Omitting the flag or setting it to false preserves the previous article-only configuration fingerprint exactly. This option is independent of the article full-read/save/history flags.
+
+Clients request `admin:read`, `admin:write` or `admin:transfer` presets. These are request labels: pending creation freezes exact currently implemented operation IDs and semantic versions. A request cannot mix article and admin scopes. Desk shows the exact requested choices, selects none automatically, and approves only an explicit nonempty subset that the current owner can use. A later operation added to a group never expands existing consent. A read preset does not authorize settings write or export. Settings read/write each require a live site operator and the corresponding explicit operation.
+
+Site grants use format 4 in separate grant/operation tables, with no fabricated selected article. Legacy formats 1/2/3 remain selected-article grants with their original wire shapes and permissions. General grants carry exact operations; each service resolves its own per-call targets and live owner rules. Analytics operations are whole-site; later domains require their own explicit implemented authorization before they can enter the registry. Unknown or changed semantic versions fail closed at discovery/call. Metadata retains old granted versions for inspection and revocation.
+
+Analytics MCP tool names equal the existing API operation IDs. Report JSON content matches the native HTTP DTO. `getAnalyticsSettings` returns `{setting,etag}`; `setAnalyticsSettings` accepts `{if_match,enabled,not_found_monitor}` and returns that envelope. A stale write returns an error containing only `{conflict:true,etag}` after the same final authority check. A committed write whose reply cannot be safely released has an unknown outcome; read before retrying.
+
+`exportAnalytics` returns structured CSV-equivalent `{report,from,to,columns,rows,total_rows,total_csv_bytes,next?}`, preserving native order, values and spreadsheet escaping. Optional initial arguments are `report` (default `days`), `from`, `to` (default the last 30 site-calendar days through today) and `limit` (1–100, default 100). Continue with `cursor` plus optional `limit`, without repeating filters. A page has at most 100 rows and 64 KiB of encoded cells. Every page checks the same full-transfer ceiling as HTTP CSV: 100000 data rows and 16 MiB. Continuations are bounded deterministic selectors, not credentials or immutable snapshots; calls re-read live counters and recheck authority. No arbitrary download URL or raw file bytes are put into tool context.
+
+Both grant tables share the existing 1000-record quota and expiry cleanup. Token lookup, code exchange, listing and revocation refuse ambiguous cross-format identifiers/digests; restore rejects ambiguity before disarming copied credentials. Schema296–302 adds bounded exact IDs/versions, request audit vocabulary, frozen pending entries and format4 storage/indexes. Downgrade refuses retained new policies, audit facts, requests or grants; use a verified pre-update backup. Restore verifies all formats, clears copied sessions/key verifiers and disables configuration for every site. Re-enabling configuration cannot revive old epoch/session-bound grants.
 
 ## Verify the integration
 

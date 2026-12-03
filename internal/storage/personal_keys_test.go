@@ -11,6 +11,7 @@ import (
 
 	"github.com/RCooLeR/kit/webauth"
 	"github.com/google/uuid"
+	"pressprout/internal/machineops"
 )
 
 func TestPersonalKeyCredentialWireContract(t *testing.T) {
@@ -65,12 +66,12 @@ func TestPersonalKeyPolicyIsExplicitConjunctiveAndReducible(t *testing.T) {
 		t.Fatal("public metadata mutated policy")
 	}
 	reduced := policy
-	reduced.operations = 1
+	reduced.operations, _ = machineops.New([]string{PersonalKeyArticle})
 	reduced.expires = now.Add(30 * time.Minute)
 	if !reduced.reduces(policy) {
 		t.Fatal("valid reduction refused")
 	}
-	for _, wider := range []personalKeyPolicy{{operations: 3, locale: "", typ: typ, content: content, expires: policy.expires}, {operations: 3, locale: "uk", content: content, expires: policy.expires}, {operations: 3, locale: "uk", typ: typ, expires: policy.expires}, {operations: 3, locale: "uk", typ: typ, content: content, expires: policy.expires.Add(time.Second)}} {
+	for _, wider := range []personalKeyPolicy{{operations: policy.operations, locale: "", typ: typ, content: content, expires: policy.expires}, {operations: policy.operations, locale: "uk", content: content, expires: policy.expires}, {operations: policy.operations, locale: "uk", typ: typ, expires: policy.expires}, {operations: policy.operations, locale: "uk", typ: typ, content: content, expires: policy.expires.Add(time.Second)}} {
 		if wider.reduces(policy) {
 			t.Fatal("policy widened")
 		}

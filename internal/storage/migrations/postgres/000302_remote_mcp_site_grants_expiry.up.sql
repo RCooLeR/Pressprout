@@ -1,0 +1,1 @@
+CREATE INDEX remote_mcp_site_grants_expiry ON remote_mcp_site_grants(site_id,expires_at,grant_id);

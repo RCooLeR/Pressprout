@@ -425,7 +425,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		if !state.Enabled || state.Fingerprint != protocol.Fingerprint() {
 			return nil, errors.New("remote MCP configuration must be explicitly activated and match this process")
 		}
-		remote, err = remotemcp.New(store, siteID, protocol, state.Generation, adminOrigin.String())
+		remote, err = remotemcp.New(store, siteID, protocol, state.Generation, adminOrigin.String(), hostID)
 		if err != nil {
 			return nil, err
 		}

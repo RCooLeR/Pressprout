@@ -98,6 +98,6 @@ func (s *Server) AuthorizationHandler() http.Handler {
 		}
 		http.SetCookie(w, &http.Cookie{Name: FlowCookieName(strings.HasPrefix(s.Origin, "https://")), Value: id.String() + "." + secret, Path: "/", HttpOnly: true, Secure: strings.HasPrefix(s.Origin, "https://"), SameSite: http.SameSiteLaxMode, MaxAge: 300})
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = fmt.Fprint(w, `<!doctype html><html lang="en"><meta charset="utf-8"><title>Connect client</title><h1>Connect client</h1><p>Continue to the publishing desk to choose a saved article and review this request.</p><a href="/admin/remote-mcp/consent">Continue to the desk</a></html>`)
+		_, _ = fmt.Fprint(w, `<!doctype html><html lang="en"><meta charset="utf-8"><title>Connect client</title><h1>Connect client</h1><p>Continue to the publishing desk to review the requested access.</p><a href="/admin/remote-mcp/consent">Continue to the desk</a></html>`)
 	})
 }

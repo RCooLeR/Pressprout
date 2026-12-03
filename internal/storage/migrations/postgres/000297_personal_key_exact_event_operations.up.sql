@@ -1,0 +1,1 @@
+ALTER TABLE site_api_key_events DROP CONSTRAINT site_api_key_history_events, ALTER COLUMN operation_id TYPE VARCHAR(128) COLLATE "C", ADD CONSTRAINT site_api_key_exact_event_operations CHECK(OCTET_LENGTH(operation_id)<=128);

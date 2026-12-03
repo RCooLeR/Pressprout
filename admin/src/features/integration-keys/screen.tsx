@@ -9,6 +9,9 @@ import {integrationKeyMessages} from "./messages";
 import {articleHistoryMessages} from "../article-history/messages";
 import {editKey, keyPolicy, localDateTime, validKeyForm} from "./model";
 import type {IntegrationKey, IssuedKey, KeyForm, KeyPage} from "./model";
+import {adminOperationMessages} from "../admin-operations/messages";
+import {operationLabel, supportedOperation} from "../admin-operations/model";
+import type {OperationCatalog} from "../admin-operations/model";
 
 type Action = {kind: "rotate" | "revoke"; key: IntegrationKey};
 const statuses = {active: "Active", expired: "Expired", revoked: "Revoked", owner_changed: "Owner permissions changed", restore_disarmed: "Disabled by restore", owner_erased: "Owner erased"} as const;
@@ -18,11 +21,15 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
 }) {
   const t = useMessages(integrationKeyMessages);
   const historyText = useMessages(articleHistoryMessages);
+  const operationText = useMessages(adminOperationMessages);
+  const permissionLabel = (id: string) => { const label = operationLabel(id); return label ? operationText(label) : id; };
   const {locale} = useDeskLanguage();
   const own = userID === undefined;
   const permitted = own || !!session.can_operate && !!userID && referenceID(userID) === userID;
   const base = own ? "/session/integration-keys" : `/users/${encodeURIComponent(userID ?? "")}/integration-keys`;
   const [page, setPage] = useState<KeyPage>();
+  const [catalog, setCatalog] = useState<OperationCatalog>();
+  const [catalogProblem, setCatalogProblem] = useState(false);
   const [loading, setLoading] = useState(false);
   const [problem, setProblem] = useState(false);
   const [form, setForm] = useState<KeyForm>();
@@ -43,6 +50,15 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
   const summaries = useReferenceSummaries("article", `${session.site_id}/${session.user_id}`, form?.content ? [form.content] : []);
   const selected = summaries.lookup(form?.content ?? "");
   const locked = pending || loading || problem || !!issued || !!blocked;
+  const canCreate = !!catalog?.operations.some(operation => operation.eligible && supportedOperation(operation));
+  const restricted = !!form && !!(form.locale || form.type || form.content);
+  const siteAccess = !!form?.siteOperations.length;
+  const canSubmit = !!form && !!page && validKeyForm(form, page.limits.max_expiry_days) &&
+    (!!form.original || !!keyPolicy(form)?.operations.every(id => catalog?.operations.some(operation => operation.id === id && operation.eligible && supportedOperation(operation))));
+  const siteOperations = [...new Set([
+    ...catalog?.operations.filter(operation => operation.scope_kind === "site").map(operation => operation.id) ?? [],
+    ...form?.original?.policy.operations.filter(id => !["article", "history", "save"].includes(id)) ?? [],
+  ])];
   const time = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"});
   const date = (value?: string) => value ? <time dateTime={value}>{time.format(new Date(value))}</time> : t("Never");
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -65,6 +81,20 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
     return () => controller.abort();
   }, [base, after, revision, permitted]);
   useEffect(() => {
+    if (!own || !permitted) return;
+    const controller = new AbortController();
+    setCatalog(undefined); setCatalogProblem(false);
+    api<OperationCatalog>("/session/integration-keys/operations", "GET", undefined, undefined, controller.signal).then(value => {
+      if (!Array.isArray(value.operations) || !Array.isArray(value.presets)) throw new Error("Invalid operation catalog");
+      if (!controller.signal.aborted) setCatalog(value);
+    }).catch(error => {
+      if (controller.signal.aborted) return;
+      if (error instanceof APIError && error.status === 401) close(t("Your session ended. Sign in again."));
+      else setCatalogProblem(true);
+    });
+    return () => controller.abort();
+  }, [own, permitted, revision]);
+  useEffect(() => {
     if (!form || !own) return;
     const controller = new AbortController();
     api<{items: ContentType[]}>("/types", "GET", undefined, undefined, controller.signal).then(value => {
@@ -79,7 +109,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
   }
   async function mutate(kind: "create" | "reduce" | "rotate" | "revoke", key?: IntegrationKey) {
     if (writing.current || locked || !page || kind !== "revoke" && !own) return;
-    if ((kind === "create" || kind === "reduce") && (!form || !validKeyForm(form, page.limits.max_expiry_days))) return;
+    if ((kind === "create" || kind === "reduce") && !canSubmit) return;
     if ((kind === "create" || kind === "rotate") && !page.available) return;
     writing.current = true; setPending(true); setRefused(false); setSaved(false);
     try {
@@ -103,19 +133,21 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
       if (mounted.current) setPending(false);
     }
   }
-  const scope = (key: IntegrationKey) => [key.policy.scope.locale || t("All permitted languages"), key.policy.scope.type_id, key.policy.scope.content_id || t("All permitted articles")].filter(Boolean).join(" · ");
+  const scope = (key: IntegrationKey) => key.policy.operations.some(id => !["article", "history", "save"].includes(id))
+    ? operationText("Site-wide access") : [key.policy.scope.locale || t("All permitted languages"), key.policy.scope.type_id, key.policy.scope.content_id || t("All permitted articles")].filter(Boolean).join(" · ");
   return <main id="main" className="ps-main ps-users ps-integration-keys" lang={locale}>
     <ScreenHeader title={t(own ? "Integration keys" : "User integration keys")}>
       <a href={deskHref(own ? "profile" : `users/${userID}`)}>{t(own ? "Profile" : "Edit user")}</a>
-      <p>{own ? historyText("Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.") : t("Only the owner can create, rotate or reduce these keys. Operators can inspect and revoke them.")}</p>
+      <p>{own ? operationText("Keys can perform only the operations you select. Your current account permissions always apply.") : t("Only the owner can create, rotate or reduce these keys. Operators can inspect and revoke them.")}</p>
       {own && <p>{t("Use keys only on a server. Keep them out of browser code, URLs and agent prompts.")}</p>}
     </ScreenHeader>
     {!permitted && <Notice tone="error">{t("Your access to manage users changed. Sign in again.")}</Notice>}
     {problem && <Notice tone="error"><p>{t("Could not load keys.")}</p></Notice>}
+    {catalogProblem && <Notice tone="error">{operationText("Could not load available permissions. Reload before creating a key or approving site access.")}</Notice>}
     {loading && <p role="status">{t("Loading keys…")}</p>}
     {page && <>
       {!page.available && <Notice tone="warning">{t("HTTPS is required to create, rotate or use keys. Existing keys can still be inspected, reduced or revoked.")}</Notice>}
-      {own && !page.can_create_read && !page.can_create_history && <Notice tone="info">{historyText("Your current account cannot create an article-reading or history-reading key.")}</Notice>}
+      {own && catalog && !canCreate && <Notice tone="info">{operationText("Your current account cannot create a key with any available permission.")}</Notice>}
       {own && <p>{t("Choose an expiry within {days} days. Each owner can have {owner} active keys; the site limit is {site}.", {
         days: page.limits.max_expiry_days, owner: page.limits.max_active_per_owner, site: page.limits.max_active_per_site})}</p>}
       {own && <p className="ps-users-lead">{t("Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.", {retainedOwner: page.limits.max_retained_per_owner, retainedSite: page.limits.max_retained_per_site})}</p>}
@@ -139,7 +171,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
     </section>}
     {permitted && <div className="ps-users-actions">
       <button type="button" className="rc-button" disabled={pending || loading || !!issued} onClick={reload}>{t(form || action ? "Reload keys and discard edits" : "Reload keys")}</button>
-      {own && page && <button type="button" className="ps-primary btn btn-primary" disabled={locked || !!form || !!action || !page.available || !page.can_create_read && !page.can_create_history}
+      {own && page && <button type="button" className="ps-primary btn btn-primary" disabled={locked || !!form || !!action || !page.available || !canCreate}
         onClick={() => { setForm({...editKey(), read: page.can_create_read}); setRefused(false); setSaved(false); }}>{t("Create key")}</button>}
     </div>}
     {form && page && <section className="ps-panel ps-users-section">
@@ -156,24 +188,36 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
                 onChange={event => setForm({...form, history: event.target.checked})}/> {historyText("Read revision history")}</label>
               <p>{historyText("History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.")}</p>
               <label><input type="checkbox" checked={form.save} disabled={locked || !form.read || (!form.original ? !page.can_create_save : !form.original.policy.operations.includes("save"))} onChange={event => setForm({...form, save: event.target.checked})}/> {t("Save drafts")}</label>
-              {!form.read && !form.history && <p role="status">{historyText("Choose at least one permission.")}</p>}
+              {!form.read && !form.history && !siteAccess && <p role="status">{operationText("Choose at least one permission.")}</p>}
             </div>}
           </FormTableRow>
+          {siteOperations.length > 0 && <FormTableRow label={operationText("Site permissions")} description={operationText("Site permissions apply across the site and cannot be combined with language, content type or article restrictions.")}>
+            {() => <div className="ps-users-stack">
+              {restricted && <p>{operationText("Remove the content restrictions before selecting a site permission.")}</p>}
+              {siteOperations.map(id => {
+                const operation = catalog?.operations.find(item => item.id === id);
+                const allowed = form.original ? form.original.policy.operations.includes(id) : !!operation && operation.eligible && supportedOperation(operation);
+                return <label key={id}><input type="checkbox" checked={form.siteOperations.includes(id)} disabled={locked || restricted || !allowed}
+                  onChange={event => setForm({...form, siteOperations: event.target.checked ? [...form.siteOperations, id] : form.siteOperations.filter(selected => selected !== id)})}/>{" "}{permissionLabel(id)}</label>;
+              })}
+            </div>}
+          </FormTableRow>}
+          {siteAccess && <FormTableRow label={operationText("Site-wide access")}>{() => <p>{operationText("Remove all site permissions before adding content restrictions.")}</p>}</FormTableRow>}
           <FormTableRow label={t("Language")} description={t("Every selected restriction applies. Leaving a restriction empty keeps your account’s existing scope.")}>
-            {control => <input {...control} className="form-control ps-users-short" maxLength={64} autoCapitalize="none" spellCheck={false} disabled={locked || !!form.original?.policy.scope.locale} value={form.locale} onChange={event => setForm({...form, locale: event.target.value})}/>}
+            {control => <input {...control} className="form-control ps-users-short" maxLength={64} autoCapitalize="none" spellCheck={false} disabled={locked || siteAccess || !!form.original?.policy.scope.locale} value={form.locale} onChange={event => setForm({...form, locale: event.target.value})}/>}
           </FormTableRow>
-          <FormTableRow label={t("Content type")}>{control => <select {...control} className="form-select" disabled={locked || !!form.original?.policy.scope.type_id} value={form.type} onChange={event => setForm({...form, type: event.target.value})}>
+          <FormTableRow label={t("Content type")}>{control => <select {...control} className="form-select" disabled={locked || siteAccess || !!form.original?.policy.scope.type_id} value={form.type} onChange={event => setForm({...form, type: event.target.value})}>
             <option value="">{t("All permitted types")}</option>
             {form.type && !types.some(type => type.type_id === form.type) && <option value={form.type}>{form.type}</option>}
             {types.map(type => <option key={type.type_id} value={type.type_id}>{type.label}</option>)}
           </select>}</FormTableRow>
           <FormTableRow label={t("Selected article")}>{() => <ReferencePicker kind="article" label={t("Selected article")} value={form.content} summary={typeof selected === "object" ? selected : undefined}
-            autoOpen={false} disabled={locked || !!form.original?.policy.scope.content_id} loading={!!form.content && selected === undefined} loadFailed={selected === "failed"}
+            autoOpen={false} disabled={locked || siteAccess || !!form.original?.policy.scope.content_id} loading={!!form.content && selected === undefined} loadFailed={selected === "failed"}
             onChange={id => setForm({...form, content: id ?? ""})}/>}</FormTableRow>
           <FormTableRow label={t("Expiry (your time zone)")}>{control => <input {...control} className="form-control ps-users-short" type="datetime-local" required disabled={locked} value={form.expires}
             max={localDateTime(form.original?.policy.expires_at ?? new Date(Date.now() + page.limits.max_expiry_days * 86400000).toISOString())} onChange={event => setForm({...form, expires: event.target.value})}/>}</FormTableRow>
         </FormTable>
-        <FormActions><button type="submit" className="ps-primary btn btn-primary" disabled={locked || !validKeyForm(form, page.limits.max_expiry_days)}>{t(form.original ? "Save reduced access" : "Create key")}</button>
+        <FormActions><button type="submit" className="ps-primary btn btn-primary" disabled={locked || !canSubmit}>{t(form.original ? "Save reduced access" : "Create key")}</button>
           <button type="button" className="rc-button" disabled={pending} onClick={() => setForm(undefined)}>{t("Cancel")}</button></FormActions>
       </form>
     </section>}
@@ -189,7 +233,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
       <ul className="ps-key-list">{page.items.map(key => <li key={key.id} className="ps-panel">
         <h3><bdi>{key.name}</bdi> <span className="ps-status-badge">{t(statuses[key.status])}</span></h3>
         <p><code dir="ltr">{key.id}</code></p>
-        <p>{key.policy.operations.map(operation => operation === "history" ? historyText("Read revision history") : t(operation === "save" ? "Save drafts" : "Read drafts")).join(" · ")}</p>
+        <ul>{key.policy.operations.map(operation => <li key={operation}>{permissionLabel(operation)}</li>)}</ul>
         <p><bdi>{scope(key)}</bdi></p>
         <dl><div><dt>{t("Created")}</dt><dd>{date(key.created_at)}</dd></div><div><dt>{t("Expires")}</dt><dd>{date(key.policy.expires_at)}</dd></div><div><dt>{t("Last used")}</dt><dd>{date(key.last_used_at)}</dd></div></dl>
         <div className="ps-users-actions">
