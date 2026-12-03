@@ -166,7 +166,7 @@ func TestReadingSettingsHTTPContract(t *testing.T) {
 		t.Fatal("second page repeated or skipped an eligible article")
 	}
 	filtered := list(request, "locale=en&q=garden")
-	if filtered.Next != uuid.Nil || len(filtered.Items) != 1 || filtered.Items[0] != (readingTarget{en, "Published Garden", "/en/home"}) {
+	if filtered.Next != uuid.Nil || len(filtered.Items) != 1 || filtered.Items[0] != (readingTarget{ContentID: en, Title: "Published Garden", Path: "/en/home"}) {
 		t.Fatal("picker did not search the named public article")
 	}
 	if exact := list(request, "locale=uk&content_id="+uk.String()); len(exact.Items) != 1 || exact.Items[0].Title != "Головна сторінка" {

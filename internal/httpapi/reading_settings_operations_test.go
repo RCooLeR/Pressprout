@@ -15,7 +15,6 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
-	"pressprout/internal/machineops"
 	"pressprout/internal/remotemcp"
 	"pressprout/internal/storage"
 )
@@ -40,10 +39,7 @@ func TestReadingSettingsOperationsHTTPMCPContract(t *testing.T) {
 	epoch, err := s.RuntimeEpoch(ctx)
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
-	all := []string{}
-	for _, route := range machineops.ReadingSettingsRoutes() {
-		all = append(all, route.ID)
-	}
+	all := []string{"getReadingSettings", "setReadingSettings"}
 	issued, err := s.CreatePersonalKey(ctx, authority, "Reading protocol", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Reading client", RedirectURIs: []string{"https://client.example/cb"}}}})

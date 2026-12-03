@@ -6112,6 +6112,7 @@
     "Read general site settings": "อ่านการตั้งค่าทั่วไปของไซต์",
     "Change general site settings": "เปลี่ยนการตั้งค่าทั่วไปของไซต์",
     "Read reading settings": "ดูการตั้งค่าการอ่าน",
-    "Change reading settings": "เปลี่ยนการตั้งค่าการอ่าน"
+    "Change reading settings": "เปลี่ยนการตั้งค่าการอ่าน",
+    "Find homepage and posts page choices": "ค้นหาตัวเลือกสำหรับหน้าแรกและหน้าบทความ"
   }
 }

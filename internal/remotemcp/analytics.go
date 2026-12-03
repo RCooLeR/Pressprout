@@ -242,16 +242,19 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = generalSettingsInputFields(route.ID)
 			description = "Run the explicitly approved General date-convention operation " + route.ID + ". Requires a live site-wide operator. Administration email is excluded and cannot be changed."
 		}
-		if route.ID == "getReadingSettings" || route.ID == "setReadingSettings" {
+		if route.ID == "getReadingSettings" || route.ID == "setReadingSettings" || route.ID == "listReadingTargets" {
 			fields, required = readingInputFields(route.ID)
 			description = "Run the explicitly approved host-bound Reading settings operation " + route.ID + ". Requires a current site-wide operator. The publication host is server-bound. Replace default_locale and locales; omitted content_id selects the locale archive. Omitted posts_page_id, branding and feed/page conventions preserve their saved values; posts_page_id:null clears that assignment."
+		}
+		if route.ID == "listReadingTargets" {
+			description = "Find current public Reading page targets on the configured host and canonical locale. Requires an explicitly approved live site-wide operator operation. kind=posts-page restricts to exact core/page; content_id cannot combine with q or after."
 		}
 		schema := map[string]any{"type": "object", "additionalProperties": false, "properties": fields}
 		if len(required) > 0 {
 			schema["required"] = required
 		}
 		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(false)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			if route.ID == "getReadingSettings" || route.ID == "setReadingSettings" {
+			if route.ID == "getReadingSettings" || route.ID == "setReadingSettings" || route.ID == "listReadingTargets" {
 				return s.readingTool(ctx, remote, route.ID, req)
 			}
 			if definition.Domain == "settings" {

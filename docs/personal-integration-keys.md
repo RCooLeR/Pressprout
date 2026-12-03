@@ -81,11 +81,19 @@ Native validation, no-op version behavior and public cache invalidation remain s
 
 ## Exact Reading settings authority
 
-`getReadingSettings` and `setReadingSettings` are independent version-1 permissions on `GET` and `PUT /api/v1/site/reading`. Both require a current site-wide operator. The configured publication host is supplied by the server; keys cannot choose another host or site in the request. Global locale/type/article selectors are invalid for these whole-site operations. Existing exact policies and frozen requests gain neither permission. The separate Reading target-picker route remains session-only.
+`getReadingSettings` and `setReadingSettings` are independent version-1 permissions on `GET` and `PUT /api/v1/site/reading`. Both require a current site-wide operator. The configured publication host is supplied by the server; keys cannot choose another host or site in the request. Global locale/type/article selectors are invalid for these whole-site operations. Existing exact policies and frozen requests gain neither permission. Target discovery uses the independent `listReadingTargets` permission.
 
 The native DTO contains `version`, `default_locale`, `locales`, `posts_per_page`, `feed_items` and `feed_content`. Locale entries can select a homepage and separate posts page and include public `site_title` and `tagline`. Reading settings have no administration-email member. PUT requires the native strong `If-Match` ETag, `default_locale` and the replacement `locales` array. Omitting `content_id` selects that locale's archive; omitting a retained locale's posts-page or branding fields preserves them. `posts_page_id: null` clears that assignment and an empty branding string clears that text. Omitted feed and page-size settings retain their current values.
 
 Optional values are resolved against the locked current settings inside the same native CAS transaction. Native limits, canonical locale rules, public host/locale target validation, no-op versions and cache invalidation remain shared. Newly selected posts pages must be public `core/page` identities and differ from the homepage. Input is limited to 192 KiB. Stale writes return 409 with the authorized current ETag; a committed write whose reply cannot be safely released has an unknown outcome. Reads and writes retain the existing credential, operator, expiry, revocation and restore fences. No additional schema migration is required.
+
+## Exact Reading target discovery authority
+
+`listReadingTargets` is a separate version-1 read permission on `GET /api/v1/site/reading/targets`. It requires the owner's current site-wide operator grant and accepts no global editorial selector. Existing Reading read/write permissions and frozen policies do not imply target discovery. The publication host is fixed by serving configuration.
+
+Supply a canonical `locale`. Optional `q` searches the published revision using the native search rules; an empty query is allowed. `kind=posts-page` restricts results to exact `core/page` identities. `content_id` hydrates a known current selection and cannot combine with `q` or `after`, even when `q` is empty. Otherwise continue in ascending content-ID order with the returned `next` UUID as `after`. `limit` defaults to 50; positive values above 100 are clamped to 100. Unknown, duplicate, malformed or unsupported parameters are rejected with the existing native problem categories.
+
+The typed response is `{items:[{content_id,title,path}],next?}`. Only current public, untrashed publications on the configured host in the requested locale appear. Private, wrong-host, wrong-locale and draft-only editions are absent; unpublished draft edits do not replace published titles or search terms. A response selects at most 100 items plus one lookahead and is bounded to 1 MiB of encoded JSON, with no partial oversized result. It contains no administration-email or credential fields. Private no-store responses, including HEAD, retain the current credential, operator and restore release fences. No schema migration is required.
 
 ## Transport and requests
 

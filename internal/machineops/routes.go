@@ -64,6 +64,7 @@ func ReadingSettingsRoutes() []Route {
 	return []Route{
 		{"getReadingSettings", "GET", "GET /api/v1/site/reading", "getReadingSettings"},
 		{"setReadingSettings", "PUT", "PUT /api/v1/site/reading", "setReadingSettings"},
+		{"listReadingTargets", "GET", "GET /api/v1/site/reading/targets", "listReadingTargets"},
 	}
 }
 func ReadingSettingsOperation(method, pattern string) string {
