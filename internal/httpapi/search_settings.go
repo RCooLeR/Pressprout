@@ -1,70 +1,100 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"net/http"
-
-	"github.com/google/uuid"
+	"time"
 
 	"pressprout/internal/access"
+	"pressprout/internal/searchsettingsservice"
 	"pressprout/internal/semantic"
 	"pressprout/internal/storage"
 )
 
 func (a *API) searchSettings(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Operate, "", uuid.Nil) {
-		problem(w, http.StatusForbidden, "forbidden", "Search settings require a site-wide operator grant.")
+	authority, ok := a.draftAuthority(w, r, p)
+	if !ok {
 		return
 	}
+	op := "getSearchSettings"
 	if r.Method == http.MethodPut {
-		expected, ok := requiredVersion(w, r, 0, "search settings")
-		if !ok {
-			return
-		}
-		var input struct {
-			Mode      string `json:"mode"`
-			ProfileID string `json:"profile_id"`
-		}
-		if !decode(w, r, &input, 1024) {
-			return
-		}
-		settings := storage.SearchSettings{Mode: input.Mode, ProfileID: input.ProfileID}
-		if storage.ValidateSearchSettings(settings) != nil {
-			problem(w, http.StatusUnprocessableEntity, "invalid", "Choose a search mode and its approved profile.")
-			return
-		}
-		if settings.Mode == "hybrid" && (a.search == nil || settings.ProfileID != a.search.ProfileInfo().ID) {
-			problem(w, http.StatusUnprocessableEntity, "profile_unavailable", "The selected search profile is not provisioned on this server. Reload the available profile.")
-			return
-		}
-		_, err := a.store.SaveSearchSettings(r.Context(), a.siteID, a.hostID, expected, settings)
-		if errors.Is(err, storage.ErrConflict) {
-			if current, readErr := a.store.SearchSettings(r.Context(), a.siteID, a.hostID); readErr == nil {
-				w.Header().Set("ETag", versionTag(current.Version))
-			}
-			problem(w, http.StatusPreconditionFailed, "stale", "Search settings have changed. Reload them before saving again.")
-			return
-		}
-		if err != nil {
-			failure(w, err)
-			return
-		}
+		op = "setSearchSettings"
 	}
-	var status semantic.SettingsStatus
-	var err error
-	if a.search != nil {
-		status, err = a.search.SettingsStatus(r.Context(), a.siteID, a.hostID)
-	} else {
-		status.SearchSettings, err = a.store.SearchSettings(r.Context(), a.siteID, a.hostID)
-		status.EffectiveMode, status.Reason, status.Indexes = "keyword", "runtime_unavailable", []semantic.LocaleIndexStatus{}
-		if status.Mode == "keyword" {
-			status.Reason = "keyword_only"
-		}
+	a.authoritySearchSettings(w, r, storage.OperationAuthority(authority), op)
+}
+func (a *API) authoritySearchSettings(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority, op string) {
+	if r.Method == http.MethodHead {
+		w = editorialHeadWriter{w}
 	}
-	if err != nil {
-		failure(w, err)
+	w.Header().Set("Cache-Control", "private, no-store")
+	service := searchsettingsservice.Service{Store: a.store, HostID: a.hostID, Search: a.search}
+	if op == "getSearchSettings" {
+		result, err := service.Read(r.Context(), authority)
+		a.releaseSearchSettings(w, r, result, err, false)
 		return
 	}
-	w.Header().Set("ETag", versionTag(status.Version))
-	writeJSON(w, http.StatusOK, status)
+	if op != "setSearchSettings" {
+		editorialAuthorityFailure(w, storage.ErrEditorialCredentials)
+		return
+	}
+	if _, err := a.store.PrepareSiteOperation(r.Context(), authority, op); err != nil {
+		editorialAuthorityFailure(w, err)
+		return
+	}
+	expected, ok := requiredVersion(w, r, 0, "search settings")
+	if !ok {
+		return
+	}
+	var input searchsettingsservice.Input
+	if !decode(w, r, &input, searchsettingsservice.BodyLimit) {
+		return
+	}
+	result, err := service.Write(r.Context(), authority, expected, input)
+	if err != nil && result.Release.Committed() {
+		problem(w, 503, "outcome-unknown", "Search settings may have been saved. Reload before retrying.")
+		return
+	}
+	if errors.Is(err, storage.ErrSearchProfileUnavailable) {
+		problem(w, 422, "profile_unavailable", "The selected search profile is not provisioned on this server. Reload the available profile.")
+		return
+	}
+	if errors.Is(err, storage.ErrInvalid) {
+		problem(w, 422, "invalid", "Choose a search mode and its approved profile.")
+		return
+	}
+	if err == nil && result.Conflict {
+		if err = a.store.FenceOperationRelease(r.Context(), result.Release); err != nil {
+			editorialAuthorityFailure(w, err)
+			return
+		}
+		w.Header().Set("ETag", versionTag(result.Status.Version))
+		problem(w, 412, "stale", "Search settings have changed. Reload them before saving again.")
+		return
+	}
+	a.releaseSearchSettings(w, r, searchsettingsservice.Result[semantic.SettingsStatus]{Data: result.Status, Release: result.Release}, err, result.Release.Committed())
+}
+func (a *API) releaseSearchSettings(w http.ResponseWriter, r *http.Request, result searchsettingsservice.Result[semantic.SettingsStatus], err error, committed bool) {
+	if err != nil {
+		editorialAuthorityFailure(w, err)
+		return
+	}
+	body, err := searchsettingsservice.EncodeAndFence(r.Context(), searchsettingsservice.Service{Store: a.store}, result)
+	if err != nil {
+		if committed {
+			problem(w, 503, "outcome-unknown", "Search settings may have been saved. Reload before retrying.")
+		} else {
+			editorialAuthorityFailure(w, err)
+		}
+		return
+	}
+	w.Header().Set("ETag", versionTag(result.Data.Version))
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodHead {
+		_, _ = w.Write(body)
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+	defer cancel()
+	_ = a.store.NoteOperationRelease(ctx, result.Release)
 }

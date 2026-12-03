@@ -6129,6 +6129,8 @@
     "Change general site settings": "Ändra allmänna webbplatsinställningar",
     "Read reading settings": "Visa läsinställningar",
     "Change reading settings": "Ändra läsinställningar",
-    "Find homepage and posts page choices": "Hitta alternativ för startsida och inläggssida"
+    "Find homepage and posts page choices": "Hitta alternativ för startsida och inläggssida",
+    "Read Search settings and index readiness": "Läs sökinställningar och indexstatus",
+    "Change Search settings": "Ändra sökinställningar"
   }
 }

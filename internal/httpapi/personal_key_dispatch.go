@@ -25,6 +25,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if op := machineops.SearchSettingsOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.ReadingSettingsOperation(method, pattern); op != "" {
 		return op
 	}
@@ -97,12 +100,13 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	}
 	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/content/"), "/")
 	pathID := parts[0]
+	isSearch := machineops.SearchSettingsOperation(r.Method, pattern) != ""
 	isReading := machineops.ReadingSettingsOperation(r.Method, pattern) != ""
 	isGeneral := machineops.GeneralSettingsOperation(r.Method, pattern) != ""
 	isAnalytics := machineops.AnalyticsOperation(r.Method, pattern) != ""
 	isDiscussion := machineops.DiscussionOperation(r.Method, pattern) != ""
 	target, err := uuid.Parse(pathID)
-	if !isReading && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
+	if !isSearch && !isReading && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
 		failure(w, storage.ErrNotFound)
 		return true
 	}
@@ -146,7 +150,10 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	authority := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: a.siteID, ActorID: identity.OwnerID, ExpectedEpoch: epoch, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, Operation: operation}
 	tracked := &personalKeyResponse{ResponseWriter: w}
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
-	if isReading {
+	if isSearch {
+		target = uuid.Nil
+		a.authoritySearchSettings(tracked, r, storage.OperationAuthority(authority), operation)
+	} else if isReading {
 		target = uuid.Nil
 		if operation == "listReadingTargets" {
 			a.authorityReadingTargets(tracked, r, storage.OperationAuthority(authority))

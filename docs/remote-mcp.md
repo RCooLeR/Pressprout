@@ -146,7 +146,7 @@ old configuration fingerprint in a later generation cannot reactivate an old tok
 
 ## Explicit general CMS operations
 
-Set `shared_site_operations` to true, explicitly configure the new generation and restart serving processes to offer the analytics, discussion, General date-convention and Reading settings tools listed in [Personal integration keys](personal-integration-keys.md#exact-site-analytics-authority). Omitting the flag or setting it to false preserves the previous article-only configuration fingerprint exactly. This option is independent of the article full-read/save/history flags.
+Set `shared_site_operations` to true, explicitly configure the new generation and restart serving processes to offer the analytics, discussion, General date-convention, Reading and Search settings tools listed in [Personal integration keys](personal-integration-keys.md#exact-site-analytics-authority). Omitting the flag or setting it to false preserves the previous article-only configuration fingerprint exactly. This option is independent of the article full-read/save/history flags.
 
 Clients request `admin:read`, `admin:write` or `admin:transfer` presets. These are request labels: pending creation freezes exact currently implemented operation IDs and semantic versions. A request cannot mix article and admin scopes. Desk shows the exact requested choices, selects none automatically, and approves only an explicit nonempty subset that the current owner can use. A later operation added to a group never expands existing consent. A read preset does not authorize settings write or export. Site settings read/write each require a live site operator and the corresponding explicit operation.
 
@@ -209,3 +209,34 @@ Playwright browser channel. It creates and removes an isolated PostgreSQL site
 and checks cross-site navigation, explicit consent, scope reset, the request
 body deadline, immediate revocation and Arabic RTL. It does not connect a real
 agent account or publish a site.
+
+## Explicit Search settings tools
+
+`shared_site_operations` offers `getSearchSettings` and `setSearchSettings` only
+through fresh exact requests and explicit approval. Both require the consenting
+owner's current site-wide operator rights. Existing grants and pending operation
+snapshots gain no new authority. The publication host and immutable runtime
+profile are server-bound.
+
+`getSearchSettings` takes `{}` and returns `{data,etag}` with the complete native
+Search settings DTO, including desired policy, effective mode, approved runtime
+profile fingerprint/model/dimensions and current per-language index readiness.
+These checks perform no embedding inference; readiness does not establish model
+health. A missing runtime reports the native `runtime_unavailable`/keyword state.
+Provider origins, database details, credentials and administration email are absent.
+
+`setSearchSettings` takes `{if_match,mode,profile_id?}` and returns the same
+envelope. Modes are `runtime`, `keyword` and `hybrid`; hybrid requires the exact
+fingerprint provisioned by this server, while the other modes use an empty or
+omitted profile ID. A profile change cannot silently approve a different model.
+The tools cannot install models, alter dimensions or provider configuration,
+rebuild indexes, supply site/host selectors or change public search queries.
+Arguments retain the native 1 KiB bound; replies are bounded to 16 KiB. Unknown
+fields and duplicate JSON members are refused.
+
+A stale strong `if_match` returns only `{conflict:true,etag}` after checking current
+authority. Native no-op versions and profile validation remain shared. The
+issuing credential, live operator grant, restore epoch and earlier grant/session
+expiry are locked through the native CAS and checked again before private output.
+A committed write whose reply is withheld has an unknown outcome: read before
+retrying. No schema migration is required.

@@ -79,32 +79,52 @@ func (s *Store) SaveSearchSettings(ctx context.Context, site, host uuid.UUID, ex
 		if err != nil {
 			return err
 		}
-		if current.Version != expected {
-			return ErrConflict
-		}
-		settings.Version = expected
-		if expected > 0 && settings == current {
-			saved = current
-			return nil
-		}
-		settings.Version++
-		if expected == 0 {
-			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO search_settings(site_id,host_id,version,mode,profile_id) VALUES (?,?,?,?,?)`),
-				s.id(site), s.id(host), settings.Version, settings.Mode, settings.ProfileID)
-			if uniqueViolation(err) {
-				return ErrConflict
-			}
-		} else {
-			_, err = tx.ExecContext(ctx, s.bind(`UPDATE search_settings SET version=?,mode=?,profile_id=? WHERE site_id=? AND host_id=?`),
-				settings.Version, settings.Mode, settings.ProfileID, s.id(site), s.id(host))
-		}
-		saved = settings
+		saved, err = s.saveSearchSettingsTx(ctx, tx, site, host, expected, current, settings)
 		return err
 	})
 	if err != nil {
 		return SearchSettings{}, err
 	}
 	return saved, nil
+}
+
+func (s *Store) saveSearchSettingsTx(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, expected int64, current, settings SearchSettings) (SearchSettings, error) {
+	if current.Version != expected {
+		return SearchSettings{}, ErrConflict
+	}
+	settings.Version = expected
+	if expected > 0 && settings == current {
+		return current, nil
+	}
+	settings.Version++
+	if expected == 0 {
+		if err := s.provisionPoint("site-search:before-first-insert"); err != nil {
+			return SearchSettings{}, err
+		}
+		query := `INSERT INTO search_settings(site_id,host_id,version,mode,profile_id) VALUES (?,?,?,?,?)`
+		if s.engine == PostgreSQL {
+			query += " ON CONFLICT(site_id,host_id) DO NOTHING"
+		}
+		inserted, err := tx.ExecContext(ctx, s.bind(query), s.id(site), s.id(host), settings.Version, settings.Mode, settings.ProfileID)
+		if uniqueViolation(err) {
+			return SearchSettings{}, ErrConflict
+		}
+		if err != nil {
+			return SearchSettings{}, err
+		}
+		count, err := inserted.RowsAffected()
+		if err != nil {
+			return SearchSettings{}, err
+		}
+		if count == 0 {
+			return SearchSettings{}, ErrConflict
+		}
+	} else {
+		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE search_settings SET version=?,mode=?,profile_id=? WHERE site_id=? AND host_id=?`), settings.Version, settings.Mode, settings.ProfileID, s.id(site), s.id(host)); err != nil {
+			return SearchSettings{}, err
+		}
+	}
+	return settings, nil
 }
 
 // VerifySearchSettings checks restored choices without requiring the optional
