@@ -6146,6 +6146,8 @@
     "Read site SEO settings": "查看站点 SEO 设置",
     "Save draft SEO": "保存草稿 SEO 数据",
     "Change article focus phrases": "更改文章 SEO 核心词组",
-    "Change site SEO settings": "更改站点 SEO 设置"
+    "Change site SEO settings": "更改站点 SEO 设置",
+    "Move articles to Trash": "将文章移入回收站",
+    "Restore articles from Trash": "从回收站恢复文章"
   }
 }

@@ -6194,6 +6194,8 @@
     "Read site SEO settings": "Zobrazit nastavení SEO webu",
     "Save draft SEO": "Uložit SEO údaje konceptu",
     "Change article focus phrases": "Změnit klíčové SEO fráze článku",
-    "Change site SEO settings": "Změnit SEO nastavení webu"
+    "Change site SEO settings": "Změnit SEO nastavení webu",
+    "Move articles to Trash": "Přesunout články do koše",
+    "Restore articles from Trash": "Obnovit články z koše"
   }
 }

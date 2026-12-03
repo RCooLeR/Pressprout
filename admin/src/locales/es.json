@@ -6178,6 +6178,8 @@
     "Read site SEO settings": "Consultar la configuración SEO del sitio",
     "Save draft SEO": "Guardar el SEO del borrador",
     "Change article focus phrases": "Cambiar las frases clave del artículo",
-    "Change site SEO settings": "Cambiar la configuración SEO del sitio"
+    "Change site SEO settings": "Cambiar la configuración SEO del sitio",
+    "Move articles to Trash": "Mover artículos a la papelera",
+    "Restore articles from Trash": "Restaurar artículos de la papelera"
   }
 }

@@ -6162,6 +6162,8 @@
     "Read site SEO settings": "Site SEO ayarlarını görüntüle",
     "Save draft SEO": "Taslağın SEO verilerini kaydet",
     "Change article focus phrases": "Makalenin odak SEO ifadelerini değiştir",
-    "Change site SEO settings": "Site SEO ayarlarını değiştir"
+    "Change site SEO settings": "Site SEO ayarlarını değiştir",
+    "Move articles to Trash": "Makaleleri Çöp Kutusu'na taşı",
+    "Restore articles from Trash": "Makaleleri Çöp Kutusu'ndan geri yükle"
   }
 }

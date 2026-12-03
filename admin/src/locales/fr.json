@@ -6178,6 +6178,8 @@
     "Read site SEO settings": "Consulter les paramètres SEO du site",
     "Save draft SEO": "Enregistrer le SEO du brouillon",
     "Change article focus phrases": "Modifier les expressions clés de l’article",
-    "Change site SEO settings": "Modifier les paramètres SEO du site"
+    "Change site SEO settings": "Modifier les paramètres SEO du site",
+    "Move articles to Trash": "Déplacer les articles dans la corbeille",
+    "Restore articles from Trash": "Restaurer les articles depuis la corbeille"
   }
 }

@@ -6194,6 +6194,8 @@
     "Read site SEO settings": "Odczytuj ustawienia SEO witryny",
     "Save draft SEO": "Zapisuj dane SEO szkicu",
     "Change article focus phrases": "Zmieniaj frazy kluczowe artykułu",
-    "Change site SEO settings": "Zmieniaj ustawienia SEO witryny"
+    "Change site SEO settings": "Zmieniaj ustawienia SEO witryny",
+    "Move articles to Trash": "Przenieś artykuły do kosza",
+    "Restore articles from Trash": "Przywróć artykuły z kosza"
   }
 }

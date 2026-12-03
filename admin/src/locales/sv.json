@@ -6162,6 +6162,8 @@
     "Read site SEO settings": "Läs webbplatsens SEO-inställningar",
     "Save draft SEO": "Spara SEO-data för utkast",
     "Change article focus phrases": "Ändra artikelns fokusfraser",
-    "Change site SEO settings": "Ändra webbplatsens SEO-inställningar"
+    "Change site SEO settings": "Ändra webbplatsens SEO-inställningar",
+    "Move articles to Trash": "Flytta artiklar till papperskorgen",
+    "Restore articles from Trash": "Återställ artiklar från papperskorgen"
   }
 }

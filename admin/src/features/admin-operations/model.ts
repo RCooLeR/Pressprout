@@ -50,6 +50,8 @@ export const operationLabels = {
   assignNavigationLocations: "Assign navigation locations",
   deleteNavigationMenu: "Delete navigation menus",
   createDraft: "Create article drafts",
+  trashArticle: "Move articles to Trash",
+ restoreTrashedArticle: "Restore articles from Trash",
   publish: "Publish articles",
   unpublish: "Unpublish articles",
   listArticleEditorialReviews: "Read article reviews",
@@ -117,7 +119,7 @@ export function seoWriteOperation(id: string): boolean {
 
 // Unknown retained operations stay conservatively site-wide until removed.
 export function wholeSiteOperation(id: string): boolean {
-  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !editorialSEOOperation(id) && !articleReviewOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule", "getArticleSEOFocus", "saveEditorialSEO", "setArticleSEOFocus"].includes(id);
+  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !editorialSEOOperation(id) && !articleReviewOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "trashArticle", "restoreTrashedArticle", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule", "getArticleSEOFocus", "saveEditorialSEO", "setArticleSEOFocus"].includes(id);
 }
 
 // Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
@@ -132,7 +134,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
       (!(seoReadOperation(operation.id) || seoWriteOperation(operation.id)) || operation.domain === "seo") &&
       (!articleReviewOperation(operation.id) || operation.domain === "reviews") &&
       (operation.id !== "listTranslations" || operation.domain === "content") &&
-      (!["publish", "unpublish", "getSchedule", "schedule", "cancelSchedule"].includes(operation.id) || operation.domain === "content") && operation.eligible)
+      (!["trashArticle", "restoreTrashedArticle", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule"].includes(operation.id) || operation.domain === "content") && operation.eligible)
   ).map(operation => operation.id));
 }
 

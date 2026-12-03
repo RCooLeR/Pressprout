@@ -6226,6 +6226,8 @@
     "Read site SEO settings": "قراءة إعدادات تحسين محركات البحث للموقع",
     "Save draft SEO": "حفظ تحسين محركات البحث للمسودة",
     "Change article focus phrases": "تغيير العبارات المفتاحية للمقال",
-    "Change site SEO settings": "تغيير إعدادات تحسين محركات البحث للموقع"
+    "Change site SEO settings": "تغيير إعدادات تحسين محركات البحث للموقع",
+    "Move articles to Trash": "نقل المقالات إلى سلة المهملات",
+    "Restore articles from Trash": "استعادة المقالات من سلة المهملات"
   }
 }

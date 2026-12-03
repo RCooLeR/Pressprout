@@ -43,43 +43,7 @@ func (s *Store) setTrash(ctx context.Context, change PublicationChange, trashed 
 			if err != nil && !errors.Is(err, ErrNotFound) {
 				return err
 			}
-			t, err := s.lockPublicationVersion(ctx, tx, change, false)
-			if err != nil {
-				return err
-			}
-			if t.trashed == trashed {
-				return ErrConflict
-			}
-			when := s.now().UTC().Truncate(time.Microsecond)
-			action := "content.restored"
-			if trashed {
-				action = "content.trashed"
-				eventID, err = s.withdrawForTrash(ctx, tx, t, schedule, when)
-				if err != nil {
-					return err
-				}
-			}
-			_, err = tx.ExecContext(ctx, s.bind(`UPDATE content_items SET trashed=?,publication_generation=?,concurrency_version=concurrency_version+1
-				WHERE site_id=? AND content_id=?`), trashed, t.generation, s.id(t.SiteID), s.id(t.ContentID))
-			if err != nil {
-				return err
-			}
-			if err := s.recordPublicationAudit(ctx, tx, t, t.draftRevision, action, when); err != nil {
-				return err
-			}
-			if t.generation == 1 && t.isCorePost() {
-				if err := s.retainNewsDate(ctx, tx, t, sql.NullTime{}, true); err != nil {
-					return err
-				}
-			}
-			if !trashed {
-				if err := s.enqueueContentQuality(ctx, tx, t.SiteID, t.ContentID, t.draftRevision, t.ExpectedVersion+1); err != nil {
-					return err
-				}
-			}
-			result = ContentStatus{ContentID: t.ContentID, TypeID: t.typeID, Locale: t.locale, Version: t.ExpectedVersion + 1,
-				DraftRevision: t.draftRevision, Generation: t.generation, Trashed: trashed}
-			return nil
+			return s.setTrashTx(ctx, tx, change, trashed, schedule, &result, &eventID)
 		})
 		if err == nil {
 			return result, eventID, nil
@@ -90,6 +54,48 @@ func (s *Store) setTrash(ctx context.Context, change PublicationChange, trashed 
 			return ContentStatus{}, uuid.Nil, err
 		}
 	}
+}
+
+// setTrashTx shares the native transition after the caller has obtained the
+// schedule row. Its caller controls credential locks and transaction retries.
+func (s *Store) setTrashTx(ctx context.Context, tx *sql.Tx, change PublicationChange, trashed bool, schedule PublicationSchedule, result *ContentStatus, eventID *uuid.UUID) error {
+	t, err := s.lockPublicationVersion(ctx, tx, change, false)
+	if err != nil {
+		return err
+	}
+	if t.trashed == trashed {
+		return ErrConflict
+	}
+	when := s.now().UTC().Truncate(time.Microsecond)
+	action := "content.restored"
+	if trashed {
+		action = "content.trashed"
+		*eventID, err = s.withdrawForTrash(ctx, tx, t, schedule, when)
+		if err != nil {
+			return err
+		}
+	}
+	_, err = tx.ExecContext(ctx, s.bind(`UPDATE content_items SET trashed=?,publication_generation=?,concurrency_version=concurrency_version+1
+		WHERE site_id=? AND content_id=?`), trashed, t.generation, s.id(t.SiteID), s.id(t.ContentID))
+	if err != nil {
+		return err
+	}
+	if err := s.recordPublicationAudit(ctx, tx, t, t.draftRevision, action, when); err != nil {
+		return err
+	}
+	if t.generation == 1 && t.isCorePost() {
+		if err := s.retainNewsDate(ctx, tx, t, sql.NullTime{}, true); err != nil {
+			return err
+		}
+	}
+	if !trashed {
+		if err := s.enqueueContentQuality(ctx, tx, t.SiteID, t.ContentID, t.draftRevision, t.ExpectedVersion+1); err != nil {
+			return err
+		}
+	}
+	*result = ContentStatus{ContentID: t.ContentID, TypeID: t.typeID, Locale: t.locale, Version: t.ExpectedVersion + 1,
+		DraftRevision: t.draftRevision, Generation: t.generation, Trashed: trashed}
+	return nil
 }
 
 func (s *Store) withdrawForTrash(ctx context.Context, tx *sql.Tx, t transition, schedule PublicationSchedule, when time.Time) (uuid.UUID, error) {
