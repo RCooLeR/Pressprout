@@ -25,6 +25,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if op := machineops.SEOWriteOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.EditorialReviewOperation(method, pattern); op != "" {
 		return op
 	}
@@ -130,7 +133,8 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	}
 	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/content/"), "/")
 	pathID := parts[0]
-	isSEO := machineops.SEOReadOperation(r.Method, pattern) != ""
+	isSEOWrite := machineops.SEOWriteOperation(r.Method, pattern) != ""
+	isSEO := isSEOWrite || machineops.SEOReadOperation(r.Method, pattern) != ""
 	isSchema := machineops.SchemaDiscoveryOperation(r.Method, pattern) != ""
 	isCreate := operation == "createDraft"
 	isNavigation := machineops.NavigationOperation(r.Method, pattern) != ""
@@ -193,14 +197,18 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 		a.authorityReviewOperation(tracked, r, storage.OperationAuthority(authority), target, operation)
 	} else if isSEO {
 		target = uuid.Nil
-		if operation == "getArticleSEOFocus" {
+		if operation == "getArticleSEOFocus" || operation == "saveEditorialSEO" || operation == "setArticleSEOFocus" {
 			target, err = uuid.Parse(pathID)
 			if err != nil || target == uuid.Nil || target.String() != pathID {
 				failure(tracked, storage.ErrNotFound)
 				return true
 			}
 		}
-		a.authoritySEORead(tracked, r, storage.OperationAuthority(authority), operation, target)
+		if isSEOWrite {
+			a.authoritySEOWrite(tracked, r, storage.OperationAuthority(authority), operation, target)
+		} else {
+			a.authoritySEORead(tracked, r, storage.OperationAuthority(authority), operation, target)
+		}
 	} else if operation == "getSchedule" || operation == "schedule" || operation == "cancelSchedule" {
 		a.authoritySchedule(tracked, r, storage.OperationAuthority(authority), target, operation)
 	} else if operation == "publish" || operation == "unpublish" {

@@ -6175,6 +6175,9 @@
     "Read draft SEO": "Consulter le SEO des brouillons",
     "Read SEO overview": "Consulter la synthèse SEO",
     "Read article focus phrases": "Consulter les expressions clés d’un article",
-    "Read site SEO settings": "Consulter les paramètres SEO du site"
+    "Read site SEO settings": "Consulter les paramètres SEO du site",
+    "Save draft SEO": "Enregistrer le SEO du brouillon",
+    "Change article focus phrases": "Modifier les expressions clés de l’article",
+    "Change site SEO settings": "Modifier les paramètres SEO du site"
   }
 }
