@@ -6151,6 +6151,10 @@
     "Cancel publication schedules": "لغو زمان‌بندی‌های انتشار",
     "Read navigation locations": "مشاهده جایگاه‌های پیمایش",
     "Assign navigation locations": "اختصاص جایگاه‌های پیمایش",
-    "Delete navigation menus": "حذف فهرست‌های پیمایش"
+    "Delete navigation menus": "حذف فهرست‌های پیمایش",
+    "Read draft SEO": "خواندن داده‌های SEO پیش‌نویس‌ها",
+    "Read SEO overview": "خواندن نمای کلی SEO",
+    "Read article focus phrases": "خواندن عبارت‌های کلیدی مقاله",
+    "Read site SEO settings": "خواندن تنظیمات SEO سایت"
   }
 }

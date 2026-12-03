@@ -6151,6 +6151,10 @@
     "Cancel publication schedules": "Отмяна на графици за публикуване",
     "Read navigation locations": "Преглед на позициите в навигацията",
     "Assign navigation locations": "Задаване на позиции в навигацията",
-    "Delete navigation menus": "Изтриване на навигационни менюта"
+    "Delete navigation menus": "Изтриване на навигационни менюта",
+    "Read draft SEO": "Преглед на SEO данните за чернови",
+    "Read SEO overview": "Преглед на SEO обобщението",
+    "Read article focus phrases": "Преглед на основните SEO фрази на статия",
+    "Read site SEO settings": "Преглед на SEO настройките на сайта"
   }
 }

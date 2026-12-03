@@ -6135,6 +6135,10 @@
     "Cancel publication schedules": "Batalkan jadwal penerbitan",
     "Read navigation locations": "Baca lokasi navigasi",
     "Assign navigation locations": "Tetapkan lokasi navigasi",
-    "Delete navigation menus": "Hapus menu navigasi"
+    "Delete navigation menus": "Hapus menu navigasi",
+    "Read draft SEO": "Baca data SEO draf",
+    "Read SEO overview": "Baca ringkasan SEO",
+    "Read article focus phrases": "Baca frasa fokus artikel",
+    "Read site SEO settings": "Baca pengaturan SEO situs"
   }
 }

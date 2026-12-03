@@ -6151,6 +6151,10 @@
     "Cancel publication schedules": "Avbryt publiceringsscheman",
     "Read navigation locations": "Läs navigeringsplatser",
     "Assign navigation locations": "Tilldela navigeringsplatser",
-    "Delete navigation menus": "Ta bort navigeringsmenyer"
+    "Delete navigation menus": "Ta bort navigeringsmenyer",
+    "Read draft SEO": "Läs SEO-data för utkast",
+    "Read SEO overview": "Läs SEO-översikt",
+    "Read article focus phrases": "Läs artikelns fokusfraser",
+    "Read site SEO settings": "Läs webbplatsens SEO-inställningar"
   }
 }

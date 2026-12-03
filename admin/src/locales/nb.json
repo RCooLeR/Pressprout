@@ -6151,6 +6151,10 @@
     "Cancel publication schedules": "Avbryt publiseringsplaner",
     "Read navigation locations": "Les navigasjonsplasseringer",
     "Assign navigation locations": "Tilordne navigasjonsplasseringer",
-    "Delete navigation menus": "Slett navigasjonsmenyer"
+    "Delete navigation menus": "Slett navigasjonsmenyer",
+    "Read draft SEO": "Les SEO-data for utkast",
+    "Read SEO overview": "Les SEO-oversikt",
+    "Read article focus phrases": "Les artikkelens fokusfraser",
+    "Read site SEO settings": "Les nettstedets SEO-innstillinger"
   }
 }
