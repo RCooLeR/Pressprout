@@ -58,6 +58,9 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
   "Cancel publication schedules",
 
   "Read article reviews",
+  "Read editorial review queue",
+  "Read review comments",
+  "Add review comments",
   "Find eligible reviewers",
   "Request article reviews",
   "Approve reviews or request changes",

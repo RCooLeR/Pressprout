@@ -6146,6 +6146,9 @@
     "Read site SEO settings": "サイトのSEO設定を確認",
     "Save draft SEO": "下書きのSEO情報を保存",
     "Change article focus phrases": "記事のフォーカスキーフレーズを変更",
-    "Change site SEO settings": "サイトのSEO設定を変更"
+    "Change site SEO settings": "サイトのSEO設定を変更",
+    "Read editorial review queue": "編集レビュー待ち一覧を確認",
+    "Read review comments": "レビューコメントを確認",
+    "Add review comments": "レビューコメントを追加"
   }
 }
