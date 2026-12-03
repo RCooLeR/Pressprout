@@ -6,6 +6,10 @@ Optionally add `--llms-txt` and repeated `--llms-path /article` selections to ex
 
 The public specification is available at `/_pressprout/api/v1/openapi.json` while enabled. [Source OpenAPI document](../internal/httpserver/content_api_openapi.json)
 
+The [standalone React and Vue readers](../examples/frontends/README.md) provide
+complete local build examples with search, pagination, native translation
+links, browser history and safe structured rendering.
+
 ## Read publications
 
 All endpoints accept GET and HEAD. An article's `canonical_url` opens its public HTML page; `detail_url` reads its JSON presentation and `markdown_url` reads its public Markdown representation.
