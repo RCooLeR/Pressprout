@@ -18,7 +18,11 @@ import (
 const DraftsLimit = 2 << 20
 const OverviewLimit = 64 << 10
 const FocusLimit = 320 << 10
-const SettingsLimit = 512 << 10
+
+// Native site defaults allow 256*(256+512) bytes of per-type text.
+// JSON HTML escaping may expand those bytes sixfold; 2 MiB also covers
+// site-wide text, robots rules, profile URLs, keys and the MCP ETag envelope.
+const SettingsLimit = 2 << 20
 
 type Result struct {
 	Data    any
