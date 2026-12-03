@@ -6139,6 +6139,9 @@
     "Read navigation menus": "Προβολή μενού πλοήγησης",
     "Read a navigation menu": "Προβολή ενός μενού πλοήγησης",
     "Change a navigation menu": "Αλλαγή ενός μενού πλοήγησης",
-    "Create article drafts": "Δημιουργία πρόχειρων άρθρων"
+    "Create article drafts": "Δημιουργία πρόχειρων άρθρων",
+    "Read content types": "Προβολή τύπων περιεχομένου",
+    "Read a content type schema": "Προβολή σχήματος ενός τύπου περιεχομένου",
+    "Read module field definitions": "Προβολή ορισμών πεδίων μονάδας"
   }
 }

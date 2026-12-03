@@ -6171,6 +6171,9 @@
     "Read navigation menus": "Odczytaj menu nawigacyjne",
     "Read a navigation menu": "Odczytaj jedno menu nawigacyjne",
     "Change a navigation menu": "Zmień jedno menu nawigacyjne",
-    "Create article drafts": "Tworzenie szkiców artykułów"
+    "Create article drafts": "Tworzenie szkiców artykułów",
+    "Read content types": "Odczyt typów treści",
+    "Read a content type schema": "Odczyt schematu typu treści",
+    "Read module field definitions": "Odczyt definicji pól modułu"
   }
 }

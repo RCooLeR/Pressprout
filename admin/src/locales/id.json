@@ -6123,6 +6123,9 @@
     "Read navigation menus": "Lihat menu navigasi",
     "Read a navigation menu": "Lihat satu menu navigasi",
     "Change a navigation menu": "Ubah satu menu navigasi",
-    "Create article drafts": "Buat draf artikel"
+    "Create article drafts": "Buat draf artikel",
+    "Read content types": "Lihat jenis konten",
+    "Read a content type schema": "Lihat skema suatu jenis konten",
+    "Read module field definitions": "Lihat definisi field modul"
   }
 }

@@ -273,3 +273,10 @@ The owner's current edit and field permissions, actual site type/schema, locale,
 Authenticated grants containing `createDraft` or `saveNavigationMenu` enter one shared native-document slot and native JSON-RPC envelope validation before the SDK reads the body. Mixed grants use the largest required request ceiling and acquire that slot only once. Its argument ceiling matches native draft creation (the field document plus native editor document and 1 MiB framing allowance); the common envelope adds at most 64 KiB. Other tools retain their own smaller argument parsers. Native response bounds remain the same as article read/save.
 
 This tool is non-idempotent. It has no replay token; an uncertain commit or lost/rejected receipt may still have created a draft. Check the article list before another creation call. Legacy selected-article tools retain their original body admission and authority paths. Exact-operation storage supports this permission without a migration.
+
+
+## Exact type and schema discovery tools
+
+`listTypes`, `typeSchema` and `listEditorialModuleFields` are separately approved editorial reads. `listTypes` accepts optional `after` and `limit` using native type UUID pagination. The other tools require `type_id`; `typeSchema` returns `{data,etag}` and module-field discovery returns `{items}`. Draft-read rights are required, with edit rights also required for module-field discovery. Live account and credential selectors intersect on every request. Selected-article access is limited to that article's type; an exact key type also applies before pagination. Schema definitions follow the native field-visibility projection, including hidden pending-update suppression. Credential, selected-object and schema-policy changes fence private output; no field values, schema edits or module configuration are exposed.
+
+Module-field receipts recheck the exact compiled declarations and every relevant package’s activation state and generation. Disabling, replacing or re-enabling a module before release invalidates a prepared response.

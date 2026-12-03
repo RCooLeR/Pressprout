@@ -6171,6 +6171,9 @@
     "Read navigation menus": "Zobrazit navigační nabídky",
     "Read a navigation menu": "Zobrazit navigační nabídku",
     "Change a navigation menu": "Změnit navigační nabídku",
-    "Create article drafts": "Vytvářet koncepty článků"
+    "Create article drafts": "Vytvářet koncepty článků",
+    "Read content types": "Zobrazit typy obsahu",
+    "Read a content type schema": "Zobrazit schéma typu obsahu",
+    "Read module field definitions": "Zobrazit definice polí modulu"
   }
 }
