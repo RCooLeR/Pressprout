@@ -6164,6 +6164,10 @@
     "Read article translations": "Consultă traducerile articolului",
     "Read navigation locations": "Citește pozițiile de navigare",
     "Assign navigation locations": "Atribuie poziții de navigare",
-    "Delete navigation menus": "Șterge meniuri de navigare"
+    "Delete navigation menus": "Șterge meniuri de navigare",
+    "Read article reviews": "Citește recenziile articolelor",
+    "Find eligible reviewers": "Găsește recenzori eligibili",
+    "Request article reviews": "Solicită o recenzie pentru articol",
+    "Approve reviews or request changes": "Aprobă recenziile sau cere modificări"
   }
 }

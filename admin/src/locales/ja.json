@@ -6132,6 +6132,10 @@
     "Read article translations": "記事の翻訳を確認",
     "Read navigation locations": "ナビゲーション位置を読み取る",
     "Assign navigation locations": "ナビゲーション位置を割り当てる",
-    "Delete navigation menus": "ナビゲーションメニューを削除"
+    "Delete navigation menus": "ナビゲーションメニューを削除",
+    "Read article reviews": "記事のレビュー履歴を確認",
+    "Find eligible reviewers": "対象記事を担当できるレビュアーを検索",
+    "Request article reviews": "記事レビューを依頼",
+    "Approve reviews or request changes": "レビューを承認、または変更を依頼"
   }
 }

@@ -6148,6 +6148,10 @@
     "Read article translations": "Artikelübersetzungen lesen",
     "Read navigation locations": "Navigationspositionen anzeigen",
     "Assign navigation locations": "Navigationspositionen zuweisen",
-    "Delete navigation menus": "Navigationsmenüs löschen"
+    "Delete navigation menus": "Navigationsmenüs löschen",
+    "Read article reviews": "Artikelprüfungen lesen",
+    "Find eligible reviewers": "Geeignete Prüfende finden",
+    "Request article reviews": "Artikelprüfung anfordern",
+    "Approve reviews or request changes": "Prüfungen genehmigen oder Änderungen anfordern"
   }
 }

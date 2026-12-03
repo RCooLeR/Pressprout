@@ -6164,6 +6164,10 @@
     "Read article translations": "Consultar las traducciones del artículo",
     "Read navigation locations": "Consultar ubicaciones de navegación",
     "Assign navigation locations": "Asignar ubicaciones de navegación",
-    "Delete navigation menus": "Eliminar menús de navegación"
+    "Delete navigation menus": "Eliminar menús de navegación",
+    "Read article reviews": "Consultar revisiones de artículos",
+    "Find eligible reviewers": "Buscar revisores disponibles",
+    "Request article reviews": "Solicitar la revisión de un artículo",
+    "Approve reviews or request changes": "Aprobar revisiones o pedir cambios"
   }
 }

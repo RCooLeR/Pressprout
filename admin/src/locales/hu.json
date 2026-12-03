@@ -6148,6 +6148,10 @@
     "Read article translations": "Cikkfordítások megtekintése",
     "Read navigation locations": "Navigációs helyek megtekintése",
     "Assign navigation locations": "Navigációs helyek hozzárendelése",
-    "Delete navigation menus": "Navigációs menük törlése"
+    "Delete navigation menus": "Navigációs menük törlése",
+    "Read article reviews": "Cikkellenőrzések megtekintése",
+    "Find eligible reviewers": "Megfelelő ellenőrök keresése",
+    "Request article reviews": "Cikkellenőrzés kérése",
+    "Approve reviews or request changes": "Ellenőrzés jóváhagyása vagy módosítás kérése"
   }
 }

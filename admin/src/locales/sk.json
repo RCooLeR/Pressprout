@@ -6180,6 +6180,10 @@
     "Read article translations": "Zobraziť preklady článku",
     "Read navigation locations": "Zobraziť pozície navigácie",
     "Assign navigation locations": "Priradiť pozície navigácie",
-    "Delete navigation menus": "Odstrániť navigačné ponuky"
+    "Delete navigation menus": "Odstrániť navigačné ponuky",
+    "Read article reviews": "Zobraziť recenzie článkov",
+    "Find eligible reviewers": "Nájsť vhodných recenzentov",
+    "Request article reviews": "Požiadať o recenziu článku",
+    "Approve reviews or request changes": "Schváliť recenzie alebo požiadať o úpravy"
   }
 }

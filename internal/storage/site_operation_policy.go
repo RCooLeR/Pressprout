@@ -37,6 +37,11 @@ func AllowsPerCallOperation(grant UserGrant, id string) bool {
 	if !ok || definition.BindingKind != "per_call" {
 		return false
 	}
+	if definition.Domain == "reviews" && definition.ScopeKind == "article" {
+		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) &&
+			(id != "listEligibleEditorialReviewers" && id != "requestEditorialReview" || grant.Allows("content.edit", grant.Locale, grant.ObjectID)) &&
+			(id != "decideEditorialReview" || grant.AllowsPublication(grant.Locale, grant.ObjectID))
+	}
 	if id == "publish" || id == "unpublish" {
 		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) && grant.Allows("content.publish", grant.Locale, grant.ObjectID)
 	}

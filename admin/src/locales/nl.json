@@ -6148,6 +6148,10 @@
     "Read article translations": "Artikelvertalingen bekijken",
     "Read navigation locations": "Navigatieposities lezen",
     "Assign navigation locations": "Navigatieposities toewijzen",
-    "Delete navigation menus": "Navigatiemenu’s verwijderen"
+    "Delete navigation menus": "Navigatiemenu’s verwijderen",
+    "Read article reviews": "Artikelbeoordelingen lezen",
+    "Find eligible reviewers": "Geschikte beoordelaars vinden",
+    "Request article reviews": "Artikelbeoordeling aanvragen",
+    "Approve reviews or request changes": "Beoordelingen goedkeuren of wijzigingen aanvragen"
   }
 }

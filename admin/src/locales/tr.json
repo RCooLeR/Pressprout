@@ -6148,6 +6148,10 @@
     "Read article translations": "Makale çevirilerini görüntüle",
     "Read navigation locations": "Gezinme konumlarını görüntüle",
     "Assign navigation locations": "Gezinme konumlarını ata",
-    "Delete navigation menus": "Gezinme menülerini sil"
+    "Delete navigation menus": "Gezinme menülerini sil",
+    "Read article reviews": "Makale incelemelerini görüntüle",
+    "Find eligible reviewers": "Uygun incelemecileri bul",
+    "Request article reviews": "Makale incelemesi iste",
+    "Approve reviews or request changes": "İncelemeleri onayla veya değişiklik iste"
   }
 }

@@ -6212,6 +6212,10 @@
     "Read article translations": "قراءة ترجمات المقالات",
     "Read navigation locations": "قراءة مواضع التنقل",
     "Assign navigation locations": "تعيين مواضع التنقل",
-    "Delete navigation menus": "حذف قوائم التنقل"
+    "Delete navigation menus": "حذف قوائم التنقل",
+    "Read article reviews": "قراءة مراجعات المقالات",
+    "Find eligible reviewers": "العثور على المراجعين المؤهلين",
+    "Request article reviews": "طلب مراجعة مقال",
+    "Approve reviews or request changes": "اعتماد المراجعات أو طلب تعديلات"
   }
 }

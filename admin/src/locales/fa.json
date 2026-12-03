@@ -6148,6 +6148,10 @@
     "Read article translations": "مشاهدهٔ ترجمه‌های مقاله",
     "Read navigation locations": "مشاهده جایگاه‌های پیمایش",
     "Assign navigation locations": "اختصاص جایگاه‌های پیمایش",
-    "Delete navigation menus": "حذف فهرست‌های پیمایش"
+    "Delete navigation menus": "حذف فهرست‌های پیمایش",
+    "Read article reviews": "خواندن بازبینی‌های مقاله",
+    "Find eligible reviewers": "یافتن بازبین‌های واجد شرایط",
+    "Request article reviews": "درخواست بازبینی مقاله",
+    "Approve reviews or request changes": "تأیید بازبینی یا درخواست تغییر"
   }
 }

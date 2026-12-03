@@ -6180,6 +6180,10 @@
     "Read article translations": "Переглянути переклади статті",
     "Read navigation locations": "Перегляд позицій навігації",
     "Assign navigation locations": "Призначення позицій навігації",
-    "Delete navigation menus": "Видалення меню навігації"
+    "Delete navigation menus": "Видалення меню навігації",
+    "Read article reviews": "Перегляд рецензій статей",
+    "Find eligible reviewers": "Пошук доступних рецензентів",
+    "Request article reviews": "Запит на рецензування статті",
+    "Approve reviews or request changes": "Схвалення рецензій або запит змін"
   }
 }

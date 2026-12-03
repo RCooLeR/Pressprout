@@ -6180,6 +6180,10 @@
     "Read article translations": "Odczyt tłumaczeń artykułu",
     "Read navigation locations": "Odczytuj pozycje nawigacji",
     "Assign navigation locations": "Przypisuj pozycje nawigacji",
-    "Delete navigation menus": "Usuwaj menu nawigacyjne"
+    "Delete navigation menus": "Usuwaj menu nawigacyjne",
+    "Read article reviews": "Odczytuj recenzje artykułów",
+    "Find eligible reviewers": "Znajdź uprawnionych recenzentów",
+    "Request article reviews": "Poproś o recenzję artykułu",
+    "Approve reviews or request changes": "Zatwierdzaj recenzje lub proś o zmiany"
   }
 }

@@ -6148,6 +6148,10 @@
     "Read article translations": "Преглед на преводите на статията",
     "Read navigation locations": "Преглед на позициите в навигацията",
     "Assign navigation locations": "Задаване на позиции в навигацията",
-    "Delete navigation menus": "Изтриване на навигационни менюта"
+    "Delete navigation menus": "Изтриване на навигационни менюта",
+    "Read article reviews": "Преглед на рецензиите на статии",
+    "Find eligible reviewers": "Намиране на допустими рецензенти",
+    "Request article reviews": "Заявка за рецензия на статия",
+    "Approve reviews or request changes": "Одобряване на рецензии или искане на промени"
   }
 }
