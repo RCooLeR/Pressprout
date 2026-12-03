@@ -231,6 +231,18 @@ func (s *Server) Handler() http.Handler {
 				reject()
 				return
 			}
+			if operations.Has("saveNavigationMenu") {
+				select {
+				case s.nativeSlots <- struct{}{}:
+					defer func() { <-s.nativeSlots }()
+				default:
+					http.Error(w, "busy", http.StatusServiceUnavailable)
+					return
+				}
+				if !prepareNativeRequest(w, r, maxSiteRequest(operations)) {
+					return
+				}
+			}
 			s.serveAnalytics(w, r, authority, operations)
 			return
 		}

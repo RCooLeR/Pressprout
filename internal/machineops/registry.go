@@ -26,6 +26,9 @@ type Definition struct {
 }
 
 var definitions = []Definition{
+	{"listNavigationMenus", 1, "navigation", "read", "site", "per_call"},
+	{"getNavigationMenu", 1, "navigation", "read", "site", "per_call"},
+	{"saveNavigationMenu", 1, "navigation", "write", "site", "per_call"},
 	{"listMedia", 1, "media", "read", "site", "per_call"},
 	{"listMediaVersions", 1, "media", "read", "site", "per_call"},
 	{"article", 1, "content", "read", "article", "selected_article"},

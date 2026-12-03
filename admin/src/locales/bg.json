@@ -6135,6 +6135,9 @@
     "Read media library": "Преглед на медийната библиотека",
     "Read media version history": "Преглед на историята на версиите на медията",
     "Find articles": "Намиране на статии",
-    "Read article filters and counts": "Преглед на филтрите и броя на статиите"
+    "Read article filters and counts": "Преглед на филтрите и броя на статиите",
+    "Read navigation menus": "Преглед на навигационните менюта",
+    "Read a navigation menu": "Преглед на навигационно меню",
+    "Change a navigation menu": "Промяна на навигационно меню"
   }
 }

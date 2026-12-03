@@ -41,7 +41,8 @@ func TestPersonalKeyAdapterAllowlist(t *testing.T) {
 		{"HEAD", "GET /api/v1/content/{id}/revisions/{revision}", storage.PersonalKeyHistory},
 		{"POST", "POST /api/v1/content/{id}/revisions/{revision}/restore", ""},
 		{"POST", "POST /api/v1/content/{id}/publish", ""},
-		{"GET", "GET /api/v1/content", ""},
+		{"GET", "GET /api/v1/content", "listArticles"},
+		{"GET", "GET /api/v1/content/filters", "listArticleFilters"},
 		{"GET", "GET /api/v1/session/integration-keys", ""},
 	} {
 		if got := personalKeyOperation(tc.method, tc.pattern); got != tc.want {

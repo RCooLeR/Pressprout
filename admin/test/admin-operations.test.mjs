@@ -39,3 +39,14 @@ test("editorial collection consent requires its exact current scope and does not
     assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
   }
 });
+
+
+test("navigation consent keeps independent exact site read and write permissions",()=>{
+ const requested=[ref("listNavigationMenus"),ref("getNavigationMenu"),ref("saveNavigationMenu")];
+ const catalog={presets:[],operations:requested.map(operation=>({...operation,eligible:true,domain:"navigation",effect:operation.id==="saveNavigationMenu"?"write":"read",scope_kind:"site",binding_kind:"per_call"}))};
+ assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],requested.map(operation=>operation.id));
+ for(const id of requested.map(operation=>operation.id)) assert.deepEqual([...selectableAdminOperations([ref(id)],[ref(id)],catalog)],[id]);
+ for(const change of [{scope_kind:"article"},{scope_kind:"editorial"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}]) {
+  assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
+ }
+});
