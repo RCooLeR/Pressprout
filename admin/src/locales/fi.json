@@ -6139,6 +6139,8 @@
     "Read navigation menus": "Lue navigointivalikoita",
     "Read a navigation menu": "Lue navigointivalikkoa",
     "Change a navigation menu": "Muokkaa navigointivalikkoa",
-    "Create article drafts": "Luo artikkeliluonnoksia"
+    "Create article drafts": "Luo artikkeliluonnoksia",
+    "Publish articles": "Julkaise artikkeleita",
+    "Unpublish articles": "Poista artikkeleita julkaisusta"
   }
 }

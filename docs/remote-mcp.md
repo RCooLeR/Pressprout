@@ -273,3 +273,10 @@ The owner's current edit and field permissions, actual site type/schema, locale,
 Authenticated grants containing `createDraft` or `saveNavigationMenu` enter one shared native-document slot and native JSON-RPC envelope validation before the SDK reads the body. Mixed grants use the largest required request ceiling and acquire that slot only once. Its argument ceiling matches native draft creation (the field document plus native editor document and 1 MiB framing allowance); the common envelope adds at most 64 KiB. Other tools retain their own smaller argument parsers. Native response bounds remain the same as article read/save.
 
 This tool is non-idempotent. It has no replay token; an uncertain commit or lost/rejected receipt may still have created a draft. Check the article list before another creation call. Legacy selected-article tools retain their original body admission and authority paths. Exact-operation storage supports this permission without a migration.
+
+
+## Explicit publication tools
+
+`publish` and `unpublish` are separately approved `admin:write` operations. Each accepts `content_id` and a strong `if_match`; `publish` additionally requires `revision`, `path` and `visibility` (`public` or `private`). They use the owner's current article read and publish permissions and the same native publication and review rules. Their JSON result is the native field-projected article receipt. These permissions do not grant password management or settings changes.
+
+An uncertain commit or a withheld receipt can mean the publication changed. Inspect the article before retrying. A stale version is reported only after checking current authority, as are data-dependent rejection categories.

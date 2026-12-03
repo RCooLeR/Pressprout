@@ -6123,6 +6123,8 @@
     "Read navigation menus": "ナビゲーションメニューを確認",
     "Read a navigation menu": "ナビゲーションメニューを確認",
     "Change a navigation menu": "ナビゲーションメニューを変更",
-    "Create article drafts": "記事の下書きを作成"
+    "Create article drafts": "記事の下書きを作成",
+    "Publish articles": "記事を公開",
+    "Unpublish articles": "記事の公開を取り下げ"
   }
 }

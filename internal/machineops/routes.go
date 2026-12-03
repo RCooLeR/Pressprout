@@ -127,6 +127,20 @@ func DraftCreationOperation(method, pattern string) string {
 	}
 	return ""
 }
+func PublicationRoutes() []Route {
+	return []Route{
+		{"publish", "POST", "POST /api/v1/content/{id}/publication", "publish"},
+		{"unpublish", "DELETE", "DELETE /api/v1/content/{id}/publication", "unpublish"},
+	}
+}
+func PublicationOperation(method, pattern string) string {
+	for _, route := range PublicationRoutes() {
+		if route.Method == method && route.Pattern == pattern {
+			return route.ID
+		}
+	}
+	return ""
+}
 func PerCallRoutes() []Route {
 	result := append(AnalyticsRoutes(), DiscussionRoutes()...)
 	result = append(result, GeneralSettingsRoutes()...)
@@ -135,7 +149,8 @@ func PerCallRoutes() []Route {
 	result = append(result, MediaRoutes()...)
 	result = append(result, ContentCollectionRoutes()...)
 	result = append(result, NavigationRoutes()...)
-	return append(result, DraftCreationRoutes()...)
+	result = append(result, DraftCreationRoutes()...)
+	return append(result, PublicationRoutes()...)
 }
 
 func SearchSettingsRoutes() []Route {

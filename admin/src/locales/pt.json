@@ -6155,6 +6155,8 @@
     "Read navigation menus": "Consultar menus de navegação",
     "Read a navigation menu": "Consultar um menu de navegação",
     "Change a navigation menu": "Alterar um menu de navegação",
-    "Create article drafts": "Criar rascunhos de artigos"
+    "Create article drafts": "Criar rascunhos de artigos",
+    "Publish articles": "Publicar artigos",
+    "Unpublish articles": "Retirar artigos da publicação"
   }
 }

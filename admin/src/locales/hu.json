@@ -6139,6 +6139,8 @@
     "Read navigation menus": "Navigációs menük megtekintése",
     "Read a navigation menu": "Egy navigációs menü megtekintése",
     "Change a navigation menu": "Egy navigációs menü módosítása",
-    "Create article drafts": "Cikkvázlatok létrehozása"
+    "Create article drafts": "Cikkvázlatok létrehozása",
+    "Publish articles": "Cikkek közzététele",
+    "Unpublish articles": "Cikkek közzétételének visszavonása"
   }
 }

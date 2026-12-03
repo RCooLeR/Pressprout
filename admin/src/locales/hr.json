@@ -6155,6 +6155,8 @@
     "Read navigation menus": "Pregled navigacijskih izbornika",
     "Read a navigation menu": "Pregled navigacijskog izbornika",
     "Change a navigation menu": "Promjena navigacijskog izbornika",
-    "Create article drafts": "Stvaranje nacrta članaka"
+    "Create article drafts": "Stvaranje nacrta članaka",
+    "Publish articles": "Objaviti članke",
+    "Unpublish articles": "Povući članke iz objave"
   }
 }

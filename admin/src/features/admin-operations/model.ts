@@ -46,6 +46,8 @@ export const operationLabels = {
   getNavigationMenu: "Read a navigation menu",
   saveNavigationMenu: "Change a navigation menu",
   createDraft: "Create article drafts",
+  publish: "Publish articles",
+  unpublish: "Unpublish articles",
 } as const;
 
 export function operationLabel(id: string): typeof operationLabels[keyof typeof operationLabels] | undefined {
@@ -74,7 +76,7 @@ export function editorialOperation(id: string): boolean {
 
 // Unknown retained operations stay conservatively site-wide until removed.
 export function wholeSiteOperation(id: string): boolean {
-  return !selectedArticleOperation(id) && !editorialOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion"].includes(id);
+  return !selectedArticleOperation(id) && !editorialOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "publish", "unpublish"].includes(id);
 }
 
 // Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
@@ -84,7 +86,8 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
     catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version &&
       operation.binding_kind === "per_call" &&
       operation.scope_kind === (editorialOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
-      (!editorialOperation(operation.id) || operation.domain === "content") && operation.eligible)
+      (!editorialOperation(operation.id) || operation.domain === "content") &&
+      (!["publish", "unpublish"].includes(operation.id) || operation.domain === "content") && operation.eligible)
   ).map(operation => operation.id));
 }
 

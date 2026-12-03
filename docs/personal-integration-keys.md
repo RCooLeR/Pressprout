@@ -181,3 +181,10 @@ Send the native `CreateDraft` object: `type_id`, `locale`, `title`, `slug`, `bod
 Success returns HTTP 201 with `Location`, the strong version ETag and the native Article receipt, projected through current field visibility. The issuing credential, current owner grant, active schema and restore epoch remain locked through insertion and commit-time expiry. OAuth uses the earlier grant/session deadline. Before private no-store delivery, the same authority, schema and actual new identity/type/locale are checked again. Revocation, grant reduction, demotion, restore or trashing the new identity blocks its receipt.
 
 Creation has no idempotency token and no safe general replay. Each successful call creates another identity. Only known rolled-back database conflicts can be retried internally. A lost connection at commit or a rejected post-commit receipt leaves an unknown outcome: inspect the article list before creating again. No publication is performed, and no schema migration is needed for this exact permission.
+
+
+## Publication operations
+
+`publish` and `unpublish` are separate exact write permissions for the native article publication route. Each call requires the owner's current draft-read and publication rights, intersected with any key locale, type and article selectors. Existing keys acquire neither permission automatically. Send the current strong `If-Match`; publish uses the native revision, path and public or private visibility fields. The same native review, section approval, route, audit and invalidation rules apply.
+
+The issuing key and current article scope are checked through the transaction and before releasing its field-projected receipt or data-dependent error. An unacknowledged commit or a withheld receipt returns `outcome-unknown`: check the article before trying again. Neither operation grants password management or changes any publication settings.

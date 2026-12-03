@@ -6123,6 +6123,8 @@
     "Read navigation menus": "ดูเมนูนำทาง",
     "Read a navigation menu": "ดูเมนูนำทางหนึ่งรายการ",
     "Change a navigation menu": "เปลี่ยนเมนูนำทางหนึ่งรายการ",
-    "Create article drafts": "สร้างฉบับร่างบทความ"
+    "Create article drafts": "สร้างฉบับร่างบทความ",
+    "Publish articles": "เผยแพร่บทความ",
+    "Unpublish articles": "ถอนการเผยแพร่บทความ"
   }
 }
