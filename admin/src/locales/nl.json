@@ -6159,6 +6159,9 @@
     "Read draft SEO": "SEO-gegevens van concepten lezen",
     "Read SEO overview": "SEO-overzicht lezen",
     "Read article focus phrases": "Focuszinnen van een artikel lezen",
-    "Read site SEO settings": "SEO-instellingen van de site lezen"
+    "Read site SEO settings": "SEO-instellingen van de site lezen",
+    "Save draft SEO": "SEO-gegevens van concept opslaan",
+    "Change article focus phrases": "Focuszinnen van artikel wijzigen",
+    "Change site SEO settings": "SEO-instellingen van de site wijzigen"
   }
 }

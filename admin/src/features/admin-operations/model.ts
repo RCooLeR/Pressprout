@@ -60,6 +60,9 @@ export const operationLabels = {
   getSEOOverview: "Read SEO overview",
   getArticleSEOFocus: "Read article focus phrases",
   getSiteSEOSettings: "Read site SEO settings",
+  saveEditorialSEO: "Save draft SEO",
+  setArticleSEOFocus: "Change article focus phrases",
+  setSiteSEOSettings: "Change site SEO settings",
   getSchedule: "Read publication schedules",
   schedule: "Schedule article publication",
   cancelSchedule: "Cancel publication schedules",
@@ -108,9 +111,13 @@ export function articleReviewOperation(id: string): boolean {
   return ["listArticleEditorialReviews", "listEligibleEditorialReviewers", "requestEditorialReview", "decideEditorialReview"].includes(id);
 }
 
+export function seoWriteOperation(id: string): boolean {
+  return ["saveEditorialSEO", "setArticleSEOFocus", "setSiteSEOSettings"].includes(id);
+}
+
 // Unknown retained operations stay conservatively site-wide until removed.
 export function wholeSiteOperation(id: string): boolean {
-  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !editorialSEOOperation(id) && !articleReviewOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule", "getArticleSEOFocus"].includes(id);
+  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !editorialSEOOperation(id) && !articleReviewOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule", "getArticleSEOFocus", "saveEditorialSEO", "setArticleSEOFocus"].includes(id);
 }
 
 // Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
@@ -122,7 +129,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
       operation.scope_kind === (editorialOperation(operation.id) || editorialSchemaOperation(operation.id) || editorialSEOOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
       (!editorialOperation(operation.id) || operation.domain === "content") &&
       (!editorialSchemaOperation(operation.id) || operation.domain === (operation.id === "listEditorialModuleFields" ? "modules" : "schemas")) &&
-      (!seoReadOperation(operation.id) || operation.domain === "seo") &&
+      (!(seoReadOperation(operation.id) || seoWriteOperation(operation.id)) || operation.domain === "seo") &&
       (!articleReviewOperation(operation.id) || operation.domain === "reviews") &&
       (operation.id !== "listTranslations" || operation.domain === "content") &&
       (!["publish", "unpublish", "getSchedule", "schedule", "cancelSchedule"].includes(operation.id) || operation.domain === "content") && operation.eligible)

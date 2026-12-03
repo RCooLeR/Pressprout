@@ -14,6 +14,7 @@ import (
 	"pressprout/internal/machineops"
 	"pressprout/internal/navigationservice"
 	"pressprout/internal/readingservice"
+	"pressprout/internal/seowriteservice"
 	"pressprout/internal/storage"
 	"strconv"
 )
@@ -234,8 +235,15 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		fields, required := analyticsInputFields(route.ID)
 		description := "Run the explicitly approved native analytics operation " + route.ID + "."
 		if definition.Domain == "seo" {
-			fields, required = seoReadFields(route.ID)
-			description = "Read explicitly approved native SEO metadata using the current account and credential scope. Draft lists and overview require edit and draft-read rights. Private focus requires draft-read rights on the supplied article; site defaults require a site-wide operator. No SEO writes are granted."
+			if definition.Effect == "write" {
+				fields, required = seoWriteFields(route.ID)
+			} else {
+				fields, required = seoReadFields(route.ID)
+			}
+			description = "Read explicitly approved native SEO metadata using the current account and credential scope. Draft lists and overview require edit and draft-read rights. Private focus requires draft-read rights on the supplied article; site defaults require a site-wide operator."
+			if definition.Effect == "write" {
+				description = "Change SEO metadata using the exact approved operation and current strong ETag. Article writes require both draft-read and edit rights and intersect every credential selector. Draft SEO does not publish; private focus changes no draft revision. Site settings require a site-wide operator and replace public SEO defaults immediately. Omitted related focus targets are preserved; an empty related array clears them. Inspect the resource before retrying an uncertain outcome."
+			}
 		}
 		if definition.Domain == "navigation" {
 			fields, required = navigationInputFields(route.ID)
@@ -300,11 +308,14 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		if len(required) > 0 {
 			schema["required"] = required
 		}
-		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(route.ID == "publish" || route.ID == "unpublish" || route.ID == "schedule" || route.ID == "cancelSchedule")}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(route.ID == "publish" || route.ID == "unpublish" || route.ID == "schedule" || route.ID == "cancelSchedule" || route.ID == "setSiteSEOSettings")}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			if definition.Domain == "reviews" {
 				return s.reviewTool(ctx, remote, route.ID, req)
 			}
 			if definition.Domain == "seo" {
+				if definition.Effect == "write" {
+					return s.seoWriteTool(ctx, remote, route.ID, req)
+				}
 				return s.seoReadTool(ctx, remote, route.ID, req)
 			}
 			if route.ID == "getSchedule" || route.ID == "schedule" || route.ID == "cancelSchedule" {
@@ -350,11 +361,18 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 }
 
 func maxSiteRequest(operations machineops.Set) int64 {
+	limit := int64(readingservice.BodyLimit + (64 << 10))
 	if operations.Has("createDraft") {
-		return editorialservice.CreateBodyLimit + (64 << 10)
+		limit = max(limit, editorialservice.CreateBodyLimit+(64<<10))
 	}
 	if operations.Has("saveNavigationMenu") {
-		return navigationservice.InputLimit + (64 << 10)
+		limit = max(limit, navigationservice.InputLimit+(64<<10))
 	}
-	return readingservice.BodyLimit + (64 << 10)
+	if operations.Has("setSiteSEOSettings") {
+		limit = max(limit, seowriteservice.SettingsBodyLimit+(64<<10))
+	}
+	if operations.Has("setArticleSEOFocus") {
+		limit = max(limit, seowriteservice.FocusBodyLimit+(64<<10))
+	}
+	return limit
 }
