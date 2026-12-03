@@ -26,6 +26,9 @@ type Definition struct {
 }
 
 var definitions = []Definition{
+	{"listTypes", 1, "schemas", "read", "editorial", "per_call"},
+	{"typeSchema", 1, "schemas", "read", "editorial", "per_call"},
+	{"listEditorialModuleFields", 1, "modules", "read", "editorial", "per_call"},
 	{"listMedia", 1, "media", "read", "site", "per_call"},
 	{"listMediaVersions", 1, "media", "read", "site", "per_call"},
 	{"article", 1, "content", "read", "article", "selected_article"},

@@ -6119,6 +6119,9 @@
     "Read media library": "미디어 라이브러리 확인",
     "Read media version history": "미디어 버전 기록 확인",
     "Find articles": "문서 찾기",
-    "Read article filters and counts": "문서 필터 및 개수 확인"
+    "Read article filters and counts": "문서 필터 및 개수 확인",
+    "Read content types": "콘텐츠 유형 확인",
+    "Read a content type schema": "콘텐츠 유형 스키마 확인",
+    "Read module field definitions": "모듈 필드 정의 확인"
   }
 }

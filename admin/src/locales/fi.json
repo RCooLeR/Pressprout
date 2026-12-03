@@ -6135,6 +6135,9 @@
     "Read media library": "Lue mediakirjastoa",
     "Read media version history": "Lue median versiohistoriaa",
     "Find articles": "Etsi artikkeleita",
-    "Read article filters and counts": "Lue artikkelisuodattimet ja määrät"
+    "Read article filters and counts": "Lue artikkelisuodattimet ja määrät",
+    "Read content types": "Lue sisältötyypit",
+    "Read a content type schema": "Lue sisältötyypin rakenne",
+    "Read module field definitions": "Lue moduulin kenttämäärittelyt"
   }
 }

@@ -6151,6 +6151,9 @@
     "Read media library": "Consultar la biblioteca multimedia",
     "Read media version history": "Consultar el historial de versiones del elemento multimedia",
     "Find articles": "Buscar artículos",
-    "Read article filters and counts": "Consultar filtros y recuentos de artículos"
+    "Read article filters and counts": "Consultar filtros y recuentos de artículos",
+    "Read content types": "Consultar tipos de contenido",
+    "Read a content type schema": "Consultar el esquema de un tipo de contenido",
+    "Read module field definitions": "Consultar las definiciones de campos de un módulo"
   }
 }

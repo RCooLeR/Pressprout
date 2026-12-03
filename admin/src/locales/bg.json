@@ -6135,6 +6135,9 @@
     "Read media library": "Преглед на медийната библиотека",
     "Read media version history": "Преглед на историята на версиите на медията",
     "Find articles": "Намиране на статии",
-    "Read article filters and counts": "Преглед на филтрите и броя на статиите"
+    "Read article filters and counts": "Преглед на филтрите и броя на статиите",
+    "Read content types": "Преглед на типовете съдържание",
+    "Read a content type schema": "Преглед на схемата на тип съдържание",
+    "Read module field definitions": "Преглед на дефинициите на полетата на модула"
   }
 }

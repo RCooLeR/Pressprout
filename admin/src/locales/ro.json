@@ -6151,6 +6151,9 @@
     "Read media library": "Consultă biblioteca media",
     "Read media version history": "Consultă istoricul versiunilor media",
     "Find articles": "Găsește articole",
-    "Read article filters and counts": "Consultă filtrele și numărul articolelor"
+    "Read article filters and counts": "Consultă filtrele și numărul articolelor",
+    "Read content types": "Consultă tipurile de conținut",
+    "Read a content type schema": "Consultă schema unui tip de conținut",
+    "Read module field definitions": "Consultă definițiile câmpurilor modulului"
   }
 }

@@ -6119,6 +6119,9 @@
     "Read media library": "Lihat pustaka media",
     "Read media version history": "Lihat riwayat versi media",
     "Find articles": "Temukan artikel",
-    "Read article filters and counts": "Lihat filter dan jumlah artikel"
+    "Read article filters and counts": "Lihat filter dan jumlah artikel",
+    "Read content types": "Lihat jenis konten",
+    "Read a content type schema": "Lihat skema suatu jenis konten",
+    "Read module field definitions": "Lihat definisi field modul"
   }
 }

@@ -6135,6 +6135,9 @@
     "Read media library": "مشاهده کتابخانه رسانه",
     "Read media version history": "مشاهده تاریخچه نسخه‌های رسانه",
     "Find articles": "پیدا کردن مقاله‌ها",
-    "Read article filters and counts": "مشاهده فیلترها و شمار مقاله‌ها"
+    "Read article filters and counts": "مشاهده فیلترها و شمار مقاله‌ها",
+    "Read content types": "مشاهدهٔ انواع محتوا",
+    "Read a content type schema": "مشاهدهٔ ساختار یک نوع محتوا",
+    "Read module field definitions": "مشاهدهٔ تعریف فیلدهای ماژول"
   }
 }

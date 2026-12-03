@@ -6135,6 +6135,9 @@
     "Read media library": "Médiatár megtekintése",
     "Read media version history": "Média verzióelőzményeinek megtekintése",
     "Find articles": "Cikkek keresése",
-    "Read article filters and counts": "Cikk-szűrők és darabszámok megtekintése"
+    "Read article filters and counts": "Cikk-szűrők és darabszámok megtekintése",
+    "Read content types": "Tartalomtípusok megtekintése",
+    "Read a content type schema": "Egy tartalomtípus sémájának megtekintése",
+    "Read module field definitions": "Modulmező-definíciók megtekintése"
   }
 }

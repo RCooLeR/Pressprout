@@ -6135,6 +6135,9 @@
     "Read media library": "Medya kitaplığını görüntüle",
     "Read media version history": "Medyanın sürüm geçmişini görüntüle",
     "Find articles": "Makaleleri bul",
-    "Read article filters and counts": "Makale filtrelerini ve sayılarını görüntüle"
+    "Read article filters and counts": "Makale filtrelerini ve sayılarını görüntüle",
+    "Read content types": "İçerik türlerini görüntüle",
+    "Read a content type schema": "Bir içerik türünün şemasını görüntüle",
+    "Read module field definitions": "Modül alan tanımlarını görüntüle"
   }
 }
