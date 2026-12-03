@@ -12,6 +12,53 @@ Pressprout currently sends through generic SMTP, the Postmark Email API, Amazon 
 
 SMTP supports STARTTLS and implicit TLS with certificate verification and TLS 1.2 or later. STARTTLS is required when selected; a relay that does not offer it fails. Plaintext mode is limited to an explicitly allowed local relay, and credentials are not sent without TLS. There is no XOAUTH2, OAuth browser connection, refresh-token store, Gmail API adapter or Microsoft Graph mail adapter. The Desk's sign-in identity provider is a separate feature.
 
+## Send through the local server before configuring a provider
+
+An operator can opt a worker into the server's local mail transfer agent (MTA),
+such as Postfix or Exim, with `--mail-local-fallback` or
+`PRESSPROUT_MAIL_LOCAL_FALLBACK=true`. The default is off. The worker submits queued
+mail to **127.0.0.1:25**, without authentication or TLS. Pressprout does not install
+an MTA, invoke a `sendmail` executable or deliver directly to recipient MX servers.
+An MTA must already accept local submissions in the worker's network namespace;
+in a container, loopback refers to that container, not its host.
+
+```sh
+pressprout worker --mail-local-fallback --account-recovery-key-file /run/secrets/recovery-key
+```
+
+Use the normal deployment database and site settings. Password recovery still
+requires `serve` to have an admin origin, a valid `--account-recovery-from` mailbox
+and the same recovery key as the worker, and the account must have a verified
+recovery address. Enabling local fallback does not enable password recovery by
+itself. It applies to all queued mail for the site, including recovery messages;
+no email is sent outside the durable queue.
+
+The fallback activates only after a successful database snapshot establishes that
+the site's mail routes have **never** been configured: both the route version and
+its durable change counter are zero. Saving site routes replaces local delivery
+within the usual worker reload interval. Removing those routes stops delivery,
+including after a worker restart; removal does not reactivate this fallback.
+Database errors, invalid routes and unavailable credential files pause delivery.
+The flag cannot be combined with a deployment routes file or individual SMTP
+settings. To use a local MTA as a fallback for an already configured provider,
+instead add a named SMTP connection at `127.0.0.1:25` with `"mode":"plain"` and
+`"allow_local_plaintext":true`, and select it as the routes' explicit fallback.
+
+Worker diagnostics retain `"configuration":"site"` and report
+`"local_fallback":true` when opted in. While selected, they also report
+`"local_fallback_active":true`, default connection `local-server` and its loopback
+SMTP settings. These describe configuration, not MTA availability or delivery.
+The same `local-server` connection key appears in delivery attempt history.
+An SMTP acknowledgement records acceptance by the local MTA, not delivery to a
+mailbox. A lost acknowledgement remains unknown and is not automatically retried
+or switched to a provider. Inspect the MTA's queue and logs before reconciliation.
+
+The server operator remains responsible for the MTA's outbound delivery, queue,
+domain authentication and DNS. A host with outbound SMTP blocked, rejected sender
+identity or unsuitable DNS may deliver nothing; messages are not guaranteed to
+reach even the spam folder. Use the normal test-message workflow and check the
+recipient mailbox before relying on this path for password recovery.
+
 For the native connections, follow [Amazon SES configuration](ses-mail.md), [Mailgun configuration](mailgun.md), [SendGrid configuration](sendgrid-mail.md) and [Postmark event configuration](postmark-events.md). Event intake does not activate itself when a sending connection is saved. Postmark requires explicit server/stream binding, independent deployment secrets and an operator-controlled activation generation. A receiving-server delivery report is not evidence that a message reached the inbox or was read. Bounce/complaint reports are currently informational; Pressprout does not yet use them to block future mail, reactivate recipients or synchronize provider suppression lists.
 
 ## Other providers

@@ -25,6 +25,8 @@ func workerCommand(output io.Writer) *cli.Command {
 			installedSiteFlag(),
 			mailAlertsConfigFlag(),
 			&cli.BoolFlag{Name: "once", Usage: "Process available work and exit"},
+			&cli.BoolFlag{Name: "mail-local-fallback", Usage: "Use an unauthenticated local MTA at 127.0.0.1:25 only before site mail routes have ever been configured; cannot combine with SMTP settings",
+				Sources: cli.EnvVars("PRESSPROUT_MAIL_LOCAL_FALLBACK")},
 		}, smtpFlags()...),
 		Action: func(ctx context.Context, c *cli.Command) error {
 			siteID, err := optionalUUID(c, "site-id")
@@ -32,6 +34,13 @@ func workerCommand(output io.Writer) *cli.Command {
 				return err
 			}
 			var transport mail.Delivery
+			if c.Bool("mail-local-fallback") {
+				for _, name := range []string{"smtp-routes-file", "smtp-addr", "smtp-mode", "smtp-username", "smtp-password-file", "smtp-allow-local-plaintext"} {
+					if c.IsSet(name) {
+						return errors.New("mail-local-fallback cannot be combined with a mail routes file or individual SMTP settings")
+					}
+				}
+			}
 			if c.IsSet("smtp-routes-file") || c.String("smtp-addr") != "" {
 				transport, err = smtpTransport(c)
 				if err != nil {
@@ -64,7 +73,14 @@ func workerCommand(output io.Writer) *cli.Command {
 				return err
 			}
 			if transport == nil {
-				transport = mail.NewSiteRoutes(store, siteID, recoveryKey)
+				if c.Bool("mail-local-fallback") {
+					transport, err = mail.NewSiteRoutesWithLocalFallback(store, siteID, recoveryKey)
+					if err != nil {
+						return err
+					}
+				} else {
+					transport = mail.NewSiteRoutes(store, siteID, recoveryKey)
+				}
 			}
 			return runWorker(ctx, store, commandRegistry(c), siteID, c.Bool("once"), output, transport, alerts)
 		},

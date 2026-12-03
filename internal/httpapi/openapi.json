@@ -14786,11 +14786,13 @@
       "MailTransportReport": {
         "type":"object","required":["configuration","sender_routes","connections","recovery_key","failure_alerts"],
         "properties":{
-          "configuration":{"type":"string","enum":["routes","site","smtp","none"],"description":"site: the site's routes document (getMailRoutes)."},"default":{"type":"string"},"fallback":{"type":"string"},
+          "configuration":{"type":"string","enum":["routes","site","smtp","none"],"description":"site: the site's routes document (getMailRoutes), or its deployment-enabled local fallback while routes have never been configured."},"default":{"type":"string"},"fallback":{"type":"string"},
           "generation":{"type":"integer","format":"int64","description":"Version of the site's routes document the worker loaded."},
           "attempted_generation":{"type":"integer","format":"int64","description":"Version the worker failed to load; no routes are active while the problem persists."},
           "problem":{"type":"string","description":"Why the worker could not load the current document; it delivers nothing until it can."},
           "sender_routes":{"type":"integer","minimum":0},"recovery_key":{"type":"boolean"},"failure_alerts":{"type":"boolean"},
+          "local_fallback":{"type":"boolean","description":"Worker deployment opted into the unauthenticated local MTA at 127.0.0.1:25. Defaults to false. This does not establish MTA availability or mailbox delivery."},
+          "local_fallback_active":{"type":"boolean","description":"The worker selected local-server after a successful snapshot established that site mail routes have never been configured. Defaults to false."},
           "connections":{"type":"array","items":{"type":"object","required":["transport","security","authentication"],"properties":{
             "key":{"type":"string"},"transport":{"type":"string","enum":["smtp","postmark","ses","mailgun","sendgrid","other"]},"address":{"type":"string","description":"SMTP host and port, or SES, Mailgun or SendGrid region."},
             "security":{"type":"string","description":"starttls, implicit, plain or https."},"authentication":{"type":"boolean","description":"Credentials present; never shown."},
