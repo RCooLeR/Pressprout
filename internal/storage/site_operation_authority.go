@@ -133,7 +133,17 @@ func (s *Store) FenceOperationRelease(ctx context.Context, release OperationRele
 		var key personalKeyProof
 		var oauth remoteMCPSiteProof
 		var err error
-		if release.content != uuid.Nil {
+		if release.operation == "listTranslations" {
+			current, deadline, e := s.lockTranslationRead(ctx, tx, release.authority, release.content)
+			err = e
+			expiry = deadline
+			grant = current.Release.grant
+			key = current.Release.key
+			oauth = current.Release.oauth
+			if err == nil && (current.Release.typ != release.typ || current.Release.locale != release.locale) {
+				return ErrEditorialCredentials
+			}
+		} else if release.content != uuid.Nil {
 			current, deadline, e := s.lockDiscussionOperation(ctx, tx, release.authority, release.operation, release.content, false)
 			err = e
 			expiry = deadline

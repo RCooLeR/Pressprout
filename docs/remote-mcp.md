@@ -262,3 +262,7 @@ retrying. No schema migration is required.
 Navigation list/detail arguments retain the 64 KiB parser limit. Only `saveNavigationMenu` accepts a native menu body up to 2 MiB plus 64 KiB of JSON-RPC framing, behind the authenticated native-document slot and bounded envelope check. Other tool parsers keep their own limits. Menu output is limited to 4 MiB and rechecks authority before reporting an encoding or size error.
 
 MCP menu audits attribute the native save to the real locked consenting account. Only transaction-body conflicts with acknowledged rollback can retry; an unacknowledged COMMIT or rollback returns an explicit unknown outcome and never causes an automatic menu save replay. Native validation, authorization and confirmed rollback refusals retain their existing results.
+
+## Translation discovery tool
+
+`listTranslations` is a separate exact per-call read; it takes `content_id` and optional `after` and `limit`, returning the native `{items,next?}` page. The current owner must be able to read the source, and the owner and credential selectors restrict the source and siblings. An article-scoped grant returns no sibling identities. This permission does not create or publish translations, and legacy selected-article permissions do not imply it. Responses are bounded and fenced against credential, owner and source changes before release.
