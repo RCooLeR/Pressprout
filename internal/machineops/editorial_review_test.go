@@ -5,7 +5,11 @@ import "testing"
 func TestEditorialReviewIndependentAuthority(t *testing.T) {
 	for _, route := range EditorialReviewRoutes() {
 		d, ok := Lookup(route.ID)
-		if !ok || d.Domain != "reviews" || d.ScopeKind != "article" || d.BindingKind != "per_call" {
+		scope := "article"
+		if route.ID == "listEditorialReviews" {
+			scope = "editorial"
+		}
+		if !ok || d.Domain != "reviews" || d.ScopeKind != scope || d.BindingKind != "per_call" {
 			t.Fatal("review tuple changed")
 		}
 		if EditorialReviewOperation(route.Method, route.Pattern) != route.ID {

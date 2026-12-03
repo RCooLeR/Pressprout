@@ -146,3 +146,13 @@ test("SEO writes require exact independent consent and preserve native scope",()
     for(const change of changes) assert.equal(selectableAdminOperations([ref(operation.id)],requested,{presets:[],operations:[{...operation,...change}]}).size,0);
   }
 });
+
+test("review queue and comment permissions retain exact independent scopes",()=>{
+  const requested=[ref("listEditorialReviews"),ref("listEditorialReviewComments"),ref("appendEditorialReviewComment")];
+  const catalog={presets:[],operations:requested.map(operation=>({...operation,eligible:true,domain:"reviews",effect:operation.id==="appendEditorialReviewComment"?"write":"read",scope_kind:operation.id==="listEditorialReviews"?"editorial":"article",binding_kind:"per_call"}))};
+  for(const operation of catalog.operations) {
+    assert.deepEqual([...selectableAdminOperations([ref(operation.id)],requested,catalog)],[operation.id]);
+    const changes=[... ["site","article","editorial"].filter(scope=>scope!==operation.scope_kind).map(scope_kind=>({scope_kind})),{binding_kind:"selected_article"},{domain:"discussion"},{semantic_version:2},{eligible:false}];
+    for(const change of changes) assert.equal(selectableAdminOperations([ref(operation.id)],requested,{presets:[],operations:[{...operation,...change}]}).size,0);
+  }
+});

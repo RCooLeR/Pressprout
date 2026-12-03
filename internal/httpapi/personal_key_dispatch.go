@@ -133,6 +133,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	}
 	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/content/"), "/")
 	pathID := parts[0]
+	isReviewQueue := operation == "listEditorialReviews"
 	isSEOWrite := machineops.SEOWriteOperation(r.Method, pattern) != ""
 	isSEO := isSEOWrite || machineops.SEOReadOperation(r.Method, pattern) != ""
 	isSchema := machineops.SchemaDiscoveryOperation(r.Method, pattern) != ""
@@ -146,7 +147,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	isAnalytics := machineops.AnalyticsOperation(r.Method, pattern) != ""
 	isDiscussion := machineops.DiscussionOperation(r.Method, pattern) != ""
 	target, err := uuid.Parse(pathID)
-	if !isSEO && !isSchema && !isCreate && !isNavigation && !isCollection && !isSearch && !isMedia && !isReading && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
+	if !isReviewQueue && !isSEO && !isSchema && !isCreate && !isNavigation && !isCollection && !isSearch && !isMedia && !isReading && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
 		failure(w, storage.ErrNotFound)
 		return true
 	}
@@ -191,7 +192,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	tracked := &personalKeyResponse{ResponseWriter: w}
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
 	if machineops.EditorialReviewOperation(r.Method, pattern) != "" {
-		if operation == "decideEditorialReview" && len(parts) == 4 {
+		if (operation == "decideEditorialReview" || operation == "listEditorialReviewComments" || operation == "appendEditorialReviewComment") && len(parts) == 4 {
 			r.SetPathValue("revision", parts[2])
 		}
 		a.authorityReviewOperation(tracked, r, storage.OperationAuthority(authority), target, operation)

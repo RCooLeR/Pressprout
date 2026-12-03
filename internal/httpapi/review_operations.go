@@ -14,6 +14,13 @@ import (
 )
 
 func (a *API) sessionReviewOperation(w http.ResponseWriter, r *http.Request, p access.Principal, op string) {
+	if op == "listEditorialReviews" {
+		authority, ok := a.draftAuthority(w, r, p)
+		if ok {
+			a.authorityReviewQueue(w, r, storage.OperationAuthority(authority))
+		}
+		return
+	}
 	id, ok := pathID(w, r)
 	if !ok {
 		return
@@ -25,6 +32,15 @@ func (a *API) sessionReviewOperation(w http.ResponseWriter, r *http.Request, p a
 	a.authorityReviewOperation(w, r, storage.OperationAuthority(authority), id, op)
 }
 func (a *API) authorityReviewOperation(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority, id uuid.UUID, op string) {
+	if op == "listEditorialReviews" {
+		a.authorityReviewQueue(w, r, authority)
+		return
+	}
+	if op == "listEditorialReviewComments" || op == "appendEditorialReviewComment" {
+		a.authorityReviewComments(w, r, authority, id, op)
+		return
+	}
+
 	if r.Method == http.MethodHead {
 		w = editorialHeadWriter{w}
 	}

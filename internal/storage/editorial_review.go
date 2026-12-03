@@ -347,11 +347,19 @@ func (s *Store) editorialReviewsTx(ctx context.Context, tx *sql.Tx, in Editorial
 }
 
 func (s *Store) editorialReviewPage(in EditorialReviewQuery, locale string, id uuid.UUID) (string, []any) {
+	return s.editorialReviewScopedPage(in, locale, id, uuid.Nil)
+}
+
+func (s *Store) editorialReviewScopedPage(in EditorialReviewQuery, locale string, id, typ uuid.UUID) (string, []any) {
 	page := `SELECT r.review_id FROM editorial_reviews r
 		JOIN content_items c ON c.site_id=r.site_id AND c.content_id=r.content_id
 		JOIN content_types t ON t.site_id=c.site_id AND t.type_id=c.type_id AND t.provisioning_state='active'
 		WHERE r.site_id=? AND c.trashed=FALSE`
 	args := []any{s.id(in.SiteID)}
+	if typ != uuid.Nil {
+		page += " AND c.type_id=?"
+		args = append(args, s.id(typ))
+	}
 	if locale != "" {
 		page += " AND c.locale=?"
 		args = append(args, locale)
