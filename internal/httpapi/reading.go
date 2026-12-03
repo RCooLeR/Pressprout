@@ -4,10 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"net/url"
 	"time"
-
-	"github.com/google/uuid"
 
 	"pressprout/internal/access"
 	"pressprout/internal/readingservice"
@@ -115,66 +112,52 @@ func readingConflict(w http.ResponseWriter, current *storage.ReadingSettings) {
 	problem(w, http.StatusConflict, "stale", "Reading settings have changed. Reload them before saving again.")
 }
 
-type readingTarget struct {
-	ContentID uuid.UUID `json:"content_id"`
-	Title     string    `json:"title"`
-	Path      string    `json:"path"`
-}
+// Retain the native test/projection name while sharing the typed service DTO.
+type readingTarget = readingservice.Target
 
-// Reuse the canonical public destination lookup. Return only published
-// identity and labels, including for a current selection outside the page.
 func (a *API) readingTargets(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Operate, "", uuid.Nil) {
-		problem(w, http.StatusForbidden, "forbidden", "Reading settings require a site-wide operator grant.")
-		return
-	}
-	query, err := url.ParseQuery(r.URL.RawQuery)
-	if err != nil {
-		problem(w, http.StatusBadRequest, "query", "Invalid query encoding.")
-		return
-	}
-	for key, values := range query {
-		if len(values) != 1 || (values[0] == "" && key != "q") ||
-			(key != "locale" && key != "q" && key != "after" && key != "limit" && key != "content_id" && key != "kind") {
-			problem(w, http.StatusBadRequest, "query", "Invalid reading target query.")
-			return
-		}
-	}
-	locale, err := storage.CanonicalLocale(query.Get("locale"))
-	if err != nil || locale != query.Get("locale") {
-		problem(w, http.StatusBadRequest, "locale", "Supply a canonical locale.")
-		return
-	}
-	filter := storage.EditorialScope{SiteID: a.siteID, Locale: locale}
-	if query.Has("kind") {
-		if query.Get("kind") != "posts-page" {
-			problem(w, http.StatusBadRequest, "query", "The reading target kind must be posts-page.")
-			return
-		}
-		filter.TypeNamespace, filter.TypeKey = "core", "page"
-	}
-	if query.Has("content_id") {
-		id, err := uuid.Parse(query.Get("content_id"))
-		if err != nil || id == uuid.Nil || query.Has("q") || query.Has("after") {
-			problem(w, http.StatusBadRequest, "query", "Use content_id without a search query or page cursor.")
-			return
-		}
-		filter.ContentID = id
-	}
-	after, limit, ok := pageParams(w, query)
+	authority, ok := a.draftAuthority(w, r, p)
 	if !ok {
 		return
 	}
-	items, err := a.store.ArticleRedirectDestinations(r.Context(), filter, a.hostID, after, limit+1, query.Get("q"))
-	if err != nil {
-		failure(w, err)
+	a.authorityReadingTargets(w, r, storage.OperationAuthority(authority))
+}
+func (a *API) authorityReadingTargets(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority) {
+	if r.Method == http.MethodHead {
+		w = editorialHeadWriter{w}
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	ctx := r.Context()
+	if _, err := a.store.PrepareSiteOperation(ctx, authority, "listReadingTargets"); err != nil {
+		editorialAuthorityFailure(w, err)
 		return
 	}
-	targets := make([]readingTarget, 0, len(items))
-	for _, item := range items {
-		if item.Path != nil {
-			targets = append(targets, readingTarget{item.ContentID, item.Title, *item.Path})
+	query, err := readingservice.ParseTargetQuery(r.URL.RawQuery)
+	if err != nil {
+		category, detail := "query", "Invalid reading target query."
+		if native, ok := errors.AsType[*readingservice.TargetQueryError](err); ok {
+			category, detail = native.Category, native.Detail
 		}
+		problem(w, 400, category, detail)
+		return
 	}
-	writeUUIDPage(w, targets, limit, func(item readingTarget) uuid.UUID { return item.ContentID })
+	service := readingservice.Service{Store: a.store, HostID: a.hostID}
+	result, err := service.Targets(ctx, authority, query)
+	if err != nil {
+		editorialAuthorityFailure(w, err)
+		return
+	}
+	body, err := readingservice.EncodeTargetsAndFence(ctx, service, result)
+	if err != nil {
+		editorialAuthorityFailure(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodHead {
+		_, _ = w.Write(body)
+	}
+	audit, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	_ = a.store.NoteOperationRelease(audit, result.Release)
 }

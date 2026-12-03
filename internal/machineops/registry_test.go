@@ -129,7 +129,31 @@ func TestReadingSettingsExactAuthority(t *testing.T) {
 			t.Fatal("Reading binding missing")
 		}
 	}
-	if ReadingSettingsOperation("HEAD", "GET /api/v1/site/reading") != "getReadingSettings" || ReadingSettingsOperation("GET", "GET /api/v1/site/reading/targets") != "" {
+	if ReadingSettingsOperation("HEAD", "GET /api/v1/site/reading") != "getReadingSettings" || ReadingSettingsOperation("GET", "GET /api/v1/site/reading/targets") != "listReadingTargets" {
 		t.Fatal("Reading exact route scope changed")
+	}
+}
+
+func TestReadingTargetIndependentAuthority(t *testing.T) {
+	old, err := New([]string{"getReadingSettings", "setReadingSettings"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if old.Has("listReadingTargets") {
+		t.Fatal("existing Reading consent widened")
+	}
+	read, err := Requested("admin:read")
+	if err != nil {
+		t.Fatal(err)
+	}
+	write, err := Requested("admin:write")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !read.Has("listReadingTargets") || write.Has("listReadingTargets") {
+		t.Fatal("target read preset mixed with write")
+	}
+	if ReadingSettingsOperation("HEAD", "GET /api/v1/site/reading/targets") != "listReadingTargets" || ReadingSettingsOperation("PUT", "GET /api/v1/site/reading/targets") != "" {
+		t.Fatal("target exact route binding changed")
 	}
 }

@@ -6112,6 +6112,7 @@
     "Read general site settings": "サイトの一般設定を読む",
     "Change general site settings": "サイトの一般設定を変更する",
     "Read reading settings": "表示設定の参照",
-    "Change reading settings": "表示設定の変更"
+    "Change reading settings": "表示設定の変更",
+    "Find homepage and posts page choices": "ホームページと投稿ページの候補を検索"
   }
 }

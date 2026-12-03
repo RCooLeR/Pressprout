@@ -22,6 +22,9 @@ type readingEnvelope struct {
 }
 
 func readingInputFields(op string) (map[string]any, []string) {
+	if op == "listReadingTargets" {
+		return readingTargetsInputFields()
+	}
 	fields := map[string]any{}
 	if op != "setReadingSettings" {
 		return fields, nil
@@ -74,6 +77,9 @@ func (s *Server) readingTool(ctx context.Context, remote storage.RemoteMCPAuthor
 	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("The Reading settings operation is unavailable."), nil
+	}
+	if op == "listReadingTargets" {
+		return s.readingTargetsTool(ctx, authority, req.Params.Arguments)
 	}
 	input, change, err := parseReadingInput(op, req.Params.Arguments)
 	if err != nil {

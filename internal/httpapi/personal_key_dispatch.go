@@ -148,7 +148,11 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
 	if isReading {
 		target = uuid.Nil
-		a.authorityReadingSettings(tracked, r, storage.OperationAuthority(authority), operation)
+		if operation == "listReadingTargets" {
+			a.authorityReadingTargets(tracked, r, storage.OperationAuthority(authority))
+		} else {
+			a.authorityReadingSettings(tracked, r, storage.OperationAuthority(authority), operation)
+		}
 	} else if isGeneral {
 		target = uuid.Nil
 		a.authorityGeneralSettings(tracked, r, storage.OperationAuthority(authority), operation)

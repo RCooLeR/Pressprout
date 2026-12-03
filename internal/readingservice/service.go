@@ -41,11 +41,14 @@ func (s Service) Write(ctx context.Context, a storage.OperationAuthority, expect
 	return s.Store.WriteOperationReadingSettings(ctx, a, s.HostID, expected, input)
 }
 func EncodeAndFence[T any](ctx context.Context, s Service, result Result[T]) ([]byte, error) {
+	return encodeAndFence(ctx, s, result, BodyLimit)
+}
+func encodeAndFence[T any](ctx context.Context, s Service, result Result[T], limit int) ([]byte, error) {
 	body, err := json.Marshal(result.Data)
 	if err != nil {
 		return nil, err
 	}
-	if len(body) > BodyLimit {
+	if len(body) > limit {
 		return nil, storage.ErrInvalid
 	}
 	if err = s.Store.FenceOperationRelease(ctx, result.Release); err != nil {
