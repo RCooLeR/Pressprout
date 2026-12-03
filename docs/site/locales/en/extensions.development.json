@@ -1,0 +1,460 @@
+{
+  "topic_id": "extensions.development",
+  "locale": "en",
+  "title": "Developing a custom module and admin workflow",
+  "facts_sha256": "35ef0f485c85e64a28df4fbfb47403dcd8dcbe1dad67781e4976607fa577dc13",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "c730896b-6bdb-543f-9ef2-aa1e9f5f53cc",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Choose the native model first",
+          "level": 2
+        }
+      },
+      {
+        "id": "b8d64738-9369-5c3b-8430-8ed9992ea550",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A module adds behavior to a site-owned executable. Before writing one, check whether a normal content type already provides the fields, translations and publication workflow you need. A documentation library can use ordinary content and optional import tooling."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The executable imports pressprout/pkg/host; its module imports pressprout/pkg/extension. Internal packages are implementation details. Pass registration functions explicitly to the host, rather than creating registration side effects when a package is imported. Trusted Go code runs with the host process privileges."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "9aa1c807-50c4-5f2b-8219-28dae98c021f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Separate the site from its modules",
+          "level": 2
+        }
+      },
+      {
+        "id": "7fecfb75-9fad-52f6-847d-ccf8b3c476ac",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For a growing site, keep cmd/site for the executable, modules/<name> for a module manifest, handlers and tests, themes for editable theme source, and frontend/desk for an optional custom admin build. These directory names are a practical convention, not a runtime requirement."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Start from examples/site/cmd/site. Its four files keep one tiny module beside its host so you can inspect the first build. As it grows, move registration and rendering into their own Go package, change the package declaration and export the registration function together."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a43ea488-19e1-554b-9433-e45303068683",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Declare the package and its handlers together",
+          "level": 2
+        }
+      },
+      {
+        "id": "8d3577e6-5b78-5cf1-9841-b362bafb5778",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Embed module.json beside the implementation. Give the package a durable namespaced ID, an exact stable version, a compatible extension_api requirement and kind trusted-go. Declare dependencies and only the hooks that you implement."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ModuleWithHandlers binds those declarations to Go handlers. The registry checks identities, dependency versions and ordering before running a command. Missing dependencies, cycles or invalid bindings are errors. Registering the compiled package does not enable it for an installation."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1e9df6ae-a16f-5538-af9b-06f10e5df80f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Build a small renderer first",
+          "level": 2
+        }
+      },
+      {
+        "id": "ef501735-b89d-5678-bb89-6f844cd0d22a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The callout example binds example.callout version 1 to a small renderer. It checks cancellation, decodes the text attribute, trims it and rejects an empty result. It returns BlockOutput.Text for the host to escape. Declared targets are prepared and authorized by the host."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Registration provides a renderer, not an editor insertion button or an article. Keep authoring and public rendering explicit. The companion at docs/module-development.md includes the manifest and registration snippets and links the complete Go source."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "985bb8ce-4842-5073-9619-680332b166f6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Identify the executable you actually built",
+          "level": 2
+        }
+      },
+      {
+        "id": "4c8a56cd-c3e5-5c92-ba6a-57980082dfec",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Follow examples/site/README.md with the toolchain declared by the selected core checkout. The module path pressprout is not a public download address. The local replace reads the checkout files, and v0.0.0 is only a placeholder. Record the actual revision and dirty state with dependency locks."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "After compiling, run ./site module check, ./site module list and ./site version --sha256. Confirm the module appears and retain the executable checksum. A package digest covers the manifest and migrations; it does not identify every Go instruction. Release a new module version when its behavior changes."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2e463cfd-faaa-51c1-973d-09f20ec52cb5",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Activate and update deliberately",
+          "level": 2
+        }
+      },
+      {
+        "id": "c428fc02-eff8-5116-ad56-bb1d3a3ae96a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use a disposable local installation for the first lifecycle run. With its database configuration, run ./site migrate and then ./site module enable --module example.callout. Migration registers the package and applies its declared schema. Use compatible custom executables for both the server and workers."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For an update, preserve the module ID, increment its version and append new migration steps. Build and inspect the executable, then rehearse the upgrade on a restored backup before deployment. Compatible upgrades preserve activation; a replacement advances its activation generation. Live authority is checked before handler results are committed."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Disable a module before removing it from a build. module disable preserves package data, projections and delivery history; it is not a schema rollback. If a new dependency needs its first activation, disable the dependent, migrate the new build, enable the dependency and then enable the dependent. There is no runtime Go upload or hot replacement."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "95607399-a1e8-5717-bd6a-3bb660a2f04f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Use the smallest implemented contract",
+          "level": 2
+        }
+      },
+      {
+        "id": "708c4347-1a2c-5fe8-834b-9ff0ba8217b4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use an Action for a bounded result on an authorized published article, a BlockRenderer for a versioned block, or a Consumer for a publication projection. Module-owned records use aggregate and management contracts. Approved public module data uses an explicit presenter. The Handlers type lists the supported registration surfaces; do not assume each native request has a generic hook."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Permissions identify required authority; they never grant it to the user. Native modules must preserve the host content, media and publication invariants. Capabilities make service use reviewable but cannot isolate malicious trusted code."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Consumers observe committed publication events. Delivery is at least once and not globally ordered. Preserve stable consumer identities, deduplicate events and respect publication generations and withdrawal tombstones. Avoid irreversible effects in pure or retryable computations. A local completion record cannot guarantee exactly-once delivery to an external provider."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "87a2ce46-d622-5e12-af2d-512a15eb9458",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Keep migration history append-only",
+          "level": 2
+        }
+      },
+      {
+        "id": "bedbe2e8-bd1e-5b70-a9c2-c54a8b24efbb",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A storage-owning module declares module.storage and consecutive migration IDs beginning with 001-. Each step embeds postgres.sql and mysql.sql; MySQL and MariaDB share the latter. Use the host-allocated {{prefix}} for owned tables."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The runner accepts constrained logical operations, including owned table creation, nullable-column addition and legacy projection import. It does not run arbitrary migration scripts. Each step uses one statement per engine family. Applied bytes are pinned, so append a step instead of changing one already used. Test the relevant engine and recovery paths before release."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b5aefe35-03a8-5ba1-9669-645e51d0132f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Build a deployment-owned Desk view",
+          "level": 2
+        }
+      },
+      {
+        "id": "ace4f4ac-f3c6-54cf-9af8-1411aef00d15",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Follow docs/admin-extensions.md for the complete recipe. Build the private pressprout-admin tarball and install it in the independent site frontend with its exact React peers. Keep one React instance. Generate module identities with host.DescribeAdminModules in a separate command that can run before frontend assets exist."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Build into an empty output directory. Load the embedded result with host.LoadAdminBundle and run the final host with the same module registrations. Checks cover ownership, declarations, asset inventory and hashes. They do not sandbox JavaScript, which runs with the signed-in operator privileges."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "da20d6bc-50d4-5465-891a-205df917871f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Handle access, conflicts and local drafts",
+          "level": 2
+        }
+      },
+      {
+        "id": "fbd98fa4-a558-53b1-9dad-103d1e0a1266",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A module view appears for an unrestricted authenticated operator and the exact enabled package. Current widgets support controlled text and boolean values inside extension views. They do not attach custom controls to native content field definitions."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Honor accessible IDs, locale, RTL, access and readonly state. Use exact operation IDs through the scoped module client. Handle conflicts and ambiguous failures without silently resubmitting mutations. Draft retention is bounded tab memory, not server autosave; reloading or closing the tab loses it. The existing commerce inspector is an SDK reference, not a requirement to install commerce."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0fba754c-0fb8-5edc-ad54-b489d7897446",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Verify the complete workflow",
+          "level": 2
+        }
+      },
+      {
+        "id": "cd9bc50e-bc86-54c1-be49-2497f3a5678e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Test valid and invalid input, cancellation and each stored version your handler supports. Check independent-host compilation when changing public imports or registration. Exercise the actual Desk workflow with keyboard navigation, RTL, readonly access, stale versions and session loss. Schema changes also need migration and recovery checks."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Keep the source record, lockfiles, package identity, executable and backup together. A renderer unit test does not establish editor accessibility or recoverability. Document the user workflow as well as the handler and follow the normal release checks before calling the installation ready."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

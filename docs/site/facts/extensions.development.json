@@ -1,0 +1,177 @@
+{
+  "format": "pressprout.documentation-facts",
+  "version": 1,
+  "topic_id": "extensions.development",
+  "facts": [
+    {
+      "id": "public-packages",
+      "statement": "The public entry points are pressprout/pkg/host and pressprout/pkg/extension. Explicit registration functions are passed to host.Run or host.RunWithOptions. Native modules share host privileges; capabilities do not sandbox them. Ordinary editorial data can use native content types and optional content-package imports.",
+      "evidence": [
+        {
+          "path": "pkg/host/host.go",
+          "locator": "Run; RunWithOptions"
+        },
+        {
+          "path": "pkg/extension/registry.go",
+          "locator": "Builder; Handlers"
+        },
+        {
+          "path": "docs/site/examples/documentation.md",
+          "locator": "ordinary content package"
+        }
+      ]
+    },
+    {
+      "id": "structure",
+      "statement": "A recommended site layout separates cmd/site, modules/<name> with embedded module.json, handlers and tests, editable theme source and optional independent Desk frontend. These names are guidance. examples/site/cmd/site is a deliberately small complete host and callout module.",
+      "evidence": [
+        {
+          "path": "examples/site/cmd/site/main.go",
+          "locator": "main"
+        },
+        {
+          "path": "examples/site/cmd/site/register.go",
+          "locator": "register"
+        },
+        {
+          "path": "docs/module-development.md",
+          "locator": "Keep the host and module separate"
+        }
+      ]
+    },
+    {
+      "id": "registration",
+      "statement": "A trusted module declares a durable namespaced ID, stable package version, extension_api requirement, kind trusted-go, dependencies and hooks. ModuleWithHandlers binds embedded declarations to actual handlers. The registry rejects missing or incompatible dependencies, cycles, duplicate identities and invalid hook bindings. Registration does not enable a module.",
+      "evidence": [
+        {
+          "path": "pkg/extension/registry.go",
+          "locator": "ModuleWithHandlers; validateManifest; Build"
+        },
+        {
+          "path": "examples/site/cmd/site/module.json",
+          "locator": "example.callout"
+        }
+      ]
+    },
+    {
+      "id": "callout",
+      "statement": "The callout example declares example.callout block version 1. Its renderer checks cancellation, decodes and trims text, rejects empty input and returns BlockOutput.Text for host escaping. BlockInput supplies prepared values and authorized targets, not a database handle. Renderer registration does not create editor insertion UI or article content.",
+      "evidence": [
+        {
+          "path": "examples/site/cmd/site/register.go",
+          "locator": "renderCallout"
+        },
+        {
+          "path": "pkg/extension/block.go",
+          "locator": "BlockInput; BlockOutput; BlockRenderer"
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "statement": "The core module path pressprout is not a fetchable public Go module path. The independent example uses a local replace and v0.0.0 as a placeholder with the checkout toolchain. Record source revision, dirty state, dependency locks and executable checksum. module check and module list inspect compiled inventory. Package fingerprints cover manifest and migrations, not every Go handler; behavior changes require a new module version.",
+      "evidence": [
+        {
+          "path": "examples/site/README.md",
+          "locator": "Local development in a separate Go project"
+        },
+        {
+          "path": "pkg/extension/package.go",
+          "locator": "ModulePackage; fingerprintPackages"
+        },
+        {
+          "path": "internal/app/module_commands.go",
+          "locator": "moduleCommand"
+        }
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "statement": "Using the intended database configuration, the custom host runs migrate then module enable --module ID. Compatible server and worker binaries are required. Compatible upgrades retain activation and replacement advances activation generation. Disable before removing a package from a build; disabling preserves data, projections and delivery history. A new dependency may require disabling the dependent, migrating and enabling dependency then dependent. Compiled Go changes require rebuild/deployment.",
+      "evidence": [
+        {
+          "path": "docs/themes-and-modules.md",
+          "locator": "Compiled module migrations"
+        },
+        {
+          "path": "internal/app/module_commands.go",
+          "locator": "moduleCommand"
+        }
+      ]
+    },
+    {
+      "id": "contracts",
+      "statement": "Handlers binds Actions, Consumers, Renderers, Management, Aggregates, PublicAggregates and ManagementReferences. Declared permissions do not grant authority. There is no promised general-purpose filter on every native operation. Publication events are committed through the native outbox, delivered at least once and not globally ordered. Keep consumer identities stable, deduplicate events and use publication generations and withdrawal tombstones. Pure/retryable computations must not cause irreversible effects; local completion cannot guarantee exactly-once remote delivery.",
+      "evidence": [
+        {
+          "path": "pkg/extension/registry.go",
+          "locator": "Handlers"
+        },
+        {
+          "path": "pkg/extension/consumer.go",
+          "locator": "ConsumerSpec; Consumer"
+        },
+        {
+          "path": "docs/themes-and-modules.md",
+          "locator": "Hooks and durable events"
+        }
+      ]
+    },
+    {
+      "id": "migrations",
+      "statement": "Owned storage requires module.storage and consecutive migration IDs starting 001-. Embed postgres.sql and mysql.sql per step; MySQL and MariaDB use the latter. Address owned tables through {{prefix}}. The runner supports constrained shapes such as owned-table creation, nullable-column addition and legacy projection import, one statement per engine family. Applied bytes are pinned; append steps instead of editing them.",
+      "evidence": [
+        {
+          "path": "pkg/extension/migration.go",
+          "locator": "readModuleMigrations"
+        },
+        {
+          "path": "docs/themes-and-modules.md",
+          "locator": "Compiled module migrations"
+        }
+      ]
+    },
+    {
+      "id": "admin-build",
+      "statement": "The locally built private pressprout-admin tarball exposes sdk and build entry points; it is not a published npm distribution. Install exact React peers and use one instance. Generate host.DescribeAdminModules metadata before embedding assets, build into an empty directory, load embedded output with host.LoadAdminBundle and use the same module registrations in host.RunWithOptions. Validation checks declarations and integrity, not arbitrary JavaScript safety.",
+      "evidence": [
+        {
+          "path": "docs/admin-extensions.md",
+          "locator": "Build the private SDK artifact; Embed and run"
+        },
+        {
+          "path": "pkg/host/host.go",
+          "locator": "DescribeAdminModules; LoadAdminBundle"
+        }
+      ]
+    },
+    {
+      "id": "admin-behavior",
+      "statement": "Module views appear for unrestricted authenticated operators and the exact enabled package. Current widgets support controlled text and boolean values within extension views, not native content field schemas. Honor accessible IDs, locale, RTL, access and readonly states. Scoped client checks exact operations and current actor/site/package/activation generation. Do not silently retry mutations; bounded drafts live only in tab memory and disappear on reload or closure.",
+      "evidence": [
+        {
+          "path": "docs/admin-extensions.md",
+          "locator": "View and widget contracts"
+        }
+      ]
+    },
+    {
+      "id": "verification",
+      "statement": "Focused development checks cover handler versions, cancellation, invalid input and independent-host compilation. Desk workflows need keyboard, RTL, readonly, stale-version and session-loss checks. Owned schema changes need engine-specific migration and recovery verification before release. Preserve compatible binaries and backups; a renderer test alone does not prove accessibility or recovery.",
+      "evidence": [
+        {
+          "path": "examples/site/external_test.go",
+          "locator": "Test"
+        },
+        {
+          "path": "docs/admin-extensions.md",
+          "locator": "Verification"
+        },
+        {
+          "path": "docs/upgrades-and-deployment.md",
+          "locator": "Upgrade"
+        }
+      ]
+    }
+  ]
+}

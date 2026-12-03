@@ -5,6 +5,8 @@ lists the topics, facts packets and independently authored language editions.
 A website consumes a checked bundle; these files do not seed a running site.
 
 The authoring corpus covers ten topics in all 30 shipped interface languages.
+The module-development chapter is also available as an English draft; its
+other editions are not yet in the catalog.
 English guides are written and checked against implementation first. The other
 editions are independently rewritten from the same facts and reviewed English,
 with phrasing and organization suited to each language. Their status remains
@@ -24,6 +26,7 @@ For the additional scoped comment-administration operations, see the
 | Write, review and publish | [Article workflow](locales/en/writing.articles.json) | [Illustrated walkthrough](illustrations.md) |
 | Build a site-owned executable | [Project structure](locales/en/projects.structure.json) | [Development examples](examples/development.md#build-a-site-executable-that-registers-a-block) |
 | Develop and install a theme | [Theme development](locales/en/themes.development.json) | [Language chooser and theme release](examples/development.md#add-a-language-chooser-to-a-prepared-theme) |
+| Build a custom module and Desk workflow | [Module development](locales/en/extensions.development.json) | [Structure, code and lifecycle](../module-development.md) |
 | Read published content headlessly | [Public API](locales/en/api.public.json) | [HTTP and browser examples](examples/development.md#read-a-published-article-over-the-public-api) |
 | Upgrade and recover | [Upgrade workflow](locales/en/operations.upgrades.json) | [Upgrade rehearsal](examples/operations.md#rehearse-an-upgrade) |
 | Configure local vector search | [Local search](locales/en/search.local.json) | [Indexing and reader judgments](examples/operations.md#index-and-evaluate-local-reader-search) |
