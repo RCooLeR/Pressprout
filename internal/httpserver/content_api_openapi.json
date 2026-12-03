@@ -16,7 +16,7 @@
       "get": {
         "operationId": "searchPublicContent",
         "summary": "Search current public articles",
-        "description": "Keyword search supports exact type and a scoped continuation. Hybrid is a bounded first page only and rejects type, filters and after; mode and fallback report the actual behavior. All responses use no-store.",
+        "description": "Keyword search supports exact type, up to four public field equality filters and a scoped continuation. Field filters require type and are applied before page selection. Hybrid is a bounded first page only and rejects type, filters and after; mode and fallback report the actual behavior. All responses use no-store.",
         "parameters": [
           {
             "name": "locale",
@@ -43,6 +43,12 @@
               "type": "string"
             },
             "description": "Exact type selector; keyword mode only."
+          },
+          {
+            "name": "filter.<field-key>",
+            "in": "query",
+            "schema": {"type": "string", "maxLength": 1024},
+            "description": "At most four distinct top-level public filterable text or integer equality filters; requires exact type. Integer values use canonical signed decimal form."
           },
           {
             "name": "limit",

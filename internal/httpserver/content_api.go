@@ -152,7 +152,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		allowed := (kind == "site" || kind == "navigation") && key == "locale" || kind == "navigation" && key == "location" || kind == "content/resolve" && key == "path" || (kind == "types" || kind == "content" || kind == "documentation/releases") && (key == "locale" || key == "limit" || key == "after" || kind == "content" && (key == "type" || key == "software_release" || key == "topic_id")) || kind == "documentation/resolve" && (key == "locale" || key == "software_release" || key == "topic_id")
 		allowed = allowed || (kind == "content/resolve" || kind == "documentation/resolve") && key == "format"
 		allowed = allowed || kind == "search" && (key == "locale" || key == "q" || key == "type" || key == "limit" || key == "after" || key == "mode")
-		allowed = allowed || kind == "content" && (key == "sort" || strings.HasPrefix(key, "filter."))
+		allowed = allowed || kind == "content" && key == "sort" || (kind == "content" || kind == "search") && strings.HasPrefix(key, "filter.")
 		if !allowed || len(v) != 1 || v[0] == "" {
 			a.problem(w, r, 400)
 			return

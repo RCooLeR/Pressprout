@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -22,6 +23,10 @@ type publicSearchReader interface {
 	SearchPublishedPage(context.Context, storage.ArchiveQuery, string, bool) ([]storage.PublishedItem, bool, error)
 	ResolvePublicSearchType(context.Context, storage.PublicContentQuery) (storage.PublicSearchType, error)
 	RecheckPublicSearch(context.Context, storage.PublicContentQuery, uuid.UUID, storage.PublicSearchType, []storage.PublishedItem) ([]storage.PublicContentSummary, error)
+}
+type publicFilteredSearchReader interface {
+	SearchPublicFilteredPage(context.Context, storage.PublicContentQuery, []storage.PublicFieldFilter, string, bool, string) ([]storage.PublishedItem, bool, storage.PublicSearchType, error)
+	RecheckPublicFilteredSearch(context.Context, storage.PublicContentQuery, uuid.UUID, storage.PublicSearchType, []storage.PublishedItem, []storage.PublicFieldFilter, string, bool) ([]storage.PublicContentSummary, error)
 }
 type publicSearchCursor struct {
 	Version     int       `json:"v"`
@@ -58,7 +63,22 @@ func (a *ContentAPI) servePublicSearch(ctx context.Context, w http.ResponseWrite
 			return
 		}
 	}
-	if mode == "hybrid" && (values.Has("type") || values.Has("after")) {
+	var filters []storage.PublicFieldFilter
+	for key, entries := range values {
+		if name, ok := strings.CutPrefix(key, "filter."); ok {
+			if name == "" {
+				a.problem(w, r, 400)
+				return
+			}
+			filters = append(filters, storage.PublicFieldFilter{Key: name, Value: entries[0]})
+		}
+	}
+	slices.SortFunc(filters, func(a, b storage.PublicFieldFilter) int { return strings.Compare(a.Key, b.Key) })
+	if len(filters) > storage.MaxPublicFieldFilters || len(filters) > 0 && !values.Has("type") {
+		a.problem(w, r, 400)
+		return
+	}
+	if mode == "hybrid" && (values.Has("type") || values.Has("after") || len(filters) > 0) {
 		a.problem(w, r, 400)
 		return
 	}
@@ -95,6 +115,12 @@ func (a *ContentAPI) servePublicSearch(ctx context.Context, w http.ResponseWrite
 		}
 	}
 	identity, _ := json.Marshal([]string{a.site.String(), a.host.String(), locale, text, mode, base.Namespace, base.TypeKey, epoch.String()})
+	if len(filters) > 0 {
+		identity, _ = json.Marshal(struct {
+			Scope   []string
+			Filters []storage.PublicFieldFilter
+		}{[]string{a.site.String(), a.host.String(), locale, text, mode, base.Namespace, base.TypeKey, epoch.String()}, filters})
+	}
 	sum := sha256.Sum256(identity)
 	scope := fmt.Sprintf("%x", sum)
 	var cursor publicSearchCursor
@@ -115,7 +141,20 @@ func (a *ContentAPI) servePublicSearch(ctx context.Context, w http.ResponseWrite
 	}
 	var hits []storage.PublishedItem
 	var subject, ranked bool
-	if mode == "hybrid" && a.hybridSearch != nil {
+	if len(filters) > 0 {
+		filtered, ok := a.reader.(publicFilteredSearchReader)
+		if !ok {
+			a.problem(w, r, 404)
+			return
+		}
+		searchBase := base
+		searchBase.After = archive.After
+		var actual storage.PublicSearchType
+		hits, subject, actual, err = filtered.SearchPublicFilteredPage(ctx, searchBase, filters, text, cursor.Subject, selected.Policy)
+		if err == nil && actual != selected {
+			err = storage.ErrInvalid
+		}
+	} else if mode == "hybrid" && a.hybridSearch != nil {
 		archive.Limit = limit
 		hits, ranked, err = a.hybridSearch.SearchHybrid(ctx, archive, text)
 	} else {
@@ -136,7 +175,12 @@ func (a *ContentAPI) servePublicSearch(ctx context.Context, w http.ResponseWrite
 	if more {
 		hits = hits[:limit]
 	}
-	current, err := reader.RecheckPublicSearch(ctx, base, epoch, selected, hits)
+	var current []storage.PublicContentSummary
+	if len(filters) > 0 {
+		current, err = a.reader.(publicFilteredSearchReader).RecheckPublicFilteredSearch(ctx, base, epoch, selected, hits, filters, text, subject)
+	} else {
+		current, err = reader.RecheckPublicSearch(ctx, base, epoch, selected, hits)
+	}
 	if err != nil {
 		a.failure(w, r, err)
 		return

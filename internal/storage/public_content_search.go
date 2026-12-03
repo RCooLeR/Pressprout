@@ -70,6 +70,17 @@ func (s *Store) ResolvePublicSearchType(ctx context.Context, q PublicContentQuer
 // RecheckPublicSearch resolves bounded candidate IDs against current public
 // selections and field-policy stamps before exposing public summary metadata.
 func (s *Store) RecheckPublicSearch(ctx context.Context, q PublicContentQuery, epoch uuid.UUID, selected PublicSearchType, candidates []PublishedItem) ([]PublicContentSummary, error) {
+	return s.recheckPublicSearch(ctx, q, epoch, selected, candidates, nil, "", false)
+}
+
+func (s *Store) RecheckPublicFilteredSearch(ctx context.Context, q PublicContentQuery, epoch uuid.UUID, selected PublicSearchType, candidates []PublishedItem, filters []PublicFieldFilter, text string, subject bool) ([]PublicContentSummary, error) {
+	if !validPublicSearchFilters(filters) {
+		return nil, ErrInvalid
+	}
+	return s.recheckPublicSearch(ctx, q, epoch, selected, candidates, filters, text, subject)
+}
+
+func (s *Store) recheckPublicSearch(ctx context.Context, q PublicContentQuery, epoch uuid.UUID, selected PublicSearchType, candidates []PublishedItem, filters []PublicFieldFilter, text string, subject bool) ([]PublicContentSummary, error) {
 	if !validPublicContentQuery(q) || q.After != nil || len(candidates) > 51 || q.SoftwareRelease != "" || q.TopicID != "" {
 		return nil, ErrInvalid
 	}
@@ -104,6 +115,34 @@ func (s *Store) RecheckPublicSearch(ctx context.Context, q PublicContentQuery, e
 	} else if selected.ID != uuid.Nil || selected.Policy != "" {
 		return nil, ErrInvalid
 	}
+	var filterClause string
+	var filterArgs []any
+	if len(filters) > 0 {
+		if q.Namespace == "" {
+			return nil, ErrInvalid
+		}
+		policy, e := s.resolvePublicFieldPolicy(ctx, tx, PublicFieldQuery{Base: q, Filters: filters})
+		if e != nil {
+			return nil, e
+		}
+		if policy.typeID != selected.ID || policy.policy != selected.Policy {
+			return nil, ErrInvalid
+		}
+		words, e := querySearchTerms(text)
+		if e != nil || len(words) == 0 {
+			return nil, ErrInvalid
+		}
+		if subject {
+			words = definitionSearchSubject(text)
+			if len(words) == 0 {
+				return nil, ErrInvalid
+			}
+		}
+		filterClause, filterArgs, e = s.publicSearchFieldPredicate(policy, words)
+		if e != nil {
+			return nil, e
+		}
+	}
 	result := make([]PublicContentSummary, 0, len(candidates))
 	if len(candidates) == 0 {
 		return result, tx.Commit()
@@ -119,6 +158,8 @@ func (s *Store) RecheckPublicSearch(ctx context.Context, q PublicContentQuery, e
 	}
 	source := strings.Replace(publicContentSource, "FROM published_items p JOIN content_items i", `FROM published_items p LEFT JOIN content_search_documents d ON d.content_id=p.content_id AND d.scope='public' AND d.revision=p.revision AND d.publication_generation=p.publication_generation JOIN content_items i`, 1)
 	query := archiveColumnsSQL + `,` + semanticPolicySQL + `,(SELECT namespace FROM content_types WHERE type_id=p.type_id),(SELECT api_key FROM content_types WHERE type_id=p.type_id),(SELECT label FROM content_types WHERE type_id=p.type_id),` + publicDocumentationReleaseSQL + `,` + publicDocumentationTopicSQL + source + ` AND p.content_id IN (` + strings.TrimRight(strings.Repeat("?,", len(candidates)), ",") + ")"
+	query += filterClause
+	args = append(args, filterArgs...)
 	rows, err := tx.QueryContext(ctx, s.bind(query), args...)
 	if err != nil {
 		return nil, err
