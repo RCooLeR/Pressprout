@@ -17,6 +17,8 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Create an unpublished draft | `createDraft` | `POST /api/v1/content` |
 | Read a saved draft | `article` | `GET /api/v1/content/{id}` |
 | Save a draft with a version precondition | `save` and `article` | `PUT /api/v1/content/{id}` |
+| Publish a reviewed revision | `publish` | `POST /api/v1/content/{id}/publication` |
+| Withdraw the current publication | `unpublish` | `DELETE /api/v1/content/{id}/publication` |
 | Read a navigation menu | `getNavigationMenu` | `GET /api/v1/navigation/{locale}/{key}` |
 | Replace a navigation menu | `saveNavigationMenu` | `PUT /api/v1/navigation/{locale}/{key}` |
 
@@ -117,6 +119,70 @@ article.
 For later saves, read the article with `article`, keep its exact `ETag`, and send
 that value in `If-Match` with the native draft payload. A stale save returns 412.
 Reread and reconcile the change before sending a new write.
+
+## Publish the revision that was reviewed
+
+Publication has its own permission. A key with `createDraft` or `save` does not
+acquire `publish`, and a key with `publish` does not acquire `unpublish`. The
+owner still needs current draft-read and publication rights for the target.
+Native revision review, section approval and route checks remain in effect.
+
+The function below uses the server helper above and needs `article` plus
+`publish`. Call it only with the revision, path and visibility chosen for this
+publication. It rereads the article to obtain a current strong ETag, refuses to
+substitute a later draft revision and sends one conditional write. The function
+is defined here without invoking it.
+
+```javascript
+async function publishReviewedRevision({contentID, revision, path, visibility}) {
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(contentID ?? "") ||
+      !Number.isSafeInteger(revision) || revision < 1 ||
+      typeof path !== "string" || !["public", "private"].includes(visibility)) {
+    throw new Error("Supply the reviewed article, revision, path and visibility");
+  }
+  const target = `/api/v1/content/${contentID}`;
+  const currentResponse = await request(target);
+  if (!currentResponse.ok) throw new Error(`Article unavailable (${currentResponse.status})`);
+  const etag = currentResponse.headers.get("ETag");
+  const current = await currentResponse.json();
+  if (!/^"[1-9]\d*"$/.test(etag ?? "") || current.draft_revision !== revision) {
+    throw new Error("The draft changed. Review the intended revision before publishing.");
+  }
+
+  let response;
+  try {
+    response = await request(`${target}/publication`, {
+      method: "POST", headers: {"If-Match": etag},
+      body: JSON.stringify({revision, path, visibility}),
+    });
+  } catch (error) {
+    throw new Error("Publication was not confirmed. Inspect the article before retrying.", {cause: error});
+  }
+  if (response.status === 412) {
+    throw new Error("The article changed. Reread and reconcile before publishing.");
+  }
+  if (!response.ok) {
+    throw new Error(`Publication returned HTTP ${response.status}. Inspect the article and rejection before retrying.`);
+  }
+  try {
+    return {article: await response.json(), etag: response.headers.get("ETag")};
+  } catch (error) {
+    throw new Error("The publication receipt was unreadable. Inspect the article before retrying.", {cause: error});
+  }
+}
+```
+
+`public` makes the selected revision publicly readable; `private` retains the
+native private-publication behavior. Neither grants password management. The
+receipt is the native Article with its new version and publication event ID.
+Its draft fields describe the working draft; `published_revision` identifies the
+released revision.
+
+Withdrawal uses `DELETE` on the same publication route, with a freshly read
+strong `If-Match` and no request body. It returns the updated Article. Require
+`unpublish` explicitly. For either operation, `outcome-unknown`, a timeout or an
+unreadable success response calls for inspecting the current article before
+another write; the server does not automatically replay an uncertain commit.
 
 ## Discover translations without widening access
 
