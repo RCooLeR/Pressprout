@@ -6161,6 +6161,9 @@
     "Read module field definitions": "Consultă definițiile câmpurilor modulului",
     "Publish articles": "Publică articole",
     "Unpublish articles": "Retrage articolele din publicare",
-    "Read article translations": "Consultă traducerile articolului"
+    "Read article translations": "Consultă traducerile articolului",
+    "Read navigation locations": "Citește pozițiile de navigare",
+    "Assign navigation locations": "Atribuie poziții de navigare",
+    "Delete navigation menus": "Șterge meniuri de navigare"
   }
 }

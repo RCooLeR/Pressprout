@@ -6145,6 +6145,9 @@
     "Read module field definitions": "Преглед на дефинициите на полетата на модула",
     "Publish articles": "Публикуване на статии",
     "Unpublish articles": "Оттегляне на публикацията на статии",
-    "Read article translations": "Преглед на преводите на статията"
+    "Read article translations": "Преглед на преводите на статията",
+    "Read navigation locations": "Преглед на позициите в навигацията",
+    "Assign navigation locations": "Задаване на позиции в навигацията",
+    "Delete navigation menus": "Изтриване на навигационни менюта"
   }
 }

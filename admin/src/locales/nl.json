@@ -6145,6 +6145,9 @@
     "Read module field definitions": "Velddefinities van een module bekijken",
     "Publish articles": "Artikelen publiceren",
     "Unpublish articles": "Publicatie van artikelen intrekken",
-    "Read article translations": "Artikelvertalingen bekijken"
+    "Read article translations": "Artikelvertalingen bekijken",
+    "Read navigation locations": "Navigatieposities lezen",
+    "Assign navigation locations": "Navigatieposities toewijzen",
+    "Delete navigation menus": "Navigatiemenu’s verwijderen"
   }
 }

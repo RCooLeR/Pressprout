@@ -15,6 +15,14 @@ func (a *API) authorityNavigation(w http.ResponseWriter, r *http.Request, author
 		w = editorialHeadWriter{w}
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
+	if op == "getNavigationLocations" || op == "assignNavigationLocations" {
+		a.authorityNavigationLocations(w, r, authority, op)
+		return
+	}
+	if op == "deleteNavigationMenu" {
+		a.authorityDeleteNavigation(w, r, authority)
+		return
+	}
 	ctx := r.Context()
 	locale, key := r.PathValue("locale"), r.PathValue("key")
 	if op == "listNavigationMenus" {

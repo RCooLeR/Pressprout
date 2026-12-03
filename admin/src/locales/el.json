@@ -6145,6 +6145,9 @@
     "Read module field definitions": "Προβολή ορισμών πεδίων μονάδας",
     "Publish articles": "Δημοσίευση άρθρων",
     "Unpublish articles": "Ανάκληση δημοσίευσης άρθρων",
-    "Read article translations": "Προβολή μεταφράσεων άρθρου"
+    "Read article translations": "Προβολή μεταφράσεων άρθρου",
+    "Read navigation locations": "Ανάγνωση θέσεων πλοήγησης",
+    "Assign navigation locations": "Αντιστοίχιση θέσεων πλοήγησης",
+    "Delete navigation menus": "Διαγραφή μενού πλοήγησης"
   }
 }

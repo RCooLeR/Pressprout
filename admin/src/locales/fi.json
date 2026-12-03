@@ -6145,6 +6145,9 @@
     "Read module field definitions": "Lue moduulin kenttämäärittelyt",
     "Publish articles": "Julkaise artikkeleita",
     "Unpublish articles": "Poista artikkeleita julkaisusta",
-    "Read article translations": "Lue artikkelin käännökset"
+    "Read article translations": "Lue artikkelin käännökset",
+    "Read navigation locations": "Näytä navigointipaikat",
+    "Assign navigation locations": "Määritä navigointipaikat",
+    "Delete navigation menus": "Poista navigointivalikot"
   }
 }
