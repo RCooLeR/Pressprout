@@ -2,7 +2,7 @@ export interface OperationReference {id: string; semantic_version: number;}
 export interface AdminOperation extends OperationReference {
   domain: string;
   effect: "read" | "write" | "transfer";
-  scope_kind: "article" | "site";
+  scope_kind: "article" | "editorial" | "site";
   binding_kind: "selected_article" | "per_call";
   eligible: boolean;
   reason?: string;
@@ -40,6 +40,8 @@ export const operationLabels = {
   setSearchSettings: "Change Search settings",
   listMedia: "Read media library",
   listMediaVersions: "Read media version history",
+  listArticles: "Find articles",
+  listArticleFilters: "Read article filters and counts",
 } as const;
 
 export function operationLabel(id: string): typeof operationLabels[keyof typeof operationLabels] | undefined {
@@ -54,9 +56,13 @@ export function selectedArticleOperation(id: string): boolean {
   return ["article", "history", "save"].includes(id);
 }
 
+export function editorialCollectionOperation(id: string): boolean {
+  return id === "listArticles" || id === "listArticleFilters";
+}
+
 // Unknown retained operations stay conservatively site-wide until removed.
 export function wholeSiteOperation(id: string): boolean {
-  return !selectedArticleOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion"].includes(id);
+  return !selectedArticleOperation(id) && !editorialCollectionOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion"].includes(id);
 }
 
 // Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
@@ -64,7 +70,9 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
   return new Set(requested.filter(request => supportedOperation(request) && !selectedArticleOperation(request.id) &&
     eligible.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version) &&
     catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version &&
-      operation.binding_kind === "per_call" && operation.scope_kind === (wholeSiteOperation(operation.id) ? "site" : "article") && operation.eligible)
+      operation.binding_kind === "per_call" &&
+      operation.scope_kind === (editorialCollectionOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
+      (!editorialCollectionOperation(operation.id) || operation.domain === "content") && operation.eligible)
   ).map(operation => operation.id));
 }
 

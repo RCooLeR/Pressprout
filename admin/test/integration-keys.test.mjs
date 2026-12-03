@@ -89,3 +89,13 @@ test("comment permissions preserve selectors while whole-site settings reject th
     assert.equal(keyPolicy({...form,adminOperations:[...form.adminOperations,operation]}),undefined);
   }
 });
+
+test("article discovery retains every selected content restriction", async () => {
+  const {editKey,keyPolicy,localDateTime,validKeyForm}=await model();
+  const now=Date.now(), expires=localDateTime(new Date(now+86400000).toISOString());
+  const form={...editKey(),read:false,name:"Discovery",expires,adminOperations:["listArticles"],locale:"uk",type:"type",content:"article"};
+  assert.equal(validKeyForm(form,90,now),true);
+  assert.deepEqual(keyPolicy(form).operations,["listArticles"]);
+  assert.deepEqual(keyPolicy(form).scope,{locale:"uk",type_id:"type",content_id:"article"});
+  assert.equal(keyPolicy({...form,adminOperations:["listArticles","getAnalyticsSettings"]}),undefined);
+});

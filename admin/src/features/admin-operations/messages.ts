@@ -30,6 +30,8 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
   "Change Search settings",
   "Read media library",
   "Read media version history",
+  "Find articles",
+  "Read article filters and counts",
   "Content permissions",
   "CMS operations",
   "Content permissions use your current account access and every selected content restriction.",

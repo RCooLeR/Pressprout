@@ -6149,6 +6149,8 @@
     "Read Search settings and index readiness": "Pregled postavki pretraživanja i spremnosti indeksa",
     "Change Search settings": "Promjena postavki pretraživanja",
     "Read media library": "Pregled medijske knjižnice",
-    "Read media version history": "Pregled povijesti verzija medija"
+    "Read media version history": "Pregled povijesti verzija medija",
+    "Find articles": "Pronalaženje članaka",
+    "Read article filters and counts": "Pregled filtara i broja članaka"
   }
 }

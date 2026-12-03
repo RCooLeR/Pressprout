@@ -6117,6 +6117,8 @@
     "Read Search settings and index readiness": "Xem cài đặt tìm kiếm và trạng thái sẵn sàng của chỉ mục",
     "Change Search settings": "Thay đổi cài đặt tìm kiếm",
     "Read media library": "Xem thư viện phương tiện",
-    "Read media version history": "Xem lịch sử phiên bản của phương tiện"
+    "Read media version history": "Xem lịch sử phiên bản của phương tiện",
+    "Find articles": "Tìm bài viết",
+    "Read article filters and counts": "Xem bộ lọc và số lượng bài viết"
   }
 }

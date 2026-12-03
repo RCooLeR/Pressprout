@@ -186,6 +186,10 @@ func (s *Store) siteLocation(ctx context.Context, site uuid.UUID) (*time.Locatio
 func (s *Store) libraryScope(scope EditorialScope, trashed bool) (string, []any) {
 	where := " WHERE i.site_id=? AND i.trashed=?"
 	args := []any{s.id(scope.SiteID), trashed}
+	if scope.TypeID != uuid.Nil {
+		where += " AND i.type_id=?"
+		args = append(args, s.id(scope.TypeID))
+	}
 	if scope.TypeKey != "" {
 		where += " AND t.api_key=?"
 		args = append(args, scope.TypeKey)
@@ -356,6 +360,7 @@ func (s *Store) libraryCategories(ctx context.Context, site uuid.UUID, items []C
 		return err
 	}
 	defer rows.Close()
+	budget := contentCollectionBudget{remaining: ContentCollectionResponseLimit}
 	for rows.Next() {
 		var content uuid.UUID
 		var term LibraryTerm
@@ -363,7 +368,9 @@ func (s *Store) libraryCategories(ctx context.Context, site uuid.UUID, items []C
 			return err
 		}
 		if i, ok := index[content]; ok {
-			items[i].Categories = append(items[i].Categories, term)
+			if err := appendCollectionValue(&budget, &items[i].Categories, term); err != nil {
+				return err
+			}
 		}
 	}
 	return rows.Err()
@@ -387,6 +394,10 @@ func (s *Store) libraryTranslations(ctx context.Context, scope EditorialScope, i
 	}
 	query := `SELECT i.translation_group_id,i.content_id,i.locale,a.title,p.visibility,CASE WHEN sc.content_id IS NULL THEN 0 ELSE 1 END` +
 		libraryFromSQL + ` WHERE i.site_id=? AND i.trashed=FALSE AND i.translation_group_id IN (` + placeholders(len(groups)) + `)`
+	if scope.TypeID != uuid.Nil {
+		query += " AND i.type_id=?"
+		args = append(args, s.id(scope.TypeID))
+	}
 	if scope.Locale != "" {
 		query += " AND i.locale=?"
 		args = append(args, scope.Locale)
@@ -396,6 +407,7 @@ func (s *Store) libraryTranslations(ctx context.Context, scope EditorialScope, i
 		return err
 	}
 	defer rows.Close()
+	budget := contentCollectionBudget{remaining: ContentCollectionResponseLimit}
 	for rows.Next() {
 		var group uuid.UUID
 		var sibling LibraryTranslation
@@ -407,7 +419,9 @@ func (s *Store) libraryTranslations(ctx context.Context, scope EditorialScope, i
 		sibling.State = libraryState(visibility, scheduled == 1)
 		for i := range items {
 			if items[i].translationGroup == group && items[i].ContentID != sibling.ContentID {
-				items[i].Translations = append(items[i].Translations, sibling)
+				if err := appendCollectionValue(&budget, &items[i].Translations, sibling); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -472,12 +486,15 @@ func (s *Store) ContentLibraryFilters(ctx context.Context, scope EditorialScope,
 		return result, err
 	}
 	defer rows.Close()
+	budget := contentCollectionBudget{remaining: ContentCollectionResponseLimit}
 	for rows.Next() {
 		var locale string
 		if err = rows.Scan(&locale); err != nil {
 			return result, err
 		}
-		result.Locales = append(result.Locales, locale)
+		if err := appendCollectionValue(&budget, &result.Locales, locale); err != nil {
+			return result, err
+		}
 	}
 	if err = rows.Err(); err != nil {
 		return result, err
@@ -574,6 +591,7 @@ func (s *Store) libraryCategoryChoices(ctx context.Context, where string, args [
 		return err
 	}
 	defer rows.Close()
+	budget := contentCollectionBudget{remaining: ContentCollectionResponseLimit}
 	for rows.Next() {
 		var term uuid.UUID
 		var locale, label string
@@ -587,6 +605,9 @@ func (s *Store) libraryCategoryChoices(ctx context.Context, where string, args [
 			}
 			result.Categories = append(result.Categories, LibraryCategory{TermID: term, Labels: map[string]string{}})
 			last++
+		}
+		if err := budget.admit(map[string]string{locale: label}); err != nil {
+			return err
 		}
 		result.Categories[last].Labels[locale] = label
 	}

@@ -6133,6 +6133,8 @@
     "Read Search settings and index readiness": "Преглед на настройките за търсене и готовността на индекса",
     "Change Search settings": "Промяна на настройките за търсене",
     "Read media library": "Преглед на медийната библиотека",
-    "Read media version history": "Преглед на историята на версиите на медията"
+    "Read media version history": "Преглед на историята на версиите на медията",
+    "Find articles": "Намиране на статии",
+    "Read article filters and counts": "Преглед на филтрите и броя на статиите"
   }
 }

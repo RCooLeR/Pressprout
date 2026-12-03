@@ -1,0 +1,85 @@
+package contentservice
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/storage"
+)
+
+func TestNativeContentLibraryQueryAndScope(t *testing.T) {
+	for _, tc := range []struct {
+		name, query string
+		publish     bool
+		status      int
+	}{
+		{"outside locale", "page=1&locale=uk", false, 200},
+		{"all filters", "page=2&per_page=5&status=drafts&locale=uk&orderby=title&order=asc&month=2026-11", false, 200},
+		{"mixed cursor", "page=1&after=" + uuid.NewString(), false, 400},
+		{"mixed state", "page=1&state=trash", true, 400},
+		{"zero page", "page=0", false, 400}, {"page size", "page=1&per_page=101", false, 400}, {"repeated page", "page=1&page=2", false, 400},
+		{"unknown status", "page=1&status=future", false, 422}, {"trash rights", "page=1&status=trash", false, 403},
+		{"trash search", "page=1&status=trash&q=notice", true, 422}, {"invalid search", "page=1&q=%25", false, 422},
+		{"invalid author", "page=1&author=marta", false, 422}, {"invalid category", "page=1&category=" + uuid.Nil.String(), false, 422},
+		{"invalid month", "page=1&month=2026-13", false, 422}, {"unknown sort", "page=1&orderby=views", false, 422}, {"unknown direction", "page=1&order=up", false, 422},
+		{"bad type", "page=1&type_key=resource%00", false, 422},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			q, err := ParseList(tc.query, tc.publish)
+			status := 200
+			if err != nil {
+				if native, ok := errors.AsType[*QueryError](err); ok {
+					status = native.Status
+				} else if errors.Is(err, storage.ErrInvalid) {
+					status = 422
+				} else {
+					t.Fatal(err)
+				}
+			}
+			if status != tc.status {
+				t.Fatal("native query status changed", status, tc.status)
+			}
+			if status == 200 {
+				scope := storage.ContentCollection{Scope: storage.EditorialScope{SiteID: uuid.New(), Locale: "en"}}
+				if _, visible := applyScope(scope, q.FiltersQuery); visible {
+					t.Fatal("locale filter widened owner scope")
+				}
+			}
+		})
+	}
+}
+func TestNativeContentKeysetModesAndProblems(t *testing.T) {
+	for _, tc := range []struct {
+		raw      string
+		publish  bool
+		category string
+	}{
+		{"after=bad", true, "cursor"}, {"limit=0", true, "limit"}, {"state=trash", false, "forbidden"}, {"state=redirect-destinations", false, "forbidden"}, {"state=trash&q=", true, "invalid"}, {"q=%25", true, "search-query"}, {"q=%ZZ", true, "query"},
+	} {
+		_, err := ParseList(tc.raw, tc.publish)
+		native, ok := errors.AsType[*QueryError](err)
+		if !ok || native.Category != tc.category {
+			t.Fatal("native keyset problem changed", tc.raw, err)
+		}
+	}
+	q, err := ParseList("limit=1000&q=&type_key=post&locale=EN", true)
+	if err != nil || q.Numbered || q.Limit != 100 || q.Locale != "en" || q.TypeKey != "post" {
+		t.Fatal("native keyset normalization/clamp changed", q, err)
+	}
+	for _, tc := range []struct {
+		raw      string
+		category string
+	}{{"type_key=a&type_key=b", ""}, {"locale=%", "query"}} {
+		_, err := ParseFilters(tc.raw)
+		if tc.category != "" {
+			native, ok := errors.AsType[*QueryError](err)
+			if !ok || native.Category != tc.category {
+				t.Fatal(err)
+			}
+		} else if !errors.Is(err, storage.ErrInvalid) {
+			t.Fatal(err)
+		}
+	}
+}

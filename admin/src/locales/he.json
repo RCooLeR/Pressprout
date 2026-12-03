@@ -6149,6 +6149,8 @@
     "Read Search settings and index readiness": "קריאת הגדרות החיפוש ומוכנות האינדקס",
     "Change Search settings": "שינוי הגדרות החיפוש",
     "Read media library": "קריאת ספריית המדיה",
-    "Read media version history": "קריאת היסטוריית הגרסאות של המדיה"
+    "Read media version history": "קריאת היסטוריית הגרסאות של המדיה",
+    "Find articles": "איתור מאמרים",
+    "Read article filters and counts": "קריאת מסנני המאמרים והכמויות"
   }
 }

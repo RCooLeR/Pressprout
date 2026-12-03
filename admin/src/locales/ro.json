@@ -6149,6 +6149,8 @@
     "Read Search settings and index readiness": "Consultă setările de căutare și starea indexului",
     "Change Search settings": "Modifică setările de căutare",
     "Read media library": "Consultă biblioteca media",
-    "Read media version history": "Consultă istoricul versiunilor media"
+    "Read media version history": "Consultă istoricul versiunilor media",
+    "Find articles": "Găsește articole",
+    "Read article filters and counts": "Consultă filtrele și numărul articolelor"
   }
 }

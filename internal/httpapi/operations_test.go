@@ -31,7 +31,7 @@ func TestOperationCatalogCurrentContracts(t *testing.T) {
 	}{
 		{"getOpenAPIDocument", operationcatalog.AnonymousMetadata, "none", "read_again", ""},
 		{"signIn", operationcatalog.AuthenticationFlow, "self", "no_general_guarantee", "human_secret"},
-		{"listArticles", operationcatalog.CookieSession, "editorial", "read_again", ""},
+		{"listArticles", operationcatalog.CookieOrPersonalKey, "editorial", "read_again", ""},
 		{"save", operationcatalog.CookieOrPersonalKey, "article", "conditional_version", "if_match"},
 		{"listRevisions", operationcatalog.CookieOrPersonalKey, "article", "read_again", ""},
 		{"getRevision", operationcatalog.CookieOrPersonalKey, "article", "read_again", ""},
