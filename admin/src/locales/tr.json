@@ -6135,6 +6135,9 @@
     "Read media library": "Medya kitaplığını görüntüle",
     "Read media version history": "Medyanın sürüm geçmişini görüntüle",
     "Find articles": "Makaleleri bul",
-    "Read article filters and counts": "Makale filtrelerini ve sayılarını görüntüle"
+    "Read article filters and counts": "Makale filtrelerini ve sayılarını görüntüle",
+    "Read navigation menus": "Gezinme menülerini görüntüle",
+    "Read a navigation menu": "Bir gezinme menüsünü görüntüle",
+    "Change a navigation menu": "Bir gezinme menüsünü değiştir"
   }
 }

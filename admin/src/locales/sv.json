@@ -6135,6 +6135,9 @@
     "Read media library": "Läs mediebiblioteket",
     "Read media version history": "Läs mediets versionshistorik",
     "Find articles": "Hitta artiklar",
-    "Read article filters and counts": "Läs artikelfilter och antal"
+    "Read article filters and counts": "Läs artikelfilter och antal",
+    "Read navigation menus": "Läs navigeringsmenyer",
+    "Read a navigation menu": "Läs en navigeringsmeny",
+    "Change a navigation menu": "Ändra en navigeringsmeny"
   }
 }

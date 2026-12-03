@@ -6135,6 +6135,9 @@
     "Read media library": "Mediathek lesen",
     "Read media version history": "Versionsverlauf eines Mediums lesen",
     "Find articles": "Artikel finden",
-    "Read article filters and counts": "Artikelfilter und Trefferzahlen lesen"
+    "Read article filters and counts": "Artikelfilter und Trefferzahlen lesen",
+    "Read navigation menus": "Navigationsmenüs lesen",
+    "Read a navigation menu": "Ein Navigationsmenü lesen",
+    "Change a navigation menu": "Ein Navigationsmenü ändern"
   }
 }

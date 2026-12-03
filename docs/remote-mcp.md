@@ -252,3 +252,13 @@ retrying. No schema migration is required.
 ## Private media metadata
 
 `listMedia` and `listMediaVersions` are independent, explicitly approved read operations for the operator's private media metadata. They require the owner's current unrestricted site-wide operator grant. `listMedia` accepts optional `before`, `limit`, `view`, `type`, `month`, `unattached` and `prefix`; `listMediaVersions` requires `file_id` and accepts the same filters except `view`. The site is fixed by the connection, pages contain at most 100 rows, and continuation uses the native `next` version ID. Unknown or null inputs are rejected. The results contain metadata, not private file bytes or previews, and are fenced before release.
+
+
+## Explicit navigation menu tools
+
+`listNavigationMenus`, `getNavigationMenu` and `saveNavigationMenu` are independent exact permissions requiring the consenting owner's current unrestricted site-wide operator grant. The connection fixes the site; `locale` and, for detail/save, `key` are per-call inputs. The list accepts optional `after` and `limit` and returns the native keyset page. A valid unsaved detail has version zero. Detail and successful save return `{data,etag}`; save requires `if_match`, `entries`, and an optional `name`. A stale save returns only `{conflict:true,etag}` after the authority fence. Entry validation, locale target locks, menu audit, versioning and public invalidation are shared with the native menu. A withheld save receipt means the outcome is unknown; read before retrying. Delete and location assignments are not exposed by these tools.
+
+
+Navigation list/detail arguments retain the 64 KiB parser limit. Only `saveNavigationMenu` accepts a native menu body up to 2 MiB plus 64 KiB of JSON-RPC framing, behind the authenticated native-document slot and bounded envelope check. Other tool parsers keep their own limits. Menu output is limited to 4 MiB and rechecks authority before reporting an encoding or size error.
+
+MCP menu audits attribute the native save to the real locked consenting account. Only transaction-body conflicts with acknowledged rollback can retry; an unacknowledged COMMIT or rollback returns an explicit unknown outcome and never causes an automatic menu save replay. Native validation, authorization and confirmed rollback refusals retain their existing results.

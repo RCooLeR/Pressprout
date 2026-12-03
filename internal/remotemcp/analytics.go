@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"pressprout/internal/analyticsservice"
 	"pressprout/internal/machineops"
+	"pressprout/internal/navigationservice"
 	"pressprout/internal/readingservice"
 	"pressprout/internal/storage"
 	"strconv"
@@ -231,6 +232,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		definition, _ := machineops.Lookup(route.ID)
 		fields, required := analyticsInputFields(route.ID)
 		description := "Run the explicitly approved native analytics operation " + route.ID + "."
+		if definition.Domain == "navigation" {
+			fields, required = navigationInputFields(route.ID)
+			description = "Run the explicitly approved native navigation menu operation " + route.ID + ". Requires the current site-wide operator grant."
+		}
 		if definition.Domain == "media" {
 			fields, required = mediaInputFields(route.ID)
 			description = "Read private media metadata using the explicitly approved operator operation " + route.ID + "."
@@ -278,6 +283,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			if definition.Domain == "settings" {
 				return s.generalSettingsTool(ctx, remote, route.ID, req)
 			}
+			if definition.Domain == "navigation" {
+				return s.navigationTool(ctx, remote, route.ID, req)
+			}
 			if definition.Domain == "media" {
 				return s.mediaTool(ctx, remote, route.ID, req)
 			}
@@ -287,5 +295,12 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			return s.analyticsTool(ctx, remote, route.ID, req)
 		})
 	}
-	mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: readingservice.BodyLimit + (64 << 10), DisableLocalhostProtection: true}).ServeHTTP(w, r)
+	mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: maxSiteRequest(operations), DisableLocalhostProtection: true}).ServeHTTP(w, r)
+}
+
+func maxSiteRequest(operations machineops.Set) int64 {
+	if operations.Has("saveNavigationMenu") {
+		return navigationservice.InputLimit + (64 << 10)
+	}
+	return readingservice.BodyLimit + (64 << 10)
 }

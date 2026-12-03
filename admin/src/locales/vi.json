@@ -6119,6 +6119,9 @@
     "Read media library": "Xem thư viện phương tiện",
     "Read media version history": "Xem lịch sử phiên bản của phương tiện",
     "Find articles": "Tìm bài viết",
-    "Read article filters and counts": "Xem bộ lọc và số lượng bài viết"
+    "Read article filters and counts": "Xem bộ lọc và số lượng bài viết",
+    "Read navigation menus": "Xem các menu điều hướng",
+    "Read a navigation menu": "Xem một menu điều hướng",
+    "Change a navigation menu": "Thay đổi một menu điều hướng"
   }
 }
