@@ -6113,6 +6113,8 @@
     "Change general site settings": "사이트 일반 설정 변경",
     "Read reading settings": "읽기 설정 보기",
     "Change reading settings": "읽기 설정 변경",
-    "Find homepage and posts page choices": "홈페이지 및 게시물 페이지 선택 항목 찾기"
+    "Find homepage and posts page choices": "홈페이지 및 게시물 페이지 선택 항목 찾기",
+    "Read Search settings and index readiness": "검색 설정 및 색인 준비 상태 확인",
+    "Change Search settings": "검색 설정 변경"
   }
 }

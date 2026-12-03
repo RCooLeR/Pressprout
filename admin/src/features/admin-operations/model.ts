@@ -36,6 +36,8 @@ export const operationLabels = {
   getReadingSettings: "Read reading settings",
   setReadingSettings: "Change reading settings",
   listReadingTargets: "Find homepage and posts page choices",
+  getSearchSettings: "Read Search settings and index readiness",
+  setSearchSettings: "Change Search settings",
 } as const;
 
 export function operationLabel(id: string): typeof operationLabels[keyof typeof operationLabels] | undefined {

@@ -6145,6 +6145,8 @@
     "Change general site settings": "Cambiar la configuración general del sitio",
     "Read reading settings": "Ver ajustes de lectura",
     "Change reading settings": "Cambiar ajustes de lectura",
-    "Find homepage and posts page choices": "Buscar opciones de página de inicio y página de entradas"
+    "Find homepage and posts page choices": "Buscar opciones de página de inicio y página de entradas",
+    "Read Search settings and index readiness": "Consultar la configuración de búsqueda y el estado del índice",
+    "Change Search settings": "Cambiar la configuración de búsqueda"
   }
 }

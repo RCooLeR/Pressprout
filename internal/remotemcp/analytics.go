@@ -249,11 +249,18 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		if route.ID == "listReadingTargets" {
 			description = "Find current public Reading page targets on the configured host and canonical locale. Requires an explicitly approved live site-wide operator operation. kind=posts-page restricts to exact core/page; content_id cannot combine with q or after."
 		}
+		if route.ID == "getSearchSettings" || route.ID == "setSearchSettings" {
+			fields, required = searchSettingsInputFields(route.ID)
+			description = "Run the explicitly approved host-bound Search settings operation " + route.ID + ". Requires the owner's current site-wide operator grant. Read includes approved model fingerprint and current per-language index readiness, without inference. Writes select only a mode and the provisioned profile fingerprint; deployment origins, credentials and model configuration cannot be supplied."
+		}
 		schema := map[string]any{"type": "object", "additionalProperties": false, "properties": fields}
 		if len(required) > 0 {
 			schema["required"] = required
 		}
 		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(false)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			if route.ID == "getSearchSettings" || route.ID == "setSearchSettings" {
+				return s.searchSettingsTool(ctx, remote, route.ID, req)
+			}
 			if route.ID == "getReadingSettings" || route.ID == "setReadingSettings" || route.ID == "listReadingTargets" {
 				return s.readingTool(ctx, remote, route.ID, req)
 			}
