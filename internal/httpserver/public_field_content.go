@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -64,7 +65,13 @@ func (a *ContentAPI) servePublicFieldContent(ctx context.Context, w http.Respons
 	identity, _ := json.Marshal(struct {
 		Site, Host, Locale, Namespace, Type, Sort, Epoch string
 		Filters                                          []storage.PublicFieldFilter
-	}{a.site.String(), a.host.String(), base.Locale, base.Namespace, base.TypeKey, query.Sort, epoch.String(), query.Filters})
+		Term                                             string `json:",omitempty"`
+	}{a.site.String(), a.host.String(), base.Locale, base.Namespace, base.TypeKey, query.Sort, epoch.String(), query.Filters, func() string {
+		if base.TermID != uuid.Nil {
+			return base.TermID.String()
+		}
+		return ""
+	}()})
 	sum := sha256.Sum256(identity)
 	scope := fmt.Sprintf("%x", sum)
 	if token := values.Get("after"); token != "" {
@@ -87,9 +94,14 @@ func (a *ContentAPI) servePublicFieldContent(ctx context.Context, w http.Respons
 	}
 	page, err := reader.ListPublicFieldContent(ctx, query)
 	if err != nil {
+		if base.TermID != uuid.Nil {
+			a.fenceTermContentError(ctx, w, r, epoch, err, func() error { _, e := reader.ListPublicFieldContent(ctx, query); return e })
+			return
+		}
 		a.failure(w, r, err)
 		return
 	}
+	original := page
 	result := struct {
 		Items []contentAPIItem `json:"items"`
 		Next  string           `json:"next_cursor,omitempty"`
@@ -104,6 +116,13 @@ func (a *ContentAPI) servePublicFieldContent(ctx context.Context, w http.Respons
 		dto := a.summary(item.PublishedItem, apiType(item.Type.Namespace, item.Type.Key, item.Type.Label))
 		dto.Documentation = apiDocumentation(item.Documentation)
 		result.Items = append(result.Items, dto)
+	}
+	if base.TermID != uuid.Nil {
+		a.sendTermContent(ctx, w, r, result, base.Locale, epoch, func() (bool, error) {
+			latest, e := reader.ListPublicFieldContent(ctx, query)
+			return reflect.DeepEqual(original, latest), e
+		})
+		return
 	}
 	a.send(w, r, result, base.Locale, epoch)
 }

@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -74,6 +75,9 @@ func (a *ContentAPI) cursorScope(kind string, q storage.PublicContentQuery) stri
 	if q.SoftwareRelease != "" || q.TopicID != "" {
 		parts = append(parts, q.SoftwareRelease, q.TopicID)
 	}
+	if q.TermID != uuid.Nil {
+		parts = append(parts, q.TermID.String())
+	}
 	identity, _ := json.Marshal(parts)
 	return fmt.Sprintf("%x", sha256.Sum256(identity))
 }
@@ -102,7 +106,7 @@ func (a *ContentAPI) readCursor(token, kind string, q storage.PublicContentQuery
 	if kind == "types" && !cursor.PublishedAt.IsZero() {
 		return cursor, storage.ErrInvalid
 	}
-	if kind == "content" && !(storage.ArchiveCursor{PublishedAt: cursor.PublishedAt, ContentID: cursor.ID}).Valid() {
+	if (kind == "content" || strings.HasPrefix(kind, "term-content/")) && !(storage.ArchiveCursor{PublishedAt: cursor.PublishedAt, ContentID: cursor.ID}).Valid() {
 		return cursor, storage.ErrInvalid
 	}
 	return cursor, nil
@@ -149,7 +153,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for key, v := range values {
-		allowed := kind == "terms" && (key == "locale" || key == "kind" || key == "limit" || key == "after") || (kind == "site" || kind == "navigation") && key == "locale" || kind == "navigation" && key == "location" || kind == "content/resolve" && key == "path" || (kind == "types" || kind == "content" || kind == "documentation/releases") && (key == "locale" || key == "limit" || key == "after" || kind == "content" && (key == "type" || key == "software_release" || key == "topic_id")) || kind == "documentation/resolve" && (key == "locale" || key == "software_release" || key == "topic_id")
+		allowed := kind == "terms" && (key == "locale" || key == "kind" || key == "limit" || key == "after") || (kind == "site" || kind == "navigation") && key == "locale" || kind == "navigation" && key == "location" || kind == "content/resolve" && key == "path" || (kind == "types" || kind == "content" || kind == "documentation/releases") && (key == "locale" || key == "limit" || key == "after" || kind == "content" && (key == "type" || key == "software_release" || key == "topic_id" || key == "term_id")) || kind == "documentation/resolve" && (key == "locale" || key == "software_release" || key == "topic_id")
 		allowed = allowed || (kind == "content/resolve" || kind == "documentation/resolve") && key == "format"
 		allowed = allowed || kind == "search" && (key == "locale" || key == "q" || key == "type" || key == "limit" || key == "after" || key == "mode")
 		allowed = allowed || kind == "content" && key == "sort" || (kind == "content" || kind == "search") && strings.HasPrefix(key, "filter.")
@@ -250,6 +254,13 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	q := storage.PublicContentQuery{SiteID: a.site, HostID: a.host, Locale: locale, Limit: limit + 1}
 	q.SoftwareRelease, q.TopicID = values.Get("software_release"), values.Get("topic_id")
+	if raw := values.Get("term_id"); raw != "" {
+		q.TermID, err = uuid.Parse(raw)
+		if err != nil || q.TermID == uuid.Nil || q.TermID.String() != raw {
+			a.problem(w, r, http.StatusBadRequest)
+			return
+		}
+	}
 	if q.SoftwareRelease != "" || q.TopicID != "" {
 		if hasPublicFieldQuery(values) {
 			a.problem(w, r, 400)
@@ -286,9 +297,13 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		a.servePublicFieldContent(ctx, w, r, values, q, limit, epoch)
 		return
 	}
+	cursorKind := kind
+	if q.TermID != uuid.Nil {
+		cursorKind = "term-content/" + epoch.String()
+	}
 	var cursor contentAPICursor
 	if after := values.Get("after"); after != "" {
-		cursor, err = a.readCursor(after, kind, q)
+		cursor, err = a.readCursor(after, cursorKind, q)
 		if err != nil {
 			a.problem(w, r, 400)
 			return
@@ -319,9 +334,14 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	rows, err := a.reader.ListPublicContent(ctx, q)
 	if err != nil {
+		if q.TermID != uuid.Nil {
+			a.fenceTermContentError(ctx, w, r, epoch, err, func() error { _, e := a.reader.ListPublicContent(ctx, q); return e })
+			return
+		}
 		a.failure(w, r, err)
 		return
 	}
+	originalRows := rows
 	result := struct {
 		Items []contentAPIItem `json:"items"`
 		Next  string           `json:"next_cursor,omitempty"`
@@ -329,12 +349,19 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if len(rows) > limit {
 		rows = rows[:limit]
 		last := rows[len(rows)-1]
-		result.Next = a.cursor(kind, q, last.ContentID, last.PublishedAt)
+		result.Next = a.cursor(cursorKind, q, last.ContentID, last.PublishedAt)
 	}
 	for _, row := range rows {
 		item := a.summary(row.PublishedItem, apiType(row.Type.Namespace, row.Type.Key, row.Type.Label))
 		item.Documentation = apiDocumentation(row.Documentation)
 		result.Items = append(result.Items, item)
+	}
+	if q.TermID != uuid.Nil {
+		a.sendTermContent(ctx, w, r, result, locale, epoch, func() (bool, error) {
+			latest, e := a.reader.ListPublicContent(ctx, q)
+			return reflect.DeepEqual(originalRows, latest), e
+		})
+		return
 	}
 	a.send(w, r, result, locale, epoch)
 }
