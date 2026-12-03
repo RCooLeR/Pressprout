@@ -71,6 +71,14 @@ Policy changes and moderation use the current strong If-Match ETag and return 41
 
 Reads fence the issuing credential, owner rights and real target before private delivery. Mutations retain those locks through the native CAS, native audit and final credential expiry check; OAuth uses the earlier grant/session expiry. Revocation, reduction, demotion, restore or a trashed parent prevents later release. A committed write whose safe reply cannot be released reports an unknown outcome: reload before retrying. Existing trusted local storage entry points remain explicit and are never inferred from missing web credentials. No additional schema migration is required beyond exact operation storage introduced for analytics.
 
+## Exact General settings authority
+
+Two version-1 permissions share the native `GET` and `PUT /api/v1/site/general` paths: `getGeneralSettings` and `setGeneralSettings`. Both require the owner's current site-wide operator grant. Each is an independent exact choice; earlier keys and frozen requests gain neither permission. Global locale/type/article selectors are invalid for these site operations.
+
+Personal keys receive only `{version,time_zone,date_format,time_format,week_start}`. The administration email is omitted entirely. Machine PUT accepts the four date-convention fields, requires the current strong `If-Match` ETag and rejects any `admin_email` member, including null or an empty string. It preserves the current stored administration email inside the same locked version check and write. Desk cookie sessions retain their existing full General settings representation and email control.
+
+Native validation, no-op version behavior and public cache invalidation remain shared. Stale writes return 412 with the current ETag after an authority fence, without settings or email data. Issuing credential, current operator rights, restore epoch and expiry are checked through commit and private response release. If a committed reply cannot be safely released, the outcome is unknown: read the settings before retrying. The existing exact-operation schema supports these permissions without another migration.
+
 ## Transport and requests
 
 Send Authorization: Bearer <credential> without a browser Origin header or a Desk session cookie. Ambiguous cookie-plus-key requests and every Origin-bearing key request are refused. The configured admin origin must be HTTPS, with the existing explicit localhost or loopback HTTP development exception. Reverse-proxy TLS is supported through the configured origin rather than the backend socket's TLS state. An insecure nonloopback Desk still works with its normal sessions, but key creation, rotation and use are unavailable; metadata, reduction and revocation remain available.
@@ -98,4 +106,4 @@ Native backup verification checks bounded key, allowlist, admission and event pa
 - GET /api/v1/users/{id}/integration-keys: operator metadata inspection.
 - DELETE /api/v1/users/{id}/integration-keys/{key}: operator revocation.
 
-These lifecycle and operation-choice routes require Desk sessions and never accept integration keys. Lists use bounded UUID keyset pagination (after and limit, maximum 100). The OpenAPI document preserves the existing cookie and external-editorial bearer schemes while adding the personal integration bearer alternative only to explicitly implemented article/history, analytics and discussion adapters. Other core admin domains keep their existing credential paths.
+These lifecycle and operation-choice routes require Desk sessions and never accept integration keys. Lists use bounded UUID keyset pagination (after and limit, maximum 100). The OpenAPI document preserves the existing cookie and external-editorial bearer schemes while adding the personal integration bearer alternative only to explicitly implemented article/history, analytics, discussion and General date-convention adapters. Other core admin domains keep their existing credential paths.

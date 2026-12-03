@@ -21,6 +21,8 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
   "Moderate comments",
   "Read discussion settings",
   "Change discussion settings",
+  "Read general site settings",
+  "Change general site settings",
   "Content permissions",
   "CMS operations",
   "Content permissions use your current account access and every selected content restriction.",

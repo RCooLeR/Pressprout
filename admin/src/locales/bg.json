@@ -6124,6 +6124,8 @@
     "CMS operations": "Операции в CMS",
     "Content permissions use your current account access and every selected content restriction.": "Правата за съдържание използват достъпа на текущия ви акаунт и всяко избрано ограничение за съдържание.",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Одобряването на коментар може да го направи публичен. Това право позволява и преместване на коментари в чакащи, спам или кошчето.",
-    "Your current account permissions are checked for each content item.": "Правата на текущия ви акаунт се проверяват за всеки елемент със съдържание."
+    "Your current account permissions are checked for each content item.": "Правата на текущия ви акаунт се проверяват за всеки елемент със съдържание.",
+    "Read general site settings": "Преглед на общите настройки на сайта",
+    "Change general site settings": "Промяна на общите настройки на сайта"
   }
 }

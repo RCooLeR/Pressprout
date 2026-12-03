@@ -6124,6 +6124,8 @@
     "CMS operations": "CMS-bewerkingen",
     "Content permissions use your current account access and every selected content restriction.": "Inhoudsrechten volgen de toegang van je huidige account en alle geselecteerde inhoudsbeperkingen.",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Een reactie goedkeuren kan deze openbaar maken. Met deze machtiging kun je reacties ook verplaatsen naar in behandeling, spam of de prullenbak.",
-    "Your current account permissions are checked for each content item.": "De rechten van je huidige account worden voor elk inhoudsitem gecontroleerd."
+    "Your current account permissions are checked for each content item.": "De rechten van je huidige account worden voor elk inhoudsitem gecontroleerd.",
+    "Read general site settings": "Algemene site-instellingen lezen",
+    "Change general site settings": "Algemene site-instellingen wijzigen"
   }
 }

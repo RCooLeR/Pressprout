@@ -6140,6 +6140,8 @@
     "CMS operations": "פעולות CMS",
     "Content permissions use your current account access and every selected content restriction.": "הרשאות התוכן משתמשות בגישה של החשבון הנוכחי שלך ובכל הגבלת תוכן שנבחרה.",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "אישור תגובה עשוי להפוך אותה לציבורית. הרשאה זו מאפשרת גם להעביר תגובות לממתינות, לספאם או לאשפה.",
-    "Your current account permissions are checked for each content item.": "הרשאות החשבון הנוכחי שלך נבדקות עבור כל פריט תוכן."
+    "Your current account permissions are checked for each content item.": "הרשאות החשבון הנוכחי שלך נבדקות עבור כל פריט תוכן.",
+    "Read general site settings": "קריאת ההגדרות הכלליות של האתר",
+    "Change general site settings": "שינוי ההגדרות הכלליות של האתר"
   }
 }

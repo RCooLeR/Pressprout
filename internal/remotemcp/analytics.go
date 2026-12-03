@@ -237,11 +237,18 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 				description += " Approving a comment can make it public on eligible published content."
 			}
 		}
+		if definition.Domain == "settings" {
+			fields, required = generalSettingsInputFields(route.ID)
+			description = "Run the explicitly approved General date-convention operation " + route.ID + ". Requires a live site-wide operator. Administration email is excluded and cannot be changed."
+		}
 		schema := map[string]any{"type": "object", "additionalProperties": false, "properties": fields}
 		if len(required) > 0 {
 			schema["required"] = required
 		}
 		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(false)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			if definition.Domain == "settings" {
+				return s.generalSettingsTool(ctx, remote, route.ID, req)
+			}
 			if definition.Domain == "discussion" {
 				return s.discussionTool(ctx, remote, route.ID, req)
 			}

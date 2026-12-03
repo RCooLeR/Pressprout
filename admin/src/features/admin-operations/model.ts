@@ -31,6 +31,8 @@ export const operationLabels = {
   moderateDiscussion: "Moderate comments",
   getDiscussionSettings: "Read discussion settings",
   setDiscussionSettings: "Change discussion settings",
+  getGeneralSettings: "Read general site settings",
+  setGeneralSettings: "Change general site settings",
 } as const;
 
 export function operationLabel(id: string): typeof operationLabels[keyof typeof operationLabels] | undefined {

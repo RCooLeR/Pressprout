@@ -46,4 +46,20 @@ func DiscussionOperation(method, pattern string) string {
 	}
 	return ""
 }
-func PerCallRoutes() []Route { return append(AnalyticsRoutes(), DiscussionRoutes()...) }
+func GeneralSettingsRoutes() []Route {
+	return []Route{
+		{"getGeneralSettings", "GET", "GET /api/v1/site/general", "getGeneralSettings"},
+		{"setGeneralSettings", "PUT", "PUT /api/v1/site/general", "setGeneralSettings"},
+	}
+}
+func GeneralSettingsOperation(method, pattern string) string {
+	for _, route := range GeneralSettingsRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
+func PerCallRoutes() []Route {
+	return append(append(AnalyticsRoutes(), DiscussionRoutes()...), GeneralSettingsRoutes()...)
+}

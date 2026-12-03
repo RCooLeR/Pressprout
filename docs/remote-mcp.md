@@ -146,7 +146,7 @@ old configuration fingerprint in a later generation cannot reactivate an old tok
 
 ## Explicit general CMS operations
 
-Set `shared_site_operations` to true, explicitly configure the new generation and restart serving processes to offer the analytics and discussion tools listed in [Personal integration keys](personal-integration-keys.md#exact-site-analytics-authority). Omitting the flag or setting it to false preserves the previous article-only configuration fingerprint exactly. This option is independent of the article full-read/save/history flags.
+Set `shared_site_operations` to true, explicitly configure the new generation and restart serving processes to offer the analytics, discussion and General date-convention tools listed in [Personal integration keys](personal-integration-keys.md#exact-site-analytics-authority). Omitting the flag or setting it to false preserves the previous article-only configuration fingerprint exactly. This option is independent of the article full-read/save/history flags.
 
 Clients request `admin:read`, `admin:write` or `admin:transfer` presets. These are request labels: pending creation freezes exact currently implemented operation IDs and semantic versions. A request cannot mix article and admin scopes. Desk shows the exact requested choices, selects none automatically, and approves only an explicit nonempty subset that the current owner can use. A later operation added to a group never expands existing consent. A read preset does not authorize settings write or export. Site settings read/write each require a live site operator and the corresponding explicit operation.
 
@@ -167,6 +167,14 @@ The same `shared_site_operations` deployment option enables the six exact discus
 Tool names equal the native operation IDs. `listDiscussion` accepts optional `status`, `limit` and `after`, returning the native `{items,next?}` projection. Policy/settings reads return `{data,etag}`, where `data` is the native HTTP policy or rate-settings DTO. `setDiscussionPolicy` takes `{content_id,if_match,comments_open}`; `moderateDiscussion` takes `{content_id,comment_id,if_match,status}`; `setDiscussionSettings` takes `{if_match,client_limit,site_limit}`. Successful mutations return `{data,etag}` with the native updated DTO. `if_match` is one strong quoted native version. Stale mutations return an error containing only `{conflict:true,etag}` after a final authority check. All site/owner/credential identities are server-bound; extra or null arguments are refused.
 
 Moderation's exact version-1 transition vocabulary is `approved`, `pending`, `spam`, `trash`. `post_trashed` remains available as a list filter only. Approval can make a comment public; it does not publish or restore the article itself. Native moderation/policy audits identify the real consenting actor. Private result delivery and mutation commit check live authority, real target and the earlier grant/session expiry. A lost or withheld committed reply has an unknown outcome: read before retrying. Visitor submission, editorial review comments and external plugin effects are outside these permissions.
+
+## Explicit General date-convention tools
+
+The same `shared_site_operations` option enables `getGeneralSettings` and `setGeneralSettings` for new exact requests. Both require a live site-wide operator and explicit consent for that operation. Existing pending requests, approved grants and selected-article permissions remain unchanged.
+
+`getGeneralSettings` takes `{}` and returns `{data,etag}`, where `data` contains only `version`, `time_zone`, `date_format`, `time_format` and `week_start`. `setGeneralSettings` takes `{if_match,time_zone,date_format,time_format,week_start}` and returns the same envelope. The administration email has no delegated input or output member: an `admin_email` argument is rejected even when null or empty. Delegated writes preserve its current stored value within the same locked native CAS transaction. Native Desk sessions retain email access and control.
+
+The strong quoted `if_match` value is the native General settings version, including changes made by Desk. A stale tool call returns an error containing only `{conflict:true,etag}` after the final authority check. Native validation, no-op semantics and cache invalidation remain shared. Calls reject extra or null arguments. Commit and private release check the current issuing credential, operator rights, restore epoch and earlier grant/session expiry. A committed write whose reply cannot be released has an unknown outcome; read before retrying. No new schema migration is required.
 
 ## Verify the integration
 

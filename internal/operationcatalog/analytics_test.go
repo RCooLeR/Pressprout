@@ -53,3 +53,38 @@ func TestAnalyticsCatalogBindsExactAdminAdapter(t *testing.T) {
 		})
 	}
 }
+
+func TestGeneralSettingsCatalogBindsExactAdminAdapter(t *testing.T) {
+	makeFixture := func() map[string]any {
+		d := analyticsFixture()
+		paths := d["paths"].(map[string]any)
+		paths["/site/general"] = paths["/analytics/summary"]
+		delete(paths, "/analytics/summary")
+		op := operation(d, "/site/general", "get")
+		op["operationId"] = "getGeneralSettings"
+		m := op[operationcatalog.Extension].(map[string]any)
+		m["domain"] = "settings"
+		m["admin_mcp_relation"].(map[string]any)["tool"] = "getGeneralSettings"
+		return d
+	}
+	if _, err := operationcatalog.Parse(raw(t, makeFixture())); err != nil {
+		t.Fatal(err)
+	}
+	for _, change := range []func(map[string]any){
+		func(d map[string]any) { operation(d, "/site/general", "get")["operationId"] = "getSiteSEOSettings" },
+		func(d map[string]any) {
+			paths := d["paths"].(map[string]any)
+			paths["/site/mail"] = paths["/site/general"]
+			delete(paths, "/site/general")
+		},
+		func(d map[string]any) {
+			operation(d, "/site/general", "get")[operationcatalog.Extension].(map[string]any)["admin_mcp_relation"].(map[string]any)["tool"] = "setGeneralSettings"
+		},
+	} {
+		d := makeFixture()
+		change(d)
+		if _, err := operationcatalog.Parse(raw(t, d)); err == nil {
+			t.Fatal("unreviewed settings adapter accepted")
+		}
+	}
+}

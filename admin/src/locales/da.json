@@ -6124,6 +6124,8 @@
     "CMS operations": "CMS-handlinger",
     "Content permissions use your current account access and every selected content restriction.": "Indholdstilladelser bruger din nuværende kontoadgang og alle valgte indholdsbegrænsninger.",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Når en kommentar godkendes, kan den blive offentlig. Denne tilladelse gør det også muligt at flytte kommentarer til afventer, spam eller papirkurv.",
-    "Your current account permissions are checked for each content item.": "Dine nuværende kontotilladelser kontrolleres for hvert indholdselement."
+    "Your current account permissions are checked for each content item.": "Dine nuværende kontotilladelser kontrolleres for hvert indholdselement.",
+    "Read general site settings": "Læs generelle webstedsindstillinger",
+    "Change general site settings": "Ændr generelle webstedsindstillinger"
   }
 }

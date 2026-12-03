@@ -6124,6 +6124,8 @@
     "CMS operations": "CMS-toiminnot",
     "Content permissions use your current account access and every selected content restriction.": "Sisällön käyttöoikeuksissa huomioidaan nykyisen tilisi käyttöoikeudet ja kaikki valitut sisältörajoitukset.",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Kommentin hyväksyminen voi tehdä siitä julkisen. Tällä käyttöoikeudella voi myös siirtää kommentteja odottaviin, roskapostiin tai roskakoriin.",
-    "Your current account permissions are checked for each content item.": "Nykyisen tilisi käyttöoikeudet tarkistetaan jokaisen sisältökohteen kohdalla."
+    "Your current account permissions are checked for each content item.": "Nykyisen tilisi käyttöoikeudet tarkistetaan jokaisen sisältökohteen kohdalla.",
+    "Read general site settings": "Lue sivuston yleiset asetukset",
+    "Change general site settings": "Muuta sivuston yleisiä asetuksia"
   }
 }

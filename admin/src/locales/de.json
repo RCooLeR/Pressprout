@@ -6124,6 +6124,8 @@
     "CMS operations": "CMS-Vorgänge",
     "Content permissions use your current account access and every selected content restriction.": "Inhaltsberechtigungen richten sich nach dem Zugriff deines aktuellen Kontos und allen ausgewählten Inhaltseinschränkungen.",
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Durch die Freigabe eines Kommentars kann dieser öffentlich werden. Diese Berechtigung erlaubt auch, Kommentare in „Ausstehend“, Spam oder den Papierkorb zu verschieben.",
-    "Your current account permissions are checked for each content item.": "Die Berechtigungen deines aktuellen Kontos werden für jedes Inhaltselement geprüft."
+    "Your current account permissions are checked for each content item.": "Die Berechtigungen deines aktuellen Kontos werden für jedes Inhaltselement geprüft.",
+    "Read general site settings": "Allgemeine Website-Einstellungen lesen",
+    "Change general site settings": "Allgemeine Website-Einstellungen ändern"
   }
 }

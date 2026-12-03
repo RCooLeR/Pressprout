@@ -69,3 +69,38 @@ func TestExactOperationSetsAndRequestSnapshots(t *testing.T) {
 		}
 	}
 }
+
+func TestGeneralSettingsExactAuthority(t *testing.T) {
+	old, err := New([]string{"getDiscussionSettings", "setAnalyticsSettings"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if old.Has("getGeneralSettings") || old.Has("setGeneralSettings") {
+		t.Fatal("existing exact permissions widened")
+	}
+	read, err := Requested("admin:read")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !read.Has("getGeneralSettings") || read.Has("setGeneralSettings") {
+		t.Fatal("General read preset mixed effects")
+	}
+	write, err := Requested("admin:write")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if write.Has("getGeneralSettings") || !write.Has("setGeneralSettings") {
+		t.Fatal("General write preset mixed effects")
+	}
+	for _, route := range GeneralSettingsRoutes() {
+		if GeneralSettingsOperation(route.Method, route.Pattern) != route.ID {
+			t.Fatal("General exact binding missing")
+		}
+		if route.Method == "GET" && GeneralSettingsOperation("HEAD", route.Pattern) != route.ID {
+			t.Fatal("General HEAD read binding missing")
+		}
+	}
+	if GeneralSettingsOperation("POST", "PUT /api/v1/site/general") != "" || GeneralSettingsOperation("GET", "GET /api/v1/site/seo") != "" {
+		t.Fatal("unreviewed General binding")
+	}
+}
