@@ -6171,6 +6171,8 @@
     "Read navigation menus": "Odczytaj menu nawigacyjne",
     "Read a navigation menu": "Odczytaj jedno menu nawigacyjne",
     "Change a navigation menu": "Zmień jedno menu nawigacyjne",
-    "Create article drafts": "Tworzenie szkiców artykułów"
+    "Create article drafts": "Tworzenie szkiców artykułów",
+    "Publish articles": "Opublikuj artykuły",
+    "Unpublish articles": "Wycofaj artykuły z publikacji"
   }
 }

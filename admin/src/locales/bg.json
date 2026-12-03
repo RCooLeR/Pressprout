@@ -6139,6 +6139,8 @@
     "Read navigation menus": "Преглед на навигационните менюта",
     "Read a navigation menu": "Преглед на навигационно меню",
     "Change a navigation menu": "Промяна на навигационно меню",
-    "Create article drafts": "Създаване на чернови на статии"
+    "Create article drafts": "Създаване на чернови на статии",
+    "Publish articles": "Публикуване на статии",
+    "Unpublish articles": "Оттегляне на публикацията на статии"
   }
 }

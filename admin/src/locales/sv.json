@@ -6139,6 +6139,8 @@
     "Read navigation menus": "Läs navigeringsmenyer",
     "Read a navigation menu": "Läs en navigeringsmeny",
     "Change a navigation menu": "Ändra en navigeringsmeny",
-    "Create article drafts": "Skapa artikelutkast"
+    "Create article drafts": "Skapa artikelutkast",
+    "Publish articles": "Publicera artiklar",
+    "Unpublish articles": "Dra tillbaka artiklar från publicering"
   }
 }

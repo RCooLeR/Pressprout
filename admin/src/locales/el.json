@@ -6139,6 +6139,8 @@
     "Read navigation menus": "Προβολή μενού πλοήγησης",
     "Read a navigation menu": "Προβολή ενός μενού πλοήγησης",
     "Change a navigation menu": "Αλλαγή ενός μενού πλοήγησης",
-    "Create article drafts": "Δημιουργία πρόχειρων άρθρων"
+    "Create article drafts": "Δημιουργία πρόχειρων άρθρων",
+    "Publish articles": "Δημοσίευση άρθρων",
+    "Unpublish articles": "Ανάκληση δημοσίευσης άρθρων"
   }
 }

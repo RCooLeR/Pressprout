@@ -25,6 +25,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if op := machineops.PublicationOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.DraftCreationOperation(method, pattern); op != "" {
 		return op
 	}
@@ -166,7 +169,9 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	authority := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: a.siteID, ActorID: identity.OwnerID, ExpectedEpoch: epoch, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, Operation: operation}
 	tracked := &personalKeyResponse{ResponseWriter: w}
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
-	if isCreate {
+	if operation == "publish" || operation == "unpublish" {
+		a.authorityPublication(tracked, r, storage.OperationAuthority(authority), target, operation)
+	} else if isCreate {
 		target = uuid.Nil
 		a.authorityCreateDraft(tracked, r, storage.OperationAuthority(authority))
 	} else if isNavigation {

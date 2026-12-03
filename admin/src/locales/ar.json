@@ -6203,6 +6203,8 @@
     "Read navigation menus": "قراءة قوائم التنقل",
     "Read a navigation menu": "قراءة قائمة تنقل",
     "Change a navigation menu": "تغيير قائمة تنقل",
-    "Create article drafts": "إنشاء مسودات مقالات"
+    "Create article drafts": "إنشاء مسودات مقالات",
+    "Publish articles": "نشر المقالات",
+    "Unpublish articles": "سحب نشر المقالات"
   }
 }

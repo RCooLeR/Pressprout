@@ -6139,6 +6139,8 @@
     "Read navigation menus": "Gezinme menülerini görüntüle",
     "Read a navigation menu": "Bir gezinme menüsünü görüntüle",
     "Change a navigation menu": "Bir gezinme menüsünü değiştir",
-    "Create article drafts": "Makale taslakları oluştur"
+    "Create article drafts": "Makale taslakları oluştur",
+    "Publish articles": "Makaleleri yayımla",
+    "Unpublish articles": "Makalelerin yayımını geri çek"
   }
 }

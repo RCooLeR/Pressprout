@@ -6155,6 +6155,8 @@
     "Read navigation menus": "קריאת תפריטי ניווט",
     "Read a navigation menu": "קריאת תפריט ניווט",
     "Change a navigation menu": "שינוי תפריט ניווט",
-    "Create article drafts": "יצירת טיוטות של מאמרים"
+    "Create article drafts": "יצירת טיוטות של מאמרים",
+    "Publish articles": "פרסום מאמרים",
+    "Unpublish articles": "ביטול פרסום מאמרים"
   }
 }

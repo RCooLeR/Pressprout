@@ -6155,6 +6155,8 @@
     "Read navigation menus": "Consulter les menus de navigation",
     "Read a navigation menu": "Consulter un menu de navigation",
     "Change a navigation menu": "Modifier un menu de navigation",
-    "Create article drafts": "Créer des brouillons d’article"
+    "Create article drafts": "Créer des brouillons d’article",
+    "Publish articles": "Publier des articles",
+    "Unpublish articles": "Dépublier des articles"
   }
 }

@@ -6139,6 +6139,8 @@
     "Read navigation menus": "Læs navigationsmenuer",
     "Read a navigation menu": "Læs en navigationsmenu",
     "Change a navigation menu": "Rediger en navigationsmenu",
-    "Create article drafts": "Oprette artikelkladder"
+    "Create article drafts": "Oprette artikelkladder",
+    "Publish articles": "Udgiv artikler",
+    "Unpublish articles": "Træk artikler tilbage fra offentliggørelse"
   }
 }

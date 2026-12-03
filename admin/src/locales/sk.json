@@ -6171,6 +6171,8 @@
     "Read navigation menus": "Zobraziť navigačné ponuky",
     "Read a navigation menu": "Zobraziť navigačnú ponuku",
     "Change a navigation menu": "Zmeniť navigačnú ponuku",
-    "Create article drafts": "Vytvárať koncepty článkov"
+    "Create article drafts": "Vytvárať koncepty článkov",
+    "Publish articles": "Publikovať články",
+    "Unpublish articles": "Stiahnuť články z publikovania"
   }
 }

@@ -6139,6 +6139,8 @@
     "Read navigation menus": "Navigationsmenüs lesen",
     "Read a navigation menu": "Ein Navigationsmenü lesen",
     "Change a navigation menu": "Ein Navigationsmenü ändern",
-    "Create article drafts": "Artikelentwürfe erstellen"
+    "Create article drafts": "Artikelentwürfe erstellen",
+    "Publish articles": "Artikel veröffentlichen",
+    "Unpublish articles": "Veröffentlichung von Artikeln zurücknehmen"
   }
 }
