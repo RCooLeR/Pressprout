@@ -6110,6 +6110,8 @@
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Phê duyệt một bình luận có thể khiến bình luận đó được công khai. Quyền này cũng cho phép chuyển bình luận sang trạng thái chờ, thư rác hoặc thùng rác.",
     "Your current account permissions are checked for each content item.": "Quyền của tài khoản hiện tại được kiểm tra cho từng mục nội dung.",
     "Read general site settings": "Đọc cài đặt chung của site",
-    "Change general site settings": "Thay đổi cài đặt chung của site"
+    "Change general site settings": "Thay đổi cài đặt chung của site",
+    "Read reading settings": "Xem cài đặt đọc",
+    "Change reading settings": "Thay đổi cài đặt đọc"
   }
 }

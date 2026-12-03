@@ -6158,6 +6158,8 @@
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Schválením komentáře se může stát veřejným. Toto oprávnění také umožňuje přesouvat komentáře mezi čekající, spam a koš.",
     "Your current account permissions are checked for each content item.": "Oprávnění vašeho aktuálního účtu se ověřují u každé položky obsahu.",
     "Read general site settings": "Číst obecná nastavení webu",
-    "Change general site settings": "Měnit obecná nastavení webu"
+    "Change general site settings": "Měnit obecná nastavení webu",
+    "Read reading settings": "Zobrazit nastavení čtení",
+    "Change reading settings": "Změnit nastavení čtení"
   }
 }

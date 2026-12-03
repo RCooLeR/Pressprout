@@ -60,6 +60,20 @@ func GeneralSettingsOperation(method, pattern string) string {
 	}
 	return ""
 }
+func ReadingSettingsRoutes() []Route {
+	return []Route{
+		{"getReadingSettings", "GET", "GET /api/v1/site/reading", "getReadingSettings"},
+		{"setReadingSettings", "PUT", "PUT /api/v1/site/reading", "setReadingSettings"},
+	}
+}
+func ReadingSettingsOperation(method, pattern string) string {
+	for _, route := range ReadingSettingsRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
 func PerCallRoutes() []Route {
-	return append(append(AnalyticsRoutes(), DiscussionRoutes()...), GeneralSettingsRoutes()...)
+	return append(append(append(AnalyticsRoutes(), DiscussionRoutes()...), GeneralSettingsRoutes()...), ReadingSettingsRoutes()...)
 }

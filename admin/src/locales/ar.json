@@ -6190,6 +6190,8 @@
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "قد يؤدي اعتماد تعليق إلى نشره للعامة. ويتيح هذا الإذن أيضًا نقل التعليقات إلى الانتظار أو الرسائل المزعجة أو المهملات.",
     "Your current account permissions are checked for each content item.": "يتم التحقق من أذونات حسابك الحالي لكل عنصر محتوى.",
     "Read general site settings": "قراءة إعدادات الموقع العامة",
-    "Change general site settings": "تغيير إعدادات الموقع العامة"
+    "Change general site settings": "تغيير إعدادات الموقع العامة",
+    "Read reading settings": "عرض إعدادات القراءة",
+    "Change reading settings": "تغيير إعدادات القراءة"
   }
 }

@@ -104,3 +104,32 @@ func TestGeneralSettingsExactAuthority(t *testing.T) {
 		t.Fatal("unreviewed General binding")
 	}
 }
+
+func TestReadingSettingsExactAuthority(t *testing.T) {
+	old, err := New([]string{"getGeneralSettings", "setGeneralSettings"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if old.Has("getReadingSettings") || old.Has("setReadingSettings") {
+		t.Fatal("existing exact settings grants widened")
+	}
+	read, err := Requested("admin:read")
+	if err != nil {
+		t.Fatal(err)
+	}
+	write, err := Requested("admin:write")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !read.Has("getReadingSettings") || read.Has("setReadingSettings") || write.Has("getReadingSettings") || !write.Has("setReadingSettings") {
+		t.Fatal("Reading read/write effects mixed")
+	}
+	for _, route := range ReadingSettingsRoutes() {
+		if ReadingSettingsOperation(route.Method, route.Pattern) != route.ID {
+			t.Fatal("Reading binding missing")
+		}
+	}
+	if ReadingSettingsOperation("HEAD", "GET /api/v1/site/reading") != "getReadingSettings" || ReadingSettingsOperation("GET", "GET /api/v1/site/reading/targets") != "" {
+		t.Fatal("Reading exact route scope changed")
+	}
+}

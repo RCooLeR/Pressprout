@@ -6126,6 +6126,8 @@
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Egy hozzászólás jóváhagyása nyilvánossá teheti azt. Ez a jogosultság a hozzászólások függőben lévő, spam vagy kuka állapotba helyezését is lehetővé teszi.",
     "Your current account permissions are checked for each content item.": "Az aktuális fiókod jogosultságait minden tartalmi elemnél ellenőrizzük.",
     "Read general site settings": "Általános webhelybeállítások olvasása",
-    "Change general site settings": "Általános webhelybeállítások módosítása"
+    "Change general site settings": "Általános webhelybeállítások módosítása",
+    "Read reading settings": "Olvasási beállítások megtekintése",
+    "Change reading settings": "Olvasási beállítások módosítása"
   }
 }

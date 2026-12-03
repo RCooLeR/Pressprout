@@ -6110,6 +6110,8 @@
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "批准评论可能会使其公开。此权限还允许将评论移至待处理、垃圾评论或回收站。",
     "Your current account permissions are checked for each content item.": "系统会针对每项内容检查你当前账户的权限。",
     "Read general site settings": "读取站点常规设置",
-    "Change general site settings": "更改站点常规设置"
+    "Change general site settings": "更改站点常规设置",
+    "Read reading settings": "查看阅读设置",
+    "Change reading settings": "更改阅读设置"
   }
 }

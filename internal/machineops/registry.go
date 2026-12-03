@@ -48,6 +48,8 @@ var definitions = []Definition{
 	{"setDiscussionSettings", 1, "discussion", "write", "site", "per_call"},
 	{"getGeneralSettings", 1, "settings", "read", "site", "per_call"},
 	{"setGeneralSettings", 1, "settings", "write", "site", "per_call"},
+	{"getReadingSettings", 1, "settings", "read", "site", "per_call"},
+	{"setReadingSettings", 1, "settings", "write", "site", "per_call"},
 }
 
 func Definitions() []Definition { return slices.Clone(definitions) }

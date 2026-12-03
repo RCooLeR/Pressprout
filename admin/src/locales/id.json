@@ -6110,6 +6110,8 @@
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Menyetujui komentar dapat membuatnya publik. Izin ini juga memungkinkan pemindahan komentar ke status tertunda, spam, atau sampah.",
     "Your current account permissions are checked for each content item.": "Izin akun Anda saat ini diperiksa untuk setiap item konten.",
     "Read general site settings": "Baca pengaturan umum situs",
-    "Change general site settings": "Ubah pengaturan umum situs"
+    "Change general site settings": "Ubah pengaturan umum situs",
+    "Read reading settings": "Lihat pengaturan membaca",
+    "Change reading settings": "Ubah pengaturan membaca"
   }
 }

@@ -6126,6 +6126,8 @@
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Durch die Freigabe eines Kommentars kann dieser öffentlich werden. Diese Berechtigung erlaubt auch, Kommentare in „Ausstehend“, Spam oder den Papierkorb zu verschieben.",
     "Your current account permissions are checked for each content item.": "Die Berechtigungen deines aktuellen Kontos werden für jedes Inhaltselement geprüft.",
     "Read general site settings": "Allgemeine Website-Einstellungen lesen",
-    "Change general site settings": "Allgemeine Website-Einstellungen ändern"
+    "Change general site settings": "Allgemeine Website-Einstellungen ändern",
+    "Read reading settings": "Leseeinstellungen anzeigen",
+    "Change reading settings": "Leseeinstellungen ändern"
   }
 }

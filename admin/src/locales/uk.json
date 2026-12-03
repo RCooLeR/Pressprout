@@ -6158,6 +6158,8 @@
     "Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.": "Схвалення коментаря може зробити його публічним. Цей дозвіл також дає змогу переміщувати коментарі в очікування, спам або кошик.",
     "Your current account permissions are checked for each content item.": "Дозволи поточного облікового запису перевіряються для кожного елемента вмісту.",
     "Read general site settings": "Читати загальні налаштування сайту",
-    "Change general site settings": "Змінювати загальні налаштування сайту"
+    "Change general site settings": "Змінювати загальні налаштування сайту",
+    "Read reading settings": "Переглянути налаштування читання",
+    "Change reading settings": "Змінити налаштування читання"
   }
 }

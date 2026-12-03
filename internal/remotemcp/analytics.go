@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"pressprout/internal/analyticsservice"
 	"pressprout/internal/machineops"
+	"pressprout/internal/readingservice"
 	"pressprout/internal/storage"
 	"strconv"
 )
@@ -241,11 +242,18 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = generalSettingsInputFields(route.ID)
 			description = "Run the explicitly approved General date-convention operation " + route.ID + ". Requires a live site-wide operator. Administration email is excluded and cannot be changed."
 		}
+		if route.ID == "getReadingSettings" || route.ID == "setReadingSettings" {
+			fields, required = readingInputFields(route.ID)
+			description = "Run the explicitly approved host-bound Reading settings operation " + route.ID + ". Requires a current site-wide operator. The publication host is server-bound. Replace default_locale and locales; omitted content_id selects the locale archive. Omitted posts_page_id, branding and feed/page conventions preserve their saved values; posts_page_id:null clears that assignment."
+		}
 		schema := map[string]any{"type": "object", "additionalProperties": false, "properties": fields}
 		if len(required) > 0 {
 			schema["required"] = required
 		}
 		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(false)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			if route.ID == "getReadingSettings" || route.ID == "setReadingSettings" {
+				return s.readingTool(ctx, remote, route.ID, req)
+			}
 			if definition.Domain == "settings" {
 				return s.generalSettingsTool(ctx, remote, route.ID, req)
 			}
@@ -255,5 +263,5 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			return s.analyticsTool(ctx, remote, route.ID, req)
 		})
 	}
-	mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: 64 << 10, DisableLocalhostProtection: true}).ServeHTTP(w, r)
+	mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: readingservice.BodyLimit + (64 << 10), DisableLocalhostProtection: true}).ServeHTTP(w, r)
 }
