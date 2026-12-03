@@ -6132,6 +6132,10 @@
     "Read article translations": "Xem bản dịch bài viết",
     "Read navigation locations": "Đọc vị trí điều hướng",
     "Assign navigation locations": "Gán vị trí điều hướng",
-    "Delete navigation menus": "Xóa menu điều hướng"
+    "Delete navigation menus": "Xóa menu điều hướng",
+    "Read article reviews": "Đọc lịch sử duyệt bài viết",
+    "Find eligible reviewers": "Tìm người duyệt đủ điều kiện",
+    "Request article reviews": "Yêu cầu duyệt bài viết",
+    "Approve reviews or request changes": "Phê duyệt hoặc yêu cầu chỉnh sửa"
   }
 }

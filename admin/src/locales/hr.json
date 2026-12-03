@@ -6164,6 +6164,10 @@
     "Read article translations": "Pregled prijevoda članka",
     "Read navigation locations": "Pregled lokacija navigacije",
     "Assign navigation locations": "Dodjela lokacija navigacije",
-    "Delete navigation menus": "Brisanje navigacijskih izbornika"
+    "Delete navigation menus": "Brisanje navigacijskih izbornika",
+    "Read article reviews": "Pregled recenzija članaka",
+    "Find eligible reviewers": "Pronađi odgovarajuće recenzente",
+    "Request article reviews": "Zatraži recenziju članka",
+    "Approve reviews or request changes": "Odobri recenzije ili zatraži izmjene"
   }
 }

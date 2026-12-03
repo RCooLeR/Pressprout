@@ -46,6 +46,10 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
 
   "Publish articles",
   "Unpublish articles",
+  "Read article reviews",
+  "Find eligible reviewers",
+  "Request article reviews",
+  "Approve reviews or request changes",
   "Content permissions",
   "CMS operations",
   "Content permissions use your current account access and every selected content restriction.",

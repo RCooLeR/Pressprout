@@ -6132,6 +6132,10 @@
     "Read article translations": "문서 번역 확인",
     "Read navigation locations": "탐색 위치 읽기",
     "Assign navigation locations": "탐색 위치 할당",
-    "Delete navigation menus": "탐색 메뉴 삭제"
+    "Delete navigation menus": "탐색 메뉴 삭제",
+    "Read article reviews": "문서 검토 이력 조회",
+    "Find eligible reviewers": "검토 가능한 담당자 찾기",
+    "Request article reviews": "문서 검토 요청",
+    "Approve reviews or request changes": "검토 승인 또는 변경 요청"
   }
 }

@@ -6148,6 +6148,10 @@
     "Read article translations": "Läs artikelöversättningar",
     "Read navigation locations": "Läs navigeringsplatser",
     "Assign navigation locations": "Tilldela navigeringsplatser",
-    "Delete navigation menus": "Ta bort navigeringsmenyer"
+    "Delete navigation menus": "Ta bort navigeringsmenyer",
+    "Read article reviews": "Läs artikelgranskningar",
+    "Find eligible reviewers": "Hitta behöriga granskare",
+    "Request article reviews": "Begär artikelgranskning",
+    "Approve reviews or request changes": "Godkänn granskningar eller begär ändringar"
   }
 }

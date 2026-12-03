@@ -6148,6 +6148,10 @@
     "Read article translations": "Lue artikkelin käännökset",
     "Read navigation locations": "Näytä navigointipaikat",
     "Assign navigation locations": "Määritä navigointipaikat",
-    "Delete navigation menus": "Poista navigointivalikot"
+    "Delete navigation menus": "Poista navigointivalikot",
+    "Read article reviews": "Lue artikkelien arvioinnit",
+    "Find eligible reviewers": "Etsi sopivat arvioijat",
+    "Request article reviews": "Pyydä artikkelin arviointia",
+    "Approve reviews or request changes": "Hyväksy arviointi tai pyydä muutoksia"
   }
 }
