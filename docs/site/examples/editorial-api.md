@@ -14,6 +14,7 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Discover enabled module field names | `listEditorialModuleFields` | `GET /api/v1/types/{id}/module-fields` |
 | Find readable articles | `listArticles` | `GET /api/v1/content` |
 | Find an article's readable translations | `listTranslations` | `GET /api/v1/content/{id}/translations` |
+| Start a linked translation draft | `createTranslation` | `POST /api/v1/content/{id}/translations` |
 | Create an unpublished draft | `createDraft` | `POST /api/v1/content` |
 | Read a saved draft | `article` | `GET /api/v1/content/{id}` |
 | Save a draft with a version precondition | `save` and `article` | `PUT /api/v1/content/{id}` |
@@ -485,6 +486,77 @@ The schema and creation MCP tools use the exact names in the table. Discover
 approved tools with `tools/list` first. `typeSchema` returns `{data,etag}`;
 `createDraft` returns the native Article JSON. Legacy selected-article MCP grants
 remain separate from these per-call permissions.
+
+## Create a linked translation draft
+
+Use `createTranslation` when a new edition belongs to an existing article.
+`createDraft` would create an unrelated article. The new edition starts
+unpublished. Supply the translated text yourself.
+
+Read the current source with `article` and retain two separate values.
+For example, a response can have ETag `"7"`, article `version` 7 and
+`draft_revision` 4. The version protects the source article. The revision
+identifies the saved draft you translated. Both must still match at commit.
+A history read cannot authorize an older source revision.
+
+Assume the source has no French edition and its type accepts an empty body
+without required translated fields. Choose **one** transport. Replace the
+sample ID, versions, locale and text with your reviewed inputs.
+
+For HTTP, send `POST /api/v1/content/{id}/translations` on the Desk origin
+with the source ID in the path, `Content-Type: application/json`, the normal
+API key authorization and the exact source header `If-Match: "7"`.
+
+```json
+{
+  "source_revision": 4,
+  "locale": "fr",
+  "title": "Horaires de la bibliothèque",
+  "slug": "horaires",
+  "body": [],
+  "values": []
+}
+```
+
+A successful request returns HTTP 201. Retain the new article ID, Location and
+ETag separately from the source. For MCP, request `admin:write` and have the
+owner approve `createTranslation`. Use numeric `expected_version` with the
+source `content_id` in the arguments.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "tools/call",
+  "params": {
+    "name": "createTranslation",
+    "arguments": {
+      "content_id": "00000000-0000-4000-8000-000000000001",
+      "expected_version": 7,
+      "source_revision": 4,
+      "locale": "fr",
+      "title": "Horaires de la bibliothèque",
+      "slug": "horaires",
+      "body": [],
+      "values": []
+    }
+  }
+}
+```
+
+Parse the successful tool’s text as Article JSON. The server assigns the
+identity and translation group and takes the layout and permitted shared and
+copy-once fields from the current source. Supply translated fields and any
+needed terms or module overrides. Private media selection is unavailable,
+including through copied fields. Restricted source values or references can
+block creation.
+
+The account needs source draft read plus destination create and read.
+Locale and article restrictions prevent this operation. A type restriction
+must cover the source, destination and selected references. An existing
+edition occupies its locale even in Trash. If a response is lost, inspect the
+group with a separately authorized `listTranslations` read or ask an editor
+to check Desk before trying again.
 
 ## Manage navigation and theme locations
 
