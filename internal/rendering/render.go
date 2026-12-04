@@ -68,6 +68,7 @@ type ArticleTranslation struct {
 
 // Page carries the presentation inputs for a single resolved public revision.
 type Page struct {
+	Collections                             map[string][]ArchiveItem
 	PreparedBlocks                          []article.Block
 	InlineImages                            map[uuid.UUID]article.BlockImage
 	FeaturedImageWidth, FeaturedImageHeight int
@@ -103,6 +104,7 @@ type Page struct {
 type ModuleBlocks func(ctx context.Context, locale string, body json.RawMessage, allowDynamic bool) (blocks []article.Block, dynamic bool, err error)
 
 type presentation struct {
+	Collections  map[string][]ArchiveItem
 	Locale       string
 	SiteTitle    string
 	Tagline      string
@@ -144,12 +146,14 @@ type block struct {
 
 // Renderer holds immutable templates and can serve concurrent render calls.
 type Renderer struct {
+	collections        map[string][]NamedCollection
 	entries            map[string]*template.Template
 	sources            map[string]string
 	packages           []string
 	dependencies       map[string][]string
 	breadcrumbEntries  map[string]bool
 	layouts            []Layout
+	archivePages       map[string]ArchivePageBinding
 	layoutEntries      map[string]*template.Template
 	flexibleEntries    map[string]*template.Template
 	flexibleFallback   *template.Template
@@ -216,6 +220,7 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 		return err
 	}
 	return execute(w, entry, presentation{
+		Collections:  page.Collections,
 		Locale:       page.Locale,
 		SiteTitle:    page.SiteTitle,
 		Tagline:      page.Tagline,

@@ -9,7 +9,7 @@
   {{template "primary-navigation" .}}
   <main>
     <h1>{{.Content.Title}}</h1>
-    {{with .Archive}}{{if and .ShowTagline .Tagline}}<p>{{.Tagline}}</p>{{end}}
+    {{with .Archive}}{{.Intro}}{{if and .ShowTagline .Tagline}}<p>{{.Tagline}}</p>{{end}}
     {{if .Translations}}<nav aria-label="{{.TranslationsLabel}}"><ul>{{range .Translations}}<li>
       {{if eq .Locale $.Locale}}<span aria-current="page" lang="{{.Locale}}">{{.Label}} ({{.Locale}})</span>
       {{else}}<a href="{{.URL}}" hreflang="{{.Locale}}" lang="{{.Locale}}">{{.Label}} ({{.Locale}})</a>{{end}}

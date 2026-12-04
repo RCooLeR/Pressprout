@@ -134,6 +134,31 @@ Article, archive and search templates can display the optional `.SiteTitle` and 
 
 Archive templates receive `.Archive.Title`, `.Archive.Items`, `.Archive.Next` and `.Archive.EmptyLabel`. Each listed item has a public title, canonical URL, stable ID and publication time. Use `{{with .Excerpt}}<p>{{.}}</p>{{end}}` inside the archive or search item loop to display the published author's excerpt. In single article and preview templates the same field is `.Content.Excerpt`. An unset excerpt yields an empty string. HTML templates escape its text. A type archive also supplies `.Archive.Namespace` and `.Archive.TypeKey`, so different namespaces can share a filename. A term-specific filename accepts a portable lowercase ASCII slug of up to 64 characters. Other slugs, including Ukrainian text, use the taxonomy-kind entry. Pagination links preserve the locale, type or term, and each continuation has its own canonical URL. [Google Search guidance on paginated URLs](https://developers.google.com/search/docs/specialty/ecommerce/pagination-and-incremental-page-loading#use-urls-correctly)
 
+Typed archive items also expose `.FeaturedImageURL`, `.FeaturedImageWidth`, `.FeaturedImageHeight` and `.Fields`. The image must have a public rendition. Fields use the same theme representation as a single article and respect the retained and active schemas. The configured Posts Page also supplies cover images.
+
+A theme can bind a published CMS Page layout to a type archive. Editors set the Page path and translations as usual. The archive template receives the title, canonical URL, language links and prepared Page body in `.Archive.Intro`. An authored page can show its introduction when it has no items.
+
+```json
+{
+  "archive_pages": {
+    "catalogue": { "namespace": "gallery", "type": "picture", "index_filter": "medium" }
+  },
+  "collections": {
+    "latest-watercolours": {
+      "entry": "layout-home.html",
+      "namespace": "gallery",
+      "type": "picture",
+      "filters": { "medium": "watercolour" },
+      "limit": 4
+    }
+  }
+}
+```
+
+A type archive accepts one choice per public, filterable enumerated field, for example `?medium=watercolour&period=contemporary`. Choices combine with AND. A theme form submits to `.Archive.BaseURL`. Read its selections from `.Archive.ChoiceFilters` and use `.Archive.Next` for pagination. A single selection on the Page binding’s `index_filter` gets its own canonical URL. Other filtered views use `noindex, follow` and the unfiltered canonical.
+
+On a public article template, `{{range index .Collections "latest-watercolours"}}` iterates over the same cards. Each declaration names an article entry, type, limit (1–12), and optional fixed choices. Up to four collections may share an entry. An optional `match_field` selects the current article’s public text choice from the target type, for example the same medium. The currently displayed article is excluded. These collections read current publications in the visitor’s language on each request.
+
 General article archives expose `.Archive.CommentFeeds`. Iterate over each link's `.URL` and `.Label` to display subscriptions for the current language and for all languages on the host. The standard `.Head` also advertises these subscriptions to feed readers. Type and taxonomy archives omit the links because their item filters apply to articles in those collections.
 
 On the mixed-language recent comments page, `.Archive.RecentComments` is true. Each item supplies the author's name and article title as its label, a comment permalink, a publication date and a plain-text `.Excerpt` of up to 160 Unicode code points. Render the excerpt as ordinary template text. The same generic archive template can render this page and a localized article archive.
@@ -233,7 +258,7 @@ To include breadcrumbs and their matching JSON-LD, place the helper once where r
 
 On Ukrainian editions, the default Post and Page type labels appear as **Допис** and **Сторінка** in the trail, the linked type archive and the breadcrumb JSON-LD. A publisher's renamed type and custom type labels retain the site's wording. [Public label contract](../internal/httpserver/typed_archive_test.go)
 
-The proposed `url` and `mediaURL` helpers and declarative query blocks are planned additions.
+The proposed `url` and `mediaURL` helpers and editor-inserted query blocks are planned additions. Themes can already declare bounded collections for article templates.
 
 Declare the menu key for each custom entry in `theme.json`, for example `"navigation": {"single-resource.html": "trail-menu", "archive.html": "primary"}`. A child can override a declaration or set its value to an empty string to disable it. The built-in article and archive templates use the `primary` key. An undeclared custom template receives an empty menu. Each declared key is a menu location: operators choose per locale which saved menu it shows under Appearance → Menus → Manage locations, and a location without a choice shows the menu saved under the same key. Name the locations for operators with [`navigation_locations`](#description-screenshot-and-menu-location-labels). Templates can use `{{with .Navigation}}` to omit the navigation landmark when there are no visible links. Public menu resolution supports up to 100 entries across four levels. [Managed theme example](../testdata/theme-navigation)
 

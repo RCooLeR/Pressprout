@@ -1,0 +1,118 @@
+package httpserver
+
+import (
+	"context"
+	"html/template"
+	"net/http"
+	"net/url"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/content"
+	"pressprout/internal/rendering"
+	"pressprout/internal/seo"
+	"pressprout/internal/storage"
+)
+
+type attachedArchivePage struct {
+	page    storage.PublicPage
+	theme   *rendering.Renderer
+	binding rendering.ArchivePageBinding
+}
+
+func readTypedArchiveQuery(raw string) (map[string]string, *storage.ArchiveCursor, bool) {
+	if len(raw) > 8192 {
+		return nil, nil, false
+	}
+	if raw == "" {
+		return nil, nil, true
+	}
+	for part := range strings.SplitSeq(raw, "&") {
+		if !strings.Contains(part, "=") {
+			return nil, nil, false
+		}
+	}
+	values, err := url.ParseQuery(raw)
+	if err != nil {
+		return nil, nil, false
+	}
+	filters := make(map[string]string)
+	var after *storage.ArchiveCursor
+	for name, items := range values {
+		if len(items) != 1 || name == "" || len(name) > 128 || !validArchiveFilterText(name) {
+			return nil, nil, false
+		}
+		value := items[0]
+		if name == "after" {
+			var ok bool
+			after, ok = readArchiveCursor("after="+value, true)
+			if !ok {
+				return nil, nil, false
+			}
+			continue
+		}
+		if !validArchiveFilterText(value) {
+			return nil, nil, false
+		}
+		// A blank selection in a standard GET form clears the filter.
+		if value != "" {
+			filters[name] = value
+		}
+	}
+	return filters, after, true
+}
+
+func validArchiveFilterText(value string) bool {
+	return utf8.ValidString(value) && strings.IndexFunc(value, unicode.IsControl) < 0
+}
+
+// Archive layouts only attach to ordinary public CMS Pages. The article
+// route gate has already resolved publication visibility and redirects.
+func (h *publicHandler) serveAttachedArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, page storage.PublicPage, canonical string, theme *rendering.Renderer) bool {
+	if page.TypeNamespace != "core" || page.TypeKey != "page" {
+		return false
+	}
+	binding, ok := theme.ArchivePageBinding(page.LayoutKey)
+	reader, available := h.collections.(typedCollectionReader)
+	if !ok || !available {
+		return false
+	}
+	return h.serveArchive(ctx, w, r, page.Locale, "archive/"+binding.Namespace+"/"+binding.Type,
+		true, true, false, binding.Namespace, binding.Type, reader, canonical, "",
+		&attachedArchivePage{page: page, theme: theme, binding: binding})
+}
+
+func (h *publicHandler) presentAttachedArchive(archive *rendering.ArchivePage, page storage.PublicPage) error {
+	override := content.ReadSEO(page.Body)
+	override.NoIndex = override.NoIndex || page.NoIndex || archive.NoIndex
+	override = page.SEOSettings.ApplyTypeRobots(page.TypeKey, override)
+	archive.Title = page.Title
+	archive.SEOTitle, archive.Description = override.Title, override.Description
+	archive.NoIndex = override.NoIndex
+	archive.Robots = seo.PublicRobots(override)
+	if page.SiteTitle != "" {
+		archive.SiteTitle, archive.Tagline = page.SiteTitle, page.Tagline
+	}
+	for _, alternate := range page.Alternates {
+		if link, ok := seo.AbsoluteURL(h.origin, alternate.Path); ok {
+			archive.Translations = append(archive.Translations, rendering.ArchiveTranslation{
+				Locale: alternate.Locale, Label: page.Title, URL: link.String(),
+			})
+		}
+	}
+	if len(archive.Translations) > 0 {
+		archive.TranslationsLabel = publicText(page.Locale, "Languages")
+	}
+	body, err := rendering.BodyHTML(page.Body, func(version uuid.UUID) (content.BlockImage, bool) {
+		image, ok := page.InlineImages[version]
+		if h.omitArticleImages || !ok {
+			return content.BlockImage{}, false
+		}
+		return content.BlockImage{URL: content.InlineImagePath(page.ContentID, version), Width: image.Width, Height: image.Height}, true
+	})
+	archive.Intro = template.HTML(body)
+	return err
+}

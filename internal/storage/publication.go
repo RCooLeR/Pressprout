@@ -34,6 +34,7 @@ type PublishInput struct {
 }
 
 type PublishedItem struct {
+	*PublishedCard
 	ContentID, TypeID, SiteID, HostID uuid.UUID
 	Locale, Title, Path               string
 	Excerpt                           string
@@ -42,6 +43,14 @@ type PublishedItem struct {
 	UpdatedAt                         time.Time
 	Sticky                            bool  `json:"-"`
 	FieldPolicyVersion                int64 `json:"-"`
+}
+
+// PublishedCard contains the safe card projection loaded by ListPublishedType.
+type PublishedCard struct {
+	FeaturedImageURL    string              `json:",omitempty"`
+	FeaturedImageWidth  int                 `json:",omitempty"`
+	FeaturedImageHeight int                 `json:",omitempty"`
+	Fields              content.ThemeFields `json:",omitempty"`
 }
 
 type transition struct {
