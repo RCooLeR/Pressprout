@@ -250,10 +250,14 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 		}
 		a.authorityNavigation(tracked, r, storage.OperationAuthority(authority), operation)
 	} else if isTaxonomyWrite {
-		if operation == "updateTaxonomyTerm" {
+		if operation == "updateTaxonomyTerm" || operation == "deleteTaxonomyTerm" {
 			r.SetPathValue("id", strings.TrimPrefix(r.URL.Path, "/api/v1/taxonomy/terms/"))
 		}
-		a.authorityTaxonomyWrite(tracked, r, storage.OperationAuthority(authority), operation, false)
+		if operation == "deleteTaxonomyTerm" {
+			a.authorityDeleteTaxonomy(tracked, r, storage.OperationAuthority(authority))
+		} else {
+			a.authorityTaxonomyWrite(tracked, r, storage.OperationAuthority(authority), operation, false)
+		}
 	} else if isCollection {
 		target = uuid.Nil
 		a.authorityContentCollection(tracked, r, storage.OperationAuthority(authority), operation)

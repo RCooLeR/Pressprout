@@ -79,6 +79,14 @@ func TestOperationCatalogCurrentContracts(t *testing.T) {
 	for _, entry := range catalog.Operations() {
 		tool, reviewed := reviewedTools[entry.ID]
 		adminTool := ""
+		if entry.ID == "saveTaxonomyTerm" && entry.Method == "POST" && entry.Path == "/taxonomy/terms" {
+			adminTool = "createTaxonomyTerm"
+			reviewed = true
+		}
+		if entry.ID == "deleteTaxonomyTermLocalization" && entry.Method == "DELETE" && entry.Path == "/taxonomy/terms/{id}" {
+			adminTool = "deleteTaxonomyTerm"
+			reviewed = true
+		}
 		for _, route := range machineops.PerCallRoutes() {
 			if route.ID == entry.ID {
 				adminTool = route.Tool

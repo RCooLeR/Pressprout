@@ -58,3 +58,31 @@ func (s Service) EncodeTaxonomyWrite(ctx context.Context, r storage.OperationTax
 	}
 	return body, nil
 }
+
+// DeleteTaxonomy runs the native multi-step rewrite under the exact delegated authority.
+func (s Service) DeleteTaxonomy(ctx context.Context, a storage.OperationAuthority, id uuid.UUID, locale string, expected storage.TaxonomyTermSnapshot) (storage.OperationTaxonomyDeleteResult, error) {
+	result, err := s.Store.DeleteOperationTaxonomyTerm(ctx, a, id, locale, expected)
+	switch {
+	case result.Unknown:
+		result.Status = "unknown"
+	case result.Complete:
+		result.Status = "complete"
+	case result.Current != nil:
+		result.Status = "stale"
+	case result.InUse != nil:
+		result.Status = "in_use"
+	default:
+		result.Status = "partial"
+	}
+	return result, err
+}
+func (s Service) EncodeTaxonomyDelete(ctx context.Context, r storage.OperationTaxonomyDeleteResult) ([]byte, error) {
+	body, err := json.Marshal(r)
+	if err != nil {
+		return nil, err
+	}
+	if err = s.Store.FenceOperationRelease(ctx, r.Release); err != nil {
+		return nil, err
+	}
+	return body, nil
+}
