@@ -26,6 +26,8 @@ type Definition struct {
 }
 
 var definitions = []Definition{
+	{"getTypeSettings", 1, "schemas", "read", "site", "per_call"},
+	{"getFieldGroup", 1, "schemas", "read", "site", "per_call"},
 	{"getSiteHealth", 1, "diagnostics", "read", "site", "per_call"},
 	{"getCrawlerReadiness", 1, "diagnostics", "read", "site", "per_call"},
 	{"listSiteRedirects", 1, "redirects", "read", "site", "per_call"},

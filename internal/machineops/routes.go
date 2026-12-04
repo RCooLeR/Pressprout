@@ -241,6 +241,7 @@ func PerCallRoutes() []Route {
 	result = append(result, TaxonomyInspectionRoutes()...)
 	result = append(result, RedirectReadRoutes()...)
 	result = append(result, DiagnosticReadRoutes()...)
+	result = append(result, SchemaConfigurationRoutes()...)
 	result = append(result, MediaRoutes()...)
 	result = append(result, MediaMetadataWriteRoutes()...)
 	result = append(result, ContentCollectionRoutes()...)
@@ -480,6 +481,18 @@ func DiagnosticReadRoutes() []Route {
 }
 func DiagnosticReadOperation(method, pattern string) string {
 	for _, route := range DiagnosticReadRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD") {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func SchemaConfigurationRoutes() []Route {
+	return []Route{{"getTypeSettings", "GET", "GET /api/v1/types/{id}/settings", "getTypeSettings"}, {"getFieldGroup", "GET", "GET /api/v1/field-groups/{location}/{key}", "getFieldGroup"}}
+}
+func SchemaConfigurationOperation(method, pattern string) string {
+	for _, route := range SchemaConfigurationRoutes() {
 		if pattern == route.Pattern && (method == route.Method || method == "HEAD") {
 			return route.ID
 		}

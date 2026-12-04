@@ -37,7 +37,7 @@ func TestPersonalKeyRouteTargets(t *testing.T) {
 	header := "Bearer ppk1_" + uuid.NewString() + "_" + strings.Repeat("A", 43)
 	id := "11111111-2222-4333-8444-55555555555a"
 	values := strings.NewReplacer("{id}", id, "{comment}", id, "{revision}", "1",
-		"{key}", "contact", "{locale}", "en", "{role}", "custom:reviewer")
+		"{location}", "options", "{key}", "contact", "{locale}", "en", "{role}", "custom:reviewer")
 	check := func(method, path string, want int) {
 		t.Helper()
 		req := httptest.NewRequest(method, path, nil)
