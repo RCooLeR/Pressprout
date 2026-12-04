@@ -340,3 +340,20 @@ const currentETag = response.headers.get("ETag");
 ## Media metadata writes
 
 `setImageDescription` and `saveMediaRights` are independent site-wide operator grants. PUT `/api/v1/media/versions/{id}/description` takes `description` (an empty string clears it); PUT `/api/v1/media/versions/{id}/rights` takes the native rights terms and optional `territory` query parameter, defaulting to GLOBAL. Both require the current strong metadata `If-Match`, initially `"0"`. MCP uses the same operation IDs with canonical `version_id`, strong `if_match`, and the native fields; rights territory is an optional argument. A stale HTTP write returns 412 with a fenced current ETag. Description whitespace/no-op, search terms, rights history, and UTC time semantics match Desk. Rights saves replace the complete terms: omitted text fields clear, omitted or null dates clear, and text fields require strings rather than null. Rights attribution uses the actual consenting actor. Locale, type and article credential restrictions are rejected. These grants never change media bytes, sharing, publication or download entitlements and do not imply a separate metadata read permission. Responses retain the bounded committed snapshot and recheck current authority and restore epoch before release. An unknown commit or post-commit receipt failure is never replayed; read current metadata through a separately authorized operation before retrying.
+
+## Private form submission review
+
+`listFormSubmissions` and `getFormSubmission` are independent read operations. The account needs its current native `forms.review` capability, including the normal baseline required by its role; the key does not need an article-read or draft-write grant. Account and key language restrictions intersect before pagination. A key may also restrict the submitted content type. Article-scoped accounts or keys cannot review receipts. Notification addresses and other form configuration are excluded from these responses; `admin_email` is not an operation or an accepted input.
+
+Use `GET /api/v1/form-submissions?limit=50` and follow `next_cursor` as `after`. Page size is capped at 100. Read one receipt with `GET /api/v1/form-submissions/{form-key}/{submission-id}`; this route takes no query parameters. Detail uses the submitted field labels from the retained schema and applies today's field visibility to values. Integers are strings to preserve their full precision in JavaScript. Both routes support bodyless `HEAD`, use private no-store responses, and recheck the issuing credential, role, recovery epoch and relevant field policy before releasing data. The response ceiling is 4 MiB. A receipt's linked `content_id` grants no access to that draft. Creating a draft from a receipt remains session-only.
+
+```js
+const response = await fetch(`${adminOrigin}/api/v1/form-submissions?limit=25`, {
+  headers: {Authorization: `Bearer ${integrationKey}`},
+});
+if (!response.ok) throw new Error(`Receipt listing failed: ${response.status}`);
+const page = await response.json();
+const next = page.next_cursor
+  ? `${adminOrigin}/api/v1/form-submissions?limit=25&after=${encodeURIComponent(page.next_cursor)}`
+  : null;
+```

@@ -416,3 +416,13 @@ Native Desk, integration keys and MCP use the same media read service. Every dat
 ## Media metadata writes
 
 `setImageDescription` and `saveMediaRights` are independent site-wide operator grants. PUT `/api/v1/media/versions/{id}/description` takes `description` (an empty string clears it); PUT `/api/v1/media/versions/{id}/rights` takes the native rights terms and optional `territory` query parameter, defaulting to GLOBAL. Both require the current strong metadata `If-Match`, initially `"0"`. MCP uses the same operation IDs with canonical `version_id`, strong `if_match`, and the native fields; rights territory is an optional argument. A stale HTTP write returns 412 with a fenced current ETag. Description whitespace/no-op, search terms, rights history, and UTC time semantics match Desk. Rights saves replace the complete terms: omitted text fields clear, omitted or null dates clear, and text fields require strings rather than null. Rights attribution uses the actual consenting actor. Locale, type and article credential restrictions are rejected. These grants never change media bytes, sharing, publication or download entitlements and do not imply a separate metadata read permission. Responses retain the bounded committed snapshot and recheck current authority and restore epoch before release. An unknown commit or post-commit receipt failure is never replayed; read current metadata through a separately authorized operation before retrying.
+
+## Private form submission tools
+
+Grant `listFormSubmissions` and `getFormSubmission` separately. The consenting account must retain native `forms.review` capability and its role's normal baseline. These permissions do not imply article reads, draft creation or notification settings access. Account language restrictions apply before pagination; a personal key using the same services can further restrict language and submitted content type. Article restrictions are not supported. Returned fields retain their submitted labels while obeying current field visibility, and integer values are exact decimal strings.
+
+`listFormSubmissions` accepts optional `limit` from 1 to 100 and the preceding `next_cursor` as `after`. `getFormSubmission` requires only `form_key` and the canonical `submission_id`. Both reject unknown or null arguments and return private responses bounded to 4 MiB. A linked draft ID is receipt metadata only. Native Desk, API keys and these tools share the same scoped service and final authority check. Creating a draft from a submission remains session-only.
+
+```json
+{"name":"getFormSubmission","arguments":{"form_key":"contact","submission_id":"2c56942b-df36-4211-ae68-64a5bfdb4d91"}}
+```
