@@ -20,6 +20,13 @@ func TestHeadlessReaderNative(t *testing.T) {
 	if browser == "" {
 		t.Skip("requires the private Chromium fixture")
 	}
+	reader := os.Getenv("PRESSPROUT_TEST_READER_APP")
+	if reader == "" {
+		reader = "reading-room-react"
+	}
+	if reader != "reading-room-react" && reader != "field-notes-vue" {
+		t.Fatal("unknown headless reader fixture")
+	}
 	engine, dsn := ManagedTestDatabase(t)
 	ctx := t.Context()
 	must := func(err error) {
@@ -72,7 +79,7 @@ func TestHeadlessReaderNative(t *testing.T) {
 	must(err)
 	api.Config.Handler = handler
 	api.Start()
-	source, err := filepath.Abs(filepath.Join("..", "..", "examples", "frontends", "reading-room-react", "public"))
+	source, err := filepath.Abs(filepath.Join("..", "..", "examples", "frontends", reader, "public"))
 	must(err)
 	files := http.FileServer(http.Dir(source))
 	frontend.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -102,5 +109,5 @@ func TestHeadlessReaderNative(t *testing.T) {
 	if err != nil {
 		t.Fatalf("private browser failed: %v\n%s", err, out)
 	}
-	t.Log(string(out))
+	t.Logf("%s: %s", reader, out)
 }
