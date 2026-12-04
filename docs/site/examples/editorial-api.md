@@ -50,6 +50,7 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Remove a term in one locale | `deleteTaxonomyTerm` | `DELETE /api/v1/taxonomy/terms/{id}?locale=en` |
 | Page through private form receipts | `listFormSubmissions` | `GET /api/v1/form-submissions` |
 | Read one receipt's visible fields | `getFormSubmission` | `GET /api/v1/form-submissions/{key}/{id}` |
+| Create a draft from a receipt | `createDraftFromFormSubmission` | `POST /api/v1/form-submissions/{key}/{id}/draft` |
 | Replace default alt text and caption | `setMediaTexts` | `PUT /api/v1/media/versions/{id}/texts?locale=en` |
 | List library months | `listMediaMonths` | `GET /api/v1/media/files/months` |
 | Read an image description | `getImageDescription` | `GET /api/v1/media/versions/{id}/description` |
@@ -873,6 +874,62 @@ contains a `fields` array of label and value pairs. Labels reflect the form
 at submission time. Current field visibility still applies. Preserve integer
 and decimal strings as returned. An optional `content_id` identifies a linked
 draft without granting permission to read it.
+
+## Create a draft from a reviewed response
+
+Grant `createDraftFromFormSubmission` explicitly. For MCP, approve it
+under `admin:write`. The account needs both `forms.review` and
+`content.edit`. Its current field permissions and the active schema must
+allow the submitted values. Account and key language restrictions intersect.
+A personal key can also restrict the submitted content type. An article
+restriction prevents promotion.
+
+Use the selected receipt from the preceding example. Inspect the visitor's
+submission before choosing an editorial title and slug. The helper builds
+two alternatives and sends neither. It refuses to prepare another creation
+when the selected receipt already has a link.
+
+```javascript
+function planPromotion(receipt, title, slug, legacyLocale) {
+  if (receipt.content_id) throw new Error("Inspect the linked content first");
+  const {form_key, submission_id, locale} = receipt;
+  if (!locale && !legacyLocale) throw new Error("Choose a language for this legacy receipt");
+  const input = {title, slug};
+  if (!locale) input.locale = legacyLocale;
+  return {
+    path: receiptDetail(receipt).path + "/draft",
+    http: {method: "POST", body: JSON.stringify(input)},
+    mcp: {
+      name: "createDraftFromFormSubmission",
+      arguments: {form_key, submission_id, ...input},
+    },
+  };
+}
+```
+
+For example, prepare
+`const plan = planPromotion(selected, "Bird survey", "bird-survey", "en")`.
+The last argument is used only for the first promotion of a legacy receipt
+without a language. For a receipt with a language, omit `locale` or match
+that language. Use **one** of the following after review.
+
+- For a personal key, call `await request(plan.path, plan.http)`. The POST
+  takes no query parameters. HTTP 201 means a new private draft was created
+  and HTTP 200 means the receipt already had a link.
+- For MCP, pass `plan.mcp` as the parameters of `tools/call`. Send only the
+  named arguments. The service copies the submitted values from the receipt.
+
+Both return only `content_id`. Promotion does not publish content or grant
+article access. While the link exists, a repeat returns the linked ID without
+changing the item. A linked replay can omit the locale. If supplied it must
+match the linked content, which may already be published or in Trash.
+
+**Recover a missing reply before deciding to retry.** After HTTP 503, an MCP
+unknown outcome or a lost connection, inspect the current receipt in Desk.
+With separate `getFormSubmission` permission, use the path or MCP parameters
+from `receiptDetail(selected)` to reread it. If it has a `content_id`, inspect
+that item. Permanent purge clears the link. If purge or restore may have
+intervened, confirm that a new draft is wanted before promoting again.
 
 ## Edit library metadata without replacing the file
 

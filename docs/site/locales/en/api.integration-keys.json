@@ -1242,6 +1242,219 @@
         }
       },
       {
+        "id": "96662cc0-d037-4d17-897b-39db1525a7fa",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Create a draft from a reviewed submission"
+        }
+      },
+      {
+        "id": "708bb0ce-cf21-4d38-98dd-d576bb700e80",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "createDraftFromFormSubmission",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately from receipt reads and ordinary draft creation. Send "
+                  },
+                  {
+                    "type": "text",
+                    "text": "POST /api/v1/form-submissions/{key}/{id}/draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "title",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "slug",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in the JSON body. Use the receipt’s form key and submission ID. Send no query parameters."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The account needs both "
+                  },
+                  {
+                    "type": "text",
+                    "text": "forms.review",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content.edit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Its field permissions and the current schema must allow the submitted values. Account and key language restrictions both apply. A key can also restrict the submitted content type. An article restriction rules out promotion. Use the receipt’s language. For a legacy receipt without a language, choose a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on first promotion."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "HTTP "
+                  },
+                  {
+                    "type": "text",
+                    "text": "201",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " means the service created an unpublished draft. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "200",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " returns the existing link. Both responses contain only "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Creating a draft does not publish it. While the link exists, repeating the operation returns the same ID without overwriting anything. The item may since have been published or moved to Trash."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "After a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "503",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or lost reply, inspect the current receipt in Desk or with a separately authorized "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getFormSubmission",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " request. Permanent purge clears the link. If a purge or restore may have intervened, confirm that creating a new draft is still intended before sending another request."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "c13669aa-73f5-42cf-8190-61c9f8cddb43",
         "type": "core.heading",
         "version": 1,
@@ -4030,7 +4243,7 @@
       }
     ]
   },
-  "facts_sha256": "efbff86d4dae2801f7ea58a68fff89cd7a45fbadd3eac7d8ebaa2cfe0d41bed1",
+  "facts_sha256": "8c1132a6ecc9391651321cab3ac70ecc3a764c154551fa3648dda72d9e4766b3",
   "title": "Give a server integration explicit CMS permissions",
   "topic_id": "api.integration-keys"
 }
