@@ -37,7 +37,7 @@ languages available to readers or Desk users.
 | Build a site-owned executable | [Project structure](locales/en/projects.structure.json) | [Development examples](examples/development.md#build-a-site-executable-that-registers-a-block) |
 | Develop and install a theme | [Theme development](locales/en/themes.development.json) | [Language chooser and theme release](examples/development.md#add-a-language-chooser-to-a-prepared-theme) |
 | Build a custom module and Desk workflow | [Module development](locales/en/extensions.development.json) | [Structure, code and lifecycle](../module-development.md) |
-| Read published content headlessly | [Public API](locales/en/api.public.json) | [HTTP and browser examples](examples/development.md#read-a-published-article-over-the-public-api) and [category browser](examples/headless-api.md) |
+| Read published content headlessly | [Public API](locales/en/api.public.json) | [HTTP and browser examples](examples/development.md#read-a-published-article-over-the-public-api) and [headless reader walkthrough](examples/headless-api.md) |
 | Upgrade and recover | [Upgrade workflow](locales/en/operations.upgrades.json) | [Upgrade rehearsal](examples/operations.md#rehearse-an-upgrade) |
 | Configure local vector search | [Local search](locales/en/search.local.json) | [Indexing and reader judgments](examples/operations.md#index-and-evaluate-local-reader-search) |
 | Enable consent-gated GA4 | [Measurement](locales/en/measurement.ga4.json) | [Theme slot and browser checks](examples/operations.md#place-and-check-the-ga4-slot) |
