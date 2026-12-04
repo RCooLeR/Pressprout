@@ -238,6 +238,7 @@ func PerCallRoutes() []Route {
 	result = append(result, RoleDiscoveryRoutes()...)
 	result = append(result, RoleWriteRoutes()...)
 	result = append(result, TaxonomyInspectionRoutes()...)
+	result = append(result, RedirectReadRoutes()...)
 	result = append(result, MediaRoutes()...)
 	result = append(result, MediaMetadataWriteRoutes()...)
 	result = append(result, ContentCollectionRoutes()...)
@@ -442,6 +443,18 @@ func MediaSelectionRoutes() []Route {
 func MediaSelectionOperation(method, pattern string) string {
 	for _, route := range MediaSelectionRoutes() {
 		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func RedirectReadRoutes() []Route {
+	return []Route{{"listSiteRedirects", "GET", "GET /api/v1/redirects", "listSiteRedirects"}, {"listPrefixRedirects", "GET", "GET /api/v1/redirects/patterns", "listPrefixRedirects"}}
+}
+func RedirectReadOperation(method, pattern string) string {
+	for _, route := range RedirectReadRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD") {
 			return route.ID
 		}
 	}
