@@ -3,7 +3,7 @@
   "locale": "en",
   "title": "Developing a custom module and admin workflow",
   "facts_sha256": "35ef0f485c85e64a28df4fbfb47403dcd8dcbe1dad67781e4976607fa577dc13",
-  "status": "draft",
+  "status": "technically-checked",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
