@@ -10,15 +10,34 @@ against the current facts, review its wording, then add it to the catalog and
 list the locale in `required_locales`. Changing that list does not change the
 languages available to readers or Desk users.
 
+## Start with a task
+
+- **Build a site.** [Install a local instance](examples/installation.md#start-a-local-site),
+  [save and publish a Post](illustrations.md), then choose a
+  [theme](examples/development.md#add-a-language-chooser-to-a-prepared-theme)
+  or [custom module](../module-development.md) only where needed. A separate Go
+  site project must repeat any local dependency replacements it needs from the
+  core checkout. Check the selected revision's `go.mod` before building.
+- **Connect a reader or agent.** Use the [public content API](../public-content-api.md)
+  for published pages and [agent discovery](../agent-discovery.md) for the
+  public index. For private work, choose a [server-side API key](examples/editorial-api.md)
+  or [remote MCP consent](examples/integrations.md#review-the-clients-exact-mcp-request).
+  Check the live operation catalog before proposing a change.
+- **Operate a site.** [Deploy the server and worker](examples/installation.md#deploy-behind-an-https-proxy),
+  [rehearse an import](examples/installation.md#rehearse-a-wordpress-import)
+  and [verify backup and restore](examples/operations.md#rehearse-an-upgrade).
+
 ## Read the guides and examples
 
 | Topic | English article source | Practical companion |
 | --- | --- | --- |
+| Install and deploy | [First site](locales/en/getting-started.installation.json) | [Local and HTTPS configurations](examples/installation.md) |
+| Import articles and packages | [Import workflows](locales/en/operations.imports.json) | [WordPress](examples/installation.md#rehearse-a-wordpress-import) and [native packages](examples/documentation.md) |
 | Write, review and publish | [Article workflow](locales/en/writing.articles.json) | [Illustrated walkthrough](illustrations.md) |
 | Build a site-owned executable | [Project structure](locales/en/projects.structure.json) | [Development examples](examples/development.md#build-a-site-executable-that-registers-a-block) |
 | Develop and install a theme | [Theme development](locales/en/themes.development.json) | [Language chooser and theme release](examples/development.md#add-a-language-chooser-to-a-prepared-theme) |
 | Build a custom module and Desk workflow | [Module development](locales/en/extensions.development.json) | [Structure, code and lifecycle](../module-development.md) |
-| Read published content headlessly | [Public API](locales/en/api.public.json) | [HTTP and browser examples](examples/development.md#read-a-published-article-over-the-public-api) |
+| Read published content headlessly | [Public API](locales/en/api.public.json) | [HTTP and browser examples](examples/development.md#read-a-published-article-over-the-public-api) and [category browser](examples/headless-api.md) |
 | Upgrade and recover | [Upgrade workflow](locales/en/operations.upgrades.json) | [Upgrade rehearsal](examples/operations.md#rehearse-an-upgrade) |
 | Configure local vector search | [Local search](locales/en/search.local.json) | [Indexing and reader judgments](examples/operations.md#index-and-evaluate-local-reader-search) |
 | Enable consent-gated GA4 | [Measurement](locales/en/measurement.ga4.json) | [Theme slot and browser checks](examples/operations.md#place-and-check-the-ga4-slot) |

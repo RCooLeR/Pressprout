@@ -1,0 +1,520 @@
+{
+  "topic_id": "getting-started.installation",
+  "locale": "en",
+  "title": "Install Pressprout and deploy your first site",
+  "facts_sha256": "a2da321b14215b3c76b43dce9d484d8f0dddcd2597d912c1c6fd2ec22d64ac26",
+  "status": "technically-checked",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "78ae111d-8ba8-4e11-8aef-bb8d250e1519",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Choose a release and an empty database"
+        }
+      },
+      {
+        "id": "2b70a5c2-b220-4ad5-b9df-0abc3071cc5e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use the stock executable for a first site. If you have custom Go modules, build the executable that registers them. Run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and keep the checksum and source revision with your release record. The executable includes the Desk assets."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Prepare a fresh PostgreSQL 17+, MySQL 8.4+ or MariaDB 11.4+ database. Set "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_DB_ENGINE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "postgres",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "mysql",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "mariadb",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Put the driver connection string in a private file outside the repository and set "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_DB_DSN_FILE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to its path. A MySQL-family connection string must name the database. Allow schema creation during installation."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2aba3e73-2678-42f0-b17f-d029f945860c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Create the first administrator"
+        }
+      },
+      {
+        "id": "9c943254-a9f1-4231-99dd-e6b131cfafce",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Put a unique password of at least 15 characters in a private file. Replace the example path, then run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout site init --username owner --password-file /private/owner.password",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The installer prepares the schema and creates an empty site with Post and Page types."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout site show",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Record the site, publication host and type IDs for future imports and integrations. If these belong to a different installation, stop and check the database configuration. Repeating initialization preserves the account and existing edits. Follow the upgrade guide to migrate an existing site."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6222df17-d439-4684-87fd-e867630719f6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Check a draft on your own machine"
+        }
+      },
+      {
+        "id": "f4dac3b4-7aa7-4c56-9235-ca1ed3a27f67",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Start "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --admin-origin public --preview-origin public",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". In another terminal run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout healthcheck",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". A ready instance prints "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Ready.",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " Open "
+                  },
+                  {
+                    "type": "text",
+                    "text": "http://localhost:8080/admin/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and sign in as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "owner",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Create a Post in the intended language. Save the draft, open its preview and check the title and body. Publish the saved revision at a chosen path and open that path as a signed-out reader. Edit and save again. The public page should still show the published revision."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "473db0d4-0e54-4513-8e64-0da2cc4f428d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Configure the public deployment"
+        }
+      },
+      {
+        "id": "b90ff59a-af4d-4fe8-a182-52a3ca74d6ed",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Choose the public HTTPS origin and dedicated Desk and preview origins. Set "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--admin-origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--preview-origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on "
+                  },
+                  {
+                    "type": "text",
+                    "text": "serve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Point all three names at the application listener through your HTTPS proxy and preserve the original Host header. Keep preview URLs out of logs because they contain temporary access links."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use persistent locations for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--private-files-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--themes-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and, for Desk imports, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--import-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Keep private directories outside the public web root. Give the runtime its own database credentials and protect the separate migration credentials. Keep the operations listener private. By default it serves readiness at "
+                  },
+                  {
+                    "type": "text",
+                    "text": "http://127.0.0.1:8081/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "cb72bcf0-cccc-43d7-859f-f03f088663c2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Start the worker and verify recovery"
+        }
+      },
+      {
+        "id": "39ef68e3-5767-4d53-a20f-d5902238b810",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Supervise "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout worker",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately against the same installation using the same release. It handles scheduled publication and outbox work. Check readiness, sign-in, a new draft, a preview, a public page and a scheduled publication on a staging site before opening production traffic."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Keep the matching executable and configuration. Back up the database, private files and installed themes together while writers are stopped. Rehearse restoration into an isolated empty database of the same engine family with fresh asset paths. Follow the upgrade and recovery guide for verification, held jobs and restore maintenance. The companion commands are in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site/examples/installation.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site/examples/operations.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
