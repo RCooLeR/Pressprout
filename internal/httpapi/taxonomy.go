@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/contentservice"
 	"pressprout/internal/storage"
 )
 
@@ -250,26 +251,16 @@ func (a *API) taxonomyTerms(w http.ResponseWriter, r *http.Request, p access.Pri
 	if !ok {
 		return
 	}
-	list := a.store.ListTaxonomyTerms
-	switch r.URL.Query().Get("counts") {
-	case "":
-	case "1":
-		list = a.store.ListTaxonomyTermsWithCounts
-	default:
+	counts := r.URL.Query().Get("counts")
+	if counts != "" && counts != "1" {
 		problem(w, http.StatusBadRequest, "query", "Use counts=1 to include article counts.")
 		return
 	}
-	items, err := list(r.Context(), a.siteID, locale, r.URL.Query().Get("kind"), after, limit+1)
+	page, err := contentservice.ReadTaxonomyTerms(r.Context(), a.store, a.siteID, contentservice.TaxonomyQuery{Locale: locale, Kind: r.URL.Query().Get("kind"), After: after, Limit: limit, Counts: counts == "1"})
 	if err != nil {
 		failure(w, err)
 		return
 	}
-	page := map[string]any{}
-	if len(items) > limit {
-		items = items[:limit]
-		page["next"] = items[limit-1].ID
-	}
-	page["items"] = items
 	writeJSON(w, http.StatusOK, page)
 }
 

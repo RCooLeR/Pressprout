@@ -16,6 +16,7 @@ type ContentCollection struct {
 	Scope      EditorialScope
 	ActorID    uuid.UUID
 	CanPublish bool
+	CanOperate bool
 	Empty      bool
 	Release    OperationRelease
 }
@@ -61,6 +62,10 @@ func (s *Store) PrepareContentCollection(ctx context.Context, a OperationAuthori
 				}
 			}
 			result.Scope.TypeID = key.policy.typ
+		}
+		result.CanOperate = grant.Allows("site.operate", "", uuid.Nil) && result.Scope.Locale == "" && result.Scope.ContentID == uuid.Nil && result.Scope.TypeID == uuid.Nil
+		if operation == "listTaxonomyTerms" && a.Kind != EditorialSession && (result.Scope.ContentID != uuid.Nil || result.Scope.TypeID != uuid.Nil) {
+			return ErrEditorialCredentials
 		}
 		result.Release = OperationRelease{store: s, authority: a, operation: operation, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
 		if err = s.siteOperationEvent(ctx, tx, result.Release, "operation_prepared", "prepared"); err != nil {

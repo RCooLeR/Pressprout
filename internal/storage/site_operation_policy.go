@@ -38,6 +38,9 @@ func AllowsPerCallOperation(grant UserGrant, id string) bool {
 	if !ok || definition.BindingKind != "per_call" {
 		return false
 	}
+	if id == "listTaxonomyTerms" {
+		return grant.ObjectID == uuid.Nil && grant.Allows("content.read_draft", grant.Locale, uuid.Nil)
+	}
 	if id == "listEditorialReviews" {
 		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID)
 	}
