@@ -40,7 +40,7 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	epoch, err := s.RuntimeEpoch(ctx)
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
-	all := []string{"getMediaTexts"}
+	all := []string{"getMediaTexts", "listMediaSelections", "mediaSelectionSummaries"}
 	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
@@ -171,6 +171,38 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	must(e)
 	_, e = s.SetMediaTexts(ctx, site, shared, "fr", 0, "Shared alt", "Shared caption")
 	must(e)
+	selectionPath := "/api/v1/media/selections"
+	summaryPath := selectionPath + "/summaries?ids=" + private.String() + "," + shared.String() + "," + foreign.String()
+	selectionParity := func(path, op string, args any, count int) {
+		t.Helper()
+		native := desk("GET", path, session.Token, "", nil, 200)
+		machine := key("GET", path, "", nil, 200)
+		raw := call(op, args, false)
+		var a, b, c map[string]any
+		must(json.Unmarshal(native.Body.Bytes(), &a))
+		must(json.Unmarshal(machine.Body.Bytes(), &b))
+		must(json.Unmarshal(raw, &c))
+		if !reflect.DeepEqual(a, b) || !reflect.DeepEqual(a, c) || len(a["items"].([]any)) != count {
+			t.Fatal("selection parity/visibility", op)
+		}
+		if head := key("HEAD", path, "", nil, 200); head.Body.Len() != 0 {
+			t.Fatal("selection HEAD body")
+		}
+	}
+	selectionParity(selectionPath, "listMediaSelections", map[string]any{}, 2)
+	selectionParity(summaryPath, "mediaSelectionSummaries", map[string]any{"version_ids": []string{private.String(), shared.String(), foreign.String()}}, 2)
+	selectionParity(selectionPath+"?prefix=Shared", "listMediaSelections", map[string]any{"prefix": "Shared"}, 1)
+	selectionParity(selectionPath+"?kind=image", "listMediaSelections", map[string]any{"kind": "image"}, 0)
+	page := key("GET", selectionPath+"?limit=1", "", nil, 200)
+	var first map[string]any
+	must(json.Unmarshal(page.Body.Bytes(), &first))
+	cursor, ok := first["next"].(string)
+	if !ok || len(first["items"].([]any)) != 1 {
+		t.Fatal("missing bounded cursor")
+	}
+	selectionParity(selectionPath+"?before="+cursor, "listMediaSelections", map[string]any{"before": cursor}, 1)
+	key("GET", selectionPath+"?limit=0", "", nil, 422)
+	call("mediaSelectionSummaries", map[string]any{"version_ids": []string{shared.String()}, "admin_email": "x"}, true)
 	path := func(id uuid.UUID, locale string) string {
 		return "/api/v1/media/versions/" + id.String() + "/texts?locale=" + url.QueryEscape(locale)
 	}
@@ -257,6 +289,18 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	}
 	must(json.Unmarshal(reply.Body.Bytes(), &exchanged))
 	compare(shared, "fr") // Requested global-default language is independent of the article's en scope.
+	selectionParity(selectionPath, "listMediaSelections", map[string]any{}, 1)
+	selectionParity(summaryPath, "mediaSelectionSummaries", map[string]any{"version_ids": []string{private.String(), shared.String(), foreign.String()}}, 1)
+	secondShared := register(site, "Second shared paper")
+	must(s.SetMediaEditorial(ctx, site, secondShared, true))
+	batchPath := selectionPath + "/summaries?ids=" + shared.String() + "," + secondShared.String()
+	authorityCalls = 0
+	atFence = func() error { return s.SetMediaEditorial(ctx, site, secondShared, false) }
+	selectionWithheld := key("GET", batchPath, "", nil, 404)
+	if authorityCalls != 2 || strings.Contains(selectionWithheld.Body.String(), "Shared paper") || strings.Contains(selectionWithheld.Body.String(), shared.String()) || strings.Contains(selectionWithheld.Body.String(), secondShared.String()) {
+		t.Fatal("sharing loss released selection")
+	}
+	must(s.SetMediaEditorial(ctx, site, shared, true))
 	desk("GET", path(private, "fr"), session.Token, "", nil, 404)
 	key("GET", path(private, "fr"), "", nil, 404)
 	call("getMediaTexts", map[string]any{"version_id": private.String(), "locale": "fr"}, true)

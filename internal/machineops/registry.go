@@ -77,6 +77,8 @@ var definitions = []Definition{
 	{"getImageDescription", 1, "media", "read", "site", "per_call"},
 	{"getMediaRights", 1, "media", "read", "site", "per_call"},
 	{"getMediaTexts", 1, "media", "read", "site", "per_call"},
+	{"listMediaSelections", 1, "media", "read", "site", "per_call"},
+	{"mediaSelectionSummaries", 1, "media", "read", "site", "per_call"},
 	{"listMediaRightsHistory", 1, "media", "read", "site", "per_call"},
 	{"listFormSubmissions", 1, "forms", "read", "editorial", "per_call"},
 	{"getFormSubmission", 1, "forms", "read", "editorial", "per_call"},

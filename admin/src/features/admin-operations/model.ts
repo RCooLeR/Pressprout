@@ -50,6 +50,8 @@ export const operationLabels = {
   listMediaMonths: "Read media library months",
   getImageDescription: "Read image descriptions",
   getMediaTexts: "Read media alt text and captions",
+  listMediaSelections: "Find shared media",
+  mediaSelectionSummaries: "Read media selection summaries",
   getMediaRights: "Read media rights",
   listMediaRightsHistory: "Read media rights history",
   listFormSubmissions: "Read form submission list",
@@ -178,6 +180,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
       (!formReviewOperation(operation.id) || operation.domain === "forms" && operation.effect === (operation.id === "createDraftFromFormSubmission" ? "write" : "read")) &&
       (!["getMediaTexts","listMediaMonths","getImageDescription","getMediaRights","listMediaRightsHistory"].includes(operation.id) || operation.domain === "media" && operation.effect === "read") &&
       operation.scope_kind === (formReviewOperation(operation.id) || editorialOperation(operation.id) || editorialSchemaOperation(operation.id) || editorialSEOOperation(operation.id) || editorialReviewOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
+      (!["listMediaSelections", "mediaSelectionSummaries"].includes(operation.id) || operation.domain === "media" && operation.effect === "read") &&
       (!["setMediaTexts", "setImageDescription", "saveMediaRights"].includes(operation.id) || operation.domain === "media") &&
       (!["createTaxonomyTerm", "updateTaxonomyTerm", "deleteTaxonomyTerm"].includes(operation.id) || operation.domain === "taxonomy") &&
       (!editorialOperation(operation.id) || operation.domain === "content") &&
