@@ -38,6 +38,7 @@ type Server struct {
 	slots         chan struct{}
 	nativeSlots   chan struct{}
 	Themes        *themes.Repository
+	CurrentTheme  func(context.Context) (*rendering.Renderer, error)
 	Layouts       func(context.Context) ([]rendering.Layout, error)
 	admissionMu   sync.Mutex
 	nextAdmission time.Time

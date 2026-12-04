@@ -195,3 +195,11 @@ test("retained revision restoration is independent exact article consent",()=>{
   assert.equal(selectableAdminOperations([ref("restoreRevision")],requested,altered).size,0);
  }
 });
+
+
+test("consent settings and histories require separate exact site permissions",()=>{
+ const requested=[ref("getConsentSettings"),ref("setConsentSettings"),ref("getConsentPolicies"),ref("getConsentReceipts")];
+ const catalog=operationCatalog(requested.map(item=>item.id));
+ assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],requested.map(item=>item.id));
+ for(const op of requested) assert.deepEqual([...selectableAdminOperations([op],[op],catalog)],[op.id]);
+});
