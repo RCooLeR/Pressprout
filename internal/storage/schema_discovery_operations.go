@@ -78,7 +78,7 @@ func (s *Store) schemaModuleStates(ctx context.Context, tx *sql.Tx, typeKey stri
 	return plan, states, nil
 }
 func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAuthority, op string, target uuid.UUID) (SchemaReadAccess, time.Time, error) {
-	if op != "listTypes" && op != "typeSchema" && op != "listEditorialModuleFields" {
+	if op != "listLayouts" && op != "listTypes" && op != "typeSchema" && op != "listEditorialModuleFields" {
 		return SchemaReadAccess{}, time.Time{}, ErrEditorialCredentials
 	}
 	if op == "listEditorialModuleFields" {
@@ -117,6 +117,17 @@ func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAutho
 			return SchemaReadAccess{}, time.Time{}, err
 		}
 	}
+	// Layouts are global theme metadata; a type-restricted credential must
+	// still name an active type at this site, even without an article target.
+	// FenceSchemaRead repeats this lock and compares Empty before release.
+	if op == "listLayouts" && result.Scope.TypeID != uuid.Nil && !result.Empty {
+		err = s.lockActiveDraftType(ctx, tx, a.SiteID, result.Scope.TypeID)
+		if errors.Is(err, ErrNotFound) {
+			result.Empty = true
+		} else if err != nil {
+			return SchemaReadAccess{}, time.Time{}, err
+		}
+	}
 	if result.Scope.ContentID != uuid.Nil && !result.Empty {
 		err = s.lockEditorialItem(ctx, tx, a.SiteID, result.Scope.ContentID)
 		if errors.Is(err, ErrNotFound) {
@@ -134,7 +145,7 @@ func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAutho
 			}
 		}
 	}
-	if op == "listTypes" {
+	if op == "listTypes" || op == "listLayouts" {
 		if target != uuid.Nil {
 			return SchemaReadAccess{}, time.Time{}, ErrInvalid
 		}

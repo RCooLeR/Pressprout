@@ -302,7 +302,12 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = searchSettingsInputFields(route.ID)
 			description = "Run the explicitly approved host-bound Search settings operation " + route.ID + ". Requires the owner's current site-wide operator grant. Read includes approved model fingerprint and current per-language index readiness, without inference. Writes select only a mode and the provisioned profile fingerprint; deployment origins, credentials and model configuration cannot be supplied."
 		}
-		if definition.Domain == "schemas" || definition.Domain == "modules" {
+		if route.ID == "listLayouts" {
+			fields = map[string]any{}
+			required = nil
+			description = "List active-theme article layout keys and labels under current editorial authority."
+		}
+		if (definition.Domain == "schemas" || definition.Domain == "modules") && route.ID != "listLayouts" {
 			fields, required = schemaInputFields(route.ID)
 			description = "Read explicitly approved native editorial type and schema metadata with the current owner and credential restrictions."
 		}
@@ -388,6 +393,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			}
 			if route.ID == "getSearchSettings" || route.ID == "setSearchSettings" {
 				return s.searchSettingsTool(ctx, remote, route.ID, req)
+			}
+			if route.ID == "listLayouts" {
+				return s.layoutsTool(ctx, remote, req)
 			}
 			if definition.Domain == "schemas" || definition.Domain == "modules" {
 				return s.schemaTool(ctx, remote, route.ID, req)
