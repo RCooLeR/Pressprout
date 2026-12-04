@@ -19,6 +19,7 @@ import (
 
 	"github.com/google/uuid"
 	"pressprout/internal/docbundle"
+	"pressprout/internal/rendering"
 	"pressprout/internal/storage"
 )
 
@@ -46,6 +47,7 @@ type ContentAPI struct {
 	epoch              string
 	allowedOrigins     map[string]struct{}
 	navigationLocation func(context.Context, *storage.ThemeReference, string) (bool, string, error)
+	collectionTheme    func(context.Context, *storage.ThemeReference) (*rendering.Renderer, error)
 	hybridSearch       HybridSearch
 }
 
@@ -140,7 +142,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kind := strings.TrimPrefix(path, ContentAPIPath+"/")
-	if kind != "terms" && kind != "site" && kind != "search" && kind != "navigation" && kind != "locales" && kind != "types" && kind != "content" && kind != "content/resolve" && kind != "openapi.json" && kind != "documentation/releases" && kind != "documentation/resolve" {
+	if kind != "terms" && kind != "site" && kind != "search" && kind != "navigation" && kind != "locales" && kind != "types" && kind != "content" && kind != "content/resolve" && kind != "content/collections" && kind != "openapi.json" && kind != "documentation/releases" && kind != "documentation/resolve" {
 		a.problem(w, r, 404)
 		return
 	}
@@ -157,6 +159,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		allowed = allowed || (kind == "content/resolve" || kind == "documentation/resolve") && key == "format"
 		allowed = allowed || kind == "search" && (key == "locale" || key == "q" || key == "type" || key == "limit" || key == "after" || key == "mode")
 		allowed = allowed || kind == "content" && key == "sort" || (kind == "content" || kind == "search") && strings.HasPrefix(key, "filter.")
+		allowed = allowed || kind == "content/collections" && (key == "path" || key == "name" || key == "after" || strings.HasPrefix(key, "filter."))
 		if !allowed || len(v) != 1 || v[0] == "" {
 			a.problem(w, r, 400)
 			return
@@ -180,6 +183,10 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if kind == "openapi.json" {
 		a.write(w, r, contentAPIOpenAPI, "", epoch)
+		return
+	}
+	if kind == "content/collections" {
+		a.serveCollections(ctx, w, r, values, epoch)
 		return
 	}
 	if kind == "terms" {

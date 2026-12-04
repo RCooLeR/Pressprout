@@ -279,8 +279,14 @@ func TestPublicContentAPIContract(t *testing.T) {
 		Paths map[string]json.RawMessage `json:"paths"`
 	}
 	must(json.Unmarshal(spec.Body.Bytes(), &document))
-	if len(document.Paths) != 8 || document.Paths["/site"] == nil {
-		t.Fatal("public OpenAPI route inventory incomplete")
+	for _, route := range []string{
+		"/site", "/locales", "/navigation", "/terms", "/types", "/search",
+		"/content", "/content/resolve", "/content/collections", "/openapi.json",
+		"/documentation/releases", "/documentation/resolve",
+	} {
+		if document.Paths[route] == nil {
+			t.Errorf("public OpenAPI route %s missing", route)
+		}
 	}
 	count := gate.calls
 	request(handler, "GET", "/locales", "", "192.0.2.3:1234", 403)

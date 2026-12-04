@@ -6,11 +6,12 @@ Optionally add `--llms-txt` and repeated `--llms-path /article` selections to ex
 
 The public specification is available at `/_pressprout/api/v1/openapi.json` while enabled. [Source OpenAPI document](../internal/httpserver/content_api_openapi.json)
 
-The [standalone React and Vue readers](../examples/frontends/README.md) provide
-complete local build examples with search, pagination, native translation
-links, browser history and safe structured rendering.
-The [category browser walkthrough](site/examples/headless-api.md) shows term
-discovery, filtered article pages and cursor handling with plain JavaScript.
+Build a standalone reader with [React](../examples/frontends/reading-room-react/README.md)
+or [Vue](../examples/frontends/field-notes-vue/README.md). Both examples cover
+search, pagination, native translation links, browser history and structured
+rendering. The [JavaScript walkthrough](site/examples/headless-api.md) covers
+category browsing, search fallback, conditional reads, withdrawal and the
+boundary between a public reader and the CMS's visitor and preview pages.
 
 ## Read publications
 
@@ -27,15 +28,63 @@ All endpoints accept GET and HEAD. An article's `canonical_url` opens its public
 | `/_pressprout/api/v1/content?locale=en` | Current public article summaries, newest publication first. |
 | `/_pressprout/api/v1/content?locale=en&type=core/post` | Summaries for an exact namespace/key. |
 | `/_pressprout/api/v1/content/resolve?path=%2Fguide` | The current public article at the escaped canonical path `/guide`. |
+| `/_pressprout/api/v1/content/collections?path=%2Fanimals` | Posts, an attached type archive or related cards for the public page at `/animals`. |
 | `/_pressprout/api/v1/content/resolve?path=%2Fguide&format=markdown` | A text representation derived from that same anonymous public projection. |
 | `/_pressprout/api/v1/documentation/releases?locale=en` | Software identities with published documentation in that locale, in ascending lexical order. |
 | `/_pressprout/api/v1/documentation/resolve?software_release=v1.0.0&topic_id=get-started.first-article&locale=en` | The currently published edition bound to that software release, topic and locale. |
 
-List requests require an exact canonical locale configured in **Reading settings**. They use 20 items by default; `limit` accepts 1–50. Follow a nonempty `next_cursor` using the same endpoint, locale and type selector in `after`. Cursors are opaque and scoped to this site and public host. Every page reads current publications; pagination does not freeze a historical export. A missing or empty `next_cursor` ends pagination. Continue when a cursor is present, even if publication rechecks leave a search page with an empty `items` array. Type discovery has the same page-size bounds and its own cursor order. Use the returned type `selector` as the `type` query value. It preserves the registry's exact case and percent-escapes each namespace/key component before normal URL query encoding.
+Lists selected by `locale` require an exact canonical locale configured in **Reading settings**. They use 20 items by default; `limit` accepts 1–50. Follow a nonempty `next_cursor` using the same endpoint, locale and type selector in `after`. Cursors are opaque and scoped to this site and public host. Every page reads current publications; pagination does not freeze a historical export. A missing or empty `next_cursor` ends pagination. Continue when a cursor is present, even if publication rechecks leave a search page with an empty `items` array. Type discovery has the same page-size bounds and its own cursor order. Use the returned type `selector` as the `type` query value. It preserves the registry's exact case and percent-escapes each namespace/key component before normal URL query encoding.
 
 The resolve endpoint takes a site path, not a URL. Encode the path as a query value; a Unicode canonical path uses its escaped URL spelling inside that value. Generated `detail_url` links already apply both encoding layers. Former paths and normalized spellings redirect to the current **API resolve address**. Literal percent characters are invalid under the existing publication route contract, including an escaped `%25`. There is no automatic language fallback. A current canonical route remains authoritative after the site's default language changes. Translation links include only currently configured host locales from the same publication snapshot.
 
 Unknown or repeated query parameters, invalid cursors and unsupported selectors return 400. An unconfigured locale, missing article, withdrawn article or private publication returns 404. `release=latest` remains unsupported: release relationships and preferences are never inferred from titles, paths or version ordering.
+
+## Read collections for a public page
+
+Follow the optional `collections_url` in article detail. Its presence offers
+discovery, even when the page has no collections. The response identifies the
+source by `content_id`, `locale` and `canonical_url`. An empty `collections`
+array is a successful result. The [JavaScript reader](site/examples/headless-api.md#read-a-pages-collections)
+shows how to select an archive choice and continue a filtered page.
+
+GET and HEAD require `path` in the same escaped site-path form as
+`/content/resolve`. For example, use
+`/_pressprout/api/v1/content/collections?path=%2Fanimals`. The source supplies
+the locale and theme. An alias redirects to the canonical API address with the
+other selectors intact. Omit `name` to discover all entries, or supply an exact
+returned name. There is no `limit`, `locale`, `type` or `sort` override.
+
+| Entry kind | Selection and paging |
+| --- | --- |
+| `posts` | A designated posts page takes precedence. Follow the native sticky order and the site's posts-per-page setting. |
+| `archive` | A public page layout binds an enabled type archive. The archive uses the site's page size and can be empty before the first publication. |
+| `related` | The selected article template can supply up to four named collections. Each excludes the source and contains at most the declared 1–12 cards. These fixed lists accept no filters or continuation. |
+
+Each entry has `name`, `kind`, `type`, `url`, `items`, `choices` and `filters`.
+Cards contain public summaries, `sticky`, a `fields` object and an optional
+approved `featured_image`. The response omits raw revisions, schema versions
+and the theme's internal query definitions.
+
+For an attached archive, build controls from `choices`. Each choice has a
+`key`, `label` and `options` with machine `value` and display `label`. The
+optional `index_filter` names a choice that is still available. For example,
+use `filter.species=cat` only if `species` offers `cat`. Supply up to eight
+distinct keys, each with one exact value. All must match. Keys and values
+are limited to 128 and 256 UTF-8 bytes respectively. The `filters` object
+reports the selected values without the `filter.` prefix.
+
+For posts or archives, add `after=` followed by the encoded `next_cursor` to
+the entry's `url`. It already includes the name and selected filters. Stop
+when the cursor is absent. Start over on a selector change, a restore or a
+change to the source, theme, field policy or page size. A stale cursor or
+invalid selection can return 400. An unavailable source or requested name
+returns 404. Drop the old view after withdrawal.
+
+The server checks the public page, selection, cards and restore epoch again
+before returning a body or honoring `If-None-Match`. A changed projection can
+return 503 without a partial page. GET and HEAD share the same validator.
+With browser reading enabled, OPTIONS checks the origin and requested method
+without requiring a path or looking up a publication.
 
 ## Discover taxonomy terms
 
@@ -113,7 +162,7 @@ Public fields carry `kind`, `state` and `value`. Explicit empty fields use `stat
 
 Integer and decimal values and price amounts use exact decimal strings. This preserves the full signed 64-bit integer range in JavaScript clients as well as other consumers. JSON-kind field source is returned as a string. A public rich HTML field has `format: "html"`; its value passes through the same supported-markup sanitizer as the public field renderer. Unsupported markup suppresses that field's presentation value.
 
-The API does not execute private module envelopes. `body.incomplete: true` reports content that needs an additional public presentation contract. Use `canonical_url` to open its HTML presentation. This core API also omits theme-generated navigation and article collections. A page assigned as the posts page has `posts_page: true` and an empty saved body and fields; use the publication-list endpoint for articles. The `noindex` flag reflects the article's effective crawler restriction and does not make a public article private.
+The API does not execute private module envelopes. `body.incomplete: true` reports content that needs an additional public presentation contract. Use `canonical_url` to open its HTML presentation. Read menus from `/navigation` and page collections from `collections_url`. A page assigned as the posts page has `posts_page: true` and an empty saved body and fields. Its `posts` collection supplies the public cards. The `noindex` flag reflects the article's effective crawler restriction and does not make a public article private.
 
 ## Validation and access
 

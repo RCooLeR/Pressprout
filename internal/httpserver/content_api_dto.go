@@ -46,6 +46,7 @@ func apiDocumentation(identity *storage.PublicDocumentationIdentity) *contentAPI
 }
 
 type contentAPIDetail struct {
+	CollectionsURL string `json:"collections_url,omitempty"`
 	contentAPIItem
 	Body          contentAPIBody             `json:"body"`
 	Fields        map[string]contentAPIField `json:"fields"`
@@ -249,6 +250,9 @@ func (a *ContentAPI) detailBlocks(page storage.PublicPage, prepared []content.Bl
 	item.Excerpt = content.ReadExcerpt(page.Body)
 	dto := contentAPIDetail{contentAPIItem: item, Fields: a.fields(page.Fields), Translations: make([]contentAPITranslation, 0, len(page.Alternates)), NoIndex: page.NoIndex || page.SEOSettings.ApplyTypeRobots(page.TypeKey, content.ReadSEO(page.Body)).NoIndex, PostsPage: page.IsPostsPage,
 		Body: contentAPIBody{Format: "pressprout.public-blocks", Version: 1, Blocks: []contentAPIBlock{}}}
+	if a.collectionTheme != nil || page.IsPostsPage {
+		dto.CollectionsURL = a.collectionsURL(page.Path, "")
+	}
 	if a.images && page.FeaturedImageVersionID != nil {
 		dto.FeaturedImage = a.image(content.BlockImage{URL: content.FeaturedImagePath(page.ContentID, *page.FeaturedImageVersionID), Width: page.FeaturedImageWidth, Height: page.FeaturedImageHeight})
 	}
