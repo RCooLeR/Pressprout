@@ -228,6 +228,24 @@
           "locator": "RecheckPublicFilteredSearch"
         }
       ]
+    },
+    {
+      "id": "public-term-browsing",
+      "statement": "GET /terms lists public localized categories or tags by direct published membership. GET /content with term_id selects matching public revisions in that locale, without descendants. Keep selectors fixed across each cursor stream. Term lists and term-filtered pages use no-store without validators.",
+      "evidence": [
+        {
+          "path": "internal/storage/public_terms.go",
+          "locator": "ListPublicTerms"
+        },
+        {
+          "path": "internal/storage/public_content.go",
+          "locator": "term_assignments and taxonomy_localizations"
+        },
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "List articles for a term"
+        }
+      ]
     }
   ]
 }
