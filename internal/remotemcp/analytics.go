@@ -340,6 +340,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 				description = "Delete a term localization with the exact site-wide operator grant and full current snapshot. This rewrites and may republish articles and update schedules and menus in multiple transactions. Partial progress and uncertain outcomes require inspection before retrying."
 			}
 		}
+		if definition.Domain == "diagnostics" {
+			fields, required = map[string]any{}, nil
+			description = "Read the exact approved native operational report. Requires a current unrestricted site operator and no credential selectors. Crawler readiness is configured public discovery information, not a publication audit or external probe. Takes no arguments and does not fetch public URLs."
+		}
 		if definition.Domain == "redirects" {
 			fields, required = redirectReadFields(route.ID)
 			description = "Read the configured host redirect inventory with the exact approved operation. Requires a current unrestricted site operator and rejects credential locale, type and article selectors. Grants no redirect changes. Prefix enabled reports this server configuration."
@@ -433,6 +437,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			}
 			if route.ID == "listTranslations" {
 				return s.translationTool(ctx, remote, req)
+			}
+			if definition.Domain == "diagnostics" {
+				return s.diagnosticReadTool(ctx, remote, route.ID, req)
 			}
 			if definition.Domain == "redirects" {
 				return s.redirectReadTool(ctx, remote, route.ID, req)
