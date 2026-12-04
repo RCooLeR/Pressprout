@@ -40,6 +40,8 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
   "Assign navigation locations",
   "Delete navigation menus",
   "Create article drafts",
+  "Create translation drafts from current source",
+  "Creates an unpublished linked edition and copies eligible source fields. Language and article restrictions cannot be used; a content type restriction is allowed.",
   "Read content types",
   "Read a content type schema",
   "Read module field definitions",

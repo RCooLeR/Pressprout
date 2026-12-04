@@ -6181,6 +6181,8 @@
     "Change site SEO settings": "Alterar as definições SEO do site",
     "Read editorial review queue": "Consultar a fila de revisão editorial",
     "Read review comments": "Consultar comentários da revisão",
-    "Add review comments": "Adicionar comentário à revisão"
+    "Add review comments": "Adicionar comentário à revisão",
+    "Create translation drafts from current source": "Criar rascunhos de tradução a partir da fonte atual",
+    "Creates an unpublished linked edition and copies eligible source fields. Language and article restrictions cannot be used; a content type restriction is allowed.": "Cria uma edição associada ainda não publicada e copia os campos de origem elegíveis. Não é possível restringir por idioma ou artigo; é permitido restringir por tipo de conteúdo."
   }
 }

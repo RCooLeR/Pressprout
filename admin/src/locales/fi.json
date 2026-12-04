@@ -6165,6 +6165,8 @@
     "Change site SEO settings": "Muuta sivuston SEO-asetuksia",
     "Read editorial review queue": "Lue toimituksellisen tarkastuksen jono",
     "Read review comments": "Lue tarkastuskommentit",
-    "Add review comments": "Lisää tarkastuskommentti"
+    "Add review comments": "Lisää tarkastuskommentti",
+    "Create translation drafts from current source": "Luo käännösluonnokset nykyisestä lähteestä",
+    "Creates an unpublished linked edition and copies eligible source fields. Language and article restrictions cannot be used; a content type restriction is allowed.": "Luo julkaisemattoman, linkitetyn kieliversion ja kopioi siihen lähteen sallitut kentät. Kieli- tai artikkelirajausta ei voi käyttää; sisältötyypin rajaus on sallittu."
   }
 }

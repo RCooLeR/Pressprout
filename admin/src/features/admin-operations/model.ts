@@ -50,6 +50,7 @@ export const operationLabels = {
   assignNavigationLocations: "Assign navigation locations",
   deleteNavigationMenu: "Delete navigation menus",
   createDraft: "Create article drafts",
+  createTranslation: "Create translation drafts from current source",
   publish: "Publish articles",
   unpublish: "Unpublish articles",
   listArticleEditorialReviews: "Read article reviews",
@@ -91,7 +92,11 @@ export function editorialCollectionOperation(id: string): boolean {
 }
 
 export function draftCreationOperation(id: string): boolean {
-  return id === "createDraft";
+  return id === "createDraft" || translationCreationOperation(id);
+}
+
+export function translationCreationOperation(id: string): boolean {
+  return id === "createTranslation";
 }
 
 export function editorialOperation(id: string): boolean {

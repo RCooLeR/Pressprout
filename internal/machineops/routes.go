@@ -146,7 +146,8 @@ func SchemaDiscoveryOperation(method, pattern string) string {
 	return ""
 }
 func TranslationRoutes() []Route {
-	return []Route{{"listTranslations", "GET", "GET /api/v1/content/{id}/translations", "listTranslations"}}
+	return []Route{{"listTranslations", "GET", "GET /api/v1/content/{id}/translations", "listTranslations"},
+		{"createTranslation", "POST", "POST /api/v1/content/{id}/translations", "createTranslation"}}
 }
 func TranslationOperation(method, pattern string) string {
 	for _, route := range TranslationRoutes() {

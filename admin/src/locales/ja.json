@@ -6149,6 +6149,8 @@
     "Change site SEO settings": "サイトのSEO設定を変更",
     "Read editorial review queue": "編集レビュー待ち一覧を確認",
     "Read review comments": "レビューコメントを確認",
-    "Add review comments": "レビューコメントを追加"
+    "Add review comments": "レビューコメントを追加",
+    "Create translation drafts from current source": "現在の原文から翻訳下書きを作成",
+    "Creates an unpublished linked edition and copies eligible source fields. Language and article restrictions cannot be used; a content type restriction is allowed.": "未公開の関連版を作成し、対象となる原文のフィールドをコピーします。言語または記事による制限は使えませんが、コンテンツタイプによる制限は使えます。"
   }
 }
