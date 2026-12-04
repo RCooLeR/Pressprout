@@ -840,6 +840,104 @@
           "locator": "TestMediaTextsReadHTTPMCPContract"
         }
       ]
+    },
+    {
+      "id": "managed-account-reads",
+      "statement": "Approve only the account tools the operator needs under admin:read. Each requires an unrestricted site operator. To check staffing without seeing usernames, call countManagedUsers with an empty object. The response includes total and one entry in roles per effective role with holders. With more than 1,024 held roles, the request fails with a tool error instead of returning incomplete totals. Use listManagedUsers to find holders by role or username prefix. Lists default to 50 items and accept limit from 1 to 100. Keep the filters and pass the returned next username as after. To inspect one account, call getManagedUser with user_id. The result includes data and etag. Account reads include the username, role, any language or article restriction and the presence of sign-in methods. They omit email addresses and credentials. An account erased before the final check cannot appear in the response. These permissions grant no changes.",
+      "evidence": [
+        {
+          "path": "internal/roleservice/accounts.go",
+          "locator": "ParseAccountQuery, accountView, ReadAccounts and accountCounts"
+        },
+        {
+          "path": "internal/storage/user_admin.go",
+          "locator": "QueryManagedSiteUsers and ManagedSiteUserCountsBounded"
+        },
+        {
+          "path": "internal/storage/managed_account_release.go",
+          "locator": "FenceManagedAccountRelease"
+        },
+        {
+          "path": "internal/storage/site_operation_policy.go",
+          "locator": "AllowsSiteOperation"
+        },
+        {
+          "path": "internal/remotemcp/managed_accounts.go",
+          "locator": "parseManagedAccount and managedAccountTool"
+        },
+        {
+          "path": "internal/httpapi/role_discovery_contract_test.go",
+          "locator": "TestRoleDiscoveryHTTPMCPContract"
+        }
+      ]
+    },
+    {
+      "id": "host-redirect-reads",
+      "statement": "Approve listSiteRedirects and listPrefixRedirects separately under admin:read. The operator must have unrestricted site access. The server selects the publication host. Only the exact list accepts q, a literal case-sensitive path fragment of up to 256 UTF-8 bytes. Both lists default to 50 items and accept limit from 1 to 100. Use next as after on the same list. Keep the final /* on a prefix cursor. A private publication can retain exact aliases with public set to false and no target_path. Withdrawal removes the article’s aliases. Prefix rules can exist before the deployment applies them. Check the prefix page’s enabled value. Neither read grants redirect changes.",
+      "evidence": [
+        {
+          "path": "internal/redirectservice/read.go",
+          "locator": "ParseQuery and EncodeAndFence"
+        },
+        {
+          "path": "internal/storage/site_redirects.go",
+          "locator": "SiteRedirects"
+        },
+        {
+          "path": "internal/storage/pattern_redirects.go",
+          "locator": "ListPatternRedirects"
+        },
+        {
+          "path": "internal/storage/publication.go",
+          "locator": "unpublishLocked"
+        },
+        {
+          "path": "internal/storage/site_operation_policy.go",
+          "locator": "AllowsSiteOperation"
+        },
+        {
+          "path": "internal/remotemcp/redirects.go",
+          "locator": "parseRedirectRead and redirectReadTool"
+        },
+        {
+          "path": "internal/httpapi/redirect_reads_contract_test.go",
+          "locator": "TestRedirectDiscoveryHTTPMCPContract"
+        }
+      ]
+    },
+    {
+      "id": "operational-reports",
+      "statement": "For a current unrestricted site operator, approve getSiteHealth and getCrawlerReadiness separately under admin:read. Each takes an empty argument object. Site health returns the database engine, the numeric part of the server version and the core migration journal. Check schema.dirty and compare schema.version with schema.required. A match does not verify backups, mail or theme behavior. Crawler readiness gives the configured public origin, robots and sitemap URLs. If runtime is null, the host did not report its settings. A runtime object with false flags explicitly reports disabled services. Check public_content_api and llms_txt independently. The list in runtime.configured_routes contains up to 32 configured paths. The report makes no external requests. A listed route can be unavailable or point to an alias. See docs/site/examples/editorial-api.md for examples of both reports.",
+      "evidence": [
+        {
+          "path": "internal/diagnosticsservice/read.go",
+          "locator": "Read and EncodeAndFence"
+        },
+        {
+          "path": "internal/diagnosticsservice/crawler.go",
+          "locator": "PrepareCrawlerReadiness"
+        },
+        {
+          "path": "internal/storage/database_health.go",
+          "locator": "DatabaseHealth and serverVersionNumber"
+        },
+        {
+          "path": "internal/storage/site_operation_policy.go",
+          "locator": "AllowsSiteOperation"
+        },
+        {
+          "path": "internal/httpserver/agent_discovery.go",
+          "locator": "maxAgentDiscoveryPaths and ValidateAgentDiscovery"
+        },
+        {
+          "path": "internal/remotemcp/diagnostics.go",
+          "locator": "validDiagnosticArguments and diagnosticReadTool"
+        },
+        {
+          "path": "internal/httpapi/diagnostic_reads_contract_test.go",
+          "locator": "TestDiagnosticReadsHTTPMCPContract"
+        }
+      ]
     }
   ]
 }

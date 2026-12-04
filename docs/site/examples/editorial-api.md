@@ -9,6 +9,9 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 
 | Task | Exact permission | HTTP request |
 | --- | --- | --- |
+| Count accounts by role | `countManagedUsers` | `GET /api/v1/users/counts` |
+| Find role holders | `listManagedUsers` | `GET /api/v1/users` |
+| Inspect one account | `getManagedUser` | `GET /api/v1/users/{id}` |
 | Read built-in role capabilities | `listGrantCapabilities` | `GET /api/v1/users/capabilities` |
 | List custom roles | `listManagedUserRoles` | `GET /api/v1/users/roles` |
 | Create a custom role | `createManagedUserRole` | `POST /api/v1/users/roles` |
@@ -32,6 +35,10 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Read the scoped review queue | `listEditorialReviews` | `GET /api/v1/reviews` |
 | Read a review's comments | `listEditorialReviewComments` | `GET /api/v1/content/{id}/reviews/{revision}/comments` |
 | Add a review comment | `appendEditorialReviewComment` | `POST /api/v1/content/{id}/reviews/{revision}/comments` |
+| Check the core database schema | `getSiteHealth` | `GET /api/v1/site/health` |
+| Inspect crawler settings | `getCrawlerReadiness` | `GET /api/v1/site/crawler-readiness` |
+| Find exact article aliases | `listSiteRedirects` | `GET /api/v1/redirects` |
+| List prefix rules | `listPrefixRedirects` | `GET /api/v1/redirects/patterns` |
 | Find drafts for SEO editing | `listEditorialSEODrafts` | `GET /api/v1/seo/drafts` |
 | Read the scoped SEO overview | `getSEOOverview` | `GET /api/v1/seo/overview` |
 | Read private article focus phrases | `getArticleSEOFocus` | `GET /api/v1/content/{id}/seo-focus` |
@@ -118,6 +125,57 @@ async function request(path, options = {}) {
 
 Do not log the credential or include it in a source file. Follow `next` cursors
 returned by list endpoints; a cursor is neither a snapshot nor a permission.
+
+## Check who holds a role
+
+Give a current unrestricted site operator only the reads needed for the
+job. To count accounts by role, grant `countManagedUsers` alone. To see
+names and assignments, grant `listManagedUsers`. To inspect one account,
+grant `getManagedUser`. These site-wide reads reject keys restricted to a
+language, type or article. MCP uses `admin:read` and separate tool approvals.
+
+```javascript
+const accountCounts = {
+  path: "/api/v1/users/counts",
+  mcp: {name: "countManagedUsers", arguments: {}},
+};
+
+function trainingReaders(after) {
+  const args = {role: "custom:training-reader", limit: 25};
+  if (after) args.after = after;
+  return {
+    path: "/api/v1/users?" + new URLSearchParams(args),
+    mcp: {name: "listManagedUsers", arguments: args},
+  };
+}
+
+function accountDetail(user_id) {
+  return {
+    path: "/api/v1/users/" + encodeURIComponent(user_id),
+    mcp: {name: "getManagedUser", arguments: {user_id}},
+  };
+}
+```
+
+For the breakdown, call `await request(accountCounts.path)` or pass
+`accountCounts.mcp` as the parameters of `tools/call`. Send no filters or
+page size. The result has a site-wide `total` and a `roles` array of
+`role` and `count` pairs. Unused roles are absent. More than 1,024 distinct
+held roles cause HTTP 503 or an MCP tool error. Never treat a failed request
+as zero accounts or a partial total.
+
+Before deleting the sample training role, use `trainingReaders()` to check
+its holders. Keep the same filters and call `trainingReaders(page.next)`
+only when `next` is present. The cursor is the last username. Lists default
+to 50 entries, accept 1 through 100, and can also filter by username
+`prefix`. A filtered page cannot establish the count for the whole site.
+
+For a nonempty page, use `accountDetail(page.items[0].user_id)` to read
+that account by UUID. HTTP returns the account with a strong `ETag`.
+MCP wraps it in `data` with an `etag`. The `authenticator` and
+`linked_sign_in` booleans describe sign-in methods. No email address,
+provider identity or credential is returned. Keep the results private.
+Account reads confer no permission to change grants or credentials.
 
 ## Compare built-in and custom roles
 
@@ -489,6 +547,101 @@ The MCP operations use the same names. For append, send `content_id`, positive
 `revision`, the persisted `request_id` and `body` as the tool arguments. Neither
 an article-read grant nor review-decision permission implicitly adds comment
 access. Discover the approved tool schema before constructing the call.
+
+## Compare database and crawler settings with the deployment
+
+Grant `getSiteHealth` or `getCrawlerReadiness` independently to a current
+unrestricted operator. Personal keys cannot carry locale, type or article
+restrictions. Send the GET path without query parameters or a trailing
+`?`. For MCP, approve the exact tool under `admin:read` and pass an empty
+argument object.
+
+```javascript
+const healthReport = {
+  path: "/api/v1/site/health",
+  mcp: {name: "getSiteHealth", arguments: {}},
+};
+const crawlerReport = {
+  path: "/api/v1/site/crawler-readiness",
+  mcp: {name: "getCrawlerReadiness", arguments: {}},
+};
+
+function schemaStatus({schema}) {
+  if (schema.dirty) return "Inspect the migration journal";
+  return schema.version === schema.required
+    ? "Core schema matches this build"
+    : "Check which build last migrated the database";
+}
+
+function discoveryStatus({runtime}) {
+  if (runtime === null) return "Host configuration unknown";
+  if (!runtime.public_content_api) return "Public API disabled";
+  return runtime.llms_txt
+    ? "Public API and reading index enabled"
+    : "Public API enabled, reading index disabled";
+}
+```
+
+For example, use `await request(crawlerReport.path)` and pass the JSON
+from a successful response to `discoveryStatus`. With MCP, pass
+`crawlerReport.mcp` to `tools/call` and parse its text result as JSON.
+Treat a failed request as a missing report. Only a returned runtime object
+with explicit false flags establishes that a service is disabled.
+
+The health report includes `database.engine` and the leading numeric
+`database.server_version` alongside the core schema journal. A matching
+schema makes no claim about backups, mail delivery or the active theme.
+
+The crawler report includes the configured public origin, robots and
+sitemap URLs. A reporting host can supply up to 32 entries in
+`runtime.configured_routes`. A configured path may be unpublished or
+redirect elsewhere. The report does not fetch those URLs or test whether
+a crawler can reach or index the pages.
+
+## Check which redirects apply on the public host
+
+Use `listSiteRedirects` to find exact article aliases and
+`listPrefixRedirects` to review wildcard rules. Both use the publication
+host configured on the server. Grant each read separately to an unrestricted
+site operator. A key cannot carry a language, type or article restriction.
+For MCP, approve the selected tools under `admin:read`.
+
+```javascript
+function exactAliases(after) {
+  const args = {q: "/legacy/", limit: 20};
+  if (after) args.after = after;
+  return {
+    path: "/api/v1/redirects?" + new URLSearchParams(args),
+    mcp: {name: "listSiteRedirects", arguments: args},
+  };
+}
+
+function prefixRules(after) {
+  const args = {limit: 20};
+  if (after) args.after = after;
+  return {
+    path: "/api/v1/redirects/patterns?" + new URLSearchParams(args),
+    mcp: {name: "listPrefixRedirects", arguments: args},
+  };
+}
+```
+
+For example, call `await request(exactAliases().path)` or pass
+`exactAliases().mcp` as the parameters of `tools/call`. Only the exact
+list accepts `q`. It matches a literal, case-sensitive path fragment of
+up to 256 UTF-8 bytes. Both lists default to 50 entries and accept a
+`limit` from 1 to 100. If a page has `next`, pass that value unchanged to
+the same function. An exact cursor is a normalized path. A prefix cursor
+includes the final `/*`. Let `URLSearchParams` encode the cursor once.
+
+Check `public` before linking to an article. A private publication can
+retain aliases with `public: false` and no `target_path`. Withdrawal removes
+the article's aliases. Exact entries include the article version and the
+publication title when present, otherwise the draft title.
+
+On a prefix page, check `enabled` before reporting that the deployment
+applies the rules. Operators can prepare rules while the feature is off.
+Each prefix rule has its own version. Neither read grants redirect changes.
 
 ## Inspect SEO within the credential's scope
 
