@@ -311,3 +311,44 @@ func TestContentAPICollectionsEmptyRedirectAndRetiredHint(t *testing.T) {
 	f.err = storage.ErrNotFound
 	collectionRequest(t, api, "GET", "?path=%2Fprivate", "", 404)
 }
+
+func TestContentAPICollectionsDefaultThemeReference(t *testing.T) {
+	api, fixture, _ := newCollectionAPI(t)
+	theme, err := rendering.Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixture.page.TypeNamespace, fixture.page.TypeKey, fixture.page.LayoutKey = "reader", "story", ""
+	fixture.gate.TypeNamespace, fixture.gate.TypeKey, fixture.gate.LayoutKey = "reader", "story", ""
+	var want *storage.ThemeReference
+	calls := 0
+	api.SetCollectionThemes(func(_ context.Context, ref *storage.ThemeReference) (*rendering.Renderer, error) {
+		calls++
+		if want == nil {
+			if ref != nil {
+				t.Errorf("default theme received a managed release: %+v", ref)
+				return nil, storage.ErrInvalid
+			}
+		} else if ref == nil || *ref != *want {
+			t.Errorf("managed reference differs: %+v", ref)
+			return nil, storage.ErrInvalid
+		}
+		return theme, nil
+	})
+	first := collectionRequest(t, api, "GET", "?path=%2Fanimals", "", 200)
+	var data contentAPICollections
+	if err := json.Unmarshal(first.Body.Bytes(), &data); err != nil || len(data.Collections) != 0 {
+		t.Fatalf("default collections: %s", first.Body)
+	}
+	if calls != 2 {
+		t.Fatalf("default theme was not rechecked: %d", calls)
+	}
+	collectionRequest(t, api, "HEAD", "?path=%2Fanimals", "", 200)
+	collectionRequest(t, api, "GET", "?path=%2Fanimals", first.Header().Get("ETag"), 304)
+	fixture.gate.Theme = storage.ThemeReference{ID: "reader.theme", Version: "1.0.0", Digest: strings.Repeat("a", 64)}
+	want = &fixture.gate.Theme
+	selected := collectionRequest(t, api, "GET", "?path=%2Fanimals", first.Header().Get("ETag"), 200)
+	if selected.Header().Get("ETag") == first.Header().Get("ETag") {
+		t.Fatal("theme change reused validator")
+	}
+}
