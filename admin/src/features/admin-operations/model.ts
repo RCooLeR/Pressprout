@@ -53,6 +53,7 @@ export const operationLabels = {
   createDraft: "Create article drafts",
   trashArticle: "Move articles to Trash",
   restoreTrashedArticle: "Restore articles from Trash",
+  restoreRevision: "Restore retained revisions as drafts",
 
   createTranslation: "Create translation drafts from current source",
   publish: "Publish articles",
@@ -133,7 +134,7 @@ export function editorialReviewOperation(id: string): boolean {
 
 // Unknown retained operations stay conservatively site-wide until removed.
 export function wholeSiteOperation(id: string): boolean {
-  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !editorialSEOOperation(id) && !articleReviewOperation(id) && !editorialReviewOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "trashArticle", "restoreTrashedArticle", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule", "getArticleSEOFocus", "saveEditorialSEO", "setArticleSEOFocus"].includes(id);
+  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !editorialSEOOperation(id) && !articleReviewOperation(id) && !editorialReviewOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "trashArticle", "restoreTrashedArticle", "restoreRevision", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule", "getArticleSEOFocus", "saveEditorialSEO", "setArticleSEOFocus"].includes(id);
 }
 
 // Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
@@ -148,7 +149,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
       (!(seoReadOperation(operation.id) || seoWriteOperation(operation.id)) || operation.domain === "seo") &&
       (!(articleReviewOperation(operation.id) || editorialReviewOperation(operation.id)) || operation.domain === "reviews") &&
       (operation.id !== "listTranslations" || operation.domain === "content") &&
-      (!["trashArticle", "restoreTrashedArticle", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule"].includes(operation.id) || operation.domain === "content") && operation.eligible)
+      (!["trashArticle", "restoreTrashedArticle", "restoreRevision", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule"].includes(operation.id) || operation.domain === "content") && operation.eligible)
   ).map(operation => operation.id));
 }
 

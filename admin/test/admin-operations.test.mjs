@@ -183,3 +183,15 @@ test("trash and restore keep independent exact article consent without purge or 
  assert.equal(selectableAdminOperations([ref(id)],requested,wrongScope).size,0);
  }
 });
+
+
+test("retained revision restoration is independent exact article consent",()=>{
+ const requested=[ref("restoreRevision"),ref("history"),ref("save"),ref("restoreTrashedArticle")];
+ const catalog=operationCatalog(requested.map(x=>x.id));
+ assert.deepEqual([...selectableAdminOperations([ref("restoreRevision")],requested,catalog)],["restoreRevision"]);
+ assert.equal(selectableAdminOperations([ref("history"),ref("save")],[ref("restoreRevision")],catalog).size,0);
+ for(const change of [{scope_kind:"site"},{scope_kind:"editorial"},{domain:"settings"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}]) {
+  const altered=structuredClone(catalog);Object.assign(altered.operations.find(x=>x.id==="restoreRevision"),change);
+  assert.equal(selectableAdminOperations([ref("restoreRevision")],requested,altered).size,0);
+ }
+});

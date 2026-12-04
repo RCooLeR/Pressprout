@@ -21,29 +21,13 @@ func (a *API) revision(w http.ResponseWriter, r *http.Request, p access.Principa
 }
 
 func (a *API) restoreRevision(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	item, ok := a.target(w, r, p)
+	authority, ok := a.draftAuthority(w, r, p)
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Edit, item.Locale, item.ContentID) {
-		problem(w, 403, "forbidden", "This account cannot restore a revision for this item.")
-		return
-	}
-	n, ok := revisionNumber(r.PathValue("revision"))
+	id, ok := pathID(w, r)
 	if !ok {
-		failure(w, storage.ErrNotFound)
 		return
 	}
-	if !condition(w, r, item.Version) {
-		return
-	}
-	snap, err := a.store.RestoreRevision(r.Context(), storage.RestoreRevisionInput{
-		Scope: scope(p), ContentID: item.ContentID, EditorID: p.UserID, Revision: n, ExpectedVersion: item.Version, FieldEditRole: string(p.Role),
-	})
-	if err != nil {
-		a.transitionError(w, r, item, err)
-		return
-	}
-	item.Version, item.DraftRevision = snap.Version, snap.Revision
-	a.sendEditorialArticle(w, r, p, http.StatusOK, item, snap)
+	a.authorityRestoreRevision(w, r, storage.OperationAuthority(authority), id)
 }

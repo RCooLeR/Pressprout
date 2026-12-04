@@ -50,6 +50,7 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
 
   "Move articles to Trash",
   "Restore articles from Trash",
+  "Restore retained revisions as drafts",
   "Publish articles",
   "Unpublish articles",
   "Read draft SEO",
