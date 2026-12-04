@@ -93,6 +93,7 @@ export const operationLabels = {
   getSchedule: "Read publication schedules",
   schedule: "Schedule article publication",
   cancelSchedule: "Cancel publication schedules",
+  listLayouts: "Read article layouts",
   listTypes: "Read content types",
   typeSchema: "Read a content type schema",
   listEditorialModuleFields: "Read module field definitions",
@@ -131,7 +132,7 @@ export function editorialOperation(id: string): boolean {
 }
 
 export function editorialSchemaOperation(id: string): boolean {
-  return ["listTypes", "typeSchema", "listEditorialModuleFields"].includes(id);
+  return ["listLayouts", "listTypes", "typeSchema", "listEditorialModuleFields"].includes(id);
 }
 
 export function editorialSEOOperation(id: string): boolean {

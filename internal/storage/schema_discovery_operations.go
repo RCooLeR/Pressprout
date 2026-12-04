@@ -78,7 +78,7 @@ func (s *Store) schemaModuleStates(ctx context.Context, tx *sql.Tx, typeKey stri
 	return plan, states, nil
 }
 func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAuthority, op string, target uuid.UUID) (SchemaReadAccess, time.Time, error) {
-	if op != "listTypes" && op != "typeSchema" && op != "listEditorialModuleFields" {
+	if op != "listLayouts" && op != "listTypes" && op != "typeSchema" && op != "listEditorialModuleFields" {
 		return SchemaReadAccess{}, time.Time{}, ErrEditorialCredentials
 	}
 	if op == "listEditorialModuleFields" {
@@ -134,7 +134,7 @@ func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAutho
 			}
 		}
 	}
-	if op == "listTypes" {
+	if op == "listTypes" || op == "listLayouts" {
 		if target != uuid.Nil {
 			return SchemaReadAccess{}, time.Time{}, ErrInvalid
 		}

@@ -253,11 +253,15 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 		a.authorityTranslations(tracked, r, storage.OperationAuthority(authority), target)
 	} else if isSchema {
 		target = uuid.Nil
-		if operation != "listTypes" {
+		if operation != "listTypes" && operation != "listLayouts" {
 			parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/types/"), "/")
 			r.SetPathValue("id", parts[0])
 		}
-		a.authoritySchemaDiscovery(tracked, r, storage.OperationAuthority(authority), operation)
+		if operation == "listLayouts" {
+			a.authorityLayouts(tracked, r, storage.OperationAuthority(authority))
+		} else {
+			a.authoritySchemaDiscovery(tracked, r, storage.OperationAuthority(authority), operation)
+		}
 	} else if isCreate {
 		target = uuid.Nil
 		a.authorityCreateDraft(tracked, r, storage.OperationAuthority(authority))
