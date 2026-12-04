@@ -30,6 +30,36 @@ Supported public blocks are rendered as Vue nodes: text runs, headings, paragrap
 
 This example requires JavaScript and a reachable CORS-configured CMS; it does not provide server rendering or full presentation parity. The shell is marked `noindex`. `node test/browser-search.mjs` runs the synthetic Chromium flow when Playwright's Chromium is installed (or set `READER_CHROME` to an executable); it does not contact a production site.
 
+## Native CMS verification
+
+The repository's `TestHeadlessReaderNative` can serve this built Vue reader
+against a disposable native CMS. Set `PRESSPROUT_TEST_READER_APP` to
+`field-notes-vue`; its default remains the React example. The fixture accepts
+only those two reader directories.
+
+Run from the repository root with the existing disposable database settings
+(`PRESSPROUT_TEST_ENGINE`, `PRESSPROUT_TEST_DSN`,
+`PRESSPROUT_TEST_DATABASE`, and `PRESSPROUT_TEST_DISPOSABLE=1`). The database
+name must be `ps_` followed by exactly 32 lowercase hexadecimal digits,
+never an existing site database. Node and Playwright's Chromium must be
+available. Set `READER_NODE_MODULES` to the absolute path of a project with
+`node_modules/playwright` installed, such as
+`$PWD/examples/frontends/field-notes-vue` after `npm ci`. Set
+`READER_SCREENSHOTS` to an absolute path to an existing output directory.
+Absolute paths are needed because `go test` starts the fixture in `internal/app`.
+
+```sh
+PRESSPROUT_TEST_READER_APP=field-notes-vue \
+PRESSPROUT_TEST_READER_BROWSER="$PWD/examples/frontends/reading-room-react/test/native-browser.mjs" \
+go test ./internal/app -run '^TestHeadlessReaderNative$' -count=1
+```
+
+Both readers reuse the same browser contract. It checks real cross-origin
+anonymous requests, navigation, search and pagination, saved-language routes,
+RTL/mobile presentation, stale-response handling and removal of withdrawn
+content. The local fixture creates and publishes its own sample articles;
+it does not contact a deployed site.
+
 ## Example screens
 
 These captures use this example's real built UI and the synthetic responses in
