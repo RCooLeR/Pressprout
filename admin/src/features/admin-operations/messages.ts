@@ -1,6 +1,8 @@
 import {defineMessages} from "../../desk-language-packs";
 
 export const adminOperationMessages = defineMessages("features/admin-operations/messages", [
+  "Read exact article redirects",
+  "Read prefix redirects",
   "Inspect term deletion usage",
   "Read term translations",
   "Read historical term slugs",

@@ -194,6 +194,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.remoteMCP = c.RemoteMCP
 	if api.remoteMCP != nil {
 		api.remoteMCP.Search = c.Search
+		api.remoteMCP.PrefixRedirects = c.PatternRedirects
 		api.registerRemoteMCP()
 	}
 	api.federation = c.Federation
