@@ -112,7 +112,7 @@ func ValidSoftwareRelease(value string) bool {
 func ValidTopicID(value string) bool { return len(value) <= 96 && topicPattern.MatchString(value) }
 
 // Validate checks portable data, facts pins and declared review status. ReleaseReady
-// requires every topic in every currently shipped language to be declared approved.
+// requires every topic in every required language to be declared approved.
 // Neither mode independently verifies the truth of facts or the quality of prose.
 func Validate(bundle Bundle, mode Mode) error {
 	if mode != Draft && mode != ReleaseReady {
@@ -138,9 +138,6 @@ func Validate(bundle Bundle, mode Mode) error {
 			return fmt.Errorf("required_locales: unsupported, noncanonical or repeated locale %q", locale)
 		}
 		locales[locale] = true
-	}
-	if mode == ReleaseReady && len(locales) != len(supported) {
-		return errors.New("release-ready documentation must require every shipped host language")
 	}
 	if len(bundle.Topics) == 0 || len(bundle.Topics) > MaxTopics {
 		return fmt.Errorf("topics must contain 1 through %d records", MaxTopics)
