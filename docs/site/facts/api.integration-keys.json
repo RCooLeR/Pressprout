@@ -5,7 +5,7 @@
   "facts": [
     {
       "id": "supported-article-operations",
-      "statement": "Personal keys authorize only explicitly implemented exact operations in the machine registry. Alongside article/save/history, implemented families include editorial collection, type/schema/module-field and translation discovery; unpublished draft creation; publication and scheduling; discussion moderation; General, Reading, Search and analytics settings; private form submission review, media metadata and localized library text; navigation; review requests, decisions and comments, SEO reads and writes, reversible article Trash, retained revision restoration, taxonomy term discovery, creation, updates and deletion, visitor consent settings and history, and GA4 measurement settings. Every chosen operation has independent authority and a frozen semantic version. Catalog metadata alone cannot expose an arbitrary admin route. Full administration parity is still being extended. Keys cannot manage their own lifecycle or authenticate at /mcp.",
+      "statement": "Personal keys authorize only explicitly implemented exact operations in the machine registry. Alongside article/save/history, implemented families include editorial collection, type/schema/module-field and translation discovery; unpublished draft creation; publication and scheduling; discussion moderation; General, Reading, Search and analytics settings; private form submission review and promotion to drafts, media metadata and localized library text; navigation; review requests, decisions and comments, SEO reads and writes, reversible article Trash, retained revision restoration, taxonomy term discovery, creation, updates and deletion, visitor consent settings and history, and GA4 measurement settings. Every chosen operation has independent authority and a frozen semantic version. Catalog metadata alone cannot expose an arbitrary admin route. Full administration parity is still being extended. Keys cannot manage their own lifecycle or authenticate at /mcp.",
       "evidence": [
         {
           "path": "internal/machineops/registry.go",
@@ -628,6 +628,36 @@
         {
           "path": "internal/httpapi/media_texts_write.go",
           "locator": "authorityMediaTextsWrite"
+        }
+      ]
+    },
+    {
+      "id": "promote-form-receipt",
+      "statement": "createDraftFromFormSubmission is a separate write permission. The account must retain forms.review, content.edit and applicable field permissions. Current compatible schema and locale restrictions apply. Article restrictions are unavailable. A first promotion creates an unpublished draft and links it to the receipt in one transaction. Send title and slug. Legacy receipts need a locale on first promotion. While the link exists a repeat returns only the linked content_id without changing the item, even if it is now published or in Trash. Permanent purge clears the link. After an unknown outcome inspect the current receipt in Desk or via a separate getFormSubmission grant. Confirm a new draft is intended if purge or restore could have intervened. POST /api/v1/form-submissions/{key}/{id}/draft takes no query parameters. Personal keys may restrict language and submitted content type. Creation returns 201 and a linked repeat returns 200. An uncertain response can return 503 without an ID.",
+      "evidence": [
+        {
+          "path": "internal/storage/form_review_operations.go",
+          "locator": "lockFormReviewOperation and FenceFormReviewRelease"
+        },
+        {
+          "path": "internal/storage/form_promotion_operations.go",
+          "locator": "PromoteOperationFormSubmission"
+        },
+        {
+          "path": "internal/storage/form_review.go",
+          "locator": "promoteFormSubmissionTx and validateFormReceiptDraft"
+        },
+        {
+          "path": "internal/storage/content_purge.go",
+          "locator": "unlinkPurgedContent"
+        },
+        {
+          "path": "internal/formservice/promotion.go",
+          "locator": "PromotionInput and Promote"
+        },
+        {
+          "path": "internal/httpapi/form_promotion.go",
+          "locator": "authorityFormPromotion"
         }
       ]
     }

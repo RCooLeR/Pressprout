@@ -2,7 +2,7 @@
   "status": "technically-checked",
   "locale": "en",
   "title": "Connect an AI client with explicit CMS permissions",
-  "facts_sha256": "cce4762609def4e10d792fb62876e33e79345f222c4e60e1792f2be3a2b0dae1",
+  "facts_sha256": "cc991051f84862aecce0168b14f1d4f5f958089dc9d8676eed7a71e68d67cad8",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -3141,6 +3141,219 @@
                   {
                     "type": "text",
                     "text": " grants no access to the draft."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a33a2c9e-624f-4d4e-b19b-46a5189f49e7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Create a draft from a reviewed submission"
+        }
+      },
+      {
+        "id": "b3c2f1dc-de2e-4f9b-b523-a46be82175e1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "On a general CMS connection, request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:write",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and approve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "createDraftFromFormSubmission",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately. Send "
+                  },
+                  {
+                    "type": "text",
+                    "text": "form_key",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "submission_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "title",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "slug",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The review tools and ordinary draft creation permission do not authorize this action."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The account needs both "
+                  },
+                  {
+                    "type": "text",
+                    "text": "forms.review",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content.edit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Its field permissions and the current schema must allow the submitted values. The account’s language restriction applies. An article restriction rules out promotion. Use the receipt’s language. For a legacy receipt without a language, choose a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on first promotion."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Success returns only "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Creating a draft does not publish it. While the link exists, repeating the operation returns the same ID without overwriting anything. The item may since have been published or moved to Trash."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "After an unknown outcome or lost reply, inspect the current receipt in Desk or use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getFormSubmission",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with separate "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " approval. Permanent purge clears the link. If a purge or restore may have intervened, confirm that creating a new draft is still intended before sending another request."
                   }
                 ]
               }

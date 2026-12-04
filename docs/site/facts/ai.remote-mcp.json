@@ -5,7 +5,7 @@
   "facts": [
     {
       "id": "single-article-boundary",
-      "statement": "Selected-article grants remain bound to one saved article and approved revision; they cannot switch identity, create or translate an article, restore or publish. Separately enabled general CMS operation grants use exact per-call permissions without a selected article. Implemented families include editorial discovery, creation, publication/scheduling, discussion, settings, private form submission review, media metadata and localized library text, navigation, review requests, decisions and comments, SEO reads and writes, reversible article Trash, retained revision restoration, taxonomy term discovery, creation, updates and deletion, visitor consent settings and history, and GA4 measurement settings. Each checks current owner and target authority. Article and admin scope requests cannot be mixed, and existing article grants do not become general grants.",
+      "statement": "Selected-article grants remain bound to one saved article and approved revision; they cannot switch identity, create or translate an article, restore or publish. Separately enabled general CMS operation grants use exact per-call permissions without a selected article. Implemented families include editorial discovery, creation, publication/scheduling, discussion, settings, private form submission review and promotion to drafts, media metadata and localized library text, navigation, review requests, decisions and comments, SEO reads and writes, reversible article Trash, retained revision restoration, taxonomy term discovery, creation, updates and deletion, visitor consent settings and history, and GA4 measurement settings. Each checks current owner and target authority. Article and admin scope requests cannot be mixed, and existing article grants do not become general grants.",
       "evidence": [
         {
           "path": "internal/machineops/registry.go",
@@ -636,6 +636,36 @@
         {
           "path": "internal/remotemcp/media_texts_write.go",
           "locator": "parseMediaTexts and mediaTextsWriteTool"
+        }
+      ]
+    },
+    {
+      "id": "promote-form-receipt",
+      "statement": "createDraftFromFormSubmission is a separate write permission. The account must retain forms.review, content.edit and applicable field permissions. Current compatible schema and locale restrictions apply. Article restrictions are unavailable. A first promotion creates an unpublished draft and links it to the receipt in one transaction. Send title and slug. Legacy receipts need a locale on first promotion. While the link exists a repeat returns only the linked content_id without changing the item, even if it is now published or in Trash. Permanent purge clears the link. After an unknown outcome inspect the current receipt in Desk or via a separate getFormSubmission grant. Confirm a new draft is intended if purge or restore could have intervened. Approve the admin:write tool and supply form_key and submission_id. An uncertain response can report outcome unknown without an ID.",
+      "evidence": [
+        {
+          "path": "internal/storage/form_review_operations.go",
+          "locator": "lockFormReviewOperation and FenceFormReviewRelease"
+        },
+        {
+          "path": "internal/storage/form_promotion_operations.go",
+          "locator": "PromoteOperationFormSubmission"
+        },
+        {
+          "path": "internal/storage/form_review.go",
+          "locator": "promoteFormSubmissionTx and validateFormReceiptDraft"
+        },
+        {
+          "path": "internal/storage/content_purge.go",
+          "locator": "unlinkPurgedContent"
+        },
+        {
+          "path": "internal/formservice/promotion.go",
+          "locator": "PromotionInput and Promote"
+        },
+        {
+          "path": "internal/remotemcp/form_promotion.go",
+          "locator": "parseFormPromotion and formPromotionTool"
         }
       ]
     }
