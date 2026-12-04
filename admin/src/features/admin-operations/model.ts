@@ -35,6 +35,8 @@ export const operationLabels = {
   setConsentSettings: "Change consent settings",
   getConsentPolicies: "Read consent policy history",
   getConsentReceipts: "Read consent receipt history",
+  getMeasurementSettings: "Read measurement settings",
+  setMeasurementSettings: "Change measurement settings",
   getGeneralSettings: "Read general site settings",
   setGeneralSettings: "Change general site settings",
   getReadingSettings: "Read reading settings",
