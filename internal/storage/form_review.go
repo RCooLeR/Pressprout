@@ -187,7 +187,8 @@ func (s *Store) formReceiptDetail(ctx context.Context, tx *sql.Tx, rec ReviewFor
 }
 
 // PromoteFormSubmission serializes on the receipt so the first revision and
-// permanent link commit together. A replay never rewrites the linked content.
+// receipt link commit together. A replay never rewrites linked content.
+// Permanent content purge clears the link and permits a new promotion.
 func (s *Store) PromoteFormSubmission(ctx context.Context, site, actor uuid.UUID, key string, id uuid.UUID, in PromoteFormSubmissionInput) (uuid.UUID, bool, error) {
 	if !formKeyPattern.MatchString(key) || id == uuid.Nil {
 		return uuid.Nil, false, ErrInvalid
@@ -206,77 +207,85 @@ func (s *Store) PromoteFormSubmission(ctx context.Context, site, actor uuid.UUID
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content.edit", grant.Locale, uuid.Nil) {
-			return ErrForbidden
-		}
-		rec, raw, err := s.reviewFormSubmission(ctx, tx, site, key, id, grant.Locale, true)
-		if err != nil {
-			return err
-		}
-		if rec.ContentID != nil {
-			var locale string
-			err := tx.QueryRowContext(ctx, s.bind("SELECT locale FROM content_items WHERE site_id=? AND type_id=? AND content_id=?"),
-				s.id(site), s.id(rec.TypeID), s.id(*rec.ContentID)).Scan(&locale)
-			if errors.Is(err, sql.ErrNoRows) || (err == nil && !grant.Allows("content.edit", locale, *rec.ContentID)) {
-				return ErrNotFound
-			}
-			if err != nil {
-				return err
-			}
-			if (rec.Locale != "" && rec.Locale != locale) || (in.Locale != "" && in.Locale != locale) {
-				return fmt.Errorf("%w: destination locale does not match the linked draft", ErrConflict)
-			}
-			contentID, created = *rec.ContentID, false
-			return nil
-		}
-		locale := rec.Locale
-		if locale == "" {
-			if in.Locale == "" {
-				return fmt.Errorf("%w: destination locale is required for a legacy receipt", ErrInvalid)
-			}
-			locale = in.Locale
-		} else if in.Locale != "" && in.Locale != locale {
-			return fmt.Errorf("%w: destination locale does not match the receipt", ErrInvalid)
-		}
-		if !grant.Allows("content.edit", locale, uuid.Nil) {
-			return ErrForbidden
-		}
-		if strings.TrimSpace(in.Title) == "" || strings.TrimSpace(in.Slug) == "" {
-			return fmt.Errorf("%w: draft title and slug are required", ErrInvalid)
-		}
-		version, err := s.lockFormReceiptType(ctx, tx, site, rec.TypeID)
-		if err != nil {
-			return err
-		}
-		values, err := decodeFieldValues(raw)
-		if err != nil {
-			return err
-		}
-		if err := s.validateFormReceiptDraft(ctx, tx, rec, version, values); err != nil {
-			return err
-		}
-		body, err := prepareRevisionBody([]byte(`{"format":"pressprout.blocks","version":1,"blocks":[]}`))
-		if err != nil {
-			return err
-		}
-		snap, err := s.createDraftFrom(ctx, tx, CreateDraftInput{
-			SiteID: site, TypeID: rec.TypeID, OwnerID: actor, EditorID: actor, FieldEditRole: grant.Role,
-			Locale: locale, Title: in.Title, Slug: in.Slug, Values: values,
-		}, body, nil)
-		if err != nil {
-			return err
-		}
-		if _, err = tx.ExecContext(ctx, s.bind("UPDATE form_submissions SET promoted_content_id=? WHERE site_id=? AND form_key=? AND submission_id=?"),
-			s.id(snap.ContentID), s.id(site), key, s.id(id)); err != nil {
-			return err
-		}
-		contentID, created = snap.ContentID, true
-		return nil
+		return s.promoteFormSubmissionTx(ctx, tx, site, actor, key, id, in, grant, uuid.Nil, &contentID, &created)
 	})
 	if err != nil {
 		return uuid.Nil, false, err
 	}
 	return contentID, created, nil
+}
+
+func (s *Store) promoteFormSubmissionTx(ctx context.Context, tx *sql.Tx, site, actor uuid.UUID, key string, id uuid.UUID, in PromoteFormSubmissionInput, grant UserGrant, typ uuid.UUID, contentID *uuid.UUID, created *bool) error {
+	*contentID, *created = uuid.Nil, false
+	if !grant.Allows("content.edit", grant.Locale, uuid.Nil) {
+		return ErrForbidden
+	}
+	rec, raw, err := s.reviewFormSubmission(ctx, tx, site, key, id, grant.Locale, true)
+	if err != nil {
+		return err
+	}
+	if typ != uuid.Nil && rec.TypeID != typ {
+		return ErrNotFound
+	}
+	if rec.ContentID != nil {
+		var locale string
+		err := tx.QueryRowContext(ctx, s.bind("SELECT locale FROM content_items WHERE site_id=? AND type_id=? AND content_id=?"),
+			s.id(site), s.id(rec.TypeID), s.id(*rec.ContentID)).Scan(&locale)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && !grant.Allows("content.edit", locale, *rec.ContentID)) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if (rec.Locale != "" && rec.Locale != locale) || (in.Locale != "" && in.Locale != locale) {
+			return fmt.Errorf("%w: destination locale does not match the linked draft", ErrConflict)
+		}
+		*contentID, *created = *rec.ContentID, false
+		return nil
+	}
+	locale := rec.Locale
+	if locale == "" {
+		if in.Locale == "" {
+			return fmt.Errorf("%w: destination locale is required for a legacy receipt", ErrInvalid)
+		}
+		locale = in.Locale
+	} else if in.Locale != "" && in.Locale != locale {
+		return fmt.Errorf("%w: destination locale does not match the receipt", ErrInvalid)
+	}
+	if !grant.Allows("content.edit", locale, uuid.Nil) {
+		return ErrForbidden
+	}
+	if strings.TrimSpace(in.Title) == "" || strings.TrimSpace(in.Slug) == "" {
+		return fmt.Errorf("%w: draft title and slug are required", ErrInvalid)
+	}
+	version, err := s.lockFormReceiptType(ctx, tx, site, rec.TypeID)
+	if err != nil {
+		return err
+	}
+	values, err := decodeFieldValues(raw)
+	if err != nil {
+		return err
+	}
+	if err := s.validateFormReceiptDraft(ctx, tx, rec, version, values); err != nil {
+		return err
+	}
+	body, err := prepareRevisionBody([]byte(`{"format":"pressprout.blocks","version":1,"blocks":[]}`))
+	if err != nil {
+		return err
+	}
+	snap, err := s.createDraftFrom(ctx, tx, CreateDraftInput{
+		SiteID: site, TypeID: rec.TypeID, OwnerID: actor, EditorID: actor, FieldEditRole: grant.Role,
+		Locale: locale, Title: in.Title, Slug: in.Slug, Values: values,
+	}, body, nil)
+	if err != nil {
+		return err
+	}
+	if _, err = tx.ExecContext(ctx, s.bind("UPDATE form_submissions SET promoted_content_id=? WHERE site_id=? AND form_key=? AND submission_id=?"),
+		s.id(snap.ContentID), s.id(site), key, s.id(id)); err != nil {
+		return err
+	}
+	*contentID, *created = snap.ContentID, true
+	return nil
 }
 
 func (s *Store) validateFormReceiptDraft(ctx context.Context, tx *sql.Tx, rec ReviewFormReceipt, version int64, values []FieldValue) error {

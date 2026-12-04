@@ -255,6 +255,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		if definition.Domain == "forms" {
 			fields, required = formSubmissionFields(route.ID)
 			description = "Read private form submissions with the exact approved operation and current forms.review permission. Account and credential language restrictions intersect before paging; a credential type restriction selects receipts for that type. Article restrictions are not supported. Detail fields obey current field visibility. This does not create drafts or disclose notification recipients."
+			if route.ID == "createDraftFromFormSubmission" {
+				fields, required = formPromotionFields()
+				description = "Create one private draft from a submitted receipt with exact consent and current forms.review and content.edit permissions. Locale and type restrictions apply; article restrictions are not supported. While the receipt link exists, repeating the same receipt returns its linked content ID without rewriting it. Permanent purge clears the link; inspect the receipt before retrying uncertain outcomes. No publishing or notification settings access is granted."
+			}
 		}
 		if definition.Domain == "media" {
 			fields, required = mediaInputFields(route.ID)
@@ -422,6 +426,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 				return s.mediaMetadataWriteTool(ctx, remote, route.ID, req)
 			}
 			if definition.Domain == "forms" {
+				if route.ID == "createDraftFromFormSubmission" {
+					return s.formPromotionTool(ctx, remote, req)
+				}
 				return s.formSubmissionTool(ctx, remote, route.ID, req)
 			}
 			if definition.Domain == "media" {
