@@ -3,7 +3,7 @@
   "info": {
     "title": "Pressprout editorial API",
     "version": "0.1.0",
-    "description": "Same-origin editorial API. Send the configured admin Origin with session-authenticated mutations. Dedicated external editorial bearer endpoints accept native clients without Origin. Personal integration keys are accepted only by the documented saved-article read/save operations, without Origin or a Desk cookie; their lifecycle remains session-only. Item and schema writes use strong version ETags unless the operation specifies a version in the request body. Each collection specifies its cursor format. Responses containing editor data are private."
+    "description": "Send the configured admin Origin for mutations authenticated by a Desk session. Dedicated external editorial bearer endpoints accept native clients without Origin. Personal integration keys work only on operations marked personal_key in x-pressprout-operation.machine_http. The key must grant the exact operation, and the current owner permissions and all applicable credential restrictions must allow the target. Send no Origin or Desk cookie with a key. Key management requires a session. Item and schema writes use strong version ETags unless the operation specifies a version in the request body. Each collection specifies its cursor format. Responses containing editor data are private."
   },
   "servers": [
     {
@@ -263,7 +263,7 @@
         "security": [{"session": []}, {"loopbackSession": []}, {"personalIntegrationBearer": []}],
         "summary": "Save selected SEO fields as a draft revision",
         "description": "Applies only the supplied fields. An empty string clears a text override and false clears a crawler restriction. A request that leaves the SEO unchanged keeps the current draft version. Each request applies to one draft and leaves any publication unchanged.",
-        "parameters": [{"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Strong quoted draft version from the row."}],
+        "parameters": [{"$ref":"#/components/parameters/sessionOrigin"},{"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Strong quoted draft version from the row."}],
         "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EditorialSEOPatch"}}}},
         "responses": {
           "200":{"description":"Saved draft SEO","headers":{"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EditorialSEODraft"}}}},
@@ -345,7 +345,7 @@
         "security": [{"session": []}, {"loopbackSession": []}, {"personalIntegrationBearer": []}],
         "summary": "Replace private SEO focus phrases for one draft",
         "description": "Requires read_draft and edit in the article's scope. Omit related to preserve the existing related groups. Supply both arrays empty to clear all focus data. A related group requires a primary focus and each group must have a distinct head. An unchanged normalized selection keeps its current version. Focus uses a private version independent of article revisions and publication.",
-        "parameters": [{"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Strong quoted SEO focus version from GET, including quoted zero for unconfigured focus."}],
+        "parameters": [{"$ref":"#/components/parameters/sessionOrigin"},{"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Strong quoted SEO focus version from GET, including quoted zero for unconfigured focus."}],
         "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["phrases"],"properties":{"phrases":{"$ref":"#/components/schemas/SEOFocusPhrases"},"related":{"$ref":"#/components/schemas/SEORelatedFocus"}}}}}},
         "responses": {
           "200":{"description":"Saved private SEO focus","headers":{"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SEOFocus"}}}},
@@ -1820,6 +1820,7 @@
         "summary": "Replace homepage and language settings for the configured public host",
         "description": "Requires a site-wide operator grant and, for cookie sessions, the configured admin Origin. Include the default locale among 1 to 32 distinct canonical locale tags. Select a current public article on this host in the same locale, or omit content_id for the locale archive. A newly selected posts page must be a current public core/page on this site and host in the same locale, with a different ID from the homepage. Omitting posts_per_page, feed_items or feed_content preserves that setting. Omitting posts_page_id preserves the saved selection for a retained locale; null clears it. Personal keys and delegated MCP require this exact approved operation and the owner's current site-wide operator rights. The public host is server-bound; callers cannot supply site/host identities or editorial selectors. Private responses are fenced before release. Reading settings contain no administration-email field. Omitting site_title or tagline preserves the saved value for a retained locale; an empty string clears it. Omitting content_id selects the locale archive. Issuing authority, native validation, optional-value resolution, CAS, cache invalidation and commit-time expiry share one transaction. If a committed reply cannot be safely released, read before retrying.",
         "parameters": [
+          {"$ref": "#/components/parameters/sessionOrigin"},
           {
             "name": "If-Match",
             "in": "header",
@@ -2212,7 +2213,7 @@
         "summary": "Replace a navigation menu",
         "description": "Requires a site-wide operator grant. Personal keys and delegated MCP require the independent exact saveNavigationMenu permission and current unrestricted operator authority. Credentials, expiry and restore epoch are checked through the save and its response fence; a withheld receipt may mean the save committed. Send the current strong ETag as If-Match, including version 0 when creating the menu. The submitted tree may contain up to 100 entries across four levels. Article IDs must belong to the menu's site and locale. An empty entries array clears the menu. A name sets the menu's label (an empty string removes it); without one the menu keeps its name. A menu created under the key of a deleted menu continues that key's audited versions, so its first version can be above 1.",
         "parameters": [
-          {"$ref":"#/components/parameters/origin"},
+          {"$ref":"#/components/parameters/sessionOrigin"},
           {"$ref":"#/components/parameters/ifMatch"}
         ],
         "requestBody": {
@@ -2267,7 +2268,7 @@
         "summary": "Delete a navigation menu",
         "description": "Requires a site-wide operator grant and the independent exact deleteNavigationMenu permission for delegated credentials. Current credential/operator/restore/expiry checks remain held through the native CAS, audit tombstone, cascade and public invalidation. The final receipt is fenced; an unknown commit or withheld post-commit receipt returns outcome-unknown. Send the current strong ETag as If-Match. Removes the menu, its article and term references and the theme locations that show it in this locale (those locations fall back to the menu whose key is the location). The menu audit keeps the deletion.",
         "parameters": [
-          {"$ref":"#/components/parameters/origin"},
+          {"$ref":"#/components/parameters/sessionOrigin"},
           {"$ref":"#/components/parameters/ifMatch"}
         ],
         "responses": {
@@ -2335,7 +2336,7 @@
         "summary": "Choose the menus theme locations show in a locale",
         "description": "Requires a site-wide operator grant and the exact assignNavigationLocations permission for delegated credentials. There is no If-Match precondition or assignment CAS. Input is at most 32 KiB. Issuing authority and expiry remain locked through the native transaction; theme reference/generation and authority are fenced before output. Unknown commit or withheld post-commit receipt returns outcome-unknown; read before retrying. Sets each named location to a menu saved in this locale, or clears it with an empty menu_key; locations not named keep their menus. Changed locations invalidate the cached pages that show them. The last write wins.",
         "parameters": [
-          {"$ref":"#/components/parameters/origin"}
+          {"$ref":"#/components/parameters/sessionOrigin"}
         ],
         "requestBody": {
           "required": true,
@@ -3012,7 +3013,7 @@
         "description": "Native sessions may use any retained source_revision and retain native server-selected inheritance. Personal keys and format-4 delegated MCP require the independent exact createTranslation permission and permit only source_revision equal to the source current draft revision at commit time, with independent strong current-source If-Match CAS. Historical revisions remain unsupported even with history consent. Both source read and destination create/read rights are checked. Locale/article selectors are rejected at credential issuance; an exact type selector constrains source, destination and article pickers. Creates another unpublished identity, copying permitted copy_once/shared fields and source layout. Hidden/edit-restricted seeds or inaccessible picker/media references reject the whole delegated operation. Delegated credentials cannot newly select private media, including automatic seeds. Source body/title, terms, cover and module overrides are not inherited; supplied values retain native semantics. No automatic publishing, retained-source adoption or idempotent replay. Unknown COMMIT outcomes require separately authorized lookup before retry. Private receipts use the native encoded-article ceiling and fence current credentials, actual OAuth actor, expiry, restore epoch, schema and both identities before release.",
         "parameters": [
           {
-            "$ref": "#/components/parameters/origin"
+            "$ref": "#/components/parameters/sessionOrigin"
           },
           {
             "$ref": "#/components/parameters/ifMatch"
@@ -3947,6 +3948,7 @@
         "summary": "Set an article edition's visitor comment policy",
         "description": "Requires discussion.moderate within the article's editorial scope. Use the current policy ETag for If-Match. Saving a policy records an editorial decision that takes precedence over later WordPress imports. Personal keys and general delegated MCP require this exact approved operation and current owner rights; article calls resolve the real target and intersect credential selectors. Private responses are fenced before release.",
         "parameters": [
+          {"$ref": "#/components/parameters/sessionOrigin"},
           {
             "name": "If-Match",
             "in": "header",
@@ -4070,6 +4072,7 @@
         "summary": "Update an article discussion entry's moderation status",
         "description": "Requires discussion.moderate within the article's editorial scope. Use the discussion entry's version for If-Match. Personal keys and general delegated MCP require this exact approved operation and current owner rights; article calls resolve the real target and intersect credential selectors. Private responses are fenced before release. Approving a comment can make it public when the parent content is eligible. Only approved, pending, spam and trash are accepted transitions; post_trashed is internal.",
         "parameters": [
+          {"$ref": "#/components/parameters/sessionOrigin"},
           {
             "name": "If-Match",
             "in": "header",
@@ -4480,7 +4483,7 @@
         },
         "summary": "Request review of the exact current draft revision",
         "description": "Requires article read and edit access. Send the article version in If-Match. A request starts review participation without changing the article version. Only one request can exist for a revision.",
-        "parameters": [{"$ref":"#/components/parameters/origin"},{"$ref":"#/components/parameters/ifMatch"}],
+        "parameters": [{"$ref":"#/components/parameters/sessionOrigin"},{"$ref":"#/components/parameters/ifMatch"}],
         "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EditorialReviewRequest"}}}},
         "responses": {
           "201":{"description":"The pending review","headers":{"ETag":{"description":"Version of this review.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EditorialReview"}}}},
@@ -4528,7 +4531,7 @@
         },
         "summary": "Approve or request changes for a pending review",
         "description": "Send the review version in If-Match. The decision requires a current draft and an eligible publisher who is neither the requester nor the owner. When assigned, only the assignee can decide.",
-        "parameters": [{"$ref":"#/components/parameters/origin"},{"$ref":"#/components/parameters/ifMatch"}],
+        "parameters": [{"$ref":"#/components/parameters/sessionOrigin"},{"$ref":"#/components/parameters/ifMatch"}],
         "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EditorialReviewDecision"}}}},
         "responses": {
           "200":{"description":"The decided review","headers":{"ETag":{"description":"Version of this review.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EditorialReview"}}}},
@@ -4653,7 +4656,7 @@
         "description": "Requires draft edit access or eligibility as the assigned or unassigned reviewer. Send a client-generated request UUID and reuse it for an identical retry. Commenting does not advance the article or review version.",
         "parameters": [
           {
-            "$ref": "#/components/parameters/origin"
+            "$ref": "#/components/parameters/sessionOrigin"
           }
         ],
         "requestBody": {
@@ -4993,7 +4996,7 @@
         "description": "Requires current draft read/edit access intersected with account and credential locale/article/type restrictions, and exact restoreRevision consent for delegated credentials. Appends a new unpublished draft with strong current item If-Match CAS; publication and schedules remain unchanged. Replays the selected same-item retained layout, body, editable fields, terms, media, attribution and module overrides against current schema. Today's protected fields and shared-edition retention remain authoritative. Historical picker and media IDs keep native retention semantics, including out-of-scope/retracted selections; their presence in the projected response grants no target read or media delivery. Deleted localized terms are omitted and listed in dropped_term_ids. Body/query are ignored, never override input. No automatic retry follows unknown COMMIT or rollback; inspect the current draft before trying again. The bounded committed role-projected Article is fenced for live credentials, actual actor, expiry, restore epoch, active schema, item and retained source before release.",
         "parameters": [
           {
-            "$ref": "#/components/parameters/origin"
+            "$ref": "#/components/parameters/sessionOrigin"
           },
           {
             "$ref": "#/components/parameters/ifMatch"
@@ -5148,7 +5151,7 @@
         "summary": "Create a term or save its localization",
         "parameters": [
           {
-            "$ref": "#/components/parameters/origin"
+            "$ref": "#/components/parameters/sessionOrigin"
           }
         ],
         "requestBody": {
@@ -5266,7 +5269,7 @@
         "security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],
         "summary":"Update a term localization",
         "description":"Requires an unrestricted site-wide operator and the exact updateTaxonomyTerm grant for delegated calls. Send expected_state containing the current label, slug, description and parent_id. Check terms before retrying an uncertain result.",
-        "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"}],
+        "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/sessionOrigin"}],
         "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["kind","locale","label","slug","expected_state"],"properties":{"kind":{"type":"string","enum":["category","tag"]},"locale":{"type":"string"},"label":{"type":"string"},"slug":{"type":"string"},"description":{"type":"string"},"parent_id":{"type":"string"},"expected_state":{"type":"object","additionalProperties":false,"required":["label","slug","description","parent_id"],"properties":{"label":{"type":"string"},"slug":{"type":"string"},"description":{"type":"string"},"parent_id":{"type":"string","format":"uuid"}}}}}}}},
         "responses":{"200":{"description":"Updated term"},"409":{"description":"Current state changed"},"default":{"$ref":"#/components/responses/Problem"}}
       },
@@ -5298,7 +5301,7 @@
         "summary": "Delete one localization of a term",
         "description": "Requires a site-wide operator grant. Works like deleting a term in WordPress: every article in the locale whose current draft or published revision has the term gets new revisions without it (a live article's copy is republished at its address and visibility), and menu entries that link to the term's archive are removed with an audited menu version; a removed entry's children move up. Earlier revisions keep the term. Then the localization's label, slug, description, archive addresses and term field values go. Deleting the last localization moves the term's children to its parent. If an article cannot be rewritten, the localization stays and the taxonomy-term-in-use problem reports what still uses it and what already changed; repeating the request continues. Delegated callers require the exact deleteTaxonomyTerm grant and a complete current snapshot; their response reports confirmed progress and an explicit status. Inspect the term and articles before retrying partial or unknown outcomes.",
         "parameters": [
-          {"$ref":"#/components/parameters/origin"},
+          {"$ref":"#/components/parameters/sessionOrigin"},
           {"name":"locale","in":"query","required":true,"schema":{"type":"string"},"description":"Locale of the localization to delete."}
         ],
         "requestBody":{"required":false,"description":"Required for delegated requests: full current state of this localization and its shared parent.","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["expected_state"],"properties":{"expected_state":{"type":"object","additionalProperties":false,"required":["label","slug","description","parent_id"],"properties":{"label":{"type":"string"},"slug":{"type":"string"},"description":{"type":"string"},"parent_id":{"type":"string","format":"uuid"}}}}}}}},
@@ -5911,6 +5914,7 @@
     "summary": "Save or clear a version's searchable library description",
     "description": "Operator only. Supply an empty string to clear. Clearing a saved description retains its revision history counter for concurrent editors. Native Desk, personal integration keys and delegated MCP share the current site-wide operator authority and conditional write. Locale, type and article credential selectors are rejected. The bounded receipt is the committed metadata snapshot; this grant never changes media visibility, bytes or download entitlements. Reload current metadata before retrying an unknown write outcome.",
     "parameters": [
+      {"$ref": "#/components/parameters/sessionOrigin"},
       {
         "name": "If-Match",
         "in": "header",
@@ -6113,7 +6117,7 @@
     "description": "Operator only. Send the quoted rights revision in If-Match, including revision 0 for new terms. Native Desk, personal integration keys and delegated MCP share the current site-wide operator authority and conditional write. Locale, type and article credential selectors are rejected. The bounded receipt is the committed metadata snapshot; this grant never changes media visibility, bytes or download entitlements. Reload current metadata before retrying an unknown write outcome.",
     "parameters": [
       {
-        "$ref": "#/components/parameters/origin"
+        "$ref": "#/components/parameters/sessionOrigin"
       },
       {
         "$ref": "#/components/parameters/ifMatch"
@@ -8092,7 +8096,7 @@
     "/analytics/searches": {"get":{"operationId":"listAnalyticsSearches","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"listAnalyticsSearches","relation":"shared_authority"}},"summary":"Rank site search terms in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Lists terms with at least 3 searches in the range (kept 90 days); the rest are counted in hidden_terms and hidden_searches. sort=empty orders by searches without results. Personal keys require this exact operation and no locale/type/article selector. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}},{"name":"sort","in":"query","schema":{"type":"string","enum":["empty"]}}],"responses":{"200":{"description":"A page of search terms","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSearchPage"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
     "/analytics/not-found": {"get":{"operationId":"getAnalyticsNotFound","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsNotFound","relation":"shared_authority"}},"summary":"Read the 404 report's last 30 days for Analytics","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Daily hits and the top 100 missing paths of the existing 404 report for this host; enabled reports the stored 404 monitor setting (Analytics settings in the desk; on by default). Days are site days. can_redirect is true for operators. Personal keys require this exact operation and no locale/type/article selector. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","responses":{"200":{"description":"Missing page statistics","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsNotFound"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
     "/analytics/export.csv": {"get":{"operationId":"exportAnalytics","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"transfer","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"exportAnalytics","relation":"shared_authority"}},"summary":"Download a statistics report as CSV","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Dates are site days. report=days: date, views, listing_views, entrances, views_from_other_sites, views_from_search_engines, views_from_social_networks, direct_views, internal_views, searches, searches_without_results, bot_requests_filtered, not_found. report=articles: date, content_id, locale, title, path, views. report=listings: date, listing, reference, locale, views. report=referrers: date, referrer_host, category, views. report=searches: locale, term, searches, searches_without_results (range totals, terms with at least 3 searches). One download at a time per instance (503 export-busy). Personal keys require this exact operation and no locale/type/article selector. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. CSV is fully generated before headers, bounded to 100000 data rows and 16 MiB. MCP returns at most 100 ordered CSV-equivalent rows and 64 KiB of encoded cells per page, with a bounded deterministic continuation; it is not an immutable report snapshot.","parameters":[{"name":"report","in":"query","required":true,"schema":{"type":"string","enum":["days","articles","listings","referrers","searches"]}},{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}}],"responses":{"200":{"description":"UTF-8 CSV with a header row","headers":{"Content-Disposition":{"description":"Attachment with a CSV filename.","schema":{"type":"string"}}},"content":{"text/csv":{"schema":{"type":"string"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
-    "/consent/settings": {"get":{"operationId":"getConsentSettings","x-pressprout-operation":{"version":1,"domain":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getConsentSettings","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Read consent settings and policy","description":"Requires a site-wide operator grant. The template diagnostic samples the default article only.","responses":{"200":{"description":"Settings, current policy and template diagnostic","headers":{"ETag":{"description":"Current settings revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConsentSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}}},"put":{"operationId":"setConsentSettings","x-pressprout-operation":{"version":1,"domain":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"setConsentSettings","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Update consent settings","description":"Requires a site-wide operator grant and current If-Match revision. Material policy changes require a fresh visitor choice. The reserved ga4 declaration is managed through measurement settings.","parameters":[{"$ref":"#/components/parameters/ifMatch"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConsentEditableSettings"}}}},"responses":{"200":{"description":"Updated settings and policy","headers":{"ETag":{"description":"Current settings revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConsentSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/consent/settings": {"get":{"operationId":"getConsentSettings","x-pressprout-operation":{"version":1,"domain":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getConsentSettings","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Read consent settings and policy","description":"Requires a site-wide operator grant. The template diagnostic samples the default article only.","responses":{"200":{"description":"Settings, current policy and template diagnostic","headers":{"ETag":{"description":"Current settings revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConsentSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}}},"put":{"operationId":"setConsentSettings","x-pressprout-operation":{"version":1,"domain":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"setConsentSettings","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Update consent settings","description":"Requires a site-wide operator grant and current If-Match revision. Material policy changes require a fresh visitor choice. The reserved ga4 declaration is managed through measurement settings.","parameters":[{"$ref":"#/components/parameters/sessionOrigin"},{"$ref":"#/components/parameters/ifMatch"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConsentEditableSettings"}}}},"responses":{"200":{"description":"Updated settings and policy","headers":{"ETag":{"description":"Current settings revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConsentSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
     "/consent/policies": {"get":{"operationId":"getConsentPolicies","x-pressprout-operation":{"version":1,"domain":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getConsentPolicies","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Read retained consent policy snapshots","description":"Requires a site-wide operator grant. Returns at most 128 retained policy snapshots for this site.","responses":{"200":{"description":"Retained policy snapshots","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["policies"],"properties":{"policies":{"type":"array","maxItems":128,"items":{"$ref":"#/components/schemas/ConsentPolicy"}}}}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
     "/consent/receipts": {"get":{"operationId":"getConsentReceipts","x-pressprout-operation":{"version":1,"domain":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getConsentReceipts","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Read recent consent choices","description":"Requires a site-wide operator grant. Returns at most 50 recent records, scoped to this site, without IP addresses, user agents or page URLs.","responses":{"200":{"description":"Recent consent records","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["receipts"],"properties":{"receipts":{"type":"array","maxItems":50,"items":{"$ref":"#/components/schemas/ConsentReceiptSummary"}}}}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
     "/measurement/settings": {
@@ -8185,6 +8189,7 @@
         "summary": "Update optional GA4 measurement settings",
         "description": "Requires a site-wide operator grant and the current version in If-Match; a stale version returns 409. Fresh and restored installations are disabled. Requires the exact operation grant and a current site-wide operator without credential selectors. Administration email is excluded. Saves the settings and immutable consent policy together. Visitor opt-in remains required. An unknown commit or withheld committed receipt returns 503 outcome-unknown; read current settings before retrying.",
         "parameters": [
+          {"$ref": "#/components/parameters/sessionOrigin"},
           {
             "$ref": "#/components/parameters/ifMatch"
           }
@@ -8253,7 +8258,7 @@
         ]
       }
     },
-    "/analytics/settings": {"get":{"operationId":"getAnalyticsSettings","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsSettings","relation":"shared_authority"}},"summary":"Read whether the public server collects statistics","description":"Requires a site-wide operator grant. Collection and the 404 monitor are on by default (version 0). The ETag carries the version. Personal keys require this exact operation and no locale/type/article selector. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. Settings read and write each require the corresponding explicit permission and a live site operator owner.","responses":{"200":{"description":"Collection setting","headers":{"ETag":{"description":"The setting version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]},"put":{"operationId":"setAnalyticsSettings","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"setAnalyticsSettings","relation":"shared_authority"}},"summary":"Turn statistics collection and the 404 monitor on or off","description":"Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). Serving processes apply the change within 15 seconds; turning collection off keeps the counted statistics; the 404 monitor is a separate setting. A stale version returns 409 with the current ETag. Personal keys require this exact operation and no locale/type/article selector. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. Settings read and write each require the corresponding explicit permission and a live site operator owner.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["enabled","not_found_monitor"],"additionalProperties":false,"properties":{"enabled":{"type":"boolean"},"not_found_monitor":{"type":"boolean","description":"Count requests for missing pages."}}}}}},"responses":{"200":{"description":"Saved setting","headers":{"ETag":{"description":"The new version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
+    "/analytics/settings": {"get":{"operationId":"getAnalyticsSettings","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsSettings","relation":"shared_authority"}},"summary":"Read whether the public server collects statistics","description":"Requires a site-wide operator grant. Collection and the 404 monitor are on by default (version 0). The ETag carries the version. Personal keys require this exact operation and no locale/type/article selector. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. Settings read and write each require the corresponding explicit permission and a live site operator owner.","responses":{"200":{"description":"Collection setting","headers":{"ETag":{"description":"The setting version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]},"put":{"parameters":[{"$ref":"#/components/parameters/sessionOrigin"}],"operationId":"setAnalyticsSettings","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"setAnalyticsSettings","relation":"shared_authority"}},"summary":"Turn statistics collection and the 404 monitor on or off","description":"Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). Serving processes apply the change within 15 seconds; turning collection off keeps the counted statistics; the 404 monitor is a separate setting. A stale version returns 409 with the current ETag. Personal keys require this exact operation and no locale/type/article selector. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. Settings read and write each require the corresponding explicit permission and a live site operator owner.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["enabled","not_found_monitor"],"additionalProperties":false,"properties":{"enabled":{"type":"boolean"},"not_found_monitor":{"type":"boolean","description":"Count requests for missing pages."}}}}}},"responses":{"200":{"description":"Saved setting","headers":{"ETag":{"description":"The new version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
     "/reports/not-found": {
       "get": {
         "operationId": "listNotFoundReport",
@@ -8452,7 +8457,7 @@
         "security": [{"session": []}, {"loopbackSession": []}, {"personalIntegrationBearer": []}],
         "summary": "Replace the site's SEO defaults",
         "description": "Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). The body is the complete settings object, as for seo set; omitted members are cleared. A newly chosen social_image or organization_logo must be a media version with a public rendition (PUT /media/versions/{id}/featured-rendition), else 422 seo-image-unavailable. Public pages use the change at once on every serving instance. A stale version returns 409 with the current ETag.",
-        "parameters": [{"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}}],
+        "parameters": [{"$ref":"#/components/parameters/sessionOrigin"},{"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SiteSEO"}}}},
         "responses": {
           "200": {
@@ -8592,6 +8597,7 @@
         "summary": "Change the site's limits on accepted visitor comments",
         "description": "Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). Changes apply at once on every serving instance and keep the current window's counts. A stale version returns 409 with the current ETag. Personal keys and general delegated MCP require this exact approved operation and current owner rights; article calls resolve the real target and intersect credential selectors. Private responses are fenced before release.",
         "parameters": [
+          {"$ref": "#/components/parameters/sessionOrigin"},
           {
             "name": "If-Match",
             "in": "header",
@@ -9513,6 +9519,7 @@
         "summary": "Choose reader search policy for this public host",
         "description": "Requires a site-wide operator grant, current If-Match and, for cookie sessions, the configured admin Origin. Runtime follows deployment configuration; keyword disables vector retrieval; hybrid approves exactly the runtime profile fingerprint. An absent or changed profile uses keyword results until explicitly approved. This does not install a model or rebuild indexes. Stale saves return 412; unknown profiles return 422. Personal integration keys and delegated MCP require this independent exact operation and the consenting owner's current site-wide operator grant. The publication host and runtime are bound by the server; callers cannot supply provider origins, model settings, credentials or administration email. Replies are private, no-store, bounded to 16 KiB and fenced before release. Input retains the native 1 KiB JSON bound. Issuing authority, profile approval, CAS and commit-time expiry share one transaction. Read current settings before retrying a committed reply with an unknown outcome.",
         "parameters": [
+          {"$ref": "#/components/parameters/sessionOrigin"},
           {
             "name": "If-Match",
             "in": "header",
@@ -9707,7 +9714,7 @@
         "description": "Requires a site-wide operator grant, the configured admin Origin for cookie sessions and the current version in If-Match (\"0\" before the first save). A change advances the site's settings generation, so cached pages render dates again. A stale version returns 412 with the current ETag; an invalid value returns 422. Personal keys and delegated MCP require this exact approved operation and current site-wide operator rights. Their typed projection excludes admin_email entirely; native Desk sessions retain administration-email access. Private responses are fenced before release. Machine requests reject any admin_email member, including null or an empty string, and preserve the current stored email inside the same locked CAS transaction. A committed save whose reply cannot be safely released has an unknown outcome; reload before retrying.",
         "parameters": [
           {
-            "$ref": "#/components/parameters/origin"
+            "$ref": "#/components/parameters/sessionOrigin"
           },
           {
             "name": "If-Match",
@@ -12081,7 +12088,7 @@
         "description": "Creates one new unpublished identity and revision one; requires native edit access and exact createDraft for delegated credentials. Existing-article selectors cannot create. Locale and type selectors constrain creation and references. Native sessions retain operator private-media selection; delegated creation cannot newly select private media solely from owner rights. No publishing or idempotency token: uncertain outcomes require checking the article list before retrying. Responses are private no-store and fence the issuing credential, actual new identity and field projection before release. An invalid or unavailable layout returns HTTP 422. An inaccessible article selection returns article-reference-unavailable. A missing, inaccessible or incorrectly typed media version returns media-reference-unavailable. Both selection problems use HTTP 422.",
         "parameters": [
           {
-            "$ref": "#/components/parameters/origin"
+            "$ref": "#/components/parameters/sessionOrigin"
           }
         ],
         "requestBody": {
@@ -12812,7 +12819,7 @@
         "description": "An invalid or newly selected unavailable layout returns HTTP 422. New article and media selections must be accessible and match the field. A retained selection in the same field occurrence can stay when the target becomes unavailable.",
         "parameters": [
           {
-            "$ref": "#/components/parameters/origin"
+            "$ref": "#/components/parameters/sessionOrigin"
           },
           {
             "$ref": "#/components/parameters/ifMatch"
@@ -12884,7 +12891,7 @@
     "/content/{id}/trash": {
       "parameters": [
         {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},
-        {"$ref":"#/components/parameters/origin"},
+        {"$ref":"#/components/parameters/sessionOrigin"},
         {"$ref":"#/components/parameters/ifMatch"}
       ],
       "put": {
@@ -13170,7 +13177,7 @@
         "description": "Articles participating in editorial review require approval of the exact revision before publication.",
         "parameters": [
           {
-            "$ref": "#/components/parameters/origin"
+            "$ref": "#/components/parameters/sessionOrigin"
           },
           {
             "$ref": "#/components/parameters/ifMatch"
@@ -13233,7 +13240,7 @@
         "summary": "Withdraw the publication",
         "parameters": [
           {
-            "$ref": "#/components/parameters/origin"
+            "$ref": "#/components/parameters/sessionOrigin"
           },
           {
             "$ref": "#/components/parameters/ifMatch"
@@ -13733,7 +13740,7 @@
         "description": "Articles participating in editorial review require approval of the exact revision before scheduling.",
         "parameters": [
           {
-            "$ref": "#/components/parameters/origin"
+            "$ref": "#/components/parameters/sessionOrigin"
           },
           {
             "$ref": "#/components/parameters/ifMatch"
@@ -13795,7 +13802,7 @@
         "summary": "Cancel the current schedule",
         "parameters": [
           {
-            "$ref": "#/components/parameters/origin"
+            "$ref": "#/components/parameters/sessionOrigin"
           }
         ],
         "requestBody": {
@@ -14452,6 +14459,16 @@
           "example": "\"3\""
         }
       },
+      "sessionOrigin": {
+        "name": "Origin",
+        "in": "header",
+        "required": false,
+        "description": "For a Desk session, send the configured admin origin. For a personal integration key, omit this header and the Desk session cookie.",
+        "schema": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
       "origin": {
         "name": "Origin",
         "in": "header",
@@ -14503,7 +14520,7 @@
   "type": "http",
   "scheme": "bearer",
   "bearerFormat": "ppk1_<uuid>_<base64url-secret>",
-  "description": "Personal server-to-server keys accepted only by article/read and saved-draft save, with no Origin and no Desk cookie. HTTPS or explicit loopback development."
+  "description": "Use a server-to-server key only for an explicitly granted personal_key operation within the current owner and key scopes. Omit Origin and the Desk session cookie. Use HTTPS or explicit loopback development."
 }
 },
     "schemas": {
