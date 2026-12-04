@@ -240,6 +240,7 @@ func PerCallRoutes() []Route {
 	result = append(result, RoleWriteRoutes()...)
 	result = append(result, TaxonomyInspectionRoutes()...)
 	result = append(result, RedirectReadRoutes()...)
+	result = append(result, DiagnosticReadRoutes()...)
 	result = append(result, MediaRoutes()...)
 	result = append(result, MediaMetadataWriteRoutes()...)
 	result = append(result, ContentCollectionRoutes()...)
@@ -468,6 +469,18 @@ func ManagedAccountRoutes() []Route {
 func ManagedAccountOperation(method, pattern string) string {
 	for _, route := range ManagedAccountRoutes() {
 		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func DiagnosticReadRoutes() []Route {
+	return []Route{{"getSiteHealth", "GET", "GET /api/v1/site/health", "getSiteHealth"}, {"getCrawlerReadiness", "GET", "GET /api/v1/site/crawler-readiness", "getCrawlerReadiness"}}
+}
+func DiagnosticReadOperation(method, pattern string) string {
+	for _, route := range DiagnosticReadRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD") {
 			return route.ID
 		}
 	}

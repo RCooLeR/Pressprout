@@ -5,8 +5,6 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/google/uuid"
-
 	"pressprout/internal/access"
 	"pressprout/internal/storage"
 )
@@ -77,18 +75,5 @@ func (a *API) recentEdits(w http.ResponseWriter, r *http.Request, p access.Princ
 // siteHealth reports the database engine and the core schema version, the
 // site health facts no other endpoint exposes.
 func (a *API) siteHealth(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Operate, "", uuid.Nil) {
-		problem(w, http.StatusForbidden, "forbidden", "Site health requires a site-wide operator grant.")
-		return
-	}
-	if r.URL.RawQuery != "" {
-		problem(w, http.StatusBadRequest, "query", "Site health takes no query parameters.")
-		return
-	}
-	health, err := a.store.DatabaseHealth(r.Context())
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, health)
+	a.nativeDiagnosticRead(w, r, p, "getSiteHealth")
 }
