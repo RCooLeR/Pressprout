@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "en",
   "title": "Pressprout project structure",
-  "facts_sha256": "1b7e5fe0f32346ebe41895de5aca48f177949d084b53f3dddaa619878606f72e",
+  "facts_sha256": "dce7f854b653c2e105eaa878079be3be8caf1862393da4442398f6b2712ddc49",
   "status": "technically-checked",
   "body": {
     "format": "pressprout.blocks",
@@ -52,7 +52,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "For this development build, place the Pressprout and consent checkouts side by side. Use the Go toolchain specified in the core "
+                    "text": "Start with a local Pressprout checkout. Use the Go toolchain specified in its "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " and a new site directory outside both checkouts. The commands use a POSIX shell. The build and inventory steps run locally before you configure a database."
+                    "text": " and a new site directory outside that checkout. The commands use a POSIX shell. The build and inventory steps run locally before you configure a database."
                   }
                 ]
               }
@@ -224,7 +224,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "go mod edit -require=pressprout@v0.0.0 \"-replace=pressprout=$CORE\" \"-replace=github.com/RCooLeR/consent=$CORE/../consent\"",
+                    "text": "go mod edit -require=pressprout@v0.0.0 \"-replace=pressprout=$CORE\"",
                     "marks": [
                       {
                         "type": "code"
@@ -280,7 +280,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " at the checkout you selected. Go reads replacements from the main module, so repeat the local consent replacement in your site. Check that the sibling directory contains the github.com/RCooLeR/consent module. Both replacements read working-tree changes. "
+                    "text": " at the checkout you selected. The replacement reads the current files in that checkout, including uncommitted edits. Core pins github.com/RCooLeR/consent to a public Git commit through a Go pseudo-version. Check the selected version with GOWORK=off go list -m github.com/RCooLeR/consent after building. You only need a separate consent checkout if you are changing that library too. "
                   },
                   {
                     "type": "text",
@@ -759,7 +759,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " also considers the optional Aegrail-tagged source, which has a separately resolved dependency. For reproducible delivery, record the site, core, consent and kit source identities and dirty state, module inventory, toolchain, dependency locks, theme versions and executable checksum. Keep both checkouts available to rebuild this version in CI."
+                    "text": " also considers the optional Aegrail-tagged source, which has a separately resolved dependency. For reproducible delivery, record the site and core revisions and dirty state, resolved consent and kit versions, module inventory, toolchain, dependency locks, theme versions and executable checksum. Keep the exact Pressprout source available to the build."
                   }
                 ]
               }
@@ -1134,7 +1134,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " entry point embeds the stock Desk assets. The Go build can use these directly. To rebuild Desk for this checkout, build the sibling consent web workspace first so the local npm packages are ready. For a deployment-owned desk, build the operator interface separately with the public admin SDK. "
+                    "text": " entry point embeds the stock Desk assets. The Go build can use these directly. When rebuilding Desk, use npm ci --prefix admin from the Pressprout root to install the locked versions of @rcooler/consent and @rcooler/consent-react with the other dependencies. Run npm run build --prefix admin, then rebuild the Go executable. For a deployment-owned desk, build the operator interface separately with the public admin SDK. "
                   },
                   {
                     "type": "text",
