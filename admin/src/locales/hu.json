@@ -6165,6 +6165,8 @@
     "Change site SEO settings": "Webhely SEO-beállításainak módosítása",
     "Read editorial review queue": "Szerkesztőségi ellenőrzési sor megtekintése",
     "Read review comments": "Ellenőrzési megjegyzések megtekintése",
-    "Add review comments": "Ellenőrzési megjegyzés hozzáadása"
+    "Add review comments": "Ellenőrzési megjegyzés hozzáadása",
+    "Move articles to Trash": "Cikkek áthelyezése a Lomtárba",
+    "Restore articles from Trash": "Cikkek visszaállítása a Lomtárból"
   }
 }

@@ -6165,6 +6165,8 @@
     "Change site SEO settings": "SEO-instellingen van de site wijzigen",
     "Read editorial review queue": "Redactionele beoordelingswachtrij lezen",
     "Read review comments": "Beoordelingsreacties lezen",
-    "Add review comments": "Beoordelingsreactie toevoegen"
+    "Add review comments": "Beoordelingsreactie toevoegen",
+    "Move articles to Trash": "Artikelen naar de prullenbak verplaatsen",
+    "Restore articles from Trash": "Artikelen uit de prullenbak herstellen"
   }
 }

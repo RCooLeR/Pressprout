@@ -6165,6 +6165,8 @@
     "Change site SEO settings": "Rediger sitets SEO-indstillinger",
     "Read editorial review queue": "Læs køen til redaktionel gennemgang",
     "Read review comments": "Læs reviewkommentarer",
-    "Add review comments": "Tilføj reviewkommentar"
+    "Add review comments": "Tilføj reviewkommentar",
+    "Move articles to Trash": "Flyt artikler til papirkurven",
+    "Restore articles from Trash": "Gendan artikler fra papirkurven"
   }
 }

@@ -6149,6 +6149,8 @@
     "Change site SEO settings": "更改站点 SEO 设置",
     "Read editorial review queue": "查看编辑审核队列",
     "Read review comments": "查看审核评论",
-    "Add review comments": "添加审核评论"
+    "Add review comments": "添加审核评论",
+    "Move articles to Trash": "将文章移入回收站",
+    "Restore articles from Trash": "从回收站恢复文章"
   }
 }

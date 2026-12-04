@@ -6149,6 +6149,8 @@
     "Change site SEO settings": "เปลี่ยนการตั้งค่า SEO ของเว็บไซต์",
     "Read editorial review queue": "อ่านคิวตรวจทานโดยบรรณาธิการ",
     "Read review comments": "อ่านความคิดเห็นในการตรวจทาน",
-    "Add review comments": "เพิ่มความคิดเห็นในการตรวจทาน"
+    "Add review comments": "เพิ่มความคิดเห็นในการตรวจทาน",
+    "Move articles to Trash": "ย้ายบทความไปถังขยะ",
+    "Restore articles from Trash": "กู้คืนบทความจากถังขยะ"
   }
 }

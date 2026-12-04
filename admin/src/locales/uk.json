@@ -6197,6 +6197,8 @@
     "Change site SEO settings": "Зміна налаштувань SEO сайту",
     "Read editorial review queue": "Перегляд черги редакційного рецензування",
     "Read review comments": "Перегляд коментарів рецензування",
-    "Add review comments": "Додавання коментарів рецензування"
+    "Add review comments": "Додавання коментарів рецензування",
+    "Move articles to Trash": "Перемістити статті до кошика",
+    "Restore articles from Trash": "Відновити статті з кошика"
   }
 }

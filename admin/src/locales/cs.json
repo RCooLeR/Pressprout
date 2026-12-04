@@ -6197,6 +6197,8 @@
     "Change site SEO settings": "Změnit SEO nastavení webu",
     "Read editorial review queue": "Zobrazit frontu redakčních kontrol",
     "Read review comments": "Zobrazit komentáře k recenzi",
-    "Add review comments": "Přidat komentář k recenzi"
+    "Add review comments": "Přidat komentář k recenzi",
+    "Move articles to Trash": "Přesunout články do koše",
+    "Restore articles from Trash": "Obnovit články z koše"
   }
 }
