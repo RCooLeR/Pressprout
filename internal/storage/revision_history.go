@@ -112,43 +112,49 @@ func (s *Store) RestoreRevision(ctx context.Context, in RestoreRevisionInput) (S
 		if current != in.ExpectedVersion {
 			return Snapshot{}, ErrConflict
 		}
-		snapshot, err := s.readRevision(ctx, tx, in.ContentID, typeID, in.Revision)
-		if err != nil {
-			return Snapshot{}, err
-		}
-		body, err := s.replayRevisionBody(ctx, tx, in.Scope.SiteID, snapshot)
-		if err != nil {
-			return Snapshot{}, err
-		}
-		// A term deleted in the article's language since this revision was
-		// written is left out, as WordPress forgets a deleted term.
-		var locale string
-		if err := tx.QueryRowContext(ctx, s.bind(`SELECT locale FROM content_items WHERE site_id=? AND content_id=?`),
-			s.id(in.Scope.SiteID), s.id(in.ContentID)).Scan(&locale); err != nil {
-			return Snapshot{}, err
-		}
-		var dropped []uuid.UUID
-		snapshot.TermIDs, dropped, err = s.localizedTerms(ctx, tx, in.Scope.SiteID, locale, snapshot.TermIDs)
-		if err != nil {
-			return Snapshot{}, err
-		}
-		featuredImage := uuid.Nil
-		if snapshot.FeaturedImageVersionID != nil {
-			featuredImage = *snapshot.FeaturedImageVersionID
-			if err := s.checkDraftMediaTargets(ctx, tx, in.Scope.SiteID, true, map[uuid.UUID]bool{featuredImage: true}); err != nil {
-				return Snapshot{}, err
-			}
-		}
-		restored, err := s.saveDraftWithEdition(ctx, tx, SaveDraftInput{ContentID: in.ContentID, TypeID: typeID,
-			EditorID: in.EditorID, ExpectedVersion: current, Title: snapshot.Title, Slug: snapshot.Slug,
-			LayoutKey: &snapshot.LayoutKey, Values: snapshot.Values, TermIDs: snapshot.TermIDs,
-			FeaturedImageVersionID: &featuredImage, attribution: &snapshot.Attribution,
-			ReferenceScope:          &in.Scope,
-			FieldEditRole:           in.FieldEditRole,
-			restoredModuleOverrides: snapshot.ModuleOverrides}, body, snapshot.SharedEditionID, true)
-		restored.DroppedTermIDs = dropped
-		return restored, err
+		return s.restoreRevisionFrom(ctx, tx, in, typeID, current)
 	})
+}
+
+// restoreRevisionFrom is the shared native replay core. The caller holds the
+// item exclusively and has checked its current version and actor authority.
+func (s *Store) restoreRevisionFrom(ctx context.Context, tx *sql.Tx, in RestoreRevisionInput, typeID uuid.UUID, current int64) (Snapshot, error) {
+	snapshot, err := s.readRevision(ctx, tx, in.ContentID, typeID, in.Revision)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	body, err := s.replayRevisionBody(ctx, tx, in.Scope.SiteID, snapshot)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	// A term deleted in the article's language since this revision was
+	// written is left out, as WordPress forgets a deleted term.
+	var locale string
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT locale FROM content_items WHERE site_id=? AND content_id=?`),
+		s.id(in.Scope.SiteID), s.id(in.ContentID)).Scan(&locale); err != nil {
+		return Snapshot{}, err
+	}
+	var dropped []uuid.UUID
+	snapshot.TermIDs, dropped, err = s.localizedTerms(ctx, tx, in.Scope.SiteID, locale, snapshot.TermIDs)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	featuredImage := uuid.Nil
+	if snapshot.FeaturedImageVersionID != nil {
+		featuredImage = *snapshot.FeaturedImageVersionID
+		if err := s.checkDraftMediaTargets(ctx, tx, in.Scope.SiteID, true, map[uuid.UUID]bool{featuredImage: true}); err != nil {
+			return Snapshot{}, err
+		}
+	}
+	restored, err := s.saveDraftWithEdition(ctx, tx, SaveDraftInput{ContentID: in.ContentID, TypeID: typeID,
+		EditorID: in.EditorID, ExpectedVersion: current, Title: snapshot.Title, Slug: snapshot.Slug,
+		LayoutKey: &snapshot.LayoutKey, Values: snapshot.Values, TermIDs: snapshot.TermIDs,
+		FeaturedImageVersionID: &featuredImage, attribution: &snapshot.Attribution,
+		ReferenceScope:          &in.Scope,
+		FieldEditRole:           in.FieldEditRole,
+		restoredModuleOverrides: snapshot.ModuleOverrides}, body, snapshot.SharedEditionID, true)
+	restored.DroppedTermIDs = dropped
+	return restored, err
 }
 
 func (s *Store) editorialRevisionTarget(ctx context.Context, q rowQueryer, scope EditorialScope, id uuid.UUID, lock string) (uuid.UUID, int64, error) {
