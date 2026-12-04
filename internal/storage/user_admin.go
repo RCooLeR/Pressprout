@@ -161,6 +161,14 @@ func normalizeManagedGrant(grant UserGrant) (UserGrant, any, any, error) {
 // actor's current operator grant. Managed writes lock before authorizing or
 // counting administrators, matching CLI grant writes and erasure.
 func (s *Store) lockManagedAccess(ctx context.Context, tx *sql.Tx, siteID, actorID uuid.UUID) error {
+	if err := s.lockManagedAccessGeneration(ctx, tx, siteID); err != nil {
+		return err
+	}
+	return s.requireUserAdministrator(ctx, tx, siteID, actorID)
+}
+
+// lockManagedAccessGeneration serializes managed access changes before authority is locked.
+func (s *Store) lockManagedAccessGeneration(ctx context.Context, tx *sql.Tx, siteID uuid.UUID) error {
 	var generation int64
 	err := tx.QueryRowContext(ctx, s.bind(`SELECT generation FROM dependency_generations
 		WHERE site_id=? AND scope='access' AND scope_key='' FOR UPDATE`), s.id(siteID)).Scan(&generation)
@@ -170,7 +178,7 @@ func (s *Store) lockManagedAccess(ctx context.Context, tx *sql.Tx, siteID, actor
 	if err != nil {
 		return err
 	}
-	return s.requireUserAdministrator(ctx, tx, siteID, actorID)
+	return nil
 }
 
 // requireManagedGrantTargets checks the site-specific references of a grant:

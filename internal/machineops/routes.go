@@ -235,6 +235,7 @@ func PerCallRoutes() []Route {
 	result = append(result, ReadingSettingsRoutes()...)
 	result = append(result, SearchSettingsRoutes()...)
 	result = append(result, RoleDiscoveryRoutes()...)
+	result = append(result, RoleWriteRoutes()...)
 	result = append(result, MediaRoutes()...)
 	result = append(result, MediaMetadataWriteRoutes()...)
 	result = append(result, ContentCollectionRoutes()...)
@@ -399,6 +400,18 @@ func RoleDiscoveryRoutes() []Route {
 func RoleDiscoveryOperation(method, pattern string) string {
 	for _, route := range RoleDiscoveryRoutes() {
 		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func RoleWriteRoutes() []Route {
+	return []Route{{"createManagedUserRole", "POST", "POST /api/v1/users/roles", "createManagedUserRole"}, {"updateManagedUserRole", "PUT", "PUT /api/v1/roles/{role}", "updateManagedUserRole"}, {"deleteManagedUserRole", "DELETE", "DELETE /api/v1/roles/{role}", "deleteManagedUserRole"}}
+}
+func RoleWriteOperation(method, pattern string) string {
+	for _, route := range RoleWriteRoutes() {
+		if method == route.Method && pattern == route.Pattern {
 			return route.ID
 		}
 	}

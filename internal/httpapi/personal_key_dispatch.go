@@ -25,6 +25,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if op := machineops.RoleWriteOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.RoleDiscoveryOperation(method, pattern); op != "" {
 		return op
 	}
@@ -157,7 +160,8 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	}
 	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/content/"), "/")
 	pathID := parts[0]
-	isRoles := machineops.RoleDiscoveryOperation(r.Method, pattern) != ""
+	isRoleWrite := machineops.RoleWriteOperation(r.Method, pattern) != ""
+	isRoles := isRoleWrite || machineops.RoleDiscoveryOperation(r.Method, pattern) != ""
 	isReviewQueue := operation == "listEditorialReviews"
 	isSEOWrite := machineops.SEOWriteOperation(r.Method, pattern) != ""
 	isSEO := isSEOWrite || machineops.SEOReadOperation(r.Method, pattern) != ""
@@ -221,7 +225,12 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	authority := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: a.siteID, ActorID: identity.OwnerID, ExpectedEpoch: epoch, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, Operation: operation}
 	tracked := &personalKeyResponse{ResponseWriter: w}
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
-	if isRoles {
+	if isRoleWrite {
+		if operation != "createManagedUserRole" {
+			r.SetPathValue("role", strings.TrimPrefix(r.URL.Path, "/api/v1/roles/"))
+		}
+		a.authorityRoleWrite(tracked, r, storage.OperationAuthority(authority), operation)
+	} else if isRoles {
 		a.authorityRoleDiscovery(tracked, r, storage.OperationAuthority(authority), operation)
 	} else if operation == "restoreRevision" {
 		if len(parts) == 4 {
