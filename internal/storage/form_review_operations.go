@@ -24,7 +24,7 @@ type formReviewAccess struct {
 }
 
 func (s *Store) lockFormReviewOperation(ctx context.Context, tx *sql.Tx, a OperationAuthority, op string) (formReviewAccess, time.Time, error) {
-	if op != "listFormSubmissions" && op != "getFormSubmission" {
+	if op != "listFormSubmissions" && op != "getFormSubmission" && op != "createDraftFromFormSubmission" {
 		return formReviewAccess{}, time.Time{}, ErrEditorialCredentials
 	}
 	grant, expiry, key, oauth, err := s.lockOperationCredential(ctx, tx, a, op)
@@ -32,6 +32,9 @@ func (s *Store) lockFormReviewOperation(ctx context.Context, tx *sql.Tx, a Opera
 		return formReviewAccess{}, expiry, err
 	}
 	if grant.ObjectID != uuid.Nil || !grant.Allows("forms.review", grant.Locale, uuid.Nil) {
+		return formReviewAccess{}, expiry, ErrForbidden
+	}
+	if op == "createDraftFromFormSubmission" && !grant.Allows("content.edit", grant.Locale, uuid.Nil) {
 		return formReviewAccess{}, expiry, ErrForbidden
 	}
 	if key.policy.content != uuid.Nil {
@@ -173,6 +176,17 @@ func (s *Store) FenceFormReviewRelease(ctx context.Context, release FormReviewRe
 				return err
 			}
 			if version != release.schema {
+				return ErrEditorialCredentials
+			}
+		}
+		if release.content != uuid.Nil {
+			var typ uuid.UUID
+			var locale string
+			err := tx.QueryRowContext(ctx, s.bind("SELECT type_id,locale FROM content_items WHERE site_id=? AND content_id=?"), s.id(release.authority.SiteID), s.id(release.content)).Scan(&typ, &locale)
+			if err != nil {
+				return ErrEditorialCredentials
+			}
+			if typ != release.typ || locale != release.locale || !access.release.grant.Allows("content.edit", locale, release.content) || access.locale != "" && locale != access.locale || access.typ != uuid.Nil && typ != access.typ {
 				return ErrEditorialCredentials
 			}
 		}

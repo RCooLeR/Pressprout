@@ -46,6 +46,7 @@ export const operationLabels = {
   setSearchSettings: "Change Search settings",
   listFormSubmissions: "Read form submission list",
   getFormSubmission: "Read form submission fields",
+  createDraftFromFormSubmission: "Create drafts from form submissions",
   listMedia: "Read media library",
   listMediaVersions: "Read media version history",
   listArticles: "Find articles",
@@ -116,7 +117,7 @@ export function translationCreationOperation(id: string): boolean {
 }
 
 export function formReviewOperation(id: string): boolean {
-  return id === "listFormSubmissions" || id === "getFormSubmission";
+  return id === "listFormSubmissions" || id === "getFormSubmission" || id === "createDraftFromFormSubmission";
 }
 
 export function editorialOperation(id: string): boolean {
@@ -158,7 +159,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
     eligible.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version) &&
     catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version &&
       operation.binding_kind === "per_call" &&
-      (!formReviewOperation(operation.id) || operation.domain === "forms" && operation.effect === "read") &&
+      (!formReviewOperation(operation.id) || operation.domain === "forms" && operation.effect === (operation.id === "createDraftFromFormSubmission" ? "write" : "read")) &&
       operation.scope_kind === (formReviewOperation(operation.id) || editorialOperation(operation.id) || editorialSchemaOperation(operation.id) || editorialSEOOperation(operation.id) || editorialReviewOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
       (!["createTaxonomyTerm", "updateTaxonomyTerm", "deleteTaxonomyTerm"].includes(operation.id) || operation.domain === "taxonomy") &&
       (!editorialOperation(operation.id) || operation.domain === "content") &&

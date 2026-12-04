@@ -133,7 +133,7 @@ func normalizePersonalKeyPolicy(in PersonalKeyPolicy, now time.Time) (personalKe
 	if out.operations.Has("createDraft") && out.content != uuid.Nil {
 		return personalKeyPolicy{}, ErrInvalid
 	}
-	if (out.operations.Has("listFormSubmissions") || out.operations.Has("getFormSubmission")) && out.content != uuid.Nil {
+	if (out.operations.Has("listFormSubmissions") || out.operations.Has("getFormSubmission") || out.operations.Has("createDraftFromFormSubmission")) && out.content != uuid.Nil {
 		return personalKeyPolicy{}, ErrInvalid
 	}
 	for _, id := range out.operations.IDs() {

@@ -233,3 +233,13 @@ test("form receipt review uses independent editorial grants",()=>{
   assert.equal(selectableAdminOperations(requested,requested,altered).size,0);
  }
 });
+
+test("form promotion consent cannot be presented as a receipt read",()=>{
+ const id="createDraftFromFormSubmission", requested=[ref(id)], catalog=operationCatalog([id,"getFormSubmission"]);
+ assert.deepEqual([...selectableAdminOperations(requested,catalog.operations,catalog)],[id]);
+ assert.equal(selectableAdminOperations([ref("getFormSubmission")],requested,catalog).size,0);
+ for(const change of [{effect:"read"},{scope_kind:"site"},{scope_kind:"article"},{domain:"content"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}]) {
+  const altered=structuredClone(catalog);altered.operations.forEach(operation=>Object.assign(operation,change));
+  assert.equal(selectableAdminOperations(requested,requested,altered).size,0);
+ }
+});

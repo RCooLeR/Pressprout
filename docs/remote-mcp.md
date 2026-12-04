@@ -407,8 +407,16 @@ The independent `getMeasurementSettings` and `setMeasurementSettings` tools shar
 
 Grant `listFormSubmissions` and `getFormSubmission` separately. The consenting account must retain native `forms.review` capability and its role's normal baseline. These permissions do not imply article reads, draft creation or notification settings access. Account language restrictions apply before pagination; a personal key using the same services can further restrict language and submitted content type. Article restrictions are not supported. Returned fields retain their submitted labels while obeying current field visibility, and integer values are exact decimal strings.
 
-`listFormSubmissions` accepts optional `limit` from 1 to 100 and the preceding `next_cursor` as `after`. `getFormSubmission` requires only `form_key` and the canonical `submission_id`. Both reject unknown or null arguments and return private responses bounded to 4 MiB. A linked draft ID is receipt metadata only. Native Desk, API keys and these tools share the same scoped service and final authority check. Creating a draft from a submission remains session-only.
+`listFormSubmissions` accepts optional `limit` from 1 to 100 and the preceding `next_cursor` as `after`. `getFormSubmission` requires only `form_key` and the canonical `submission_id`. Both reject unknown or null arguments and return private responses bounded to 4 MiB. A linked draft ID is receipt metadata only. Native Desk, API keys and these tools share the same scoped service and final authority check. Draft promotion has its own write permission.
 
 ```json
 {"name":"getFormSubmission","arguments":{"form_key":"contact","submission_id":"2c56942b-df36-4211-ae68-64a5bfdb4d91"}}
 ```
+
+## Create a draft from a submission
+
+Grant `createDraftFromFormSubmission` separately. The current account must retain both `forms.review` and `content.edit`, and its field editing permissions still apply. Language and submitted content type restrictions apply; article restrictions are not accepted. This operation creates an unpublished draft owned and edited by the actual authorizing account. It does not grant access to article reads, notification settings or `admin_email`.
+
+Call `createDraftFromFormSubmission` with `form_key`, the canonical `submission_id`, `title`, `slug`, and optional `locale`. A legacy receipt requires a locale for its first promotion. A linked replay may omit locale; when supplied, it must match the linked content. For newer receipts, locale must match the receipt. Unknown and null properties are rejected, and arguments are limited to 4 KiB.
+
+The response contains only `content_id` (HTTP 201 for creation or 200 for the existing link). While the receipt link exists, an explicit repeat returns the linked content ID without changing its title, slug or values. The content may since have been published or trashed. Permanent purge clears the link, allowing a later promotion to create a new draft. Current compatible schema and field permissions are enforced before creation. Commits are never internally replayed when their outcome is uncertain. After HTTP 503 `outcome-unknown` or the equivalent MCP `outcome: unknown`, inspect the current receipt in Desk or using a separate read grant before retrying. If purge or restore may have intervened, confirm that creating a new draft is intended before repeating promotion.
