@@ -318,11 +318,18 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = translationCreationFields()
 			description = "Create another unpublished identity from the current source draft only. Requires this exact permission, source read and destination create/read rights, without locale/article selectors. Copies permitted copy_once/shared fields and source layout; never copies source body/title or selects private media. Hidden/restricted seeds and inaccessible references reject creation. Retained-source revisions and implicit history permission unions are unsupported. After an uncertain result, check readable translations before retrying."
 		}
+		if route.ID == "restoreRevision" {
+			fields, required = revisionRestorationFields()
+			description = "Restore one immutable retained revision as a new draft using the current strong item version. Requires exact restore permission and current draft read/edit rights. Preserves current protected fields and native historical reference/media retention without granting delivery rights. Never publishes or changes schedules. Check the current draft before retrying an unknown outcome."
+		}
 		schema := map[string]any{"type": "object", "additionalProperties": false, "properties": fields}
 		if len(required) > 0 {
 			schema["required"] = required
 		}
 		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(route.ID == "trashArticle" || route.ID == "publish" || route.ID == "unpublish" || route.ID == "schedule" || route.ID == "cancelSchedule" || route.ID == "setSiteSEOSettings")}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			if route.ID == "restoreRevision" {
+				return s.restoreRevisionTool(ctx, remote, req)
+			}
 			if definition.Domain == "reviews" {
 				return s.reviewTool(ctx, remote, route.ID, req)
 			}
