@@ -1,22 +1,28 @@
 # Development examples
 
-These three walkthroughs use separate starting points. The site executable builds in an empty directory. Theme preview and the public reader use an existing local installation with its usual database and public origin. Shell examples use a POSIX shell. The theme release and API examples also use `jq`.
+These three walkthroughs use separate starting points. The site executable builds in an empty directory. Theme preview and the public reader use an existing local installation with its usual database and public origin. Shell examples use a POSIX shell. The module inventory, theme release and API examples also use `jq`.
 
 ## Build a site executable that registers a block
 
-Use the Go version specified in the core checkout’s `go.mod`. From a new site directory outside that checkout, set `CORE` to its absolute path. The example uses the `main` package and manifest together in `cmd/site`.
+Use the Go version specified in the core checkout’s `go.mod`. Start in a new site directory outside the core checkout. Set `CORE` to the absolute path of Pressprout. This development build uses a sibling `consent` checkout. Check that its `go.mod` declares `github.com/RCooLeR/consent` before continuing. The example uses the `main` package and manifest together in `cmd/site`.
 
 ```sh
 CORE=/absolute/path/to/Pressprout
+CONSENT="$CORE/../consent"
 mkdir -p cmd/site
 cp "$CORE"/examples/site/cmd/site/*.go "$CORE"/examples/site/cmd/site/module.json cmd/site/
 go mod init example.org/my-site
 go mod edit -require=pressprout@v0.0.0 "-replace=pressprout=$CORE"
+go mod edit "-replace=github.com/RCooLeR/consent=$CONSENT"
 GOWORK=off go test -mod=mod ./cmd/site
 GOWORK=off go build -mod=mod -o site ./cmd/site
 ```
 
-The replacement points at the checkout’s current files. Keep the checkout revision and dirty state with your build record. The four copied files implement and exercise a callout that accepts a `text` attribute. Inside `register.go`, this code binds the manifest to its handler.
+Go uses replacements from the main module. Repeat the local consent replacement in your site while the selected Pressprout revision depends on the sibling checkout. The placeholder `v0.0.0` identifies no published release. A clean CI worker needs both checkouts at the intended revisions.
+
+The Go build embeds the existing Desk assets. If you also rebuild Desk, build the sibling consent web workspace first. The [Desk package manifest](../../../admin/package.json) resolves its local npm packages relative to the Pressprout checkout.
+
+Both replacements read the current files on disk. Record each checkout’s revision and any uncommitted changes with the binary checksum. The four copied files implement and exercise a callout that accepts a `text` attribute. Inside `register.go`, this code binds the manifest to its handler.
 
 ```go
 //go:embed module.json

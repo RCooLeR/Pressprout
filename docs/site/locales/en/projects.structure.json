@@ -2,8 +2,8 @@
   "topic_id": "projects.structure",
   "locale": "en",
   "title": "Pressprout project structure",
-  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
-  "status": "draft",
+  "facts_sha256": "1b7e5fe0f32346ebe41895de5aca48f177949d084b53f3dddaa619878606f72e",
+  "status": "technically-checked",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -52,7 +52,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "You need a local Pressprout checkout, the Go toolchain specified in its "
+                    "text": "For this development build, place the Pressprout and consent checkouts side by side. Use the Go toolchain specified in the core "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": ", and a new directory outside that checkout. The commands use a POSIX shell. The build and inventory steps run locally before you configure a database."
+                    "text": " and a new site directory outside both checkouts. The commands use a POSIX shell. The build and inventory steps run locally before you configure a database."
                   }
                 ]
               }
@@ -224,7 +224,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "go mod edit -require=pressprout@v0.0.0 \"-replace=pressprout=$CORE\"",
+                    "text": "go mod edit -require=pressprout@v0.0.0 \"-replace=pressprout=$CORE\" \"-replace=github.com/RCooLeR/consent=$CORE/../consent\"",
                     "marks": [
                       {
                         "type": "code"
@@ -280,7 +280,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " at the checkout you selected. The local replacement reads the files on disk, including working-tree changes. "
+                    "text": " at the checkout you selected. Go reads replacements from the main module, so repeat the local consent replacement in your site. Check that the sibling directory contains the github.com/RCooLeR/consent module. Both replacements read working-tree changes. "
                   },
                   {
                     "type": "text",
@@ -759,7 +759,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " also considers the optional Aegrail-tagged source, which has a separately resolved dependency. For reproducible delivery, record the site, core and kit source identities and dirty state, module inventory, toolchain, dependency locks, theme versions and executable checksum. Keep the identified core source available to rebuild a local replacement."
+                    "text": " also considers the optional Aegrail-tagged source, which has a separately resolved dependency. For reproducible delivery, record the site, core, consent and kit source identities and dirty state, module inventory, toolchain, dependency locks, theme versions and executable checksum. Keep both checkouts available to rebuild this version in CI."
                   }
                 ]
               }
@@ -1134,7 +1134,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " entry point includes the stock Desk. For a deployment-owned desk, build the operator interface separately with the public admin SDK. "
+                    "text": " entry point embeds the stock Desk assets. The Go build can use these directly. To rebuild Desk for this checkout, build the sibling consent web workspace first so the local npm packages are ready. For a deployment-owned desk, build the operator interface separately with the public admin SDK. "
                   },
                   {
                     "type": "text",
