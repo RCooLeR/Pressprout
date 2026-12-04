@@ -9,6 +9,8 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 
 | Task | Exact permission | HTTP request |
 | --- | --- | --- |
+| Read built-in role capabilities | `listGrantCapabilities` | `GET /api/v1/users/capabilities` |
+| List custom roles | `listManagedUserRoles` | `GET /api/v1/users/roles` |
 | Discover article layouts | `listLayouts` | `GET /api/v1/layouts` |
 | Find available content types | `listTypes` | `GET /api/v1/types` |
 | Inspect the current field schema | `typeSchema` | `GET /api/v1/types/{id}` |
@@ -108,6 +110,60 @@ async function request(path, options = {}) {
 
 Do not log the credential or include it in a source file. Follow `next` cursors
 returned by list endpoints; a cursor is neither a snapshot nor a permission.
+
+## Compare built-in and custom roles
+
+Use an unrestricted site operator and grant each read separately. A personal
+key for these operations cannot carry language, content type or article
+restrictions. The two reads expose role definitions. They grant no access
+to individual accounts and cannot change assignments or roles.
+
+Use the server-side `request` helper above. Call only the function for the
+permission you granted. The matrix includes the capability names, each
+built-in role's capabilities and its allowed scope. Custom roles have an
+`id`, `label`, `capabilities` and `version`.
+
+```javascript
+async function builtInRoles() {
+  const response = await request("/api/v1/users/capabilities");
+  if (!response.ok) throw new Error("Cannot read built-in capabilities");
+  return response.json();
+}
+
+async function* customRoles() {
+  const query = new URLSearchParams({limit: "25"});
+  for (;;) {
+    const response = await request("/api/v1/users/roles?" + query);
+    if (!response.ok) throw new Error("Cannot read custom roles");
+    const page = await response.json();
+    yield* page.items;
+    if (!page.next) return;
+    query.set("after", page.next);
+  }
+}
+```
+
+For MCP, approve the corresponding tools under `admin:read`. These are
+separate `tools/call` parameter objects.
+
+```json
+{"name":"listGrantCapabilities","arguments":{}}
+```
+
+```json
+{"name":"listManagedUserRoles","arguments":{"limit":25}}
+```
+
+Custom roles are ordered by ID. The default page size is 50 and the range
+is 1 to 100. When the result includes `next`, pass it unchanged as `after`
+on the next call. For example, if the last returned ID is `custom:copy-editor`
+and the response gives that value as `next`, continue with this call.
+
+```json
+{"name":"listManagedUserRoles","arguments":{"limit":25,"after":"custom:copy-editor"}}
+```
+
+Stop when `next` is absent. The built-in matrix needs no cursor.
 
 ## Find a layout before editing an article
 

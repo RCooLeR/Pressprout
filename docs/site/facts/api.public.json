@@ -15,7 +15,7 @@
     },
     {
       "id": "public-read-routes",
-      "statement": "Public read requests use GET and HEAD. Configured browser access also supports validated OPTIONS preflights on those same public API routes; this adds no visitor write operation. Readers can retrieve navigation for an active-theme location, site branding and date conventions, discover configured locales and currently public content types, list current article summaries, resolve an article, read its public collections, discover documentation releases, and resolve a release/topic/locale edition. The endpoint family is under `/_pressprout/api/v1`; the public specification is `/_pressprout/api/v1/openapi.json`.",
+      "statement": "Public read requests use GET and HEAD. Configured browser access also supports validated OPTIONS preflights on those same public API routes; this adds no visitor write operation. Readers can read an enabled form definition by exact key, retrieve navigation for an active-theme location, site branding and date conventions, discover configured locales and currently public content types, list current article summaries, resolve an article, read its public collections, discover documentation releases, and resolve a release/topic/locale edition. The endpoint family is under `/_pressprout/api/v1`; the public specification is `/_pressprout/api/v1/openapi.json`.",
       "evidence": [
         {
           "path": "docs/public-content-api.md",
@@ -24,6 +24,10 @@
         {
           "path": "internal/httpserver/content_api_openapi.json",
           "locator": "paths"
+        },
+        {
+          "path": "internal/httpserver/content_api_forms.go",
+          "locator": "serveFormDefinition"
         }
       ]
     },
@@ -261,7 +265,7 @@
       "evidence": [
         {
           "path": "examples/frontends/reading-room-react/README.md",
-          "locator": "Example screens"
+          "locator": "Browser example screens"
         },
         {
           "path": "examples/frontends/reading-room-react/src/App.tsx",
@@ -283,7 +287,7 @@
     },
     {
       "id": "native-visitor-actions",
-      "statement": "Native hosted forms at /_pressprout/forms/{key} and discussion threads at /_pressprout/discussion/{content-id} require same-origin URL-encoded submissions. Anonymous content API CORS does not enable visitor POSTs.",
+      "statement": "Hosted forms at /_pressprout/forms/{key} and discussion threads at /_pressprout/discussion/{content-id} use same-origin URL-encoded submissions by default. Anonymous read CORS does not enable visitor POSTs. A separate public-form-origin allowlist can permit credential-free external form submissions. Discussion retains its hosted flow.",
       "evidence": [
         {
           "path": "internal/forms/handler.go",
@@ -300,6 +304,10 @@
         {
           "path": "internal/httpserver/content_api.go",
           "locator": "ServeHTTP"
+        },
+        {
+          "path": "internal/forms/origins.go",
+          "locator": "commandCORS"
         }
       ]
     },
@@ -360,6 +368,66 @@
         {
           "path": "docs/site/examples/headless-api.md",
           "locator": "Read a page's collections"
+        }
+      ]
+    },
+    {
+      "id": "server-rendered-reader",
+      "statement": "Reading Room also runs on Node.js 24 or later. Install with npm ci, run npm run build, set PRESSPROUT_PUBLIC_ORIGIN to the public CMS origin and run npm start. The server listens on loopback port 3000 by default. Its anonymous upstream reads need no browser CORS entry or Desk credentials. Pages work without JavaScript or hydration and remain noindex with canonical CMS article links. Initial collection cards and continuation links are supported. Full archive controls and unsupported content require the native site. The server keeps no CMS response cache. It rereads current resources for conditional HTML requests and validates the HTML ETag only if all data responses allow no-cache and none are private or no-store. A withdrawn article returns 404 without old content. The native test captures an English desktop list and an Arabic mobile article with JavaScript disabled.",
+      "evidence": [
+        {
+          "path": "examples/frontends/reading-room-react/README.md",
+          "locator": "Run the server-rendered reader"
+        },
+        {
+          "path": "examples/frontends/reading-room-react/server/main.mjs",
+          "locator": "createReaderServer"
+        },
+        {
+          "path": "examples/frontends/reading-room-react/src/Server.tsx",
+          "locator": "loadServerPage and renderServerPage"
+        },
+        {
+          "path": "examples/frontends/reading-room-react/src/api.ts",
+          "locator": "read"
+        },
+        {
+          "path": "examples/frontends/reading-room-react/test/native-server.mjs",
+          "locator": "server-desktop.png and server-arabic-mobile.png"
+        },
+        {
+          "path": "docs/site/examples/headless-api.md",
+          "locator": "Serve HTML without browser JavaScript"
+        }
+      ]
+    },
+    {
+      "id": "public-form-commands",
+      "statement": "GET /_pressprout/api/v1/forms?key=contact reads a site-owned enabled form and returns the controls, language, version as an exact decimal string and hosted and submission URLs. Render all controls. Conditional requiredness is checked on the server. A separate --public-form-origin exact allowlist permits anonymous cross-origin URL-encoded POST with Accept application/vnd.pressprout.form+json, no cookies or authorization. Send version, a fresh canonical nonzero submission_id and field UUID names with [] for repeated choices. Early errors may be plain text. Keep the same ID and encoded payload for explicit retries after a lost result. A conflict requires a deliberate restart. The existing enabled form and version still govern replay.",
+      "evidence": [
+        {
+          "path": "internal/httpserver/content_api_forms.go",
+          "locator": "serveFormDefinition"
+        },
+        {
+          "path": "internal/formservice/public.go",
+          "locator": "PublicControls and SubmitPublic"
+        },
+        {
+          "path": "internal/forms/origins.go",
+          "locator": "commandCORS"
+        },
+        {
+          "path": "internal/forms/handler.go",
+          "locator": "parseSubmission and writePage"
+        },
+        {
+          "path": "internal/storage/forms.go",
+          "locator": "SubmitForm"
+        },
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Read one public form definition"
         }
       ]
     }
