@@ -890,6 +890,145 @@
         }
       },
       {
+        "id": "fd354ea1-2879-4aee-9da9-047a855c9ebf",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Start a linked translation from a saved draft"
+        }
+      },
+      {
+        "id": "908d2b00-4f35-45f2-80ec-0a4a5d00e231",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "With "
+                  },
+                  {
+                    "type": "text",
+                    "text": "createTranslation",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", POST to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/content/{id}/translations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " using the source ID. Read the current source first. Put its quoted article ETag in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and its current "
+                  },
+                  {
+                    "type": "text",
+                    "text": "draft_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "source_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Send the destination "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", translated title, slug, body and translated fields. The source version and revision can differ. An older retained revision cannot be used."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The owner needs source draft read and destination create and read rights. Locale or article restrictions prevent creation. A type restriction also applies to picker references. The server supplies the layout and permitted shared and copy-once values. Restricted seed values or new private media selections can block the request."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "HTTP 201 identifies the new unpublished article. Keep its ID and ETag separate from the source. An existing edition, even in Trash, occupies its locale. After a lost reply, inspect the group using a separately authorized "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listTranslations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " read or have an editor check Desk before trying again."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "d6d1a225-6618-4dd8-91d6-b1cf6b237dc1",
         "type": "core.heading",
         "version": 1,
@@ -2068,7 +2207,7 @@
       }
     ]
   },
-  "facts_sha256": "85a33f6f011a0bc74d863e134a463de0717dad305b955b220135297281079a3b",
+  "facts_sha256": "f3aeeabd680baa8a8fcdec4fe82ced7696212baf0fc8230b91bc4d8e193a7717",
   "title": "Give a server integration explicit CMS permissions",
   "topic_id": "api.integration-keys"
 }
