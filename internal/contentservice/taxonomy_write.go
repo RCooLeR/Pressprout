@@ -1,0 +1,60 @@
+package contentservice
+
+import (
+	"context"
+	"encoding/json"
+	"github.com/google/uuid"
+	"pressprout/internal/storage"
+)
+
+type TaxonomyWriteInput struct {
+	ID            uuid.UUID                         `json:"term_id,omitempty"`
+	Kind          string                            `json:"kind"`
+	Locale        string                            `json:"locale"`
+	Label         string                            `json:"label"`
+	Slug          string                            `json:"slug"`
+	Description   *string                           `json:"description,omitempty"`
+	ParentID      *string                           `json:"parent_id,omitempty"`
+	Expected      *storage.TaxonomyTermLocalization `json:"expected,omitempty"`
+	ExpectedState *storage.TaxonomyTermSnapshot     `json:"expected_state,omitempty"`
+}
+
+func (i TaxonomyWriteInput) Storage() (storage.TaxonomyTermInput, error) {
+	var parent *uuid.UUID
+	if i.ParentID != nil {
+		v := uuid.Nil
+		if *i.ParentID != "" {
+			var err error
+			v, err = uuid.Parse(*i.ParentID)
+			if err != nil || v == uuid.Nil {
+				return storage.TaxonomyTermInput{}, storage.ErrTaxonomyParent
+			}
+		}
+		parent = &v
+	}
+	return storage.TaxonomyTermInput{TermID: i.ID, Kind: i.Kind, Locale: i.Locale, Label: i.Label, Slug: i.Slug, Description: i.Description, ParentID: parent, Expected: i.Expected}, nil
+}
+func (s Service) WriteTaxonomy(ctx context.Context, a storage.OperationAuthority, i TaxonomyWriteInput, strong bool) (storage.OperationTaxonomyResult, error) {
+	if strong && (i.ID == uuid.Nil || i.ExpectedState == nil || i.Expected != nil) {
+		return storage.OperationTaxonomyResult{}, storage.ErrInvalid
+	}
+	input, err := i.Storage()
+	if err != nil {
+		return storage.OperationTaxonomyResult{}, err
+	}
+	return s.Store.WriteOperationTaxonomyTerm(ctx, a, input, i.ExpectedState)
+}
+func (s Service) EncodeTaxonomyWrite(ctx context.Context, r storage.OperationTaxonomyResult) ([]byte, error) {
+	var v any = r.Term
+	if r.Current != nil {
+		v = map[string]any{"current": r.Current}
+	}
+	body, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	if err = s.Store.FenceOperationRelease(ctx, r.Release); err != nil {
+		return nil, err
+	}
+	return body, nil
+}

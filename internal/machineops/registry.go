@@ -100,6 +100,8 @@ var definitions = []Definition{
 	{"listArticles", 1, "content", "read", "editorial", "per_call"},
 	{"listArticleFilters", 1, "content", "read", "editorial", "per_call"},
 	{"listTaxonomyTerms", 1, "content", "read", "editorial", "per_call"},
+	{"createTaxonomyTerm", 1, "taxonomy", "write", "site", "per_call"},
+	{"updateTaxonomyTerm", 1, "taxonomy", "write", "site", "per_call"},
 }
 
 func Definitions() []Definition { return slices.Clone(definitions) }
