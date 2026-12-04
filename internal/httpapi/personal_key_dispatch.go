@@ -25,6 +25,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if op := machineops.TaxonomyInspectionOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.RoleWriteOperation(method, pattern); op != "" {
 		return op
 	}
@@ -169,6 +172,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	isCreate := operation == "createDraft"
 	isNavigation := machineops.NavigationOperation(r.Method, pattern) != ""
 	isCollection := machineops.ContentCollectionOperation(r.Method, pattern) != ""
+	isTaxonomyInspection := machineops.TaxonomyInspectionOperation(r.Method, pattern) != ""
 	isTaxonomyWrite := machineops.TaxonomyWriteOperation(r.Method, pattern) != ""
 	isSearch := machineops.SearchSettingsOperation(r.Method, pattern) != ""
 	isForms := machineops.FormSubmissionOperation(r.Method, pattern) != ""
@@ -181,7 +185,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	isAnalytics := machineops.AnalyticsOperation(r.Method, pattern) != ""
 	isDiscussion := machineops.DiscussionOperation(r.Method, pattern) != ""
 	target, err := uuid.Parse(pathID)
-	if !isRoles && !isForms && !isReviewQueue && !isSEO && !isSchema && !isCreate && !isNavigation && !isCollection && !isTaxonomyWrite && !isSearch && !isMedia && !isMediaWrite && !isReading && !isConsent && !isMeasurement && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
+	if !isRoles && !isForms && !isReviewQueue && !isSEO && !isSchema && !isCreate && !isNavigation && !isCollection && !isTaxonomyWrite && !isTaxonomyInspection && !isSearch && !isMedia && !isMediaWrite && !isReading && !isConsent && !isMeasurement && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
 		failure(w, storage.ErrNotFound)
 		return true
 	}
@@ -292,6 +296,15 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 			r.SetPathValue("key", navigationParts[1])
 		}
 		a.authorityNavigation(tracked, r, storage.OperationAuthority(authority), operation)
+	} else if isTaxonomyInspection {
+		target = uuid.Nil
+		idText, _, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/api/v1/taxonomy/terms/"), "/")
+		termID, err := uuid.Parse(idText)
+		if err != nil || termID == uuid.Nil || termID.String() != idText {
+			failure(tracked, storage.ErrNotFound)
+			return true
+		}
+		a.authorityTaxonomyInspection(tracked, r, storage.OperationAuthority(authority), operation, termID)
 	} else if isTaxonomyWrite {
 		if operation == "updateTaxonomyTerm" || operation == "deleteTaxonomyTerm" {
 			r.SetPathValue("id", strings.TrimPrefix(r.URL.Path, "/api/v1/taxonomy/terms/"))

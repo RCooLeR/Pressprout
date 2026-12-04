@@ -13,6 +13,9 @@ export interface OperationCatalog {
 }
 
 export const operationLabels = {
+  taxonomyTermUsage: "Inspect term deletion usage",
+  listTaxonomyTranslations: "Read term translations",
+  listTaxonomyAliases: "Read historical term slugs",
   setMediaTexts: "Change media alt text and captions",
   setImageDescription: "Change image descriptions",
   saveMediaRights: "Change media rights",
@@ -173,6 +176,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
     eligible.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version) &&
     catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version &&
       operation.binding_kind === "per_call" &&
+      (!["taxonomyTermUsage", "listTaxonomyTranslations", "listTaxonomyAliases"].includes(operation.id) || operation.domain === "taxonomy" && operation.effect === "read") &&
       (!["listGrantCapabilities", "listManagedUserRoles"].includes(operation.id) || operation.domain === "roles" && operation.effect === "read") &&
       (!["createManagedUserRole", "updateManagedUserRole", "deleteManagedUserRole"].includes(operation.id) || operation.domain === "roles" && operation.effect === "write") &&
       (!formReviewOperation(operation.id) || operation.domain === "forms" && operation.effect === (operation.id === "createDraftFromFormSubmission" ? "write" : "read")) &&

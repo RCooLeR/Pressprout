@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"strconv"
 
 	"github.com/google/uuid"
 
@@ -50,51 +49,7 @@ func (a *API) taxonomyTranslations(w http.ResponseWriter, r *http.Request, p acc
 		writeJSON(w, http.StatusCreated, term)
 		return
 	}
-	if len(r.URL.RawQuery) > 8<<10 {
-		problem(w, http.StatusBadRequest, "query", "Invalid term translation pagination parameters.")
-		return
-	}
-	query, err := url.ParseQuery(r.URL.RawQuery)
-	valid := err == nil
-	for key, values := range query {
-		valid = valid && (key == "after" || key == "limit") && len(values) == 1
-	}
-	if !valid {
-		problem(w, http.StatusBadRequest, "query", "Invalid term translation pagination parameters.")
-		return
-	}
-	after := query.Get("after")
-	if query.Has("after") {
-		if locale, err := storage.CanonicalLocale(after); err != nil || locale != after {
-			problem(w, http.StatusBadRequest, "cursor", "Supply a canonical locale as the cursor.")
-			return
-		}
-	}
-	limit := 50
-	if query.Has("limit") {
-		limit, err = strconv.Atoi(query.Get("limit"))
-		if err != nil || limit < 1 || limit > 100 {
-			problem(w, http.StatusBadRequest, "limit", "Invalid term translation page size.")
-			return
-		}
-	}
-	items, err := a.store.ListTaxonomyTranslations(ctx, a.siteID, id, after, limit+1)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	var next string
-	if len(items) > limit {
-		items = items[:limit]
-		next = items[limit-1].Locale
-	}
-	if items == nil {
-		items = []storage.TaxonomyTerm{}
-	}
-	writeJSON(w, http.StatusOK, struct {
-		Items []storage.TaxonomyTerm `json:"items"`
-		Next  string                 `json:"next,omitempty"`
-	}{items, next})
+	a.nativeTaxonomyInspection(w, r, p, "listTaxonomyTranslations", id)
 }
 
 func (a *API) taxonomyAliases(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -104,6 +59,10 @@ func (a *API) taxonomyAliases(w http.ResponseWriter, r *http.Request, p access.P
 	}
 	id, ok := pathID(w, r)
 	if !ok {
+		return
+	}
+	if r.Method != http.MethodDelete {
+		a.nativeTaxonomyInspection(w, r, p, "listTaxonomyAliases", id)
 		return
 	}
 	if len(r.URL.RawQuery) > 8<<10 {
@@ -136,38 +95,7 @@ func (a *API) taxonomyAliases(w http.ResponseWriter, r *http.Request, p access.P
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	after := query.Get("after")
-	if query.Has("after") {
-		if _, err := storage.NormalizeTaxonomySlug(after); err != nil {
-			problem(w, http.StatusBadRequest, "cursor", "Invalid term alias cursor.")
-			return
-		}
-	}
-	limit := 50
-	if query.Has("limit") {
-		limit, err = strconv.Atoi(query.Get("limit"))
-		if err != nil || limit < 1 || limit > 100 {
-			problem(w, http.StatusBadRequest, "limit", "Invalid term alias page size.")
-			return
-		}
-	}
-	items, err := a.store.ListTaxonomyAliases(ctx, a.siteID, id, locale, after, limit+1)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	var next string
-	if len(items) > limit {
-		items = items[:limit]
-		next = items[limit-1]
-	}
-	if items == nil {
-		items = []string{}
-	}
-	writeJSON(w, http.StatusOK, struct {
-		Items []string `json:"items"`
-		Next  string   `json:"next,omitempty"`
-	}{items, next})
+
 }
 
 func (a *API) taxonomyTerms(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -239,16 +167,7 @@ func (a *API) taxonomyTermUsage(w http.ResponseWriter, r *http.Request, p access
 	if !ok {
 		return
 	}
-	locale, ok := termLocale(w, r, "check")
-	if !ok {
-		return
-	}
-	usage, err := a.store.TaxonomyTermUsage(r.Context(), a.siteID, id, locale)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, usage)
+	a.nativeTaxonomyInspection(w, r, p, "taxonomyTermUsage", id)
 }
 
 // deleteTaxonomyTerm removes one localization of a term like WordPress: the
