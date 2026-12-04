@@ -13,6 +13,8 @@ export interface OperationCatalog {
 }
 
 export const operationLabels = {
+  setImageDescription: "Change image descriptions",
+  saveMediaRights: "Change media rights",
   article: "Read drafts", history: "Read revision history", save: "Save drafts",
   getAnalyticsSummary: "Read analytics summary",
   getAnalyticsOverview: "Read analytics overview",
@@ -158,6 +160,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
       operation.binding_kind === "per_call" &&
       (!["listMediaMonths","getImageDescription","getMediaRights","listMediaRightsHistory"].includes(operation.id) || operation.domain === "media" && operation.effect === "read") &&
       operation.scope_kind === (editorialOperation(operation.id) || editorialSchemaOperation(operation.id) || editorialSEOOperation(operation.id) || editorialReviewOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
+      (!["setImageDescription", "saveMediaRights"].includes(operation.id) || operation.domain === "media") &&
       (!["createTaxonomyTerm", "updateTaxonomyTerm", "deleteTaxonomyTerm"].includes(operation.id) || operation.domain === "taxonomy") &&
       (!editorialOperation(operation.id) || operation.domain === "content") &&
       (!editorialSchemaOperation(operation.id) || operation.domain === (operation.id === "listEditorialModuleFields" ? "modules" : "schemas")) &&

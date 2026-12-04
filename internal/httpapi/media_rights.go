@@ -14,53 +14,11 @@ import (
 )
 
 func (a *API) mediaRights(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if r.Method == http.MethodGet || r.Method == http.MethodHead {
-		a.nativeMediaMetadata(w, r, p, "getMediaRights")
+	if r.Method == http.MethodPut {
+		a.nativeMediaMetadataWrite(w, r, p, "saveMediaRights")
 		return
 	}
-	if !operatorMedia(w, p) {
-		return
-	}
-	version, ok := pathID(w, r)
-	if !ok {
-		return
-	}
-	query, ok := mediaRightsQuery(w, r, "territory")
-	if !ok {
-		return
-	}
-	territory := rightsTerritory(query)
-	if r.Method == http.MethodGet || r.Method == http.MethodHead {
-		rights, err := a.store.MediaVersionRights(r.Context(), a.siteID, version, territory)
-		if err != nil {
-			mediaRightsFailure(w, err)
-			return
-		}
-		sendMediaRights(w, rights)
-		return
-	}
-	expected, ok := mediaRightsCondition(w, r)
-	if !ok {
-		return
-	}
-	var terms storage.MediaRightsTerms
-	if !decode(w, r, &terms, 20<<10) {
-		return
-	}
-	rights, err := a.store.SaveMediaVersionRights(r.Context(), storage.SaveMediaRightsInput{
-		SiteID: a.siteID, VersionID: version, ActorID: p.UserID, Territory: territory,
-		ExpectedRevision: expected, MediaRightsTerms: terms,
-	})
-	if errors.Is(err, storage.ErrConflict) && rights.Revision != expected {
-		w.Header().Set("ETag", versionTag(rights.Revision))
-		problem(w, http.StatusPreconditionFailed, "stale", "These rights terms changed. Reload the current terms before saving.")
-		return
-	}
-	if err != nil {
-		mediaRightsFailure(w, err)
-		return
-	}
-	sendMediaRights(w, rights)
+	a.nativeMediaMetadata(w, r, p, "getMediaRights")
 }
 
 func sendMediaRights(w http.ResponseWriter, rights storage.MediaRights) {
