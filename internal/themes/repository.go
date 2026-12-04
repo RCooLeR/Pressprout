@@ -110,7 +110,7 @@ func (r *Repository) Load(ref Reference) (*rendering.Renderer, error) {
 
 func (s snapshot) compile() (*rendering.Renderer, error) {
 	return rendering.LoadLocalizedTheme(s.entries, s.partials, s.urls, s.release.DefaultLocale, s.catalogs, rendering.ThemeOptions{
-		Owners: s.owners, Layouts: s.release.Layouts, Navigation: s.release.Navigation,
+		Owners: s.owners, Layouts: s.release.Layouts, ArchivePages: s.release.ArchivePages, Collections: s.release.Collections, Navigation: s.release.Navigation,
 		PartialOwners: s.partialOwners, Packages: s.packages,
 	})
 }
@@ -191,6 +191,8 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 			DefaultLocale:       m.DefaultLocale,
 			Entrypoints:         m.Entrypoints,
 			Layouts:             make(map[string]string),
+			Collections:         make(map[string]rendering.CollectionQuery),
+			ArchivePages:        make(map[string]rendering.ArchivePageBinding),
 			Navigation:          make(map[string]string),
 			NavigationLocations: make(map[string]string),
 			Assets:              m.Assets,
@@ -221,6 +223,8 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 		s.packages = append(s.packages, parent.packages...)
 		s.parents = append([]ParentRelease{{Reference: parent.release.Reference, Name: parent.release.Name}}, parent.parents...)
 		maps.Copy(s.release.Layouts, parent.release.Layouts)
+		maps.Copy(s.release.ArchivePages, parent.release.ArchivePages)
+		maps.Copy(s.release.Collections, parent.release.Collections)
 		maps.Copy(s.release.Navigation, parent.release.Navigation)
 		maps.Copy(s.release.NavigationLocations, parent.release.NavigationLocations)
 		inheritedTokens = parent.release.Tokens
@@ -234,6 +238,14 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 	maps.Copy(s.release.Layouts, m.Layouts)
 	if len(s.release.Layouts) == 0 {
 		s.release.Layouts = nil
+	}
+	maps.Copy(s.release.Collections, m.Collections)
+	if len(s.release.Collections) == 0 {
+		s.release.Collections = nil
+	}
+	maps.Copy(s.release.ArchivePages, m.ArchivePages)
+	if len(s.release.ArchivePages) == 0 {
+		s.release.ArchivePages = nil
 	}
 	// An empty value suppresses the owner's inherited menu declaration.
 	maps.Copy(s.release.Navigation, m.Navigation)

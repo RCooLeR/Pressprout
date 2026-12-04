@@ -401,6 +401,10 @@ func (h *publicHandler) servePage(w http.ResponseWriter, r *http.Request, page s
 		publicError(w, r, http.StatusServiceUnavailable)
 		return
 	}
+	if h.serveAttachedArchive(ctx, w, r, page, canonical, theme) {
+		outcome = "typed_archive_page"
+		return
+	}
 	entry := theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey)
 	page.Navigation, err = h.navigation.links(ctx, page.Locale, theme.NavigationMenu(entry))
 	if err != nil {
@@ -473,6 +477,11 @@ func (h *publicHandler) measurementSlot(eligible bool) template.HTML {
 func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage, canonical string, theme *rendering.Renderer, epoch string, requireDeclared, measurementEligible bool) (representation, error) {
 	if page.PublicAggregates != nil && requireDeclared {
 		return representation{}, errUnknownDependencies
+	}
+	entry := theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey)
+	collections, err := h.articleCollections(ctx, page, theme.CollectionsFor(entry), requireDeclared)
+	if err != nil {
+		return representation{}, err
 	}
 	var prepared []content.Block
 	renderBody := page.Body
@@ -617,6 +626,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		return representation{}, err
 	}
 	err = theme.Render(&body, rendering.Page{
+		Collections:        collections,
 		Dates:              dates,
 		Breadcrumbs:        breadcrumbs,
 		InlineImages:       images,
