@@ -35,14 +35,16 @@ type manifest struct {
 	Description string `json:"description,omitempty"`
 	Author      string `json:"author,omitempty"`
 	// Screenshot names a raster image asset declared in this manifest.
-	Screenshot    string                           `json:"screenshot,omitempty"`
+	Screenshot    string                                  `json:"screenshot,omitempty"`
 	Requires      []string                         `json:"requires,omitempty"`
-	ThemeAPI      string                           `json:"theme_api"`
-	DefaultLocale string                           `json:"default_locale,omitempty"`
-	Parent        *identity                        `json:"parent,omitempty"`
-	Entrypoints   []string                         `json:"entrypoints,omitempty"`
-	Layouts       map[string]string                `json:"layouts,omitempty"`
-	Navigation    rendering.NavigationDeclarations `json:"navigation,omitempty"`
+	ThemeAPI      string                                  `json:"theme_api"`
+	DefaultLocale string                                  `json:"default_locale,omitempty"`
+	Parent        *identity                               `json:"parent,omitempty"`
+	Entrypoints   []string                                `json:"entrypoints,omitempty"`
+	Layouts       map[string]string                       `json:"layouts,omitempty"`
+	Collections   map[string]rendering.CollectionQuery    `json:"collections,omitempty"`
+	ArchivePages  map[string]rendering.ArchivePageBinding `json:"archive_pages,omitempty"`
+	Navigation    rendering.NavigationDeclarations        `json:"navigation,omitempty"`
 	// NavigationLocations labels menu locations for the desk; a child
 	// inherits its parent's labels and can replace them one by one.
 	NavigationLocations map[string]string `json:"navigation_locations,omitempty"`
@@ -55,18 +57,20 @@ type manifest struct {
 
 type Release struct {
 	Reference
-	Name                string            `json:"name,omitempty"`
-	Description         string            `json:"description,omitempty"`
-	Author              string            `json:"author,omitempty"`
-	Screenshot          string            `json:"screenshot,omitempty"`
+	Name                string                                  `json:"name,omitempty"`
+	Description         string                                  `json:"description,omitempty"`
+	Author              string                                  `json:"author,omitempty"`
+	Screenshot          string                                  `json:"screenshot,omitempty"`
 	Requires            []string          `json:"requires,omitempty"`
-	ThemeAPI            string            `json:"theme_api"`
-	DefaultLocale       string            `json:"default_locale,omitempty"`
-	Parent              *Reference        `json:"parent,omitempty"`
-	Entrypoints         []string          `json:"entrypoints,omitempty"`
-	Layouts             map[string]string `json:"layouts,omitempty"`
-	Navigation          map[string]string `json:"navigation,omitempty"`
-	NavigationLocations map[string]string `json:"navigation_locations,omitempty"`
+	ThemeAPI            string                                  `json:"theme_api"`
+	DefaultLocale       string                                  `json:"default_locale,omitempty"`
+	Parent              *Reference                              `json:"parent,omitempty"`
+	Entrypoints         []string                                `json:"entrypoints,omitempty"`
+	Layouts             map[string]string                       `json:"layouts,omitempty"`
+	Collections         map[string]rendering.CollectionQuery    `json:"collections,omitempty"`
+	ArchivePages        map[string]rendering.ArchivePageBinding `json:"archive_pages,omitempty"`
+	Navigation          map[string]string                       `json:"navigation,omitempty"`
+	NavigationLocations map[string]string                       `json:"navigation_locations,omitempty"`
 	// Tokens are the merged design tokens of the release and its parents.
 	Tokens map[string]Token  `json:"tokens,omitempty"`
 	Assets map[string]string `json:"assets,omitempty"`
@@ -183,7 +187,7 @@ func parseManifest(files map[string][]byte) (manifest, error) {
 	if err := validOwnTokens(m.Tokens); err != nil {
 		return m, err
 	}
-	if m.VisualDesign != nil && m.Tokens != nil {
+	if m.VisualDesign != nil && (m.Tokens != nil || m.ArchivePages != nil || m.Collections != nil) {
 		return m, ErrInvalidVisualDesign
 	}
 	seen := make(map[string]bool)

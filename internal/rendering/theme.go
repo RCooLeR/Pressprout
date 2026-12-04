@@ -92,14 +92,20 @@ func LoadLocalizedCompositionWithLayouts(entries, partialSources, assets map[str
 
 // ThemeOptions contains the presentation metadata from a composed release.
 type ThemeOptions struct {
+	Collections                 map[string]CollectionQuery
 	Owners, Layouts, Navigation map[string]string
 	PartialOwners               map[string]string
 	Packages                    []string
+	ArchivePages                map[string]ArchivePageBinding
 }
 
 // LoadLocalizedTheme compiles an immutable theme with its presentation metadata.
 func LoadLocalizedTheme(entries, partialSources, assets map[string]string, defaultLocale string, catalogs i18n.Catalogs, options ThemeOptions) (*Renderer, error) {
 	owners, layouts := options.Owners, options.Layouts
+	collections, err := prepareCollections(entries, options.Collections)
+	if err != nil {
+		return nil, err
+	}
 	if err := validateNavigation(entries, options.Navigation); err != nil {
 		return nil, err
 	}
@@ -162,7 +168,8 @@ func LoadLocalizedTheme(entries, partialSources, assets map[string]string, defau
 	// The helpers read immutable release data and the locale already in the
 	// public render gate. They contribute no untracked cache dependency.
 	r := &Renderer{
-		fallback: fallback, archiveFallback: archiveFallback, searchFallback: searchFallback, discussionFallback: discussionFallback, notFoundFallback: notFoundFallback, cacheable: true,
+		collections: collections,
+		fallback:    fallback, archiveFallback: archiveFallback, searchFallback: searchFallback, discussionFallback: discussionFallback, notFoundFallback: notFoundFallback, cacheable: true,
 		builtinBundle:     builtinBundle,
 		themeBundle:       bundle,
 		entries:           make(map[string]*template.Template, len(entries)),
@@ -171,6 +178,7 @@ func LoadLocalizedTheme(entries, partialSources, assets map[string]string, defau
 		flexibleEntries:   flexibleEntries,
 		flexibleFallback:  flexibleFallback,
 		layouts:           make([]Layout, 0, len(layouts)),
+		archivePages:      maps.Clone(options.ArchivePages),
 		navigation:        maps.Clone(options.Navigation),
 		packages:          slices.Clone(options.Packages),
 		dependencies: map[string][]string{
@@ -242,6 +250,11 @@ func LoadLocalizedTheme(entries, partialSources, assets map[string]string, defau
 		}
 		r.layouts = append(r.layouts, Layout{Key: key, Label: layouts[key]})
 		r.layoutEntries[key] = r.entries[name]
+	}
+	for key, binding := range r.archivePages {
+		if r.layoutEntries[key] == nil || !validArchivePageBinding(binding) {
+			return nil, fmt.Errorf("invalid archive page binding for layout %q", key)
+		}
 	}
 	return r, nil
 }

@@ -142,6 +142,11 @@ func (s *Store) ReadPostsPage(ctx context.Context, site, host uuid.UUID, escaped
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return PostsPage{}, err
 	}
+	// Reuse the public card's rendition selection on the exact Post rows
+	// returned in this snapshot. The Posts Page only needs the covers.
+	if err := s.loadArchiveCards(ctx, tx, q, result.Items, 0, nil); err != nil {
+		return PostsPage{}, err
+	}
 	if err := tx.Commit(); err != nil {
 		return PostsPage{}, err
 	}

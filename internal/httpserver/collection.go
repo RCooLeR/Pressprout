@@ -119,19 +119,26 @@ func (h *publicHandler) serveCollection(ctx context.Context, w http.ResponseWrit
 			}
 		}
 	}
-	return h.serveArchive(ctx, w, r, locale, kind, archive, typed, false, namespace, key, typedReader, collectionURL(h.origin, locale, kind))
+	return h.serveArchive(ctx, w, r, locale, kind, archive, typed, false, namespace, key, typedReader, collectionURL(h.origin, locale, kind), "", nil)
 }
 
 // serveArchive lists the general archive, a feed, or a type's archive at canonicalURL;
 // home marks the general archive served as a language's home page.
 func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, locale, kind string, archive, typed, home bool,
-	namespace, key string, typedReader typedCollectionReader, canonicalURL string) bool {
+	namespace, key string, typedReader typedCollectionReader, canonicalURL, archiveSlug string, attached *attachedArchivePage) bool {
 	pageQuery := r.URL.RawQuery
 	if archive {
 		pageQuery, _ = campaignQuery(pageQuery)
 	}
 	stickyFirst := kind == "archive"
-	after, ok := readArchiveCursorWithOrder(pageQuery, archive, stickyFirst)
+	var filters map[string]string
+	var after *storage.ArchiveCursor
+	var ok bool
+	if typed {
+		filters, after, ok = readTypedArchiveQuery(pageQuery)
+	} else {
+		after, ok = readArchiveCursorWithOrder(pageQuery, archive, stickyFirst)
+	}
 	if !ok || r.URL.ForceQuery {
 		publicError(w, r, http.StatusBadRequest)
 		return true
@@ -147,6 +154,7 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 	}
 	query := storage.ArchiveQuery{
 		SiteID: h.siteID, HostID: h.hostID, Locale: locale, Limit: pageSize + 1, After: after, StickyFirst: stickyFirst,
+		ChoiceFilters: filters, ArchiveSlug: archiveSlug, AttachedPage: attached != nil,
 	}
 	var rows []storage.PublishedItem
 	var label string
@@ -156,23 +164,27 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 		rows, err = h.collections.ListPublished(ctx, query)
 	}
 	if err != nil {
-		if typed && errors.Is(err, storage.ErrNotFound) && !errors.Is(err, storage.ErrInvalid) {
-			writeNotFound(ctx, w, r, h.theme, locale)
-		} else {
+		switch {
+		case typed && errors.Is(err, storage.ErrNotFound) && !errors.Is(err, storage.ErrInvalid):
+			if attached == nil {
+				writeNotFound(ctx, w, r, h.theme, locale)
+				return true
+			}
+			rows = nil
+		default:
 			publicReadError(w, r, err)
+			return true
 		}
-		return true
 	}
 	page := rendering.ArchivePage{
 		Locale: locale, Title: articleArchiveTitle(locale), NextLabel: publicText(locale, "Older articles"),
 		SiteTitle: profile.SiteTitle, Tagline: profile.Tagline, SiteURL: siteURL(h.origin),
 		EmptyLabel:   publicText(locale, "No published articles yet."),
-		CanonicalURL: canonicalURL,
-		RSS:          collectionURL(h.origin, locale, "feed.rss"),
-		Atom:         collectionURL(h.origin, locale, "feed.atom"),
+		CanonicalURL: canonicalURL, BaseURL: canonicalURL, ChoiceFilters: filters,
+		RSS:  collectionURL(h.origin, locale, "feed.rss"),
+		Atom: collectionURL(h.origin, locale, "feed.atom"),
 	}
 	if typed {
-		page.CanonicalURL = canonicalURL
 		page.Namespace, page.TypeKey = namespace, key
 		page.Title += ": " + publicTypeLabel(locale, namespace, key, label)
 		page.RSS, page.Atom = "", ""
@@ -183,11 +195,34 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 		page.Description = page.Tagline
 		page.ShowTagline = true
 	}
+	theme := h.theme
+	nextQuery := make(url.Values, len(filters)+1)
+	for name, value := range filters {
+		nextQuery.Set(name, value)
+	}
+	if typed {
+		if after != nil {
+			nextQuery.Set("after", r.URL.Query().Get("after"))
+		}
+		pageQuery = nextQuery.Encode()
+		if len(filters) > 0 && (after != nil || attached == nil || len(filters) != 1 || filters[attached.binding.IndexFilter] == "") {
+			page.NoIndex = true
+			pageQuery = ""
+		}
+	}
 	if len(rows) > pageSize {
 		rows = rows[:pageSize]
-		page.Next = page.CanonicalURL + "?after=" + encodeArchiveCursorWithOrder(rows[len(rows)-1], stickyFirst)
+		nextQuery.Set("after", encodeArchiveCursorWithOrder(rows[len(rows)-1], stickyFirst))
+		page.Next = page.BaseURL + "?" + nextQuery.Encode()
 	}
-	page.Items = archiveItems(h.origin, rows)
+	if attached != nil {
+		if err := h.presentAttachedArchive(&page, attached.page); err != nil {
+			publicReadError(w, r, err)
+			return true
+		}
+		theme = func(context.Context) (*rendering.Renderer, error) { return attached.theme, nil }
+	}
+	page.Items = h.publicArchiveItems(rows)
 	if !typed {
 		// Both comment subscriptions belong to the general archive.
 		localLabel := i18n.Public.Format(locale, "public", "Recent comments ({language})", map[string]string{"language": locale})
@@ -200,7 +235,7 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 	if h.search != nil {
 		archiveSearchLink(&page, h.origin)
 	}
-	if writeArchive(ctx, w, r, h.theme, h.navigation, page, pageQuery) {
+	if writeArchive(ctx, w, r, theme, h.navigation, page, pageQuery) {
 		listing, ref := storage.ListingArchive, ""
 		switch {
 		case typed:
@@ -224,14 +259,32 @@ func typeArchiveSegments(path string) (string, string, bool) {
 		namespace != "" && len(namespace) <= 64 && key != "" && len(key) <= 64 && !strings.ContainsAny(namespace+key, "/\\")
 }
 
+func (h *publicHandler) publicArchiveItems(rows []storage.PublishedItem) []rendering.ArchiveItem {
+	items := archiveItems(h.origin, rows)
+	if h.omitArticleImages {
+		for i := range items {
+			items[i].FeaturedImageURL = ""
+			items[i].FeaturedImageWidth, items[i].FeaturedImageHeight = 0, 0
+			items[i].Fields.SetGalleryDelivery(nil)
+		}
+	}
+	return items
+}
+
 func archiveItems(origin url.URL, rows []storage.PublishedItem) []rendering.ArchiveItem {
 	items := make([]rendering.ArchiveItem, 0, len(rows))
 	for _, row := range rows {
 		link, ok := seo.AbsoluteURL(origin, row.Path)
 		if ok {
-			items = append(items, rendering.ArchiveItem{
+			item := rendering.ArchiveItem{
 				Title: row.Title, URL: link.String(), ID: "urn:uuid:" + row.ContentID.String(), PublishedAt: row.PublishedAt, UpdatedAt: row.UpdatedAt, Excerpt: row.Excerpt, Sticky: row.Sticky,
-			})
+			}
+			if row.PublishedCard != nil {
+				item.FeaturedImageURL = row.FeaturedImageURL
+				item.FeaturedImageWidth, item.FeaturedImageHeight = row.FeaturedImageWidth, row.FeaturedImageHeight
+				item.Fields = row.Fields
+			}
+			items = append(items, item)
 		}
 	}
 	return items
@@ -240,8 +293,8 @@ func archiveItems(origin url.URL, rows []storage.PublishedItem) []rendering.Arch
 // writeArchive renders a listing page and reports whether it answered with the
 // page (200, or 304 for an unchanged one) rather than an error.
 func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, current currentTheme, navigation hostNavigation, page rendering.ArchivePage, pageQuery string) bool {
-	// Both archive routes validated the single keyset cursor before querying.
-	// A continuation has its own canonical URL. Next already uses the base URL.
+	// Callers choose which route parameters belong in the canonical URL.
+	// Next is already resolved against the query-free archive URL.
 	if pageQuery != "" {
 		page.CanonicalURL += "?" + pageQuery
 	}
@@ -273,6 +326,11 @@ func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, c
 	if err != nil {
 		publicError(w, r, http.StatusInternalServerError)
 		return false
+	}
+	if page.Robots != "" {
+		w.Header().Set("X-Robots-Tag", page.Robots)
+	} else if page.NoIndex {
+		w.Header().Set("X-Robots-Tag", "noindex, follow")
 	}
 	writeCollection(w, r, page.Locale, "text/html; charset=utf-8", body.Bytes())
 	return true

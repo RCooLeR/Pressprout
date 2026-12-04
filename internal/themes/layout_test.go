@@ -11,7 +11,7 @@ import (
 func TestManagedArticleLayoutInheritance(t *testing.T) {
 	repo := newTestRepository(t)
 	parent, err := repo.Install(writePackage(t, map[string]string{
-		"theme.json":                   `{"id":"layout-parent","version":"1.0.0","theme_api":"1.0.0","layouts":{"brief":"Brief","detail":"Detail"}}`,
+		"theme.json":                   `{"id":"layout-parent","version":"1.0.0","theme_api":"1.0.0","layouts":{"brief":"Brief","detail":"Detail"},"archive_pages":{"brief":{"namespace":"gallery","type":"picture","index_filter":"period"}}}`,
 		"templates/layout-brief.html":  "parent brief",
 		"templates/layout-detail.html": "parent detail",
 		"templates/content-01900000-0000-7000-8000-0000000000ab.html": "parent stable ID",
@@ -33,6 +33,10 @@ func TestManagedArticleLayoutInheritance(t *testing.T) {
 	r, err := repo.Load(child.Reference)
 	if err != nil {
 		t.Fatal(err)
+	}
+	binding, ok := r.ArchivePageBinding("brief")
+	if !ok || binding != (rendering.ArchivePageBinding{Namespace: "gallery", Type: "picture", IndexFilter: "period"}) {
+		t.Fatalf("archive binding did not survive installation and inheritance: %+v", binding)
 	}
 	id := uuid.MustParse("01900000-0000-7000-8000-0000000000ab")
 	for _, tt := range []struct{ key, html, source string }{
