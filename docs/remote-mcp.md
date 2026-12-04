@@ -426,3 +426,5 @@ Grant `listFormSubmissions` and `getFormSubmission` separately. The consenting a
 ```json
 {"name":"getFormSubmission","arguments":{"form_key":"contact","submission_id":"2c56942b-df36-4211-ae68-64a5bfdb4d91"}}
 ```
+
+`setMediaTexts` separately grants an unrestricted site operator permission to replace a media version's alt text and caption for one content language using its current quoted revision. Both strings are required; an empty string clears that value. The locale is canonicalized and edits affect library defaults, not text already copied into article placements. After an uncertain outcome, inspect current texts in Desk before retrying. This grant does not include the native editor-readable `getMediaTexts` operation.
