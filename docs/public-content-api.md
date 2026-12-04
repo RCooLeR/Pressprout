@@ -239,9 +239,85 @@ enabled state and version first; a later edit or disable can require restart
 or return 404 even after an earlier commit. A new ID is for a deliberate new
 response. Hosted form links remain the fallback.
 
+## Read approved discussion
+
+`GET /_pressprout/api/v1/discussion?content_id=UUID&limit=20` reads one native
+public edition's discussion on this host. Use a canonical lowercase nonzero
+UUID. `limit` is 1–100, default 20. Pass `next_cursor` as `after` with the same
+edition and limit; the continuation also binds the site, host and restore
+epoch. Unknown, duplicate and malformed query parameters return 400.
+
+The response contains `content_id`, `title`, `locale`, `canonical_url`,
+`hosted_url`, `feed_url`, `open`, `items` and optional `next_cursor`. Items have
+`id`, `url`, `author_name`, `body`, `kind` and `created_at`, with `parent_id` and
+`parent_author` only when the parent is still approved. Render author and body
+as plain text. Imported approved pingbacks and trackbacks retain their native
+kind. Private moderation metadata, request receipts, pending, held, spam and
+removed comments are excluded. A reply to a hidden parent remains readable
+without revealing its parent's identity or author.
+
+The publication must remain canonical and public with an active content type
+on the requested host. The native publication locale is returned; this endpoint
+does not invent a language fallback. Closed discussions with approved history
+remain readable. A draft, private, password-protected or withdrawn article is
+unavailable. GET, HEAD and conditional reads recheck the complete bounded
+projection and current epoch before returning bytes or a validator. An
+in-flight publication, moderation or policy change withholds the stale page.
+Refresh the current page rather than treating a 503 as an empty discussion.
+The normal anonymous read origin policy remains GET/HEAD/OPTIONS only.
+
+## Submit a visitor comment or reply
+
+The existing `POST /_pressprout/discussion/{content-id}` separately supports
+credential-free external JSON-result submissions when the operator enables
+`--public-discussion-origin https://reader.example` (repeat up to 32 exact
+HTTPS or loopback HTTP origins), or `PRESSPROUT_PUBLIC_DISCUSSION_ORIGINS`.
+The form and reader origin settings grant no discussion write access. With
+no discussion origin entries, native CMS-Origin HTML submission remains the
+default. This opt-in enables no Desk, MCP, form or public reader access.
+
+Send exactly `Accept: application/vnd.pressprout.discussion+json` and UTF-8
+`application/x-www-form-urlencoded` data, using `credentials: "omit"` and no
+Authorization header. The browser Origin must exactly match an entry; Cookie
+and Authorization headers are rejected before storage access. Command OPTIONS
+allows only POST and Accept/Content-Type request headers, with no credentials
+or preflight caching. Simple POSTs still undergo the same Origin check.
+
+Exactly four fields are required: a fresh canonical nonzero UUID `request_id`,
+`parent_id` (empty for a root comment), `author_name`, and `body`. For a reply,
+the parent must currently be approved in this edition. Keep values in the
+request body, never the URL. The encoded body limit is 24,736 bytes. After
+trimming, names are 1–160 UTF-8 bytes and bodies 1–8,000; body line endings
+normalize to LF. Names reject control characters; bodies allow line breaks
+and tabs. Validation, publication/open policy, reply parent, receipt and rate
+checks are shared with hosted comments. New comments enter moderation.
+
+A 200 JSON result contains only `accepted: true` and the caller's `request_id`.
+It reports durable acceptance or a matching receipt replay, without a private
+comment ID, submitted text or current moderation state. A replay after approval
+must not be presented as a fresh pending comment. Only approved comments
+appear in the reader API. Native HTML submissions retain their 303 confirmation.
+
+422 means invalid values or reply target; 409 with `restart: true` means a
+conflicting request or duplicate normalized payload under another ID. A known
+validation failure also checks public thread eligibility like native error
+rendering. 429 includes `Retry-After` under the current shared operator limits
+(default five client-bucket and 120 site posts per ten minutes). Trusted proxy
+configuration alone determines the verified client address; payloads and
+arbitrary forwarded headers cannot select it. Early protocol errors can still
+be `text/plain`, so inspect status and Content-Type before parsing JSON.
+
+After timeout, network loss or 503, retain the exact request ID and immutable
+payload and offer an explicit retry. Identical successful replays do not
+create another comment or charge quota. Changed IDs are not a retry mechanism.
+Current publication/open checks precede receipt replay: closing or withdrawing
+the article can deny an old request even after an earlier commit. Do not infer
+that a denied replay means the earlier comment was never accepted. Keep the
+hosted thread and approved permalinks as the fallback.
+
 ## Validation and access
 
-Successful responses without aggregate blocks use `Cache-Control: no-cache` and a strong `ETag`. Send `If-None-Match` to revalidate; the server reads current eligibility before returning 304. A withdrawal or visibility change therefore cannot be served through an old validator. Changing public field policy, approved media or the restore epoch changes the corresponding representation or validator. HEAD returns the same status and representation headers without the body. Errors use `no-store` and never include private database diagnostics.
+Successful reader responses without aggregate blocks use `Cache-Control: no-cache` and a strong `ETag`. Send `If-None-Match` to revalidate; the server reads current eligibility before returning 304. A withdrawal or visibility change therefore cannot be served through an old validator. Changing public field policy, approved media or the restore epoch changes the corresponding representation or validator. HEAD returns the same status and representation headers without the body. Errors use `no-store` and never include private database diagnostics.
 
 Responses are limited to 16 MiB. If the projection cannot be completed within its request deadline or byte bound, the server returns 503 without a partial JSON document. Consumers should handle this status without treating it as an empty publication.
 
