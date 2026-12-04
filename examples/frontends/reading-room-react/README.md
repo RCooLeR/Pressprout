@@ -85,7 +85,7 @@ publications from a local CMS and Chromium with JavaScript disabled.
 ## Run the browser reader
 
 1. From this directory run `npm ci` and `npm run build`. The build checks
-   TypeScript and creates one production `public/reader.js` under 256 KiB with
+   TypeScript and creates one production `public/reader.js` under 272 KiB with
    the React, React DOM and Scheduler license notices included. `npm test` runs
    focused client checks. Dependencies remain outside `public/`; no CDN is
    needed.
@@ -106,6 +106,83 @@ is needed. Configure HTTPS for non-loopback browser origins. This example treats
 the configured CMS and its JSON as the content source; it does not proxy
 requests or add authentication. URL handling restricts links and images to
 HTTP(S), and the UI does not render raw HTML.
+
+### Visitor forms and discussion
+
+The browser reader includes a public response panel and discussion on article
+pages. To show one configured form, set
+`window.PRESSPROUT_PUBLIC_FORM_KEY = "reading-note"` in `public/config.js`, using
+your own exact form key. There is no form enumeration. The panel reads its
+current controls, labels, options and version from the public definition API.
+Article discussion pages show five approved comments at a time, native comment
+links, replies, refresh and continuation. Pending comments stay private.
+
+Enable the independent command policies on the CMS for the same frontend
+origin, alongside anonymous read CORS:
+
+```sh
+pressprout serve --public-content-api \
+  --public-content-api-origin https://reader.example \
+  --public-form-origin https://reader.example \
+  --public-discussion-origin https://reader.example
+```
+
+Use the installation's normal database/site options. Each setting is separate:
+read access does not grant POST, and forms do not grant discussion writes.
+Requests omit credentials, reject redirected command targets and use the exact
+URL-encoded/vendor-result contracts. No admin key, session or private proxy is
+needed. Hosted form/thread links remain available when inline submission is
+not configured. These panels belong to the browser reader; the independent
+Node.js renderer above retains its existing read-only HTML behavior.
+
+Integer and decimal answers remain strings. Character limits count Unicode
+codepoints, independently of UTF-8 byte limits. Required-for-some-answers
+controls remain editable; the CMS evaluates their conditions. A real empty
+choice is distinct from leaving a control unanswered. Reply names come only
+from the current approved page, including after refresh or moderation.
+
+After a network error or 503, the reader preserves the original ID and encoded
+body and offers **Retry original response/comment**. Answers stay frozen until
+that outcome is resolved or the visitor deliberately starts again. There is
+no automatic application retry. A known validation rejection permits editing;
+a rate rejection keeps answers and disables submission until its delay ends.
+Changed forms and unavailable targets require a deliberate restart and do not
+prove an earlier attempt failed. Acceptance never claims a replayed comment
+is currently pending. Drafts remain in this page's memory across article
+navigation, without URLs, local/session storage or logs. Reloading or closing
+the page discards that memory, so keep it open while delivery is uncertain.
+New visitor controls and messages are English; existing reader translations
+remain unchanged. See the [public contracts](../../../docs/public-content-api.md).
+
+The browser bundle is **266,801 bytes**, including the existing React, React
+DOM and Scheduler licenses, with a hard **272 KiB** build limit. Dependencies
+and the lock remain unchanged; the added panels share the existing runtime.
+
+### Native visitor verification and screens
+
+`TestHeadlessVisitorWorkflowsNative` is a separate opt-in fixture using a
+fresh disposable PostgreSQL database, the actual CMS handlers, another frontend
+origin and Chromium. Set the existing managed database variables plus
+`PRESSPROUT_TEST_VISITOR_BROWSER` to the absolute path of
+`test/visitor-native.mjs`, `READER_NODE_MODULES` to this example's installed
+`node_modules`, and `READER_SCREENSHOTS` to an absolute output directory. Run
+only that named Go test in `internal/app`; it is skipped without the explicit
+browser variable. `node --test test/visitors.test.mjs` covers the visitor model.
+
+The fixture proves native typed values and Unicode limits, conditional
+validation, real response loss after commit, identical explicit retries,
+single stored receipt/notification/comment, pending invisibility, approval,
+current reply context, interrupted pagination, rate/policy changes, withdrawal
+and credential-free cross-origin requests. Its private control routes exist
+only in the Go test. The following captures use that real browser and CMS
+workflow with invented local fixture content, not production data. Desktop
+shows the complete story and visitor panels; mobile shows the form panel at a
+390px viewport. Both captures were visually reviewed; the mobile flow also
+checks horizontal overflow.
+
+![Native desktop reader with approved discussion, reply controls and the public reading-note form](screenshots/visitor-native-desktop.png)
+
+![Native mobile reading-note form with stacked controls and hosted fallback](screenshots/visitor-native-mobile.png)
 
 ### Browser behavior and limits
 
