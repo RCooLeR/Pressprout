@@ -69,6 +69,8 @@ var definitions = []Definition{
 	{"listManagedUsers", 1, "users", "read", "site", "per_call"},
 	{"countManagedUsers", 1, "users", "read", "site", "per_call"},
 	{"getManagedUser", 1, "users", "read", "site", "per_call"},
+	{"listAccountActivity", 1, "users", "read", "site", "per_call"},
+	{"listManagedUserGrantHistory", 1, "users", "read", "site", "per_call"},
 	{"createManagedUserRole", 1, "roles", "write", "site", "per_call"},
 	{"updateManagedUserRole", 1, "roles", "write", "site", "per_call"},
 	{"deleteManagedUserRole", 1, "roles", "write", "site", "per_call"},
