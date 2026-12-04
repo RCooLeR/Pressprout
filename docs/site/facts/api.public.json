@@ -15,7 +15,7 @@
     },
     {
       "id": "public-read-routes",
-      "statement": "Public read requests use GET and HEAD. Configured browser access also supports validated OPTIONS preflights on those same public API routes; this adds no visitor write operation. Readers can read an enabled form definition by exact key, retrieve navigation for an active-theme location, site branding and date conventions, discover configured locales and currently public content types, list current article summaries, resolve an article, read its public collections, discover documentation releases, and resolve a release/topic/locale edition. The endpoint family is under `/_pressprout/api/v1`; the public specification is `/_pressprout/api/v1/openapi.json`.",
+      "statement": "Public read requests use GET and HEAD. Configured browser access also supports validated OPTIONS preflights on those same public API routes; this adds no visitor write operation. Readers can read an enabled form definition by exact key, retrieve navigation for an active-theme location, site branding and date conventions, discover configured locales and currently public content types, list current article summaries, resolve an article, read its public collections and approved discussion, discover documentation releases, and resolve a release/topic/locale edition. The endpoint family is under `/_pressprout/api/v1`; the public specification is `/_pressprout/api/v1/openapi.json`.",
       "evidence": [
         {
           "path": "docs/public-content-api.md",
@@ -28,6 +28,10 @@
         {
           "path": "internal/httpserver/content_api_forms.go",
           "locator": "serveFormDefinition"
+        },
+        {
+          "path": "internal/httpserver/content_api_discussion.go",
+          "locator": "servePublicDiscussion"
         }
       ]
     },
@@ -287,7 +291,7 @@
     },
     {
       "id": "native-visitor-actions",
-      "statement": "Hosted forms at /_pressprout/forms/{key} and discussion threads at /_pressprout/discussion/{content-id} use same-origin URL-encoded submissions by default. Anonymous read CORS does not enable visitor POSTs. A separate public-form-origin allowlist can permit credential-free external form submissions. Discussion retains its hosted flow.",
+      "statement": "Hosted forms at /_pressprout/forms/{key} and discussion threads at /_pressprout/discussion/{content-id} use same-origin URL-encoded submissions by default. Anonymous read CORS does not enable visitor POSTs. A separate public-form-origin allowlist can permit credential-free external form submissions. A separate public-discussion-origin allowlist controls credential-free external comments.",
       "evidence": [
         {
           "path": "internal/forms/handler.go",
@@ -308,6 +312,10 @@
         {
           "path": "internal/forms/origins.go",
           "locator": "commandCORS"
+        },
+        {
+          "path": "internal/httpserver/visitor_commands.go",
+          "locator": "NewVisitorCommandOrigins and Check"
         }
       ]
     },
@@ -428,6 +436,40 @@
         {
           "path": "docs/public-content-api.md",
           "locator": "Read one public form definition"
+        }
+      ]
+    },
+    {
+      "id": "public-discussion-commands",
+      "statement": "Use GET /_pressprout/api/v1/discussion?content_id={id} with the current public edition’s UUID. Render approved comments as plain text. For the next page, pass next_cursor as after and keep the same ID and limit. The default is 20 comments and the maximum is 100. A closed thread can retain approved comments. Offer replies only when open is true. To host a comment box on a different origin, configure --public-discussion-origin https://frontend.example separately from the browser read and form settings. Send a credential-free, URL-encoded POST to hosted_url with Accept: application/vnd.pressprout.discussion+json. Supply request_id from crypto.randomUUID(), author_name, body and parent_id. Send an empty parent value for a new comment or the approved parent UUID for a reply. Check the status and content type before reading the response. Acceptance confirms receipt for moderation. It says nothing about publication. After a lost response or 503, offer an explicit retry with the same ID and unchanged values. A 409 indicates a conflict. Check what was submitted before starting a new response. See docs/site/examples/headless-api.md for the browser example.",
+      "evidence": [
+        {
+          "path": "internal/httpserver/content_api_discussion.go",
+          "locator": "readDiscussionProjection and servePublicDiscussion"
+        },
+        {
+          "path": "internal/httpserver/discussion.go",
+          "locator": "discussionPageSize"
+        },
+        {
+          "path": "internal/httpserver/visitor_commands.go",
+          "locator": "NewVisitorCommandOrigins and Check"
+        },
+        {
+          "path": "internal/httpserver/discussion_submit.go",
+          "locator": "parseDiscussionSubmission and submitDiscussion"
+        },
+        {
+          "path": "internal/httpserver/discussion_submission_service.go",
+          "locator": "classifyDiscussionSubmission and writeDiscussionResult"
+        },
+        {
+          "path": "internal/storage/discussion_submission.go",
+          "locator": "SubmitDiscussion and checkDiscussionSubmissionReceipt"
+        },
+        {
+          "path": "internal/app/serve.go",
+          "locator": "public-discussion-origin"
         }
       ]
     }
