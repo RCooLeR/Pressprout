@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { createRequire } from "node:module";
+import { createReaderServer } from "../server/main.mjs";
+const require = createRequire(process.env.READER_NODE_MODULES + "/package.json");
+const { chromium } = require("playwright");
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async (input, options) => {
+  const response = await originalFetch(input, options);
+  if (!response.ok && String(input).startsWith(process.env.READER_API)) process.stderr.write("Native API status " + response.status + " at " + new URL(input).pathname + "\n");
+  return response;
+};
+const server = await createReaderServer(process.env.READER_API);
+server.listen(0, "127.0.0.1"); await once(server, "listening");
+const origin = "http://127.0.0.1:" + server.address().port;
+const article = origin + "/?path=%2Fen%2Fattention";
+const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+try {
+  let response = await fetch(article, { headers: { Cookie: "private=must-not-forward", Authorization: "Bearer must-not-forward" } });
+  assert.equal(response.status, 200); const originalTag = response.headers.get("ETag"); assert.ok(originalTag);
+  let html = await response.text(); assert.match(html, /A quieter kind of attention/); assert.match(html, /A real public story from the native host/);
+  response = await fetch(article, { headers: { "If-None-Match": originalTag } }); assert.equal(response.status, 304);
+  response = await fetch(process.env.READER_FRONTEND + "/__fixture/republish", { method: "POST" }); assert.equal(response.status, 204);
+  response = await fetch(article, { headers: { "If-None-Match": originalTag } }); assert.equal(response.status, 200);
+  const changedTag = response.headers.get("ETag"); assert.notEqual(changedTag, originalTag); html = await response.text();
+  assert.match(html, /A quieter kind of attention, revised/); assert.match(html, /A changed published revision from the native CMS/); assert.doesNotMatch(html, /A real public story from the native host/);
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1360, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(origin + "/"); assert.equal(await page.locator(".card").count(), 12);
+  await page.screenshot({ path: process.env.READER_SCREENSHOTS + "/server-desktop.png", fullPage: true });
+  await page.getByRole("link", { name: "More stories", exact: true }).click(); assert.equal(await page.locator(".card").count(), 1);
+  await page.goto(origin + "/"); await page.locator('input[name="q"]').fill("quieter"); await page.getByRole("button", { name: "Search", exact: true }).click();
+  assert.equal(await page.locator(".card").count(), 1); await page.getByRole("link", { name: "A quieter kind of attention, revised", exact: true }).click();
+  assert.match(await page.locator("#main").innerText(), /A changed published revision/);
+  await page.setViewportSize({ width: 390, height: 844 }); await page.locator('a[hreflang="ar"]').click();
+  assert.equal(await page.locator("html").getAttribute("dir"), "rtl"); assert.match(await page.locator("h1").innerText(), /انتباه/);
+  await page.screenshot({ path: process.env.READER_SCREENSHOTS + "/server-arabic-mobile.png", fullPage: true });
+  const size = await page.locator("body").boundingBox(); assert.ok(size.width <= 390);
+  response = await fetch(process.env.READER_FRONTEND + "/__fixture/withdraw", { method: "POST" }); assert.equal(response.status, 204);
+  response = await fetch(article, { headers: { "If-None-Match": changedTag } }); assert.equal(response.status, 404); assert.equal(response.headers.get("ETag"), null); assert.equal(response.headers.get("Cache-Control"), "no-store"); assert.doesNotMatch(await response.text(), /A quieter|changed published/);
+  await context.close(); process.stdout.write("PASS real native SSR without browser JavaScript, publication revision, revalidation, withdrawal, anonymous upstream, paging, search and RTL\n");
+} finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
