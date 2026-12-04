@@ -57,6 +57,8 @@ var definitions = []Definition{
 	{"cancelSchedule", 1, "content", "write", "article", "per_call"},
 	{"listTranslations", 1, "content", "read", "article", "per_call"},
 	{"createTranslation", 1, "content", "write", "editorial", "per_call"},
+	{"listGrantCapabilities", 1, "roles", "read", "site", "per_call"},
+	{"listManagedUserRoles", 1, "roles", "read", "site", "per_call"},
 	{"listLayouts", 1, "schemas", "read", "editorial", "per_call"},
 	{"listTypes", 1, "schemas", "read", "editorial", "per_call"},
 	{"typeSchema", 1, "schemas", "read", "editorial", "per_call"},
