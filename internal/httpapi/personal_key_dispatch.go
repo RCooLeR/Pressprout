@@ -284,7 +284,11 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 		versionID := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/media/versions/"), "/")[0]
 		r.SetPathValue("id", versionID)
 		target, _ = uuid.Parse(versionID)
-		a.authorityMediaMetadataWrite(tracked, r, storage.OperationAuthority(authority), operation)
+		if operation == "setMediaTexts" {
+			a.authorityMediaTextsWrite(tracked, r, storage.OperationAuthority(authority))
+		} else {
+			a.authorityMediaMetadataWrite(tracked, r, storage.OperationAuthority(authority), operation)
+		}
 	} else if isMedia {
 		target = uuid.Nil
 		if operation == "listMediaVersions" {

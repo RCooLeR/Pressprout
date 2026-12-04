@@ -231,3 +231,11 @@ test("media metadata writes retain separate exact site consent",()=>{
  for(const op of requested)assert.deepEqual([...selectableAdminOperations([op],requested,catalog)],[op.id]);
  for(const change of [{scope_kind:"media"},{scope_kind:"article"},{domain:"settings"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}])assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(x=>({...x,...change}))}).size,0);
 });
+test("media text write requires its exact site grant",()=>{
+ const requested=[ref("setMediaTexts")],catalog=operationCatalog(["setMediaTexts","setImageDescription"]);
+ assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],["setMediaTexts"]);
+ for(const change of [{scope_kind:"article"},{scope_kind:"editorial"},{domain:"content"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}]) {
+  const altered=structuredClone(catalog);Object.assign(altered.operations[0],change);
+  assert.equal(selectableAdminOperations(requested,requested,altered).size,0);
+ }
+});

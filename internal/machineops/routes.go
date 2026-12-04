@@ -353,6 +353,7 @@ func TaxonomyWriteOperation(method, pattern string) string {
 
 func MediaMetadataWriteRoutes() []Route {
 	return []Route{
+		{"setMediaTexts", "PUT", "PUT /api/v1/media/versions/{id}/texts", "setMediaTexts"},
 		{"setImageDescription", "PUT", "PUT /api/v1/media/versions/{id}/description", "setImageDescription"},
 		{"saveMediaRights", "PUT", "PUT /api/v1/media/versions/{id}/rights", "saveMediaRights"},
 	}
