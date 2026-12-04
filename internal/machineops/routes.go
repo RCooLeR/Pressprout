@@ -234,6 +234,7 @@ func PerCallRoutes() []Route {
 	result = append(result, GeneralSettingsRoutes()...)
 	result = append(result, ReadingSettingsRoutes()...)
 	result = append(result, SearchSettingsRoutes()...)
+	result = append(result, MediaSelectionRoutes()...)
 	result = append(result, RoleDiscoveryRoutes()...)
 	result = append(result, RoleWriteRoutes()...)
 	result = append(result, TaxonomyInspectionRoutes()...)
@@ -429,6 +430,18 @@ func TaxonomyInspectionRoutes() []Route {
 func TaxonomyInspectionOperation(method, pattern string) string {
 	for _, route := range TaxonomyInspectionRoutes() {
 		if pattern == route.Pattern && (method == route.Method || method == "HEAD") {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func MediaSelectionRoutes() []Route {
+	return []Route{{"listMediaSelections", "GET", "GET /api/v1/media/selections", "listMediaSelections"}, {"mediaSelectionSummaries", "GET", "GET /api/v1/media/selections/summaries", "mediaSelectionSummaries"}}
+}
+func MediaSelectionOperation(method, pattern string) string {
+	for _, route := range MediaSelectionRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
 			return route.ID
 		}
 	}

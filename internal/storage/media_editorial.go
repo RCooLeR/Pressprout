@@ -47,6 +47,10 @@ func literalMediaPrefix(prefix string) string {
 // EditorialMediaVersions pages picker metadata by descending version UUID.
 // File includes images, while image selects versions detected as images.
 func (s *Store) EditorialMediaVersions(ctx context.Context, siteID, before uuid.UUID, limit int, prefix, kind string, includePrivate bool) ([]EditorialMediaVersion, error) {
+	return s.editorialMediaVersions(ctx, s.db, siteID, before, limit, prefix, kind, includePrivate)
+}
+
+func (s *Store) editorialMediaVersions(ctx context.Context, q revisionReader, siteID, before uuid.UUID, limit int, prefix, kind string, includePrivate bool) ([]EditorialMediaVersion, error) {
 	if siteID == uuid.Nil || limit < 1 || limit > MaxEditorialSummaryIDs+1 ||
 		(prefix != "" && (!fileText(prefix, 255) || strings.ContainsAny(prefix, "/\\"))) ||
 		(kind != "" && kind != "file" && kind != "image") {
@@ -69,7 +73,7 @@ func (s *Store) EditorialMediaVersions(ctx context.Context, siteID, before uuid.
 	if kind == "image" {
 		query += " AND LOWER(detected_type) LIKE 'image/%'"
 	}
-	return s.readEditorialMedia(ctx, query+" ORDER BY version_id DESC LIMIT ?", append(args, limit))
+	return s.readEditorialMedia(ctx, q, query+" ORDER BY version_id DESC LIMIT ?", append(args, limit))
 }
 
 // assistantMediaSelect starts from placement-ready versions, rather than
@@ -253,6 +257,10 @@ func scanAssistantImage(row interface{ Scan(...any) error }, includeDescription 
 // EditorialMediaSummaries resolves at most 100 requested versions in one query.
 // Missing, foreign and inaccessible versions are omitted.
 func (s *Store) EditorialMediaSummaries(ctx context.Context, siteID uuid.UUID, ids []uuid.UUID, includePrivate bool) ([]EditorialMediaVersion, error) {
+	return s.editorialMediaSummaries(ctx, s.db, siteID, ids, includePrivate)
+}
+
+func (s *Store) editorialMediaSummaries(ctx context.Context, q revisionReader, siteID uuid.UUID, ids []uuid.UUID, includePrivate bool) ([]EditorialMediaVersion, error) {
 	if siteID == uuid.Nil || len(ids) < 1 || len(ids) > MaxEditorialSummaryIDs {
 		return nil, ErrInvalid
 	}
@@ -272,11 +280,11 @@ func (s *Store) EditorialMediaSummaries(ctx context.Context, siteID uuid.UUID, i
 	if !includePrivate {
 		query += " AND editorial=TRUE"
 	}
-	return s.readEditorialMedia(ctx, query+" ORDER BY version_id DESC", args)
+	return s.readEditorialMedia(ctx, q, query+" ORDER BY version_id DESC", args)
 }
 
-func (s *Store) readEditorialMedia(ctx context.Context, query string, args []any) ([]EditorialMediaVersion, error) {
-	rows, err := s.db.QueryContext(ctx, s.bind(query), args...)
+func (s *Store) readEditorialMedia(ctx context.Context, q revisionReader, query string, args []any) ([]EditorialMediaVersion, error) {
+	rows, err := q.QueryContext(ctx, s.bind(query), args...)
 	if err != nil {
 		return nil, err
 	}
