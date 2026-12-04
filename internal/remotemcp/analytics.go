@@ -278,6 +278,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		if route.ID == "listReadingTargets" {
 			description = "Find current public Reading page targets on the configured host and canonical locale. Requires an explicitly approved live site-wide operator operation. kind=posts-page restricts to exact core/page; content_id cannot combine with q or after."
 		}
+		if route.ID == "getMeasurementSettings" || route.ID == "setMeasurementSettings" {
+			fields, required = measurementInputFields(route.ID)
+			description = "Read or change the site GA4 destination using the exact approved operation and current site-wide operator authority. Writes require the current strong ETag and atomically update the consent policy. Enabling measurement does not grant visitor consent. Read current state before retrying an unknown write outcome."
+		}
 		if route.ID == "getSearchSettings" || route.ID == "setSearchSettings" {
 			fields, required = searchSettingsInputFields(route.ID)
 			description = "Run the explicitly approved host-bound Search settings operation " + route.ID + ". Requires the owner's current site-wide operator grant. Read includes approved model fingerprint and current per-language index readiness, without inference. Writes select only a mode and the provisioned profile fingerprint; deployment origins, credentials and model configuration cannot be supplied."
@@ -386,6 +390,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			}
 			if route.ID == "getConsentSettings" || route.ID == "setConsentSettings" || route.ID == "getConsentPolicies" || route.ID == "getConsentReceipts" {
 				return s.consentTool(ctx, remote, route.ID, req)
+			}
+			if route.ID == "getMeasurementSettings" || route.ID == "setMeasurementSettings" {
+				return s.measurementTool(ctx, remote, route.ID, req)
 			}
 			if definition.Domain == "settings" {
 				return s.generalSettingsTool(ctx, remote, route.ID, req)

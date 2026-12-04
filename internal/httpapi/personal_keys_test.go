@@ -39,7 +39,7 @@ func TestPersonalKeyAdapterAllowlist(t *testing.T) {
 		{"PUT", "PUT /api/v1/content/{id}", storage.PersonalKeySave},
 		{"GET", "GET /api/v1/content/{id}/revisions", storage.PersonalKeyHistory},
 		{"HEAD", "GET /api/v1/content/{id}/revisions/{revision}", storage.PersonalKeyHistory},
-		{"POST", "POST /api/v1/content/{id}/revisions/{revision}/restore", ""},
+		{"POST", "POST /api/v1/content/{id}/revisions/{revision}/restore", "restoreRevision"},
 		{"POST", "POST /api/v1/content/{id}/publish", ""},
 		{"GET", "GET /api/v1/content", "listArticles"},
 		{"GET", "GET /api/v1/content/filters", "listArticleFilters"},
