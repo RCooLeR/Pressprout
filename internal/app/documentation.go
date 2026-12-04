@@ -34,7 +34,7 @@ func documentationCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "file", Usage: "Release documentation JSON file (exclusive with source-dir)"},
 			&cli.StringFlag{Name: "source-dir", Usage: "Authored source directory containing catalog.json"},
 			&cli.StringFlag{Name: "source-commit", Usage: "Exact software commit described by source-dir"},
-			&cli.BoolFlag{Name: "release-ready", Usage: "Require approved editions in every supported interface language"},
+			&cli.BoolFlag{Name: "release-ready", Usage: "Require approved editions in every language declared in required_locales"},
 		}
 		if name == "bundle" {
 			flags = append(flags, &cli.StringFlag{Name: "output", Required: true, Usage: "New canonical documentation bundle file"})

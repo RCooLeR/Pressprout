@@ -77,7 +77,7 @@
     },
     {
       "id": "release-gate",
-      "statement": "Add --release-ready to validate or bundle to require every topic in all 30 shipped public interface languages, each with status approved. Draft mode permits missing editions. Statuses and evidence are declarations: the CLI does not prove technical correctness, human review or native language quality.",
+      "statement": "Add --release-ready to validate or bundle to require every topic in every language declared in required_locales, each with status approved. Draft mode permits missing editions. Statuses and evidence are declarations: the CLI does not prove technical correctness, human review or native language quality.",
       "evidence": [
         {
           "path": "internal/docbundle/bundle.go",
@@ -175,7 +175,7 @@
     },
     {
       "id": "package-limits",
-      "statement": "Without --release-ready the adapter accepts valid draft editions. With it the full bundle must meet the existing complete 30-language declared-approval gate; declarations do not establish facts, tag trust or human review. Packages are bounded and applied separately, with no atomic whole-release import or automatic publication, menus or routes.",
+      "statement": "Without --release-ready the adapter accepts valid draft editions. With it the full bundle must meet the approval requirement for each declared topic and language; declarations do not establish facts, tag trust or human review. Packages are bounded and applied separately, with no atomic whole-release import or automatic publication, menus or routes.",
       "evidence": [
         {
           "path": "internal/docpackages/docpackages.go",
