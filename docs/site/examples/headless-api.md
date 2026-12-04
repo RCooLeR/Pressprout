@@ -383,7 +383,39 @@ sending another response. A known validation rejection lets the visitor edit.
 A changed form, conflicting response or unavailable form needs a deliberate
 restart. Refetch the definition before starting another response. Replays do
 not bypass a subsequent form edit or disable. The hosted form remains usable
-without the independent UI. Discussion still uses the hosted flow above.
+without the independent UI.
+
+For discussion, read
+`/_pressprout/api/v1/discussion?content_id=UUID&limit=20` through the existing
+anonymous read policy. Render `author_name` and `body` as text, link items to
+the supplied native permalinks, and retain the edition and limit when following
+`next_cursor`. `open: false` disables a new reply while preserving approved
+history. Never synthesize hidden parent context or show unapproved comments.
+
+Independent comment submission needs its own `--public-discussion-origin`
+opt-in; the form setting grants no comment authority. Create the payload once:
+
+```js
+const encodedComment = new URLSearchParams({
+  request_id: crypto.randomUUID(),
+  parent_id: approvedParentID || "",
+  author_name: visitorName,
+  body: visitorComment,
+}).toString();
+```
+
+Submit it to the thread's `hosted_url` using the same fetch constraints as the
+form, with exact `Accept: application/vnd.pressprout.discussion+json` instead
+of the form media type. A successful result has only `accepted: true` and the
+same `request_id`; say that the comment was accepted. It does not report its
+current moderation state or disclose a private comment ID. Refresh approved
+pages to discover published comments. On network loss or 503, retain the
+encoded body and ID for explicit retry. A 409 requires deliberate restart;
+429 supplies Retry-After. Closing or withdrawing a thread can deny an old
+retry even after a commit. Do not silently submit a new ID. As with forms,
+inspect status and Content-Type because early errors may be plain text.
+See the [discussion contract](../../public-content-api.md#read-approved-discussion).
+Hosted pages and feeds remain usable independently of this UI.
 
 ## Preview a saved draft in the desk
 
