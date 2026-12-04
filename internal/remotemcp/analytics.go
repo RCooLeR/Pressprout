@@ -252,6 +252,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = navigationInputFields(route.ID)
 			description = "Run the explicitly approved native navigation menu operation " + route.ID + ". Requires the current site-wide operator grant."
 		}
+		if definition.Domain == "forms" {
+			fields, required = formSubmissionFields(route.ID)
+			description = "Read private form submissions with the exact approved operation and current forms.review permission. Account and credential language restrictions intersect before paging; a credential type restriction selects receipts for that type. Article restrictions are not supported. Detail fields obey current field visibility. This does not create drafts or disclose notification recipients."
+		}
 		if definition.Domain == "media" {
 			fields, required = mediaInputFields(route.ID)
 			description = "Read private media metadata using the explicitly approved operator operation " + route.ID + "."
@@ -402,6 +406,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			}
 			if definition.Domain == "navigation" {
 				return s.navigationTool(ctx, remote, route.ID, req)
+			}
+			if definition.Domain == "forms" {
+				return s.formSubmissionTool(ctx, remote, route.ID, req)
 			}
 			if definition.Domain == "media" {
 				return s.mediaTool(ctx, remote, route.ID, req)

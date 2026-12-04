@@ -321,3 +321,20 @@ The separate `createTaxonomyTerm` and `updateTaxonomyTerm` grants require an unr
 ## Measurement settings
 
 Grant `getMeasurementSettings` and `setMeasurementSettings` independently for GET/HEAD and PUT `/api/v1/measurement/settings`. Both require an unrestricted current site operator and reject locale, type and article key selectors. PUT takes `enabled` and `measurement_id` with the current strong `If-Match`; it commits the GA4 destination and consent policy together. The response includes the saved version and the shared default-template slot diagnostic. Enabling measurement still requires visitor opt-in before analytics runs. A stale write returns 409 with a fenced current ETag. After 503 `outcome-unknown`, read current settings before considering another write. `admin_email` is excluded.
+
+## Private form submission review
+
+`listFormSubmissions` and `getFormSubmission` are independent read operations. The account needs its current native `forms.review` capability, including the normal baseline required by its role; the key does not need an article-read or draft-write grant. Account and key language restrictions intersect before pagination. A key may also restrict the submitted content type. Article-scoped accounts or keys cannot review receipts. Notification addresses and other form configuration are excluded from these responses; `admin_email` is not an operation or an accepted input.
+
+Use `GET /api/v1/form-submissions?limit=50` and follow `next_cursor` as `after`. Page size is capped at 100. Read one receipt with `GET /api/v1/form-submissions/{form-key}/{submission-id}`; this route takes no query parameters. Detail uses the submitted field labels from the retained schema and applies today's field visibility to values. Integers are strings to preserve their full precision in JavaScript. Both routes support bodyless `HEAD`, use private no-store responses, and recheck the issuing credential, role, recovery epoch and relevant field policy before releasing data. The response ceiling is 4 MiB. A receipt's linked `content_id` grants no access to that draft. Creating a draft from a receipt remains session-only.
+
+```js
+const response = await fetch(`${adminOrigin}/api/v1/form-submissions?limit=25`, {
+  headers: {Authorization: `Bearer ${integrationKey}`},
+});
+if (!response.ok) throw new Error(`Receipt listing failed: ${response.status}`);
+const page = await response.json();
+const next = page.next_cursor
+  ? `${adminOrigin}/api/v1/form-submissions?limit=25&after=${encodeURIComponent(page.next_cursor)}`
+  : null;
+```

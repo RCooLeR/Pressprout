@@ -1,4 +1,4 @@
-import {draftCreationOperation, translationCreationOperation, wholeSiteOperation} from "../admin-operations/model";
+import {formReviewOperation, draftCreationOperation, translationCreationOperation, wholeSiteOperation} from "../admin-operations/model";
 
 export interface KeyScope {locale?: string; type_id?: string; content_id?: string;}
 export interface KeyPolicy {operations: string[]; scope: KeyScope; expires_at: string;}
@@ -29,7 +29,7 @@ export function editKey(key?: IntegrationKey): KeyForm {
 }
 export function keyPolicy(form: KeyForm): KeyPolicy | undefined {
   if (form.adminOperations.includes("listTaxonomyTerms") && (form.type || form.content) ||
-    form.adminOperations.some(draftCreationOperation) && form.content ||
+    form.adminOperations.some(id => draftCreationOperation(id) || formReviewOperation(id)) && form.content ||
     form.adminOperations.some(translationCreationOperation) && form.locale ||
     form.save && !form.read || form.adminOperations.some(wholeSiteOperation) && (form.locale || form.type || form.content)) return;
   const operations: KeyPolicy["operations"] = [];
