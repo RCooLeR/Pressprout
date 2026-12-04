@@ -31,6 +31,8 @@ export const operationLabels = {
   moderateDiscussion: "Moderate comments",
   getDiscussionSettings: "Read discussion settings",
   setDiscussionSettings: "Change discussion settings",
+  getMeasurementSettings: "Read measurement settings",
+  setMeasurementSettings: "Change measurement settings",
   getGeneralSettings: "Read general site settings",
   setGeneralSettings: "Change general site settings",
   getReadingSettings: "Read reading settings",

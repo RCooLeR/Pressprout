@@ -37,6 +37,7 @@ type Server struct {
 	host          string
 	slots         chan struct{}
 	nativeSlots   chan struct{}
+	CurrentTheme  func(context.Context) (*rendering.Renderer, error)
 	Themes        *themes.Repository
 	Layouts       func(context.Context) ([]rendering.Layout, error)
 	admissionMu   sync.Mutex

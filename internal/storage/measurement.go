@@ -26,11 +26,14 @@ func ValidGA4MeasurementID(id string) bool { return ga4MeasurementID.MatchString
 
 // GetMeasurementSetting reads a site's disabled-by-default measurement setting.
 func (s *Store) GetMeasurementSetting(ctx context.Context, site uuid.UUID) (MeasurementSetting, error) {
+	return s.measurementSetting(ctx, s.db, site)
+}
+func (s *Store) measurementSetting(ctx context.Context, q rowQueryer, site uuid.UUID) (MeasurementSetting, error) {
 	if site == uuid.Nil {
 		return MeasurementSetting{}, ErrInvalid
 	}
 	var out MeasurementSetting
-	err := s.db.QueryRowContext(ctx, s.bind("SELECT enabled,measurement_id,settings_version FROM measurement_settings WHERE site_id=?"), s.id(site)).Scan(&out.Enabled, &out.ID, &out.Version)
+	err := q.QueryRowContext(ctx, s.bind("SELECT enabled,measurement_id,settings_version FROM measurement_settings WHERE site_id=?"), s.id(site)).Scan(&out.Enabled, &out.ID, &out.Version)
 	if errors.Is(err, sql.ErrNoRows) {
 		return MeasurementSetting{}, nil
 	}
@@ -58,47 +61,56 @@ func (s *Store) readyForMeasurementTx(ctx context.Context, tx *sql.Tx) error {
 	return nil
 }
 
-// SetMeasurementSetting updates the configuration only for the expected version.
+func validMeasurementChange(site uuid.UUID, expected int64, enabled bool, id string) bool {
+	return site != uuid.Nil && expected >= 0 && expected < maxConsentRevision && (id == "" || ValidGA4MeasurementID(id)) && (!enabled || id != "")
+}
+
+// SetMeasurementSetting updates configuration and its immutable consent policy
+// together, without replaying an unacknowledged commit.
 func (s *Store) SetMeasurementSetting(ctx context.Context, site uuid.UUID, expected int64, enabled bool, id string) (MeasurementSetting, error) {
-	if site == uuid.Nil || expected < 0 || expected >= maxConsentRevision || (id != "" && !ValidGA4MeasurementID(id)) || (enabled && id == "") {
+	if !validMeasurementChange(site, expected, enabled, id) {
 		return MeasurementSetting{}, ErrInvalid
 	}
-	out := MeasurementSetting{Enabled: enabled, ID: id, Version: expected + 1}
-	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		if err := s.readyForMeasurementTx(ctx, tx); err != nil {
-			return err
-		}
-		if err := s.ensureConsentSettingsTx(ctx, tx, site); err != nil {
-			return err
-		}
-		var version int64
-		err := tx.QueryRowContext(ctx, s.bind("SELECT settings_version FROM measurement_settings WHERE site_id=? FOR UPDATE"), s.id(site)).Scan(&version)
-		if errors.Is(err, sql.ErrNoRows) {
-			if expected != 0 {
-				return ErrConflict
-			}
-			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO measurement_settings(site_id,enabled,measurement_id,settings_version) VALUES (?,?,?,?)"), s.id(site), enabled, id, out.Version)
-			if uniqueViolation(err) {
-				return ErrConflict
-			}
-			if err != nil {
-				return err
-			}
-			return s.publishConsentPolicyTx(ctx, tx, site)
-		}
-		if err != nil {
-			return err
-		}
-		if version != expected {
-			return ErrConflict
-		}
-		_, err = tx.ExecContext(ctx, s.bind("UPDATE measurement_settings SET enabled=?,measurement_id=?,settings_version=? WHERE site_id=?"), enabled, id, out.Version, s.id(site))
-		if err != nil {
-			return err
-		}
-		return s.publishConsentPolicyTx(ctx, tx, site)
+	var result MeasurementSetting
+	err := s.runWriteWithoutCommitRetry(ctx, func(tx *sql.Tx) error {
+		var err error
+		result, err = s.setMeasurementSettingTx(ctx, tx, site, expected, enabled, id)
+		return err
 	})
 	if err != nil {
+		return MeasurementSetting{}, err
+	}
+	return result, nil
+}
+
+func (s *Store) setMeasurementSettingTx(ctx context.Context, tx *sql.Tx, site uuid.UUID, expected int64, enabled bool, id string) (MeasurementSetting, error) {
+	if err := s.readyForMeasurementTx(ctx, tx); err != nil {
+		return MeasurementSetting{}, err
+	}
+	if err := s.ensureConsentSettingsTx(ctx, tx, site); err != nil {
+		return MeasurementSetting{}, err
+	}
+	out := MeasurementSetting{Enabled: enabled, ID: id, Version: expected + 1}
+	var version int64
+	err := tx.QueryRowContext(ctx, s.bind("SELECT settings_version FROM measurement_settings WHERE site_id=? FOR UPDATE"), s.id(site)).Scan(&version)
+	if errors.Is(err, sql.ErrNoRows) {
+		if expected != 0 {
+			return MeasurementSetting{}, ErrConflict
+		}
+		_, err = tx.ExecContext(ctx, s.bind("INSERT INTO measurement_settings(site_id,enabled,measurement_id,settings_version) VALUES (?,?,?,?)"), s.id(site), enabled, id, out.Version)
+		if uniqueViolation(err) {
+			return MeasurementSetting{}, ErrConflict
+		}
+	} else if err == nil {
+		if version != expected {
+			return MeasurementSetting{}, ErrConflict
+		}
+		_, err = tx.ExecContext(ctx, s.bind("UPDATE measurement_settings SET enabled=?,measurement_id=?,settings_version=? WHERE site_id=?"), enabled, id, out.Version, s.id(site))
+	}
+	if err != nil {
+		return MeasurementSetting{}, err
+	}
+	if err = s.publishConsentPolicyTx(ctx, tx, site); err != nil {
 		return MeasurementSetting{}, err
 	}
 	return out, nil
