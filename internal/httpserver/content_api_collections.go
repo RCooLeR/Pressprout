@@ -161,8 +161,12 @@ func (a *ContentAPI) readCollections(ctx context.Context, values url.Values, epo
 	}
 	var theme *rendering.Renderer
 	if a.collectionTheme != nil {
-		ref := gate.Theme
-		theme, err = a.collectionTheme(ctx, &ref)
+		var ref *storage.ThemeReference
+		if gate.Theme.ID != "" {
+			selected := gate.Theme
+			ref = &selected
+		}
+		theme, err = a.collectionTheme(ctx, ref)
 		if err != nil {
 			return collectionProjection{}, err
 		}
