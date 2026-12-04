@@ -43,7 +43,7 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	epoch, err := s.RuntimeEpoch(ctx)
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
-	all := []string{"listGrantCapabilities", "listManagedUserRoles", "createManagedUserRole", "updateManagedUserRole", "deleteManagedUserRole"}
+	all := []string{"listGrantCapabilities", "listManagedUserRoles", "createManagedUserRole", "updateManagedUserRole", "deleteManagedUserRole", "listManagedUsers", "countManagedUsers", "getManagedUser"}
 	issued, err := s.CreatePersonalKey(ctx, authority, "Content discovery", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Discovery client", RedirectURIs: []string{"https://client.example/cb"}}}})
@@ -156,6 +156,39 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	}
 
 	rpc("initialize", map[string]any{"protocolVersion": "2025-11-25", "capabilities": map[string]any{}, "clientInfo": map[string]any{"name": "schema-fixture", "version": "1"}})
+	for _, test := range []struct {
+		path, op string
+		args     map[string]any
+		detail   bool
+	}{
+		{"/api/v1/users", "listManagedUsers", map[string]any{}, false},
+		{"/api/v1/users/counts", "countManagedUsers", map[string]any{}, false},
+		{"/api/v1/users/" + actor.String(), "getManagedUser", map[string]any{"user_id": actor.String()}, true},
+	} {
+		native := desk("GET", test.path, session.Token, "", nil, 200)
+		machine := key("GET", test.path, "", nil, 200)
+		raw := call(test.op, test.args, false)
+		var a, b, c any
+		must(json.Unmarshal(native.Body.Bytes(), &a))
+		must(json.Unmarshal(machine.Body.Bytes(), &b))
+		must(json.Unmarshal(raw, &c))
+		if test.detail {
+			envelope := c.(map[string]any)
+			if envelope["etag"] != machine.Header().Get("ETag") {
+				t.Fatal("account ETag mismatch")
+			}
+			c = envelope["data"]
+		}
+		if !reflect.DeepEqual(a, b) || !reflect.DeepEqual(a, c) || strings.Contains(string(raw), "admin_email") {
+			t.Fatal("account parity or private field", test.op)
+		}
+		if head := key("HEAD", test.path, "", nil, 200); head.Body.Len() != 0 {
+			t.Fatal("account HEAD body")
+		}
+	}
+	key("GET", "/api/v1/users?admin_email=x", "", nil, 400)
+	key("GET", "/api/v1/users/counts?limit=1", "", nil, 400)
+	call("listManagedUsers", map[string]any{"admin_email": "x"}, true)
 	// Exercise the same role through the Desk, key and MCP before discovery paging.
 	desk("POST", "/api/v1/users/roles", session.Token, "", map[string]any{"id": "custom:wire", "label": "Wire", "capabilities": []string{"content.read_draft"}}, 201)
 	key("PUT", "/api/v1/roles/custom:wire", "\"1\"", map[string]any{"label": "Wire changed", "capabilities": []string{"content.read_draft", "content.edit"}}, 200)
@@ -200,6 +233,40 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	}
 	key("DELETE", "/api/v1/roles/custom:wire", "\"4\"", nil, 409)
 	must(identity.ChangeGrant(ctx, site, "role-holder", access.Editor, "", uuid.Nil))
+	accountPage := key("GET", "/api/v1/users?limit=1", "", nil, 200)
+	var firstAccount roleservice.AccountPage
+	must(json.Unmarshal(accountPage.Body.Bytes(), &firstAccount))
+	if len(firstAccount.Items) != 1 || firstAccount.Next == "" {
+		t.Fatal("account page cursor")
+	}
+	secondAccount := key("GET", "/api/v1/users?limit=1&after="+url.QueryEscape(firstAccount.Next), "", nil, 200)
+	var secondPage roleservice.AccountPage
+	must(json.Unmarshal(secondAccount.Body.Bytes(), &secondPage))
+	if len(secondPage.Items) != 1 || secondPage.Next != "" {
+		t.Fatal("account second page")
+	}
+	filtered := key("GET", "/api/v1/users?prefix=role&role=editor", "", nil, 200)
+	var filterPage roleservice.AccountPage
+	must(json.Unmarshal(filtered.Body.Bytes(), &filterPage))
+	if len(filterPage.Items) != 1 || filterPage.Items[0].Username != "role-holder" {
+		t.Fatal("account filters")
+	}
+	key("GET", "/api/v1/users/"+uuid.NewString(), "", nil, 404)
+	erasedID, err := identity.CreateUser(ctx, site, "erase-target", password, access.Editor, "", uuid.Nil, false)
+	must(err)
+	beforeDetail, err := roleservice.ReadAccounts(ctx, s, storage.OperationAuthority(authority), "getManagedUser", "", erasedID, false)
+	must(err)
+	beforeList, err := roleservice.ReadAccounts(ctx, s, storage.OperationAuthority(authority), "listManagedUsers", "prefix=erase", uuid.Nil, false)
+	must(err)
+	_, err = s.EraseSiteAccount(ctx, site, erasedID)
+	must(err)
+	if _, err = roleservice.EncodeAccountsAndFence(ctx, s, beforeDetail); !errors.Is(err, storage.ErrNotFound) {
+		t.Fatal("erased detail escaped release fence", err)
+	}
+	if _, err = roleservice.EncodeAccountsAndFence(ctx, s, beforeList); !errors.Is(err, storage.ErrNotFound) {
+		t.Fatal("erased account escaped list release fence", err)
+	}
+
 	call("deleteManagedUserRole", map[string]any{"id": "custom:wire", "if_match": "\"4\""}, false)
 	key("POST", "/api/v1/users/roles", "", map[string]any{"id": "custom:wire", "label": "Wire", "capabilities": []string{"site.operate"}}, 422)
 	call("createManagedUserRole", map[string]any{"id": "custom:wire", "label": "Wire", "admin_email": "x"}, true)
@@ -254,12 +321,22 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 			t.Fatal("scoped role key accepted")
 		}
 	}
+	for _, operation := range []string{"listManagedUsers", "countManagedUsers", "getManagedUser"} {
+		for _, scope := range []storage.PersonalKeyScope{{Locale: "en"}, {TypeID: new(uuid.New())}, {ContentID: new(uuid.New())}} {
+			if _, err := s.CreatePersonalKey(ctx, authority, "restricted account read", storage.PersonalKeyPolicy{Operations: []string{operation}, Scope: scope, ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
+				t.Fatal("account selector accepted", operation)
+			}
+		}
+	}
 	editorPass := uuid.NewString()
 	editor, err := identity.CreateUser(ctx, site, "role-editor", editorPass, access.Editor, "", uuid.Nil, false)
 	must(err)
 	editorSession, err := identity.SignIn(ctx, site, "role-editor", editorPass)
 	must(err)
 	desk("GET", rolesPath, editorSession.Token, "", nil, 403)
+	for _, path := range []string{"/api/v1/users", "/api/v1/users/counts", "/api/v1/users/" + actor.String()} {
+		desk("GET", path, editorSession.Token, "", nil, 403)
+	}
 	desk("POST", rolesPath, editorSession.Token, "", map[string]any{"id": "custom:denied", "label": "Denied"}, 403)
 	_ = editor
 	onlyCaps, err := s.CreatePersonalKey(ctx, authority, "capabilities only", storage.PersonalKeyPolicy{Operations: []string{"listGrantCapabilities"}, ExpiresAt: time.Now().Add(time.Hour)})
@@ -267,6 +344,10 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	_, onlyDigest, err := storage.ParsePersonalKeyCredential(onlyCaps.Credential)
 	must(err)
 	wrong := storage.OperationAuthority{Kind: storage.EditorialPersonalKey, SiteID: site, ActorID: actor, ExpectedEpoch: epoch, KeyID: onlyCaps.Key.ID, KeyVersion: 1, KeyDigest: onlyDigest, Operation: "listManagedUserRoles"}
+	wrong.Operation = "getManagedUser"
+	if _, err = roleservice.ReadAccounts(ctx, s, wrong, "getManagedUser", "", actor, true); !errors.Is(err, storage.ErrEditorialCredentials) {
+		t.Fatal("role grant widened to account read", err)
+	}
 	wrong.Operation = "createManagedUserRole"
 	if _, err = roleservice.Write(ctx, s, wrong, "createManagedUserRole", "custom:denied", roleservice.WriteInput{Label: "Denied"}, 0); !errors.Is(err, storage.ErrEditorialCredentials) {
 		t.Fatal("read grant widened to role write", err)
@@ -278,6 +359,10 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	_, kd, err := storage.ParsePersonalKeyCredential(issued.Credential)
 	must(err)
 	keyAuth := storage.OperationAuthority{Kind: storage.EditorialPersonalKey, SiteID: site, ActorID: actor, ExpectedEpoch: epoch, KeyID: issued.Key.ID, KeyVersion: 1, KeyDigest: kd, Operation: "listManagedUserRoles"}
+	accountAuth := keyAuth
+	accountAuth.Operation = "getManagedUser"
+	preparedAccount, err := roleservice.ReadAccounts(ctx, s, accountAuth, "getManagedUser", "", actor, true)
+	must(err)
 	prepared, err := roleservice.Read(ctx, s, keyAuth, "listManagedUserRoles", "")
 	must(err)
 	prepared.Data = strings.Repeat("x", roleservice.ResponseLimit+1)
@@ -307,6 +392,9 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	}
 	afterCommit = func() error { _, e := s.RevokePersonalKey(ctx, authority, issued.Key.ID, 1); return e }
 	key("POST", rolesPath, "", map[string]any{"id": "custom:revoked", "label": "Revoked", "capabilities": []string{"content.read_draft"}}, 503)
+	if _, err = roleservice.EncodeAccountsAndFence(ctx, s, preparedAccount); !errors.Is(err, storage.ErrEditorialCredentials) {
+		t.Fatal("revoked key released account", err)
+	}
 	if _, err = roleservice.EncodeAndFence(ctx, s, prepared); !errors.Is(err, storage.ErrEditorialCredentials) {
 		t.Fatal("revoked key released roles", err)
 	}
@@ -315,10 +403,24 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	remoteAuth := storage.RemoteMCPAuthority{SiteID: site, TokenDigest: tokenDigest, Configuration: config.Fingerprint, Generation: config.Generation, Resource: "https://desk.example/mcp"}
 	oauthAuth, err := s.LookupRemoteMCPOperation(ctx, remoteAuth, "listGrantCapabilities")
 	must(err)
+	oauthAccount, err := s.LookupRemoteMCPOperation(ctx, remoteAuth, "getManagedUser")
+	must(err)
+	preparedOAuthAccount, err := roleservice.ReadAccounts(ctx, s, oauthAccount, "getManagedUser", "", actor, true)
+	must(err)
 	prepared, err = roleservice.Read(ctx, s, oauthAuth, "listGrantCapabilities", "")
 	must(err)
 	must(s.RevokeRemoteMCP(ctx, site, actor, grant, digest))
 	if _, err = roleservice.EncodeAndFence(ctx, s, prepared); err == nil {
 		t.Fatal("revoked OAuth released matrix")
 	}
+	if _, err = roleservice.EncodeAccountsAndFence(ctx, s, preparedOAuthAccount); err == nil {
+		t.Fatal("revoked OAuth released account")
+	}
+	preparedAccount, err = roleservice.ReadAccounts(ctx, s, storage.OperationAuthority(authority), "getManagedUser", "", actor, false)
+	must(err)
+	must(identity.ChangeGrant(ctx, site, "discovery-protocol", access.Editor, "", uuid.Nil))
+	if _, err = roleservice.EncodeAccountsAndFence(ctx, s, preparedAccount); err == nil {
+		t.Fatal("demoted actor released account")
+	}
+
 }
