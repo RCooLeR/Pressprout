@@ -46,10 +46,11 @@ func (h *discussionHandler) submitDiscussion(w http.ResponseWriter, r *http.Requ
 		publicError(w, r, http.StatusNotFound)
 		return
 	}
-	if origins := r.Header.Values("Origin"); len(origins) != 1 || origins[0] != h.origin.String() {
-		publicError(w, r, http.StatusForbidden)
+	if status := h.commandOrigins.Check(w, r, h.origin.String(), discussionResultMediaType); status != 0 {
+		publicError(w, r, status)
 		return
 	}
+	contentAPIVary(w.Header(), "Accept")
 	sub, status := parseDiscussionSubmission(w, r)
 	if status != 0 {
 		publicError(w, r, status)
@@ -59,36 +60,43 @@ func (h *discussionHandler) submitDiscussion(w http.ResponseWriter, r *http.Requ
 	sub.ClientIP = ClientIP(r)
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
-	err := h.submitter.SubmitDiscussion(ctx, sub)
-	if err == nil {
+	result := classifyDiscussionSubmission(h.submitter.SubmitDiscussion(ctx, sub))
+	if result.Status == http.StatusTooManyRequests {
+		w.Header().Set("Retry-After", strconv.Itoa(result.RetryAfter))
+	}
+	if wantsDiscussionResult(r) {
+		// Text validation can fail before storage checks the target. Native error
+		// rendering checks the public thread; retain that eligibility boundary
+		// without rereading or replacing a successful or uncertain commit result.
+		if result.Status == http.StatusUnprocessableEntity {
+			if _, err := h.reader.ReadPublicDiscussion(ctx, h.site, h.host, contentID, nil, 1); err != nil {
+				if errors.Is(err, storage.ErrNotFound) {
+					result = classifyDiscussionSubmission(storage.ErrNotFound)
+				} else {
+					result = discussionSubmissionOutcome{Status: http.StatusServiceUnavailable, Problem: "The discussion is temporarily unavailable. Retry with the original request ID and unchanged values."}
+				}
+			}
+		}
+		writeDiscussionResult(w, sub.RequestID, result)
+		return
+	}
+	if result.Accepted {
 		w.Header().Set("Location", discussionPath(contentID)+"?submitted=1")
 		w.WriteHeader(http.StatusSeeOther)
 		return
 	}
-	if errors.Is(err, storage.ErrNotFound) {
-		publicError(w, r, http.StatusNotFound)
+	if result.Status == http.StatusNotFound {
+		publicError(w, r, result.Status)
 		return
 	}
-	if errors.Is(err, storage.ErrConflict) {
-		h.readDiscussion(w, r, contentID, http.StatusConflict, "discussion.conflict", nil)
+	if result.Restart {
+		h.readDiscussion(w, r, contentID, result.Status, result.ProblemKey, nil)
 		return
 	}
 	retry := discussionFormForRequest(contentID, sub.ParentID, sub.RequestID)
 	retry.AuthorName, retry.Body = sub.AuthorName, sub.Body
-	switch {
-	case errors.Is(err, storage.ErrInvalid):
-		h.readDiscussion(w, r, contentID, http.StatusUnprocessableEntity, "discussion.invalid", retry)
-	case errors.Is(err, storage.ErrDiscussionRateLimited):
-		seconds := 600
-		if limited, ok := errors.AsType[*storage.DiscussionRateLimitError](err); ok {
-			seconds = limited.RetryAfter
-		}
-		w.Header().Set("Retry-After", strconv.Itoa(seconds))
-		h.readDiscussion(w, r, contentID, http.StatusTooManyRequests, "discussion.rate-limit", retry)
-	default:
-		// Keep the request ID after an ambiguous write failure so retries remain idempotent.
-		h.readDiscussion(w, r, contentID, http.StatusServiceUnavailable, "discussion.retry", retry)
-	}
+	// Keep the original request identity and values after an uncertain result.
+	h.readDiscussion(w, r, contentID, result.Status, result.ProblemKey, retry)
 }
 
 func parseDiscussionSubmission(w http.ResponseWriter, r *http.Request) (storage.DiscussionSubmission, int) {
