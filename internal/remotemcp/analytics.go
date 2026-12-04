@@ -332,11 +332,15 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			required = nil
 			description = "List active-theme article layout keys and labels under current editorial authority."
 		}
-		if (definition.Domain == "schemas" || definition.Domain == "modules") && route.ID != "listLayouts" {
+		if (definition.Domain == "schemas" || definition.Domain == "modules") && definition.ScopeKind == "editorial" && route.ID != "listLayouts" {
 			fields, required = schemaInputFields(route.ID)
 			description = "Read explicitly approved native editorial type and schema metadata with the current owner and credential restrictions."
 		}
 
+		if definition.Domain == "schemas" && definition.ScopeKind == "site" {
+			fields, required = schemaConfigurationFields(route.ID)
+			description = "Read private operator configuration for the exact type or field group. Requires the current unrestricted operator and no credential selectors. Definitions include configured defaults and instructions; no saved field editions or schema mutations are exposed."
+		}
 		if route.ID == "listTranslations" {
 			fields, required = translationInputFields()
 			description = "List readable translations of the specified source using current account and credential restrictions."
@@ -446,11 +450,14 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			if route.ID == "listLayouts" {
 				return s.layoutsTool(ctx, remote, req)
 			}
-			if definition.Domain == "schemas" || definition.Domain == "modules" {
+			if (definition.Domain == "schemas" || definition.Domain == "modules") && definition.ScopeKind == "editorial" {
 				return s.schemaTool(ctx, remote, route.ID, req)
 			}
 			if route.ID == "listTranslations" {
 				return s.translationTool(ctx, remote, req)
+			}
+			if definition.Domain == "schemas" && definition.ScopeKind == "site" {
+				return s.schemaConfigurationTool(ctx, remote, route.ID, req)
 			}
 			if definition.Domain == "diagnostics" {
 				return s.diagnosticReadTool(ctx, remote, route.ID, req)

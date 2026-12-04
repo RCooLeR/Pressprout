@@ -18,6 +18,10 @@ func (a *API) typeSettings(w http.ResponseWriter, r *http.Request, p access.Prin
 		problem(w, http.StatusForbidden, "forbidden", "Content type settings require an administrator.")
 		return
 	}
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		a.nativeSchemaConfiguration(w, r, p, "getTypeSettings")
+		return
+	}
 	id, ok := pathID(w, r)
 	if !ok {
 		return
