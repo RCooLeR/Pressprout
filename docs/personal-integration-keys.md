@@ -168,14 +168,14 @@ Native backup verification checks bounded key, allowlist, admission and event pa
 - GET /api/v1/users/{id}/integration-keys: operator metadata inspection.
 - DELETE /api/v1/users/{id}/integration-keys/{key}: operator revocation.
 
-These lifecycle and operation-choice routes require Desk sessions and never accept integration keys. Lists use bounded UUID keyset pagination (after and limit, maximum 100). The OpenAPI document preserves the existing cookie and external-editorial bearer schemes while adding the personal integration bearer alternative only to explicitly implemented article/history, analytics, discussion, General date-convention, Reading settings, Search settings, media metadata and editorial collection adapters. Other core admin domains keep their existing credential paths.
+These lifecycle and operation-choice routes require Desk sessions and never accept integration keys. Lists use bounded UUID keyset pagination (after and limit, maximum 100). The OpenAPI document preserves the existing cookie and external-editorial bearer schemes while adding the personal integration bearer alternative only to explicitly implemented operation adapters. The current operation catalog identifies each exact permission, scope and supported credential path.
 
 
 ## Navigation menu operations
 
 `listNavigationMenus`, `getNavigationMenu` and `saveNavigationMenu` are separate exact operations on the native locale menu routes. Each requires the owner's current unrestricted site-wide operator grant; editorial selectors are not valid on these whole-site permissions. The locale and menu key are per-call inputs, within the serving site. Existing keys do not acquire new operations automatically.
 
-List pages use the native key cursor and a maximum of 100 results. A valid unsaved menu has version zero. Save requires its current strong `If-Match`, accepts the native bounded menu tree and optional name, and retains same-site and same-locale target validation, audit and invalidation. Reads and save receipts are private and fenced before release. A save whose response is withheld may have committed; reload before retrying. An unacknowledged commit or rollback also returns an explicit unknown outcome and is never replayed internally; confirmed validation, authorization and expiry rollback failures retain their native result. Delete and location assignments are separate Desk-only operations.
+List pages use the native key cursor and a maximum of 100 results. A valid unsaved menu has version zero. Save requires its current strong `If-Match`, accepts the native bounded menu tree and optional name, and retains same-site and same-locale target validation, audit and invalidation. Reads and save receipts are private and fenced before release. A save whose response is withheld may have committed; reload before retrying. An unacknowledged commit or rollback also returns an explicit unknown outcome and is never replayed internally; confirmed validation, authorization and expiry rollback failures retain their native result. Delete and location assignments require their separate exact permissions described below.
 
 
 ## Creating unpublished drafts

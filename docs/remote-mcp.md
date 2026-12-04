@@ -2,8 +2,7 @@
 
 A site can offer an editor-approved MCP connection to a pre-registered public client. By default,
 its legacy tools share only selected text, search description or eligible cover images from one saved
-article. A deployment may explicitly enable native full-article read and versioned draft save. A deployment can separately enable explicit site analytics operations. No
-connection can publish or create another article. Selected-article grants cannot broaden their article binding. The existing
+article. A deployment may explicitly enable native full-article read and versioned draft save. A deployment can separately enable site operations with exact per-operation approval, including draft creation, translation and publication where the current account permits them. Selected-article grants cannot broaden their article binding. The existing
 article-specific stdio connection and personal integration keys remain separate.
 
 The deployment owns a JSON configuration file with its canonical HTTPS desk origin and exact client
