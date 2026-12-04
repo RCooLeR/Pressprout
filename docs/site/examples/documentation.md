@@ -116,7 +116,12 @@ single-entry native receipt. It supplies the anchor's actual article ID, saved
 revision, and item version for the next phase. The result is a draft, not a public
 documentation page.
 
-## Prepare the remaining editions
+## Prepare additional editions when the bundle includes them
+
+For the English-only catalog, stop after the anchor apply. Review the draft in
+the Desk and repeat the anchor workflow for each topic. The following example
+requires a later bundle that explicitly includes Ukrainian, German and Arabic
+editions of this topic.
 
 ```sh
 go run ./tools/docs-content \

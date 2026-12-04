@@ -2,7 +2,7 @@
   "topic_id": "documentation.authoring",
   "locale": "en",
   "title": "Author and import release documentation",
-  "facts_sha256": "dddffbd9813bbe4b33bdbab1246bc27f6378a8d6af77f81b2b9074c947712b94",
+  "facts_sha256": "7618b415e2a9f8cba8e1dd4f5e55001aec292503d1a472efaf434a529ea6bc7c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -162,7 +162,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "For a release, add --release-ready only after every topic has an approved edition in all 30 shipped interface languages. The review statuses draft, technically-checked, language-reviewed, and approved describe distinct stages. The CLI checks those declarations; it cannot perform the technical or language review for you. Keep current drafts labeled honestly."
+          "text": "Review required_locales in catalog.json. The English catalog lists en only. Keep other drafts outside the catalog until you have checked their prose and facts pins. Use --release-ready once every topic has an approved edition in every declared language. The review statuses draft, technically-checked, language-reviewed, and approved describe distinct stages. The CLI checks those declarations; it cannot perform the technical or language review for you. Keep current drafts labeled honestly."
         }
       },
       {
@@ -245,7 +245,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Run the adapter again with --phase editions and --anchor-receipt RECEIPT_FILE. Optionally select a subset with --locales, listing only non-anchor locales. Preview and apply the resulting ordinary content package as before."
+          "text": "If English is the only edition, review the anchor draft in Desk and move to the next topic. For a multilingual bundle, run the adapter again with --phase editions and --anchor-receipt RECEIPT_FILE. Optionally select a subset with --locales, listing only non-anchor locales. Preview and apply the resulting ordinary content package as before."
         }
       },
       {

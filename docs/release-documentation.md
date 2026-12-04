@@ -15,14 +15,14 @@ pressprout docs bundle --file documentation-source.json --output documentation-b
 
 Both commands validate the full input. The default authoring mode permits a subset of the shipped languages and missing editions. It still requires valid native content, declared topics and languages, matching facts pins, and an accepted review status on each supplied edition.
 
-When preparing a complete language inventory, add the release gate:
+To check all the editions promised for this release, run both commands with the release flag.
 
 ~~~sh
 pressprout docs validate --file documentation-source.json --release-ready
 pressprout docs bundle --file documentation-source.json --output documentation-bundle.json --release-ready
 ~~~
 
-The gate requires every shipped public interface language, currently 30, and an `approved` edition for every topic in every language. It does not derive completeness from English or infer that a translated interface includes authored documentation. The current executable supplies the language inventory.
+Each topic must have an `approved` edition for every language in `required_locales`. Choose a nonempty set of supported languages and review that list as part of the release. An English-only catalog can pass once all English editions are approved. Adding `uk` makes a missing, stale or unapproved Ukrainian edition block that release. Files outside the catalog never enter the bundle. The languages available in Desk and on the public site remain independent of this choice.
 
 Commands return a JSON receipt containing `software_release`, `docs_revision`, `source_commit`, `sha256`, topic/edition/language counts, `release_ready` and `review_basis`. The basis is `declared-statuses`: neither the validator nor its receipt verifies human review, the truth of a facts packet, correspondence with a Git tag, or language quality. These are release-workflow checks. Even without the flag, a structurally complete approved bundle reports `release_ready: true`.
 
@@ -92,7 +92,7 @@ pressprout docs bundle --source-dir docs/site --source-commit SOFTWARE_COMMIT --
 
 Use an actual hash in place of `SOFTWARE_COMMIT`; symbolic names such as `HEAD` are rejected. The software commit is a build input rather than a field in the checked-in catalog or facts packets. That avoids requiring sources to contain the hash of their own future commit, and keeps facts pins stable across unrelated software changes. The command records this declaration without resolving Git.
 
-`--file` and `--source-dir` are mutually exclusive. `--source-commit` applies only to directory assembly, because a bundle already declares its source. Both forms support `--release-ready`. The same complete topic/language/review gate applies; a smaller catalog cannot bypass it.
+`--file` and `--source-dir` are mutually exclusive. `--source-commit` applies only to directory assembly, because a bundle already declares its source. Both forms support `--release-ready`. Both check the same declared topic and language inventory.
 
 Paths must be portable relative JSON file paths confined to the source directory. Directory and file symbolic links, hard-link aliases, repeated paths, case aliases, nonregular files and unexpected JSON members fail validation. Assembly only reads the referenced files and writes nothing back. Use an immutable source snapshot while bundling; file changes detected during reading are errors.
 
@@ -171,7 +171,7 @@ For a complete stable release, check the canonical artifact against an existing 
 pressprout docs verify-release --file documentation-bundle.json --repository PATH_TO_CORE_REPOSITORY --expected-sha256 BUNDLE_SHA256
 ~~~
 
-Replace the repository and digest placeholders with the actual values. The command requires all shipped locales and declared approvals, exact canonical bytes, and a stable software release. It resolves `refs/tags/<software_release>` to a commit and requires that commit to equal `source_commit`. Both lightweight and annotated commit tags work. A missing tag, `next` release, mismatched commit or altered artifact fails without a success receipt. `--expected-sha256` is optional; when supplied it must match the exact artifact.
+Replace the repository and digest placeholders with the actual values. The command requires declared approvals for every required edition, exact canonical bytes, and a stable software release. It resolves `refs/tags/<software_release>` to a commit and requires that commit to equal `source_commit`. Both lightweight and annotated commit tags work. A missing tag, `next` release, mismatched commit or altered artifact fails without a success receipt. `--expected-sha256` is optional; when supplied it must match the exact artifact.
 
 Verification only reads the local repository; it does not fetch, create or move tags, modify the checkout or inspect the caller's deployment credentials. Its receipt adds `software_tag` and `software_source_basis: "local-tag-target"`. This verifies the local tag target, not the origin or signature of that tag, the correspondence of every factual statement to code, or independent language review. Documentation corrections can live in a later source snapshot while still describing the same immutable software tag.
 
@@ -239,4 +239,4 @@ Native backups include release bindings, source baselines, override paths and re
 
 Purging an imported article clears retained source title/body and override payloads in the purge transaction. A tombstone reserves the identity so a subsequent import cannot silently recreate that article. Restore rejects a purged binding that retains source content or whose article has reappeared. Importing another release creates distinct identities and does not resurrect the old release.
 
-The checked-in 30-language authoring pilot remains draft content, not the complete product documentation. Release navigation, portable links/assets, coordinated publication and the complete reviewed corpus remain separate work.
+The checked-in English articles remain drafts. Other language drafts stay in the source tree for future review. Release navigation, portable links/assets, coordinated publication and the complete reviewed corpus remain separate work.

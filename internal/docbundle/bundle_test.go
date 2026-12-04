@@ -43,7 +43,15 @@ func TestDraftAndReleaseCompleteness(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := Validate(bundle, ReleaseReady); err == nil {
-		t.Fatal("a subset of host languages claimed release readiness")
+		t.Fatal("an unapproved draft claimed release readiness")
+	}
+	bundle.Editions[0].Status = Approved
+	if err := Validate(bundle, ReleaseReady); err == nil || !strings.Contains(err.Error(), "missing") {
+		t.Fatalf("missing declared Ukrainian edition: %v", err)
+	}
+	bundle.RequiredLocales = []string{"en"}
+	if err := Validate(bundle, ReleaseReady); err != nil {
+		t.Fatalf("complete English release: %v", err)
 	}
 	bundle.SoftwareRelease = "next"
 	bundle.Editions = []Edition{}
@@ -52,7 +60,7 @@ func TestDraftAndReleaseCompleteness(t *testing.T) {
 	}
 	bundle = readyBundle()
 	if len(bundle.RequiredLocales) != 30 {
-		t.Fatalf("update the release fixture when the host's shipped language requirement changes: %d", len(bundle.RequiredLocales))
+		t.Fatalf("update the full inventory fixture when the host languages change: %d", len(bundle.RequiredLocales))
 	}
 	if err := Validate(bundle, ReleaseReady); err != nil {
 		t.Fatal(err)

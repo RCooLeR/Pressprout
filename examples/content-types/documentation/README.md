@@ -66,7 +66,11 @@ pressprout --engine postgres --dsn-file destination.dsn content package apply \
   --site-id "$SITE_ID" --actor-id "$ACTOR_ID" \
   --file anchor-package/package.json --targets anchor-package/targets.json \
   --expected-plan "$PLAN_FINGERPRINT" --request-id "$REQUEST_ID" > anchor-receipt.json
+```
 
+With the English-only catalog the anchor is the entire topic. Review the saved draft in Desk. For a catalog that also includes Ukrainian and Arabic for this topic, prepare those editions with the anchor receipt.
+
+```sh
 go run ./tools/docs-content \
   --source-dir docs/site --source-commit "$SOURCE_COMMIT" \
   --schema destination-schema.json --source-id "$REPOSITORY_ID" \
