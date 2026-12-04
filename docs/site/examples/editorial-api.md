@@ -18,6 +18,7 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Create an unpublished draft | `createDraft` | `POST /api/v1/content` |
 | Read a saved draft | `article` | `GET /api/v1/content/{id}` |
 | Save a draft with a version precondition | `save` and `article` | `PUT /api/v1/content/{id}` |
+| Restore a retained revision as a new draft | `restoreRevision` | `POST /api/v1/content/{id}/revisions/{revision}/restore` |
 | Read an article's review history | `listArticleEditorialReviews` | `GET /api/v1/content/{id}/reviews` |
 | Find eligible reviewers | `listEligibleEditorialReviewers` | `GET /api/v1/content/{id}/reviewers` |
 | Request review of the current draft | `requestEditorialReview` | `POST /api/v1/content/{id}/reviews` |
@@ -37,6 +38,10 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Inspect a publication schedule | `getSchedule` | `GET /api/v1/content/{id}/schedule` |
 | Create or change a publication schedule | `schedule` | `PUT /api/v1/content/{id}/schedule` |
 | Cancel a pending schedule | `cancelSchedule` | `DELETE /api/v1/content/{id}/schedule` |
+| Inspect visitor consent settings | `getConsentSettings` | `GET /api/v1/consent/settings` |
+| Replace visitor consent settings | `setConsentSettings` | `PUT /api/v1/consent/settings` |
+| Inspect recent policy snapshots | `getConsentPolicies` | `GET /api/v1/consent/policies` |
+| Inspect recent receipt summaries | `getConsentReceipts` | `GET /api/v1/consent/receipts` |
 | Read a navigation menu | `getNavigationMenu` | `GET /api/v1/navigation/{locale}/{key}` |
 | Replace a navigation menu | `saveNavigationMenu` | `PUT /api/v1/navigation/{locale}/{key}` |
 | Read theme locations and assignments | `getNavigationLocations` | `GET /api/v1/navigation-locations/{locale}` |
@@ -358,6 +363,50 @@ reload the correct resource and reconcile the edit. After an uncertain write
 or an unreadable receipt, inspect current state before considering another
 write; these SEO operations do not use the comment request-ID replay protocol.
 
+## Restore a retained revision as a new draft
+
+Suppose an editor chooses revision 3 of an article currently at version 9.
+Confirm both numbers before writing. The revision identifies the saved
+content to recover. The current version protects newer work from an
+unintentional overwrite.
+
+With `restoreRevision` permission, send one request to the Desk origin using
+the server credential. No body is needed. If your key also needs to inspect
+the history or current draft, grant `history` or `article` separately.
+
+```http
+POST /api/v1/content/00000000-0000-4000-8000-000000000001/revisions/3/restore HTTP/1.1
+Host: desk.example
+If-Match: "9"
+```
+
+Alternatively, approve `restoreRevision` through a general MCP connection
+requesting `admin:write`. Use the current version as a number. A selected
+article’s history permission cannot authorize this call.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "restoreRevision",
+    "arguments": {
+      "content_id": "00000000-0000-4000-8000-000000000001",
+      "revision": 3,
+      "expected_version": 9
+    }
+  }
+}
+```
+
+Both transports require current rights to read and edit the draft. The
+article must be outside Trash. Inspect the new Article and `dropped_term_ids`
+before asking for review. The restore keeps current protected values and
+does not publish or cancel an existing schedule. If the old version is
+stale, reconcile the intervening edits. If the outcome is unknown, inspect
+the current draft before deciding whether another restore is needed.
+
 ## Publish the revision that was reviewed
 
 Publication has its own permission. A key with `createDraft` or `save` does not
@@ -557,6 +606,65 @@ must cover the source, destination and selected references. An existing
 edition occupies its locale even in Trash. If a response is lost, inspect the
 group with a separately authorized `listTranslations` read or ask an editor
 to check Desk before trying again.
+
+## Change visitor consent settings without losing regional rules
+
+Use an unrestricted site operator for the four visitor consent operations.
+Select only the operations the job needs. The settings read includes the
+current policy and a `default_article_slot` diagnostic for the default article
+template. A missing slot is a reason to check that template. An unknown result
+means the service could not confirm its status.
+
+The function below prepares a proposed edit. It does not perform a write.
+It copies only editable properties and keeps the current regional policy.
+Review the proposal before submitting it. Sending null or omitting `regional`
+resets regional rules to the defaults.
+
+```javascript
+function consentProposal(settings, etag, days) {
+  if (!Number.isInteger(days) || days < 1 || days > 730) {
+    throw new Error("Choose a lifetime from 1 through 730 days");
+  }
+  if (!etag || !/^"[0-9]+"$/.test(etag)) {
+    throw new Error("Read the current consent settings ETag");
+  }
+  if (settings.regional == null) {
+    throw new Error("Read the current regional policy before preparing a change");
+  }
+  const {enabled, notices, receipt_retention_days, services, regional} = settings;
+  const body = {
+    enabled, notices, choice_ttl_days: days, receipt_retention_days,
+    services, regional,
+  };
+  return {
+    http: {method: "PUT", headers: {"If-Match": etag}, body: JSON.stringify(body)},
+    mcp: {name: "setConsentSettings", arguments: {if_match: etag, ...body}},
+  };
+}
+```
+
+Choose one transport for the entire edit.
+
+- **HTTP** uses `GET /api/v1/consent/settings`. With a successful `response`,
+  call `consentProposal(await response.json(), response.headers.get("ETag"), 90)`.
+  To apply the reviewed proposal once, pass `proposal.http` to the server
+  helper as `request("/api/v1/consent/settings", proposal.http)`.
+- **MCP** uses `getConsentSettings` with `{}`. Parse its text as JSON and pass
+  `result.data` and `result.etag` to `consentProposal` along with the new
+  lifetime. Use `proposal.mcp` as the `params` of one `tools/call` request.
+  Request `admin:read` for the read and `admin:write` for the replacement,
+  then approve the exact tools.
+
+Inspect the new ETag and policy on success. On HTTP 409 or an MCP conflict,
+read the latest settings and reconsider the change. If the result is
+uncertain, check the current state before sending another write. Use the
+measurement settings to change GA4.
+
+For a history-only job, approve `getConsentPolicies` or `getConsentReceipts`
+separately. Use the corresponding GET route in the table or call the tool
+with `{}`. The results contain up to 128 recent policy snapshots or 50 recent
+receipt summaries, subject to an 8 MiB response limit. Receipt summaries omit
+page URLs and client identifiers.
 
 ## Manage navigation and theme locations
 
