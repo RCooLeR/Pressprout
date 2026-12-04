@@ -1,6 +1,8 @@
 import {defineMessages} from "../../desk-language-packs";
 
 export const adminOperationMessages = defineMessages("features/admin-operations/messages", [
+  "Change image descriptions",
+  "Change media rights",
   "Read drafts",
   "Read revision history",
   "Save drafts",

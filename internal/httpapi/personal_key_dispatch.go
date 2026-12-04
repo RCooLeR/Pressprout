@@ -25,6 +25,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if op := machineops.MediaMetadataWriteOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.RevisionRestorationOperation(method, pattern); op != "" {
 		return op
 	}
@@ -158,6 +161,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	isTaxonomyWrite := machineops.TaxonomyWriteOperation(r.Method, pattern) != ""
 	isSearch := machineops.SearchSettingsOperation(r.Method, pattern) != ""
 	isMedia := machineops.MediaOperation(r.Method, pattern) != ""
+	isMediaWrite := machineops.MediaMetadataWriteOperation(r.Method, pattern) != ""
 	isReading := machineops.ReadingSettingsOperation(r.Method, pattern) != ""
 	isConsent := machineops.ConsentOperation(r.Method, pattern) != ""
 	isMeasurement := machineops.MeasurementOperation(r.Method, pattern) != ""
@@ -165,7 +169,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	isAnalytics := machineops.AnalyticsOperation(r.Method, pattern) != ""
 	isDiscussion := machineops.DiscussionOperation(r.Method, pattern) != ""
 	target, err := uuid.Parse(pathID)
-	if !isReviewQueue && !isSEO && !isSchema && !isCreate && !isNavigation && !isCollection && !isTaxonomyWrite && !isSearch && !isMedia && !isReading && !isConsent && !isMeasurement && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
+	if !isReviewQueue && !isSEO && !isSchema && !isCreate && !isNavigation && !isCollection && !isTaxonomyWrite && !isSearch && !isMedia && !isMediaWrite && !isReading && !isConsent && !isMeasurement && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
 		failure(w, storage.ErrNotFound)
 		return true
 	}
@@ -276,6 +280,11 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	} else if isSearch {
 		target = uuid.Nil
 		a.authoritySearchSettings(tracked, r, storage.OperationAuthority(authority), operation)
+	} else if isMediaWrite {
+		versionID := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/media/versions/"), "/")[0]
+		r.SetPathValue("id", versionID)
+		target, _ = uuid.Parse(versionID)
+		a.authorityMediaMetadataWrite(tracked, r, storage.OperationAuthority(authority), operation)
 	} else if isMedia {
 		target = uuid.Nil
 		if operation == "listMediaVersions" {
