@@ -188,6 +188,7 @@ func ScheduleOperation(method, pattern string) string {
 }
 func PerCallRoutes() []Route {
 	result := append(AnalyticsRoutes(), DiscussionRoutes()...)
+	result = append(result, RevisionRestorationRoutes()...)
 	result = append(result, SEOReadRoutes()...)
 	result = append(result, SEOWriteRoutes()...)
 	result = append(result, GeneralSettingsRoutes()...)
@@ -281,6 +282,18 @@ func LifecycleRoutes() []Route {
 }
 func LifecycleOperation(method, pattern string) string {
 	for _, route := range LifecycleRoutes() {
+		if method == route.Method && pattern == route.Pattern {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func RevisionRestorationRoutes() []Route {
+	return []Route{{"restoreRevision", "POST", "POST /api/v1/content/{id}/revisions/{revision}/restore", "restoreRevision"}}
+}
+func RevisionRestorationOperation(method, pattern string) string {
+	for _, route := range RevisionRestorationRoutes() {
 		if method == route.Method && pattern == route.Pattern {
 			return route.ID
 		}

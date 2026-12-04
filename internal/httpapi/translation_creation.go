@@ -15,15 +15,15 @@ import (
 
 // This small buffer holds only bounded validation problems, never draft output.
 // It lets live authority override parser/precondition errors before release.
-type translationValidation struct {
+type editorialValidation struct {
 	header http.Header
 	code   int
 	bytes.Buffer
 }
 
-func (v *translationValidation) Header() http.Header           { return v.header }
-func (v *translationValidation) WriteHeader(code int)          { v.code = code }
-func (v *translationValidation) Write(raw []byte) (int, error) { return v.Buffer.Write(raw) }
+func (v *editorialValidation) Header() http.Header           { return v.header }
+func (v *editorialValidation) WriteHeader(code int)          { v.code = code }
+func (v *editorialValidation) Write(raw []byte) (int, error) { return v.Buffer.Write(raw) }
 
 func (a *API) authorityCreateTranslation(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority, source uuid.UUID) {
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -32,7 +32,7 @@ func (a *API) authorityCreateTranslation(w http.ResponseWriter, r *http.Request,
 		editorialAuthorityFailure(w, err)
 		return
 	}
-	validation := &translationValidation{header: make(http.Header)}
+	validation := &editorialValidation{header: make(http.Header)}
 	releaseValidation := func() {
 		if fence := a.store.FenceTranslationCreation(r.Context(), prepared); fence != nil {
 			editorialAuthorityFailure(w, fence)
