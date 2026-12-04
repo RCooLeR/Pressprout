@@ -52,7 +52,8 @@ func (a *API) deleteMediaFile(w http.ResponseWriter, r *http.Request, p access.P
 // editors who may read drafts read the texts of versions shared with them.
 func (a *API) mediaTexts(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	operator := p.Allows(access.Operate, "", uuid.Nil)
-	if r.Method == http.MethodPut && !operatorMedia(w, p) {
+	if r.Method == http.MethodPut {
+		a.nativeMediaTextsWrite(w, r, p)
 		return
 	}
 	if !operator && !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
@@ -81,32 +82,7 @@ func (a *API) mediaTexts(w http.ResponseWriter, r *http.Request, p access.Princi
 			return
 		}
 	}
-	var result storage.MediaTexts
-	if r.Method == http.MethodPut {
-		expected, ok := requiredVersion(w, r, 0, "media texts")
-		if !ok {
-			return
-		}
-		var input struct {
-			Alt     *string `json:"alt"`
-			Caption *string `json:"caption"`
-		}
-		if !decode(w, r, &input, 16<<10) {
-			return
-		}
-		if input.Alt == nil || input.Caption == nil {
-			problem(w, http.StatusUnprocessableEntity, "media-texts-required", "Supply alt and caption, using empty strings to clear them.")
-			return
-		}
-		result, err = a.store.SetMediaTexts(r.Context(), a.siteID, id, locale, expected, *input.Alt, *input.Caption)
-		if errors.Is(err, storage.ErrConflict) {
-			w.Header().Set("ETag", versionTag(result.Revision))
-			problem(w, http.StatusPreconditionFailed, "stale", "The alt text or caption changed. Reload them before saving.")
-			return
-		}
-	} else {
-		result, err = a.store.GetMediaTexts(r.Context(), a.siteID, id, locale)
-	}
+	result, err := a.store.GetMediaTexts(r.Context(), a.siteID, id, locale)
 	if err != nil {
 		failure(w, err)
 		return
