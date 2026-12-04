@@ -219,6 +219,17 @@ func (s *Store) NoteOperationRelease(ctx context.Context, release OperationRelea
 	return s.RecordPersonalKeyUse(ctx, EditorialRelease{store: s, authority: EditorialAuthority(release.authority), key: release.key})
 }
 func (release OperationRelease) Committed() bool { return release.committed }
+
+// ActorID returns the identity proven by this operation release, including OAuth grants.
+func (release OperationRelease) ActorID() uuid.UUID {
+	if release.store == nil {
+		return uuid.Nil
+	}
+	if release.oauth.grant.id != uuid.Nil {
+		return release.oauth.grant.actor
+	}
+	return release.authority.ActorID
+}
 func (release OperationRelease) CanOperateSession() bool {
 	return release.store != nil && release.authority.Kind == EditorialSession && release.grant.Allows("site.operate", "", uuid.Nil)
 }
