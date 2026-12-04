@@ -44,6 +44,8 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
   "Read a content type schema",
   "Read module field definitions",
 
+  "Move articles to Trash",
+  "Restore articles from Trash",
   "Publish articles",
   "Unpublish articles",
   "Read draft SEO",

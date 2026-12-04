@@ -6181,6 +6181,8 @@
     "Change site SEO settings": "Promijeni SEO postavke web-mjesta",
     "Read editorial review queue": "Pregled uredničkog reda za provjeru",
     "Read review comments": "Pregled komentara recenzije",
-    "Add review comments": "Dodaj komentar recenzije"
+    "Add review comments": "Dodaj komentar recenzije",
+    "Move articles to Trash": "Premjesti članke u smeće",
+    "Restore articles from Trash": "Vrati članke iz smeća"
   }
 }

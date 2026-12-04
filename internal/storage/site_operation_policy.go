@@ -49,7 +49,7 @@ func AllowsPerCallOperation(grant UserGrant, id string) bool {
 			(id != "listEligibleEditorialReviewers" && id != "requestEditorialReview" || grant.Allows("content.edit", grant.Locale, grant.ObjectID)) &&
 			(id != "decideEditorialReview" || grant.AllowsPublication(grant.Locale, grant.ObjectID))
 	}
-	if id == "publish" || id == "unpublish" || id == "getSchedule" || id == "schedule" || id == "cancelSchedule" {
+	if id == "trashArticle" || id == "restoreTrashedArticle" || id == "publish" || id == "unpublish" || id == "getSchedule" || id == "schedule" || id == "cancelSchedule" {
 		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) && grant.Allows("content.publish", grant.Locale, grant.ObjectID)
 	}
 	if id == "createDraft" {

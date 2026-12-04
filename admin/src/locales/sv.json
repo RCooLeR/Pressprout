@@ -6165,6 +6165,8 @@
     "Change site SEO settings": "Ändra webbplatsens SEO-inställningar",
     "Read editorial review queue": "Läs kön för redaktionell granskning",
     "Read review comments": "Läs granskningskommentarer",
-    "Add review comments": "Lägg till granskningskommentar"
+    "Add review comments": "Lägg till granskningskommentar",
+    "Move articles to Trash": "Flytta artiklar till papperskorgen",
+    "Restore articles from Trash": "Återställ artiklar från papperskorgen"
   }
 }

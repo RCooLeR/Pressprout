@@ -6149,6 +6149,8 @@
     "Change site SEO settings": "サイトのSEO設定を変更",
     "Read editorial review queue": "編集レビュー待ち一覧を確認",
     "Read review comments": "レビューコメントを確認",
-    "Add review comments": "レビューコメントを追加"
+    "Add review comments": "レビューコメントを追加",
+    "Move articles to Trash": "記事をゴミ箱に移動",
+    "Restore articles from Trash": "ゴミ箱から記事を復元"
   }
 }

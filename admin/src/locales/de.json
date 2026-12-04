@@ -6165,6 +6165,8 @@
     "Change site SEO settings": "SEO-Einstellungen der Website ändern",
     "Read editorial review queue": "Redaktionelle Prüfliste lesen",
     "Read review comments": "Kommentare zur Prüfung lesen",
-    "Add review comments": "Prüfkommentar hinzufügen"
+    "Add review comments": "Prüfkommentar hinzufügen",
+    "Move articles to Trash": "Artikel in den Papierkorb verschieben",
+    "Restore articles from Trash": "Artikel aus dem Papierkorb wiederherstellen"
   }
 }

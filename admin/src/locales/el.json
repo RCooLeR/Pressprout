@@ -6165,6 +6165,8 @@
     "Change site SEO settings": "Αλλαγή ρυθμίσεων SEO ιστότοπου",
     "Read editorial review queue": "Ανάγνωση ουράς συντακτικού ελέγχου",
     "Read review comments": "Ανάγνωση σχολίων αξιολόγησης",
-    "Add review comments": "Προσθήκη σχολίου αξιολόγησης"
+    "Add review comments": "Προσθήκη σχολίου αξιολόγησης",
+    "Move articles to Trash": "Μεταφορά άρθρων στον Κάδο",
+    "Restore articles from Trash": "Επαναφορά άρθρων από τον Κάδο"
   }
 }

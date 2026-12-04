@@ -6181,6 +6181,8 @@
     "Change site SEO settings": "Modifier les paramètres SEO du site",
     "Read editorial review queue": "Consulter la file de révision éditoriale",
     "Read review comments": "Consulter les commentaires de révision",
-    "Add review comments": "Ajouter un commentaire de révision"
+    "Add review comments": "Ajouter un commentaire de révision",
+    "Move articles to Trash": "Déplacer les articles dans la corbeille",
+    "Restore articles from Trash": "Restaurer les articles depuis la corbeille"
   }
 }
