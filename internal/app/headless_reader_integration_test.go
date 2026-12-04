@@ -77,7 +77,13 @@ func TestHeadlessReaderNative(t *testing.T) {
 	apiOrigin := "http://" + api.Listener.Addr().String()
 	handler, err := siteHandler(ctx, site, host, db, siteConfig{public: apiOrigin, themesDir: t.TempDir(), publicContentAPI: true, publicContentAPIOrigins: []string{frontendOrigin}})
 	must(err)
-	api.Config.Handler = handler
+	api.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Cookie") != "" || r.Header.Get("Authorization") != "" {
+			http.Error(w, "reader forwarded private credentials", http.StatusBadRequest)
+			return
+		}
+		handler.ServeHTTP(w, r)
+	})
 	api.Start()
 	source, err := filepath.Abs(filepath.Join("..", "..", "examples", "frontends", reader, "public"))
 	must(err)
@@ -87,12 +93,29 @@ func TestHeadlessReaderNative(t *testing.T) {
 		case "/config.js":
 			w.Header().Set("Content-Type", "text/javascript")
 			fmt.Fprintf(w, "window.PRESSPROUT_PUBLIC_ORIGIN=%q;", apiOrigin)
+		case "/__fixture/republish":
+			if r.Method != "POST" {
+				http.Error(w, "method", 405)
+				return
+			}
+			next, err := db.SaveDraft(ctx, storage.SaveDraftInput{ContentID: original.ContentID, TypeID: kind, EditorID: actor, ExpectedVersion: 2, Title: "A quieter kind of attention, revised", Slug: original.Slug, Body: []byte(`[{"type":"paragraph","text":"A changed published revision from the native CMS."}]`)})
+			if err == nil {
+				_, err = db.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: next.ContentID, ActorID: actor, ExpectedVersion: next.Version}, HostID: host, Revision: next.Revision, Visibility: "public", Path: "/en/attention"})
+			}
+			if err != nil {
+				http.Error(w, "republish failed", 500)
+				return
+			}
+			w.WriteHeader(204)
 		case "/__fixture/withdraw":
 			if r.Method != "POST" {
 				http.Error(w, "method", 405)
 				return
 			}
-			err := db.Unpublish(ctx, storage.PublicationChange{SiteID: site, ContentID: original.ContentID, ActorID: actor, ExpectedVersion: 2})
+			status, err := db.ContentStatus(ctx, site, original.ContentID)
+			if err == nil {
+				err = db.Unpublish(ctx, storage.PublicationChange{SiteID: site, ContentID: original.ContentID, ActorID: actor, ExpectedVersion: status.Version})
+			}
 			if err != nil {
 				http.Error(w, "withdraw failed", 500)
 				return

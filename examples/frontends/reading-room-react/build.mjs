@@ -29,3 +29,8 @@ await writeFile("public/reader.js", result.outputFiles[0].contents);
 process.stdout.write(
   `Reader: ${result.outputFiles[0].contents.length} bytes\n`,
 );
+
+await build({
+  entryPoints: ["src/Server.tsx"], bundle: true, platform: "node", format: "esm",
+  target: "node24", outfile: "server/render.mjs", external: ["react", "react-dom"],
+});

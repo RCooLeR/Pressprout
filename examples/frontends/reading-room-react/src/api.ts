@@ -126,19 +126,49 @@ export async function read<T>(
   base: string,
   path: string,
   signal: AbortSignal,
+  options?: { observe?: (response: Response) => void; followCanonical?: boolean },
 ): Promise<T> {
-  const u = new URL(path, base);
-  if (u.origin !== base || !u.pathname.startsWith("/_pressprout/api/v1/")) {
-    throw new Error("Invalid API URL");
+  let u = new URL(path, base);
+  const initialPath = u.pathname;
+  for (let redirects = 0; ; redirects++) {
+    if (u.origin !== base || u.username || u.password || u.hash || !u.pathname.startsWith("/_pressprout/api/v1/")) {
+      throw new Error("Invalid API URL");
+    }
+    const response = await fetch(u, {
+      credentials: "omit", redirect: options?.followCanonical ? "manual" : "error", signal,
+    });
+    if (options?.followCanonical && [301, 302, 307, 308].includes(response.status)) {
+      const location = response.headers.get("Location");
+      await response.body?.cancel();
+      if (!location || redirects >= 3) throw new Error("Invalid canonical redirect");
+      u = new URL(location, u);
+      if (u.pathname !== initialPath || !["/_pressprout/api/v1/content/resolve", "/_pressprout/api/v1/content/collections"].includes(initialPath)) {
+        throw new Error("Invalid canonical redirect");
+      }
+      continue;
+    }
+    if (!response.ok) { await response.body?.cancel(); throw new PublicAPIError(response.status); }
+    options?.observe?.(response);
+    if (!options) return await response.json() as T;
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error("Missing public JSON body");
+    const chunks: Uint8Array[] = []; let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      size += value.byteLength;
+      if (size > 16 * 1024 * 1024) { await reader.cancel(); throw new Error("Public JSON response too large"); }
+      chunks.push(value);
+    }
+    const body = new Uint8Array(size); let offset = 0;
+    for (const chunk of chunks) { body.set(chunk, offset); offset += chunk.byteLength; }
+    return JSON.parse(new TextDecoder().decode(body)) as T;
   }
-  const response = await fetch(u, {
-    credentials: "omit",
-    redirect: "error",
-    signal,
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return await response.json() as T;
 }
 export function api(path: string, params: Record<string, string>): string {
   return `/_pressprout/api/v1/${path}?${new URLSearchParams(params)}`;
+}
+
+export class PublicAPIError extends Error {
+  readonly status: number;
+  constructor(status: number) { super(`HTTP ${status}`); this.status = status; }
 }
