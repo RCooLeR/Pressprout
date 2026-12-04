@@ -1,0 +1,187 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"github.com/google/uuid"
+	"time"
+)
+
+// FormReviewRelease pins the current field policy as well as the issuing
+// credential. A receipt's retained schema supplies labels, never authority.
+type FormReviewRelease struct {
+	OperationRelease
+	typ    uuid.UUID
+	schema int64
+}
+
+type formReviewAccess struct {
+	locale  string
+	typ     uuid.UUID
+	empty   bool
+	release OperationRelease
+}
+
+func (s *Store) lockFormReviewOperation(ctx context.Context, tx *sql.Tx, a OperationAuthority, op string) (formReviewAccess, time.Time, error) {
+	if op != "listFormSubmissions" && op != "getFormSubmission" {
+		return formReviewAccess{}, time.Time{}, ErrEditorialCredentials
+	}
+	grant, expiry, key, oauth, err := s.lockOperationCredential(ctx, tx, a, op)
+	if err != nil {
+		return formReviewAccess{}, expiry, err
+	}
+	if grant.ObjectID != uuid.Nil || !grant.Allows("forms.review", grant.Locale, uuid.Nil) {
+		return formReviewAccess{}, expiry, ErrForbidden
+	}
+	if key.policy.content != uuid.Nil {
+		return formReviewAccess{}, expiry, ErrEditorialCredentials
+	}
+	result := formReviewAccess{locale: grant.Locale, typ: key.policy.typ, release: OperationRelease{store: s, authority: a, operation: op, grant: grant, key: key, oauth: oauth}}
+	if key.policy.locale != "" {
+		if result.locale != "" && result.locale != key.policy.locale {
+			result.empty = true
+		} else {
+			result.locale = key.policy.locale
+		}
+	}
+	return result, expiry, nil
+}
+
+func (s *Store) formReviewSchema(ctx context.Context, tx *sql.Tx, site, typ uuid.UUID) (int64, error) {
+	lock := " FOR SHARE"
+	if s.engine != PostgreSQL {
+		lock = " LOCK IN SHARE MODE"
+	}
+	var version int64
+	err := tx.QueryRowContext(ctx, s.bind("SELECT active_schema_version FROM content_types WHERE site_id=? AND type_id=?"+lock), s.id(site), s.id(typ)).Scan(&version)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = ErrNotFound
+	}
+	return version, err
+}
+
+func (s *Store) ReadOperationFormReceipts(ctx context.Context, a OperationAuthority, after *FormReceiptCursor, limit int) ([]ReviewFormReceipt, FormReviewRelease, error) {
+	if limit < 1 || limit > 101 || after != nil && (!formKeyPattern.MatchString(after.FormKey) || after.ID == uuid.Nil) {
+		return nil, FormReviewRelease{}, ErrInvalid
+	}
+	var items []ReviewFormReceipt
+	var release FormReviewRelease
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		access, expiry, err := s.lockFormReviewOperation(ctx, tx, a, "listFormSubmissions")
+		if err != nil {
+			return err
+		}
+		release = FormReviewRelease{OperationRelease: access.release}
+		release.correlation = uuid.New()
+		items = []ReviewFormReceipt{}
+		if !access.empty {
+			items, err = s.listFormReceipts(ctx, tx, a.SiteID, access.locale, access.typ, after, limit)
+		}
+		if err != nil {
+			return err
+		}
+		if err = s.siteOperationEvent(ctx, tx, release.OperationRelease, "operation_prepared", "prepared"); err != nil {
+			return err
+		}
+		if !s.now().Before(expiry) {
+			return ErrEditorialCredentials
+		}
+		return nil
+	})
+	if err != nil {
+		if release.store == s {
+			if fence := s.FenceFormReviewRelease(ctx, release); fence != nil {
+				return nil, FormReviewRelease{}, fence
+			}
+		}
+		return nil, FormReviewRelease{}, err
+	}
+	return items, release, nil
+}
+
+func (s *Store) ReadOperationFormSubmission(ctx context.Context, a OperationAuthority, key string, id uuid.UUID) (FormReceiptDetail, FormReviewRelease, error) {
+	if !formKeyPattern.MatchString(key) || id == uuid.Nil {
+		return FormReceiptDetail{}, FormReviewRelease{}, ErrInvalid
+	}
+	var detail FormReceiptDetail
+	var release FormReviewRelease
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		access, expiry, err := s.lockFormReviewOperation(ctx, tx, a, "getFormSubmission")
+		if err != nil {
+			return err
+		}
+		release = FormReviewRelease{OperationRelease: access.release}
+		release.correlation = uuid.New()
+		if access.empty {
+			return ErrNotFound
+		}
+		rec, raw, err := s.reviewFormSubmission(ctx, tx, a.SiteID, key, id, access.locale, false)
+		if err != nil {
+			return err
+		}
+		if access.typ != uuid.Nil && rec.TypeID != access.typ {
+			return ErrNotFound
+		}
+		release.typ = rec.TypeID
+		release.schema, err = s.formReviewSchema(ctx, tx, a.SiteID, rec.TypeID)
+		if err != nil {
+			return err
+		}
+		detail, err = s.formReceiptDetail(ctx, tx, rec, raw)
+		if err != nil {
+			return err
+		}
+		detail.Values, err = s.visibleEditorialValues(ctx, tx, a.SiteID, rec.TypeID, access.release.grant.Role, detail.Values)
+		if err != nil {
+			return err
+		}
+		if err = s.siteOperationEvent(ctx, tx, release.OperationRelease, "operation_prepared", "prepared"); err != nil {
+			return err
+		}
+		if !s.now().Before(expiry) {
+			return ErrEditorialCredentials
+		}
+		return nil
+	})
+	if err != nil {
+		if release.store == s {
+			if fence := s.FenceFormReviewRelease(ctx, release); fence != nil {
+				return FormReceiptDetail{}, FormReviewRelease{}, fence
+			}
+		}
+		return FormReceiptDetail{}, FormReviewRelease{}, err
+	}
+	return detail, release, nil
+}
+
+func (s *Store) FenceFormReviewRelease(ctx context.Context, release FormReviewRelease) error {
+	if release.store != s {
+		return ErrEditorialCredentials
+	}
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		access, expiry, err := s.lockFormReviewOperation(ctx, tx, release.authority, release.operation)
+		if err != nil {
+			return err
+		}
+		if access.release.grant != release.grant || access.release.key != release.key || access.release.oauth != release.oauth {
+			return ErrEditorialCredentials
+		}
+		if release.typ != uuid.Nil {
+			version, err := s.formReviewSchema(ctx, tx, release.authority.SiteID, release.typ)
+			if err != nil {
+				return err
+			}
+			if version != release.schema {
+				return ErrEditorialCredentials
+			}
+		}
+		if err = s.siteOperationEvent(ctx, tx, release.OperationRelease, "release_authorized", "authorized"); err != nil {
+			return err
+		}
+		if !s.now().Before(expiry) {
+			return ErrEditorialCredentials
+		}
+		return nil
+	})
+}

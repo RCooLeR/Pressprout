@@ -224,3 +224,12 @@ test("measurement grants remain independent and require site scope",()=>{
  }
  assert.equal(adminOperationSelectionValid(["setMeasurementSettings"],new Set(["getMeasurementSettings"])),false);
 });
+
+test("form receipt review uses independent editorial grants",()=>{
+ const requested=[ref("listFormSubmissions"),ref("getFormSubmission")],catalog=operationCatalog(requested.map(x=>x.id));
+ for(const op of requested) assert.deepEqual([...selectableAdminOperations([op],requested,catalog)],[op.id]);
+ for(const change of [{scope_kind:"site"},{scope_kind:"article"},{domain:"content"},{effect:"write"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}]) {
+  const altered=structuredClone(catalog);altered.operations.forEach(operation=>Object.assign(operation,change));
+  assert.equal(selectableAdminOperations(requested,requested,altered).size,0);
+ }
+});
