@@ -94,7 +94,7 @@ func (s *Store) ReadOperationFormReceipts(ctx context.Context, a OperationAuthor
 	})
 	if err != nil {
 		if release.store == s {
-			if fence := s.FenceFormReviewRelease(ctx, release); fence != nil {
+			if fence := s.fenceFormReviewRelease(ctx, release, false); fence != nil {
 				return nil, FormReviewRelease{}, fence
 			}
 		}
@@ -149,7 +149,7 @@ func (s *Store) ReadOperationFormSubmission(ctx context.Context, a OperationAuth
 	})
 	if err != nil {
 		if release.store == s {
-			if fence := s.FenceFormReviewRelease(ctx, release); fence != nil {
+			if fence := s.fenceFormReviewRelease(ctx, release, false); fence != nil {
 				return FormReceiptDetail{}, FormReviewRelease{}, fence
 			}
 		}
@@ -159,6 +159,12 @@ func (s *Store) ReadOperationFormSubmission(ctx context.Context, a OperationAuth
 }
 
 func (s *Store) FenceFormReviewRelease(ctx context.Context, release FormReviewRelease) error {
+	return s.fenceFormReviewRelease(ctx, release, true)
+}
+
+// A failed preparation still needs a current authority check. Its transaction
+// rolled back, so there is no prepared or committed event to pair with a release.
+func (s *Store) fenceFormReviewRelease(ctx context.Context, release FormReviewRelease, audit bool) error {
 	if release.store != s {
 		return ErrEditorialCredentials
 	}
@@ -190,8 +196,10 @@ func (s *Store) FenceFormReviewRelease(ctx context.Context, release FormReviewRe
 				return ErrEditorialCredentials
 			}
 		}
-		if err = s.siteOperationEvent(ctx, tx, release.OperationRelease, "release_authorized", "authorized"); err != nil {
-			return err
+		if audit {
+			if err = s.siteOperationEvent(ctx, tx, release.OperationRelease, "release_authorized", "authorized"); err != nil {
+				return err
+			}
 		}
 		if !s.now().Before(expiry) {
 			return ErrEditorialCredentials
