@@ -17,9 +17,9 @@ import (
 type TaxonomyTermInUse struct {
 	// Articles counts content items in the locale whose draft or published
 	// revision still has the term.
-	Articles int64
+	Articles int64 `json:"articles"`
 	// Menus counts menus in the locale that still link to the term's archive.
-	Menus int64
+	Menus int64 `json:"menus"`
 }
 
 func (e *TaxonomyTermInUse) Error() string { return "taxonomy term in use" }
@@ -168,6 +168,9 @@ func (s *Store) DeleteTaxonomyLocalization(ctx context.Context, site, actor, ter
 			removal, err := s.removeTermFromArticle(ctx, site, actor, id, termID)
 			switch {
 			case err == nil:
+				if !removal.changed {
+					continue
+				}
 				result.Articles++
 				if removal.published {
 					result.Published++
@@ -191,60 +194,64 @@ func (s *Store) DeleteTaxonomyLocalization(ctx context.Context, site, actor, ter
 		}
 	}
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		if _, err := s.lockTaxonomyTerm(ctx, tx, site, termID); err != nil {
-			return err
-		}
-		var found int
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT 1 FROM taxonomy_localizations WHERE site_id=? AND locale=? AND term_id=? FOR UPDATE`),
-			s.id(site), locale, s.id(termID)).Scan(&found)
-		if errors.Is(err, sql.ErrNoRows) {
-			return ErrNotFound
-		}
-		if err != nil {
-			return err
-		}
-		// Revisions become current through content_items and published_items;
-		// both writers lock the article, not the term. A draft written after
-		// the passes above still names the term: refuse rather than delete a
-		// localization a current revision depends on.
-		var use TaxonomyTermInUse
-		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM (`+termArticlesSQL+`) used`), s.id(site), s.id(termID), locale).
-			Scan(&use.Articles); err != nil {
-			return err
-		}
-		if use.Articles > 0 {
-			return &use
-		}
-		menus, err := s.linkedNavigationMenus(ctx, tx, site, "navigation_menu_term_targets", "term_id", termID, locale)
-		if err != nil {
-			return err
-		}
-		removed, err := s.removeNavigationTargets(ctx, tx, site, actor, menus, termEntry(termID))
-		if err != nil {
-			return err
-		}
-		result.MenuItems, result.Menus = int64(removed), int64(len(menus))
-		for _, statement := range []string{
-			`DELETE FROM taxonomy_field_editions WHERE site_id=? AND term_id=? AND locale=?`,
-			`DELETE FROM taxonomy_slug_claims WHERE site_id=? AND term_id=? AND locale=?`,
-			`DELETE FROM taxonomy_localizations WHERE site_id=? AND term_id=? AND locale=?`,
-		} {
-			if _, err := tx.ExecContext(ctx, s.bind(statement), s.id(site), s.id(termID), locale); err != nil {
-				return err
-			}
-		}
-		var remaining bool
-		if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM taxonomy_localizations WHERE site_id=? AND term_id=?)`),
-			s.id(site), s.id(termID)).Scan(&remaining); err != nil || remaining {
-			return err
-		}
-		return s.retireTaxonomyTerm(ctx, tx, site, termID)
+		return s.deleteTaxonomyLocalizationTx(ctx, tx, site, actor, termID, locale, &result)
 	})
 	if err != nil {
 		result.MenuItems, result.Menus = 0, 0
 		return result, err
 	}
 	return result, nil
+}
+
+func (s *Store) deleteTaxonomyLocalizationTx(ctx context.Context, tx *sql.Tx, site, actor, termID uuid.UUID, locale string, result *TaxonomyTermDeletion) error {
+	if _, err := s.lockTaxonomyTerm(ctx, tx, site, termID); err != nil {
+		return err
+	}
+	var found int
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT 1 FROM taxonomy_localizations WHERE site_id=? AND locale=? AND term_id=? FOR UPDATE`),
+		s.id(site), locale, s.id(termID)).Scan(&found)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	// Revisions become current through content_items and published_items;
+	// both writers lock the article, not the term. A draft written after
+	// the passes above still names the term: refuse rather than delete a
+	// localization a current revision depends on.
+	var use TaxonomyTermInUse
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM (`+termArticlesSQL+`) used`), s.id(site), s.id(termID), locale).
+		Scan(&use.Articles); err != nil {
+		return err
+	}
+	if use.Articles > 0 {
+		return &use
+	}
+	menus, err := s.linkedNavigationMenus(ctx, tx, site, "navigation_menu_term_targets", "term_id", termID, locale)
+	if err != nil {
+		return err
+	}
+	removed, err := s.removeNavigationTargets(ctx, tx, site, actor, menus, termEntry(termID))
+	if err != nil {
+		return err
+	}
+	result.MenuItems, result.Menus = int64(removed), int64(len(menus))
+	for _, statement := range []string{
+		`DELETE FROM taxonomy_field_editions WHERE site_id=? AND term_id=? AND locale=?`,
+		`DELETE FROM taxonomy_slug_claims WHERE site_id=? AND term_id=? AND locale=?`,
+		`DELETE FROM taxonomy_localizations WHERE site_id=? AND term_id=? AND locale=?`,
+	} {
+		if _, err := tx.ExecContext(ctx, s.bind(statement), s.id(site), s.id(termID), locale); err != nil {
+			return err
+		}
+	}
+	var remaining bool
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM taxonomy_localizations WHERE site_id=? AND term_id=?)`),
+		s.id(site), s.id(termID)).Scan(&remaining); err != nil || remaining {
+		return err
+	}
+	return s.retireTaxonomyTerm(ctx, tx, site, termID)
 }
 
 func (s *Store) termArticles(ctx context.Context, site, termID uuid.UUID, locale string) ([]uuid.UUID, error) {
@@ -267,7 +274,7 @@ func (s *Store) termArticles(ctx context.Context, site, termID uuid.UUID, locale
 // termRemoval reports what removing a term from one article changed.
 type termRemoval struct {
 	// published reports a replaced live revision, scheduled a rewritten schedule.
-	published, scheduled bool
+	published, scheduled, changed bool
 }
 
 // removeTermFromArticle writes new revisions of one article without the term
@@ -287,133 +294,138 @@ type termRemoval struct {
 func (s *Store) removeTermFromArticle(ctx context.Context, site, actor, contentID, termID uuid.UUID) (termRemoval, error) {
 	var removal termRemoval
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		removal = termRemoval{}
-		// The scheduler locks a schedule before its article; so does this.
-		schedule, err := s.scheduleBase(ctx, tx, site, contentID)
-		if err != nil {
-			return err
-		}
-		pending := schedule.ID != uuid.Nil && schedule.State == "pending"
-		change := PublicationChange{SiteID: site, ContentID: contentID, ActorID: actor}
-		t, err := s.lockPublicationVersion(ctx, tx, change, true)
-		if err != nil {
-			return err
-		}
-		before := liveEdition{contentGeneration: t.generation - 1}
-		var live struct {
-			revision         int64
-			host             uuid.UUID
-			path, visibility string
-		}
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT revision,host_id,canonical_path,visibility,publication_generation FROM published_items WHERE site_id=? AND content_id=?`),
-			s.id(site), s.id(contentID)).Scan(&live.revision, &live.host, &live.path, &live.visibility, &before.generation)
-		before.revision = live.revision
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return err
-		}
-		has := func(revision int64) (bool, error) {
-			if revision < 1 {
-				return false, nil
-			}
-			var found bool
-			err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM term_assignments WHERE content_id=? AND revision=? AND term_id=?)`),
-				s.id(contentID), revision, s.id(termID)).Scan(&found)
-			return found, err
-		}
-		draftHas, err := has(t.draftRevision)
-		if err != nil {
-			return err
-		}
-		liveHas, err := has(live.revision)
-		if err != nil {
-			return err
-		}
-		scheduledHas := false
-		if pending && schedule.Action != "withdraw" {
-			if scheduledHas, err = has(schedule.Revision); err != nil {
-				return err
-			}
-		}
-		if !draftHas && !liveHas && !scheduledHas {
-			return nil
-		}
-		var next int64
-		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COALESCE(MAX(revision),0) FROM article_revisions WHERE content_id=?`),
-			s.id(contentID)).Scan(&next); err != nil {
-			return err
-		}
-		if next == int64(^uint64(0)>>1)-1 {
-			return ErrInvalid
-		}
-		when := s.now().UTC().Truncate(time.Microsecond)
-		publish := func(revision int64) error {
-			in := PublishInput{PublicationChange: t.PublicationChange, HostID: live.host, Revision: revision, Path: live.path, Visibility: live.visibility}
-			path, err := normalizedPublishPath(in)
-			if err != nil {
-				return err
-			}
-			t.reviewedCopy = true
-			var item PublishedItem
-			var eventID uuid.UUID
-			if err := s.publishLocked(ctx, tx, in, path, t, &item, &eventID); err != nil {
-				return err
-			}
-			removal.published = true
-			return nil
-		}
-		copies := map[int64]int64{}
-		if liveHas && live.revision != t.draftRevision {
-			next++
-			if err := s.copyRevisionWithoutTerm(ctx, tx, site, contentID, live.revision, next, actor, termID, when); err != nil {
-				return err
-			}
-			copies[live.revision] = next
-			if err := publish(next); err != nil {
-				return err
-			}
-		}
-		if _, copied := copies[schedule.Revision]; scheduledHas && !copied && schedule.Revision != t.draftRevision {
-			next++
-			if err := s.copyRevisionWithoutTerm(ctx, tx, site, contentID, schedule.Revision, next, actor, termID, when); err != nil {
-				return err
-			}
-			copies[schedule.Revision] = next
-		}
-		next++
-		if err := s.copyRevisionWithoutTerm(ctx, tx, site, contentID, t.draftRevision, next, actor, termID, when); err != nil {
-			return err
-		}
-		copies[t.draftRevision] = next
-		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE content_items SET draft_revision=?,concurrency_version=concurrency_version+1
-			WHERE site_id=? AND content_id=?`), next, s.id(site), s.id(contentID)); err != nil {
-			return err
-		}
-		var title string
-		var body []byte
-		var version int64
-		if err := tx.QueryRowContext(ctx, s.bind(`SELECT a.title,a.body,i.concurrency_version FROM article_revisions a
-			JOIN content_items i ON i.content_id=a.content_id WHERE a.content_id=? AND a.revision=?`), s.id(contentID), next).
-			Scan(&title, &body, &version); err != nil {
-			return err
-		}
-		if err := s.writeSearchDocument(ctx, tx, contentID, searchDraftScope, next, 0, title, body); err != nil {
-			return err
-		}
-		if err := s.enqueueContentQuality(ctx, tx, site, contentID, next, version); err != nil {
-			return err
-		}
-		if liveHas && live.revision == t.draftRevision {
-			if err := publish(next); err != nil {
-				return err
-			}
-		}
-		if !pending {
-			return nil
-		}
-		removal.scheduled, err = s.rewriteTermSchedule(ctx, tx, &schedule, copies, scheduledHas, removal.published, before)
-		return err
+		return s.removeTermFromArticleTx(ctx, tx, site, actor, contentID, termID, &removal)
 	})
 	return removal, err
+}
+
+func (s *Store) removeTermFromArticleTx(ctx context.Context, tx *sql.Tx, site, actor, contentID, termID uuid.UUID, removal *termRemoval) error {
+	*removal = termRemoval{}
+	// The scheduler locks a schedule before its article; so does this.
+	schedule, err := s.scheduleBase(ctx, tx, site, contentID)
+	if err != nil {
+		return err
+	}
+	pending := schedule.ID != uuid.Nil && schedule.State == "pending"
+	change := PublicationChange{SiteID: site, ContentID: contentID, ActorID: actor}
+	t, err := s.lockPublicationVersion(ctx, tx, change, true)
+	if err != nil {
+		return err
+	}
+	before := liveEdition{contentGeneration: t.generation - 1}
+	var live struct {
+		revision         int64
+		host             uuid.UUID
+		path, visibility string
+	}
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT revision,host_id,canonical_path,visibility,publication_generation FROM published_items WHERE site_id=? AND content_id=?`),
+		s.id(site), s.id(contentID)).Scan(&live.revision, &live.host, &live.path, &live.visibility, &before.generation)
+	before.revision = live.revision
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	has := func(revision int64) (bool, error) {
+		if revision < 1 {
+			return false, nil
+		}
+		var found bool
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM term_assignments WHERE content_id=? AND revision=? AND term_id=?)`),
+			s.id(contentID), revision, s.id(termID)).Scan(&found)
+		return found, err
+	}
+	draftHas, err := has(t.draftRevision)
+	if err != nil {
+		return err
+	}
+	liveHas, err := has(live.revision)
+	if err != nil {
+		return err
+	}
+	scheduledHas := false
+	if pending && schedule.Action != "withdraw" {
+		if scheduledHas, err = has(schedule.Revision); err != nil {
+			return err
+		}
+	}
+	if !draftHas && !liveHas && !scheduledHas {
+		return nil
+	}
+	removal.changed = true
+	var next int64
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT COALESCE(MAX(revision),0) FROM article_revisions WHERE content_id=?`),
+		s.id(contentID)).Scan(&next); err != nil {
+		return err
+	}
+	if next == int64(^uint64(0)>>1)-1 {
+		return ErrInvalid
+	}
+	when := s.now().UTC().Truncate(time.Microsecond)
+	publish := func(revision int64) error {
+		in := PublishInput{PublicationChange: t.PublicationChange, HostID: live.host, Revision: revision, Path: live.path, Visibility: live.visibility}
+		path, err := normalizedPublishPath(in)
+		if err != nil {
+			return err
+		}
+		t.reviewedCopy = true
+		var item PublishedItem
+		var eventID uuid.UUID
+		if err := s.publishLocked(ctx, tx, in, path, t, &item, &eventID); err != nil {
+			return err
+		}
+		removal.published = true
+		return nil
+	}
+	copies := map[int64]int64{}
+	if liveHas && live.revision != t.draftRevision {
+		next++
+		if err := s.copyRevisionWithoutTerm(ctx, tx, site, contentID, live.revision, next, actor, termID, when); err != nil {
+			return err
+		}
+		copies[live.revision] = next
+		if err := publish(next); err != nil {
+			return err
+		}
+	}
+	if _, copied := copies[schedule.Revision]; scheduledHas && !copied && schedule.Revision != t.draftRevision {
+		next++
+		if err := s.copyRevisionWithoutTerm(ctx, tx, site, contentID, schedule.Revision, next, actor, termID, when); err != nil {
+			return err
+		}
+		copies[schedule.Revision] = next
+	}
+	next++
+	if err := s.copyRevisionWithoutTerm(ctx, tx, site, contentID, t.draftRevision, next, actor, termID, when); err != nil {
+		return err
+	}
+	copies[t.draftRevision] = next
+	if _, err := tx.ExecContext(ctx, s.bind(`UPDATE content_items SET draft_revision=?,concurrency_version=concurrency_version+1
+			WHERE site_id=? AND content_id=?`), next, s.id(site), s.id(contentID)); err != nil {
+		return err
+	}
+	var title string
+	var body []byte
+	var version int64
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT a.title,a.body,i.concurrency_version FROM article_revisions a
+			JOIN content_items i ON i.content_id=a.content_id WHERE a.content_id=? AND a.revision=?`), s.id(contentID), next).
+		Scan(&title, &body, &version); err != nil {
+		return err
+	}
+	if err := s.writeSearchDocument(ctx, tx, contentID, searchDraftScope, next, 0, title, body); err != nil {
+		return err
+	}
+	if err := s.enqueueContentQuality(ctx, tx, site, contentID, next, version); err != nil {
+		return err
+	}
+	if liveHas && live.revision == t.draftRevision {
+		if err := publish(next); err != nil {
+			return err
+		}
+	}
+	if !pending {
+		return nil
+	}
+	removal.scheduled, err = s.rewriteTermSchedule(ctx, tx, &schedule, copies, scheduledHas, removal.published, before)
+	return err
 }
 
 // liveEdition is an article's publication state before a term was removed.
