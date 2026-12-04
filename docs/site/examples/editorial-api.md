@@ -11,6 +11,9 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | --- | --- | --- |
 | Read built-in role capabilities | `listGrantCapabilities` | `GET /api/v1/users/capabilities` |
 | List custom roles | `listManagedUserRoles` | `GET /api/v1/users/roles` |
+| Create a custom role | `createManagedUserRole` | `POST /api/v1/users/roles` |
+| Replace a custom role | `updateManagedUserRole` | `PUT /api/v1/roles/{role}` |
+| Delete an unused custom role | `deleteManagedUserRole` | `DELETE /api/v1/roles/{role}` |
 | Discover article layouts | `listLayouts` | `GET /api/v1/layouts` |
 | Find available content types | `listTypes` | `GET /api/v1/types` |
 | Inspect the current field schema | `typeSchema` | `GET /api/v1/types/{id}` |
@@ -48,6 +51,9 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Inspect recent policy snapshots | `getConsentPolicies` | `GET /api/v1/consent/policies` |
 | Inspect recent receipt summaries | `getConsentReceipts` | `GET /api/v1/consent/receipts` |
 | Find existing terms | `listTaxonomyTerms` | `GET /api/v1/taxonomy/terms` |
+| Check deletion impact | `taxonomyTermUsage` | `GET /api/v1/taxonomy/terms/{id}/usage?locale=en` |
+| List localized labels and slugs | `listTaxonomyTranslations` | `GET /api/v1/taxonomy/terms/{id}/translations` |
+| List former slugs in one locale | `listTaxonomyAliases` | `GET /api/v1/taxonomy/terms/{id}/aliases?locale=en` |
 | Create a category or tag | `createTaxonomyTerm` | `POST /api/v1/taxonomy/terms` |
 | Edit a term in an existing locale | `updateTaxonomyTerm` | `PUT /api/v1/taxonomy/terms/{id}` |
 | Remove a term in one locale | `deleteTaxonomyTerm` | `DELETE /api/v1/taxonomy/terms/{id}?locale=en` |
@@ -56,6 +62,8 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Create a draft from a receipt | `createDraftFromFormSubmission` | `POST /api/v1/form-submissions/{key}/{id}/draft` |
 | Read default alt text and caption | `getMediaTexts` | `GET /api/v1/media/versions/{id}/texts?locale=en` |
 | Replace default alt text and caption | `setMediaTexts` | `PUT /api/v1/media/versions/{id}/texts?locale=en` |
+| Browse the media picker | `listMediaSelections` | `GET /api/v1/media/selections` |
+| Refresh selected versions | `mediaSelectionSummaries` | `GET /api/v1/media/selections/summaries?ids={version_ids}` |
 | List library months | `listMediaMonths` | `GET /api/v1/media/files/months` |
 | Read an image description | `getImageDescription` | `GET /api/v1/media/versions/{id}/description` |
 | Save or clear an image description | `setImageDescription` | `PUT /api/v1/media/versions/{id}/description` |
@@ -164,6 +172,99 @@ and the response gives that value as `next`, continue with this call.
 ```
 
 Stop when `next` is absent. The built-in matrix needs no cursor.
+
+## Create, rename or delete a custom role
+
+Use an unrestricted site operator. Grant only the operation needed for each
+change. The read permissions above are separate. Neither the HTTP key nor
+the MCP client can change built-in roles. A custom role cannot include
+`site.operate`. Every nonempty capability list must include
+`content.read_draft`.
+
+The following example prepares equivalent HTTP and MCP requests for one
+training role without sending them. Choose one transport for an approved
+change. Use the server-side `request` helper above for HTTP, or approve the
+exact MCP tool under `admin:write` and pass `tool` as the `tools/call`
+parameters. Keep the colon in the HTTP role path literal.
+
+```javascript
+function planRoleChange(method, id, definition, etag) {
+  const names = new Map([
+    ["POST", "createManagedUserRole"],
+    ["PUT", "updateManagedUserRole"],
+    ["DELETE", "deleteManagedUserRole"],
+  ]);
+  if (!names.has(method) || !/^custom:[a-z][a-z0-9-]{0,39}$/.test(id)) {
+    throw new Error("Choose a valid custom role and operation");
+  }
+  const create = method === "POST";
+  const remove = method === "DELETE";
+  if (!create && !/^"[1-9][0-9]*"$/.test(etag)) {
+    throw new Error("Use the current quoted role version");
+  }
+  if (!remove && (!definition?.label || !Array.isArray(definition.capabilities))) {
+    throw new Error("Send the label and a complete capabilities array");
+  }
+  const fields = remove ? {} : {
+    label: definition.label,
+    capabilities: [...definition.capabilities],
+  };
+  const options = {method};
+  if (!create) options.headers = {"If-Match": etag};
+  if (!remove) options.body = JSON.stringify(create ? {id, ...fields} : fields);
+  return {
+    path: create ? "/api/v1/users/roles" : "/api/v1/roles/" + id,
+    options,
+    tool: {
+      name: names.get(method),
+      arguments: {id, ...fields, ...(create ? {} : {if_match: etag})},
+    },
+  };
+}
+
+const roleId = "custom:training-reader";
+const createRole = planRoleChange("POST", roleId, {
+  label: "Training reader", capabilities: ["content.read_draft"],
+});
+```
+
+Creation returns HTTP 201 and a strong `ETag`. MCP returns `data` and
+`etag`. An existing ID causes a conflict. Read the existing role before
+deciding whether it should change.
+
+To rename the role, review the saved definition and keep its complete
+capability list. For example, suppose the creation result has tag `"1"`
+and the single capability shown above.
+
+```javascript
+const renameRole = planRoleChange("PUT", roleId, {
+  label: "Training reviewer", capabilities: ["content.read_draft"],
+}, '"1"');
+```
+
+An omitted or null `capabilities` value is invalid. Use `[]` only to remove
+all capabilities deliberately. A rename alone keeps holders signed in.
+Changing capabilities ends their sessions and clears outstanding password
+reset links. The update returns `signed_out`, the count of affected
+accounts. Repeating an unchanged definition keeps the current version.
+
+Deletion needs a fresh review. For example, if the renamed role now has
+tag `"2"` and nobody holds it, prepare a separate request.
+
+```javascript
+const deleteRole = planRoleChange("DELETE", roleId, undefined, '"2"');
+```
+
+A successful delete returns HTTP 204 with no body or MCP
+`{"data":{"deleted":true}}`. HTTP 409 means the role still has holders.
+Reassign those accounts in Desk before attempting deletion. A stale update
+or delete returns 412. Read the current version and reconsider the change.
+
+If the connection drops, HTTP returns 503 with `outcome-unknown`, or the
+MCP error reports `"outcome":"unknown"`, the change may have committed.
+Do not replay it automatically. Inspect the role in Desk or page through
+`listManagedUserRoles` with a separate read grant. Compare the ID, label,
+capabilities and version before deciding whether any change remains.
 
 ## Find a layout before editing an article
 
@@ -880,6 +981,58 @@ If the snapshot changed, the HTTP 409 response includes `current` and MCP asks
 you to reload. Compare again before editing. After a lost response, check the
 current terms before retrying, especially after a create.
 
+## Inspect a term before changing it
+
+Grant only the inspections the operator needs. Each requires a current
+unrestricted site operator and a separate permission. A key with a locale,
+type or article restriction cannot use these operations. In MCP, select
+the matching tools under `admin:read`.
+
+For example, before removing the English localization of a category, check
+which other languages exist, which old English slugs still lead to it and
+which articles, schedules and menus a deletion could affect. This example
+builds the requests without sending them. Use the term UUID from
+`listTaxonomyTerms` in place of the sample value.
+
+```javascript
+function termInspections(term_id, locale, translationAfter, aliasAfter) {
+  const base = "/api/v1/taxonomy/terms/" + encodeURIComponent(term_id);
+  function read(name, route, params) {
+    return {
+      path: base + "/" + route + "?" + new URLSearchParams(params),
+      mcp: {name, arguments: {term_id, ...params}},
+    };
+  }
+  return {
+    usage: read("taxonomyTermUsage", "usage", {locale}),
+    translations: read("listTaxonomyTranslations", "translations", {
+      limit: 20, ...(translationAfter ? {after: translationAfter} : {}),
+    }),
+    aliases: read("listTaxonomyAliases", "aliases", {
+      locale, limit: 20, ...(aliasAfter ? {after: aliasAfter} : {}),
+    }),
+  };
+}
+
+const checks = termInspections("00000000-0000-4000-8000-000000000001", "en");
+```
+
+Use `await request(checks.usage.path)` for HTTP, or pass `checks.usage.mcp`
+as the parameters of `tools/call`. The five advisory counts are `articles`,
+`published`, `schedules`, `menus` and `menu_items`. A pending revision alone
+can place an article in the count. The counts can change before deletion.
+
+For either list, read `items` and continue only if that list returned `next`.
+Pass it back unchanged as `after` on the same list. Translations use a
+canonical locale. Aliases use a decoded historical slug, excluding the
+current slug. Let `URLSearchParams` encode the slug once. Both lists default
+to 50 items and accept 1 through 100.
+
+Use the translation page to compare labels and slugs. It omits the
+description and shared parent even when set. Before updating or deleting,
+read the complete localization with `listTaxonomyTerms` for `expected_state`.
+None of the three inspections grants a change.
+
 ## Remove a category or tag from one language
 
 Grant `deleteTaxonomyTerm` separately to an unrestricted site-wide operator.
@@ -1018,6 +1171,61 @@ With separate `getFormSubmission` permission, use the path or MCP parameters
 from `receiptDetail(selected)` to reread it. If it has a `content_id`, inspect
 that item. Permanent purge clears the link. If purge or restore may have
 intervened, confirm that a new draft is wanted before promoting again.
+
+## Find an image and refresh selected versions
+
+Use `listMediaSelections` to browse the Desk picker. Use
+`mediaSelectionSummaries` when you already have version IDs. Grant each
+read separately. MCP uses `admin:read`. A draft reader sees versions shared
+with editors. A site-wide operator also sees private versions. These are
+library-wide reads, so personal keys cannot carry a locale, content type or
+article restriction.
+
+The example builds equivalent requests for each transport. For HTTP, use
+`await request(search.path)` with the server helper. For MCP, pass
+`search.mcp` as the `tools/call` parameters.
+
+```javascript
+function findImages(before) {
+  const args = {kind: "image", prefix: "coast-", limit: 20};
+  if (before) args.before = before;
+  return {
+    path: "/api/v1/media/selections?" + new URLSearchParams(args),
+    mcp: {name: "listMediaSelections", arguments: args},
+  };
+}
+
+function selectedVersions(versionIds) {
+  if (!Array.isArray(versionIds) || versionIds.length < 1 || versionIds.length > 100) {
+    throw new Error("Supply 1 to 100 version IDs");
+  }
+  const query = new URLSearchParams({ids: versionIds.join(",")});
+  return {
+    path: "/api/v1/media/selections/summaries?" + query,
+    mcp: {name: "mediaSelectionSummaries", arguments: {version_ids: versionIds}},
+  };
+}
+
+const search = findImages();
+```
+
+The prefix matches the beginning of a filename literally. Use `kind: "file"`
+to include all types, including images. The list defaults to 50 items and
+accepts 1 through 100. Read `items` in descending version UUID order. If
+`page.next` exists, call `findImages(page.next)` to continue with the same
+filters. The cursor parameter is `before`.
+
+To refresh the visible choices from a nonempty page, call
+`selectedVersions(page.items.map(item => item.version_id))`. HTTP takes
+one comma-separated `ids` parameter. MCP takes a `version_ids` array.
+Match results by `version_id`, not array position. Repeated IDs collapse,
+and missing versions, versions from other sites and inaccessible versions
+are omitted. Never silently replace an omitted version with another one.
+
+Each item identifies the immutable version and its logical `file_id`.
+The `bytes` field is a length. The `featured_rendition` and
+`inline_rendition` flags describe available renditions. Neither read
+delivers the file or grants permission to publish it.
 
 ## Edit library metadata without replacing the file
 

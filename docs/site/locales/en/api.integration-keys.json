@@ -435,6 +435,245 @@
         }
       },
       {
+        "id": "b496cab7-fb81-49ac-b0ca-0c04c278e841",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Change a custom role without losing permissions"
+        }
+      },
+      {
+        "id": "fe79459a-689f-4ef3-96ef-054ae03abcde",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant each change separately to a current unrestricted operator. Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "createManagedUserRole",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "POST /api/v1/users/roles",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Send "
+                  },
+                  {
+                    "type": "text",
+                    "text": "updateManagedUserRole",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as PUT or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "deleteManagedUserRole",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as DELETE to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/roles/custom:training-reader",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Keep the colon literal and provide the current strong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on updates and deletions."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Create and update require a label and a complete "
+                  },
+                  {
+                    "type": "text",
+                    "text": "capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " array. Omission and null are invalid. Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "[]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " only to clear all capabilities. Include "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content.read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in every nonempty set. Built-in roles are fixed and custom roles cannot include "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site.operate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For a rename, keep the saved capabilities to preserve holder sessions. A capability change signs holders out and clears their outstanding password reset links. The update reports the number of affected accounts as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "signed_out",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". An identical save keeps the version."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Reassign all holders in Desk before deleting a role. After a stale version, lost reply or 503 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "outcome-unknown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", read the current role in Desk or with a separate "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listManagedUserRoles",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " grant before deciding whether to retry. See "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site/examples/editorial-api.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for paired HTTP and MCP requests."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "96d36099-3bc1-52ac-a161-f2a29a356375",
         "type": "core.heading",
         "version": 1,
@@ -1103,6 +1342,219 @@
         }
       },
       {
+        "id": "75de1ed5-aabf-41fa-822d-c261d17a3471",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Check term usage, translations and former slugs"
+        }
+      },
+      {
+        "id": "8b7d76f7-74f8-4c9d-9b1a-e2b1518858cb",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Give a current unrestricted site operator only the inspections needed. These reads reject keys scoped to a language, type or article. Under "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/taxonomy/terms/{id}/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "taxonomyTermUsage",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for GET "
+                  },
+                  {
+                    "type": "text",
+                    "text": "usage?locale=en",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listTaxonomyAliases",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for GET "
+                  },
+                  {
+                    "type": "text",
+                    "text": "aliases?locale=en",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listTaxonomyTranslations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for GET "
+                  },
+                  {
+                    "type": "text",
+                    "text": "translations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Usage counts cover articles, live publications, schedules, menus and menu entries in the chosen language. A scheduled revision alone can place an article in the count. Treat the numbers as estimates for planning a change."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The lists default to 50 entries and accept "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from 1 to 100. Pass "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on the same list. Translation pages use a canonical locale. Alias pages return former slugs for the selected language and use a decoded slug as the cursor."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Translation rows omit the description and shared parent even when set. Read the full localization through "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listTaxonomyTerms",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " before preparing "
+                  },
+                  {
+                    "type": "text",
+                    "text": "expected_state",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". None of these inspection permissions grants a change."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "41933d2f-fecf-4f64-af35-7abeb2177b86",
         "type": "core.heading",
         "version": 1,
@@ -1651,6 +2103,210 @@
                   {
                     "type": "text",
                     "text": " request. Permanent purge clears the link. If a purge or restore may have intervened, confirm that creating a new draft is still intended before sending another request."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "9f3faf29-5c51-4506-80e2-fab2ea272a2a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Find or refresh a media selection"
+        }
+      },
+      {
+        "id": "03cc3c88-186d-46c2-bb91-4d40a9ce8eb3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listMediaSelections",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "mediaSelectionSummaries",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately. These library reads reject keys restricted by locale, type or article. A draft reader sees versions shared with editors. A site-wide operator also sees private versions. Sharing is checked again before release."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "To browse images, request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/media/selections?kind=image&prefix=coast-",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The filename prefix is literal. The "
+                  },
+                  {
+                    "type": "text",
+                    "text": "file",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kind includes images too. Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from 1 to 100, with 50 as the default. Send "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "before",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with the same filters."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "To refresh known versions, request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/media/selections/summaries",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with 1 to 100 comma-separated version UUIDs in one "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ids",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " parameter. Match items by "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Repeated IDs collapse. Missing, inaccessible and other-site versions are omitted. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "file_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " identifies a group of versions. The "
+                  },
+                  {
+                    "type": "text",
+                    "text": "bytes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " value is a length. Neither read delivers the file or grants publication."
                   }
                 ]
               }
@@ -4742,7 +5398,7 @@
       }
     ]
   },
-  "facts_sha256": "4dbd7444453bb8001d0ff09853bfbc938aabb964b6aad4201abd43c7b06ce341",
+  "facts_sha256": "719293849aa84f6ed971bfcfd7501e98273100a5d2c498ae174f8cc80926e802",
   "title": "Give a server integration explicit CMS permissions",
   "topic_id": "api.integration-keys"
 }
