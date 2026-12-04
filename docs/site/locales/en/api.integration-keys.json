@@ -565,6 +565,509 @@
         }
       },
       {
+        "id": "e885e24d-cfe0-4552-96fb-51a68093e1f1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Find and edit localized categories and tags"
+        }
+      },
+      {
+        "id": "be08c4ff-4528-4498-80ee-a0139a90a0d7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listTaxonomyTerms",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/taxonomy/terms?locale=en&kind=category",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Use the exact locale. Pass a returned "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on the same query. The owner needs draft-read access in that language. You may limit the key by locale. Article and type restrictions are unavailable. Only an unrestricted site-wide operator can request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "counts=1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for site-wide published counts."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For writes, use an unrestricted site-wide operator and a key with no locale, article or type restrictions. Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "createTaxonomyTerm",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "POST /api/v1/taxonomy/terms",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "updateTaxonomyTerm",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT /api/v1/taxonomy/terms/{id}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Grant both only when needed. Supply "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kind",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "slug",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Keep the "
+                  },
+                  {
+                    "type": "text",
+                    "text": "term_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " returned on creation."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For an existing localization, include the old "
+                  },
+                  {
+                    "type": "text",
+                    "text": "label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "slug",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "description",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "parent_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " inside "
+                  },
+                  {
+                    "type": "text",
+                    "text": "expected_state",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Fill an absent description with an empty string and an absent parent with the all-zero UUID. Omit the outer "
+                  },
+                  {
+                    "type": "text",
+                    "text": "parent_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to preserve it. Changing a category’s parent affects every localization. On a stale snapshot, compare the "
+                  },
+                  {
+                    "type": "text",
+                    "text": "current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " values in the "
+                  },
+                  {
+                    "type": "text",
+                    "text": "409",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " response. Check current state before retrying an uncertain write."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6e37cfee-f6dd-4286-a450-b81bc26a0f4e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Read or pause the GA4 destination"
+        }
+      },
+      {
+        "id": "81c8798a-f646-43bd-baad-9543beb39c4c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getMeasurementSettings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/measurement/settings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "setMeasurementSettings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on that path separately. Use an unrestricted site-wide operator and a key without locale, article or type selectors."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Send the measurement settings’ strong ETag in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "enabled",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "measurement_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in the JSON body. To pause GA4, send false and retain the saved ID. Reload on a stale "
+                  },
+                  {
+                    "type": "text",
+                    "text": "409",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "503",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " reporting "
+                  },
+                  {
+                    "type": "text",
+                    "text": "outcome-unknown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " before considering another write. The setting and new consent policy commit together. A visitor must still opt in before GA4 runs."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "9ac74604-5bd4-449a-b1f9-406a83d9668e",
         "type": "core.heading",
         "version": 1,
@@ -2637,7 +3140,7 @@
       }
     ]
   },
-  "facts_sha256": "fbece9adb419ad1847416a9fa27581d0dfbbad2bd9b0a283da3e2996ae683b5f",
+  "facts_sha256": "4de78034d6babdfb169e69f4edef69825e37734be2331a9ec94baf212c3809af",
   "title": "Give a server integration explicit CMS permissions",
   "topic_id": "api.integration-keys"
 }
