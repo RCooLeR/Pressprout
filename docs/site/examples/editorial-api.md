@@ -9,6 +9,7 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 
 | Task | Exact permission | HTTP request |
 | --- | --- | --- |
+| Discover article layouts | `listLayouts` | `GET /api/v1/layouts` |
 | Find available content types | `listTypes` | `GET /api/v1/types` |
 | Inspect the current field schema | `typeSchema` | `GET /api/v1/types/{id}` |
 | Discover enabled module field names | `listEditorialModuleFields` | `GET /api/v1/types/{id}/module-fields` |
@@ -51,6 +52,7 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Page through private form receipts | `listFormSubmissions` | `GET /api/v1/form-submissions` |
 | Read one receipt's visible fields | `getFormSubmission` | `GET /api/v1/form-submissions/{key}/{id}` |
 | Create a draft from a receipt | `createDraftFromFormSubmission` | `POST /api/v1/form-submissions/{key}/{id}/draft` |
+| Read default alt text and caption | `getMediaTexts` | `GET /api/v1/media/versions/{id}/texts?locale=en` |
 | Replace default alt text and caption | `setMediaTexts` | `PUT /api/v1/media/versions/{id}/texts?locale=en` |
 | List library months | `listMediaMonths` | `GET /api/v1/media/files/months` |
 | Read an image description | `getImageDescription` | `GET /api/v1/media/versions/{id}/description` |
@@ -106,6 +108,36 @@ async function request(path, options = {}) {
 
 Do not log the credential or include it in a source file. Follow `next` cursors
 returned by list endpoints; a cursor is neither a snapshot nor a permission.
+
+## Find a layout before editing an article
+
+Grant `listLayouts` to a draft reader. The request takes no filters. The
+server applies the account and credential restrictions, including any
+selected article or content type. The active theme supplies the names.
+
+```javascript
+async function findArticleLayout(wantedKey) {
+  const response = await request("/api/v1/layouts");
+  if (!response.ok) throw new Error("Cannot read article layouts");
+  const {layouts} = await response.json();
+  return layouts.find(layout => layout.key === wantedKey) ?? null;
+}
+```
+
+For MCP, approve `listLayouts` under `admin:read`. Use these `tools/call`
+parameters.
+
+```json
+{"name":"listLayouts","arguments":{}}
+```
+
+Both routes return a `layouts` array sorted by key. Display the `label`
+and use the `key` for an explicitly selected `layout_key` in a separately
+authorized draft save. For example, `{"key":"brief","label":"News brief"}`
+uses `brief`. A theme switch can change the choices, so refresh them if a
+save rejects the selection. An empty list can mean the theme offers only
+the default hierarchy or that the current restrictions leave no eligible
+scope. Preserve the saved layout until the editor chooses a change.
 
 ## Read the schema, then create one draft
 
@@ -996,12 +1028,47 @@ first. Keep the same selectors and send the returned `next` revision as
 1 to 100. A short page can still have a continuation because the encoded
 response is bounded to 1 MiB.
 
+## Read the default caption and alt text for one language
+
+Grant `getMediaTexts` separately. Operators can read any version on the
+site. Other draft readers can read versions shared with editors. These are
+library defaults. A personal key with this permission cannot carry language,
+content type or article restrictions. The request language selects a set of
+defaults independently of the account’s editorial language.
+
+```javascript
+async function readLibraryText(versionId, locale) {
+  const path = "/api/v1/media/versions/" + encodeURIComponent(versionId)
+    + "/texts?" + new URLSearchParams({locale});
+  const response = await request(path);
+  if (!response.ok) throw new Error("Cannot read the library text");
+  const data = await response.json();
+  const etag = response.headers.get("ETag");
+  if (data.version_id !== versionId || etag !== '"' + data.revision + '"') {
+    throw new Error("Check the version and revision before editing");
+  }
+  return {data, etag};
+}
+```
+
+For MCP, approve `getMediaTexts` under `admin:read` and supply only these
+two arguments in `tools/call`.
+
+```json
+{"name":"getMediaTexts","arguments":{"version_id":"1cd16bc4-ce6d-4be7-a2b3-7401c7e2f7bc","locale":"en"}}
+```
+
+The helper and the MCP result both expose `data` and a quoted `etag`.
+Check the returned canonical `locale` and `version_id` before using that
+tag. A language with no saved defaults returns empty `alt` and `caption`
+strings and revision 0. The read grants no download or write access.
+
 ## Set the default caption and alt text for one language
 
 Use `setMediaTexts` with an unrestricted site-wide operator. Review the current
-library text and revision in Desk. Match the exact immutable version and
-language. These defaults are copied into new placements. An existing article
-keeps its own text.
+library text and revision in Desk or with a separate `getMediaTexts` grant.
+Match the exact immutable version and language. These defaults are copied
+into new placements. An existing article keeps its own text.
 
 For example, suppose an English version already has revision 3. To clear
 the caption while keeping its alt text, copy the current alt text into the
@@ -1022,7 +1089,7 @@ For MCP, approve `setMediaTexts` under `admin:write`. The equivalent
 Each locale starts with its own revision 0. Supply both strings on every
 save. Repeating the same saved values after trimming keeps the revision.
 The write grant alone cannot read the defaults. On a stale or uncertain
-result, compare the saved values in Desk before deciding on another change.
+result, read the saved values again before deciding on another change.
 
 ## Manage navigation and theme locations
 

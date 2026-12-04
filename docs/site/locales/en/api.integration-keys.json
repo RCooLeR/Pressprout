@@ -1876,6 +1876,158 @@
         }
       },
       {
+        "id": "7dc09ce9-dd03-492e-b2e9-dae1b9963fa6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Read library text for one language"
+        }
+      },
+      {
+        "id": "d7c6b3eb-e48f-455a-8d75-280e5d3f8e16",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getMediaTexts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/media/versions/{id}/texts?locale=en",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with exactly one language. Retain the strong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " header."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "An operator can read any version on the site. Other draft readers can read only versions shared with editors. The requested language selects library defaults independently of the account’s editorial language. Personal keys with this permission cannot carry language, content type or article restrictions."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Check the returned "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and canonical "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " before using the revision. An unsaved language returns empty "
+                  },
+                  {
+                    "type": "text",
+                    "text": "alt",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "caption",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " strings and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zero. Reading these defaults grants no download or write access."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "ba0c8da3-1cc5-42fc-98b0-b04a7cee9b00",
         "type": "core.heading",
         "version": 1,
@@ -1945,7 +2097,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Check the current defaults in Desk before changing them. The language has its own revision, initially "
+                    "text": "The language has its own revision, initially "
                   },
                   {
                     "type": "text",
@@ -1993,7 +2145,20 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "The write permission does not grant a separate read. If the revision changed or the reply was lost, inspect the current values in Desk before trying again."
+                    "text": "The write permission does not include a read. Check the current defaults in Desk or with a separate "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getMediaTexts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " grant before editing and again after a conflict or lost reply."
                   }
                 ]
               }
@@ -2493,6 +2658,136 @@
                   {
                     "type": "text",
                     "text": "Handle the response as private draft content. Keep the secret out of URLs, browser code, logs and saved request captures. The server retains only a verifier. Once the one-time display closes, listing the key shows metadata and cannot recover the credential."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3448b14b-246d-4474-85a5-b4a6034269ac",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Choose a layout from the active theme"
+        }
+      },
+      {
+        "id": "ad3d203c-2ee3-424a-be74-c9602c8d2b37",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listLayouts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/layouts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " without query parameters. The account must be able to read drafts. The active theme supplies the "
+                  },
+                  {
+                    "type": "text",
+                    "text": "layouts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " array, sorted by "
+                  },
+                  {
+                    "type": "text",
+                    "text": "key",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Show editors the "
+                  },
+                  {
+                    "type": "text",
+                    "text": "label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and use the selected "
+                  },
+                  {
+                    "type": "text",
+                    "text": "key",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "layout_key",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in a separately authorized draft save."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "An empty list can mean that the theme uses only its default templates or that the account and credential restrictions leave no eligible content. Keep the saved layout until the editor chooses a change. Refresh the choices after a theme switch."
                   }
                 ]
               }
@@ -4243,7 +4538,7 @@
       }
     ]
   },
-  "facts_sha256": "8c1132a6ecc9391651321cab3ac70ecc3a764c154551fa3648dda72d9e4766b3",
+  "facts_sha256": "341e7841162ef44a86d98753cbcaa3f4a11d78b77ad0ea8f5a03b18478c291bc",
   "title": "Give a server integration explicit CMS permissions",
   "topic_id": "api.integration-keys"
 }

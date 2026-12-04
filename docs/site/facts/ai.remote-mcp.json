@@ -668,6 +668,54 @@
           "locator": "parseFormPromotion and formPromotionTool"
         }
       ]
+    },
+    {
+      "id": "active-theme-layouts",
+      "statement": "Approve listLayouts under admin:read and pass an empty arguments object. The account must be able to read drafts. The active theme supplies the layouts array, sorted by key. Show editors the label and use the selected key for layout_key in a separately authorized draft save. An empty list can mean that the theme uses only its default templates or that the account and credential restrictions leave no eligible content. Keep the saved layout until the editor chooses a change. Refresh the choices after a theme switch.",
+      "evidence": [
+        {
+          "path": "internal/storage/schema_discovery_operations.go",
+          "locator": "lockSchemaRead and FenceSchemaRead"
+        },
+        {
+          "path": "internal/layoutservice/service.go",
+          "locator": "Read and EncodeAndFence"
+        },
+        {
+          "path": "internal/rendering/layout.go",
+          "locator": "Layout and Layouts"
+        },
+        {
+          "path": "internal/editorialservice/service.go",
+          "locator": "LayoutKey"
+        },
+        {
+          "path": "internal/remotemcp/layouts.go",
+          "locator": "layoutsTool"
+        }
+      ]
+    },
+    {
+      "id": "read-library-text",
+      "statement": "Approve getMediaTexts under admin:read. Pass only version_id and locale. The result contains data and a quoted etag. An operator can read any version on the site. Other draft readers can read only versions shared with editors. The requested language selects library defaults independently of the account’s editorial language. Check the returned version_id and canonical locale before using the revision. An unsaved language returns empty alt and caption strings and revision zero. Reading these defaults grants no download or write access.",
+      "evidence": [
+        {
+          "path": "internal/storage/media_text_reads.go",
+          "locator": "CanReadMediaTexts, lockMediaTextsVisibility and FenceMediaTextsRead"
+        },
+        {
+          "path": "internal/storage/media_library.go",
+          "locator": "getMediaTexts"
+        },
+        {
+          "path": "internal/mediaservice/texts_read.go",
+          "locator": "ReadTexts and EncodeTextsReadAndFence"
+        },
+        {
+          "path": "internal/remotemcp/media_texts_read.go",
+          "locator": "parseMediaTextsRead and mediaTextsReadTool"
+        }
+      ]
     }
   ]
 }
