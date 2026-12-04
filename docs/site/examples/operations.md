@@ -118,9 +118,10 @@ Keep the other metadata in place.
 ```
 
 An existing `{{.Measurement}}` slot also loads the shared runtime. A new theme
-can declare `consent.preferences-v1`. The sample in **Analytics → Consent**
-checks either slot. The **Google Analytics** sample checks only the older
-measurement slot. Verify each layout using a real public article.
+can declare `consent.preferences-v1`. Both **Analytics → Consent** and
+**Analytics → Google Analytics** recognize either slot on the default article
+template. Verify each layout using a real public article. For a conditional
+settings update, see [Pause GA4 without losing the destination](editorial-api.md#pause-ga4-without-losing-the-destination).
 
 In **Analytics → Google Analytics**, enable the intended `G-` measurement ID
 and save it. In **Analytics → Consent**, check **Enable consent controls**,
