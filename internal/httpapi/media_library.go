@@ -21,15 +21,7 @@ func mediaLibraryQuery(query url.Values) (storage.MediaLibraryQuery, error) {
 
 // mediaFileMonths lists the months for the library's date filter.
 func (a *API) mediaFileMonths(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !operatorMedia(w, p) {
-		return
-	}
-	months, err := a.store.MediaLibraryMonths(r.Context(), a.siteID)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": months})
+	a.nativeMediaMetadata(w, r, p, "listMediaMonths")
 }
 
 // deleteMediaFile permanently removes a logical file that nothing references.

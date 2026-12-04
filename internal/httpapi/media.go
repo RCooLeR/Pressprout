@@ -90,6 +90,18 @@ func (a *API) mediaFiles(w http.ResponseWriter, r *http.Request, p access.Princi
 	if !operatorMedia(w, p) {
 		return
 	}
+	if r.Method != http.MethodPost {
+		authority, ok := a.draftAuthority(w, r, p)
+		if !ok {
+			return
+		}
+		operation := "listMedia"
+		if r.PathValue("id") != "" {
+			operation = "listMediaVersions"
+		}
+		a.authorityMedia(w, r, storage.OperationAuthority(authority), operation)
+		return
+	}
 	var fileID uuid.UUID
 	if r.PathValue("id") != "" {
 		var ok bool
@@ -102,37 +114,7 @@ func (a *API) mediaFiles(w http.ResponseWriter, r *http.Request, p access.Princi
 			return
 		}
 	}
-	if r.Method == http.MethodPost {
-		a.uploadMedia(w, r, fileID, p.UserID)
-		return
-	}
-	query, err := url.ParseQuery(r.URL.RawQuery)
-	if err != nil {
-		failure(w, storage.ErrInvalid)
-		return
-	}
-	library, err := mediaLibraryQuery(query)
-	if err == nil && library.Files && fileID != uuid.Nil {
-		err = storage.ErrInvalid
-	}
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	library.SiteID, library.FileID = a.siteID, fileID
-	limit := library.Limit - 1
-	items, err := a.store.MediaLibrary(r.Context(), library)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	result := map[string]any{}
-	if len(items) > limit {
-		items = items[:limit]
-		result["next"] = items[limit-1].ID
-	}
-	result["items"] = items
-	writeJSON(w, http.StatusOK, result)
+	a.uploadMedia(w, r, fileID, p.UserID)
 }
 
 func mediaPage(query url.Values) (int, uuid.UUID, error) {
@@ -208,12 +190,12 @@ func (a *API) mediaPackage(w http.ResponseWriter, r *http.Request, p access.Prin
 		return
 	}
 	var in struct {
-		VersionID uuid.UUID `json:"version_id"`
-		Label     string    `json:"label"`
-		Quota     int64     `json:"quota"`
-		DownloadLimit        int64 `json:"download_limit"`
-		AccountDownloadLimit int64 `json:"account_download_limit"`
-		Terms     string    `json:"terms"`
+		VersionID            uuid.UUID `json:"version_id"`
+		Label                string    `json:"label"`
+		Quota                int64     `json:"quota"`
+		DownloadLimit        int64     `json:"download_limit"`
+		AccountDownloadLimit int64     `json:"account_download_limit"`
+		Terms                string    `json:"terms"`
 	}
 	if !decode(w, r, &in, 6*storage.MaxDownloadTermsBytes+(8<<10)) {
 		return
