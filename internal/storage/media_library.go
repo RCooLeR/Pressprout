@@ -310,7 +310,7 @@ func (s *Store) GetMediaTexts(ctx context.Context, site, version uuid.UUID, loca
 // SetMediaTexts replaces a version's texts for one locale when expectedRevision
 // matches. A conflict returns ErrConflict with the current revision. Clearing
 // both texts keeps the revision for later conflict checks.
-func (s *Store) SetMediaTexts(ctx context.Context, site, version uuid.UUID, locale string, expectedRevision int64, alt, caption string) (MediaTexts, error) {
+func (s *Store) setMediaTextsTx(ctx context.Context, tx *sql.Tx, site, version uuid.UUID, locale string, expectedRevision int64, alt, caption string) (MediaTexts, error) {
 	alt, caption = strings.TrimSpace(alt), strings.TrimSpace(caption)
 	locale, err := normalizeLocale(locale)
 	if err != nil || site == uuid.Nil || version == uuid.Nil || expectedRevision < 0 ||
@@ -318,41 +318,47 @@ func (s *Store) SetMediaTexts(ctx context.Context, site, version uuid.UUID, loca
 		return MediaTexts{}, ErrInvalid
 	}
 	siteID, versionID := s.id(site), s.id(version)
-	var result MediaTexts
-	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		// The parent row serializes even the first write for a locale.
-		var found int
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT 1 FROM private_file_versions
+	// The parent row serializes even the first write for a locale.
+	var found int
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT 1 FROM private_file_versions
 			WHERE site_id=? AND version_id=? FOR UPDATE`), siteID, versionID).Scan(&found)
-		if errors.Is(err, sql.ErrNoRows) {
-			return ErrNotFound
-		}
-		if err != nil {
-			return err
-		}
-		previous := MediaTexts{Locale: locale}
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT alt,caption,revision FROM media_texts
+	if errors.Is(err, sql.ErrNoRows) {
+		return MediaTexts{}, ErrNotFound
+	}
+	if err != nil {
+		return MediaTexts{}, err
+	}
+	previous := MediaTexts{Locale: locale}
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT alt,caption,revision FROM media_texts
 			WHERE site_id=? AND version_id=? AND locale=?`), siteID, versionID, locale).
-			Scan(&previous.Alt, &previous.Caption, &previous.Revision)
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return err
-		}
-		if previous.Revision != expectedRevision {
-			result = MediaTexts{Locale: locale, Revision: previous.Revision}
-			return ErrConflict
-		}
-		if previous.Revision > 0 && previous.Alt == alt && previous.Caption == caption {
-			result = previous
-			return nil
-		}
-		result = MediaTexts{Locale: locale, Alt: alt, Caption: caption, Revision: previous.Revision + 1}
-		if previous.Revision == 0 {
-			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO media_texts (site_id,version_id,locale,alt,caption,revision)
+		Scan(&previous.Alt, &previous.Caption, &previous.Revision)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return MediaTexts{}, err
+	}
+	if previous.Revision != expectedRevision {
+		result := MediaTexts{Locale: locale, Revision: previous.Revision}
+		return result, ErrConflict
+	}
+	if previous.Revision > 0 && previous.Alt == alt && previous.Caption == caption {
+		return previous, nil
+	}
+	result := MediaTexts{Locale: locale, Alt: alt, Caption: caption, Revision: previous.Revision + 1}
+	if previous.Revision == 0 {
+		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO media_texts (site_id,version_id,locale,alt,caption,revision)
 				VALUES (?,?,?,?,?,?)`), siteID, versionID, locale, alt, caption, result.Revision)
-		} else {
-			_, err = tx.ExecContext(ctx, s.bind(`UPDATE media_texts SET alt=?,caption=?,revision=?
+	} else {
+		_, err = tx.ExecContext(ctx, s.bind(`UPDATE media_texts SET alt=?,caption=?,revision=?
 				WHERE site_id=? AND version_id=? AND locale=?`), alt, caption, result.Revision, siteID, versionID, locale)
-		}
+	}
+	return result, err
+}
+
+// SetMediaTexts replaces a version's localized alt text and caption under native CAS.
+func (s *Store) SetMediaTexts(ctx context.Context, site, version uuid.UUID, locale string, expectedRevision int64, alt, caption string) (MediaTexts, error) {
+	var result MediaTexts
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		var err error
+		result, err = s.setMediaTextsTx(ctx, tx, site, version, locale, expectedRevision, alt, caption)
 		return err
 	})
 	if err != nil && !errors.Is(err, ErrConflict) {
