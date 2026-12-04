@@ -9,6 +9,7 @@ import (
 )
 
 type OperationMediaMetadataWriteResult struct {
+	Texts       MediaTexts
 	Description ImageDescription
 	Rights      MediaRights
 	VersionID   uuid.UUID

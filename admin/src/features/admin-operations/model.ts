@@ -13,6 +13,7 @@ export interface OperationCatalog {
 }
 
 export const operationLabels = {
+  setMediaTexts: "Change media alt text and captions",
   setImageDescription: "Change image descriptions",
   saveMediaRights: "Change media rights",
   article: "Read drafts", history: "Read revision history", save: "Save drafts",
@@ -167,7 +168,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
       (!formReviewOperation(operation.id) || operation.domain === "forms" && operation.effect === "read") &&
       (!["listMediaMonths","getImageDescription","getMediaRights","listMediaRightsHistory"].includes(operation.id) || operation.domain === "media" && operation.effect === "read") &&
       operation.scope_kind === (formReviewOperation(operation.id) || editorialOperation(operation.id) || editorialSchemaOperation(operation.id) || editorialSEOOperation(operation.id) || editorialReviewOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
-      (!["setImageDescription", "saveMediaRights"].includes(operation.id) || operation.domain === "media") &&
+      (!["setMediaTexts", "setImageDescription", "saveMediaRights"].includes(operation.id) || operation.domain === "media") &&
       (!["createTaxonomyTerm", "updateTaxonomyTerm", "deleteTaxonomyTerm"].includes(operation.id) || operation.domain === "taxonomy") &&
       (!editorialOperation(operation.id) || operation.domain === "content") &&
       (!editorialSchemaOperation(operation.id) || operation.domain === (operation.id === "listEditorialModuleFields" ? "modules" : "schemas")) &&
