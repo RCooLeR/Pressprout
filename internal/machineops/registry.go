@@ -26,6 +26,8 @@ type Definition struct {
 }
 
 var definitions = []Definition{
+	{"listSiteRedirects", 1, "redirects", "read", "site", "per_call"},
+	{"listPrefixRedirects", 1, "redirects", "read", "site", "per_call"},
 	{"taxonomyTermUsage", 1, "taxonomy", "read", "site", "per_call"},
 	{"listTaxonomyTranslations", 1, "taxonomy", "read", "site", "per_call"},
 	{"listTaxonomyAliases", 1, "taxonomy", "read", "site", "per_call"},

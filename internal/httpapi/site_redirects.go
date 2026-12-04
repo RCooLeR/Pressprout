@@ -3,8 +3,6 @@ package httpapi
 import (
 	"errors"
 	"net/http"
-	"net/url"
-	"strconv"
 
 	"github.com/google/uuid"
 
@@ -20,33 +18,7 @@ func (a *API) siteRedirects(w http.ResponseWriter, r *http.Request, p access.Pri
 		problem(w, http.StatusForbidden, "forbidden", "The site's redirects require a site-wide operator grant.")
 		return
 	}
-	query, ok := redirectQuery(w, r, "after", "limit", "q")
-	if !ok {
-		return
-	}
-	limit, ok := redirectLimit(w, query)
-	if !ok {
-		return
-	}
-	after := query.Get("after")
-	if query.Has("after") {
-		normalized, err := storage.NormalizeArticleRedirectPath(after)
-		if err != nil || normalized != after {
-			problem(w, http.StatusBadRequest, "cursor", "Invalid redirect page cursor.")
-			return
-		}
-	}
-	search := query.Get("q")
-	if len(search) > storage.MaxSiteRedirectSearchBytes {
-		problem(w, http.StatusBadRequest, "query", "Search for at most 256 bytes of a path.")
-		return
-	}
-	page, err := a.store.SiteRedirects(r.Context(), a.siteID, a.hostID, after, search, limit)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, page)
+	a.nativeRedirectRead(w, r, p, "listSiteRedirects")
 }
 
 // patternRedirects manages the host's prefix (wildcard) redirects, as the
@@ -99,37 +71,7 @@ func (a *API) patternRedirects(w http.ResponseWriter, r *http.Request, p access.
 			w.WriteHeader(http.StatusNoContent)
 		}
 	default:
-		query, ok := redirectQuery(w, r, "after", "limit")
-		if !ok {
-			return
-		}
-		limit, ok := redirectLimit(w, query)
-		if !ok {
-			return
-		}
-		after := ""
-		if query.Has("after") {
-			var err error
-			if after, err = storage.NormalizePatternRedirectSource(query.Get("after")); err != nil {
-				problem(w, http.StatusBadRequest, "cursor", "Invalid prefix redirect cursor.")
-				return
-			}
-		}
-		items, err := a.store.ListPatternRedirects(ctx, a.siteID, a.hostID, after, limit+1)
-		if err != nil {
-			failure(w, err)
-			return
-		}
-		next := ""
-		if len(items) > limit {
-			items = items[:limit]
-			next = items[limit-1].Source
-		}
-		writeJSON(w, http.StatusOK, struct {
-			Enabled bool                      `json:"enabled"`
-			Items   []storage.PatternRedirect `json:"items"`
-			Next    string                    `json:"next,omitempty"`
-		}{Enabled: a.prefixRedirects, Items: items, Next: next})
+		a.nativeRedirectRead(w, r, p, "listPrefixRedirects")
 	}
 }
 
@@ -145,38 +87,4 @@ func patternRedirectFailure(w http.ResponseWriter, err error) bool {
 		failure(w, err)
 	}
 	return true
-}
-
-// redirectQuery accepts each named parameter at most once and nothing else.
-func redirectQuery(w http.ResponseWriter, r *http.Request, allowed ...string) (url.Values, bool) {
-	query, err := url.ParseQuery(r.URL.RawQuery)
-	if err == nil {
-		for key, values := range query {
-			known := false
-			for _, name := range allowed {
-				known = known || key == name
-			}
-			if !known || len(values) != 1 || (values[0] == "" && key != "q") {
-				err = errors.New("invalid query")
-				break
-			}
-		}
-	}
-	if err != nil {
-		problem(w, http.StatusBadRequest, "query", "Invalid redirect query.")
-		return nil, false
-	}
-	return query, true
-}
-
-func redirectLimit(w http.ResponseWriter, query url.Values) (int, bool) {
-	if !query.Has("limit") {
-		return 50, true
-	}
-	limit, err := strconv.Atoi(query.Get("limit"))
-	if err != nil || limit < 1 || limit > 100 {
-		problem(w, http.StatusBadRequest, "limit", "Invalid page size.")
-		return 0, false
-	}
-	return limit, true
 }
