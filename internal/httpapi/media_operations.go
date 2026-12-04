@@ -12,6 +12,10 @@ import (
 )
 
 func (a *API) authorityMedia(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority, operation string) {
+	if operation == "getMediaTexts" {
+		a.authorityMediaTextsRead(w, r, authority)
+		return
+	}
 	if operation != "listMedia" && operation != "listMediaVersions" {
 		a.authorityMediaMetadata(w, r, authority, operation)
 		return

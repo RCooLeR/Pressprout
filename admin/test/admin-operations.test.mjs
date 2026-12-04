@@ -226,7 +226,7 @@ test("measurement grants remain independent and require site scope",()=>{
 });
 
 test("media metadata reads require exact independent site grants",()=>{
- const ids=["listMediaMonths","getImageDescription","getMediaRights","listMediaRightsHistory"];
+ const ids=["getMediaTexts","listMediaMonths","getImageDescription","getMediaRights","listMediaRightsHistory"];
  const requested=ids.map(id=>ref(id)),catalog=operationCatalog(ids);
  for(const operation of requested) assert.deepEqual([...selectableAdminOperations([operation],requested,catalog)],[operation.id]);
  assert.equal(selectableAdminOperations([ref("listMedia")],requested,catalog).size,0);

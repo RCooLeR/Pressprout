@@ -109,6 +109,7 @@ func MediaRoutes() []Route {
 	return []Route{
 		{"listMediaMonths", "GET", "GET /api/v1/media/files/months", "listMediaMonths"},
 		{"getImageDescription", "GET", "GET /api/v1/media/versions/{id}/description", "getImageDescription"},
+		{"getMediaTexts", "GET", "GET /api/v1/media/versions/{id}/texts", "getMediaTexts"},
 		{"getMediaRights", "GET", "GET /api/v1/media/versions/{id}/rights", "getMediaRights"},
 		{"listMediaRightsHistory", "GET", "GET /api/v1/media/versions/{id}/rights/history", "listMediaRightsHistory"},
 		{"listMedia", "GET", "GET /api/v1/media/files", "listMedia"},
