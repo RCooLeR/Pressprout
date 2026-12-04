@@ -565,6 +565,258 @@
         }
       },
       {
+        "id": "9ac74604-5bd4-449a-b1f9-406a83d9668e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Manage visitor consent settings and inspect history"
+        }
+      },
+      {
+        "id": "3baf78ea-b663-43a2-9e53-f18366129105",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use separate permissions for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getConsentSettings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "setConsentSettings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/consent/settings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT /api/v1/consent/settings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". These are site-wide operator actions. Do not restrict the key by locale, article or type. They grant no access to the administration email."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Read the settings and strong ETag. Check "
+                  },
+                  {
+                    "type": "text",
+                    "text": "default_article_slot",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "present",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "missing",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "unknown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on the default article template. Send the ETag as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with the complete editable settings. Preserve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "regional",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " explicitly to keep current regional rules. Omission or null resets them to the defaults. Configure GA4 in measurement settings."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "On success, keep the new ETag and review the returned settings and policy. A stale write returns "
+                  },
+                  {
+                    "type": "text",
+                    "text": "409",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". If the outcome is unknown, read settings again before deciding whether to send another change."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getConsentPolicies",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/consent/policies",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getConsentReceipts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/consent/receipts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". They grant separate access to up to 128 recent policy snapshots or 50 receipt summaries, with an 8 MiB response bound. These routes take no query parameters."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
         "type": "core.heading",
         "version": 1,
@@ -1554,6 +1806,184 @@
         }
       },
       {
+        "id": "ad89b312-0e91-4083-814f-a31c6ae33cf3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Restore an earlier revision as a new draft"
+        }
+      },
+      {
+        "id": "bd161490-2fc1-40e6-9772-57403b337d18",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "restoreRevision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately from "
+                  },
+                  {
+                    "type": "text",
+                    "text": "history",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and Trash operations. The owner needs current draft-read and edit rights on the same article. Locale, type and article restrictions still apply. The article must be outside Trash."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For retained revision 3, send "
+                  },
+                  {
+                    "type": "text",
+                    "text": "POST /api/v1/content/{id}/revisions/3/restore",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " set to the current article’s strong ETag. A body or query cannot override the retained values. The response contains the new draft and its ETag. A stale version can return "
+                  },
+                  {
+                    "type": "text",
+                    "text": "412",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". If a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "503",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " reports "
+                  },
+                  {
+                    "type": "text",
+                    "text": "outcome-unknown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", inspect the current draft before deciding whether to repeat the request."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Review the new draft against today’s schema. Protected fields keep their current values. Check "
+                  },
+                  {
+                    "type": "text",
+                    "text": "dropped_term_ids",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for terms that no longer have a localization. Retained picker and media IDs give no additional read or download rights. Publication and existing schedules remain unchanged."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "3c670c60-3990-5db9-8856-eb56d50a73e7",
         "type": "core.heading",
         "version": 1,
@@ -2207,7 +2637,7 @@
       }
     ]
   },
-  "facts_sha256": "f3aeeabd680baa8a8fcdec4fe82ced7696212baf0fc8230b91bc4d8e193a7717",
+  "facts_sha256": "fbece9adb419ad1847416a9fa27581d0dfbbad2bd9b0a283da3e2996ae683b5f",
   "title": "Give a server integration explicit CMS permissions",
   "topic_id": "api.integration-keys"
 }
