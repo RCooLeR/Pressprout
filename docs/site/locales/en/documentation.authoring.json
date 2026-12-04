@@ -3,7 +3,7 @@
   "locale": "en",
   "title": "Author and import release documentation",
   "facts_sha256": "7618b415e2a9f8cba8e1dd4f5e55001aec292503d1a472efaf434a529ea6bc7c",
-  "status": "draft",
+  "status": "technically-checked",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
