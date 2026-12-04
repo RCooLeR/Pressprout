@@ -32,8 +32,8 @@ const MaxSiteRedirectSearchBytes = 256
 
 // SiteRedirects lists a host's exact article redirects in path order, after
 // the given normalized path. A non-empty contains keeps only paths holding
-// that byte sequence. Withdrawn and trashed destinations stay listed, with
-// the draft title, so an operator can find and remove their aliases.
+// that byte sequence. Retained nonpublic destinations use the publication
+// title when present, otherwise the draft title. Withdrawal removes aliases.
 func (s *Store) SiteRedirects(ctx context.Context, site, host uuid.UUID, after, contains string, limit int) (SiteRedirectPage, error) {
 	if site == uuid.Nil || host == uuid.Nil || limit < 1 || limit > 100 ||
 		len(contains) > MaxSiteRedirectSearchBytes || !utf8.ValidString(contains) || strings.ContainsRune(contains, 0) {
