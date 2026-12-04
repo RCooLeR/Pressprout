@@ -219,6 +219,8 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 		a.authoritySchedule(tracked, r, storage.OperationAuthority(authority), target, operation)
 	} else if operation == "publish" || operation == "unpublish" {
 		a.authorityPublication(tracked, r, storage.OperationAuthority(authority), target, operation)
+	} else if operation == "createTranslation" {
+		a.authorityCreateTranslation(tracked, r, storage.OperationAuthority(authority), target)
 	} else if operation == "listTranslations" {
 		a.authorityTranslations(tracked, r, storage.OperationAuthority(authority), target)
 	} else if isSchema {

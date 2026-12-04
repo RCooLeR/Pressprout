@@ -114,6 +114,9 @@ func (r personalKeyRecord) validStored() error {
 			return ErrInvalid
 		}
 	}
+	if r.policy.operations.Has("createTranslation") && (r.policy.locale != "" || r.policy.content != uuid.Nil) {
+		return ErrInvalid
+	}
 	if r.policy.operations.Has("createDraft") && r.policy.content != uuid.Nil {
 		return ErrInvalid
 	}

@@ -6,7 +6,7 @@ import {remoteMCPMessages} from "./messages";
 import {articleHistoryMessages} from "../article-history/messages";
 import {overviewMessages} from "../overview/overview-messages";
 import {adminOperationMessages} from "../admin-operations/messages";
-import {operationLabel, selectableAdminOperations, adminOperationSelectionValid, supportedOperation} from "../admin-operations/model";
+import {operationLabel, selectableAdminOperations, adminOperationSelectionValid, supportedOperation, translationCreationOperation} from "../admin-operations/model";
 import type {OperationCatalog, OperationReference} from "../admin-operations/model";
 
 type Pending = {
@@ -200,6 +200,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
               onChange={event => setOperations(selected => event.target.checked ? [...selected, operation.id] : selected.filter(id => id !== operation.id))}/>
               {permissionLabel(operation.id)}</label>
             {operation.id === "moderateDiscussion" && <p>{operationText("Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.")}</p>}
+            {translationCreationOperation(operation.id) && <p>{operationText("Creates an unpublished linked edition and copies eligible source fields. Language and article restrictions cannot be used; a content type restriction is allowed.")}</p>}
             {!supportedOperation(operation) ? <p>{operationText("This Desk cannot approve this operation. Reload to check for an updated version.")}</p> :
               catalog && !selectable.has(operation.id) && <p>{operationText("This permission is not available to your current account.")}</p>}
           </div>)}

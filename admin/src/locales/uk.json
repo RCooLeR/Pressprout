@@ -6202,6 +6202,8 @@
     "Read review comments": "Перегляд коментарів рецензування",
     "Add review comments": "Додавання коментарів рецензування",
     "Move articles to Trash": "Перемістити статті до кошика",
-    "Restore articles from Trash": "Відновити статті з кошика"
+    "Restore articles from Trash": "Відновити статті з кошика",
+    "Create translation drafts from current source": "Створити чернетки перекладу з поточного джерела",
+    "Creates an unpublished linked edition and copies eligible source fields. Language and article restrictions cannot be used; a content type restriction is allowed.": "Створює пов’язану неопубліковану мовну версію та копіює дозволені поля джерела. Обмеження за мовою чи статтею застосувати не можна; обмеження за типом вмісту дозволене."
   }
 }
