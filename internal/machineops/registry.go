@@ -94,6 +94,7 @@ var definitions = []Definition{
 	{"setSearchSettings", 1, "settings", "write", "site", "per_call"},
 	{"listArticles", 1, "content", "read", "editorial", "per_call"},
 	{"listArticleFilters", 1, "content", "read", "editorial", "per_call"},
+	{"listTaxonomyTerms", 1, "content", "read", "editorial", "per_call"},
 }
 
 func Definitions() []Definition { return slices.Clone(definitions) }
