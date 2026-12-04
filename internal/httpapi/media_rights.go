@@ -14,6 +14,10 @@ import (
 )
 
 func (a *API) mediaRights(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		a.nativeMediaMetadata(w, r, p, "getMediaRights")
+		return
+	}
 	if !operatorMedia(w, p) {
 		return
 	}
@@ -69,43 +73,7 @@ func mediaRightsCondition(w http.ResponseWriter, r *http.Request) (int64, bool) 
 }
 
 func (a *API) mediaRightsHistory(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !operatorMedia(w, p) {
-		return
-	}
-	version, ok := pathID(w, r)
-	if !ok {
-		return
-	}
-	query, ok := mediaRightsQuery(w, r, "territory", "before", "limit")
-	if !ok {
-		return
-	}
-	limit, ok := mediaRightsLimit(w, query)
-	if !ok {
-		return
-	}
-	var before int64
-	if query.Has("before") {
-		before, ok = revisionNumber(query.Get("before"))
-		if !ok {
-			mediaRightsFailure(w, storage.ErrInvalid)
-			return
-		}
-	}
-	items, err := a.store.MediaRightsHistory(r.Context(), a.siteID, version, rightsTerritory(query), before, limit+1)
-	if err != nil {
-		mediaRightsFailure(w, err)
-		return
-	}
-	page := struct {
-		Items []storage.MediaRights `json:"items"`
-		Next  int64                 `json:"next,omitempty"`
-	}{Items: items}
-	if len(items) > limit {
-		page.Items = items[:limit]
-		page.Next = items[limit-1].Revision
-	}
-	writeJSON(w, http.StatusOK, page)
+	a.nativeMediaMetadata(w, r, p, "listMediaRightsHistory")
 }
 
 func (a *API) expiringMediaRights(w http.ResponseWriter, r *http.Request, p access.Principal) {
