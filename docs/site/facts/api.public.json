@@ -15,11 +15,15 @@
     },
     {
       "id": "public-read-routes",
-      "statement": "Public read requests use GET and HEAD. Configured browser access also supports validated OPTIONS preflights on those same public API routes; this adds no visitor write operation. Readers can retrieve navigation for an active-theme location, site branding and date conventions, discover configured locales and currently public content types, list current article summaries, resolve an article, discover documentation releases, and resolve a release/topic/locale edition. The endpoint family is under `/_pressprout/api/v1`; the public specification is `/_pressprout/api/v1/openapi.json`. Source: `docs/public-content-api.md:7,11-22`; OpenAPI `paths`.",
+      "statement": "Public read requests use GET and HEAD. Configured browser access also supports validated OPTIONS preflights on those same public API routes; this adds no visitor write operation. Readers can retrieve navigation for an active-theme location, site branding and date conventions, discover configured locales and currently public content types, list current article summaries, resolve an article, read its public collections, discover documentation releases, and resolve a release/topic/locale edition. The endpoint family is under `/_pressprout/api/v1`; the public specification is `/_pressprout/api/v1/openapi.json`.",
       "evidence": [
         {
           "path": "docs/public-content-api.md",
-          "locator": "Read-only route family"
+          "locator": "Read publications and Read collections for a public page"
+        },
+        {
+          "path": "internal/httpserver/content_api_openapi.json",
+          "locator": "paths"
         }
       ]
     },
@@ -85,11 +89,15 @@
     },
     {
       "id": "native-projection",
-      "statement": "Summaries expose public article ID, actual locale, type identity, title, authored excerpt, canonical/detail URLs, and publication/update times. Detail adds native body, approved public fields/media, translations and flags. `body.format` is `pressprout.public-blocks`, version 1. Raw revisions, editable drafts, editorial values, private originals and module attributes are excluded. Public fields must be public in the published revision's retained schema and remain public in the current schema; changing a formerly private field to public does not expose old saved values, and revocation applies on the next read. Integer and decimal values and price amounts use exact decimal strings; a price DTO also carries its currency. A posts page has `posts_page: true` and empty saved body/fields; use the list endpoint for articles. Source: `docs/public-content-api.md:58-66`; OpenAPI `Summary`, `Detail`, `Body`, `Field` schemas.",
+      "statement": "Summaries expose public article ID, actual locale, type identity, title, authored excerpt, canonical/detail URLs, and publication/update times. Detail adds native body, approved public fields/media, translations and flags. `body.format` is `pressprout.public-blocks`, version 1. Raw revisions, editable drafts, editorial values, private originals and module attributes are excluded. Public fields must be public in the published revision's retained schema and remain public in the current schema; changing a formerly private field to public does not expose old saved values, and revocation applies on the next read. Integer and decimal values and price amounts use exact decimal strings; a price DTO also carries its currency. A posts page has `posts_page: true` and empty saved body/fields; follow collections_url for the native posts collection. See the public API presentation data and the Item, Detail, Body and Field schemas.",
       "evidence": [
         {
           "path": "docs/public-content-api.md",
-          "locator": "JSON is a bounded native projection"
+          "locator": "Presentation data"
+        },
+        {
+          "path": "internal/httpserver/content_api_dto.go",
+          "locator": "detailBlocks"
         }
       ]
     },
@@ -314,6 +322,36 @@
         {
           "path": "docs/public-content-api.md",
           "locator": "Read publications"
+        }
+      ]
+    },
+    {
+      "id": "public-page-collections",
+      "statement": "The optional collections_url on JSON detail discovers public collections. GET and HEAD /content/collections require an escaped path. Optional name selects one collection. Posts take precedence and preserve sticky ordering. Posts and attached type archives use native page sizes. An archive can use up to eight distinct current public choices. The index_filter hint must be a current choice. The URL retains filters when adding after. Up to four theme-related lists exclude the source, each with a limit of 1 to 12 cards and no continuation. Public sources, membership and output are checked again before conditional release. Invalid selectors and cursors can return 400, missing sources or names 404 and a changed projection 503.",
+      "evidence": [
+        {
+          "path": "internal/httpserver/content_api_collections.go",
+          "locator": "readCollections and serveCollections"
+        },
+        {
+          "path": "internal/httpserver/content_api_dto.go",
+          "locator": "detailBlocks"
+        },
+        {
+          "path": "internal/rendering/collections.go",
+          "locator": "prepareCollections"
+        },
+        {
+          "path": "internal/storage/public_type_archive.go",
+          "locator": "ReadPublishedTypeCollection and archiveChoiceFilter"
+        },
+        {
+          "path": "internal/httpserver/content_api_collections_test.go",
+          "locator": "TestContentAPICollectionsArchivePaginationAndPrivacy and TestContentAPICollectionsRecheckWithdrawalAndChange"
+        },
+        {
+          "path": "docs/site/examples/headless-api.md",
+          "locator": "Read a page's collections"
         }
       ]
     }

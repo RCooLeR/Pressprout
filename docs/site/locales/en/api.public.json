@@ -816,6 +816,384 @@
         }
       },
       {
+        "id": "65eed4ac-a60f-447d-b6f5-f7e850ddd1f3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Show the cards that belong to a page"
+        }
+      },
+      {
+        "id": "4ff2a562-eaf1-4c97-bf87-40401fcb1e82",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Open the optional "
+                  },
+                  {
+                    "type": "text",
+                    "text": "collections_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from the article’s JSON detail. For a page at "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/animals",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", the request is "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /content/collections?path=%2Fanimals",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on the public API base. A successful response identifies the source with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Its "
+                  },
+                  {
+                    "type": "text",
+                    "text": "collections",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " array can be empty. Supply an exact returned "
+                  },
+                  {
+                    "type": "text",
+                    "text": "name",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to open only one collection."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Check "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kind",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " before building controls. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " collection follows the site’s posts-per-page setting and sticky order. An "
+                  },
+                  {
+                    "type": "text",
+                    "text": "archive",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " collection follows the type archive attached to the page. Its "
+                  },
+                  {
+                    "type": "text",
+                    "text": "choices",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " describe available filters. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "related",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " collection is a fixed selection that excludes the source article. The theme can declare up to four such lists, each with a limit of 1 to 12 cards."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For a shelter archive, display the label Cat and send "
+                  },
+                  {
+                    "type": "text",
+                    "text": "filter.species=cat",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " only when the "
+                  },
+                  {
+                    "type": "text",
+                    "text": "species",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " choice offers that value. Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "index_filter",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as a suggested first control when present. You can combine up to eight distinct choice keys. Each accepts one exact value and all selections must match."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For posts and archives, add "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on the entry’s "
+                  },
+                  {
+                    "type": "text",
+                    "text": "url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". It preserves the selected filters. Start a fresh page when choices change and stop when the cursor is absent. Related lists accept no cursor or filters. See "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site/examples/headless-api.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for JavaScript that follows these links."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The server checks the source and cards again before sending a response, including a conditional "
+                  },
+                  {
+                    "type": "text",
+                    "text": "304",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Drop a withdrawn view on "
+                  },
+                  {
+                    "type": "text",
+                    "text": "404",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Refresh stale selections on "
+                  },
+                  {
+                    "type": "text",
+                    "text": "400",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "503",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " calls for a retry, even if the last page was empty."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "bf7d20d2-1e91-4d5f-8705-359833a11892",
         "type": "core.heading",
         "version": 1,
@@ -902,7 +1280,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " with empty saved body and fields. Use the content list to populate that page’s articles."
+                    "text": " with empty saved body and fields. Read the page’s posts collection to preserve the native order and page size."
                   }
                 ]
               },
@@ -1920,7 +2298,7 @@
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "13a887de37f3fb03a3ad08876ab0beba745c8e73cc2a306783429d5535b433f5",
+  "facts_sha256": "a8daa3a66babe370d0ede740c2f8a0dbf658147bc4da72924a460c1408c2687c",
   "title": "Using the public content API",
   "topic_id": "api.public"
 }
