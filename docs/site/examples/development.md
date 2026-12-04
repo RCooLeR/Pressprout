@@ -4,25 +4,23 @@ These three walkthroughs use separate starting points. The site executable build
 
 ## Build a site executable that registers a block
 
-Use the Go version specified in the core checkout’s `go.mod`. Start in a new site directory outside the core checkout. Set `CORE` to the absolute path of Pressprout. This development build uses a sibling `consent` checkout. Check that its `go.mod` declares `github.com/RCooLeR/consent` before continuing. The example uses the `main` package and manifest together in `cmd/site`.
+Use the Go version specified in the core checkout’s `go.mod`. Start in a new site directory outside the core checkout. Set `CORE` to the absolute path of Pressprout. The example uses the `main` package and manifest together in `cmd/site`.
 
 ```sh
 CORE=/absolute/path/to/Pressprout
-CONSENT="$CORE/../consent"
 mkdir -p cmd/site
 cp "$CORE"/examples/site/cmd/site/*.go "$CORE"/examples/site/cmd/site/module.json cmd/site/
 go mod init example.org/my-site
 go mod edit -require=pressprout@v0.0.0 "-replace=pressprout=$CORE"
-go mod edit "-replace=github.com/RCooLeR/consent=$CONSENT"
 GOWORK=off go test -mod=mod ./cmd/site
 GOWORK=off go build -mod=mod -o site ./cmd/site
 ```
 
-Go uses replacements from the main module. Repeat the local consent replacement in your site while the selected Pressprout revision depends on the sibling checkout. The placeholder `v0.0.0` identifies no published release. A clean CI worker needs both checkouts at the intended revisions.
+Keep the local Pressprout replacement. Its `v0.0.0` is a placeholder. The selected [core module](../../../go.mod) pins `github.com/RCooLeR/consent` to a public commit using a Go pseudo-version. From the site directory, run `GOWORK=off go list -m github.com/RCooLeR/consent` to see the version Go selected. Keep the site’s `go.mod` and `go.sum` with its source.
 
-The Go build embeds the existing Desk assets. If you also rebuild Desk, build the sibling consent web workspace first. The [Desk package manifest](../../../admin/package.json) resolves its local npm packages relative to the Pressprout checkout.
+The Go build embeds existing Desk assets. To rebuild Desk, run `npm ci --prefix admin` and `npm run build --prefix admin` from the Pressprout root before compiling the executable. The [Desk manifest](../../../admin/package.json) pins exact versions of `@rcooler/consent` and `@rcooler/consent-react`. The [lockfile](../../../admin/package-lock.json) records the package integrity hashes.
 
-Both replacements read the current files on disk. Record each checkout’s revision and any uncommitted changes with the binary checksum. The four copied files implement and exercise a callout that accepts a `text` attribute. Inside `register.go`, this code binds the manifest to its handler.
+The local Pressprout replacement reads the working tree. Record its revision and any uncommitted changes with the binary checksum. The four copied files implement and exercise a callout that accepts a `text` attribute. Inside `register.go`, this code binds the manifest to its handler.
 
 ```go
 //go:embed module.json

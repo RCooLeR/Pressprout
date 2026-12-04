@@ -126,8 +126,7 @@ In **Analytics → Google Analytics**, enable the intended `G-` measurement ID
 and save it. In **Analytics → Consent**, check **Enable consent controls**,
 the notices, privacy links and service inventory. The site supplies the
 reserved `ga4` entry automatically. See the [shared consent guide](../../consent.md)
-for regional profiles, privacy signals and the development build’s local
-dependency on the sibling consent checkout.
+for regional profiles, privacy signals and the build dependencies.
 
 Check the HTML with a POSIX shell and a signed-out public URL. Both supported
 slots emit the same configuration attribute.

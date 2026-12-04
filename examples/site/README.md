@@ -18,12 +18,24 @@ path for your machine. Use the Go version declared by that checkout.
 ```sh
 go mod init example.org/my-site
 go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout
-go test -work -mod=mod ./...
-go build -work -o site .
+GOWORK=off go test -mod=mod ./...
+GOWORK=off go build -o site .
+GOWORK=off go list -m github.com/RCooLeR/consent
 ./site module check
 ./site module list
 ./site version --sha256
 ```
+
+Pressprout pins `github.com/RCooLeR/consent` to a public commit using a Go
+pseudo-version. The `go list` command shows which version this site uses.
+The executable embeds the existing Desk assets, so the Go build needs no
+separate consent checkout or frontend build. For a Desk rebuild, follow the
+[development example](../../docs/site/examples/development.md#build-a-site-executable-that-registers-a-block).
+
+If you are developing consent alongside the host, you can temporarily override
+the module in the site’s own `go.mod`. Go does not inherit a dependency’s
+replacements. Remove that optional override and verify the selected version
+with `GOWORK=off` before building for delivery.
 
 `v0.0.0` is only a local replacement placeholder, not a Pressprout release or
 a remote dependency pin. The current module path `pressprout` does not itself
