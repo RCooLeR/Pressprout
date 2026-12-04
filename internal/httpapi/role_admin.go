@@ -62,80 +62,15 @@ func customRolePath(w http.ResponseWriter, r *http.Request) (string, bool) {
 }
 
 func (a *API) createGrantRole(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !canManageUsers(w, p) {
-		return
-	}
-	var in struct {
-		ID string `json:"id"`
-		roleWriteInput
-	}
-	if !decode(w, r, &in, 8<<10) {
-		return
-	}
-	if validGrantRole(in.ID) && !storage.IsCustomRole(in.ID) {
-		problem(w, http.StatusUnprocessableEntity, "built-in-role", "Built-in roles cannot be changed. The Administrator role always manages users.")
-		return
-	}
-	if !storage.IsCustomRole(in.ID) {
-		problem(w, http.StatusUnprocessableEntity, "role-id", "Use custom: followed by a lowercase letter and up to 39 lowercase letters, digits or hyphens.")
-		return
-	}
-	role, err := a.store.CreateManagedSiteRole(r.Context(), a.siteID, p.UserID, in.ID, in.Label, in.Capabilities)
-	if errors.Is(err, storage.ErrConflict) {
-		problem(w, http.StatusConflict, "role-exists", "Another role uses this ID. Choose another one.")
-		return
-	}
-	if err != nil {
-		roleWriteFailure(w, err)
-		return
-	}
-	w.Header().Set("Location", "/api/v1/roles/"+role.ID)
-	w.Header().Set("ETag", versionTag(role.Version))
-	writeJSON(w, http.StatusCreated, roleView(role))
+	a.nativeRoleWrite(w, r, p, "createManagedUserRole")
 }
 
 func (a *API) updateGrantRole(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !canManageUsers(w, p) {
-		return
-	}
-	id, ok := customRolePath(w, r)
-	if !ok {
-		return
-	}
-	expected, ok := requiredVersion(w, r, 1, "role")
-	if !ok {
-		return
-	}
-	var in roleWriteInput
-	if !decode(w, r, &in, 8<<10) {
-		return
-	}
-	role, signedOut, err := a.store.UpdateManagedSiteRole(r.Context(), a.siteID, p.UserID, id, in.Label, in.Capabilities, expected)
-	if err != nil {
-		roleWriteFailure(w, err)
-		return
-	}
-	w.Header().Set("ETag", versionTag(role.Version))
-	writeJSON(w, http.StatusOK, roleChangeResponse{grantRoleResponse: roleView(role), SignedOut: signedOut})
+	a.nativeRoleWrite(w, r, p, "updateManagedUserRole")
 }
 
 func (a *API) deleteGrantRole(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !canManageUsers(w, p) {
-		return
-	}
-	id, ok := customRolePath(w, r)
-	if !ok {
-		return
-	}
-	expected, ok := requiredVersion(w, r, 1, "role")
-	if !ok {
-		return
-	}
-	if err := a.store.DeleteManagedSiteRole(r.Context(), a.siteID, p.UserID, id, expected); err != nil {
-		roleWriteFailure(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
+	a.nativeRoleWrite(w, r, p, "deleteManagedUserRole")
 }
 
 type accountActivityResponse struct {
