@@ -37,6 +37,8 @@ func managedAccountsFailure(w http.ResponseWriter, err error) {
 	var q *roleservice.QueryError
 	if errors.As(err, &q) {
 		problem(w, 400, q.Category, q.Detail)
+	} else if errors.Is(err, roleservice.ErrAuditResponseTooLarge) {
+		problem(w, 503, "account-audit-too-large", "The account audit page is too large to return safely.")
 	} else if errors.Is(err, roleservice.ErrAccountCountTooLarge) {
 		problem(w, 503, "account-count-too-large", "The account role breakdown is too large to return safely.")
 	} else {
