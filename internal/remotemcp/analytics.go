@@ -286,7 +286,11 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = translationInputFields()
 			description = "List readable translations of the specified source using current account and credential restrictions."
 		}
-		if definition.Domain == "content" && definition.ScopeKind == "editorial" {
+		if route.ID == "listTaxonomyTerms" {
+			fields, required = taxonomyInputFields()
+			description = "List taxonomy terms in an allowed locale. Article and type restrictions are not supported; counts require an unrestricted site operator."
+		}
+		if definition.Domain == "content" && definition.ScopeKind == "editorial" && route.ID != "listTaxonomyTerms" {
 			fields, required = contentCollectionFields(route.ID)
 			description = "Read the explicitly approved native editorial collection " + route.ID + ". Current owner rights and credential locale/type/article restrictions intersect on every call. Viewing Trash or redirect destinations additionally requires native publication rights; this operation grants no publication or mutation."
 		}
@@ -344,6 +348,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			}
 			if route.ID == "listTranslations" {
 				return s.translationTool(ctx, remote, req)
+			}
+			if route.ID == "listTaxonomyTerms" {
+				return s.taxonomyTool(ctx, remote, req)
 			}
 			if definition.Domain == "content" && definition.ScopeKind == "editorial" {
 				return s.contentCollectionTool(ctx, remote, route.ID, req)

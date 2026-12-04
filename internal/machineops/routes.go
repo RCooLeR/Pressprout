@@ -93,6 +93,7 @@ func ContentCollectionRoutes() []Route {
 	return []Route{
 		{"listArticles", "GET", "GET /api/v1/content", "listArticles"},
 		{"listArticleFilters", "GET", "GET /api/v1/content/filters", "listArticleFilters"},
+		{"listTaxonomyTerms", "GET", "GET /api/v1/taxonomy/terms", "listTaxonomyTerms"},
 	}
 }
 func ContentCollectionOperation(method, pattern string) string {
