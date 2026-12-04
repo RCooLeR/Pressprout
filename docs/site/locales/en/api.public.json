@@ -2286,7 +2286,7 @@
                   },
                   {
                     "type": "text",
-                    "text": ". Check the revision on the preview link. The private HTML view opens on the preview origin and expires within ten minutes or earlier if the issuing session expires. Create another link after editing. Keep the URL out of the public reader, logs and analytics. The public API continues to serve eligible publications."
+                    "text": ". Check the revision on the preview link. The private HTML view opens on the configured preview origin. A site can use its public origin for previews and still require a private link. The link expires within ten minutes or earlier if the issuing session expires. Create another link after editing. Keep the URL out of the public reader, logs and analytics. The public API continues to serve eligible publications."
                   }
                 ]
               }
@@ -2298,7 +2298,7 @@
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "a8daa3a66babe370d0ede740c2f8a0dbf658147bc4da72924a460c1408c2687c",
+  "facts_sha256": "a3ab4d1fed4375318f0af891ca4ec21d0215155cfbf6aa537f487893519f4d66",
   "title": "Using the public content API",
   "topic_id": "api.public"
 }
