@@ -6181,6 +6181,8 @@
     "Change site SEO settings": "Promijeni SEO postavke web-mjesta",
     "Read editorial review queue": "Pregled uredničkog reda za provjeru",
     "Read review comments": "Pregled komentara recenzije",
-    "Add review comments": "Dodaj komentar recenzije"
+    "Add review comments": "Dodaj komentar recenzije",
+    "Create translation drafts from current source": "Izradi prijevodne nacrte iz trenutačnog izvora",
+    "Creates an unpublished linked edition and copies eligible source fields. Language and article restrictions cannot be used; a content type restriction is allowed.": "Stvara neobjavljeno povezano jezično izdanje i kopira dopuštena polja izvora. Ograničenje po jeziku ili članku nije moguće; dopušteno je ograničenje po vrsti sadržaja."
   }
 }

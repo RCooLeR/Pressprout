@@ -6165,6 +6165,8 @@
     "Change site SEO settings": "Site SEO ayarlarını değiştir",
     "Read editorial review queue": "Editoryal inceleme kuyruğunu görüntüle",
     "Read review comments": "İnceleme yorumlarını görüntüle",
-    "Add review comments": "İnceleme yorumu ekle"
+    "Add review comments": "İnceleme yorumu ekle",
+    "Create translation drafts from current source": "Geçerli kaynaktan çeviri taslakları oluştur",
+    "Creates an unpublished linked edition and copies eligible source fields. Language and article restrictions cannot be used; a content type restriction is allowed.": "Yayımlanmamış, bağlantılı bir dil sürümü oluşturur ve uygun kaynak alanlarını kopyalar. Dil veya makale kısıtlaması kullanılamaz; içerik türü kısıtlamasına izin verilir."
   }
 }

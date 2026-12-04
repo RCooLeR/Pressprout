@@ -73,6 +73,24 @@ test("site permissions preserve exact selected operations and cannot hide conten
   assert.equal(Object.hasOwn(keyPolicy(reduced),"operation_versions"),false);
 });
 
+test("translation creation preserves type scope and refuses hidden language or article restrictions", async () => {
+  const {editKey,keyPolicy,localDateTime,validKeyForm}=await model();
+  const now=Date.now(),expires_at=new Date(now+86400000).toISOString();
+  const form={...editKey(),read:false,name:"Translation job",expires:localDateTime(expires_at),type:"type",adminOperations:["createTranslation"]};
+  assert.equal(validKeyForm(form,90,now),true);
+  assert.deepEqual(keyPolicy(form).operations,["createTranslation"]);
+  assert.equal(keyPolicy(form).scope.type_id,"type");
+  for(const restriction of [{locale:"uk"},{content:"article"},{locale:"uk",content:"article"}]) {
+    assert.equal(keyPolicy({...form,...restriction}),undefined);
+  }
+  assert.equal(keyPolicy({...form,locale:"uk",adminOperations:["createDraft","createTranslation"]}),undefined);
+  assert.equal(validKeyForm({...form,locale:"uk",adminOperations:["createDraft"]},90,now),true);
+  const original={name:"Translation job",policy:{operations:["article","createTranslation"],scope:{type_id:"type"},expires_at}};
+  const reduction=editKey(original);
+  assert.equal(validKeyForm({...reduction,locale:"uk"},90,now),false);
+  assert.equal(validKeyForm({...reduction,adminOperations:[],locale:"uk"},90,now),true);
+});
+
 test("comment permissions preserve selectors while whole-site settings reject them", async () => {
   const {editKey,keyPolicy,validKeyForm}=await model();
   const now=Date.now(),expires_at=new Date(now+86400000).toISOString();

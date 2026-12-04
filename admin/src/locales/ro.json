@@ -6181,6 +6181,8 @@
     "Change site SEO settings": "Schimbă setările SEO ale site-ului",
     "Read editorial review queue": "Citește coada de evaluare editorială",
     "Read review comments": "Citește comentariile recenziei",
-    "Add review comments": "Adaugă un comentariu la recenzie"
+    "Add review comments": "Adaugă un comentariu la recenzie",
+    "Create translation drafts from current source": "Creează schițe de traducere din sursa curentă",
+    "Creates an unpublished linked edition and copies eligible source fields. Language and article restrictions cannot be used; a content type restriction is allowed.": "Creează o ediție lingvistică asociată, nepublicată, și copiază câmpurile eligibile din sursă. Nu se pot folosi restricții după limbă sau articol; restricția după tipul de conținut este permisă."
   }
 }

@@ -124,6 +124,9 @@ func normalizePersonalKeyPolicy(in PersonalKeyPolicy, now time.Time) (personalKe
 		}
 		out.content = *in.Scope.ContentID
 	}
+	if out.operations.Has("createTranslation") && (out.locale != "" || out.content != uuid.Nil) {
+		return personalKeyPolicy{}, ErrInvalid
+	}
 	if out.operations.Has("createDraft") && out.content != uuid.Nil {
 		return personalKeyPolicy{}, ErrInvalid
 	}

@@ -6149,6 +6149,8 @@
     "Change site SEO settings": "更改站点 SEO 设置",
     "Read editorial review queue": "查看编辑审核队列",
     "Read review comments": "查看审核评论",
-    "Add review comments": "添加审核评论"
+    "Add review comments": "添加审核评论",
+    "Create translation drafts from current source": "根据当前源稿创建翻译草稿",
+    "Creates an unpublished linked edition and copies eligible source fields. Language and article restrictions cannot be used; a content type restriction is allowed.": "创建未发布的关联语言版本，并复制符合条件的源稿字段。不能按语言或文章设限；可以按内容类型设限。"
   }
 }

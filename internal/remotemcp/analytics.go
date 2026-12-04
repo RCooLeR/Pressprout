@@ -304,6 +304,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = draftCreationInputFields()
 			description = "Create a new unpublished draft using native type, locale, field and reference rules. Requires exact creation permission and current edit access. No caller-selected identity or publishing. Non-idempotent: after an uncertain response, inspect the article list before creating again."
 		}
+		if route.ID == "createTranslation" {
+			fields, required = translationCreationFields()
+			description = "Create another unpublished identity from the current source draft only. Requires this exact permission, source read and destination create/read rights, without locale/article selectors. Copies permitted copy_once/shared fields and source layout; never copies source body/title or selects private media. Hidden/restricted seeds and inaccessible references reject creation. Retained-source revisions and implicit history permission unions are unsupported. After an uncertain result, check readable translations before retrying."
+		}
 		schema := map[string]any{"type": "object", "additionalProperties": false, "properties": fields}
 		if len(required) > 0 {
 			schema["required"] = required
@@ -323,6 +327,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			}
 			if route.ID == "publish" || route.ID == "unpublish" {
 				return s.publicationTool(ctx, remote, route.ID, req)
+			}
+			if route.ID == "createTranslation" {
+				return s.createTranslationTool(ctx, remote, req)
 			}
 			if route.ID == "createDraft" {
 				return s.createDraftTool(ctx, remote, req)
@@ -362,7 +369,7 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 
 func maxSiteRequest(operations machineops.Set) int64 {
 	limit := int64(readingservice.BodyLimit + (64 << 10))
-	if operations.Has("createDraft") {
+	if operations.Has("createDraft") || operations.Has("createTranslation") {
 		limit = max(limit, editorialservice.CreateBodyLimit+(64<<10))
 	}
 	if operations.Has("saveNavigationMenu") {

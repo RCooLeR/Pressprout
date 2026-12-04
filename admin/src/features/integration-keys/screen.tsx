@@ -10,7 +10,7 @@ import {articleHistoryMessages} from "../article-history/messages";
 import {editKey, keyPolicy, localDateTime, validKeyForm} from "./model";
 import type {IntegrationKey, IssuedKey, KeyForm, KeyPage} from "./model";
 import {adminOperationMessages} from "../admin-operations/messages";
-import {draftCreationOperation, operationLabel, supportedOperation, wholeSiteOperation} from "../admin-operations/model";
+import {draftCreationOperation, operationLabel, supportedOperation, translationCreationOperation, wholeSiteOperation} from "../admin-operations/model";
 import type {OperationCatalog} from "../admin-operations/model";
 
 type Action = {kind: "rotate" | "revoke"; key: IntegrationKey};
@@ -53,6 +53,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
   const canCreate = !!catalog?.operations.some(operation => operation.eligible && supportedOperation(operation));
   const restricted = !!form && !!(form.locale || form.type || form.content);
   const creationAccess = !!form?.adminOperations.some(draftCreationOperation);
+  const translationAccess = !!form?.adminOperations.some(translationCreationOperation);
   const siteAccess = !!form?.adminOperations.some(wholeSiteOperation);
   const canSubmit = !!form && !!page && validKeyForm(form, page.limits.max_expiry_days) &&
     (!!form.original || !!keyPolicy(form)?.operations.every(id => catalog?.operations.some(operation => operation.id === id && operation.eligible && supportedOperation(operation))));
@@ -201,9 +202,10 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
                 {choices.map(id => {
                   const operation = catalog?.operations.find(item => item.id === id);
                   const allowed = form.original ? form.original.policy.operations.includes(id) : !!operation && operation.eligible && supportedOperation(operation);
-                  return <div key={id}><label><input type="checkbox" checked={form.adminOperations.includes(id)} disabled={locked || restricted && wholeSite || !!form.content && draftCreationOperation(id) || !allowed}
+                  return <div key={id}><label><input type="checkbox" checked={form.adminOperations.includes(id)} disabled={locked || restricted && wholeSite || !!form.content && draftCreationOperation(id) || !!form.locale && translationCreationOperation(id) || !allowed}
                     onChange={event => setForm({...form, adminOperations: event.target.checked ? [...form.adminOperations, id] : form.adminOperations.filter(selected => selected !== id)})}/>{" "}{permissionLabel(id)}</label>
                     {id === "moderateDiscussion" && <p>{operationText("Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.")}</p>}
+                    {translationCreationOperation(id) && <p>{operationText("Creates an unpublished linked edition and copies eligible source fields. Language and article restrictions cannot be used; a content type restriction is allowed.")}</p>}
                   </div>;
                 })}
               </div>}
@@ -211,7 +213,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
           })}
           {siteAccess && <FormTableRow label={operationText("Site-wide access")}>{() => <p>{operationText("Remove all site permissions before adding content restrictions.")}</p>}</FormTableRow>}
           <FormTableRow label={t("Language")} description={t("Every selected restriction applies. Leaving a restriction empty keeps your account’s existing scope.")}>
-            {control => <input {...control} className="form-control ps-users-short" maxLength={64} autoCapitalize="none" spellCheck={false} disabled={locked || siteAccess || !!form.original?.policy.scope.locale} value={form.locale} onChange={event => setForm({...form, locale: event.target.value})}/>}
+            {control => <input {...control} className="form-control ps-users-short" maxLength={64} autoCapitalize="none" spellCheck={false} disabled={locked || siteAccess || translationAccess || !!form.original?.policy.scope.locale} value={form.locale} onChange={event => setForm({...form, locale: event.target.value})}/>}
           </FormTableRow>
           <FormTableRow label={t("Content type")}>{control => <select {...control} className="form-select" disabled={locked || siteAccess || !!form.original?.policy.scope.type_id} value={form.type} onChange={event => setForm({...form, type: event.target.value})}>
             <option value="">{t("All permitted types")}</option>
