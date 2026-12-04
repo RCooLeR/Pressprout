@@ -14,7 +14,11 @@ import (
 // the issuing authority and each returned, site-owned account. The access
 // generation precedes user locks, matching EraseSiteAccount.
 func (s *Store) FenceManagedAccountRelease(ctx context.Context, release OperationRelease, ids []uuid.UUID) error {
-	if release.store != s || len(ids) > 100 || release.operation != "listManagedUsers" && release.operation != "getManagedUser" {
+	maxTargets := 100
+	if release.operation == "listAccountActivity" {
+		maxTargets = 200
+	}
+	if release.store != s || len(ids) > maxTargets || release.operation != "listManagedUsers" && release.operation != "getManagedUser" && release.operation != "listAccountActivity" && release.operation != "listManagedUserGrantHistory" {
 		return ErrEditorialCredentials
 	}
 	targets := slices.Clone(ids)

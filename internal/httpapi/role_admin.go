@@ -88,58 +88,5 @@ type accountActivityResponse struct {
 // accountActivity pages the account audit, newest first, optionally for one
 // account (user), one custom role (role) or one kind of entry (kind=role|account).
 func (a *API) accountActivity(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !canManageUsers(w, p) {
-		return
-	}
-	query, limit, ok := userAdminQuery(w, r, "user", "role", "kind", "before")
-	if !ok {
-		return
-	}
-	var filter storage.AccountAuditQuery
-	for key, target := range map[string]*uuid.UUID{"user": &filter.UserID, "before": &filter.Before} {
-		if !query.Has(key) {
-			continue
-		}
-		id, err := uuid.Parse(query.Get(key))
-		if err != nil || id == uuid.Nil {
-			problem(w, http.StatusBadRequest, "query", "Invalid account activity query parameters.")
-			return
-		}
-		*target = id
-	}
-	if query.Has("role") {
-		if !storage.IsCustomRole(query.Get("role")) || query.Has("user") {
-			problem(w, http.StatusBadRequest, "query", "Invalid account activity query parameters.")
-			return
-		}
-		filter.RoleID = query.Get("role")
-	}
-	if kind := query.Get("kind"); query.Has("kind") {
-		if kind != "role" && kind != "account" {
-			problem(w, http.StatusBadRequest, "query", "Invalid account activity query parameters.")
-			return
-		}
-		filter.Kind = kind
-	}
-	entries, err := a.store.AccountAudit(r.Context(), a.siteID, p.UserID, filter, limit+1)
-	if err != nil {
-		managedUserFailure(w, err)
-		return
-	}
-	page := userAdminPage[accountActivityResponse]{Items: make([]accountActivityResponse, 0, min(limit, len(entries)))}
-	if len(entries) > limit {
-		entries, page.Next = entries[:limit], entries[limit-1].ID.String()
-	}
-	for _, entry := range entries {
-		item := accountActivityResponse{ID: entry.ID, Action: entry.Action, ActorUsername: entry.ActorUsername,
-			Username: entry.Username, RoleID: entry.RoleID, Details: entry.Details, CreatedAt: entry.CreatedAt}
-		if entry.ActorID != uuid.Nil {
-			item.ActorID = &entry.ActorID
-		}
-		if entry.UserID != uuid.Nil {
-			item.UserID = &entry.UserID
-		}
-		page.Items = append(page.Items, item)
-	}
-	writeJSON(w, http.StatusOK, page)
+	a.nativeAccountAudit(w, r, p, "listAccountActivity")
 }
