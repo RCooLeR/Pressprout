@@ -1038,6 +1038,210 @@
         }
       },
       {
+        "id": "88ed7843-6a7b-417c-b44d-8d999397cd7e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Review a private form submission"
+        }
+      },
+      {
+        "id": "b50e3356-334d-4882-9408-034124463276",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listFormSubmissions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for the inbox and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getFormSubmission",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to read individual responses. The owner needs "
+                  },
+                  {
+                    "type": "text",
+                    "text": "forms.review",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". A custom role also needs its standard "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content.read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " capability. The key itself needs no article permission. Narrow it by language or submitted content type as needed. An article restriction rules out this workflow."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Call "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/form-submissions?limit=25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Pass "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for another page. Read a receipt with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/form-submissions/{key}/{id}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " using its "
+                  },
+                  {
+                    "type": "text",
+                    "text": "form_key",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "submission_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Leave the query string empty on detail requests. Both reads accept "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for headers only."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A form can change after someone submits it. Field labels come from the submitted version, while the reviewer’s current permissions determine visible values. Keep integers as strings to preserve their digits. Treat all values as private and avoid logging them. Notification settings stay out of the response. A linked "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " grants no access to the draft."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "c13669aa-73f5-42cf-8190-61c9f8cddb43",
         "type": "core.heading",
         "version": 1,
@@ -1451,6 +1655,132 @@
                   {
                     "type": "text",
                     "text": " or a lost reply may follow a commit. Inspect the saved metadata before retrying. A write grant alone provides neither the separate read operation nor access to file bytes."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ba0c8da3-1cc5-42fc-98b0-b04a7cee9b00",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Set default alt text and captions by language"
+        }
+      },
+      {
+        "id": "d23fb754-da11-4603-9182-bc082aa729b2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "setMediaTexts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately to an unrestricted site-wide operator. Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT /api/v1/media/versions/{id}/texts?locale=en",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and the current strong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for that exact version and language."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Check the current defaults in Desk before changing them. The language has its own revision, initially "
+                  },
+                  {
+                    "type": "text",
+                    "text": "\"0\"",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Send both "
+                  },
+                  {
+                    "type": "text",
+                    "text": "alt",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "caption",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as strings. Use an empty string to clear one value and send the existing text for the value you want to keep. These defaults apply when editors insert the item. Existing placements keep their own text."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The write permission does not grant a separate read. If the revision changed or the reply was lost, inspect the current values in Desk before trying again."
                   }
                 ]
               }
@@ -3700,7 +4030,7 @@
       }
     ]
   },
-  "facts_sha256": "54fb6348affdd54d57ee30ed4938776cf356fdbbb1bf352f81795992c225a27c",
+  "facts_sha256": "efbff86d4dae2801f7ea58a68fff89cd7a45fbadd3eac7d8ebaa2cfe0d41bed1",
   "title": "Give a server integration explicit CMS permissions",
   "topic_id": "api.integration-keys"
 }
