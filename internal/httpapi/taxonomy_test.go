@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"pressprout/internal/access"
+	"pressprout/internal/storage"
 )
 
 func TestTaxonomyTranslationsRequireSiteWideOperator(t *testing.T) {
@@ -154,7 +155,7 @@ func TestTaxonomyTermsRejectMalformedParentsAndCounts(t *testing.T) {
 		body := `{"kind":"category","locale":"en","label":"Label","slug":"label","parent_id":` + parent + `}`
 		r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
 		r.Header.Set("Content-Type", "application/json")
-		api.taxonomyTerms(w, r, operator)
+		api.authorityTaxonomyWrite(w, r, storage.OperationAuthority{}, "createTaxonomyTerm", true)
 		if w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "taxonomy-parent") {
 			t.Fatalf("parent %s returned %d %s", parent, w.Code, w.Body.String())
 		}

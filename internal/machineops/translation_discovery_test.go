@@ -21,7 +21,7 @@ func TestTranslationDiscoveryExactAuthority(t *testing.T) {
 	if !read.Has("listTranslations") || write.Has("listTranslations") {
 		t.Fatal("incorrect read preset")
 	}
-	if TranslationOperation("GET", "GET /api/v1/content/{id}/translations") != "listTranslations" || TranslationOperation("HEAD", "GET /api/v1/content/{id}/translations") != "listTranslations" || TranslationOperation("POST", "POST /api/v1/content/{id}/translations") != "" {
+	if TranslationOperation("GET", "GET /api/v1/content/{id}/translations") != "listTranslations" || TranslationOperation("HEAD", "GET /api/v1/content/{id}/translations") != "listTranslations" || TranslationOperation("POST", "POST /api/v1/content/{id}/translations") != "createTranslation" {
 		t.Fatal("wrong translation binding")
 	}
 }

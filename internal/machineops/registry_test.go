@@ -7,9 +7,19 @@ func TestSemanticTransitionPreservesMetadataAndReduction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	previous := definitions[0].SemanticVersion
-	definitions[0].SemanticVersion = 2
-	defer func() { definitions[0].SemanticVersion = previous }()
+	index := -1
+	for i, definition := range definitions {
+		if definition.ID == "article" {
+			index = i
+			break
+		}
+	}
+	if index < 0 {
+		t.Fatal("missing article operation")
+	}
+	previous := definitions[index].SemanticVersion
+	definitions[index].SemanticVersion = 2
+	defer func() { definitions[index].SemanticVersion = previous }()
 	if old.Has("article") || !old.ContainsID("article") || old.Versions()["article"] != 1 {
 		t.Fatal("old semantic authority was hidden or upgraded")
 	}

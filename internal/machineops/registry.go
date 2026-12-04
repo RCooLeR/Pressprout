@@ -26,6 +26,9 @@ type Definition struct {
 }
 
 var definitions = []Definition{
+	{"taxonomyTermUsage", 1, "taxonomy", "read", "site", "per_call"},
+	{"listTaxonomyTranslations", 1, "taxonomy", "read", "site", "per_call"},
+	{"listTaxonomyAliases", 1, "taxonomy", "read", "site", "per_call"},
 	{"setMediaTexts", 1, "media", "write", "site", "per_call"},
 	{"setImageDescription", 1, "media", "write", "site", "per_call"},
 	{"saveMediaRights", 1, "media", "write", "site", "per_call"},
