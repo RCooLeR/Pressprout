@@ -357,3 +357,5 @@ const next = page.next_cursor
   ? `${adminOrigin}/api/v1/form-submissions?limit=25&after=${encodeURIComponent(page.next_cursor)}`
   : null;
 ```
+
+`setMediaTexts` separately grants an unrestricted site operator permission to replace a media version's alt text and caption for one content language using its current quoted revision. Both strings are required; an empty string clears that value. The locale is canonicalized and edits affect library defaults, not text already copied into article placements. After an uncertain outcome, inspect current texts in Desk before retrying. This grant does not include the native editor-readable `getMediaTexts` operation.

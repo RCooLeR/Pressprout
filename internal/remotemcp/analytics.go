@@ -260,6 +260,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = mediaInputFields(route.ID)
 			description = "Read private media metadata using the explicitly approved operator operation " + route.ID + "."
 		}
+		if route.ID == "setMediaTexts" {
+			fields, required = mediaTextsFields()
+			description = "Replace one version's localized alt text and caption using its current strong ETag. Requires a site-wide operator and exact permission. Check current texts before retrying an uncertain outcome."
+		}
 		if route.ID == "setImageDescription" || route.ID == "saveMediaRights" {
 			fields, required = mediaMetadataWriteFields(route.ID)
 			description = "Change one immutable media version's library metadata with the exact site-wide operator grant and strong current metadata ETag. Grants no download or media sharing permission."
@@ -410,6 +414,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			}
 			if definition.Domain == "navigation" {
 				return s.navigationTool(ctx, remote, route.ID, req)
+			}
+			if route.ID == "setMediaTexts" {
+				return s.mediaTextsWriteTool(ctx, remote, req)
 			}
 			if route.ID == "setImageDescription" || route.ID == "saveMediaRights" {
 				return s.mediaMetadataWriteTool(ctx, remote, route.ID, req)
