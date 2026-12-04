@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/RCooLeR/kit/measurement"
+	consentbrowser "github.com/RCooLeR/consent/browser"
 	"github.com/google/uuid"
 
 	"pressprout/internal/i18n"
@@ -36,7 +36,10 @@ func measurementHandler(site, host uuid.UUID, origin *url.URL, store *storage.St
 			}
 			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 			if r.Method == http.MethodGet {
-				_, _ = w.Write(measurement.Script())
+				assetRequest := r.Clone(r.Context())
+				assetRequest.URL.Path = "/consent.js"
+				assetRequest.URL.RawPath = ""
+				consentbrowser.Assets().ServeHTTP(w, assetRequest)
 			}
 		case measurementPrefix + "config":
 			if r.Method != http.MethodGet || len(r.URL.RawQuery) > 4096 || r.URL.ForceQuery {
@@ -73,7 +76,8 @@ func measurementHandler(site, host uuid.UUID, origin *url.URL, store *storage.St
 			text := func(key string) string { return i18n.Public.Get(item.Locale, "measurement", key) }
 			w.Header().Set("Content-Type", "application/json; charset=utf-8")
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"enabled": true, "id": setting.ID, "policy": setting.Version, "scope": site.String(), "epoch": setting.Epoch.String(),
+				// Pre-cutover runtimes must not authorize tracking without a durable consent receipt.
+				"enabled": false, "id": setting.ID, "policy": setting.Version, "scope": site.String(), "epoch": setting.Epoch.String(),
 				"text": map[string]string{"title": text("Analytics preferences"), "description": text("Allow this site to use Google Analytics to measure public page visits?"), "accept": text("Allow analytics"), "reject": text("Decline analytics"), "settings": text("Analytics preferences")},
 			})
 		default:

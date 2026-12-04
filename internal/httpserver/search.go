@@ -304,7 +304,7 @@ func (h *publicHandler) writeSearch(ctx context.Context, w http.ResponseWriter, 
 		return
 	}
 	var body bytes.Buffer
-	if err := theme.RenderSearch(&body, page); err != nil {
+	if err := theme.RenderSearch(&body, withSearchConsent(page, h.consentSlot(consentEligibleRequest(r)))); err != nil {
 		publicError(w, r, http.StatusInternalServerError)
 		return
 	}

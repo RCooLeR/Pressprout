@@ -471,7 +471,7 @@ func (h *publicHandler) measurementSlot(eligible bool) template.HTML {
 	if !h.measurement || !eligible {
 		return ""
 	}
-	return template.HTML(`<script defer src="/_pressprout/measurement/runtime.js" data-measurement-config="/_pressprout/measurement/config"></script>`)
+	return template.HTML(`<link rel="stylesheet" href="/_pressprout/consent/consent.css"><script defer src="/_pressprout/measurement/runtime.js" data-measurement-config="/_pressprout/measurement/config" data-consent-config="/_pressprout/consent/config"></script>`)
 }
 
 func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage, canonical string, theme *rendering.Renderer, epoch string, requireDeclared, measurementEligible bool) (representation, error) {
@@ -639,7 +639,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Navigation: page.Navigation, PublishedAt: page.PublishedAt,
 		Title: page.Title, Locale: page.Locale, CanonicalURL: canonical,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
-		Head: head, Measurement: h.measurementSlot(measurementEligible), TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, PreparedBlocks: prepared, Fields: page.Fields, ModuleFields: page.ModuleFields,
+		Head: head, Consent: h.consentSlot(measurementEligible), Measurement: h.measurementSlot(measurementEligible), TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, PreparedBlocks: prepared, Fields: page.Fields, ModuleFields: page.ModuleFields,
 	})
 	if err != nil {
 		return representation{}, err

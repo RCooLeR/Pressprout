@@ -60,12 +60,15 @@ func (s *Store) readyForMeasurementTx(ctx context.Context, tx *sql.Tx) error {
 
 // SetMeasurementSetting updates the configuration only for the expected version.
 func (s *Store) SetMeasurementSetting(ctx context.Context, site uuid.UUID, expected int64, enabled bool, id string) (MeasurementSetting, error) {
-	if site == uuid.Nil || expected < 0 || expected >= maxMeasurementVersion-1 || (id != "" && !ValidGA4MeasurementID(id)) || (enabled && id == "") {
+	if site == uuid.Nil || expected < 0 || expected >= maxConsentRevision || (id != "" && !ValidGA4MeasurementID(id)) || (enabled && id == "") {
 		return MeasurementSetting{}, ErrInvalid
 	}
 	out := MeasurementSetting{Enabled: enabled, ID: id, Version: expected + 1}
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
 		if err := s.readyForMeasurementTx(ctx, tx); err != nil {
+			return err
+		}
+		if err := s.ensureConsentSettingsTx(ctx, tx, site); err != nil {
 			return err
 		}
 		var version int64
@@ -78,7 +81,10 @@ func (s *Store) SetMeasurementSetting(ctx context.Context, site uuid.UUID, expec
 			if uniqueViolation(err) {
 				return ErrConflict
 			}
-			return err
+			if err != nil {
+				return err
+			}
+			return s.publishConsentPolicyTx(ctx, tx, site)
 		}
 		if err != nil {
 			return err
@@ -87,7 +93,10 @@ func (s *Store) SetMeasurementSetting(ctx context.Context, site uuid.UUID, expec
 			return ErrConflict
 		}
 		_, err = tx.ExecContext(ctx, s.bind("UPDATE measurement_settings SET enabled=?,measurement_id=?,settings_version=? WHERE site_id=?"), enabled, id, out.Version, s.id(site))
-		return err
+		if err != nil {
+			return err
+		}
+		return s.publishConsentPolicyTx(ctx, tx, site)
 	})
 	if err != nil {
 		return MeasurementSetting{}, err

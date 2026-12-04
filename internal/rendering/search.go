@@ -25,6 +25,7 @@ type SearchItem struct {
 // SearchPage contains the public results and localized controls prepared for a
 // search response. Links contain only canonical, public article targets.
 type SearchPage struct {
+	Consent template.HTML
 	// HybridAvailable enables an opt-in form control named mode with value
 	// hybrid. Hybrid marks ranked mode, which has a keyword link instead of
 	// a next page. Limit is the optional non-default form limit.
@@ -48,7 +49,7 @@ type SearchPage struct {
 }
 
 func (p SearchPage) presentation() presentation {
-	return presentation{Locale: p.Locale, SiteTitle: p.SiteTitle, Tagline: p.Tagline,
+	return presentation{Consent: p.Consent, Locale: p.Locale, SiteTitle: p.SiteTitle, Tagline: p.Tagline,
 		Content: content{Title: p.Title}, Search: &p, Navigation: p.Navigation, Dates: p.Dates.ForLocale(p.Locale)}
 }
 

@@ -193,7 +193,7 @@ func (h *discussionHandler) writeDiscussion(ctx context.Context, w http.Response
 		return
 	}
 	var body bytes.Buffer
-	if err := theme.RenderDiscussion(&body, page); err != nil {
+	if err := theme.RenderDiscussion(&body, withDiscussionConsent(page, publicConsentSlot(consentEligibleRequest(r)))); err != nil {
 		publicError(w, r, http.StatusInternalServerError)
 		return
 	}

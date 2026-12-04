@@ -4,6 +4,8 @@ github.com/Azure/go-ansiterm v0.0.0-20250102033503-faa5f7b0171c h1:udKWzYgxTojEK
 github.com/Azure/go-ansiterm v0.0.0-20250102033503-faa5f7b0171c/go.mod h1:xomTg63KZ2rFqZQzSB4Vz2SUXa1BpHTVz9L5PTmPC4E=
 github.com/Microsoft/go-winio v0.6.2 h1:F2VQgta7ecxGYO8k3ZZz3RS8fVIXVxONVUPlNERoyfY=
 github.com/Microsoft/go-winio v0.6.2/go.mod h1:yd8OoFMLzJbo9gZq8j5qaps8bJ9aShtEA8Ipt1oGCvU=
+github.com/RCooLeR/consent v0.0.0-20261204072051-4f2d1e9d7e96 h1:/NsMM4d78tlwVy4ev4T4P6lLYobj3T7MgxSqcsh3wEo=
+github.com/RCooLeR/consent v0.0.0-20261204072051-4f2d1e9d7e96/go.mod h1:TPGQN2RkV+CXaWD2wVH9bwsrCgLX325mmsNgax1Eu0I=
 github.com/RCooLeR/kit v0.0.0-20261202064412-79b67892cd34 h1:nN3DWkK/6O1n3ZlZx461OlnckjUjKsSJZ/DVsOfvGwk=
 github.com/RCooLeR/kit v0.0.0-20261202064412-79b67892cd34/go.mod h1:920ibhi3c//YWdAZ3f02dxAPiLWoSHMJYwTnZyRrDrY=
 github.com/RCooLeR/kit v0.0.0-20261203105754-73a0cfffb90b h1:8JCd+y4M82zrAgo+Yn3oqjC012RCHoSkD1D9hLXwclw=

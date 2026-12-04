@@ -44,6 +44,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "postmark-event-password-file", Usage: "File with the independent Postmark webhook Basic password", Sources: cli.EnvVars("PRESSPROUT_POSTMARK_EVENT_PASSWORD_FILE")},
 			&cli.StringFlag{Name: "listen", Usage: "Public HTTP listen address", Value: "127.0.0.1:8080", Sources: cli.EnvVars("PRESSPROUT_LISTEN")},
 			&cli.StringFlag{Name: "ops-listen", Usage: "Operations HTTP listen address", Value: "127.0.0.1:8081", Sources: cli.EnvVars("PRESSPROUT_OPS_LISTEN")},
+			&cli.StringSliceFlag{Name: "consent-region-proxy", Usage: "Immediate proxy address or CIDR trusted to overwrite consent country/subdivision headers; disabled by default", Sources: cli.EnvVars("PRESSPROUT_CONSENT_REGION_PROXIES")},
 			&cli.StringSliceFlag{Name: "trusted-proxy", Usage: "Proxy address or CIDR trusted to append X-Forwarded-For, repeat for each proxy network", Sources: cli.EnvVars("PRESSPROUT_TRUSTED_PROXIES")},
 			&cli.BoolFlag{Name: "watch-theme", Usage: "Reload a selected local theme or prepared source on requests during development"},
 			&cli.StringFlag{Name: "theme-dir", Usage: "Directory containing a trusted local theme", Sources: cli.EnvVars("PRESSPROUT_THEME_DIR")},
@@ -104,6 +105,10 @@ func serveCommand(output io.Writer) *cli.Command {
 				return errors.New("listen and ops-listen must each specify a TCP address")
 			}
 			proxies, err := httpserver.ParseTrustedProxies(c.StringSlice("trusted-proxy"))
+			if err != nil {
+				return err
+			}
+			consentRegions, err := newConsentRegionResolver(c.StringSlice("consent-region-proxy"))
 			if err != nil {
 				return err
 			}
@@ -229,7 +234,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				slog.WarnContext(ctx, "could not record security events", "error", err)
 			})
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return proxies.ResolveClientIP(r).String() },
-				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: proxies.ResolveClientIP, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
+				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: proxies.ResolveClientIP, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:    c.String("search-fallback-locale"),
 				publicContentAPI:        c.Bool("public-content-api"),
 				publicContentAPIOrigins: c.StringSlice("public-content-api-origin"),

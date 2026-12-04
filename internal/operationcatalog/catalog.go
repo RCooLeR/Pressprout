@@ -206,7 +206,7 @@ func distinct[T ~string](values []T, max int, valid func(string) bool) bool {
 	return true
 }
 func validateMetadata(m Metadata) error {
-	if m.Version != 1 || !oneOf(string(m.Domain), "system", "identity", "connections", "content", "seo", "ai", "forms", "users", "roles", "schemas", "settings", "navigation", "network", "themes", "modules", "comments", "quality", "reviews", "taxonomy", "media", "downloads", "mail", "analytics", "measurement", "security", "redirects", "backups", "imports", "exports", "diagnostics", "patterns", "search") {
+	if m.Version != 1 || !oneOf(string(m.Domain), "system", "identity", "connections", "content", "seo", "ai", "forms", "users", "roles", "schemas", "settings", "navigation", "network", "themes", "modules", "comments", "quality", "reviews", "taxonomy", "media", "downloads", "mail", "analytics", "measurement", "consent", "security", "redirects", "backups", "imports", "exports", "diagnostics", "patterns", "search") {
 		return errors.New("invalid operation version or domain")
 	}
 	if !oneOf(string(m.Credential), "cookie_session", "cookie_or_personal_key", "authentication_flow", "anonymous_metadata", "editorial_bearer") ||

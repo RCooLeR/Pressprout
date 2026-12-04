@@ -9,6 +9,8 @@ import {AnalyticsOverview} from "./overview";
 import {AnalyticsReferrers} from "./referrers";
 import {AnalyticsSearches} from "./searches";
 import {AnalyticsSettings} from "./settings";
+import {ConsentSettings} from "./consent-settings";
+import {consentMessages} from "./consent-messages";
 import {MeasurementSettings} from "./measurement-settings";
 import {measurementMessages} from "./measurement-messages";
 import {setSiteTimeZone} from "./analytics-range";
@@ -42,6 +44,8 @@ export const analyticsFeature = defineDeskFeature({
       render: ({session}) => <AnalyticsNotFound session={session}/>},
     {id: "analytics-settings", path: "analytics/settings", title: deskMessage(analyticsMessages, "Analytics settings"), visible: session => session.can_operate,
       render: ({setDirty, setBusy}) => <AnalyticsSettings onDirty={setDirty} onBusy={setBusy}/>},
+    {id: "consent-settings", path: "analytics/consent", title: deskMessage(consentMessages, "Consent"), visible: session => session.can_operate,
+      render: ({setDirty, setBusy}) => <ConsentSettings onDirty={setDirty} onBusy={setBusy}/>},
     {id: "measurement-settings", path: "analytics/measurement", title: deskMessage(measurementMessages, "Google Analytics"), visible: session => session.can_operate,
       render: ({setDirty, setBusy}) => <MeasurementSettings onDirty={setDirty} onBusy={setBusy}/>},
   ],
@@ -56,5 +60,6 @@ export const analyticsFeature = defineDeskFeature({
     {section: "analytics", screen: "analytics-not-found", order: 50},
     {section: "analytics", screen: "analytics-settings", order: 60},
     {section: "analytics", screen: "measurement-settings", order: 70},
+    {section: "analytics", screen: "consent-settings", order: 80},
   ],
 });

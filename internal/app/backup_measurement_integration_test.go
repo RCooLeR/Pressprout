@@ -7,6 +7,9 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/RCooLeR/consent"
 
 	"github.com/google/uuid"
 	"pressprout/internal/storage"
@@ -26,6 +29,14 @@ func prepareMeasurementBackup(t *testing.T, ctx context.Context, source *storage
 	_, err = source.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: draft.ContentID, ActorID: actor, ExpectedVersion: draft.Version}, HostID: host, Path: path, Revision: draft.Revision, Visibility: "public"})
 	check(err)
 	_, err = source.SetMeasurementSetting(ctx, site, 0, true, "G-TEST123")
+	check(err)
+	_, initialPolicy, err := source.ConsentPolicy(ctx, site)
+	check(err)
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	location := consent.Location{Country: "CA", Subdivision: "CA-QC", Source: "host", ResolutionVersion: "backup-fixture"}
+	selection, err := consent.ResolveRegion(initialPolicy, location)
+	check(err)
+	receipt, err := (storage.ConsentReceiptStore{Store: source, Site: site}).Record(consent.WithRequestPrivacy(ctx, location, false), initialPolicy, consent.Submission{EventID: uuid.NewString(), Site: initialPolicy.Site, Epoch: initialPolicy.Epoch, PolicyVersion: initialPolicy.Version, Locale: "uk", DecidedAt: now, Sequence: 1, Choices: consent.Choices{Analytics: true}, Region: &selection, PrivacySignals: &consent.PrivacySignals{}, Restrictions: &consent.Processing{}}, now)
 	check(err)
 	earlier := uuid.Nil
 	inspect := func(store *storage.Store, dir string) uuid.UUID {
@@ -55,6 +66,20 @@ func prepareMeasurementBackup(t *testing.T, ctx context.Context, source *storage
 	earlier = inspect(source, themes)
 	return func(restored *storage.Store, dir string) {
 		t.Helper()
+		consentSetting, err := restored.GetConsentSetting(ctx, site)
+		check(err)
+		if consentSetting.Enabled {
+			t.Fatal("restore did not disarm consent")
+		}
+		receipts, err := restored.ConsentReceipts(ctx, site)
+		check(err)
+		if len(receipts) != 1 || receipts[0].ID != receipt.ID || receipts[0].Epoch != initialPolicy.Epoch || receipts[0].PolicyVersion != initialPolicy.Version || receipts[0].Region == nil || receipts[0].Region.ProfileID != "ca-qc" || receipts[0].Region.SelectionID != selection.SelectionID {
+			t.Fatal("restore changed historical consent receipt")
+		}
+		check(restored.VerifyConsent(ctx))
+		consentSetting.Enabled = true
+		_, err = restored.SetConsentSetting(ctx, site, consentSetting.Version, consentSetting)
+		check(err)
 		before, err := restored.GetMeasurementSetting(ctx, site)
 		check(err)
 		if before.Enabled || before.ID != "G-TEST123" {
