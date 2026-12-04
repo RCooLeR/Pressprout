@@ -1471,16 +1471,20 @@ Validate a synthetic mail intent locally with `mail test --simulate`. For delive
 go run ./cmd/pressprout mail test --simulate --from editor@example.org --to operator@example.org --idempotency-key delivery-check
 ```
 
-For a server with an existing local MTA, `worker --mail-local-fallback` (or
-`PRESSPROUT_MAIL_LOCAL_FALLBACK=true`) opts into unauthenticated SMTP at
-`127.0.0.1:25` before the site's mail routes have ever been configured. It is off
-by default and cannot be combined with a routes file or individual SMTP settings.
-Saved site routes take precedence; removing them stops delivery, including after
-a worker restart. Database or configuration failures never trigger local delivery.
-The normal durable queue and password recovery sender/key requirements still
-apply. Pressprout does not install a mail server, and local acceptance does not
-guarantee mailbox or spam-folder delivery. See [local server mail](docs/mail-providers.md#send-through-the-local-server-before-configuring-a-provider)
-for deployment requirements and worker diagnostics.
+Before mail routes have ever been configured, the worker automatically sends
+directly to recipients' mail servers. No provider credentials, local mail daemon
+or enable flag is needed. Explicit SMTP settings and saved site routes take
+precedence. Removing saved routes stops delivery, including after a restart;
+database or configuration errors never activate the fallback.
+The former `--mail-local-fallback` option and `PRESSPROUT_MAIL_LOCAL_FALLBACK`
+environment variable are accepted for compatibility but no longer affect delivery.
+
+The built-in sender uses verified STARTTLS, public DNS MX destinations and the
+normal durable queue. Password recovery keeps its sender, verified recovery
+address and shared encryption-key requirements. The host needs outbound TCP 25
+and an appropriately configured sending domain; recipient acceptance is not a
+guarantee of inbox or spam-folder delivery. See [built-in mail delivery](docs/mail-providers.md#built-in-mail-delivery)
+for requirements and diagnostics.
 
 #### Route mail by sender
 

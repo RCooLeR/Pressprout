@@ -2508,7 +2508,10 @@
     "Retries": "リトル",
     "Use the sender override as the return path too": "送信者を返信経路として使用することもできます。",
     "Retry through the fallback connection after a temporary failure": "暫定的な故障後のパラグラフ接続を再起動",
-    "Keep connection": "つながり続ける"
+    "Keep connection": "つながり続ける",
+    "Built-in direct delivery": "組み込みの直接配信",
+    "Automatic delivery to recipient mail servers": "宛先メールサーバーへの自動配信",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "メール経路を一度も保存していない間は、自動的に配信されます。ローカルのメールサーバーは不要です。送信ポート25への通信許可と送信ドメインの設定が必要です。保存済みの経路を削除すると配信は停止します。"
   },
   "features/media/media-messages": {
     "Media Library": "メディア図書館",

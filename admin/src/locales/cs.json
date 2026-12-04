@@ -2526,7 +2526,10 @@
     "Retries": "Retry",
     "Use the sender override as the return path too": "Použijte také odesílatele jako zpáteční cestu",
     "Retry through the fallback connection after a temporary failure": "Přepnutí zpětného připojení po dočasném selhání",
-    "Keep connection": "Udržujte spojení"
+    "Keep connection": "Udržujte spojení",
+    "Built-in direct delivery": "Vestavěné přímé doručování",
+    "Automatic delivery to recipient mail servers": "Automatické doručování na poštovní servery příjemců",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Dokud nejsou uloženy žádné poštovní trasy, doručování probíhá automaticky. Místní poštovní server není potřeba. Je nutný povolený odchozí port 25 a nastavená odesílací doména. Odstraněním uložených tras se doručování zastaví."
   },
   "features/media/media-messages": {
     "Media Library": "Mediální knihovna",

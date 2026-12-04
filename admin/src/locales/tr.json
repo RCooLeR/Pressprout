@@ -2514,7 +2514,10 @@
     "Retries": "Geri Dönüş",
     "Use the sender override as the return path too": "Geri dönüş yolu olarak da göndericinin üstünü kullanın",
     "Retry through the fallback connection after a temporary failure": "Geçici bir arıza sonrası fallback bağlantısını yeniden kullanın",
-    "Keep connection": "Bağlantı tutun"
+    "Keep connection": "Bağlantı tutun",
+    "Built-in direct delivery": "Yerleşik doğrudan teslimat",
+    "Automatic delivery to recipient mail servers": "Alıcıların posta sunucularına otomatik teslimat",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Posta rotaları hiç kaydedilmediği sürece teslimat otomatik yapılır. Yerel bir posta sunucusu gerekmez. Giden 25 numaralı bağlantı noktası açık olmalı ve gönderen etki alanı yapılandırılmalıdır. Kaydedilmiş rotaların kaldırılması teslimatı durdurur."
   },
   "features/media/media-messages": {
     "Media Library": "Medya Kütüphanesi",

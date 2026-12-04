@@ -1,9 +1,10 @@
 # Mail provider support
 
-Pressprout currently sends through generic SMTP, the Postmark Email API, Amazon SES API v2, the Mailgun API and the SendGrid API. It does not yet match FluentSMTP's native provider catalog. A provider offering SMTP may work through the generic connection when it supports the authentication and TLS modes below; that is not a native API adapter or an OAuth mailbox connection.
+Pressprout includes automatic direct-to-MX delivery and sends through generic SMTP, the Postmark Email API, Amazon SES API v2, the Mailgun API and the SendGrid API. It does not yet match FluentSMTP's native provider catalog. A provider offering SMTP may work through the generic connection when it supports the authentication and TLS modes below; that is not a native API adapter or an OAuth mailbox connection.
 
 | Connection | Sending | Credentials | Acceptance receipt | Provider event intake | Local recipient suppression |
 | --- | --- | --- | --- | --- | --- |
+| Built-in | Recipient MX over verified STARTTLS | None | Receiving SMTP server acknowledgement | None | None |
 | SMTP | SMTP relay | Optional username/password using AUTH PLAIN over verified TLS; unauthenticated relay also supported | No provider receipt ID; the attempt records the relay result | None | None |
 | Postmark | Native Email API | Server token in a private worker-host file | Private message ID, retained only with the accepted attempt | Optional authenticated delivery, bounce and complaint reports | None |
 | Amazon SES | Native API v2 | AWS deployment credential chain | Private message ID, retained only with the accepted attempt | None | None |
@@ -12,54 +13,64 @@ Pressprout currently sends through generic SMTP, the Postmark Email API, Amazon 
 
 SMTP supports STARTTLS and implicit TLS with certificate verification and TLS 1.2 or later. STARTTLS is required when selected; a relay that does not offer it fails. Plaintext mode is limited to an explicitly allowed local relay, and credentials are not sent without TLS. There is no XOAUTH2, OAuth browser connection, refresh-token store, Gmail API adapter or Microsoft Graph mail adapter. The Desk's sign-in identity provider is a separate feature.
 
-## Send through the local server before configuring a provider
+## Built-in mail delivery
 
-An operator can opt a worker into the server's local mail transfer agent (MTA),
-such as Postfix or Exim, with `--mail-local-fallback` or
-`PRESSPROUT_MAIL_LOCAL_FALLBACK=true`. The default is off. The worker submits queued
-mail to **127.0.0.1:25**, without authentication or TLS. Pressprout does not install
-an MTA, invoke a `sendmail` executable or deliver directly to recipient MX servers.
-An MTA must already accept local submissions in the worker's network namespace;
-in a container, loopback refers to that container, not its host.
+The former `--mail-local-fallback` option and `PRESSPROUT_MAIL_LOCAL_FALLBACK`
+environment variable are deprecated compatibility settings. They are accepted but
+do not enable, disable, or select delivery; remove them from deployment settings.
 
-```sh
-pressprout worker --mail-local-fallback --account-recovery-key-file /run/secrets/recovery-key
-```
+Run the normal worker. When the site has never configured mail routes, it uses
+the embedded outbound sender automatically. There is no enable flag, local SMTP
+daemon, provider account or inbound listening port. The durable CMS queue owns
+retry timing, expiry and reconciliation; the sender delivers one message to one
+recipient at a time.
 
-Use the normal deployment database and site settings. Password recovery still
-requires `serve` to have an admin origin, a valid `--account-recovery-from` mailbox
-and the same recovery key as the worker, and the account must have a verified
-recovery address. Enabling local fallback does not enable password recovery by
-itself. It applies to all queued mail for the site, including recovery messages;
-no email is sent outside the durable queue.
+An explicit routes file or SMTP connection takes precedence. Saving site routes
+replaces the built-in sender. Removing those routes stops delivery even after a
+restart: the durable route generation records the operator's change. Invalid
+routes, missing credentials and database failures pause delivery rather than
+activate the built-in sender. Previously queued mail remains governed by the
+normal retention, retry and recovery-link validity rules.
 
-The fallback activates only after a successful database snapshot establishes that
-the site's mail routes have **never** been configured: both the route version and
-its durable change counter are zero. Saving site routes replaces local delivery
-within the usual worker reload interval. Removing those routes stops delivery,
-including after a worker restart; removal does not reactivate this fallback.
-Database errors, invalid routes and unavailable credential files pause delivery.
-The flag cannot be combined with a deployment routes file or individual SMTP
-settings. To use a local MTA as a fallback for an already configured provider,
-instead add a named SMTP connection at `127.0.0.1:25` with `"mode":"plain"` and
-`"allow_local_plaintext":true`, and select it as the routes' explicit fallback.
+The sender follows DNS MX preference and uses the recipient domain's address
+records only when it has no MX records. A null MX means the domain accepts no
+mail. Connections use pinned public IP addresses on TCP 25; private, loopback,
+link-local and reserved destinations are refused. STARTTLS with a trusted
+certificate for the MX hostname and TLS 1.2 or later is required. There is no
+plaintext downgrade. DNS lookup and all connection attempts share a 20-second
+budget inside the worker's 30-second attempt deadline. The MIME message is
+limited to 2 MiB after rendering.
 
-Worker diagnostics retain `"configuration":"site"` and report
-`"local_fallback":true` when opted in. While selected, they also report
-`"local_fallback_active":true`, default connection `local-server` and its loopback
-SMTP settings. These describe configuration, not MTA availability or delivery.
-The same `local-server` connection key appears in delivery attempt history.
-An SMTP acknowledgement records acceptance by the local MTA, not delivery to a
-mailbox. A lost acknowledgement remains unknown and is not automatically retried
-or switched to a provider. Inspect the MTA's queue and logs before reconciliation.
+Password resets and recovery-address confirmation use the existing sealed
+queue envelopes, sender configuration, shared recovery key and freshness checks.
+The durable submission boundary is recorded before the final SMTP DATA
+terminator. An ambiguous acknowledgement becomes `unknown`, with no automatic
+resend or transport switch. An accepted message means the receiving SMTP
+server acknowledged responsibility; it does not prove inbox delivery.
 
-The server operator remains responsible for the MTA's outbound delivery, queue,
-domain authentication and DNS. A host with outbound SMTP blocked, rejected sender
-identity or unsuitable DNS may deliver nothing; messages are not guaranteed to
-reach even the spam folder. Use the normal test-message workflow and check the
-recipient mailbox before relying on this path for password recovery.
+Worker diagnostics report `configuration: "site"`, `builtin_fallback: true`
+and, while selected, `builtin_fallback_active: true`. Its connection key is
+`built-in-direct`, transport `direct`, security `starttls`. The same connection
+key appears in attempt history. These fields describe selection, not a network
+probe. Outcome codes are bounded and redact addresses, server replies and
+message contents.
 
-For the native connections, follow [Amazon SES configuration](ses-mail.md), [Mailgun configuration](mailgun.md), [SendGrid configuration](sendgrid-mail.md) and [Postmark event configuration](postmark-events.md). Event intake does not activate itself when a sending connection is saved. Postmark requires explicit server/stream binding, independent deployment secrets and an operator-controlled activation generation. A receiving-server delivery report is not evidence that a message reached the inbox or was read. Bounce/complaint reports are currently informational; Pressprout does not yet use them to block future mail, reactivate recipients or synchronize provider suppression lists.
+The server still needs outbound TCP 25. Configure SPF to authorize its public
+sending IP and arrange matching forward/reverse DNS with the host provider.
+Keep the sender domain aligned with the envelope sender. Receiving services
+may reject mail from an unconfigured domain or an unsuitable IP rather than
+place it in spam. The embedded sender does not configure DNS, sign DKIM, receive
+bounces, provide mailboxes, or implement MTA-STS/DANE policy discovery. It checks
+the MX server certificate; it does not authenticate DNS answers. A configured
+provider remains appropriate where direct outbound access or domain control is
+unavailable.
+
+Protocol references: [SMTP routing and acceptance](https://www.rfc-editor.org/rfc/rfc5321),
+[null MX](https://www.rfc-editor.org/rfc/rfc7505),
+[STARTTLS](https://www.rfc-editor.org/rfc/rfc3207),
+[MTA-STS policy](https://www.rfc-editor.org/rfc/rfc8461).
+[Gmail's sender requirements](https://support.google.com/mail/answer/81126)
+describe the domain authentication, TLS and DNS prerequisites for its recipients.
 
 ## Other providers
 
