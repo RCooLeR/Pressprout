@@ -25,6 +25,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if op := machineops.SchemaConfigurationOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.AccountAuditOperation(method, pattern); op != "" {
 		return op
 	}
@@ -190,6 +193,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	isCreate := operation == "createDraft"
 	isNavigation := machineops.NavigationOperation(r.Method, pattern) != ""
 	isCollection := machineops.ContentCollectionOperation(r.Method, pattern) != ""
+	isSchemaConfiguration := machineops.SchemaConfigurationOperation(r.Method, pattern) != ""
 	isDiagnosticRead := machineops.DiagnosticReadOperation(r.Method, pattern) != ""
 	isRedirectRead := machineops.RedirectReadOperation(r.Method, pattern) != ""
 	isTaxonomyInspection := machineops.TaxonomyInspectionOperation(r.Method, pattern) != ""
@@ -205,7 +209,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	isAnalytics := machineops.AnalyticsOperation(r.Method, pattern) != ""
 	isDiscussion := machineops.DiscussionOperation(r.Method, pattern) != ""
 	target, err := uuid.Parse(pathID)
-	if !isAccountAudit && !isDiagnosticRead && !isManagedAccounts && !isRedirectRead && !isMediaSelections && !isRoles && !isForms && !isReviewQueue && !isSEO && !isSchema && !isCreate && !isNavigation && !isCollection && !isTaxonomyWrite && !isTaxonomyInspection && !isSearch && !isMedia && !isMediaWrite && !isReading && !isConsent && !isMeasurement && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
+	if !isSchemaConfiguration && !isAccountAudit && !isDiagnosticRead && !isManagedAccounts && !isRedirectRead && !isMediaSelections && !isRoles && !isForms && !isReviewQueue && !isSEO && !isSchema && !isCreate && !isNavigation && !isCollection && !isTaxonomyWrite && !isTaxonomyInspection && !isSearch && !isMedia && !isMediaWrite && !isReading && !isConsent && !isMeasurement && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
 		failure(w, storage.ErrNotFound)
 		return true
 	}
@@ -342,6 +346,15 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 			r.SetPathValue("key", navigationParts[1])
 		}
 		a.authorityNavigation(tracked, r, storage.OperationAuthority(authority), operation)
+	} else if isSchemaConfiguration {
+		if operation == "getTypeSettings" {
+			r.SetPathValue("id", strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/v1/types/"), "/settings"))
+		} else {
+			location, key, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/api/v1/field-groups/"), "/")
+			r.SetPathValue("location", location)
+			r.SetPathValue("key", key)
+		}
+		a.authoritySchemaConfiguration(tracked, r, storage.OperationAuthority(authority), operation)
 	} else if isDiagnosticRead {
 		a.authorityDiagnosticRead(tracked, r, storage.OperationAuthority(authority), operation)
 	} else if isRedirectRead {
