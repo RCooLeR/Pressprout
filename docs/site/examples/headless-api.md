@@ -343,6 +343,48 @@ problem and may ask the visitor to restart. It does not provide a form schema.
 Allowing the frontend origin for anonymous reads grants no cross-origin POST
 access to either service.
 
+For an independent form UI, read `/_pressprout/api/v1/forms?key=contact` using
+the existing anonymous read origin policy. This returns explicit controls and
+the exact form version, with no answers or private delivery configuration.
+The [public form contract](../../public-content-api.md#read-one-public-form-definition)
+explains the field shapes and separate `--public-form-origin` submission opt-in.
+Render every control. A `conditional` field remains editable and is required
+only when its server-side condition applies; the boolean is not a client
+visibility rule. Keep `max_bytes` separate from the optional Unicode-character
+`max_length`. Keep integer and decimal values as strings.
+
+Prepare the URL-encoded payload once per response, using the returned version,
+`crypto.randomUUID()` as `submission_id`, and declared field UUID names
+(repeated `UUID[]` names for multiple choices). Retain the ID and encoded body
+while the result is uncertain. Submit to the returned `submit_url`:
+
+```js
+async function sendForm(submitURL, encodedBody, signal) {
+  const response = await fetch(submitURL, {
+    method: "POST", credentials: "omit", redirect: "error", cache: "no-store",
+    headers: {
+      Accept: "application/vnd.pressprout.form+json",
+      "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+    },
+    body: encodedBody, signal,
+  });
+  const json = response.headers.get("Content-Type") ===
+    "application/vnd.pressprout.form+json";
+  return { status: response.status, retryAfter: response.headers.get("Retry-After"),
+    result: json ? await response.json() : null };
+}
+```
+
+Use the same configured-origin URL checks and bounded abort handling as the
+reader. Do not log answers or store them in a URL. Confirm completion only from
+a successful result with a receipt. Keep the original ID and payload after a
+network error, timeout or 503; show an explicit retry instead of automatically
+sending another response. A known validation rejection lets the visitor edit.
+A changed form, conflicting response or unavailable form needs a deliberate
+restart. Refetch the definition before starting another response. Replays do
+not bypass a subsequent form edit or disable. The hosted form remains usable
+without the independent UI. Discussion still uses the hosted flow above.
+
 ## Preview a saved draft in the desk
 
 Save the draft, select **Create preview link**, then **Open preview**. Check

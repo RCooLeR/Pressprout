@@ -164,6 +164,81 @@ Integer and decimal values and price amounts use exact decimal strings. This pre
 
 The API does not execute private module envelopes. `body.incomplete: true` reports content that needs an additional public presentation contract. Use `canonical_url` to open its HTML presentation. Read menus from `/navigation` and page collections from `collections_url`. A page assigned as the posts page has `posts_page: true` and an empty saved body and fields. Its `posts` collection supplies the public cards. The `noindex` flag reflects the article's effective crawler restriction and does not make a public article private.
 
+## Read one public form definition
+
+`GET /_pressprout/api/v1/forms?key=contact` returns the current enabled form
+on this site. `HEAD` and conditional reads use the same current-state checks.
+Use an exact configured key; this endpoint does not enumerate forms. Forms
+follow the hosted form's site ownership and saved locale, independently of
+article publication and reader language configuration.
+
+The response contains `key`, `title`, `locale`, an exact decimal-string
+`version`, `hosted_url`, `submit_url` and ordered `fields`. Each field contains
+`id`, `label`, `kind`, `required`, `conditional`, `multiple`, `max_bytes`,
+optional `max_length`, and ordered `{value,label}` options. It contains no
+editorial defaults, role configuration, delivery addresses, submitted answers
+or private receipt lookup. Render labels and options as text.
+
+Render every declared control. `required` means unconditionally required;
+`conditional` means required when the server's condition is met. As with the
+native form, this boolean does not expose a visibility expression or let the
+client decide whether conditional validation passes. Leave those controls
+editable without unconditional HTML `required`; the server checks the values.
+`max_bytes` is the 16,384-byte UTF-8 bound per submitted field value. Multiple
+choices must fit that bound as a JSON string array, including escaping.
+`max_length`, when present, is a separate schema limit in Unicode characters
+for text or each choice token. Integer and decimal inputs remain strings.
+
+A strong ETag covers the bounded definition. The server rechecks the complete
+enabled definition and restore epoch before returning bytes, HEAD metadata
+or 304. Editing or disabling a form invalidates old controls. A failed recheck
+returns an error without an ETag. The public-read origin setting allows only
+GET/HEAD/OPTIONS here; it grants no submission authority.
+
+## Submit a visitor form from another frontend
+
+The existing `POST /_pressprout/forms/{key}` has an independent opt-in setting:
+
+```sh
+pressprout serve --public-content-api \
+  --public-content-api-origin https://reader.example \
+  --public-form-origin https://reader.example
+```
+
+Repeat `--public-form-origin` for up to 32 exact HTTPS or loopback HTTP origins,
+or use `PRESSPROUT_PUBLIC_FORM_ORIGINS`. It is independent of the optional
+reader API. Without it, the native same-origin form and its JSON enhancement
+retain their original behavior. It enables no discussion, Desk, MCP or reader
+route. Command preflights allow POST with Accept/Content-Type only, no
+credentials and no preflight caching; anonymous read CORS remains read-only.
+
+An external request needs its exact allowed browser Origin, exactly
+`Accept: application/vnd.pressprout.form+json`, and
+`Content-Type: application/x-www-form-urlencoded` (optional UTF-8 charset).
+Use `credentials: "omit"`; Cookie and Authorization headers are rejected before
+storage access. Do not send admin keys. Origin checks also apply to a simple
+POST that needs no preflight.
+
+Send the current decimal-string `version`, a fresh canonical nonzero UUID as
+`submission_id`, and only the declared field UUIDs. A multiple-choice field
+uses repeated `UUID[]` names containing option values, not labels. An empty
+value is omitted unless it is a declared empty option. Each form admits 120
+distinct submissions per database minute across instances. Submissions and
+notification intents commit together as private data; submission never
+creates or publishes an article.
+
+A successful JSON result contains only `receipt`. Validation returns 422;
+429 carries `Retry-After: 60`; 409 with `restart: true` means the form or that
+submission changed. Early parsing, origin and not-found errors can be
+`text/plain`, so inspect status and Content-Type before parsing a JSON result.
+After a timeout, network failure or 503, retain the original submission ID
+and exact payload. Offer an explicit retry with those values; do not
+silently generate a new response. Exact successful replays do not queue
+another notification or charge quota. Replays still check the current form's
+enabled state and version first; a later edit or disable can require restart
+or return 404 even after an earlier commit. A new ID is for a deliberate new
+response. Hosted form links remain the fallback.
+
 ## Validation and access
 
 Successful responses without aggregate blocks use `Cache-Control: no-cache` and a strong `ETag`. Send `If-None-Match` to revalidate; the server reads current eligibility before returning 304. A withdrawal or visibility change therefore cannot be served through an old validator. Changing public field policy, approved media or the restore epoch changes the corresponding representation or validator. HEAD returns the same status and representation headers without the body. Errors use `no-store` and never include private database diagnostics.

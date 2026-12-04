@@ -3,7 +3,7 @@
   "info": {
     "title": "Pressprout public content API",
     "version": "1.0.0",
-    "description": "Opt in with serve --public-content-api or PRESSPROUT_PUBLIC_CONTENT_API. This anonymous API is served only on the configured public origin through the public Gate and IP rules. Cookies and authorization do not expand eligibility. CORS is disabled by default. Repeat --public-content-api-origin for up to 32 exact HTTPS or loopback HTTP origins to permit anonymous GET/HEAD and validated OPTIONS preflights on these routes only. Credentials and Authorization preflight headers are not supported. Allowed known-route responses vary by Origin and expose ETag, Link, Content-Language and Markdown contract headers. A disallowed or malformed Origin on a known route returns 403. Server requests without Origin retain the ordinary anonymous contract. Only current canonical public publications in configured reader locales qualify. Core presentation DTOs omit editorial fields, raw revisions, original media, and private module attributes. Exact software_release and topic_id selectors use existing native importer bindings. Releases are not implicitly merged, latest is not inferred, and mutable import correction metadata is not publication provenance. Conditional cached representations check current eligibility before returning 304. The search and terms endpoints use no-store; errors also use no-store. Responses are bounded at 16 MiB. Resolve endpoints also accept format=markdown, derived from the same public DTO with exact locale/release context and an explicit incomplete-presentation marker. The site endpoint separately exposes only public branding for an exact configured locale and allowlisted date conventions; it contains no private General settings or homepage assignments."
+    "description": "Opt in with serve --public-content-api or PRESSPROUT_PUBLIC_CONTENT_API. The anonymous read API is served only on the configured public origin through the public Gate and IP rules. Cookies and authorization do not expand eligibility. CORS is disabled by default. Repeat --public-content-api-origin for up to 32 exact HTTPS or loopback HTTP origins to permit anonymous GET/HEAD and validated OPTIONS preflights on these routes only. Credentials and Authorization preflight headers are not supported. Allowed known-route responses vary by Origin and expose ETag, Link, Content-Language and Markdown contract headers. A disallowed or malformed Origin on a known route returns 403. Server requests without Origin retain the ordinary anonymous read contract. Article reads require current canonical public publications in configured reader locales. Core presentation DTOs omit editorial fields, raw revisions, original media, and private module attributes. Exact software_release and topic_id selectors use existing native importer bindings. Releases are not implicitly merged, latest is not inferred, and mutable import correction metadata is not publication provenance. Conditional cached representations check current eligibility before returning 304. The search and terms endpoints use no-store; errors also use no-store. Responses are bounded at 16 MiB. Resolve endpoints also accept format=markdown, derived from the same public DTO with exact locale/release context and an explicit incomplete-presentation marker. The site endpoint separately exposes only public branding for an exact configured locale and allowlisted date conventions; it contains no private General settings or homepage assignments. The forms endpoint separately exposes one enabled site-owned form definition in its saved locale, independently of article publication and configured reader locales. The existing /_pressprout/forms/{key} visitor POST is outside the read API root: external JSON-result submissions require a separate public-form-origin command allowlist, exact Origin and vendor Accept, URL-encoded input and no credentials. Missing Origin is refused for visitor commands; public-read CORS never grants POST."
   },
   "servers": [
     {
@@ -12,6 +12,513 @@
   ],
   "security": [],
   "paths": {
+        "/forms": {
+        "get": {
+          "operationId": "getPublicFormDefinition",
+          "summary": "Read one current enabled public form definition",
+          "description": "Site-owned like the native hosted form, independently of article publication and reader locale configuration. Explicit presentation DTO only: no delivery settings, editorial defaults, private answers or receipt lookup. Rechecks the complete enabled definition and runtime epoch after serialization before 200 or 304. Public read CORS never grants POST permission. All controls are rendered; conditional marks server-evaluated required validation, without publishing editorial rules.",
+          "parameters": [
+            {
+              "name": "key",
+              "in": "query",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,62}$"
+              },
+              "description": "Exact configured form key; no enumeration or locale override."
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Current definition. Strong ETag, no-cache and Content-Language; response bounded at 16 MiB.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "title",
+                      "locale",
+                      "version",
+                      "hosted_url",
+                      "submit_url",
+                      "fields"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,62}$"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "locale": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]{0,18}$",
+                        "description": "Exact positive signed-64-bit decimal form version; retain as a string in JavaScript."
+                      },
+                      "hosted_url": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "submit_url": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "fields": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 32,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "label",
+                            "kind",
+                            "required",
+                            "conditional",
+                            "multiple",
+                            "max_bytes",
+                            "options"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "label": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "enum": [
+                                "text",
+                                "integer",
+                                "decimal",
+                                "date",
+                                "boolean",
+                                "json",
+                                "color"
+                              ]
+                            },
+                            "required": {
+                              "type": "boolean",
+                              "description": "Unconditionally required native control."
+                            },
+                            "conditional": {
+                              "type": "boolean",
+                              "description": "Required under a server-evaluated condition. Render this control without unconditional HTML required; the server validates its applicability. This is not a client visibility expression."
+                            },
+                            "multiple": {
+                              "type": "boolean"
+                            },
+                            "max_bytes": {
+                              "type": "integer",
+                              "const": 16384,
+                              "description": "Maximum UTF-8 bytes in the submitted field value. For a multiple choice this includes the JSON array encoding, not URL encoding."
+                            },
+                            "max_length": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "description": "Optional schema limit in Unicode characters for text or each choice token; independent of max_bytes. Omitted means no smaller schema character limit."
+                            },
+                            "options": {
+                              "type": "array",
+                              "maxItems": 1024,
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "value",
+                                  "label"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "304": {
+              "description": "Current definition still matches the validator."
+            },
+            "400": {
+              "description": "Missing, duplicate, unknown or malformed query."
+            },
+            "404": {
+              "description": "Form is absent or disabled on this site."
+            },
+            "503": {
+              "description": "Current enabled definition or restore epoch could not be confirmed, or bounded serialization failed."
+            },
+            "403": {
+              "$ref": "#/components/responses/PublicCORSRefused"
+            }
+          }
+        },
+        "head": {
+          "operationId": "headPublicFormDefinition",
+          "summary": "Read current public form headers",
+          "parameters": [
+            {
+              "name": "key",
+              "in": "query",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,62}$"
+              },
+              "description": "Exact configured form key; no enumeration or locale override."
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Current GET headers with no body."
+            },
+            "304": {
+              "description": "Current definition matches the validator."
+            },
+            "400": {
+              "description": "Missing, duplicate, unknown or malformed query."
+            },
+            "404": {
+              "description": "Form is absent or disabled on this site."
+            },
+            "503": {
+              "description": "Current enabled definition or restore epoch could not be confirmed, or bounded serialization failed."
+            },
+            "403": {
+              "$ref": "#/components/responses/PublicCORSRefused"
+            }
+          }
+        },
+        "options": {
+          "operationId": "optionsPublicFormDefinition",
+          "summary": "Validate anonymous read preflight",
+          "description": "Only configured public-content-api-origin GET/HEAD preflight; never POST. No form lookup.",
+          "responses": {
+            "204": {
+              "description": "Allowed read preflight."
+            },
+            "403": {
+              "$ref": "#/components/responses/PublicCORSRefused"
+            }
+          }
+        }
+      },
+      "/_pressprout/forms/{key}": {
+        "post": {
+          "servers": [
+            {
+              "url": "/"
+            }
+          ],
+          "operationId": "submitPublicForm",
+          "summary": "Submit a private visitor response to a configured public form",
+          "description": "Existing native form POST. Same-origin navigation remains available without opt-in. External browser submission requires an independent --public-form-origin allowlist, exactly one matching Origin, exact Accept application/vnd.pressprout.form+json, and no Cookie or Authorization headers. It does not use admin credentials or the public-read origin list. URL-encoded fields use canonical field UUID names; multiple choices use repeated UUID[] names. Values are strings, preserving integer/decimal precision. Body at most 1585152 bytes, at most 32 declared fields, each UTF-8 value at most 16384 bytes; a list JSON array must fit the same byte limit. The server rechecks enabled form/version, allowed fields, typed values, conditional requirements and a shared 120-distinct-submissions/database-minute cap. Same ID/version/canonical values return the original receipt without another notification or quota charge, subject to current enabled/version checks. Preserve the exact ID and payload after timeout, network loss or 503; never automatically create a new response. A changed form or conflicting ID returns 409/restart. Private submission and notification intents commit together; no article is created or published. Protocol errors may be plain text. Without exact vendor Accept, native same-origin POST returns HTML.",
+          "parameters": [
+            {
+              "name": "key",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,62}$"
+              }
+            },
+            {
+              "name": "Origin",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "const": "application/vnd.pressprout.form+json"
+              },
+              "description": "Required for external JSON-result commands."
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/x-www-form-urlencoded": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "version",
+                    "submission_id"
+                  ],
+                  "maxProperties": 34,
+                  "properties": {
+                    "version": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,18}$"
+                    },
+                    "submission_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Client-generated canonical nonzero UUID. Identity for replay, not authorization."
+                    }
+                  },
+                  "additionalProperties": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "array",
+                        "maxItems": 1024,
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Private receipt only; no submitted values. private, no-store.",
+              "content": {
+                "application/vnd.pressprout.form+json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "receipt": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "problem": {
+                        "type": "string"
+                      },
+                      "restart": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Malformed or duplicate protocol fields; nothing accepted.",
+              "content": {
+                "text/plain": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Missing/refused Origin, external credentials or external non-vendor Accept; nothing accepted.",
+              "content": {
+                "text/plain": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Wrong host/path/query, absent or disabled form. An old receipt does not bypass current availability.",
+              "content": {
+                "text/plain": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "Current form version or submission payload changed; restart deliberately.",
+              "content": {
+                "application/vnd.pressprout.form+json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "receipt": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "problem": {
+                        "type": "string"
+                      },
+                      "restart": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "413": {
+              "description": "Request body too large.",
+              "content": {
+                "text/plain": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "415": {
+              "description": "Only UTF-8 URL-encoded input is supported.",
+              "content": {
+                "text/plain": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "Unexpected field, invalid typed value or missing applicable required field.",
+              "content": {
+                "application/vnd.pressprout.form+json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "receipt": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "problem": {
+                        "type": "string"
+                      },
+                      "restart": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "429": {
+              "description": "Shared admission window full; Retry-After: 60 seconds. An exact successful replay is not charged.",
+              "headers": {
+                "Retry-After": {
+                  "schema": {
+                    "type": "integer",
+                    "const": 60
+                  }
+                }
+              },
+              "content": {
+                "application/vnd.pressprout.form+json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "receipt": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "problem": {
+                        "type": "string"
+                      },
+                      "restart": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "Unavailable or outcome uncertain. Keep the original ID and immutable payload for an explicit retry; no automatic new submission.",
+              "content": {
+                "application/vnd.pressprout.form+json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "receipt": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "problem": {
+                        "type": "string"
+                      },
+                      "restart": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                },
+                "text/plain": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "options": {
+          "servers": [
+            {
+              "url": "/"
+            }
+          ],
+          "operationId": "optionsPublicFormSubmission",
+          "summary": "Validate the separate form command preflight",
+          "description": "Available only with configured public-form-origin entries. Exact allowed Origin; Access-Control-Request-Method must be POST; only Accept and Content-Type requested headers. No credentials. No form lookup, no read access, no Access-Control-Allow-Credentials. max-age 0, private no-store.",
+          "parameters": [
+            {
+              "name": "key",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,62}$"
+              }
+            }
+          ],
+          "responses": {
+            "204": {
+              "description": "Allowed command preflight."
+            },
+            "403": {
+              "description": "Refused origin, credentials, method or headers."
+            },
+            "404": {
+              "description": "Wrong host/path or any query."
+            },
+            "405": {
+              "description": "External form command policy is disabled."
+            }
+          }
+        }
+      }
+,
     "/terms": {
       "get": {
         "parameters": [
