@@ -2126,12 +2126,225 @@
         }
       },
       {
+        "id": "e4a744ad-92b2-4dc5-80b7-7953337cf4ee",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Serve React pages without browser JavaScript"
+        }
+      },
+      {
+        "id": "469284f3-ca43-4875-ae72-5737f218cc0e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "In "
+                  },
+                  {
+                    "type": "text",
+                    "text": "examples/frontends/reading-room-react",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", use Node.js 24 or later and run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "npm ci",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " followed by "
+                  },
+                  {
+                    "type": "text",
+                    "text": "npm run build",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Set "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_ORIGIN",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to the CMS public origin and run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "npm start",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Open "
+                  },
+                  {
+                    "type": "text",
+                    "text": "http://127.0.0.1:3000/?locale=en",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with an exact configured language."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The Node server fetches public data anonymously. It needs no browser CORS entry or admin credentials. Each link loads a fresh HTML page without client hydration. The React and Vue browser applications still require JavaScript and an allowed origin for cross-origin API reads."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The server keeps no CMS response cache. It rereads the current resources even for conditional HTML requests. When all data responses allow revalidation with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-cache",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", it hashes the rendered page and compares the resulting "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Private or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " data suppresses the validator. Withdrawal returns 404 without the old article."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The reader displays initial collection cards and continuation links. Open the original CMS page for archive filter controls, custom fields and unsupported blocks. Reader pages stay "
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". See "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site/examples/headless-api.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for the desktop list and Arabic mobile article captured with JavaScript disabled."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "b165593a-fd16-452a-a33f-b4e8298ce9e8",
         "type": "core.heading",
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Run a reader and keep visitor actions on the CMS"
+          "text": "Use the example readers and hosted visitor pages"
         }
       },
       {
@@ -2239,6 +2452,184 @@
         }
       },
       {
+        "id": "aee67e07-b63f-4c7b-9b44-7f05cbda41dd",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Build a separate public form"
+        }
+      },
+      {
+        "id": "e481071a-b7ca-41f7-9247-2930605ca8dd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For a form named "
+                  },
+                  {
+                    "type": "text",
+                    "text": "contact",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /_pressprout/api/v1/forms?key=contact",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The enabled form supplies its own language, controls and exact decimal "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " string. Keep that string intact. Show all controls, including those marked "
+                  },
+                  {
+                    "type": "text",
+                    "text": "conditional",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The server decides when those fields are required."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "To accept submissions from a separate browser app, configure its exact origin independently with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-form-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Keep the read origin configured for the definition. Send a credential-free, URL-encoded POST to the returned "
+                  },
+                  {
+                    "type": "text",
+                    "text": "submit_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept: application/vnd.pressprout.form+json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Use the declared field IDs and a fresh "
+                  },
+                  {
+                    "type": "text",
+                    "text": "submission_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from "
+                  },
+                  {
+                    "type": "text",
+                    "text": "crypto.randomUUID()",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Send multiple choices as repeated "
+                  },
+                  {
+                    "type": "text",
+                    "text": "UUID[]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " names."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Check the HTTP status and content type before reading the receipt. Some errors are plain text. After a network interruption or 503, offer a deliberate retry with the same ID, form version and encoded answers. A 409 means the form or submitted response changed. Fetch the definition again and confirm a restart with the visitor. This permission covers form submissions only. Discussion still uses the hosted page."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "ef5eab1d-7131-40df-ac58-7084013b380f",
         "type": "core.heading",
         "version": 1,
@@ -2298,7 +2689,7 @@
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "a3ab4d1fed4375318f0af891ca4ec21d0215155cfbf6aa537f487893519f4d66",
+  "facts_sha256": "ae121773c6c92a60b65ae4a3704f6b108244ec3284901d92c9db182dc68c581f",
   "title": "Using the public content API",
   "topic_id": "api.public"
 }
