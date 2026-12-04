@@ -44,6 +44,11 @@ func (s *Store) loadRevisionThemeFields(ctx context.Context, tx *sql.Tx, item Pu
 		return nil, err
 	}
 	values = omitHiddenFlexibleRows(values, visible, hidden)
+	return s.projectRevisionThemeFields(ctx, tx, item, schemaVersion, policyVersion, visible, active, values)
+}
+
+func (s *Store) projectRevisionThemeFields(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64,
+	visible map[uuid.UUID]FieldDefinition, active []FieldDefinition, values []FieldValue) (content.ThemeFields, error) {
 	links, err := s.themeArticleLinks(ctx, tx, item, visible, values)
 	if err != nil {
 		return nil, err

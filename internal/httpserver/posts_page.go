@@ -88,7 +88,7 @@ func (h *publicHandler) servePostsPage(w http.ResponseWriter, r *http.Request, p
 		rows = rows[:result.PostsPerPage]
 		page.Next = page.CanonicalURL + "?after=" + encodeArchiveCursorWithOrder(rows[len(rows)-1], true)
 	}
-	page.Items = archiveItems(h.origin, rows)
+	page.Items = h.publicArchiveItems(rows)
 	if h.search != nil {
 		archiveSearchLink(&page, h.origin)
 	}

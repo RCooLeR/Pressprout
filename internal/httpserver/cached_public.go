@@ -142,6 +142,19 @@ func (p *cachedPublic) serve(h *publicHandler, w http.ResponseWriter, r *http.Re
 			h.servePostsPage(w, r, path, gate.Item.ContentID)
 			return
 		}
+		if gate.TypeNamespace == "core" && gate.TypeKey == "page" && gate.LayoutKey != "" {
+			themeCtx, cancel := context.WithTimeout(ctx, publicLookupTimeout)
+			theme, err := p.renderer(themeCtx, gate.Theme)
+			cancel()
+			if err != nil {
+				publicReadError(w, r, err)
+				return
+			}
+			if _, bound := theme.ArchivePageBinding(gate.LayoutKey); bound {
+				p.uncached(ctx, h, w, r, path, "live_archive", false, capture)
+				return
+			}
+		}
 		value, decision, err := p.cache.resolve(ctx, gate, func(loadCtx context.Context) (representation, error) {
 			actual, page, err := p.httpArticle(loadCtx, h, path, true)
 			if err != nil {
@@ -221,6 +234,21 @@ func (p *cachedPublic) uncached(ctx context.Context, h *publicHandler, w http.Re
 		traceDecision(capture, "posts_page", "live_archive", gate)
 		h.servePostsPage(w, r, path, gate.Item.ContentID)
 		return
+	}
+	if page.TypeNamespace == "core" && page.TypeKey == "page" && page.LayoutKey != "" {
+		theme, err := p.renderer(ctx, gate.Theme)
+		if err != nil {
+			p.cache.release()
+			publicReadError(w, r, err)
+			return
+		}
+		_, available := h.collections.(typedCollectionReader)
+		if _, bound := theme.ArchivePageBinding(page.LayoutKey); bound && available {
+			p.cache.release()
+			traceDecision(capture, "typed_archive_page", "live_archive", gate)
+			h.serveAttachedArchive(ctx, w, r, page, canonical, theme)
+			return
+		}
 	}
 	value, err := p.render(ctx, h, gate, page, canonical, anonymous, measurementEligibleRequest(r), capture)
 	if errors.Is(err, errUnknownDependencies) {

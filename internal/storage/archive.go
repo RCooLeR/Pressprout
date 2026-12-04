@@ -31,6 +31,12 @@ func (c ArchiveCursor) Valid() bool {
 }
 
 type ArchiveQuery struct {
+	ChoiceFilters map[string]string
+	// ArchiveSlug is the current configured slug. AttachedPage is set by
+	// the public renderer after resolving an explicit article layout binding.
+	ArchiveSlug  string
+	AttachedPage bool
+
 	SiteID, TypeID uuid.UUID
 	HostID         uuid.UUID
 	Locale         string
@@ -38,6 +44,9 @@ type ArchiveQuery struct {
 	After          *ArchiveCursor
 	Filter         *FilterExpr
 	StickyFirst    bool
+	typedArchive   bool
+	choiceSchemas  []int64
+	choiceFields   []FieldDefinition
 	omitExcerpt    bool
 	// omitNoIndexTypes keeps out the types the SEO settings mark noindex.
 	omitNoIndexTypes bool
@@ -62,6 +71,9 @@ type FilterExpr struct {
 // ListPublished reads the current public selection. A field filter requires one
 // explicit content type to resolve its field IDs and comparison rules.
 func (s *Store) ListPublished(ctx context.Context, q ArchiveQuery) ([]PublishedItem, error) {
+	if len(q.ChoiceFilters) != 0 || q.ArchiveSlug != "" || q.AttachedPage {
+		return nil, ErrInvalid
+	}
 	return s.listPublished(ctx, q, uuid.Nil, nil, nil)
 }
 
@@ -142,6 +154,11 @@ func (s *Store) listPublished(ctx context.Context, q ArchiveQuery, termID uuid.U
 		query += archiveHostSQL
 		args = append(args, s.id(q.HostID))
 	}
+	if q.typedArchive {
+		query += ` AND EXISTS (SELECT 1 FROM content_items i WHERE i.content_id=p.content_id
+			AND i.site_id=p.site_id AND i.type_id=p.type_id AND i.trashed=FALSE
+			AND i.publication_generation=p.publication_generation)`
+	}
 	if q.TypeID != uuid.Nil {
 		query += " AND p.type_id=?"
 		args = append(args, s.id(q.TypeID))
@@ -203,29 +220,33 @@ func (s *Store) listPublished(ctx context.Context, q ArchiveQuery, termID uuid.U
 		if q.TypeID == uuid.Nil {
 			return nil, fmt.Errorf("%w: filters require one content type", ErrInvalid)
 		}
-		// Use one snapshot for both the active filter policy and its facts.
-		tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
-		if err != nil {
-			return nil, err
+		fields := q.choiceFields
+		if fields == nil {
+			// Use one snapshot for both the active filter policy and its facts.
+			tx := snapshot
+			if tx == nil {
+				tx, err = s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+				if err != nil {
+					return nil, err
+				}
+				defer tx.Rollback()
+				reader = tx
+			}
+			fields, err = s.activeArchiveFilterFields(ctx, tx, q)
+			if err != nil {
+				return nil, err
+			}
 		}
-		defer tx.Rollback()
-		reader = tx
-		var definition []byte
-		const schemaQuery = `SELECT v.definition FROM schema_versions v JOIN content_types t
-			ON t.type_id=v.type_id AND t.active_schema_version=v.schema_version
-			WHERE t.type_id=? AND t.site_id=? AND t.provisioning_state='active'`
-		started := time.Now()
-		err = tx.QueryRowContext(ctx, s.bind(schemaQuery), s.id(q.TypeID), s.id(q.SiteID)).Scan(&definition)
-		diagnostics.SQL(ctx, "public_archive_filter_schema", schemaQuery, started)
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, ErrNotFound
-		}
-		if err != nil {
-			return nil, err
-		}
-		fields, err := decodeSchemaDefinition(definition)
-		if err != nil {
-			return nil, err
+		if q.choiceSchemas != nil {
+			if len(q.choiceSchemas) == 0 {
+				query += " AND FALSE"
+			} else {
+				query += ` AND (SELECT a.schema_version FROM article_revisions a WHERE a.content_id=p.content_id
+					AND a.type_id=p.type_id AND a.revision=p.revision) IN (` + strings.Repeat("?,", len(q.choiceSchemas)-1) + "?)"
+				for _, version := range q.choiceSchemas {
+					args = append(args, version)
+				}
+			}
 		}
 		predicate, values, err := s.compileFilter(q.TypeID, fields, *q.Filter)
 		if err != nil {
@@ -249,6 +270,23 @@ func (s *Store) listPublished(ctx context.Context, q ArchiveQuery, termID uuid.U
 		return scanSearchIndexItems(rows, q.Limit, q.StickyFirst)
 	}
 	return scanArchiveItems(rows, q.Limit, q.StickyFirst)
+}
+
+func (s *Store) activeArchiveFilterFields(ctx context.Context, tx *sql.Tx, q ArchiveQuery) ([]FieldDefinition, error) {
+	var definition []byte
+	const query = `SELECT v.definition FROM schema_versions v JOIN content_types t
+		ON t.type_id=v.type_id AND t.active_schema_version=v.schema_version
+		WHERE t.type_id=? AND t.site_id=? AND t.provisioning_state='active'`
+	started := time.Now()
+	err := tx.QueryRowContext(ctx, s.bind(query), s.id(q.TypeID), s.id(q.SiteID)).Scan(&definition)
+	diagnostics.SQL(ctx, "public_archive_filter_schema", query, started)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return decodeSchemaDefinition(definition)
 }
 
 // scanPublishedItems reads the shared public projection used by archive and

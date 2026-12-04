@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	article "pressprout/internal/content"
 	"pressprout/internal/i18n"
@@ -21,6 +23,25 @@ const archiveEntryName = "archive.html"
 
 var archiveSlugPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9_-]{0,62}[a-z0-9])?$`)
 
+// ArchivePageBinding attaches a typed archive to an explicitly assigned Page layout.
+type ArchivePageBinding struct {
+	Namespace   string `json:"namespace"`
+	Type        string `json:"type"`
+	IndexFilter string `json:"index_filter,omitempty"`
+}
+
+func validArchivePageBinding(binding ArchivePageBinding) bool {
+	return typeKeyPattern.MatchString(binding.Namespace) && typeKeyPattern.MatchString(binding.Type) &&
+		len(binding.IndexFilter) <= 128 && binding.IndexFilter != "after" &&
+		utf8.ValidString(binding.IndexFilter) && strings.IndexFunc(binding.IndexFilter, unicode.IsControl) < 0
+}
+
+// ArchivePageBinding reports the typed archive assigned to a theme layout.
+func (r *Renderer) ArchivePageBinding(layout string) (ArchivePageBinding, bool) {
+	binding, ok := r.archivePages[layout]
+	return binding, ok
+}
+
 // ArchivePage is a resolved public collection or localized taxonomy term.
 // Taxonomy and TermSlug identify term archives. Namespace and TypeKey
 // identify type archives. Both pairs are empty for general collections.
@@ -28,6 +49,10 @@ var archiveSlugPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9_-]{0,62}[a-z0-9
 type ArchivePage struct {
 	Locale, Title, CanonicalURL, RSS, Atom, Next, NextLabel, EmptyLabel, Taxonomy, TermSlug string
 	Namespace, TypeKey                                                                      string
+	BaseURL                                                                                 string
+	ChoiceFilters                                                                           map[string]string
+	Intro                                                                                   template.HTML
+	Robots                                                                                  string
 	SEOTitle                                                                                string
 	SiteTitle, Tagline, SiteURL, Description                                                string
 	SearchURL, SearchLabel                                                                  string
@@ -60,7 +85,7 @@ type ArchiveTranslation struct {
 // shared template escapes editorial labels and URLs before insertion into HTML.
 var archiveHead = template.Must(template.New("archive-head").Parse(`<title>{{with .Archive}}{{if .SEOTitle}}{{.SEOTitle}}{{else}}{{.Title}}{{end}}{{else}}{{.Content.Title}}{{end}}</title>
 {{if .CanonicalURL}}<link rel="canonical" href="{{.CanonicalURL}}">{{end}}
-{{with .Archive}}{{if .Description}}<meta name="description" content="{{.Description}}">{{end}}{{if .NoIndex}}<meta name="robots" content="noindex, follow">{{end}}{{range .SiteMeta}}<meta name="{{.Name}}" content="{{.Content}}">
+{{with .Archive}}{{if .Description}}<meta name="description" content="{{.Description}}">{{end}}{{if .Robots}}<meta name="robots" content="{{.Robots}}">{{else if .NoIndex}}<meta name="robots" content="noindex, follow">{{end}}{{range .SiteMeta}}<meta name="{{.Name}}" content="{{.Content}}">
 {{end}}{{range .Translations}}<link rel="alternate" hreflang="{{.Locale}}" href="{{.URL}}">
 {{end}}{{if .RSS}}<link rel="alternate" type="application/rss+xml" href="{{.RSS}}" title="{{.Title}}">{{end}}
 {{if .Atom}}<link rel="alternate" type="application/atom+xml" href="{{.Atom}}" title="{{.Title}}">{{end}}{{range .CommentFeeds}}
@@ -69,9 +94,12 @@ var archiveHead = template.Must(template.New("archive-head").Parse(`<title>{{wit
 
 // ArchiveItem describes a public article or comment without loading its content body.
 type ArchiveItem struct {
-	Title, URL, ID         string
-	Excerpt                string
-	PublishedAt, UpdatedAt time.Time
+	Title, URL, ID                          string
+	Excerpt                                 string
+	FeaturedImageURL                        string
+	FeaturedImageWidth, FeaturedImageHeight int
+	Fields                                  article.ThemeFields
+	PublishedAt, UpdatedAt                  time.Time
 	// Sticky is true when the current collection promotes this published Post.
 	Sticky bool
 }
@@ -192,6 +220,7 @@ func smokeArchive(entry *template.Template, locale string, navigation bool) erro
 			TermSlug: scope.slug, TypeKey: scope.key,
 			SearchURL: "https://example.com/en/search", SearchLabel: "Search articles",
 		}
+		p.BaseURL = p.CanonicalURL
 		if scope.key != "" {
 			p.Namespace = "sample"
 		}
