@@ -52,7 +52,7 @@ func TestOperationCatalogCurrentContracts(t *testing.T) {
 		{"deleteNavigationMenu", operationcatalog.CookieOrPersonalKey, "site", "conditional_version", "if_match"},
 		{"setManagedUserGrant", operationcatalog.CookieSession, "user", "conditional_version", "if_match"},
 		{"getAnalyticsSummary", operationcatalog.CookieOrPersonalKey, "site", "read_again", ""},
-		{"setMeasurementSettings", operationcatalog.CookieSession, "site", "conditional_version", "if_match"},
+		{"setMeasurementSettings", operationcatalog.CookieOrPersonalKey, "site", "conditional_version", "if_match"},
 		{"runModuleManagementCommand", operationcatalog.CookieSession, "module", "request_id_receipt", "body_version"},
 		{"runModuleAction", operationcatalog.CookieSession, "module", "no_general_guarantee", "published_revision"},
 		{"readExternalEditorialDraft", operationcatalog.EditorialBearer, "connection", "read_again", "saved_revision"},

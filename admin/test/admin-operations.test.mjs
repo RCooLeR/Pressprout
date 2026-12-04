@@ -183,3 +183,13 @@ test("trash and restore keep independent exact article consent without purge or 
  assert.equal(selectableAdminOperations([ref(id)],requested,wrongScope).size,0);
  }
 });
+
+test("measurement grants remain independent and require site scope",()=>{
+ const requested=[ref("getMeasurementSettings")];
+ const catalog=operationCatalog(["getMeasurementSettings","setMeasurementSettings"]);
+ assert.deepEqual([...selectableAdminOperations(requested,catalog.operations,catalog)],["getMeasurementSettings"]);
+ for(const change of [{scope_kind:"article"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}]){
+  assert.equal(selectableAdminOperations(requested,catalog.operations,{...catalog,operations:catalog.operations.map(item=>({...item,...change}))}).size,0);
+ }
+ assert.equal(adminOperationSelectionValid(["setMeasurementSettings"],new Set(["getMeasurementSettings"])),false);
+});

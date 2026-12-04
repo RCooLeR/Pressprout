@@ -37,3 +37,5 @@ Pressprout resolves github.com/RCooLeR/consent through go.mod and go.sum. Desk u
 For coordinated Go development only, use a temporary workspace or an explicit replacement in the consuming main module. Go does not inherit a dependency's replacements. Check the release build with GOWORK=off and the committed module and npm lockfiles.
 
 Consent storage, HTTP and native backup/restore contracts run with scripts/test-storage.ps1 -MeasurementOnly for each supported engine and floor/current line. Visitor tests intercept local provider fixtures; no test needs a real analytics account.
+
+GA4 settings also have exact delegated `getMeasurementSettings` and `setMeasurementSettings` operations. Native Desk, personal-key HTTP and MCP use the same site-wide authority, conditional write and consent-policy transaction. The default article diagnostic recognizes both `.Consent` and the compatibility `.Measurement` slot. Changing the GA4 destination never grants consent for a visitor.
