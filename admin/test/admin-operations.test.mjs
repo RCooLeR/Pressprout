@@ -270,3 +270,12 @@ test("form promotion consent cannot be presented as a receipt read",()=>{
   assert.equal(selectableAdminOperations(requested,requested,altered).size,0);
  }
 });
+
+test("layout discovery is an independent editorial read",()=>{
+ const requested=[ref("listLayouts")],catalog=operationCatalog(["listLayouts","listTypes"]);
+ assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],["listLayouts"]);
+ for(const change of [{scope_kind:"site"},{scope_kind:"article"},{domain:"media"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}]) {
+  const altered=structuredClone(catalog);Object.assign(altered.operations[0],change);
+  assert.equal(selectableAdminOperations(requested,requested,altered).size,0);
+ }
+});
