@@ -6,11 +6,12 @@ Optionally add `--llms-txt` and repeated `--llms-path /article` selections to ex
 
 The public specification is available at `/_pressprout/api/v1/openapi.json` while enabled. [Source OpenAPI document](../internal/httpserver/content_api_openapi.json)
 
-The [standalone React and Vue readers](../examples/frontends/README.md) provide
-complete local build examples with search, pagination, native translation
-links, browser history and safe structured rendering.
-The [category browser walkthrough](site/examples/headless-api.md) shows term
-discovery, filtered article pages and cursor handling with plain JavaScript.
+Build a standalone reader with [React](../examples/frontends/reading-room-react/README.md)
+or [Vue](../examples/frontends/field-notes-vue/README.md). Both examples cover
+search, pagination, native translation links, browser history and structured
+rendering. The [JavaScript walkthrough](site/examples/headless-api.md) covers
+category browsing, search fallback, conditional reads, withdrawal and the
+boundary between a public reader and the CMS's visitor and preview pages.
 
 ## Read publications
 

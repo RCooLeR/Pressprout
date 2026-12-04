@@ -246,6 +246,76 @@
           "locator": "List articles for a term"
         }
       ]
+    },
+    {
+      "id": "standalone-readers",
+      "statement": "The standalone React and Vue examples include setup instructions and synthetic desktop and mobile screenshots. Both readers link to the canonical article when public content cannot be fully rendered.",
+      "evidence": [
+        {
+          "path": "examples/frontends/reading-room-react/README.md",
+          "locator": "Example screens"
+        },
+        {
+          "path": "examples/frontends/reading-room-react/src/App.tsx",
+          "locator": "const missing"
+        },
+        {
+          "path": "examples/frontends/field-notes-vue/README.md",
+          "locator": "Example screens"
+        },
+        {
+          "path": "examples/frontends/field-notes-vue/src/views.ts",
+          "locator": "articleView"
+        },
+        {
+          "path": "docs/site/examples/headless-api.md",
+          "locator": "Revalidate a story and handle withdrawal"
+        }
+      ]
+    },
+    {
+      "id": "native-visitor-actions",
+      "statement": "Native hosted forms at /_pressprout/forms/{key} and discussion threads at /_pressprout/discussion/{content-id} require same-origin URL-encoded submissions. Anonymous content API CORS does not enable visitor POSTs.",
+      "evidence": [
+        {
+          "path": "internal/forms/handler.go",
+          "locator": "PathPrefix, ServeHTTP, parseSubmission and writePage"
+        },
+        {
+          "path": "internal/httpserver/discussion.go",
+          "locator": "DiscussionPrefix and discussionPath"
+        },
+        {
+          "path": "internal/httpserver/discussion_submit.go",
+          "locator": "submitDiscussion and parseDiscussionSubmission"
+        },
+        {
+          "path": "internal/httpserver/content_api.go",
+          "locator": "ServeHTTP"
+        }
+      ]
+    },
+    {
+      "id": "saved-revision-preview",
+      "statement": "The desk issues private preview links for a saved revision on a separate origin. They expire within ten minutes and no later than the issuing session. Preview HTML uses private, no-store. Anonymous content reads do not expose drafts.",
+      "evidence": [
+        {
+          "path": "admin/src/features/editor/publish-box.tsx",
+          "locator": "Create preview link and Open preview"
+        },
+        {
+          "path": "internal/preview/service.go",
+          "locator": "New, Issue and linkLifetime"
+        },
+        {
+          "path": "internal/preview/handler.go",
+          "locator": "servePreview and Cache-Control"
+        },
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Read publications"
+        }
+      ]
     }
   ]
 }
