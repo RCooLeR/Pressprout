@@ -147,6 +147,16 @@ func (s *Store) MediaVersionRights(ctx context.Context, site, version uuid.UUID,
 }
 
 func (s *Store) SaveMediaVersionRights(ctx context.Context, in SaveMediaRightsInput) (MediaRights, error) {
+	var result MediaRights
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		var err error
+		result, err = s.saveMediaVersionRightsTx(ctx, tx, in)
+		return err
+	})
+	return result, err
+}
+
+func (s *Store) saveMediaVersionRightsTx(ctx context.Context, tx *sql.Tx, in SaveMediaRightsInput) (MediaRights, error) {
 	if in.SiteID == uuid.Nil || in.VersionID == uuid.Nil || in.ActorID == uuid.Nil || !ValidMediaRightsTerritory(in.Territory) ||
 		in.ExpectedRevision < 0 || in.ExpectedRevision == math.MaxInt64 {
 		return MediaRights{}, ErrInvalid
@@ -155,7 +165,7 @@ func (s *Store) SaveMediaVersionRights(ctx context.Context, in SaveMediaRightsIn
 		return MediaRights{}, err
 	}
 	var result MediaRights
-	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+	err := func() error {
 		grant, err := s.lockSiteUserGrant(ctx, tx, in.SiteID, in.ActorID)
 		if errors.Is(err, ErrNotFound) {
 			return ErrMediaRightsForbidden
@@ -202,7 +212,7 @@ func (s *Store) SaveMediaVersionRights(ctx context.Context, in SaveMediaRightsIn
 			s.id(in.SiteID), s.id(in.VersionID), result.Territory, result.Revision, result.Creator, result.Credit, result.License,
 			result.Source, result.UseScope, result.ValidFrom, result.ExpiresAt, s.id(result.ChangedBy), result.ChangedAt)
 		return err
-	})
+	}()
 	return result, err
 }
 

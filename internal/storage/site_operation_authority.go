@@ -102,6 +102,21 @@ func (s *Store) siteOperationEvent(ctx context.Context, tx *sql.Tx, release Oper
 	return s.writePersonalKeyEvents(ctx, tx, release.authority.SiteID, "request", []PersonalKeyEvent{{Pool: "request", KeyID: release.key.id, ActorID: release.key.owner, OwnerID: release.key.owner, Operation: release.operation, Action: action, Outcome: outcome, Version: release.key.version, CorrelationID: release.correlation, TargetID: release.content}})
 }
 
+// CheckSiteOperation authorizes parser/precondition handling without creating an
+// orphan prepared audit event. The write must lock authority again in its transaction.
+func (s *Store) CheckSiteOperation(ctx context.Context, a OperationAuthority, operation string) error {
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		_, expiry, _, _, err := s.lockSiteOperation(ctx, tx, a, operation)
+		if err != nil {
+			return err
+		}
+		if !s.now().Before(expiry) {
+			return ErrEditorialCredentials
+		}
+		return nil
+	})
+}
+
 // PrepareSiteOperation pins credential authority, not a report-data snapshot.
 // Native report queries may observe live counters; release rechecks authority.
 func (s *Store) PrepareSiteOperation(ctx context.Context, a OperationAuthority, operation string) (OperationRelease, error) {
