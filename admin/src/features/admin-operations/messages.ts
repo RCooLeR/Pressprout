@@ -39,6 +39,7 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
   "Change Search settings",
   "Read media library months",
   "Read image descriptions",
+  "Read media alt text and captions",
   "Read media rights",
   "Read media rights history",
   "Read form submission list",
