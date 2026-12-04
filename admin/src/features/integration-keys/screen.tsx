@@ -10,7 +10,7 @@ import {articleHistoryMessages} from "../article-history/messages";
 import {editKey, keyPolicy, localDateTime, validKeyForm} from "./model";
 import type {IntegrationKey, IssuedKey, KeyForm, KeyPage} from "./model";
 import {adminOperationMessages} from "../admin-operations/messages";
-import {draftCreationOperation, operationLabel, supportedOperation, translationCreationOperation, wholeSiteOperation} from "../admin-operations/model";
+import {formReviewOperation, draftCreationOperation, operationLabel, supportedOperation, translationCreationOperation, wholeSiteOperation} from "../admin-operations/model";
 import type {OperationCatalog} from "../admin-operations/model";
 
 type Action = {kind: "rotate" | "revoke"; key: IntegrationKey};
@@ -52,6 +52,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
   const locked = pending || loading || problem || !!issued || !!blocked;
   const canCreate = !!catalog?.operations.some(operation => operation.eligible && supportedOperation(operation));
   const restricted = !!form && !!(form.locale || form.type || form.content);
+  const formAccess = !!form?.adminOperations.some(formReviewOperation);
   const creationAccess = !!form?.adminOperations.some(draftCreationOperation);
   const translationAccess = !!form?.adminOperations.some(translationCreationOperation);
   const siteAccess = !!form?.adminOperations.some(wholeSiteOperation);
@@ -203,10 +204,11 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
                 {choices.map(id => {
                   const operation = catalog?.operations.find(item => item.id === id);
                   const allowed = form.original ? form.original.policy.operations.includes(id) : !!operation && operation.eligible && supportedOperation(operation);
-                  return <div key={id}><label><input type="checkbox" checked={form.adminOperations.includes(id)} disabled={locked || restricted && wholeSite || !!form.content && draftCreationOperation(id) || !!form.locale && translationCreationOperation(id) || id === "listTaxonomyTerms" && !!(form.type || form.content) || !allowed}
+                  return <div key={id}><label><input type="checkbox" checked={form.adminOperations.includes(id)} disabled={locked || restricted && wholeSite || !!form.content && (draftCreationOperation(id) || formReviewOperation(id)) || !!form.locale && translationCreationOperation(id) || id === "listTaxonomyTerms" && !!(form.type || form.content) || !allowed}
                     onChange={event => setForm({...form, adminOperations: event.target.checked ? [...form.adminOperations, id] : form.adminOperations.filter(selected => selected !== id)})}/>{" "}{permissionLabel(id)}</label>
                     {id === "listTaxonomyTerms" && <p>{operationText("Language restrictions are supported. Remove content type and article restrictions to use this permission.")}</p>}
                     {id === "moderateDiscussion" && <p>{operationText("Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.")}</p>}
+                    {formReviewOperation(id) && <p>{operationText("Language and content type restrictions apply to submitted receipts. Article restrictions cannot be used.")}</p>}
                     {translationCreationOperation(id) && <p>{operationText("Creates an unpublished linked edition and copies eligible source fields. Language and article restrictions cannot be used; a content type restriction is allowed.")}</p>}
                   </div>;
                 })}
@@ -223,7 +225,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
             {types.map(type => <option key={type.type_id} value={type.type_id}>{type.label}</option>)}
           </select>}</FormTableRow>
           <FormTableRow label={t("Selected article")}>{() => <ReferencePicker kind="article" label={t("Selected article")} value={form.content} summary={typeof selected === "object" ? selected : undefined}
-            autoOpen={false} disabled={locked || siteAccess || taxonomyAccess || creationAccess || !!form.original?.policy.scope.content_id} loading={!!form.content && selected === undefined} loadFailed={selected === "failed"}
+            autoOpen={false} disabled={locked || siteAccess || taxonomyAccess || creationAccess || formAccess || !!form.original?.policy.scope.content_id} loading={!!form.content && selected === undefined} loadFailed={selected === "failed"}
             onChange={id => setForm({...form, content: id ?? ""})}/>}</FormTableRow>
           <FormTableRow label={t("Expiry (your time zone)")}>{control => <input {...control} className="form-control ps-users-short" type="datetime-local" required disabled={locked} value={form.expires}
             max={localDateTime(form.original?.policy.expires_at ?? new Date(Date.now() + page.limits.max_expiry_days * 86400000).toISOString())} onChange={event => setForm({...form, expires: event.target.value})}/>}</FormTableRow>
