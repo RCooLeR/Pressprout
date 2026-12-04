@@ -4,7 +4,7 @@ This directory is the core-owned source for release documentation. `catalog.json
 lists the topics, facts packets and independently authored language editions.
 A website consumes a checked bundle; these files do not seed a running site.
 
-The current catalog selects English drafts. Other language files remain in the
+The current catalog selects English articles for technical review. Other language files remain in the
 source tree outside this bundle. To include another language, check each edition
 against the current facts, review its wording, then add it to the catalog and
 list the locale in `required_locales`. Changing that list does not change the
@@ -77,6 +77,8 @@ fidelity and native phrasing separately; do not approve an edition simply
 because another locale has passed review. Changed facts require rechecking the
 edition before updating its pin.
 
-`--release-ready` intentionally rejects these drafts. See the
+The `technically-checked` status records a check against the implementation and
+its references. It makes no claim of editorial approval, live deployment or a
+completed language review. The current catalog still fails `--release-ready`. See the
 [source format and release workflow](../release-documentation.md) for source
 limits, review declarations, corrections and local-tag verification.

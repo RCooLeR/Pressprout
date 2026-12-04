@@ -3,7 +3,7 @@
   "locale": "en",
   "title": "Developing a Pressprout theme",
   "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
-  "status": "draft",
+  "status": "technically-checked",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
