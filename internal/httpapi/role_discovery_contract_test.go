@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"pressprout/internal/access"
 	"pressprout/internal/remotemcp"
@@ -41,7 +43,7 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	epoch, err := s.RuntimeEpoch(ctx)
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
-	all := []string{"listGrantCapabilities", "listManagedUserRoles"}
+	all := []string{"listGrantCapabilities", "listManagedUserRoles", "createManagedUserRole", "updateManagedUserRole", "deleteManagedUserRole"}
 	issued, err := s.CreatePersonalKey(ctx, authority, "Content discovery", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Discovery client", RedirectURIs: []string{"https://client.example/cb"}}}})
@@ -73,7 +75,19 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	}
 	must(json.Unmarshal(reply.Body.Bytes(), &exchanged))
 	origin, _ := url.Parse("https://desk.example")
-	api, err := New(Config{SiteID: site, HostID: host, Store: s, AdminOrigin: origin, PublicOrigin: origin})
+	var afterCommit func() error
+	hooked, err := storage.Open(ctx, storage.Engine(os.Getenv("PRESSPROUT_TEST_ENGINE")), os.Getenv("PRESSPROUT_TEST_DSN"), storage.WithProvisionHook(func(point string) error {
+		if point == "role-operation:committed" && afterCommit != nil {
+			f := afterCommit
+			afterCommit = nil
+			return f()
+		}
+		return nil
+	}))
+	must(err)
+	defer hooked.Close()
+	remote.Store = hooked
+	api, err := New(Config{SiteID: site, HostID: host, Store: hooked, AdminOrigin: origin, PublicOrigin: origin})
 	must(err)
 	desk := editorialAIRequest(t, &api, origin)
 	key := func(method, path, tag string, payload any, status int) *httptest.ResponseRecorder {
@@ -142,6 +156,53 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	}
 
 	rpc("initialize", map[string]any{"protocolVersion": "2025-11-25", "capabilities": map[string]any{}, "clientInfo": map[string]any{"name": "schema-fixture", "version": "1"}})
+	// Exercise the same role through the Desk, key and MCP before discovery paging.
+	desk("POST", "/api/v1/users/roles", session.Token, "", map[string]any{"id": "custom:wire", "label": "Wire", "capabilities": []string{"content.read_draft"}}, 201)
+	key("PUT", "/api/v1/roles/custom:wire", "\"1\"", map[string]any{"label": "Wire changed", "capabilities": []string{"content.read_draft", "content.edit"}}, 200)
+	key("PUT", "/api/v1/roles/custom:wire", "\"1\"", map[string]any{"label": "Stale", "capabilities": []string{"content.read_draft"}}, 412)
+	holderPassword := uuid.NewString()
+	_, err = identity.CreateUser(ctx, site, "role-holder", holderPassword, access.Role("custom:wire"), "", uuid.Nil, false)
+	must(err)
+	holderSession, err := identity.SignIn(ctx, site, "role-holder", holderPassword)
+	must(err)
+	key("PUT", "/api/v1/roles/custom:wire", "\"2\"", map[string]any{"label": "Omitted"}, 422)
+	key("PUT", "/api/v1/roles/custom:wire", "\"2\"", map[string]any{"label": "Null", "capabilities": nil}, 422)
+	key("PUT", "/api/v1/roles/custom:wire", "\"2\"", map[string]any{"label": "Label only", "capabilities": []string{"content.read_draft", "content.edit"}}, 200)
+	if _, err = identity.Authenticate(ctx, site, holderSession.Token); err != nil {
+		t.Fatal("label-only edit revoked holder", err)
+	}
+	key("PUT", "/api/v1/roles/custom:wire", "\"3\"", map[string]any{"label": "Label only", "capabilities": []string{"content.read_draft", "content.edit"}}, 200)
+	if os.Getenv("PRESSPROUT_TEST_ENGINE") == "postgres" {
+		conn, err := pgx.Connect(ctx, os.Getenv("PRESSPROUT_TEST_DSN"))
+		must(err)
+		rows, err := conn.Query(ctx, `SELECT correlation_id, COUNT(*) FILTER (WHERE action IN ('operation_committed','operation_prepared')), COUNT(*) FILTER (WHERE action='release_authorized') FROM site_api_key_events WHERE site_id=$1 AND key_id=$2 AND operation_id='updateManagedUserRole' AND action IN ('operation_committed','operation_prepared','release_authorized') GROUP BY correlation_id`, site, issued.Key.ID)
+		must(err)
+		pairs := 0
+		for rows.Next() {
+			var correlation uuid.UUID
+			var started, released int
+			must(rows.Scan(&correlation, &started, &released))
+			if started != 1 || released != 1 {
+				t.Fatal("orphan role audit correlation", correlation, started, released)
+			}
+			pairs++
+		}
+		must(rows.Err())
+		rows.Close()
+		must(conn.Close(ctx))
+		if pairs != 3 {
+			t.Fatal("unexpected role audit pairs", pairs)
+		}
+	}
+	call("updateManagedUserRole", map[string]any{"id": "custom:wire", "if_match": "\"3\"", "label": "MCP", "capabilities": []string{"content.read_draft"}}, false)
+	if _, err = identity.Authenticate(ctx, site, holderSession.Token); err == nil {
+		t.Fatal("capability change did not revoke holder session")
+	}
+	key("DELETE", "/api/v1/roles/custom:wire", "\"4\"", nil, 409)
+	must(identity.ChangeGrant(ctx, site, "role-holder", access.Editor, "", uuid.Nil))
+	call("deleteManagedUserRole", map[string]any{"id": "custom:wire", "if_match": "\"4\""}, false)
+	key("POST", "/api/v1/users/roles", "", map[string]any{"id": "custom:wire", "label": "Wire", "capabilities": []string{"site.operate"}}, 422)
+	call("createManagedUserRole", map[string]any{"id": "custom:wire", "label": "Wire", "admin_email": "x"}, true)
 	const rolesPath = "/api/v1/users/roles"
 	const capsPath = "/api/v1/users/capabilities"
 	for _, op := range []struct{ path, tool string }{{capsPath, "listGrantCapabilities"}, {rolesPath, "listManagedUserRoles"}} {
@@ -199,12 +260,18 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	editorSession, err := identity.SignIn(ctx, site, "role-editor", editorPass)
 	must(err)
 	desk("GET", rolesPath, editorSession.Token, "", nil, 403)
+	desk("POST", rolesPath, editorSession.Token, "", map[string]any{"id": "custom:denied", "label": "Denied"}, 403)
 	_ = editor
 	onlyCaps, err := s.CreatePersonalKey(ctx, authority, "capabilities only", storage.PersonalKeyPolicy{Operations: []string{"listGrantCapabilities"}, ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	_, onlyDigest, err := storage.ParsePersonalKeyCredential(onlyCaps.Credential)
 	must(err)
 	wrong := storage.OperationAuthority{Kind: storage.EditorialPersonalKey, SiteID: site, ActorID: actor, ExpectedEpoch: epoch, KeyID: onlyCaps.Key.ID, KeyVersion: 1, KeyDigest: onlyDigest, Operation: "listManagedUserRoles"}
+	wrong.Operation = "createManagedUserRole"
+	if _, err = roleservice.Write(ctx, s, wrong, "createManagedUserRole", "custom:denied", roleservice.WriteInput{Label: "Denied"}, 0); !errors.Is(err, storage.ErrEditorialCredentials) {
+		t.Fatal("read grant widened to role write", err)
+	}
+	wrong.Operation = "listManagedUserRoles"
 	if _, err = roleservice.Read(ctx, s, wrong, "listManagedUserRoles", ""); !errors.Is(err, storage.ErrEditorialCredentials) {
 		t.Fatal("matrix grant widened to roles", err)
 	}
@@ -217,8 +284,29 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	if _, err = roleservice.EncodeAndFence(ctx, s, prepared); !errors.Is(err, storage.ErrInvalid) {
 		t.Fatal("oversized role data accepted", err)
 	}
-	_, err = s.RevokePersonalKey(ctx, authority, issued.Key.ID, 1)
+	afterCommit = func() error { return errors.New("lost MCP acknowledgement") }
+	unknownMCP := call("createManagedUserRole", map[string]any{"id": "custom:mcp-unknown", "label": "MCP unknown", "capabilities": []string{"content.read_draft"}}, true)
+	if !strings.Contains(string(unknownMCP), `"outcome":"unknown"`) {
+		t.Fatal("MCP unknown outcome was not structured")
+	}
+	afterCommit = func() error { return errors.New("lost commit acknowledgement") }
+	unknown := key("POST", rolesPath, "", map[string]any{"id": "custom:unknown", "label": "Unknown", "capabilities": []string{"content.read_draft"}}, 503)
+	if !strings.Contains(unknown.Body.String(), "outcome-unknown") {
+		t.Fatal("missing unknown outcome")
+	}
+	roles, err := s.SiteRoles(ctx, site, "", 100)
 	must(err)
+	found := 0
+	for _, role := range roles {
+		if role.ID == "custom:unknown" {
+			found++
+		}
+	}
+	if found != 1 {
+		t.Fatal("unknown outcome did not commit exactly one role")
+	}
+	afterCommit = func() error { _, e := s.RevokePersonalKey(ctx, authority, issued.Key.ID, 1); return e }
+	key("POST", rolesPath, "", map[string]any{"id": "custom:revoked", "label": "Revoked", "capabilities": []string{"content.read_draft"}}, 503)
 	if _, err = roleservice.EncodeAndFence(ctx, s, prepared); !errors.Is(err, storage.ErrEditorialCredentials) {
 		t.Fatal("revoked key released roles", err)
 	}
