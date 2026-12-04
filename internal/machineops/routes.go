@@ -339,6 +339,7 @@ func TaxonomyWriteRoutes() []Route {
 	return []Route{
 		{"createTaxonomyTerm", "POST", "POST /api/v1/taxonomy/terms", "createTaxonomyTerm"},
 		{"updateTaxonomyTerm", "PUT", "PUT /api/v1/taxonomy/terms/{id}", "updateTaxonomyTerm"},
+		{"deleteTaxonomyTerm", "DELETE", "DELETE /api/v1/taxonomy/terms/{id}", "deleteTaxonomyTerm"},
 	}
 }
 func TaxonomyWriteOperation(method, pattern string) string {
