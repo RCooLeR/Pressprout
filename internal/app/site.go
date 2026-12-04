@@ -42,6 +42,7 @@ import (
 
 type siteConfig struct {
 	publicContentAPIOrigins []string
+	publicFormOrigins       []string
 	llmsTXT                 bool
 	llmsPaths               []string
 	adminBundle             *admin.Bundle
@@ -93,6 +94,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		return nil, err
 	}
 	if err := httpserver.ValidateContentAPIOrigins(c.publicContentAPI, c.publicContentAPIOrigins); err != nil {
+		return nil, err
+	}
+	if err := forms.ValidateOrigins(c.publicFormOrigins); err != nil {
 		return nil, err
 	}
 	var assistant httpapi.TextAssistant
@@ -203,7 +207,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if err != nil {
 		return nil, err
 	}
-	publicForms, err := forms.NewHandler(siteID, c.public, store)
+	publicForms, err := forms.NewHandler(siteID, c.public, store, c.publicFormOrigins...)
 	if err != nil {
 		return nil, err
 	}
