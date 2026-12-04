@@ -708,6 +708,32 @@
           "locator": "mediaTextsReadTarget and serveMediaTextsRead"
         }
       ]
+    },
+    {
+      "id": "role-discovery",
+      "statement": "listGrantCapabilities and listManagedUserRoles are separate reads for a current unrestricted site operator. The first returns capabilities and built-in roles with each allowed scope. The second lists custom roles in ID order with id, label, capabilities and version. Pass next unchanged as after until next is absent. The default page size is 50 and the range is 1 to 100. These grants authorize neither individual account access nor role or assignment changes. Use GET /api/v1/users/capabilities and GET /api/v1/users/roles. Language, type and article selectors are unavailable for keys with these permissions.",
+      "evidence": [
+        {
+          "path": "internal/roleservice/service.go",
+          "locator": "ParseQuery and capabilityMatrix"
+        },
+        {
+          "path": "internal/storage/site_operation_policy.go",
+          "locator": "AllowsSiteOperation"
+        },
+        {
+          "path": "internal/storage/roles.go",
+          "locator": "RoleDefinition and SiteRoles"
+        },
+        {
+          "path": "internal/httpapi/role_discovery_contract_test.go",
+          "locator": "TestRoleDiscoveryHTTPMCPContract"
+        },
+        {
+          "path": "internal/httpapi/role_discovery.go",
+          "locator": "authorityRoleDiscovery"
+        }
+      ]
     }
   ]
 }
