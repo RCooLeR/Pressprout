@@ -1,0 +1,53 @@
+{
+  "format": "pressprout.documentation-facts",
+  "version": 1,
+  "topic_id": "operations.imports",
+  "facts": [
+    {
+      "id": "wordpress-inventory",
+      "statement": "WordPress inventory reads WXR and optional ACF Local JSON without writing. Apply uses explicit site, actor and mapping IDs and creates drafts by default. Repeated imports resume by source identity and report local edits as conflicts.",
+      "evidence": [
+        {
+          "path": "internal/app/import_commands.go",
+          "locator": "importCommand and wordpressInputFlags"
+        },
+        {
+          "path": "README.md",
+          "locator": "Import a WordPress export"
+        }
+      ]
+    },
+    {
+      "id": "desk-jobs",
+      "statement": "Tools → Import can inventory a WordPress export and queue a mapped import with an optional uploads ZIP. Files use a private job directory. Review imported content, attachments and source password protection before publication.",
+      "evidence": [
+        {
+          "path": "README.md",
+          "locator": "Import a WordPress export"
+        },
+        {
+          "path": "internal/app/serve.go",
+          "locator": "import-dir and privateFilesDirFlag"
+        }
+      ]
+    },
+    {
+      "id": "content-package",
+      "statement": "A schema import configures a type. A native content package supplies drafts. Preview with the actual site, actor, package and targets. Apply the reviewed fingerprint and a request UUID. The optional documentation adapter can produce an anchor package from the declared English source.",
+      "evidence": [
+        {
+          "path": "examples/content-types/documentation/README.md",
+          "locator": "Import content with the existing tools"
+        },
+        {
+          "path": "docs/site/examples/documentation.md",
+          "locator": "Preview, then apply the reviewed package"
+        },
+        {
+          "path": "internal/docpackages/docpackages.go",
+          "locator": "Build and EntryID"
+        }
+      ]
+    }
+  ]
+}

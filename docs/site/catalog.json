@@ -2,7 +2,7 @@
   "format": "pressprout.documentation-source",
   "version": 1,
   "software_release": "next",
-  "docs_revision": 20,
+  "docs_revision": 21,
   "required_locales": [
     "en"
   ],
@@ -114,6 +114,26 @@
         {
           "locale": "en",
           "file": "locales/en/extensions.development.json"
+        }
+      ]
+    },
+    {
+      "id": "getting-started.installation",
+      "facts": "facts/getting-started.installation.json",
+      "editions": [
+        {
+          "locale": "en",
+          "file": "locales/en/getting-started.installation.json"
+        }
+      ]
+    },
+    {
+      "id": "operations.imports",
+      "facts": "facts/operations.imports.json",
+      "editions": [
+        {
+          "locale": "en",
+          "file": "locales/en/operations.imports.json"
         }
       ]
     }

@@ -490,6 +490,184 @@
         }
       },
       {
+        "id": "2e0ed66e-f2dd-466a-9eb7-27452a2d94a6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Build a category or tag browser"
+        }
+      },
+      {
+        "id": "e3090d8a-4eaf-413a-9537-cba87c1238bd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /terms?locale=en&kind=category",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on the public API base. For tags, use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kind=tag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Show the returned label and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "published_count",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The count covers direct assignments on current public revisions for this language and host. Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to open the native HTML archive."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For a JSON listing, pass the returned lowercase UUID as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "term_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /content?locale=en&term_id=TERM_UUID",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". A parent category does not include its descendants. A valid term with no visible localized matches gives an empty page. A draft edit leaves membership unchanged until publication."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Keep separate cursors for terms and articles. Send "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with the same selectors on the same endpoint. Start again when changing language, kind or selected term. These responses use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and have no ETag. A 503 is a failed request, so keep the last successful view visibly separate from a new empty result. See "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site/examples/headless-api.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for a JavaScript implementation."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "af9d60fd-b3ea-4e15-a1f1-160fb47fefaf",
         "type": "core.heading",
         "version": 1,
@@ -1573,7 +1751,7 @@
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
+  "facts_sha256": "08e62a5b37f0e0d9683fd30d1d648a7ac3eceacd4019114532d94af36bd64d86",
   "title": "Using the public content API",
   "topic_id": "api.public"
 }

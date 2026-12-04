@@ -1,0 +1,75 @@
+{
+  "format": "pressprout.documentation-facts",
+  "version": 1,
+  "topic_id": "getting-started.installation",
+  "facts": [
+    {
+      "id": "installation-inputs",
+      "statement": "The stock executable embeds the Desk. The database engine and DSN file select the installation. Use a fresh database, a supported engine and a private initial password file containing at least 15 characters.",
+      "evidence": [
+        {
+          "path": "README.md",
+          "locator": "Build and install Pressprout"
+        },
+        {
+          "path": "internal/app/commands.go",
+          "locator": "PRESSPROUT_DB_ENGINE and PRESSPROUT_DB_DSN_FILE"
+        },
+        {
+          "path": "internal/access/password.go",
+          "locator": "NewPasswordVerifier"
+        },
+        {
+          "path": "docs/upgrades-and-deployment.md",
+          "locator": "Supported operating baseline"
+        }
+      ]
+    },
+    {
+      "id": "first-site",
+      "statement": "site init prepares the schema and provisions the first administrator, site, publication host and Post and Page types. site show reads the installation receipt. Repeating initialization preserves the installation. Use migrate for upgrades.",
+      "evidence": [
+        {
+          "path": "internal/app/install.go",
+          "locator": "siteCommand and installFirstSite"
+        },
+        {
+          "path": "README.md",
+          "locator": "Install your first site"
+        }
+      ]
+    },
+    {
+      "id": "origins-and-readiness",
+      "statement": "serve defaults to a public origin of http://localhost:8080 with loopback listeners on 8080 and 8081. Desk and previews are opt-in. The public, admin and preview origins can share the same listener behind HTTPS. healthcheck probes the operations readiness endpoint.",
+      "evidence": [
+        {
+          "path": "internal/app/serve.go",
+          "locator": "serveCommand and healthcheckCommand"
+        },
+        {
+          "path": "README.md",
+          "locator": "One hostname can serve the public site, desk and private previews"
+        }
+      ]
+    },
+    {
+      "id": "deployment-state",
+      "statement": "Use matching server and worker releases. Worker handles scheduled publication and outbox delivery. Protect SQL, active themes, private objects, credentials and configuration. Rehearse same-engine recovery before a production upgrade.",
+      "evidence": [
+        {
+          "path": "internal/app/worker.go",
+          "locator": "workerCommand"
+        },
+        {
+          "path": "docs/upgrades-and-deployment.md",
+          "locator": "Rehearse and deploy"
+        },
+        {
+          "path": "docs/site/examples/operations.md",
+          "locator": "Rehearse an upgrade"
+        }
+      ]
+    }
+  ]
+}
