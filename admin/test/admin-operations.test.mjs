@@ -203,3 +203,14 @@ test("consent settings and histories require separate exact site permissions",()
  assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],requested.map(item=>item.id));
  for(const op of requested) assert.deepEqual([...selectableAdminOperations([op],[op],catalog)],[op.id]);
 });
+
+
+test("taxonomy writes require separate site-wide consent",()=>{
+ const requested=[ref("createTaxonomyTerm"),ref("updateTaxonomyTerm")];
+ const catalog=operationCatalog(requested.map(item=>item.id));
+ assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],requested.map(item=>item.id));
+ for(const id of requested.map(item=>item.id)) assert.deepEqual([...selectableAdminOperations([ref(id)],[ref(id)],catalog)],[id]);
+ for(const change of [{scope_kind:"article"},{scope_kind:"editorial"},{domain:"content"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}]) {
+  assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
+ }
+});

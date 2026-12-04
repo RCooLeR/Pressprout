@@ -58,6 +58,9 @@ func personalKeyOperation(method, pattern string) string {
 	if op := machineops.NavigationOperation(method, pattern); op != "" {
 		return op
 	}
+	if op := machineops.TaxonomyWriteOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.ContentCollectionOperation(method, pattern); op != "" {
 		return op
 	}
@@ -149,6 +152,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	isCreate := operation == "createDraft"
 	isNavigation := machineops.NavigationOperation(r.Method, pattern) != ""
 	isCollection := machineops.ContentCollectionOperation(r.Method, pattern) != ""
+	isTaxonomyWrite := machineops.TaxonomyWriteOperation(r.Method, pattern) != ""
 	isSearch := machineops.SearchSettingsOperation(r.Method, pattern) != ""
 	isMedia := machineops.MediaOperation(r.Method, pattern) != ""
 	isReading := machineops.ReadingSettingsOperation(r.Method, pattern) != ""
@@ -157,7 +161,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	isAnalytics := machineops.AnalyticsOperation(r.Method, pattern) != ""
 	isDiscussion := machineops.DiscussionOperation(r.Method, pattern) != ""
 	target, err := uuid.Parse(pathID)
-	if !isReviewQueue && !isSEO && !isSchema && !isCreate && !isNavigation && !isCollection && !isSearch && !isMedia && !isReading && !isConsent && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
+	if !isReviewQueue && !isSEO && !isSchema && !isCreate && !isNavigation && !isCollection && !isTaxonomyWrite && !isSearch && !isMedia && !isReading && !isConsent && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
 		failure(w, storage.ErrNotFound)
 		return true
 	}
@@ -257,6 +261,11 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 			r.SetPathValue("key", navigationParts[1])
 		}
 		a.authorityNavigation(tracked, r, storage.OperationAuthority(authority), operation)
+	} else if isTaxonomyWrite {
+		if operation == "updateTaxonomyTerm" {
+			r.SetPathValue("id", strings.TrimPrefix(r.URL.Path, "/api/v1/taxonomy/terms/"))
+		}
+		a.authorityTaxonomyWrite(tracked, r, storage.OperationAuthority(authority), operation, false)
 	} else if isCollection {
 		target = uuid.Nil
 		a.authorityContentCollection(tracked, r, storage.OperationAuthority(authority), operation)

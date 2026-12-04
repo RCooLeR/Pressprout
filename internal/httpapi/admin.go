@@ -389,6 +389,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/taxonomy/terms/{id}/fields/{kind}/{key}/{locale}", api.auth(api.taxonomyFieldEdition))
 	api.mux.HandleFunc("PUT /api/v1/taxonomy/terms/{id}/fields/{kind}/{key}/{locale}", api.auth(api.taxonomyFieldEdition))
 	api.mux.HandleFunc("POST /api/v1/taxonomy/terms", api.auth(api.taxonomyTerms))
+	api.mux.HandleFunc("PUT /api/v1/taxonomy/terms/{id}", api.auth(api.updateTaxonomyTerm))
 	api.mux.HandleFunc("DELETE /api/v1/taxonomy/terms/{id}", api.auth(api.deleteTaxonomyTerm))
 	api.mux.HandleFunc("GET /api/v1/taxonomy/terms/{id}/usage", api.auth(api.taxonomyTermUsage))
 	api.mux.HandleFunc("GET /api/v1/taxonomy/terms/{id}/aliases", api.auth(api.taxonomyAliases))
