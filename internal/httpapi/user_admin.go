@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
-	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -146,40 +145,7 @@ func (a *API) listGrantRoles(w http.ResponseWriter, r *http.Request, p access.Pr
 }
 
 func (a *API) siteUserGrantHistory(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !canManageUsers(w, p) {
-		return
-	}
-	userID, ok := pathID(w, r)
-	if !ok {
-		return
-	}
-	query, limit, ok := userAdminQuery(w, r, "before")
-	if !ok {
-		return
-	}
-	var before int64
-	if query.Has("before") {
-		before, ok = revisionNumber(query.Get("before"))
-		if !ok {
-			problem(w, http.StatusBadRequest, "cursor", "Invalid grant version cursor.")
-			return
-		}
-	}
-	changes, err := a.store.ManagedUserGrantHistory(r.Context(), a.siteID, p.UserID, userID, before, limit+1)
-	if err != nil {
-		managedUserFailure(w, err)
-		return
-	}
-	page := userAdminPage[grantChangeResponse]{Items: make([]grantChangeResponse, 0, min(limit, len(changes)))}
-	if len(changes) > limit {
-		changes, page.Next = changes[:limit], strconv.FormatInt(changes[limit-1].Version, 10)
-	}
-	for _, change := range changes {
-		page.Items = append(page.Items, grantChangeResponse{Version: change.Version, ActorID: change.ActorID, ChangedAt: change.ChangedAt,
-			Before: userGrantResponse(change.Before.Role, change.Before.Locale, change.Before.ObjectID),
-			After:  userGrantResponse(change.After.Role, change.After.Locale, change.After.ObjectID)})
-	}
-	writeJSON(w, http.StatusOK, page)
+	a.nativeAccountAudit(w, r, p, "listManagedUserGrantHistory")
 }
 
 func (a *API) setSiteUserGrant(w http.ResponseWriter, r *http.Request, p access.Principal) {
