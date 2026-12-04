@@ -168,6 +168,9 @@ func (s *Store) DeleteTaxonomyLocalization(ctx context.Context, site, actor, ter
 			removal, err := s.removeTermFromArticle(ctx, site, actor, id, termID)
 			switch {
 			case err == nil:
+				if !removal.changed {
+					continue
+				}
 				result.Articles++
 				if removal.published {
 					result.Published++

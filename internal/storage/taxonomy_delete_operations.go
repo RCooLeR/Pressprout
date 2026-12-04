@@ -139,11 +139,13 @@ func (s *Store) DeleteOperationTaxonomyTerm(ctx context.Context, a OperationAuth
 				if err = s.removeTermFromArticleTx(ctx, tx, a.SiteID, actor, id, termID, &removal); err != nil {
 					return err
 				}
-				if err = s.provisionPoint("taxonomy-delete:article-before-commit"); err != nil {
-					return err
-				}
-				if err = s.siteOperationEvent(ctx, tx, release, "operation_committed", "committed"); err != nil {
-					return err
+				if removal.changed {
+					if err = s.provisionPoint("taxonomy-delete:article-before-commit"); err != nil {
+						return err
+					}
+					if err = s.siteOperationEvent(ctx, tx, release, "operation_committed", "committed"); err != nil {
+						return err
+					}
 				}
 				if !s.now().Before(expiry) {
 					return ErrEditorialCredentials

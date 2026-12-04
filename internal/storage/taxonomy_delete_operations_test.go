@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 var taxonomyDeleteInterrupted = errors.New("delete interrupted")
@@ -158,8 +159,21 @@ func TestTaxonomyDeletePartialAndRevocation(t *testing.T) {
 		}
 		return nil
 	}
-	result, err = s.DeleteOperationTaxonomyTerm(ctx, OperationAuthority(owner), term.ID, "en", expected)
+	issued, e := s.CreatePersonalKey(ctx, owner, "taxonomy race", PersonalKeyPolicy{Operations: []string{"deleteTaxonomyTerm"}, ExpiresAt: time.Now().Add(time.Hour)})
+	if e != nil {
+		t.Fatal(e)
+	}
+	_, digest, e := ParsePersonalKeyCredential(issued.Credential)
+	if e != nil {
+		t.Fatal(e)
+	}
+	key := OperationAuthority{Kind: EditorialPersonalKey, SiteID: owner.SiteID, ActorID: owner.ActorID, ExpectedEpoch: owner.ExpectedEpoch, KeyID: issued.Key.ID, KeyVersion: issued.Key.Version, KeyDigest: digest, Operation: "deleteTaxonomyTerm"}
+	result, err = s.DeleteOperationTaxonomyTerm(ctx, key, term.ID, "en", expected)
 	s.provisionHook = nil
+	var events int
+	if e = s.db.QueryRowContext(ctx, s.bind("SELECT COUNT(*) FROM site_api_key_events WHERE site_id=? AND key_id=? AND action='operation_committed'"), s.id(owner.SiteID), s.id(issued.Key.ID)).Scan(&events); e != nil || events != 2 {
+		t.Fatalf("no-op audit count=%d err=%v", events, e)
+	}
 	if err != nil || !result.Complete || result.Progress.Articles != 1 {
 		t.Fatalf("membership race=%+v err=%v", result, err)
 	}
