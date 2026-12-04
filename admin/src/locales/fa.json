@@ -2514,7 +2514,10 @@
     "Retries": "بازنشستگی",
     "Use the sender override as the return path too": "از فرستنده را به عنوان راه بازگشت نیز استفاده کنید",
     "Retry through the fallback connection after a temporary failure": "بازگرداندن از طریق ارتباط پس از یک شکست موقت",
-    "Keep connection": "ارتباط برقرار کنید"
+    "Keep connection": "ارتباط برقرار کنید",
+    "Built-in direct delivery": "تحویل مستقیم داخلی",
+    "Automatic delivery to recipient mail servers": "تحویل خودکار به سرورهای ایمیل گیرندگان",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "تا پیش از ذخیره شدن مسیرهای ایمیل، تحویل به‌طور خودکار انجام می‌شود. به سرور ایمیل محلی نیازی نیست. باز بودن درگاه خروجی ۲۵ و پیکربندی دامنهٔ فرستنده الزامی است. حذف مسیرهای ذخیره‌شده، تحویل را متوقف می‌کند."
   },
   "features/media/media-messages": {
     "Media Library": "کتابخانه رسانه ها",

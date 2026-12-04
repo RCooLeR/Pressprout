@@ -36,9 +36,10 @@ function mailItem(number, state, action, extra = {}) {
     retain_until:new Date(Date.now() + 6 * 86400_000).toISOString(), action, template:action === "form.submit" ? "public-form.v1" : `${action}.v1`, locale:"en", ...extra};
 }
 
-async function openDesk(browser, {viewport = {width:1280, height:900}, language, operate = true, workerAge = 1, siteRoutes = false, failedWorker = false} = {}) {
+async function openDesk(browser, {viewport = {width:1280, height:900}, language, operate = true, workerAge = 1, siteRoutes = false, failedWorker = false, builtin = false} = {}) {
   const [{outputFiles}, {outputFiles:css}] = await Promise.all([bundle, stylesheet]);
   const state = {
+    builtin,
     mail: [
       mailItem(1, "unknown", "account.password_reset", {outcome_code:"smtp_ack_lost", locale:"uk", template:"account.password_reset.site-v3"}),
       mailItem(2, "accepted", "form.submit", {outcome_code:"smtp_250"}),
@@ -97,7 +98,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
       return reply({checked_at:new Date().toISOString(), since:minutesAgo(7 * 1440), counts, oldest_due_at:minutesAgo(4), test_sender:true,
         connections:[{key:"transactional", outcomes:{accepted:41, transient:3, unknown:1}, last_attempt_at:minutesAgo(6), last_outcome:"accepted", last_code:"smtp_250"},
           {key:"retired", outcomes:{failed:1}, last_attempt_at:minutesAgo(3000), last_outcome:"failed", last_code:"smtp_535"}],
-        workers:[{worker_id:id(800), started_at:minutesAgo(240), reported_at:minutesAgo(workerAge), transport:{configuration:siteRoutes ? "site" : "routes", generation:state.routes.version, default:"transactional", fallback:"backup",
+        workers:[{worker_id:id(800), started_at:minutesAgo(240), reported_at:minutesAgo(workerAge), transport:state.builtin ? {configuration:"site",sender_routes:0,recovery_key:true,failure_alerts:false,builtin_fallback:true,builtin_fallback_active:true,default:"built-in-direct",connections:[{key:"built-in-direct",transport:"direct",security:"starttls",authentication:false}]} : {configuration:siteRoutes ? "site" : "routes", generation:state.routes.version, default:"transactional", fallback:"backup",
           sender_routes:1, recovery_key:true, failure_alerts:false, connections:[
             {key:"backup", transport:"smtp", address:"standby.example.org:465", security:"implicit", authentication:true, fallback:""},
             {key:"postmark", transport:"postmark", security:"https", authentication:true, from_address:"notices@example.org", message_stream:"outbound"},
@@ -487,5 +488,29 @@ test("SendGrid route editor saves a regional connection", {timeout:90_000}, asyn
       transport:"sendgrid", region:"eu", token_file:"/run/secrets/sendgrid",
     });
     assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("Built-in direct mail is clearly reported without local-server configuration", {timeout:90_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, state, errors} = await openDesk(browser, {builtin:true});
+    await page.goto(origin + "/admin/tools/mail/transport");
+    await page.getByText("Automatic delivery to recipient mail servers", {exact:true}).waitFor();
+    const connections = page.getByRole("table", {name:"Connections", exact:true});
+    await connections.getByText("Built-in direct delivery", {exact:true}).waitFor();
+    await connections.getByText("STARTTLS", {exact:true}).waitFor();
+    assert.doesNotMatch(await page.locator("main").innerText(), /127\.0\.0\.1:25|--mail-local-fallback/);
+    await auditExpandedLayout(page, "Built-in mail");
+    state.builtin = false;
+    await page.getByRole("button", {name:"Refresh",exact:true}).click();
+    await page.getByText("Routes file with 3 connections and 1 sender routes", {exact:true}).waitFor();
+    assert.equal(await page.getByText("Automatic delivery to recipient mail servers", {exact:true}).count(), 0);
+    assert.deepEqual(errors, []);
+    const rtl = await openDesk(browser, {builtin:true,language:"ar",viewport:{width:390,height:844}});
+    await rtl.page.goto(origin + "/admin/tools/mail/transport");
+    await rtl.page.getByText("built-in-direct", {exact:true}).first().waitFor();
+    assert.equal(await overflows(rtl.page), false);
+    assert.deepEqual(rtl.errors, []);
   } finally { await browser.close(); }
 });

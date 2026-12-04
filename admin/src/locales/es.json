@@ -2520,7 +2520,10 @@
     "Retries": "Retiros",
     "Use the sender override as the return path too": "Utilice el remitente como la vía de regreso también",
     "Retry through the fallback connection after a temporary failure": "Retiro a través de la conexión de retroceso después de una falla temporal",
-    "Keep connection": "Mantenga el contacto"
+    "Keep connection": "Mantenga el contacto",
+    "Built-in direct delivery": "Entrega directa integrada",
+    "Automatic delivery to recipient mail servers": "Entrega automática a los servidores de correo de los destinatarios",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Hasta que se guarden rutas de correo, la entrega es automática. No se necesita un servidor de correo local. Se requiere el puerto saliente 25 y un dominio de envío configurado. Al eliminar las rutas guardadas se detiene la entrega."
   },
   "features/media/media-messages": {
     "Media Library": "Biblioteca de Medios",

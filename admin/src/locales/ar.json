@@ -2538,7 +2538,10 @@
     "Retries": "التقاعد",
     "Use the sender override as the return path too": "استخدم المرسوم على التردد كطريق العودة أيضًا",
     "Retry through the fallback connection after a temporary failure": "إعادة تشغيل الاتصال بعد الإجهاد المحدد",
-    "Keep connection": "الحفاظ على الاتصال"
+    "Keep connection": "الحفاظ على الاتصال",
+    "Built-in direct delivery": "التسليم المباشر المدمج",
+    "Automatic delivery to recipient mail servers": "التسليم التلقائي إلى خوادم بريد المستلمين",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "قبل حفظ أي مسارات للبريد، يتم التسليم تلقائيًا. لا حاجة إلى خادم بريد محلي. يلزم فتح المنفذ الصادر 25 وتهيئة نطاق إرسال. يؤدي حذف المسارات المحفوظة إلى إيقاف التسليم."
   },
   "features/media/media-messages": {
     "Media Library": "المكتبة الإعلامية",

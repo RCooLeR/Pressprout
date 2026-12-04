@@ -2508,7 +2508,10 @@
     "Retries": "Retriate",
     "Use the sender override as the return path too": "Sử dụng người gửi override như là con đường trở lại cũng",
     "Retry through the fallback connection after a temporary failure": "Retry thông qua kết nối fallback sau khi một sự cố tạm thời",
-    "Keep connection": "Giữ liên lạc"
+    "Keep connection": "Giữ liên lạc",
+    "Built-in direct delivery": "Gửi thư trực tiếp tích hợp",
+    "Automatic delivery to recipient mail servers": "Tự động gửi đến máy chủ thư của người nhận",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Trước khi lưu tuyến thư, thư sẽ được gửi tự động. Không cần máy chủ thư cục bộ. Cần cho phép cổng đi 25 và cấu hình miền gửi. Xóa các tuyến đã lưu sẽ dừng việc gửi thư."
   },
   "features/media/media-messages": {
     "Media Library": "Thư viện Media",

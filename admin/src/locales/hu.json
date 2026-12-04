@@ -2514,7 +2514,10 @@
     "Retries": "visszavonulások",
     "Use the sender override as the return path too": "Használja a küldő átváltását is, mint a visszatérési utat",
     "Retry through the fallback connection after a temporary failure": "Visszaállítása a visszalépő kapcsolaton át egy ideiglenes hiba után",
-    "Keep connection": "Tartsa a kapcsolatot"
+    "Keep connection": "Tartsa a kapcsolatot",
+    "Built-in direct delivery": "Beépített közvetlen kézbesítés",
+    "Automatic delivery to recipient mail servers": "Automatikus kézbesítés a címzettek levelezőszervereire",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Amíg nincsenek mentett levelezési útvonalak, a kézbesítés automatikus. Nincs szükség helyi levelezőszerverre. A kimenő 25-ös portnak elérhetőnek kell lennie, és be kell állítani egy küldő domaint. A mentett útvonalak eltávolítása leállítja a kézbesítést."
   },
   "features/media/media-messages": {
     "Media Library": "Média könyvtár",

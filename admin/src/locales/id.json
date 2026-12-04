@@ -2508,7 +2508,10 @@
     "Retries": "Penarikan",
     "Use the sender override as the return path too": "Gunakan sender override sebagai jalur kembali juga",
     "Retry through the fallback connection after a temporary failure": "Mengembalikan koneksi fallback setelah kegagalan sementara",
-    "Keep connection": "Tetap koneksi"
+    "Keep connection": "Tetap koneksi",
+    "Built-in direct delivery": "Pengiriman langsung bawaan",
+    "Automatic delivery to recipient mail servers": "Pengiriman otomatis ke server email penerima",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Sebelum rute email disimpan, pengiriman berlangsung otomatis. Server email lokal tidak diperlukan. Port keluar 25 harus tersedia dan domain pengirim harus dikonfigurasi. Menghapus rute yang tersimpan akan menghentikan pengiriman."
   },
   "features/media/media-messages": {
     "Media Library": "Perpustakaan Media",

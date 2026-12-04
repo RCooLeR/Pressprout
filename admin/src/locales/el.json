@@ -2514,7 +2514,10 @@
     "Retries": "ΠΡΟΣΦΥΓΕΣ",
     "Use the sender override as the return path too": "Χρησιμοποιήστε το στείλτε override ως ο δρόμος επιστροφής επίσης",
     "Retry through the fallback connection after a temporary failure": "Επαναφορά μέσω της σύνδεσης παρακμής μετά από προσωρινή αποτυχία",
-    "Keep connection": "Κρατήστε τη σύνδεση"
+    "Keep connection": "Κρατήστε τη σύνδεση",
+    "Built-in direct delivery": "Ενσωματωμένη απευθείας παράδοση",
+    "Automatic delivery to recipient mail servers": "Αυτόματη παράδοση στους διακομιστές αλληλογραφίας των παραληπτών",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Μέχρι να αποθηκευτούν διαδρομές αλληλογραφίας, η παράδοση γίνεται αυτόματα. Δεν απαιτείται τοπικός διακομιστής αλληλογραφίας. Απαιτούνται εξερχόμενη θύρα 25 και ρυθμισμένος τομέας αποστολής. Η αφαίρεση των αποθηκευμένων διαδρομών διακόπτει την παράδοση."
   },
   "features/media/media-messages": {
     "Media Library": "Βιβλιοθήκη Μέσων Ενημέρωσης",

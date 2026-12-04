@@ -2514,7 +2514,10 @@
     "Retries": "Retriitit",
     "Use the sender override as the return path too": "Käytä lähettäjää myös palautuskanavana",
     "Retry through the fallback connection after a temporary failure": "Palauta palautusyhteys tilapäisen epäonnistumisen jälkeen",
-    "Keep connection": "Pidä yhteyttä"
+    "Keep connection": "Pidä yhteyttä",
+    "Built-in direct delivery": "Sisäänrakennettu suora toimitus",
+    "Automatic delivery to recipient mail servers": "Automaattinen toimitus vastaanottajien sähköpostipalvelimille",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Ennen kuin sähköpostireittejä on tallennettu, toimitus tapahtuu automaattisesti. Paikallista sähköpostipalvelinta ei tarvita. Lähtevän portin 25 on oltava käytettävissä, ja lähettävä verkkotunnus on määritettävä. Tallennettujen reittien poistaminen pysäyttää toimituksen."
   },
   "features/media/media-messages": {
     "Media Library": "Mediakirjasto",

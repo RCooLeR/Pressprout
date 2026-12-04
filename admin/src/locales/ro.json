@@ -2520,7 +2520,10 @@
     "Retries": "Retrageri",
     "Use the sender override as the return path too": "Utilizați trimitătorul de suprapunere ca cale de întoarcere, de asemenea",
     "Retry through the fallback connection after a temporary failure": "Reîncepeți prin conexiunea de faliment după o defecțiune temporară",
-    "Keep connection": "Păstrează legătura"
+    "Keep connection": "Păstrează legătura",
+    "Built-in direct delivery": "Livrare directă integrată",
+    "Automatic delivery to recipient mail servers": "Livrare automată către serverele de e-mail ale destinatarilor",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Până la salvarea rutelor de e-mail, livrarea se face automat. Nu este necesar un server de e-mail local. Portul de ieșire 25 trebuie să fie disponibil și trebuie configurat un domeniu de expediere. Eliminarea rutelor salvate oprește livrarea."
   },
   "features/media/media-messages": {
     "Media Library": "Bibliotecă media",
