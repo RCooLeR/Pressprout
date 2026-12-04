@@ -46,6 +46,22 @@ func DiscussionOperation(method, pattern string) string {
 	}
 	return ""
 }
+func ConsentRoutes() []Route {
+	return []Route{
+		{"getConsentSettings", "GET", "GET /api/v1/consent/settings", "getConsentSettings"},
+		{"setConsentSettings", "PUT", "PUT /api/v1/consent/settings", "setConsentSettings"},
+		{"getConsentPolicies", "GET", "GET /api/v1/consent/policies", "getConsentPolicies"},
+		{"getConsentReceipts", "GET", "GET /api/v1/consent/receipts", "getConsentReceipts"},
+	}
+}
+func ConsentOperation(method, pattern string) string {
+	for _, route := range ConsentRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
 func GeneralSettingsRoutes() []Route {
 	return []Route{
 		{"getGeneralSettings", "GET", "GET /api/v1/site/general", "getGeneralSettings"},
@@ -191,6 +207,7 @@ func PerCallRoutes() []Route {
 	result := append(AnalyticsRoutes(), DiscussionRoutes()...)
 	result = append(result, SEOReadRoutes()...)
 	result = append(result, SEOWriteRoutes()...)
+	result = append(result, ConsentRoutes()...)
 	result = append(result, GeneralSettingsRoutes()...)
 	result = append(result, ReadingSettingsRoutes()...)
 	result = append(result, SearchSettingsRoutes()...)

@@ -67,6 +67,9 @@ func personalKeyOperation(method, pattern string) string {
 	if op := machineops.ReadingSettingsOperation(method, pattern); op != "" {
 		return op
 	}
+	if op := machineops.ConsentOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.GeneralSettingsOperation(method, pattern); op != "" {
 		return op
 	}
@@ -146,11 +149,12 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	isSearch := machineops.SearchSettingsOperation(r.Method, pattern) != ""
 	isMedia := machineops.MediaOperation(r.Method, pattern) != ""
 	isReading := machineops.ReadingSettingsOperation(r.Method, pattern) != ""
+	isConsent := machineops.ConsentOperation(r.Method, pattern) != ""
 	isGeneral := machineops.GeneralSettingsOperation(r.Method, pattern) != ""
 	isAnalytics := machineops.AnalyticsOperation(r.Method, pattern) != ""
 	isDiscussion := machineops.DiscussionOperation(r.Method, pattern) != ""
 	target, err := uuid.Parse(pathID)
-	if !isReviewQueue && !isSEO && !isSchema && !isCreate && !isNavigation && !isCollection && !isSearch && !isMedia && !isReading && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
+	if !isReviewQueue && !isSEO && !isSchema && !isCreate && !isNavigation && !isCollection && !isSearch && !isMedia && !isReading && !isConsent && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
 		failure(w, storage.ErrNotFound)
 		return true
 	}
@@ -265,6 +269,9 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 		} else {
 			a.authorityReadingSettings(tracked, r, storage.OperationAuthority(authority), operation)
 		}
+	} else if isConsent {
+		target = uuid.Nil
+		a.authorityConsent(tracked, r, storage.OperationAuthority(authority), operation)
 	} else if isGeneral {
 		target = uuid.Nil
 		a.authorityGeneralSettings(tracked, r, storage.OperationAuthority(authority), operation)

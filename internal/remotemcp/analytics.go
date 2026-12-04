@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/RCooLeR/consent"
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -266,6 +267,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = generalSettingsInputFields(route.ID)
 			description = "Run the explicitly approved General date-convention operation " + route.ID + ". Requires a live site-wide operator. Administration email is excluded and cannot be changed."
 		}
+		if route.ID == "getConsentSettings" || route.ID == "setConsentSettings" || route.ID == "getConsentPolicies" || route.ID == "getConsentReceipts" {
+			fields, required = consentInputFields(route.ID)
+			description = "Use the explicitly approved consent settings or bounded history operation. Requires a current site-wide operator; no account or credential selectors are permitted."
+		}
 		if route.ID == "getReadingSettings" || route.ID == "setReadingSettings" || route.ID == "listReadingTargets" {
 			fields, required = readingInputFields(route.ID)
 			description = "Run the explicitly approved host-bound Reading settings operation " + route.ID + ". Requires a current site-wide operator. The publication host is server-bound. Replace default_locale and locales; omitted content_id selects the locale archive. Omitted posts_page_id, branding and feed/page conventions preserve their saved values; posts_page_id:null clears that assignment."
@@ -365,6 +370,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			if route.ID == "getReadingSettings" || route.ID == "setReadingSettings" || route.ID == "listReadingTargets" {
 				return s.readingTool(ctx, remote, route.ID, req)
 			}
+			if route.ID == "getConsentSettings" || route.ID == "setConsentSettings" || route.ID == "getConsentPolicies" || route.ID == "getConsentReceipts" {
+				return s.consentTool(ctx, remote, route.ID, req)
+			}
 			if definition.Domain == "settings" {
 				return s.generalSettingsTool(ctx, remote, route.ID, req)
 			}
@@ -385,6 +393,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 
 func maxSiteRequest(operations machineops.Set) int64 {
 	limit := int64(readingservice.BodyLimit + (64 << 10))
+	if operations.Has("setConsentSettings") {
+		limit = max(limit, consent.MaxPolicyBytes+(64<<10))
+	}
 	if operations.Has("createDraft") || operations.Has("createTranslation") {
 		limit = max(limit, editorialservice.CreateBodyLimit+(64<<10))
 	}
