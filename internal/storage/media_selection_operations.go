@@ -1,0 +1,113 @@
+package storage
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"slices"
+
+	"github.com/google/uuid"
+)
+
+type MediaSelectionsRelease struct {
+	OperationRelease
+	versions []uuid.UUID
+}
+type MediaSelectionsResult struct {
+	Items   []EditorialMediaVersion
+	Next    uuid.UUID
+	Release MediaSelectionsRelease
+}
+
+// ReadOperationMediaSelections takes a bounded picker snapshot under the same
+// actor and sharing rules as Desk. The release rechecks each returned version.
+func (s *Store) ReadOperationMediaSelections(ctx context.Context, a OperationAuthority, operation string, before uuid.UUID, limit int, prefix, kind string, ids []uuid.UUID) (MediaSelectionsResult, error) {
+	if operation != "listMediaSelections" && operation != "mediaSelectionSummaries" {
+		return MediaSelectionsResult{}, ErrInvalid
+	}
+	if operation == "listMediaSelections" && (limit < 1 || limit > 100) {
+		return MediaSelectionsResult{}, ErrInvalid
+	}
+	var result MediaSelectionsResult
+	var release MediaSelectionsRelease
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		grant, expiry, key, oauth, err := s.lockSiteOperation(ctx, tx, a, operation)
+		if err != nil {
+			return err
+		}
+		release = MediaSelectionsRelease{OperationRelease: OperationRelease{store: s, authority: a, operation: operation, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}}
+		includePrivate := grant.Allows("site.operate", "", uuid.Nil)
+		var items []EditorialMediaVersion
+		if operation == "listMediaSelections" {
+			items, err = s.editorialMediaVersions(ctx, tx, a.SiteID, before, limit+1, prefix, kind, includePrivate)
+		} else {
+			items, err = s.editorialMediaSummaries(ctx, tx, a.SiteID, ids, includePrivate)
+		}
+		if err != nil {
+			return err
+		}
+		result = MediaSelectionsResult{Items: items}
+		if operation == "listMediaSelections" && len(items) > limit {
+			result.Items = items[:limit]
+			result.Next = result.Items[limit-1].VersionID
+		}
+		release.versions = make([]uuid.UUID, 0, len(result.Items))
+		for _, item := range result.Items {
+			release.versions = append(release.versions, item.VersionID)
+		}
+		slices.SortFunc(release.versions, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
+		for _, id := range release.versions {
+			if err = s.lockMediaTextsVisibility(ctx, tx, a.SiteID, id, grant); err != nil {
+				return err
+			}
+		}
+		if err = s.siteOperationEvent(ctx, tx, release.OperationRelease, "operation_prepared", "prepared"); err != nil {
+			return err
+		}
+		if !s.now().Before(expiry) {
+			return ErrEditorialCredentials
+		}
+		result.Release = release
+		return nil
+	})
+	if err != nil {
+		if release.store == s {
+			if fence := s.fenceMediaSelections(ctx, release, false); fence != nil {
+				return MediaSelectionsResult{}, fence
+			}
+		}
+		return MediaSelectionsResult{}, err
+	}
+	return result, nil
+}
+func (s *Store) FenceMediaSelections(ctx context.Context, release MediaSelectionsRelease) error {
+	return s.fenceMediaSelections(ctx, release, true)
+}
+func (s *Store) fenceMediaSelections(ctx context.Context, release MediaSelectionsRelease, audit bool) error {
+	if release.store != s {
+		return ErrEditorialCredentials
+	}
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		grant, expiry, key, oauth, err := s.lockSiteOperation(ctx, tx, release.authority, release.operation)
+		if err != nil {
+			return err
+		}
+		if grant != release.grant || key != release.key || oauth != release.oauth {
+			return ErrEditorialCredentials
+		}
+		if audit {
+			for _, id := range release.versions {
+				if err = s.lockMediaTextsVisibility(ctx, tx, release.authority.SiteID, id, grant); err != nil {
+					return err
+				}
+			}
+			if err = s.siteOperationEvent(ctx, tx, release.OperationRelease, "release_authorized", "authorized"); err != nil {
+				return err
+			}
+		}
+		if !s.now().Before(expiry) {
+			return ErrEditorialCredentials
+		}
+		return nil
+	})
+}

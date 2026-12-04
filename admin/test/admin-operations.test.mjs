@@ -297,3 +297,9 @@ test("custom role writes use separate site operator grants",()=>{
   assert.equal(selectableAdminOperations(requested,requested,altered).size,0);
  }
 });
+
+test("media selection reads use separate site grants",()=>{
+ const requested=[ref("listMediaSelections"),ref("mediaSelectionSummaries")],catalog=operationCatalog(requested.map(x=>x.id));
+ for(const operation of requested) assert.deepEqual([...selectableAdminOperations([operation],requested,catalog)],[operation.id]);
+ for(const change of [{scope_kind:"article"},{domain:"content"},{effect:"write"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}]) {const altered=structuredClone(catalog);altered.operations.forEach(operation=>Object.assign(operation,change));assert.equal(selectableAdminOperations(requested,requested,altered).size,0)}
+});

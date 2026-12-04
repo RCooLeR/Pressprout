@@ -24,7 +24,7 @@ func AllowsSiteOperation(grant UserGrant, id string) bool {
 		return false
 	}
 	switch id {
-	case "getMediaTexts":
+	case "getMediaTexts", "listMediaSelections", "mediaSelectionSummaries":
 		return CanReadMediaTexts(grant)
 	case "createManagedUserRole", "updateManagedUserRole", "deleteManagedUserRole", "listGrantCapabilities", "listManagedUserRoles", "setMediaTexts", "setImageDescription", "saveMediaRights", "getMeasurementSettings", "setMeasurementSettings", "createTaxonomyTerm", "updateTaxonomyTerm", "deleteTaxonomyTerm", "getConsentSettings", "setConsentSettings", "getConsentPolicies", "getConsentReceipts", "setSiteSEOSettings", "getSiteSEOSettings", "getNavigationLocations", "assignNavigationLocations", "deleteNavigationMenu", "listNavigationMenus", "getNavigationMenu", "saveNavigationMenu", "listMediaMonths", "getImageDescription", "getMediaRights", "listMediaRightsHistory", "listMedia", "listMediaVersions", "getAnalyticsSettings", "setAnalyticsSettings", "getDiscussionSettings", "setDiscussionSettings", "getGeneralSettings", "setGeneralSettings", "getReadingSettings", "setReadingSettings", "listReadingTargets", "getSearchSettings", "setSearchSettings":
 		return grant.Allows("site.operate", "", uuid.Nil)
