@@ -44,13 +44,17 @@ func (s *Server) taxonomyDeleteTool(ctx context.Context, remote storage.RemoteMC
 	result, opErr := service.DeleteTaxonomy(ctx, authority, in.ID, in.Locale, *in.Expected)
 	body, err := service.EncodeTaxonomyDelete(ctx, result)
 	if err != nil {
-		if result.Release.Committed() || result.Unknown {
-			return toolFailure("Deletion may have partially completed. Inspect the term and affected articles before retrying."), nil
-		}
-		return toolFailure("Taxonomy deletion is unavailable."), nil
+		return taxonomyDeleteFenceFailure(result.Release.Committed() || result.Unknown), nil
 	}
 	if opErr != nil && !result.Release.Committed() && !result.Unknown {
 		return toolFailure("Taxonomy deletion is unavailable."), nil
 	}
 	return &mcp.CallToolResult{IsError: !result.Complete, Content: []mcp.Content{&mcp.TextContent{Text: string(body)}}}, nil
+}
+
+func taxonomyDeleteFenceFailure(committed bool) *mcp.CallToolResult {
+	if committed {
+		return toolFailure(`{"outcome":"unknown","retry":"inspect_term_and_affected_articles"}`)
+	}
+	return toolFailure("Taxonomy deletion is unavailable.")
 }

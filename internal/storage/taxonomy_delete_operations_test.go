@@ -70,7 +70,10 @@ func TestTaxonomyDeletePartialAndRevocation(t *testing.T) {
 		t.Fatalf("resume=%+v err=%v", done, err)
 	}
 	owner, term, articles = taxonomyDeleteFixture(t, s)
-	expected = TaxonomyTermSnapshot{Label: term.Label, Slug: term.Slug}
+	expected, err = s.PrepareTaxonomyDeletion(ctx, OperationAuthority(owner), term.ID, "en")
+	if err != nil {
+		t.Fatal("native initial snapshot", err)
+	}
 	var revoked bool
 	s.provisionHook = func(point string) error {
 		if point == "taxonomy-delete:article-committed" && !revoked {
@@ -132,6 +135,33 @@ func TestTaxonomyDeletePartialAndRevocation(t *testing.T) {
 	s.provisionHook = nil
 	if err != nil || result.Current == nil || result.Current.Label != "Changed" || result.Progress.Articles != 1 || result.Complete {
 		t.Fatalf("stale partial=%+v err=%v", result, err)
+	}
+
+	owner, term, articles = taxonomyDeleteFixture(t, s)
+	expected = TaxonomyTermSnapshot{Label: term.Label, Slug: term.Slug}
+	ids, e := s.termArticles(ctx, owner.SiteID, term.ID, "en")
+	if e != nil || len(ids) != 2 {
+		t.Fatal("enumeration fixture", e)
+	}
+	var selected Snapshot
+	for _, article := range articles {
+		if article.ContentID == ids[0] {
+			selected = article
+		}
+	}
+	var removed bool
+	s.provisionHook = func(point string) error {
+		if point == "taxonomy-delete:article-enumerated" && !removed {
+			removed = true
+			_, e := s.SaveDraft(ctx, SaveDraftInput{ContentID: selected.ContentID, TypeID: selected.TypeID, EditorID: owner.ActorID, ExpectedVersion: selected.Version, Title: selected.Title, Slug: "removed", Body: []byte(`[]`), TermIDs: []uuid.UUID{}})
+			return e
+		}
+		return nil
+	}
+	result, err = s.DeleteOperationTaxonomyTerm(ctx, OperationAuthority(owner), term.ID, "en", expected)
+	s.provisionHook = nil
+	if err != nil || !result.Complete || result.Progress.Articles != 1 {
+		t.Fatalf("membership race=%+v err=%v", result, err)
 	}
 
 }

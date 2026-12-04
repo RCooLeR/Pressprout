@@ -19,7 +19,7 @@ type OperationTaxonomyDeleteResult struct {
 }
 
 // lockTaxonomyDeleteStep rechecks the original authority and the exact term state in every transaction.
-func (s *Store) lockTaxonomyDeleteStep(ctx context.Context, tx *sql.Tx, release OperationRelease, termID uuid.UUID, locale string, expected TaxonomyTermSnapshot) (uuid.UUID, time.Time, *TaxonomyTermSnapshot, error) {
+func (s *Store) lockTaxonomyDeleteStep(ctx context.Context, tx *sql.Tx, release OperationRelease, termID uuid.UUID, locale string, expected *TaxonomyTermSnapshot) (uuid.UUID, time.Time, *TaxonomyTermSnapshot, error) {
 	a := release.authority
 	grant, expiry, key, oauth, err := s.lockSiteOperation(ctx, tx, a, "deleteTaxonomyTerm")
 	if err != nil {
@@ -43,7 +43,7 @@ func (s *Store) lockTaxonomyDeleteStep(ctx context.Context, tx *sql.Tx, release 
 	if parent.Valid {
 		current.ParentID = parent.UUID
 	}
-	if current != expected {
+	if expected == nil || current != *expected {
 		return uuid.Nil, expiry, &current, nil
 	}
 	actor := a.ActorID
@@ -54,6 +54,44 @@ func (s *Store) lockTaxonomyDeleteStep(ctx context.Context, tx *sql.Tx, release 
 		return uuid.Nil, time.Time{}, nil, ErrEditorialCredentials
 	}
 	return actor, expiry, nil, nil
+}
+
+// PrepareTaxonomyDeletion snapshots the current localization under live site authority.
+func (s *Store) PrepareTaxonomyDeletion(ctx context.Context, a OperationAuthority, termID uuid.UUID, locale string) (TaxonomyTermSnapshot, error) {
+	var zero TaxonomyTermSnapshot
+	if termID == uuid.Nil {
+		return zero, ErrInvalid
+	}
+	normalized, err := normalizeLocale(locale)
+	if err != nil || normalized != locale {
+		return zero, ErrInvalid
+	}
+	release, err := s.PrepareSiteOperation(ctx, a, "deleteTaxonomyTerm")
+	if err != nil {
+		return zero, err
+	}
+	var snapshot *TaxonomyTermSnapshot
+	err = s.runWriteWithoutCommitRetry(ctx, func(tx *sql.Tx) error {
+		_, expiry, current, e := s.lockTaxonomyDeleteStep(ctx, tx, release, termID, locale, nil)
+		if e != nil {
+			return e
+		}
+		snapshot = current
+		if !s.now().Before(expiry) {
+			return ErrEditorialCredentials
+		}
+		return nil
+	})
+	if err != nil {
+		return zero, err
+	}
+	if snapshot == nil {
+		return zero, ErrNotFound
+	}
+	if err = s.FenceOperationRelease(ctx, release); err != nil {
+		return zero, err
+	}
+	return *snapshot, nil
 }
 
 // DeleteOperationTaxonomyTerm retains native partial rewrite semantics while fencing each commit.
@@ -82,13 +120,16 @@ func (s *Store) DeleteOperationTaxonomyTerm(ctx context.Context, a OperationAuth
 			if failed[id] {
 				continue
 			}
+			if err = s.provisionPoint("taxonomy-delete:article-enumerated"); err != nil {
+				return result, err
+			}
 			var removal termRemoval
 			var current *TaxonomyTermSnapshot
 			err = s.runWriteWithoutCommitRetry(ctx, func(tx *sql.Tx) error {
 				var actor uuid.UUID
 				var expiry time.Time
 				var err error
-				actor, expiry, current, err = s.lockTaxonomyDeleteStep(ctx, tx, release, termID, locale, expected)
+				actor, expiry, current, err = s.lockTaxonomyDeleteStep(ctx, tx, release, termID, locale, &expected)
 				if err != nil {
 					return err
 				}
@@ -119,6 +160,9 @@ func (s *Store) DeleteOperationTaxonomyTerm(ctx context.Context, a OperationAuth
 			}
 			switch {
 			case err == nil:
+				if !removal.changed {
+					continue
+				}
 				result.Progress.Articles++
 				if removal.published {
 					result.Progress.Published++
@@ -149,7 +193,7 @@ func (s *Store) DeleteOperationTaxonomyTerm(ctx context.Context, a OperationAuth
 		var actor uuid.UUID
 		var expiry time.Time
 		var err error
-		actor, expiry, current, err = s.lockTaxonomyDeleteStep(ctx, tx, release, termID, locale, expected)
+		actor, expiry, current, err = s.lockTaxonomyDeleteStep(ctx, tx, release, termID, locale, &expected)
 		if err != nil {
 			return err
 		}
