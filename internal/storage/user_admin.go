@@ -337,6 +337,18 @@ type ManagedRoleCount struct {
 // ManagedSiteUserCounts counts live accounts per effective role in role order,
 // leaving out roles that nobody holds.
 func (s *Store) ManagedSiteUserCounts(ctx context.Context, siteID, actorID uuid.UUID) ([]ManagedRoleCount, error) {
+	return s.managedSiteUserCounts(ctx, siteID, actorID, 0)
+}
+
+// ManagedSiteUserCountsBounded limits the returned role groups; the caller must detect overflow.
+func (s *Store) ManagedSiteUserCountsBounded(ctx context.Context, siteID, actorID uuid.UUID, limit int) ([]ManagedRoleCount, error) {
+	if limit < 1 || limit > 1025 {
+		return nil, ErrInvalid
+	}
+	return s.managedSiteUserCounts(ctx, siteID, actorID, limit)
+}
+
+func (s *Store) managedSiteUserCounts(ctx context.Context, siteID, actorID uuid.UUID, limit int) ([]ManagedRoleCount, error) {
 	if siteID == uuid.Nil || actorID == uuid.Nil {
 		return nil, ErrInvalid
 	}
@@ -345,9 +357,15 @@ func (s *Store) ManagedSiteUserCounts(ctx context.Context, siteID, actorID uuid.
 		if err := s.requireUserAdministrator(ctx, tx, siteID, actorID); err != nil {
 			return err
 		}
-		rows, err := tx.QueryContext(ctx, s.bind(`SELECT COALESCE(custom_role,role),COUNT(*) FROM site_users
+		query := `SELECT COALESCE(custom_role,role),COUNT(*) FROM site_users
 			WHERE site_id=? AND username IS NOT NULL AND erased_at IS NULL
-			GROUP BY COALESCE(custom_role,role) ORDER BY COALESCE(custom_role,role)`), s.id(siteID))
+			GROUP BY COALESCE(custom_role,role) ORDER BY COALESCE(custom_role,role)`
+		args := []any{s.id(siteID)}
+		if limit > 0 {
+			query += " LIMIT ?"
+			args = append(args, limit)
+		}
+		rows, err := tx.QueryContext(ctx, s.bind(query), args...)
 		if err != nil {
 			return err
 		}

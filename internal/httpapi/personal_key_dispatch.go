@@ -25,6 +25,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if op := machineops.ManagedAccountOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.RedirectReadOperation(method, pattern); op != "" {
 		return op
 	}
@@ -169,6 +172,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	}
 	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/content/"), "/")
 	pathID := parts[0]
+	isManagedAccounts := machineops.ManagedAccountOperation(r.Method, pattern) != ""
 	isMediaSelections := machineops.MediaSelectionOperation(r.Method, pattern) != ""
 	isRoleWrite := machineops.RoleWriteOperation(r.Method, pattern) != ""
 	isRoles := isRoleWrite || machineops.RoleDiscoveryOperation(r.Method, pattern) != ""
@@ -237,7 +241,19 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	authority := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: a.siteID, ActorID: identity.OwnerID, ExpectedEpoch: epoch, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, Operation: operation}
 	tracked := &personalKeyResponse{ResponseWriter: w}
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
-	if isMediaSelections {
+	if isManagedAccounts {
+		userID := uuid.Nil
+		if operation == "getManagedUser" {
+			raw := strings.TrimPrefix(r.URL.Path, "/api/v1/users/")
+			id, err := uuid.Parse(raw)
+			if err != nil || id == uuid.Nil || id.String() != raw {
+				failure(tracked, storage.ErrNotFound)
+				return true
+			}
+			userID = id
+		}
+		a.authorityManagedAccounts(tracked, r, storage.OperationAuthority(authority), operation, userID, true)
+	} else if isMediaSelections {
 		a.authorityMediaSelections(tracked, r, storage.OperationAuthority(authority), operation, true)
 	} else if isRoleWrite {
 		if operation != "createManagedUserRole" {

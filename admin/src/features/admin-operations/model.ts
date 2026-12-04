@@ -104,6 +104,9 @@ export const operationLabels = {
   cancelSchedule: "Cancel publication schedules",
   listGrantCapabilities: "Read grant capabilities",
   listManagedUserRoles: "Read custom roles",
+  listManagedUsers: "List managed accounts",
+  countManagedUsers: "Read account counts",
+  getManagedUser: "Read managed account",
   createManagedUserRole: "Create custom roles",
   updateManagedUserRole: "Change custom roles",
   deleteManagedUserRole: "Delete custom roles",
@@ -182,6 +185,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
       operation.binding_kind === "per_call" &&
       (!["listSiteRedirects", "listPrefixRedirects"].includes(operation.id) || operation.domain === "redirects" && operation.effect === "read") &&
       (!["taxonomyTermUsage", "listTaxonomyTranslations", "listTaxonomyAliases"].includes(operation.id) || operation.domain === "taxonomy" && operation.effect === "read") &&
+      (!["listManagedUsers", "countManagedUsers", "getManagedUser"].includes(operation.id) || operation.domain === "users" && operation.effect === "read") &&
       (!["listGrantCapabilities", "listManagedUserRoles"].includes(operation.id) || operation.domain === "roles" && operation.effect === "read") &&
       (!["createManagedUserRole", "updateManagedUserRole", "deleteManagedUserRole"].includes(operation.id) || operation.domain === "roles" && operation.effect === "write") &&
       (!formReviewOperation(operation.id) || operation.domain === "forms" && operation.effect === (operation.id === "createDraftFromFormSubmission" ? "write" : "read")) &&
