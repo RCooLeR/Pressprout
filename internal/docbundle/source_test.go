@@ -139,8 +139,13 @@ func TestLoadSourceReleaseMatrixAndDraftInventory(t *testing.T) {
 		t.Fatal("release did not contain every shipped language")
 	}
 	dir, catalog := sourceFixture(t, false)
-	if _, err := LoadSource(dir, ReleaseReady, strings.Repeat("b", 40)); err == nil {
-		t.Fatal("catalog shrank the release language requirement")
+	// An unlisted draft can have stale facts without entering the release.
+	writeSourceFixtureFile(t, dir, "locales/uk/first-article.json", []byte(`{"facts_sha256":"obsolete"}`))
+	catalog.RequiredLocales = []string{"en"}
+	catalog.Topics[0].Editions = catalog.Topics[0].Editions[:1]
+	writeSourceCatalog(t, dir, catalog)
+	if bundle := loadSourceFixture(t, dir, ReleaseReady); len(bundle.Editions) != 1 || bundle.Editions[0].Locale != "en" {
+		t.Fatal("expected only the declared English edition")
 	}
 	catalog.SoftwareRelease = "next"
 	catalog.Topics[0].Editions = []sourceEdition{}

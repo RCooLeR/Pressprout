@@ -4,18 +4,11 @@ This directory is the core-owned source for release documentation. `catalog.json
 lists the topics, facts packets and independently authored language editions.
 A website consumes a checked bundle; these files do not seed a running site.
 
-The authoring corpus covers eleven topics in all 30 shipped interface languages.
-English guides are written and checked against implementation first. The other
-editions are independently rewritten from the same facts and reviewed English,
-with phrasing and organization suited to each language. Their status remains
-`draft`; structural and source checks do not establish completed human language
-or release approval. These topics are not the complete product documentation
-inventory.
-
-The integration-key and MCP chapters focus on article and analytics workflows.
-For the additional scoped comment-administration operations, see the
-[key permission reference](../personal-integration-keys.md) and
-[remote MCP reference](../remote-mcp.md).
+The current catalog selects English drafts. Other language files remain in the
+source tree outside this bundle. To include another language, check each edition
+against the current facts, review its wording, then add it to the catalog and
+list the locale in `required_locales`. Changing that list does not change the
+languages available to readers or Desk users.
 
 ## Read the guides and examples
 
