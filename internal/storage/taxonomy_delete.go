@@ -27,8 +27,8 @@ func (e *TaxonomyTermInUse) Unwrap() error { return ErrConflict }
 
 // TaxonomyTermUsage counts what deleting one localization of a term changes.
 type TaxonomyTermUsage struct {
-	// Articles counts articles in the locale whose current draft or published
-	// revision has the term; each gets new revisions without it.
+	// Articles counts articles in the locale whose current draft, published,
+	// or pending scheduled revision has the term.
 	Articles int64 `json:"articles"`
 	// Published counts the articles among them whose live revision has the
 	// term, so the public article changes.
