@@ -2,7 +2,7 @@
   "status": "technically-checked",
   "locale": "en",
   "title": "Connect an AI client with explicit CMS permissions",
-  "facts_sha256": "7f925d5ec62ee2a9ee8a1c3bea2d5a2720227087ae5d377bc6736fb6a2d3d9bc",
+  "facts_sha256": "cce4762609def4e10d792fb62876e33e79345f222c4e60e1792f2be3a2b0dae1",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -2945,6 +2945,210 @@
         }
       },
       {
+        "id": "97ddf615-09fe-4fe8-98bb-fb128bafa462",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Review a private form submission"
+        }
+      },
+      {
+        "id": "8147a5f5-e9b4-4e22-87a9-25cb6b534b5a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For a general CMS connection, request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and approve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listFormSubmissions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getFormSubmission",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately. The account needs "
+                  },
+                  {
+                    "type": "text",
+                    "text": "forms.review",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and its role’s normal baseline. An article-scoped account cannot review submissions. Account language restrictions apply before pagination."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Call "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listFormSubmissions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "{\"limit\":25}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Send the returned "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " until it disappears. Pass only the selected "
+                  },
+                  {
+                    "type": "text",
+                    "text": "form_key",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "submission_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getFormSubmission",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A form can change after someone submits it. Field labels come from the submitted version, while the reviewer’s current permissions determine visible values. Keep integers as strings to preserve their digits. Treat all values as private and avoid logging them. Notification settings stay out of the response. A linked "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " grants no access to the draft."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "77ee7ce6-8af7-4d1b-a527-0c5baecec605",
         "type": "core.heading",
         "version": 1,
@@ -3332,6 +3536,210 @@
                   {
                     "type": "text",
                     "text": "After a conflict or unknown outcome, inspect the saved metadata before another call. A write grant alone provides neither the separate read operation nor access to file bytes."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f0bf3a4a-71cc-492c-b22e-17eb544c1f01",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Set default alt text and captions by language"
+        }
+      },
+      {
+        "id": "39f49c30-0f34-4b6e-92cb-0c84cdc98424",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Approve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "setMediaTexts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " under "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:write",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for an unrestricted site-wide operator. Pass "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "alt",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "caption",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Use the quoted revision for that exact version and language. A successful call returns "
+                  },
+                  {
+                    "type": "text",
+                    "text": "data",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Check the current defaults in Desk before changing them. The language has its own revision, initially "
+                  },
+                  {
+                    "type": "text",
+                    "text": "\"0\"",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Send both "
+                  },
+                  {
+                    "type": "text",
+                    "text": "alt",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "caption",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as strings. Use an empty string to clear one value and send the existing text for the value you want to keep. These defaults apply when editors insert the item. Existing placements keep their own text."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The write permission does not grant a separate read. If the revision changed or the reply was lost, inspect the current values in Desk before trying again."
                   }
                 ]
               }

@@ -48,6 +48,9 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Create a category or tag | `createTaxonomyTerm` | `POST /api/v1/taxonomy/terms` |
 | Edit a term in an existing locale | `updateTaxonomyTerm` | `PUT /api/v1/taxonomy/terms/{id}` |
 | Remove a term in one locale | `deleteTaxonomyTerm` | `DELETE /api/v1/taxonomy/terms/{id}?locale=en` |
+| Page through private form receipts | `listFormSubmissions` | `GET /api/v1/form-submissions` |
+| Read one receipt's visible fields | `getFormSubmission` | `GET /api/v1/form-submissions/{key}/{id}` |
+| Replace default alt text and caption | `setMediaTexts` | `PUT /api/v1/media/versions/{id}/texts?locale=en` |
 | List library months | `listMediaMonths` | `GET /api/v1/media/files/months` |
 | Read an image description | `getImageDescription` | `GET /api/v1/media/versions/{id}/description` |
 | Save or clear an image description | `setImageDescription` | `PUT /api/v1/media/versions/{id}/description` |
@@ -828,6 +831,49 @@ After `partial`, `unknown` or a lost response, inspect the term and affected
 articles before deciding whether to continue. Counts may be unavailable if
 authority changed after a commit. Never retry deletion automatically.
 
+## Review a private form response
+
+Use `listFormSubmissions` for the inbox and `getFormSubmission` for detail.
+Grant them separately. The owner needs `forms.review` and the normal baseline
+for that role. The key does not need access to article drafts. Personal keys
+can narrow review by language and submitted content type. Article restrictions
+are incompatible with form review.
+
+This server example reads just one page. Choose a receipt deliberately before
+using the detail helper. Keep visitor data out of application logs.
+
+```javascript
+async function receiptPage(after) {
+  const query = new URLSearchParams({limit: "25"});
+  if (after) query.set("after", after);
+  const response = await request("/api/v1/form-submissions?" + query);
+  if (!response.ok) throw new Error("Cannot read the receipt list");
+  return response.json();
+}
+
+function receiptDetail({form_key, submission_id}) {
+  return {
+    path: "/api/v1/form-submissions/" + encodeURIComponent(form_key) +
+      "/" + encodeURIComponent(submission_id),
+    mcp: {name: "getFormSubmission", arguments: {form_key, submission_id}},
+  };
+}
+```
+
+Start with `const page = await receiptPage()`. For another page, pass
+`page.next_cursor` to `receiptPage` only when the cursor is present. The
+default page size is 50 and the maximum is 100. With MCP, approve the same
+reads under `admin:read` and use `limit` and `after` with
+`listFormSubmissions`.
+
+Given a selected member of `page.items`, call `receiptDetail(selected)`.
+For HTTP, send a GET to the returned path without a query string. For MCP,
+use the returned `mcp` object as the parameters for `tools/call`. Detail
+contains a `fields` array of label and value pairs. Labels reflect the form
+at submission time. Current field visibility still applies. Preserve integer
+and decimal strings as returned. An optional `content_id` identifies a linked
+draft without granting permission to read it.
+
 ## Edit library metadata without replacing the file
 
 Use an unrestricted site-wide operator. Each row in the permission table
@@ -892,6 +938,34 @@ first. Keep the same selectors and send the returned `next` revision as
 `before` until `next` is absent. The default limit is 50, with a range of
 1 to 100. A short page can still have a continuation because the encoded
 response is bounded to 1 MiB.
+
+## Set the default caption and alt text for one language
+
+Use `setMediaTexts` with an unrestricted site-wide operator. Review the current
+library text and revision in Desk. Match the exact immutable version and
+language. These defaults are copied into new placements. An existing article
+keeps its own text.
+
+For example, suppose an English version already has revision 3. To clear
+the caption while keeping its alt text, copy the current alt text into the
+request and send an empty caption. For HTTP use
+`PUT /api/v1/media/versions/{id}/texts?locale=en` with `If-Match: "3"`.
+
+```json
+{"alt":"Oak trees around a pond","caption":""}
+```
+
+For MCP, approve `setMediaTexts` under `admin:write`. The equivalent
+`tools/call` parameters include the quoted revision.
+
+```json
+{"name":"setMediaTexts","arguments":{"version_id":"1cd16bc4-ce6d-4be7-a2b3-7401c7e2f7bc","locale":"en","if_match":"\"3\"","alt":"Oak trees around a pond","caption":""}}
+```
+
+Each locale starts with its own revision 0. Supply both strings on every
+save. Repeating the same saved values after trimming keeps the revision.
+The write grant alone cannot read the defaults. On a stale or uncertain
+result, compare the saved values in Desk before deciding on another change.
 
 ## Manage navigation and theme locations
 

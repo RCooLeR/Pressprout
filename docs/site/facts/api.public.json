@@ -305,7 +305,7 @@
     },
     {
       "id": "saved-revision-preview",
-      "statement": "The desk issues private preview links for a saved revision on a separate origin. They expire within ten minutes and no later than the issuing session. Preview HTML uses private, no-store. Anonymous content reads do not expose drafts.",
+      "statement": "The desk issues private preview links for a saved revision on the configured preview origin. The --preview-origin public option serves private previews on the public site origin. They expire within ten minutes and no later than the issuing session. Preview HTML uses private, no-store. Anonymous content reads do not expose drafts.",
       "evidence": [
         {
           "path": "admin/src/features/editor/publish-box.tsx",
@@ -322,6 +322,14 @@
         {
           "path": "docs/public-content-api.md",
           "locator": "Read publications"
+        },
+        {
+          "path": "internal/app/serve.go",
+          "locator": "preview-origin flag"
+        },
+        {
+          "path": "internal/app/admin_site_test.go",
+          "locator": "TestAdminSite shared preview origin"
         }
       ]
     },
