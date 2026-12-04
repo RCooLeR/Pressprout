@@ -347,8 +347,10 @@ access to either service.
 
 Save the draft, select **Create preview link**, then **Open preview**. Check
 the revision before comparing it with the published page. The preview opens
-as private HTML on the separate preview origin. It pins the saved revision
-and expires within ten minutes or sooner if the issuing session expires.
+as private HTML on the configured preview origin. A site can use a dedicated
+preview host or serve private links on its public origin with
+`--preview-origin public`. The link pins the saved revision and expires
+within ten minutes or sooner if the issuing session expires.
 Save again and create a fresh link to see newer edits.
 
 Keep preview URLs out of reader routes, caches, logs and analytics. Public
