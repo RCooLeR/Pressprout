@@ -34,7 +34,7 @@ export function workersDisagree(workers: WorkerReport[], since: number): boolean
 }
 
 const securityLabels: Record<string, Message> = {starttls: "STARTTLS", implicit: "Implicit TLS", plain: "Plaintext (loopback only)", https: "HTTPS"};
-const transportLabels: Record<string, Message> = {smtp: "SMTP", postmark: "Postmark API", ses: "Amazon SES API", mailgun: "Mailgun API", sendgrid: "SendGrid API", other: "Other"};
+const transportLabels: Record<string, Message> = {direct: "Built-in direct delivery", smtp: "SMTP", postmark: "Postmark API", ses: "Amazon SES API", mailgun: "Mailgun API", sendgrid: "SendGrid API", other: "Other"};
 
 // Tools › Mail › Transport: what the delivery workers report about their configuration, the
 // queue, each connection's recent outcomes, and a test message to the operator's own address.
@@ -105,6 +105,7 @@ export function MailTransport({onDirty, onBusy}: {onDirty: (dirty: boolean) => v
   const configuration = !report ? t("Not reported") : report.configuration === "routes"
     ? t("Routes file with {count} connections and {routes} sender routes", {count: number(report.connections.length), routes: number(report.sender_routes)})
     : report.configuration === "site" ? (report.problem ? t("The site's mail routes could not be loaded: {problem}", {problem: report.problem})
+      : report.builtin_fallback_active ? t("Automatic delivery to recipient mail servers")
       : report.generation ? t("The site's mail routes, version {version}", {version: number(report.generation)}) : t("The site's mail routes (none saved)"))
     : report.configuration === "smtp" ? t("Individual SMTP settings") : t("No mail transport");
   const set = (value: boolean) => value ? t("Set") : t("Not set");
@@ -116,7 +117,6 @@ export function MailTransport({onDirty, onBusy}: {onDirty: (dirty: boolean) => v
     </Notice>}
     {!latest && <Notice tone="error">{t("No worker has reported in the last 7 days. Queued mail is not delivered until pressprout worker runs with a mail transport.")}</Notice>}
     {report?.configuration === "none" && age <= staleAfter && <Notice tone="warning">{t("The worker runs without a mail transport, so queued mail waits. Start it with --smtp-routes-file or the PRESSPROUT_SMTP_* settings.")}</Notice>}
-    {report?.configuration === "site" && report.problem && age <= staleAfter && <Notice tone="error">{t("The worker could not load the site's mail routes, so queued mail waits: {problem}", {problem: report.problem})}</Notice>}
     {report?.configuration === "site" && report.problem && age <= staleAfter && <Notice tone="error">{t("The worker could not load the site's mail routes, so queued mail waits: {problem}", {problem: report.problem})}</Notice>}
     {workersDisagree(health.workers, activeSince) && <Notice tone="warning">{t("Running workers report different mail configurations. Give every mail worker the same settings.")}</Notice>}
     <div className="ps-mail-stats" role="list" aria-label={t("Queue in the last 7 days")}>
@@ -172,6 +172,7 @@ export function MailTransport({onDirty, onBusy}: {onDirty: (dirty: boolean) => v
         </PostBox>
         <PostBox title={t("Where workers take their settings")}>
           <p className="ps-mail-note">{t("A worker started without a routes file or SMTP settings uses the site's mail routes below and reloads them when they change. A worker with its own routes file or PRESSPROUT_SMTP_* settings keeps them.")}</p>
+          <p className="ps-mail-note">{t("Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.")}</p>
           <pre className="ps-mail-command" lang="en">pressprout worker</pre>
         </PostBox>
         <div className="ps-mail-actions">{refresh}</div>

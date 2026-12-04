@@ -2514,7 +2514,10 @@
     "Retries": "Retreet",
     "Use the sender override as the return path too": "Gebruik de zender override als het terugkeerpad ook",
     "Retry through the fallback connection after a temporary failure": "Herhaal de fallback-verbinding na een tijdelijke storing",
-    "Keep connection": "Blijf verbonden"
+    "Keep connection": "Blijf verbonden",
+    "Built-in direct delivery": "Ingebouwde directe bezorging",
+    "Automatic delivery to recipient mail servers": "Automatische bezorging bij de mailservers van ontvangers",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Zolang er nog geen mailroutes zijn opgeslagen, verloopt de bezorging automatisch. Een lokale mailserver is niet nodig. Uitgaande poort 25 moet bereikbaar zijn en er moet een verzenddomein zijn ingesteld. Door opgeslagen routes te verwijderen, stopt de bezorging."
   },
   "features/media/media-messages": {
     "Media Library": "Media bibliotheek",

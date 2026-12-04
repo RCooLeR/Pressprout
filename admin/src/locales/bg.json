@@ -2514,7 +2514,10 @@
     "Retries": "ретро",
     "Use the sender override as the return path too": "Използвайте препращача като път за връщане също",
     "Retry through the fallback connection after a temporary failure": "Превключване през връзката след временна неизправност",
-    "Keep connection": "Поддържайте връзка"
+    "Keep connection": "Поддържайте връзка",
+    "Built-in direct delivery": "Вградена директна доставка",
+    "Automatic delivery to recipient mail servers": "Автоматична доставка до пощенските сървъри на получателите",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Докато не бъдат запазени пощенски маршрути, доставката е автоматична. Не е необходим локален пощенски сървър. Необходими са разрешен изходящ порт 25 и конфигуриран домейн за изпращане. Премахването на запазените маршрути спира доставката."
   },
   "features/media/media-messages": {
     "Media Library": "Медийна библиотека",

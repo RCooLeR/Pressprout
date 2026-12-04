@@ -2508,7 +2508,10 @@
     "Retries": "การกู้คืน",
     "Use the sender override as the return path too": "ใช้ผู้ส่ง override เป็นทางกลับเช่นกัน",
     "Retry through the fallback connection after a temporary failure": "รีเซ็ตผ่านการเชื่อมต่อกลับหลังจากล้มเหลวชั่วคราว",
-    "Keep connection": "ติดต่อ"
+    "Keep connection": "ติดต่อ",
+    "Built-in direct delivery": "การส่งตรงในตัว",
+    "Automatic delivery to recipient mail servers": "ส่งอัตโนมัติไปยังเซิร์ฟเวอร์อีเมลของผู้รับ",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "ก่อนที่จะบันทึกเส้นทางอีเมล การส่งจะเป็นแบบอัตโนมัติ ไม่จำเป็นต้องมีเซิร์ฟเวอร์อีเมลภายใน ต้องเปิดใช้พอร์ตขาออก 25 และกำหนดค่าโดเมนผู้ส่ง การลบเส้นทางที่บันทึกไว้จะหยุดการส่ง"
   },
   "features/media/media-messages": {
     "Media Library": "ห้องสมุดสื่อ",

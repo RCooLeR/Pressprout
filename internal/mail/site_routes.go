@@ -9,49 +9,36 @@ import (
 	"pressprout/internal/storage"
 )
 
-// SiteRoutes delivers through the site's stored routes document and reloads
-// it when its version (the generation) changes. A worker uses it when it has
-// neither a routes file nor individual SMTP settings. While the site has no
-// document, it delivers nothing unless local fallback was explicitly enabled
-// and routes have never been configured. If the current document cannot be
-// loaded on this host (a credential file is missing, say), it delivers nothing
-// and reports why: it never keeps sending through routes the operator replaced.
+// SiteRoutes reloads the site's stored routes. Before routes have ever been
+// configured, it sends directly through the recipient's MX with verified TLS.
+// Removed, invalid or unreadable routes stop delivery; they never select the
+// built-in sender or retain a configuration the operator replaced.
 type SiteRoutes struct {
 	store       siteRoutesReader
 	siteID      uuid.UUID
 	recoveryKey *RecoveryKey
 
-	refreshMu     sync.Mutex
-	mu            sync.Mutex
-	routes        *Routes
-	generation    int64
-	change        int64
-	problem       string
-	loaded        bool
-	localFallback *Routes
+	refreshMu       sync.Mutex
+	mu              sync.Mutex
+	routes          *Routes
+	generation      int64
+	change          int64
+	problem         string
+	loaded          bool
+	builtinFallback *Routes
 }
 
 type siteRoutesReader interface {
 	MailRoutesSnapshot(context.Context, uuid.UUID) (storage.MailRoutesSnapshot, error)
 }
 
-// NewSiteRoutes prepares a transport for the site's routes; call Refresh to load them.
+// NewSiteRoutes prepares automatic delivery; call Refresh to read the site's
+// authoritative routes before sending. Saving then removing routes disables
+// the built-in fallback, including after a worker restart.
 func NewSiteRoutes(store *storage.Store, siteID uuid.UUID, recoveryKey *RecoveryKey) *SiteRoutes {
-	return &SiteRoutes{store: store, siteID: siteID, recoveryKey: recoveryKey}
-}
-
-// NewSiteRoutesWithLocalFallback opts into a local MTA only while the site's
-// mail routes have never been configured. Saving and then removing routes
-// disables this fallback, including after a worker restart.
-func NewSiteRoutesWithLocalFallback(store *storage.Store, siteID uuid.UUID, recoveryKey *RecoveryKey) (*SiteRoutes, error) {
-	transport, err := NewSMTP(SMTPConfig{Address: "127.0.0.1:25", Mode: "plain", AllowLocalPlaintext: true, RecoveryKey: recoveryKey})
-	if err != nil {
-		return nil, err
-	}
-	s := NewSiteRoutes(store, siteID, recoveryKey)
-	s.localFallback = &Routes{defaultKey: "local-server", site: true,
-		connections: map[string]namedConnection{"local-server": {transport: transport}}}
-	return s, nil
+	return &SiteRoutes{store: store, siteID: siteID, recoveryKey: recoveryKey,
+		builtinFallback: &Routes{defaultKey: "built-in-direct", site: true,
+			connections: map[string]namedConnection{"built-in-direct": {transport: &directTransport{recoveryKey: recoveryKey}}}}}
 }
 
 func (s *SiteRoutes) state() (*Routes, int64, string) {
@@ -88,7 +75,7 @@ func (s *SiteRoutes) Refresh(ctx context.Context) (bool, error) {
 			routes, problem = nil, err.Error()
 		}
 	} else if snapshot.Generation == 0 && len(snapshot.Document) == 0 {
-		routes = s.localFallback
+		routes = s.builtinFallback
 	}
 	s.mu.Lock()
 	s.routes, s.generation, s.change, s.problem = routes, snapshot.Version, snapshot.Generation, problem

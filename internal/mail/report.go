@@ -18,11 +18,10 @@ type TransportReport struct {
 	Connections   []ConnectionReport `json:"connections"`
 	RecoveryKey   bool               `json:"recovery_key"`
 	FailureAlerts bool               `json:"failure_alerts"`
-	// LocalFallback is the deployment opt-in; Active means the worker selected
-	// its loopback MTA because routes have never been configured. Neither
-	// field establishes that an MTA is listening or that it can deliver mail.
-	LocalFallback       bool `json:"local_fallback,omitempty"`
-	LocalFallbackActive bool `json:"local_fallback_active,omitempty"`
+	// BuiltinFallback is automatic direct delivery for never-configured sites.
+	// Active describes selection, not network reachability or mailbox delivery.
+	BuiltinFallback       bool `json:"builtin_fallback,omitempty"`
+	BuiltinFallbackActive bool `json:"builtin_fallback_active,omitempty"`
 	// Generation is the version of the site's routes document a worker that
 	// reads the site's routes loaded (configuration "site"); zero for none.
 	Generation int64 `json:"generation,omitempty"`
@@ -65,8 +64,8 @@ func Describe(delivery Delivery, failureAlerts bool) TransportReport {
 			report = Describe(routes, failureAlerts)
 		}
 		report.Configuration, report.Problem = "site", problem
-		report.LocalFallback = d.localFallback != nil
-		report.LocalFallbackActive = d.localFallback != nil && routes == d.localFallback
+		report.BuiltinFallback = d.builtinFallback != nil
+		report.BuiltinFallbackActive = d.builtinFallback != nil && routes == d.builtinFallback
 		if problem != "" {
 			report.AttemptedGeneration = generation
 		} else {
@@ -99,6 +98,8 @@ func Describe(delivery Delivery, failureAlerts bool) TransportReport {
 
 func describeTransport(transport claimTransport) (ConnectionReport, bool) {
 	switch t := transport.(type) {
+	case *directTransport:
+		return ConnectionReport{Transport: "direct", Security: "starttls"}, t.recoveryKey != nil
 	case *SMTP:
 		return ConnectionReport{Transport: "smtp", Address: t.config.Address, Security: t.config.Mode,
 			Authentication: t.config.Username != "", FromAddress: t.config.FromAddress, MatchReturnPath: t.config.MatchReturnPath,

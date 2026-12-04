@@ -2520,7 +2520,10 @@
     "Retries": "ריטורי",
     "Use the sender override as the return path too": "השתמש גם ב-Override של המשלוח כדרך החזרה",
     "Retry through the fallback connection after a temporary failure": "חזרה מחדש דרך חיבור הפלפאפ לאחר כישלון זמני",
-    "Keep connection": "שמור על קשר"
+    "Keep connection": "שמור על קשר",
+    "Built-in direct delivery": "מסירה ישירה מובנית",
+    "Automatic delivery to recipient mail servers": "מסירה אוטומטית לשרתי הדואר של הנמענים",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "כל עוד לא נשמרו נתיבי דואר, המסירה מתבצעת אוטומטית. אין צורך בשרת דואר מקומי. נדרשים פורט יוצא 25 פתוח ודומיין שולח מוגדר. הסרת הנתיבים השמורים מפסיקה את המסירה."
   },
   "features/media/media-messages": {
     "Media Library": "ספריית התקשורת",

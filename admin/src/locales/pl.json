@@ -2073,7 +2073,10 @@
     "HTML": "HTML",
     "STARTTLS": "Starty",
     "HTTPS": "HTTPS",
-    "SMTP": "SMTP"
+    "SMTP": "SMTP",
+    "Built-in direct delivery": "Wbudowana dostawa bezpośrednia",
+    "Automatic delivery to recipient mail servers": "Automatyczne dostarczanie na serwery pocztowe odbiorców",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Do czasu zapisania tras pocztowych dostarczanie odbywa się automatycznie. Lokalny serwer pocztowy nie jest potrzebny. Wymagany jest dostęp do wychodzącego portu 25 oraz skonfigurowana domena nadawcza. Usunięcie zapisanych tras zatrzymuje dostarczanie."
   },
   "features/media/media-messages": {
     "Media Library": "Biblioteka mediów",

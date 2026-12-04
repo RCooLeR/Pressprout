@@ -2514,7 +2514,10 @@
     "Retries": "Returnerar",
     "Use the sender override as the return path too": "Använd avsändaren överrida som returvägen också",
     "Retry through the fallback connection after a temporary failure": "Återgå genom fallback-anslutningen efter ett tillfälligt fel",
-    "Keep connection": "Håll kontakten"
+    "Keep connection": "Håll kontakten",
+    "Built-in direct delivery": "Inbyggd direktleverans",
+    "Automatic delivery to recipient mail servers": "Automatisk leverans till mottagarnas e-postservrar",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Leveransen sker automatiskt tills e-postrutter har sparats. Ingen lokal e-postserver behövs. Utgående port 25 måste vara tillgänglig och en avsändardomän måste vara konfigurerad. Om sparade rutter tas bort stoppas leveransen."
   },
   "features/media/media-messages": {
     "Media Library": "Mediabibliotek",

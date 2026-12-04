@@ -2,6 +2,9 @@ import {defineMessages} from "../../desk-language-packs";
 
 // Texts of Tools › Mail: the log, message details, templates and the transport report.
 export const mailMessages = defineMessages("features/mail/mail-messages", [
+  "Built-in direct delivery",
+  "Automatic delivery to recipient mail servers",
+  "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.",
   "Amazon SES API",
   "AWS region",
   "SES configuration set",
