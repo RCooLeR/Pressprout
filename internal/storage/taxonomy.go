@@ -124,76 +124,88 @@ func normalizeTaxonomyLocalization(locale, label, slug string) (TaxonomyTerm, er
 
 // RegisterTaxonomyTerm writes one localized term without changing its identity
 // or any retained revision assignments.
-func (s *Store) RegisterTaxonomyTerm(ctx context.Context, in TaxonomyTermInput) (TaxonomyTerm, error) {
+func (s *Store) prepareTaxonomyTerm(in TaxonomyTermInput) (TaxonomyTerm, *TaxonomyTermLocalization, *string, error) {
 	if in.SiteID == uuid.Nil || !taxonomyKind(in.Kind) {
-		return TaxonomyTerm{}, ErrInvalid
+		return TaxonomyTerm{}, nil, nil, ErrInvalid
 	}
 	term, err := normalizeTaxonomyLocalization(in.Locale, in.Label, in.Slug)
 	if err != nil {
-		return TaxonomyTerm{}, err
+		return TaxonomyTerm{}, nil, nil, err
 	}
 	description, err := normalizeTaxonomyDescription(in.Description)
 	if err != nil {
-		return TaxonomyTerm{}, err
+		return TaxonomyTerm{}, nil, nil, err
 	}
 	if in.ParentID != nil && *in.ParentID != uuid.Nil && (!HierarchicalTaxonomy(in.Kind) || *in.ParentID == in.TermID) {
-		return TaxonomyTerm{}, ErrTaxonomyParent
+		return TaxonomyTerm{}, nil, nil, ErrTaxonomyParent
 	}
 	id := in.TermID
 	expected := in.Expected
 	if expected != nil {
 		priorSlug, err := NormalizeTaxonomySlug(expected.Slug)
 		if err != nil || id == uuid.Nil || !ValidTaxonomyLabel(expected.Label) {
-			return TaxonomyTerm{}, ErrInvalid
+			return TaxonomyTerm{}, nil, nil, ErrInvalid
 		}
 		priorDescription, err := normalizeTaxonomyDescription(expected.Description)
 		if err != nil {
-			return TaxonomyTerm{}, err
+			return TaxonomyTerm{}, nil, nil, err
 		}
 		expected = &TaxonomyTermLocalization{Label: expected.Label, Slug: priorSlug, Description: priorDescription}
 	}
 	if id == uuid.Nil {
 		id, err = s.newID()
 		if err != nil {
-			return TaxonomyTerm{}, err
+			return TaxonomyTerm{}, nil, nil, err
 		}
 	}
 	term.ID, term.Kind = id, in.Kind
-	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		if in.TermID == uuid.Nil {
-			parent := uuid.Nil
-			if in.ParentID != nil {
-				parent = *in.ParentID
-			}
-			if parent != uuid.Nil {
-				if err := s.checkTaxonomyParent(ctx, tx, in.SiteID, id, in.Kind, parent); err != nil {
-					return err
-				}
-			}
-			if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO taxonomy_terms(site_id,term_id,kind,parent_id) VALUES (?,?,?,?)`),
-				s.id(in.SiteID), s.id(id), in.Kind, s.nullableID(parent)); err != nil {
-				if uniqueViolation(err) {
-					return ErrConflict
-				}
-				return err
-			}
-			term.ParentID = parent
-		} else {
-			kind, err := s.lockTaxonomyTerm(ctx, tx, in.SiteID, id)
-			if err != nil {
-				return err
-			}
-			if kind != in.Kind {
-				return ErrConflict
-			}
-			if term.ParentID, err = s.setTaxonomyParent(ctx, tx, in.SiteID, id, kind, in.ParentID); err != nil {
+	return term, expected, description, nil
+}
+
+func (s *Store) registerTaxonomyTermTx(ctx context.Context, tx *sql.Tx, in TaxonomyTermInput, term *TaxonomyTerm, expected *TaxonomyTermLocalization, description *string) error {
+	id := term.ID
+
+	if in.TermID == uuid.Nil {
+		parent := uuid.Nil
+		if in.ParentID != nil {
+			parent = *in.ParentID
+		}
+		if parent != uuid.Nil {
+			if err := s.checkTaxonomyParent(ctx, tx, in.SiteID, id, in.Kind, parent); err != nil {
 				return err
 			}
 		}
-		stored, err := s.writeTermLocalization(ctx, tx, in.SiteID, term, expected, false, description)
-		term.Description = stored
-		return err
-	})
+		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO taxonomy_terms(site_id,term_id,kind,parent_id) VALUES (?,?,?,?)`),
+			s.id(in.SiteID), s.id(id), in.Kind, s.nullableID(parent)); err != nil {
+			if uniqueViolation(err) {
+				return ErrConflict
+			}
+			return err
+		}
+		term.ParentID = parent
+	} else {
+		kind, err := s.lockTaxonomyTerm(ctx, tx, in.SiteID, id)
+		if err != nil {
+			return err
+		}
+		if kind != in.Kind {
+			return ErrConflict
+		}
+		if term.ParentID, err = s.setTaxonomyParent(ctx, tx, in.SiteID, id, kind, in.ParentID); err != nil {
+			return err
+		}
+	}
+	stored, err := s.writeTermLocalization(ctx, tx, in.SiteID, *term, expected, false, description)
+	term.Description = stored
+	return err
+}
+
+func (s *Store) RegisterTaxonomyTerm(ctx context.Context, in TaxonomyTermInput) (TaxonomyTerm, error) {
+	term, expected, description, err := s.prepareTaxonomyTerm(in)
+	if err != nil {
+		return TaxonomyTerm{}, err
+	}
+	err = s.runWrite(ctx, func(tx *sql.Tx) error { return s.registerTaxonomyTermTx(ctx, tx, in, &term, expected, description) })
 	if err != nil {
 		return TaxonomyTerm{}, err
 	}

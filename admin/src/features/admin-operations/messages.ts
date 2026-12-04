@@ -37,6 +37,8 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
   "Find articles",
   "Read article filters and counts",
   "Read taxonomy terms",
+  "Create taxonomy terms",
+  "Update taxonomy terms",
   "Language restrictions are supported. Remove content type and article restrictions to use this permission.",
   "Read article translations",
   "Read navigation menus",
