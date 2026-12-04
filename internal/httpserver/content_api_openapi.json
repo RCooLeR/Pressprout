@@ -13,14 +13,36 @@
   "security": [],
   "paths": {
     "/terms": {
-      "parameters": [
-        {"name":"locale","in":"query","required":true,"schema":{"type":"string"},"description":"Exact configured public locale."},
-        {"name":"kind","in":"query","required":true,"schema":{"type":"string","enum":["category","tag"]}},
-        {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":50,"default":20}},
-        {"name":"after","in":"query","schema":{"type":"string","maxLength":512},"description":"Opaque continuation bound to site, host, locale, kind and restore epoch."}
-      ],
-      "get": {"operationId":"listPublicTerms","summary":"Discover localized terms with public members","description":"Counts direct current public assignments only; public noindex publications are included. Responses use no-store; canonical_url links to the native HTML archive. Concurrent changes can cause 503 without a partial result.","responses":{"200":{"description":"Current eligible term page.","headers":{"Cache-Control":{"schema":{"const":"no-store"}},"Content-Language":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"type":"object","required":["items"],"properties":{"items":{"type":"array","maxItems":50,"items":{"type":"object","additionalProperties":false,"required":["id","kind","locale","label","slug","canonical_url","published_count"],"properties":{"id":{"type":"string","format":"uuid"},"kind":{"enum":["category","tag"]},"locale":{"type":"string"},"label":{"type":"string"},"slug":{"type":"string"},"canonical_url":{"type":"string","format":"uri"},"published_count":{"type":"integer","minimum":1}}}},"next_cursor":{"type":"string"}}}}}},"400":{"description":"Invalid query or cursor."},"404":{"description":"Locale is not configured."},"503":{"description":"Current data could not be confirmed within the request budget."}}},
-      "head": {"operationId":"headPublicTerms","summary":"Read public term response headers","responses":{"200":{"description":"The current GET representation headers; no body."},"400":{"description":"Invalid query or cursor."},"404":{"description":"Locale is not configured."},"503":{"description":"Current data could not be confirmed."}}}
+      "get": {
+        "parameters": [
+          {"name":"locale","in":"query","required":true,"schema":{"type":"string"},"description":"Exact configured public locale."},
+          {"name":"kind","in":"query","required":true,"schema":{"type":"string","enum":["category","tag"]}},
+          {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":50,"default":20}},
+          {"name":"after","in":"query","schema":{"type":"string","maxLength":512},"description":"Opaque continuation bound to site, host, locale, kind and restore epoch."}
+        ],
+        "operationId":"listPublicTerms","summary":"Discover localized terms with public members","description":"Counts direct current public assignments only; public noindex publications are included. Responses use no-store; canonical_url links to the native HTML archive. Concurrent changes can cause 503 without a partial result.","responses":{"200":{"description":"Current eligible term page.","headers":{"Cache-Control":{"schema":{"const":"no-store"}},"Content-Language":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"type":"object","required":["items"],"properties":{"items":{"type":"array","maxItems":50,"items":{"type":"object","additionalProperties":false,"required":["id","kind","locale","label","slug","canonical_url","published_count"],"properties":{"id":{"type":"string","format":"uuid"},"kind":{"enum":["category","tag"]},"locale":{"type":"string"},"label":{"type":"string"},"slug":{"type":"string"},"canonical_url":{"type":"string","format":"uri"},"published_count":{"type":"integer","minimum":1}}}},"next_cursor":{"type":"string"}}}}}},"400":{"description":"Invalid query or cursor."},"404":{"description":"Locale is not configured."},"503":{"description":"Current data could not be confirmed within the request budget."}}
+      },
+      "head": {
+        "parameters": [
+          {"name":"locale","in":"query","required":true,"schema":{"type":"string"},"description":"Exact configured public locale."},
+          {"name":"kind","in":"query","required":true,"schema":{"type":"string","enum":["category","tag"]}},
+          {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":50,"default":20}},
+          {"name":"after","in":"query","schema":{"type":"string","maxLength":512},"description":"Opaque continuation bound to site, host, locale, kind and restore epoch."}
+        ],
+        "operationId":"headPublicTerms","summary":"Read public term response headers","responses":{"200":{"description":"The current GET representation headers; no body."},"400":{"description":"Invalid query or cursor."},"404":{"description":"Locale is not configured."},"503":{"description":"Current data could not be confirmed."}}
+      },
+      "options": {
+        "operationId": "optionsPublicTerms",
+        "summary": "Validate anonymous CORS preflight",
+        "responses": {
+          "204": {
+            "description": "Allowed preflight."
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          }
+        }
+      }
     },
     "/search": {
       "get": {
@@ -58,7 +80,7 @@
             "name": "filter.<field-key>",
             "in": "query",
             "schema": {"type": "string", "maxLength": 1024},
-            "description": "At most four distinct top-level public filterable text or integer equality filters; requires exact type. Integer values use canonical signed decimal form."
+            "description": "Replace <field-key> with a top-level public filterable text or integer key, for example filter.release=v1. Supply an exact type and up to four distinct equality filters. Values are limited to 1024 UTF-8 bytes. Use canonical signed decimal integers."
           },
           {
             "name": "limit",
@@ -194,6 +216,12 @@
               "type": "string"
             },
             "description": "Exact type selector; keyword mode only."
+          },
+          {
+            "name": "filter.<field-key>",
+            "in": "query",
+            "schema": {"type": "string", "maxLength": 1024},
+            "description": "Replace <field-key> with a top-level public filterable text or integer key, for example filter.release=v1. Supply an exact type and up to four distinct equality filters. Values are limited to 1024 UTF-8 bytes. Use canonical signed decimal integers."
           },
           {
             "name": "limit",
@@ -1098,7 +1126,7 @@
       "get": {
         "operationId": "listPublicContent",
         "summary": "List current public summaries",
-        "description": "Optional field.<key> equality parameters (up to four) and an integer sort require an exact type. Fields must be top-level, public and filterable in current and retained schemas. Incompatible retained editions are omitted; more than 128 eligible schema versions returns 503. These parameters cannot be combined with legacy software_release/topic_id selectors.",
+        "description": "Optional filter.<field-key> equality parameters (up to four) and an integer sort require an exact type. Fields must be top-level, public and filterable in current and retained schemas. Incompatible retained editions are omitted; more than 128 eligible schema versions returns 503. These parameters cannot be combined with legacy software_release/topic_id selectors.",
         "parameters": [
           {
             "name": "locale",
@@ -1127,6 +1155,12 @@
             "description": "Exact canonical nonzero term UUID from public term discovery. Restricts to direct assignments on current public revisions in this locale and host. Unknown, nonpublic or unlocalized terms return an empty page. Combines with otherwise supported type, field and documentation selectors. Term-filtered responses use no-store without validators; a changed recheck returns 503."
           },
           {
+            "name": "filter.<field-key>",
+            "in": "query",
+            "schema": {"type": "string", "maxLength": 1024},
+            "description": "Replace <field-key> with a top-level public filterable text or integer key, for example filter.release=v1. Supply an exact type and up to four distinct equality filters. Values are limited to 1024 UTF-8 bytes. Use canonical signed decimal integers."
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -1153,9 +1187,9 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 512
+              "maxLength": 1024
             },
-            "description": "Opaque next_cursor bound to site, host, endpoint, locale and type. Term-filtered cursors also bind term and restore epoch. Pages are fresh snapshots."
+            "description": "Opaque next_cursor bound to the query. Keep locale, type, term, filters and sort unchanged. Maximum 512 bytes, or 1024 with field filters or sorting. Pages are fresh snapshots."
           },
           {
             "name": "software_release",
@@ -1315,7 +1349,7 @@
       "head": {
         "operationId": "listPublicContentHeaders",
         "summary": "Read the same representation headers without a body",
-        "description": "Optional field.<key> equality parameters (up to four) and an integer sort require an exact type. Fields must be top-level, public and filterable in current and retained schemas. Incompatible retained editions are omitted; more than 128 eligible schema versions returns 503. These parameters cannot be combined with legacy software_release/topic_id selectors.",
+        "description": "Optional filter.<field-key> equality parameters (up to four) and an integer sort require an exact type. Fields must be top-level, public and filterable in current and retained schemas. Incompatible retained editions are omitted; more than 128 eligible schema versions returns 503. These parameters cannot be combined with legacy software_release/topic_id selectors.",
         "parameters": [
           {
             "name": "locale",
@@ -1344,6 +1378,12 @@
             "description": "Exact canonical nonzero term UUID from public term discovery. Restricts to direct assignments on current public revisions in this locale and host. Unknown, nonpublic or unlocalized terms return an empty page. Combines with otherwise supported type, field and documentation selectors. Term-filtered responses use no-store without validators; a changed recheck returns 503."
           },
           {
+            "name": "filter.<field-key>",
+            "in": "query",
+            "schema": {"type": "string", "maxLength": 1024},
+            "description": "Replace <field-key> with a top-level public filterable text or integer key, for example filter.release=v1. Supply an exact type and up to four distinct equality filters. Values are limited to 1024 UTF-8 bytes. Use canonical signed decimal integers."
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -1370,9 +1410,9 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 512
+              "maxLength": 1024
             },
-            "description": "Opaque next_cursor bound to site, host, endpoint, locale and type. Term-filtered cursors also bind term and restore epoch. Pages are fresh snapshots."
+            "description": "Opaque next_cursor bound to the query. Keep locale, type, term, filters and sort unchanged. Maximum 512 bytes, or 1024 with field filters or sorting. Pages are fresh snapshots."
           },
           {
             "name": "software_release",
