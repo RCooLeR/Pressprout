@@ -233,5 +233,8 @@ func (s *Store) DeleteOperationTaxonomyTerm(ctx context.Context, a OperationAuth
 	}
 	result.Release.committed = true
 	result.Complete = true
+	if err = s.provisionPoint("taxonomy-delete:before-release"); err != nil {
+		return result, err
+	}
 	return result, nil
 }
