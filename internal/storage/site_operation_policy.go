@@ -24,7 +24,7 @@ func AllowsSiteOperation(grant UserGrant, id string) bool {
 		return false
 	}
 	switch id {
-	case "setSiteSEOSettings", "getSiteSEOSettings", "getNavigationLocations", "assignNavigationLocations", "deleteNavigationMenu", "listNavigationMenus", "getNavigationMenu", "saveNavigationMenu", "listMedia", "listMediaVersions", "getAnalyticsSettings", "setAnalyticsSettings", "getDiscussionSettings", "setDiscussionSettings", "getGeneralSettings", "setGeneralSettings", "getReadingSettings", "setReadingSettings", "listReadingTargets", "getSearchSettings", "setSearchSettings":
+	case "createTaxonomyTerm", "updateTaxonomyTerm", "setSiteSEOSettings", "getSiteSEOSettings", "getNavigationLocations", "assignNavigationLocations", "deleteNavigationMenu", "listNavigationMenus", "getNavigationMenu", "saveNavigationMenu", "listMedia", "listMediaVersions", "getAnalyticsSettings", "setAnalyticsSettings", "getDiscussionSettings", "setDiscussionSettings", "getGeneralSettings", "setGeneralSettings", "getReadingSettings", "setReadingSettings", "listReadingTargets", "getSearchSettings", "setSearchSettings":
 		return grant.Allows("site.operate", "", uuid.Nil)
 	default:
 		return definition.Domain == "analytics" && CanReadSiteAnalytics(grant)

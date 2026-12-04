@@ -196,6 +196,7 @@ func PerCallRoutes() []Route {
 	result = append(result, SearchSettingsRoutes()...)
 	result = append(result, MediaRoutes()...)
 	result = append(result, ContentCollectionRoutes()...)
+	result = append(result, TaxonomyWriteRoutes()...)
 	result = append(result, NavigationRoutes()...)
 	result = append(result, DraftCreationRoutes()...)
 	result = append(result, SchemaDiscoveryRoutes()...)
@@ -282,6 +283,21 @@ func LifecycleRoutes() []Route {
 }
 func LifecycleOperation(method, pattern string) string {
 	for _, route := range LifecycleRoutes() {
+		if method == route.Method && pattern == route.Pattern {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func TaxonomyWriteRoutes() []Route {
+	return []Route{
+		{"createTaxonomyTerm", "POST", "POST /api/v1/taxonomy/terms", "createTaxonomyTerm"},
+		{"updateTaxonomyTerm", "PUT", "PUT /api/v1/taxonomy/terms/{id}", "updateTaxonomyTerm"},
+	}
+}
+func TaxonomyWriteOperation(method, pattern string) string {
+	for _, route := range TaxonomyWriteRoutes() {
 		if method == route.Method && pattern == route.Pattern {
 			return route.ID
 		}

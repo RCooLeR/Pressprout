@@ -183,3 +183,14 @@ test("trash and restore keep independent exact article consent without purge or 
  assert.equal(selectableAdminOperations([ref(id)],requested,wrongScope).size,0);
  }
 });
+
+
+test("taxonomy writes require separate site-wide consent",()=>{
+ const requested=[ref("createTaxonomyTerm"),ref("updateTaxonomyTerm")];
+ const catalog=operationCatalog(requested.map(item=>item.id));
+ assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],requested.map(item=>item.id));
+ for(const id of requested.map(item=>item.id)) assert.deepEqual([...selectableAdminOperations([ref(id)],[ref(id)],catalog)],[id]);
+ for(const change of [{scope_kind:"article"},{scope_kind:"editorial"},{domain:"content"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}]) {
+  assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
+ }
+});
