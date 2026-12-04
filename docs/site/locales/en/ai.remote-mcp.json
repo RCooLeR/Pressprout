@@ -1,8 +1,8 @@
 {
   "status": "draft",
   "locale": "en",
-  "title": "Connect an MCP client with explicit article or analytics consent",
-  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
+  "title": "Connect an AI client with explicit CMS permissions",
+  "facts_sha256": "2bd670e9ee09df1d6f7b883fdee6c44a8f132cd917bcab9a97edc980e9ccad3f",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -29,7 +29,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "For an assistant suggesting a search description, start with selected-field article sharing. For comparing a draft with an earlier revision, consider full read plus history. Request save only when the client needs to write a native draft. An article connection belongs to one Desk account, one saved article and the revision approved by the editor."
+                    "text": "For an assistant suggesting a search description, start with selected-field article sharing. For comparison with an earlier revision, consider full read plus history. A selected-article connection belongs to one Desk account, one saved article and the revision approved by the editor."
                   }
                 ]
               },
@@ -38,7 +38,20 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "For an assistant reporting on site traffic, use a separately enabled analytics connection and approve individual report tools. It has no selected article. The client may send tool output to its model, so review which data and actions it may receive. Article and analytics requests use separate consent flows and cannot mix their scopes. Personal integration keys are not accepted at "
+                    "text": "For broader editorial or administrative work, enable general CMS operations and approve individual tools. These connections select eligible targets on each call. They can support discovery, draft creation, publication, schedules, discussion, settings and other implemented operations. Article and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:*",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " requests are separate consent flows and cannot mix scopes. Personal integration keys are not accepted at "
                   },
                   {
                     "type": "text",
@@ -51,7 +64,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "."
+                    "text": ". Review the data and actions the client may send to its model."
                   }
                 ]
               }
@@ -194,7 +207,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "For analytics, set the independent "
+                    "text": "For general CMS tools, set the independent "
                   },
                   {
                     "type": "text",
@@ -207,7 +220,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " option to true. It does not require either article option. Leave unused expansions false. Making a tool available in configuration does not grant it to a client; request and approval are still required."
+                    "text": " option to true. Despite its historical name, it also enables implemented editorial and article-scoped per-call choices. It does not require either selected-article option. Configuration makes tools available; a client request and explicit owner approval are still required."
                   }
                 ]
               },
@@ -711,7 +724,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Approve exact analytics operations"
+          "text": "Approve exact CMS operations"
         }
       },
       {
@@ -766,7 +779,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " as needed. The request freezes the current operation IDs and semantic versions. Desk displays individual eligible operations with every choice off. Check the client, account, resource and callback, then select the smallest useful set and approve. These presets cannot be mixed with "
+                    "text": " as needed. The request freezes the current operation IDs and semantic versions. Desk displays eligible operations with every choice off. Check the client, account, resource and callback, then approve the smallest useful set. These presets cannot be mixed with "
                   },
                   {
                     "type": "text",
@@ -788,7 +801,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "For example, a reporting assistant can request "
+                    "text": "A reporting assistant might request "
                   },
                   {
                     "type": "text",
@@ -814,7 +827,1105 @@
                   },
                   {
                     "type": "text",
-                    "text": ". That connection receives neither settings writes nor export, and a later release cannot silently add another tool. Reports require a site-wide operator, editor or publisher, or a site-wide custom role with draft-read plus edit or publish. A scoped editor, translator or generic draft reader cannot approve whole-site analytics."
+                    "text": ". It receives no settings writes or export, and a later release cannot silently add tools. For editorial work, each target must satisfy the owner's current native rights. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " argument selects an article; it is not an extra grant."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Whole-site reports require a site-wide operator, editor, publisher or qualifying custom role. Settings, navigation and private media metadata require an unrestricted operator. A scoped editor cannot use a broad request preset to bypass those rules. Inspect "
+                  },
+                  {
+                    "type": "text",
+                    "text": "tools/list",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and each tool's input schema for the actual approved tools."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "faac7248-bb43-54b3-aa93-5b98a2833cd4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Discover content and create unpublished work"
+        }
+      },
+      {
+        "id": "7b6c639c-2f1c-5b52-92a4-f39ef9e7ed55",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "General grants can separately approve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listArticles",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listArticleFilters",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listTypes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "typeSchema",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listEditorialModuleFields",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listTranslations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Use their scoped results to find eligible identities and editable fields. Neither discovery nor a translation link grants another operation. Hidden fields retain the native projection."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "createDraft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " takes the native creation object with an explicit "
+                  },
+                  {
+                    "type": "text",
+                    "text": "type_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". It creates an unpublished identity and does not link translations. It is independent from selected-article "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Creation has no idempotent replay: after a lost result, inspect current content before creating another identity."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6f463dcc-e7d9-41a7-a3f4-4d87189020c3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Request a review and record the decision"
+        }
+      },
+      {
+        "id": "8e5aa6cb-d797-43fc-b432-e1cfde20a322",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listEditorialReviews",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pending",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "assigned_to_me",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " set to true for your assigned queue. Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listArticleEditorialReviews",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for an article’s history. The eligibility flags describe what the account can do. Check the connection’s tools before offering actions."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listEligibleEditorialReviewers",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to find an assignee. Pass "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and the article tag in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requestEditorialReview",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". You may include "
+                  },
+                  {
+                    "type": "text",
+                    "text": "reviewer_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". For "
+                  },
+                  {
+                    "type": "text",
+                    "text": "decideEditorialReview",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", use the review tag with the article ID, revision and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "decision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Only an eligible publisher distinct from the owner and requester can decide, and an assignment restricts this to the assignee. Choose "
+                  },
+                  {
+                    "type": "text",
+                    "text": "approved",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or supply a nonblank note with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "changes_requested",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Approval leaves the draft unpublished."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listEditorialReviewComments",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", pass "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". For "
+                  },
+                  {
+                    "type": "text",
+                    "text": "appendEditorialReviewComment",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", add a persisted UUID in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "request_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and a nonblank "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Omit "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". If the result is unknown, reuse the exact request with the same actor. For a lost review request or decision, inspect the review before retrying."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "4ecf0721-b3da-528c-8d93-991f018670d7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Separate draft edits from publication"
+        }
+      },
+      {
+        "id": "7ad419a7-1471-5143-84f5-249950c07a5b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "publish",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "unpublish",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " each require explicit consent, current publication authority and the native strong article precondition. The requested revision must satisfy native editorial and reusable-section approval rules. A selected-article full-read/save connection cannot publish."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Approve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getSchedule",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schedule",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cancelSchedule",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " independently. Scheduling uses the article version plus expected schedule generation; cancellation uses only the generation. A committed schedule runs as the approving real account, whose publication rights are rechecked when due. Connection expiry or revocation does not cancel it. After an uncertain result, inspect the schedule before submitting again."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "72555f34-f93f-4c60-a3ca-d67bfa7c45d8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Move an article to Trash and recover its draft"
+        }
+      },
+      {
+        "id": "a9c69d9d-056a-4ae6-a9dc-88c3b635a222",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Approve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "trashArticle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "restoreTrashedArticle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately. Both require current draft-read and publication rights. Send only "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and the strong article "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The returned article carries a new "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Quote that version for the next conditional write."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Trash takes an article offline, cancels pending schedules and revokes preview links. Restore returns the retained draft. A new preview, schedule or publication needs a separate action. After an unknown result, inspect current state before calling either tool again."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "14c908b7-4b5c-5696-93b5-d6bd3b1e85cb",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Understand each tool's public effect"
+        }
+      },
+      {
+        "id": "712a6810-abc3-5fd1-a05e-b5e8ab07b28e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Discussion moderation and policy tools can change public comments immediately. Settings tools preserve their native validation and version preconditions. Delegated General settings exclude "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin_email",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from both input and output and preserve its stored value. A consented write can be called repeatedly without another human prompt."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Private media tools "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listMedia",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listMediaVersions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " expose metadata only, not protected bytes or previews. SEO reads are "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listEditorialSEODrafts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getSEOOverview",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getArticleSEOFocus",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getSiteSEOSettings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; they grant no SEO write. Focus and site settings return "
+                  },
+                  {
+                    "type": "text",
+                    "text": "data",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with their strong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Navigation tools independently read/save menus, read/assign locations and delete menus. Location assignment is a partial last-write-wins update without an ETag precondition; an empty menu key clears the named location. Menu deletion needs the current menu tag. Read after an unknown outcome before deciding to retry."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a99dfbdb-36db-4df1-b3a3-6d8fc94e9a8e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Match each SEO change to its version"
+        }
+      },
+      {
+        "id": "815863ef-4b81-434f-baea-9e5700653ad6",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For "
+                  },
+                  {
+                    "type": "text",
+                    "text": "saveEditorialSEO",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", pass "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", an article "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "patch",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". For "
+                  },
+                  {
+                    "type": "text",
+                    "text": "setArticleSEOFocus",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", the focus tag in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "phrases",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and optional "
+                  },
+                  {
+                    "type": "text",
+                    "text": "related",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Both require draft-read and edit rights."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Only an unrestricted operator can approve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "setSiteSEOSettings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Send complete "
+                  },
+                  {
+                    "type": "text",
+                    "text": "settings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and their own "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Defaults can immediately affect public metadata, robots rules and sitemaps. On conflict, reread the corresponding resource and review the intended changes."
                   }
                 ]
               }
@@ -1373,7 +2484,16 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A pending request lasts five minutes, the authorization code at most one minute and the connection at most 15 minutes from approval. The approving Desk session can expire sooner. Logout, revocation, permission changes or a new configuration generation can end either kind of connection early. An external article edit also invalidates a selected-article binding; site analytics connections have no article binding. Open Connected clients in Desk to inspect metadata or revoke a grant. Reauthorize when more time is needed."
+                    "text": "A pending request lasts five minutes, an authorization code at most one minute and a connection at most 15 minutes from approval. The approving Desk session may expire sooner. Logout, revocation, permission changes, configuration changes or restore can end access early. Access tokens do not refresh."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "An external article edit invalidates a selected-article binding. General operation grants have no such single-revision binding, but each call checks its own target and preconditions. Open Connected clients in Desk to inspect metadata or revoke a grant; obtain fresh consent when more time or different permissions are needed."
                   }
                 ]
               }
@@ -1456,6 +2576,72 @@
                   {
                     "type": "text",
                     "text": " with the site ID and current expected generation to invalidate the active configuration. Remove the serve flag before restarting a disabled site, or deliberately configure a fresh generation. A native restore disarms remote MCP. Review the client registrations and permissions, explicitly configure the restored site and restart serving processes. Editors must approve fresh connections."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "37fac9e1-e28a-5760-ad0f-eb69cc6d2210",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Follow the client examples"
+        }
+      },
+      {
+        "id": "7b68175a-fe01-51b5-b0fd-2c816cc16200",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The companion editorial examples map exact operation names to native routes and show discovery, creation, review, SEO, publication, scheduling and navigation workflows. Use the MCP tool schema for argument and result envelopes. The analytics walkthrough includes synthetic consent screenshots and a structured-export example."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Core repository source: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site/examples/editorial-api.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Core repository source: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site/examples/integrations.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
                   }
                 ]
               }
