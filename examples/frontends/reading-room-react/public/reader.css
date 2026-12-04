@@ -390,3 +390,30 @@ footer span:first-child {
 .search-field input, .search-field select { width: 100%; min-width: 0; padding: .7rem; border: 1px solid currentColor; background: white; color: #18201b; font: inherit; }
 .search-form button { padding: .7rem 1rem; border: 1px solid currentColor; background: #18201b; color: white; cursor: pointer; font: inherit; }
 .search-form :focus-visible { outline: 3px solid #d37d35; outline-offset: 3px; }
+
+/* Visitor controls follow the reader's own native form presentation. */
+.visitor-panel { border-top: 1px solid var(--line, #d8d4c9); margin-block: 2rem; padding-block: 2rem; }
+.visitor-panel h2 { margin: .3rem 0 1rem; font-size: clamp(1.45rem, 3vw, 2rem); }
+.visitor-heading, .visitor-comment-heading, .visitor-links { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.visitor-panel fieldset { border: 0; padding: 0; margin: 1rem 0; min-width: 0; }
+.visitor-panel legend { padding: 0; font-weight: 700; margin-bottom: 1rem; }
+.visitor-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.visitor-field, .visitor-panel form > fieldset { display: grid; gap: .4rem; }
+.visitor-panel input, .visitor-panel select, .visitor-panel textarea { font: inherit; font-size: 1rem; width: 100%; max-width: 100%; min-width: 0; border: 1px solid #b6b3a8; border-radius: 2px; background: #fffef9; color: #20291f; padding: .7rem; box-sizing: border-box; }
+.visitor-panel select[multiple] { min-height: 8rem; }
+.visitor-panel label { font-weight: 650; }
+.visitor-panel button { min-height: 44px; padding: .65rem 1rem; margin-block: .4rem; border: 1px solid currentColor; border-radius: 2px; font: inherit; cursor: pointer; }
+.visitor-panel button:disabled { cursor: default; opacity: .6; }
+.visitor-panel :focus-visible { outline: 3px solid #b27424; outline-offset: 3px; }
+.visitor-panel fieldset:disabled { opacity: .75; }
+.visitor-status:empty { display: none; }
+.visitor-status:not(:empty), .visitor-notice { padding: .9rem 1rem; border-inline-start: 3px solid #7a643d; background: #f1ece0; }
+.visitor-help, .visitor-parent, .visitor-field small { color: #535b50; font-size: .9rem; }
+.visitor-comments { list-style: none; padding: 0; }
+.visitor-comments > li { padding-block: 1.25rem; border-bottom: 1px solid #dedbd1; }
+.visitor-comment-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.visitor-panel code { overflow-wrap: anywhere; }
+.visitor-reply { padding: .5rem 0; }
+.visitor-reply button { margin-inline-start: .5rem; }
+.visitor-panel a { text-underline-offset: .2em; }
+@media (max-width: 600px) { .visitor-controls { grid-template-columns: minmax(0, 1fr); } .visitor-heading { align-items: flex-start; } .visitor-panel { margin-block: 1.4rem; padding-block: 1.4rem; } }

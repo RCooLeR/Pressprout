@@ -23,8 +23,8 @@ const result = await build({
 });
 if (
   result.outputFiles.length !== 1 ||
-  result.outputFiles[0].contents.length > 256 * 1024
-) throw new Error("Reader bundle exceeds 256 KiB");
+  result.outputFiles[0].contents.length > 272 * 1024
+) throw new Error("Reader bundle exceeds 272 KiB");
 await writeFile("public/reader.js", result.outputFiles[0].contents);
 process.stdout.write(
   `Reader: ${result.outputFiles[0].contents.length} bytes\n`,

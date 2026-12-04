@@ -360,6 +360,16 @@ redirects, so refresh article discovery if the source moved.
 
 ## Send visitors to the CMS for forms and discussion
 
+The [Reading Room browser example](../../../examples/frontends/reading-room-react/README.md#visitor-forms-and-discussion)
+now includes these independent visitor controls. Configure one exact public
+form key and the separate CMS command origin policies. Its
+[desktop and mobile native captures](../../../examples/frontends/reading-room-react/README.md#native-visitor-verification-and-screens)
+show actual local CMS forms and approved discussion, including hosted fallbacks.
+The focused native browser scenario verifies Unicode/exact values, conditional
+validation, same-ID immutable retries after lost responses, moderation and
+withdrawal. The Node.js renderer and Vue reader retain their existing visitor
+fallback behavior.
+
 On a site with a published form keyed `contact`, use an ordinary link to
 `https://cms.example/_pressprout/forms/contact`. Replace the origin and key
 with your site's values. For comments, link to the article's `canonical_url`
