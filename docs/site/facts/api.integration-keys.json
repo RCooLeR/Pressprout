@@ -660,6 +660,54 @@
           "locator": "authorityFormPromotion"
         }
       ]
+    },
+    {
+      "id": "active-theme-layouts",
+      "statement": "Grant listLayouts and request GET /api/v1/layouts without query parameters. The account must be able to read drafts. The active theme supplies the layouts array, sorted by key. Show editors the label and use the selected key for layout_key in a separately authorized draft save. An empty list can mean that the theme uses only its default templates or that the account and credential restrictions leave no eligible content. Keep the saved layout until the editor chooses a change. Refresh the choices after a theme switch.",
+      "evidence": [
+        {
+          "path": "internal/storage/schema_discovery_operations.go",
+          "locator": "lockSchemaRead and FenceSchemaRead"
+        },
+        {
+          "path": "internal/layoutservice/service.go",
+          "locator": "Read and EncodeAndFence"
+        },
+        {
+          "path": "internal/rendering/layout.go",
+          "locator": "Layout and Layouts"
+        },
+        {
+          "path": "internal/editorialservice/service.go",
+          "locator": "LayoutKey"
+        },
+        {
+          "path": "internal/httpapi/layout_operations.go",
+          "locator": "authorityLayouts"
+        }
+      ]
+    },
+    {
+      "id": "read-library-text",
+      "statement": "Grant getMediaTexts and request GET /api/v1/media/versions/{id}/texts?locale=en with exactly one language. Retain the strong ETag header. An operator can read any version on the site. Other draft readers can read only versions shared with editors. The requested language selects library defaults independently of the account’s editorial language. Personal keys with this permission cannot carry language, content type or article restrictions. Check the returned version_id and canonical locale before using the revision. An unsaved language returns empty alt and caption strings and revision zero. Reading these defaults grants no download or write access.",
+      "evidence": [
+        {
+          "path": "internal/storage/media_text_reads.go",
+          "locator": "CanReadMediaTexts, lockMediaTextsVisibility and FenceMediaTextsRead"
+        },
+        {
+          "path": "internal/storage/media_library.go",
+          "locator": "getMediaTexts"
+        },
+        {
+          "path": "internal/mediaservice/texts_read.go",
+          "locator": "ReadTexts and EncodeTextsReadAndFence"
+        },
+        {
+          "path": "internal/httpapi/media_texts_read.go",
+          "locator": "mediaTextsReadTarget and serveMediaTextsRead"
+        }
+      ]
     }
   ]
 }
