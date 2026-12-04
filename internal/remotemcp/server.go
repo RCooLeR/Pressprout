@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"pressprout/internal/diagnosticsservice"
 	"pressprout/internal/editorialmcp"
 	"pressprout/internal/machineops"
 	"pressprout/internal/rendering"
@@ -33,18 +34,20 @@ type Server struct {
 	Search *semantic.Search
 	// PrefixRedirects is the configured public-host behavior, set before serving.
 	PrefixRedirects bool
-	Protocol        *oauthserver.Server
-	Generation      int64
-	Origin          string
-	host            string
-	slots           chan struct{}
-	nativeSlots     chan struct{}
-	Themes          *themes.Repository
-	CurrentTheme    func(context.Context) (*rendering.Renderer, error)
-	Layouts         func(context.Context) ([]rendering.Layout, error)
-	admissionMu     sync.Mutex
-	nextAdmission   time.Time
-	bodyTimeout     time.Duration
+	// CrawlerReadiness is an immutable native configuration projection.
+	CrawlerReadiness *diagnosticsservice.CrawlerReadinessReport
+	Protocol         *oauthserver.Server
+	Generation       int64
+	Origin           string
+	host             string
+	slots            chan struct{}
+	nativeSlots      chan struct{}
+	Themes           *themes.Repository
+	CurrentTheme     func(context.Context) (*rendering.Renderer, error)
+	Layouts          func(context.Context) ([]rendering.Layout, error)
+	admissionMu      sync.Mutex
+	nextAdmission    time.Time
+	bodyTimeout      time.Duration
 }
 
 func New(store *storage.Store, site uuid.UUID, protocol *oauthserver.Server, generation int64, origin string, hostIDs ...uuid.UUID) (*Server, error) {

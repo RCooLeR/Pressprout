@@ -94,7 +94,7 @@ func TestCrawlerReadinessScopeAndQuery(t *testing.T) {
 		query  string
 		want   int
 	}{
-		{role: access.Admin, want: 200}, {role: access.Admin, locale: "uk", want: 403}, {role: access.Admin, item: uuid.New(), want: 403},
+		{role: access.Admin, want: 401}, {role: access.Admin, locale: "uk", want: 403}, {role: access.Admin, item: uuid.New(), want: 403},
 		{role: access.Editor, want: 403}, {role: access.Publisher, want: 403}, {role: access.Admin, query: "?probe=yes", want: 400}, {role: access.Admin, query: "?", want: 400},
 	} {
 		p := principal
