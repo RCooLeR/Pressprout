@@ -445,6 +445,9 @@ func reviewedSharedTool(id, method, path string) string {
 
 func reviewedAdminTool(id, method, path string) string {
 	// Preserve the published native upsert name; delegated POST permits creation only.
+	if id == "deleteTaxonomyTermLocalization" && strings.ToUpper(method) == "DELETE" && path == "/taxonomy/terms/{id}" {
+		return "deleteTaxonomyTerm"
+	}
 	if id == "saveTaxonomyTerm" && strings.ToUpper(method) == "POST" && path == "/taxonomy/terms" {
 		return "createTaxonomyTerm"
 	}

@@ -13,6 +13,10 @@ import (
 )
 
 func taxonomyWriteFields(op string) (map[string]any, []string) {
+	if op == "deleteTaxonomyTerm" {
+		fields, _ := taxonomyWriteFields("updateTaxonomyTerm")
+		return map[string]any{"term_id": fields["term_id"], "locale": fields["locale"], "expected_state": fields["expected_state"]}, []string{"term_id", "locale", "expected_state"}
+	}
 	fields := map[string]any{"kind": map[string]any{"type": "string", "enum": []string{"category", "tag"}}, "locale": map[string]any{"type": "string"}, "label": map[string]any{"type": "string"}, "slug": map[string]any{"type": "string"}, "description": map[string]any{"type": "string"}, "parent_id": map[string]any{"type": "string"}}
 	required := []string{"kind", "locale", "label", "slug"}
 	if op == "updateTaxonomyTerm" {
@@ -48,6 +52,9 @@ func parseTaxonomyWrite(raw []byte, op string) (contentservice.TaxonomyWriteInpu
 	return *in, nil
 }
 func (s *Server) taxonomyWriteTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if op == "deleteTaxonomyTerm" {
+		return s.taxonomyDeleteTool(ctx, remote, req)
+	}
 	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("Taxonomy operation is unavailable."), nil

@@ -206,7 +206,7 @@ test("consent settings and histories require separate exact site permissions",()
 
 
 test("taxonomy writes require separate site-wide consent",()=>{
- const requested=[ref("createTaxonomyTerm"),ref("updateTaxonomyTerm")];
+ const requested=[ref("createTaxonomyTerm"),ref("updateTaxonomyTerm"),ref("deleteTaxonomyTerm")];
  const catalog=operationCatalog(requested.map(item=>item.id));
  assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],requested.map(item=>item.id));
  for(const id of requested.map(item=>item.id)) assert.deepEqual([...selectableAdminOperations([ref(id)],[ref(id)],catalog)],[id]);
