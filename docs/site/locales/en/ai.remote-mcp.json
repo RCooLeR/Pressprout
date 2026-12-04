@@ -2,7 +2,7 @@
   "status": "technically-checked",
   "locale": "en",
   "title": "Connect an AI client with explicit CMS permissions",
-  "facts_sha256": "2bd670e9ee09df1d6f7b883fdee6c44a8f132cd917bcab9a97edc980e9ccad3f",
+  "facts_sha256": "9cdefecde6c63631f9cc712045db3d4038c6af464a8063c44d45f9243fa53b2b",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -1028,6 +1028,145 @@
                   {
                     "type": "text",
                     "text": ". Creation has no idempotent replay: after a lost result, inspect current content before creating another identity."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f72ca4e6-b292-4832-85d4-2a81cfab1d4a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Start a linked translation from a saved draft"
+        }
+      },
+      {
+        "id": "15336940-017d-43dc-8045-41cd2347552e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:write",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and approve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "createTranslation",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately. Pass the source "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", numeric "
+                  },
+                  {
+                    "type": "text",
+                    "text": "expected_version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", current "
+                  },
+                  {
+                    "type": "text",
+                    "text": "source_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and new "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". For example, if the source version is 7 and its draft revision is 4, use 7 and 4 respectively. Both values must still match. History permission cannot select an older revision."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Supply translated title, slug, body and translated fields. The server assigns the identity and group and copies the source layout and permitted shared and copy-once values. Restricted values and private media selections can block creation. Source draft read and destination create and read must all be available. Locale and article restrictions prevent creation. A type restriction applies to both articles and selected references."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Parse the successful tool’s text as the new unpublished article. A locale already occupied by an edition, including one in Trash, cannot be reused. If the receipt is unavailable, inspect the group with separately approved "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listTranslations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or have an editor check Desk before attempting another call."
                   }
                 ]
               }
