@@ -3,7 +3,7 @@
   "info": {
     "title": "Pressprout public content API",
     "version": "1.0.0",
-    "description": "Opt in with serve --public-content-api or PRESSPROUT_PUBLIC_CONTENT_API. The anonymous read API is served only on the configured public origin through the public Gate and IP rules. Cookies and authorization do not expand eligibility. CORS is disabled by default. Repeat --public-content-api-origin for up to 32 exact HTTPS or loopback HTTP origins to permit anonymous GET/HEAD and validated OPTIONS preflights on these routes only. Credentials and Authorization preflight headers are not supported. Allowed known-route responses vary by Origin and expose ETag, Link, Content-Language and Markdown contract headers. A disallowed or malformed Origin on a known route returns 403. Server requests without Origin retain the ordinary anonymous read contract. Article reads require current canonical public publications in configured reader locales. Core presentation DTOs omit editorial fields, raw revisions, original media, and private module attributes. Exact software_release and topic_id selectors use existing native importer bindings. Releases are not implicitly merged, latest is not inferred, and mutable import correction metadata is not publication provenance. Conditional cached representations check current eligibility before returning 304. The search and terms endpoints use no-store; errors also use no-store. Responses are bounded at 16 MiB. Resolve endpoints also accept format=markdown, derived from the same public DTO with exact locale/release context and an explicit incomplete-presentation marker. The site endpoint separately exposes only public branding for an exact configured locale and allowlisted date conventions; it contains no private General settings or homepage assignments. The forms endpoint separately exposes one enabled site-owned form definition in its saved locale, independently of article publication and configured reader locales. The existing /_pressprout/forms/{key} visitor POST is outside the read API root: external JSON-result submissions require a separate public-form-origin command allowlist, exact Origin and vendor Accept, URL-encoded input and no credentials. Missing Origin is refused for visitor commands; public-read CORS never grants POST."
+    "description": "Opt in with serve --public-content-api or PRESSPROUT_PUBLIC_CONTENT_API. The anonymous read API is served only on the configured public origin through the public Gate and IP rules. Cookies and authorization do not expand eligibility. CORS is disabled by default. Repeat --public-content-api-origin for up to 32 exact HTTPS or loopback HTTP origins to permit anonymous GET/HEAD and validated OPTIONS preflights on these routes only. Credentials and Authorization preflight headers are not supported. Allowed known-route responses vary by Origin and expose ETag, Link, Content-Language and Markdown contract headers. A disallowed or malformed Origin on a known route returns 403. Server requests without Origin retain the ordinary anonymous read contract. Article reads require current canonical public publications in configured reader locales. Core presentation DTOs omit editorial fields, raw revisions, original media, and private module attributes. Exact software_release and topic_id selectors use existing native importer bindings. Releases are not implicitly merged, latest is not inferred, and mutable import correction metadata is not publication provenance. Conditional cached representations check current eligibility before returning 304. The search and terms endpoints use no-store; errors also use no-store. Responses are bounded at 16 MiB. Resolve endpoints also accept format=markdown, derived from the same public DTO with exact locale/release context and an explicit incomplete-presentation marker. The site endpoint separately exposes only public branding for an exact configured locale and allowlisted date conventions; it contains no private General settings or homepage assignments. The forms endpoint separately exposes one enabled site-owned form definition in its saved locale, independently of article publication and configured reader locales. The existing /_pressprout/forms/{key} visitor POST is outside the read API root: external JSON-result submissions require a separate public-form-origin command allowlist, exact Origin and vendor Accept, URL-encoded input and no credentials. Missing Origin is refused for visitor commands; public-read CORS never grants POST. Discussion reads separately expose approved history for current native public editions on this host, with server-side moderation and current open/closed policy. The existing /_pressprout/discussion/{content_id} visitor POST has its own independent public-discussion-origin allowlist and JSON acceptance contract, outside the read API root."
   },
   "servers": [
     {
@@ -12,7 +12,531 @@
   ],
   "security": [],
   "paths": {
-        "/forms": {
+        "/discussion": {
+        "get": {
+          "operationId": "getPublicDiscussion",
+          "summary": "Read approved comments for one current public edition",
+          "description": "Uses the native publication and moderation snapshot on the requested host. Draft, private, password-protected and withdrawn articles are excluded. Closed discussions retain approved history. Pending, held, spam and removed entries are omitted; a hidden parent contributes neither ID nor author. Returns only explicit plain-text reader values, native permalinks and stable descending time/ID continuation. Rechecks the complete bounded projection and runtime epoch before bytes, HEAD metadata or 304. This route uses anonymous read CORS only; it grants no comment submission authority.",
+          "parameters": [
+            {
+              "name": "content_id",
+              "in": "query",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "description": "Canonical lowercase nonzero UUID of one current public edition on this host."
+            },
+            {
+              "name": "limit",
+              "in": "query",
+              "schema": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "default": 20
+              }
+            },
+            {
+              "name": "after",
+              "in": "query",
+              "schema": {
+                "type": "string",
+                "maxLength": 1024
+              },
+              "description": "Opaque continuation bound to site, host, edition, page size and restore epoch. Keep limit unchanged."
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Current approved page, bounded at 16 MiB, strong ETag/no-cache/Content-Language.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "content_id",
+                      "title",
+                      "locale",
+                      "canonical_url",
+                      "hosted_url",
+                      "feed_url",
+                      "open",
+                      "items"
+                    ],
+                    "properties": {
+                      "content_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "locale": {
+                        "type": "string"
+                      },
+                      "canonical_url": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "hosted_url": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "feed_url": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "open": {
+                        "type": "boolean",
+                        "description": "Current native discussion policy; closed approved history remains readable."
+                      },
+                      "items": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "url",
+                            "author_name",
+                            "body",
+                            "kind",
+                            "created_at"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "url": {
+                              "type": "string",
+                              "format": "uri"
+                            },
+                            "author_name": {
+                              "type": "string"
+                            },
+                            "body": {
+                              "type": "string",
+                              "description": "Approved plain text, never trusted HTML."
+                            },
+                            "kind": {
+                              "enum": [
+                                "comment",
+                                "pingback",
+                                "trackback"
+                              ]
+                            },
+                            "created_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "parent_id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "parent_author": {
+                              "type": "string",
+                              "description": "Present only for an approved visible parent."
+                            }
+                          }
+                        }
+                      },
+                      "next_cursor": {
+                        "type": "string",
+                        "maxLength": 1024
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "304": {
+              "description": "The current approved page still matches the validator."
+            },
+            "400": {
+              "description": "Missing, duplicate, unknown or malformed query, noncanonical ID or mismatched cursor."
+            },
+            "403": {
+              "$ref": "#/components/responses/PublicCORSRefused"
+            },
+            "404": {
+              "description": "No eligible discussion on this host: current canonical public publication and either open policy or approved history are required."
+            },
+            "503": {
+              "description": "Current publication, moderation, policy or epoch could not be confirmed within bounded delivery."
+            }
+          }
+        },
+        "head": {
+          "operationId": "headPublicDiscussion",
+          "summary": "Read current approved discussion headers",
+          "parameters": [
+            {
+              "name": "content_id",
+              "in": "query",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "description": "Canonical lowercase nonzero UUID of one current public edition on this host."
+            },
+            {
+              "name": "limit",
+              "in": "query",
+              "schema": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "default": 20
+              }
+            },
+            {
+              "name": "after",
+              "in": "query",
+              "schema": {
+                "type": "string",
+                "maxLength": 1024
+              },
+              "description": "Opaque continuation bound to site, host, edition, page size and restore epoch. Keep limit unchanged."
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Current GET headers with no body."
+            },
+            "304": {
+              "description": "Current representation matches the validator."
+            },
+            "400": {
+              "description": "Missing, duplicate, unknown or malformed query, noncanonical ID or mismatched cursor."
+            },
+            "403": {
+              "$ref": "#/components/responses/PublicCORSRefused"
+            },
+            "404": {
+              "description": "No eligible discussion on this host: current canonical public publication and either open policy or approved history are required."
+            },
+            "503": {
+              "description": "Current publication, moderation, policy or epoch could not be confirmed within bounded delivery."
+            }
+          }
+        },
+        "options": {
+          "operationId": "optionsPublicDiscussion",
+          "summary": "Validate public discussion read preflight",
+          "description": "Only configured public-content-api-origin GET/HEAD preflight; never POST. No publication lookup.",
+          "responses": {
+            "204": {
+              "description": "Allowed read preflight."
+            },
+            "403": {
+              "$ref": "#/components/responses/PublicCORSRefused"
+            }
+          }
+        }
+      },
+      "/_pressprout/discussion/{content_id}": {
+        "post": {
+          "servers": [
+            {
+              "url": "/"
+            }
+          ],
+          "operationId": "submitPublicDiscussion",
+          "summary": "Submit a visitor comment or reply for moderation",
+          "description": "Existing native POST. Native CMS-Origin HTML navigation retains 303 to the hosted confirmation page. External submission requires its own --public-discussion-origin allowlist (PRESSPROUT_PUBLIC_DISCUSSION_ORIGINS), exactly one matching Origin, exact vendor Accept, and no Cookie or Authorization headers. Public read and public-form origin lists grant no discussion write access. Exactly four UTF-8 URL-encoded fields; no query. Request body at most 24,736 bytes. After trimming, author_name is 1..160 UTF-8 bytes and body 1..8000 UTF-8 bytes. Body line endings normalize to LF; author forbids controls, body permits LF/tab only. Target must remain a canonical public active-type publication with open discussion on this host; a new reply requires an approved parent in the same edition. Current target checks precede receipt replay. Accepted comments start pending. Matching request ID/canonical payload replays return acceptance after moderation too, without another comment or quota charge; they do not report current moderation status. Conflicting IDs or a duplicate canonical payload under another ID return 409. Rate limits use the verified network client (trusted proxies only), shared site counters, and current operator policy; defaults 5/client bucket and 120/site per 10 minutes. Keep the original request ID and immutable payload after timeout, network loss or 503. Never automatically submit a new ID.",
+          "parameters": [
+            {
+              "name": "content_id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            {
+              "name": "Origin",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "const": "application/vnd.pressprout.discussion+json"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/x-www-form-urlencoded": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "request_id",
+                    "parent_id",
+                    "author_name",
+                    "body"
+                  ],
+                  "properties": {
+                    "request_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Canonical nonzero client-generated UUID. Replay identity, not authorization."
+                    },
+                    "parent_id": {
+                      "type": "string",
+                      "description": "Empty for a root comment or a canonical nonzero approved comment UUID in this edition."
+                    },
+                    "author_name": {
+                      "type": "string"
+                    },
+                    "body": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Committed acceptance or matching receipt replay. Only accepted:true and caller request_id; no private comment ID, submitted values or current moderation state. private, no-store.",
+              "content": {
+                "application/vnd.pressprout.discussion+json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "accepted",
+                      "request_id"
+                    ],
+                    "properties": {
+                      "accepted": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Malformed, duplicate, missing or unknown protocol fields.",
+              "content": {
+                "text/plain": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "Refused/missing Origin, external credentials or non-vendor Accept.",
+              "content": {
+                "text/plain": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Wrong host/path/query, unavailable publication or closed target. Current availability can deny old receipt replay.",
+              "content": {
+                "application/vnd.pressprout.discussion+json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "problem"
+                    ],
+                    "properties": {
+                      "problem": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "text/plain": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "Conflicting request identity or duplicate canonical payload. restart:true; deliberately start a new response.",
+              "content": {
+                "application/vnd.pressprout.discussion+json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "problem",
+                      "restart"
+                    ],
+                    "properties": {
+                      "problem": {
+                        "type": "string"
+                      },
+                      "restart": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "413": {
+              "description": "Encoded request too large.",
+              "content": {
+                "text/plain": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "415": {
+              "description": "Only UTF-8 URL-encoded data is supported.",
+              "content": {
+                "text/plain": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "Invalid name/body or unavailable reply parent. No submitted values or IDs are returned.",
+              "content": {
+                "application/vnd.pressprout.discussion+json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "problem"
+                    ],
+                    "properties": {
+                      "problem": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "429": {
+              "description": "Current shared client/site admission limit reached.",
+              "headers": {
+                "Retry-After": {
+                  "schema": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 600
+                  }
+                }
+              },
+              "content": {
+                "application/vnd.pressprout.discussion+json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "problem"
+                    ],
+                    "properties": {
+                      "problem": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "Unavailable or uncertain outcome. Preserve original request ID and immutable payload for explicit retry. No ETag or content is disclosed.",
+              "content": {
+                "application/vnd.pressprout.discussion+json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "problem"
+                    ],
+                    "properties": {
+                      "problem": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "text/plain": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "options": {
+          "servers": [
+            {
+              "url": "/"
+            }
+          ],
+          "operationId": "optionsPublicDiscussionSubmission",
+          "summary": "Validate the independent discussion command preflight",
+          "description": "Available only with public-discussion-origin entries. Exact allowed Origin, POST method and Accept/Content-Type request headers only. No credentials, publication lookup, read access or Access-Control-Allow-Credentials; max-age 0/no-store.",
+          "parameters": [
+            {
+              "name": "content_id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          ],
+          "responses": {
+            "204": {
+              "description": "Allowed command preflight."
+            },
+            "403": {
+              "description": "Refused origin, credentials, requested method or headers."
+            },
+            "404": {
+              "description": "Wrong host/path or any query."
+            },
+            "405": {
+              "description": "External discussion command policy disabled."
+            }
+          }
+        }
+      }
+,
+    "/forms": {
         "get": {
           "operationId": "getPublicFormDefinition",
           "summary": "Read one current enabled public form definition",

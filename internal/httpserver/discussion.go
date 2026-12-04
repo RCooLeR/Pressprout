@@ -26,14 +26,14 @@ type publicDiscussionReader interface {
 }
 
 // NewDiscussionWithThemes serves approved discussion for currently public articles.
-func NewDiscussionWithThemes(site, host uuid.UUID, origin string, store *storage.Store, current func(context.Context) (*rendering.Renderer, error)) (http.Handler, error) {
+func NewDiscussionWithThemes(site, host uuid.UUID, origin string, store *storage.Store, current func(context.Context) (*rendering.Renderer, error), allowedOrigins ...string) (http.Handler, error) {
 	if store == nil {
 		return nil, storage.ErrInvalid
 	}
-	return newDiscussionWithThemes(site, host, origin, store, current)
+	return newDiscussionWithThemes(site, host, origin, store, current, allowedOrigins...)
 }
 
-func newDiscussionWithThemes(site, host uuid.UUID, origin string, reader publicDiscussionReader, current currentTheme) (http.Handler, error) {
+func newDiscussionWithThemes(site, host uuid.UUID, origin string, reader publicDiscussionReader, current currentTheme, allowedOrigins ...string) (http.Handler, error) {
 	if site == uuid.Nil || host == uuid.Nil || reader == nil || current == nil {
 		return nil, storage.ErrInvalid
 	}
@@ -41,10 +41,14 @@ func newDiscussionWithThemes(site, host uuid.UUID, origin string, reader publicD
 	if err != nil {
 		return nil, err
 	}
+	commands, err := NewVisitorCommandOrigins("public-discussion-origin", allowedOrigins)
+	if err != nil {
+		return nil, err
+	}
 	menus, _ := reader.(navigationReader)
 	submitter, _ := reader.(discussionSubmitter)
 	h := &discussionHandler{site: site, host: host, origin: *base, reader: reader, theme: current,
-		submitter: submitter, navigation: hostNavigation{site, host, menus}}
+		submitter: submitter, commandOrigins: commands, navigation: hostNavigation{site, host, menus}}
 	selected := AtOrigin(base, h, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		publicError(w, r, http.StatusNotFound)
 	}))
@@ -59,12 +63,13 @@ func newDiscussionWithThemes(site, host uuid.UUID, origin string, reader publicD
 }
 
 type discussionHandler struct {
-	site, host uuid.UUID
-	origin     url.URL
-	reader     publicDiscussionReader
-	submitter  discussionSubmitter
-	theme      currentTheme
-	navigation hostNavigation
+	site, host     uuid.UUID
+	origin         url.URL
+	reader         publicDiscussionReader
+	submitter      discussionSubmitter
+	commandOrigins VisitorCommandOrigins
+	theme          currentTheme
+	navigation     hostNavigation
 }
 
 func discussionPath(id uuid.UUID) string { return DiscussionPrefix + id.String() }
@@ -89,6 +94,18 @@ func (h *discussionHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if edition, comment, single := strings.Cut(tail, "/comments/"); found && single {
 		h.serveDiscussionComment(w, r, edition, comment)
+		return
+	}
+	if r.Method == http.MethodOptions && len(h.commandOrigins) != 0 {
+		if _, valid := canonicalDiscussionID(tail); !found || !valid || r.URL.RawQuery != "" || r.URL.ForceQuery {
+			publicError(w, r, 404)
+			return
+		}
+		if status := h.commandOrigins.Check(w, r, h.origin.String(), discussionResultMediaType); status != 0 {
+			publicError(w, r, status)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	switch r.Method {
