@@ -167,6 +167,7 @@ func DraftCreationOperation(method, pattern string) string {
 }
 func SchemaDiscoveryRoutes() []Route {
 	return []Route{
+		{"listLayouts", "GET", "GET /api/v1/layouts", "listLayouts"},
 		{"listTypes", "GET", "GET /api/v1/types", "listTypes"},
 		{"typeSchema", "GET", "GET /api/v1/types/{id}", "typeSchema"},
 		{"listEditorialModuleFields", "GET", "GET /api/v1/types/{id}/module-fields", "listEditorialModuleFields"},
