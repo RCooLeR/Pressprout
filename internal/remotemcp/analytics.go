@@ -336,6 +336,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 				description = "Delete a term localization with the exact site-wide operator grant and full current snapshot. This rewrites and may republish articles and update schedules and menus in multiple transactions. Partial progress and uncertain outcomes require inspection before retrying."
 			}
 		}
+		if definition.Domain == "taxonomy" && definition.Effect == "read" {
+			fields, required = taxonomyInspectionFields(route.ID)
+			description = "Inspect the explicitly approved term usage, translations or historical aliases. Requires an unrestricted site operator and grants no mutation. Key language, type and article restrictions are not supported. Counts are advisory; refresh the current term before deletion."
+		}
 		if route.ID == "listTaxonomyTerms" {
 			fields, required = taxonomyInputFields()
 			description = "List taxonomy terms in an allowed locale. Article and type restrictions are not supported; counts require an unrestricted site operator."
@@ -421,6 +425,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			}
 			if route.ID == "listTranslations" {
 				return s.translationTool(ctx, remote, req)
+			}
+			if definition.Domain == "taxonomy" && definition.Effect == "read" {
+				return s.taxonomyInspectionTool(ctx, remote, route.ID, req)
 			}
 			if definition.Domain == "taxonomy" {
 				return s.taxonomyWriteTool(ctx, remote, route.ID, req)

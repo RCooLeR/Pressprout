@@ -236,6 +236,7 @@ func PerCallRoutes() []Route {
 	result = append(result, SearchSettingsRoutes()...)
 	result = append(result, RoleDiscoveryRoutes()...)
 	result = append(result, RoleWriteRoutes()...)
+	result = append(result, TaxonomyInspectionRoutes()...)
 	result = append(result, MediaRoutes()...)
 	result = append(result, MediaMetadataWriteRoutes()...)
 	result = append(result, ContentCollectionRoutes()...)
@@ -412,6 +413,22 @@ func RoleWriteRoutes() []Route {
 func RoleWriteOperation(method, pattern string) string {
 	for _, route := range RoleWriteRoutes() {
 		if method == route.Method && pattern == route.Pattern {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func TaxonomyInspectionRoutes() []Route {
+	return []Route{
+		{"taxonomyTermUsage", "GET", "GET /api/v1/taxonomy/terms/{id}/usage", "taxonomyTermUsage"},
+		{"listTaxonomyTranslations", "GET", "GET /api/v1/taxonomy/terms/{id}/translations", "listTaxonomyTranslations"},
+		{"listTaxonomyAliases", "GET", "GET /api/v1/taxonomy/terms/{id}/aliases", "listTaxonomyAliases"},
+	}
+}
+func TaxonomyInspectionOperation(method, pattern string) string {
+	for _, route := range TaxonomyInspectionRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD") {
 			return route.ID
 		}
 	}
