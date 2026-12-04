@@ -4,6 +4,8 @@ import type { Article, ContentType, Item, Nav, Page, Site } from "./api";
 import { Blocks } from "./Blocks";
 import { isRightToLeft, words } from "./locale";
 import { NavLinks } from "./Navigation";
+import { DiscussionPanel, PublicFormPanel } from "./VisitorPanels";
+import type { VisitorDrafts } from "./VisitorPanels";
 import { current, move } from "./routing";
 
 export default function App() {
@@ -21,6 +23,7 @@ export default function App() {
     [status, setStatus] = useState<"loading" | "ready" | "error">("loading"),
     [moreBusy, setMoreBusy] = useState(false),
     [retry, setRetry] = useState(0);
+  const visitorDrafts = useRef<VisitorDrafts>(new Map());
   const generation = useRef(0);
   const moreController = useRef<AbortController | null>(null);
   const languageController = useRef<AbortController | null>(null);
@@ -301,6 +304,7 @@ export default function App() {
               <a className="original" href={link(article.canonical_url, base)}>
                 {t.original} ↗
               </a>
+              <DiscussionPanel key={article.id} base={base} contentID={article.id} drafts={visitorDrafts.current} />
             </article>
           )
           : (
@@ -368,6 +372,7 @@ export default function App() {
             </>
           )}
       </main>
+      {base && window.PRESSPROUT_PUBLIC_FORM_KEY && <PublicFormPanel key={base + window.PRESSPROUT_PUBLIC_FORM_KEY} base={base} formKey={window.PRESSPROUT_PUBLIC_FORM_KEY} drafts={visitorDrafts.current} />}
       <footer>
         <span>◒ &nbsp; {site?.site_title || t.home}</span>
         <span>{site?.tagline || t.intro}</span>
