@@ -3,7 +3,7 @@
   "locale": "en",
   "title": "Write, review, and publish an article",
   "facts_sha256": "f286eb2a4e2334a3b6786210f833a6b92e66948b642b4e8d9fc3bf60e676486a",
-  "status": "draft",
+  "status": "technically-checked",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
