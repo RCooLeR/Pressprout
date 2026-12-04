@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/roleservice"
 	"pressprout/internal/storage"
 )
 
@@ -170,28 +171,11 @@ func (a *API) listGrantRoles(w http.ResponseWriter, r *http.Request, p access.Pr
 	if !canManageUsers(w, p) {
 		return
 	}
-	query, limit, ok := userAdminQuery(w, r, "after")
+	authority, ok := a.draftAuthority(w, r, p)
 	if !ok {
 		return
 	}
-	after := query.Get("after")
-	if query.Has("after") && !storage.IsCustomRole(after) {
-		problem(w, http.StatusBadRequest, "cursor", "Invalid custom role cursor.")
-		return
-	}
-	roles, err := a.store.SiteRoles(r.Context(), a.siteID, after, limit+1)
-	if err != nil {
-		managedUserFailure(w, err)
-		return
-	}
-	page := userAdminPage[grantRoleResponse]{Items: make([]grantRoleResponse, 0, min(limit, len(roles)))}
-	if len(roles) > limit {
-		roles, page.Next = roles[:limit], roles[limit-1].ID
-	}
-	for _, role := range roles {
-		page.Items = append(page.Items, grantRoleResponse{ID: role.ID, Label: role.Label, Capabilities: role.Capabilities, Version: role.Version})
-	}
-	writeJSON(w, http.StatusOK, page)
+	a.authorityRoleDiscovery(w, r, storage.OperationAuthority(authority), "listManagedUserRoles")
 }
 
 func (a *API) siteUserGrantHistory(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -366,43 +350,15 @@ func (a *API) createSiteUser(w http.ResponseWriter, r *http.Request, p access.Pr
 }
 
 // The capabilities a grant can carry, in the order the desk lists them.
-var grantCapabilities = []access.Capability{access.ReadDraft, access.Preview, access.Edit, access.Publish,
-	access.ModerateDiscussion, access.ReviewForms, access.DesignThemes, access.ManageThemes, access.Operate}
+type builtInRoleResponse = roleservice.BuiltInRole
 
-type builtInRoleResponse struct {
-	ID           string   `json:"id"`
-	Label        string   `json:"label"`
-	Capabilities []string `json:"capabilities"`
-	// "site-wide": no language or article scope; "locale": a language is required; "any": both optional.
-	Scope string `json:"scope"`
-}
-
-// grantCapabilityMatrix reads the built-in policy from the same check that
-// authorizes requests, so the desk never keeps its own copy of it.
 func (a *API) grantCapabilityMatrix(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !canManageUsers(w, p) {
 		return
 	}
-	if _, _, ok := userAdminQuery(w, r); !ok {
+	authority, ok := a.draftAuthority(w, r, p)
+	if !ok {
 		return
 	}
-	names := make([]string, len(grantCapabilities))
-	for i, capability := range grantCapabilities {
-		names[i] = string(capability)
-	}
-	roles := []builtInRoleResponse{{ID: "admin", Label: "Administrator", Scope: "site-wide"}, {ID: "editor", Label: "Editor", Scope: "any"},
-		{ID: "publisher", Label: "Publisher", Scope: "any"}, {ID: "translator", Label: "Translator", Scope: "locale"}}
-	for i := range roles {
-		roles[i].Capabilities = []string{}
-		grant := storage.UserGrant{Role: roles[i].ID}
-		for _, capability := range grantCapabilities {
-			if grant.Allows(string(capability), "", uuid.Nil) {
-				roles[i].Capabilities = append(roles[i].Capabilities, string(capability))
-			}
-		}
-	}
-	writeJSON(w, http.StatusOK, struct {
-		Capabilities []string              `json:"capabilities"`
-		Roles        []builtInRoleResponse `json:"roles"`
-	}{names, roles})
+	a.authorityRoleDiscovery(w, r, storage.OperationAuthority(authority), "listGrantCapabilities")
 }
