@@ -97,6 +97,9 @@ export const operationLabels = {
   cancelSchedule: "Cancel publication schedules",
   listGrantCapabilities: "Read grant capabilities",
   listManagedUserRoles: "Read custom roles",
+  createManagedUserRole: "Create custom roles",
+  updateManagedUserRole: "Change custom roles",
+  deleteManagedUserRole: "Delete custom roles",
   listLayouts: "Read article layouts",
   listTypes: "Read content types",
   typeSchema: "Read a content type schema",
@@ -171,6 +174,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
     catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version &&
       operation.binding_kind === "per_call" &&
       (!["listGrantCapabilities", "listManagedUserRoles"].includes(operation.id) || operation.domain === "roles" && operation.effect === "read") &&
+      (!["createManagedUserRole", "updateManagedUserRole", "deleteManagedUserRole"].includes(operation.id) || operation.domain === "roles" && operation.effect === "write") &&
       (!formReviewOperation(operation.id) || operation.domain === "forms" && operation.effect === (operation.id === "createDraftFromFormSubmission" ? "write" : "read")) &&
       (!["getMediaTexts","listMediaMonths","getImageDescription","getMediaRights","listMediaRightsHistory"].includes(operation.id) || operation.domain === "media" && operation.effect === "read") &&
       operation.scope_kind === (formReviewOperation(operation.id) || editorialOperation(operation.id) || editorialSchemaOperation(operation.id) || editorialSEOOperation(operation.id) || editorialReviewOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&

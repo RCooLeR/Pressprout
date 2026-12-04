@@ -249,8 +249,13 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			}
 		}
 		if definition.Domain == "roles" {
-			fields, required = roleDiscoveryFields(route.ID)
-			description = "Read the explicitly approved operator-only role and capability metadata."
+			if definition.Effect == "write" {
+				fields, required = roleWriteFields(route.ID)
+				description = "Change one custom role with an exact operator grant. Updates and deletes require the current strong version; inspect the role before retrying an uncertain result."
+			} else {
+				fields, required = roleDiscoveryFields(route.ID)
+				description = "Read the explicitly approved operator-only role and capability metadata."
+			}
 		}
 		if definition.Domain == "navigation" {
 			fields, required = navigationInputFields(route.ID)
@@ -376,6 +381,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 				return s.restoreRevisionTool(ctx, remote, req)
 			}
 			if definition.Domain == "roles" {
+				if definition.Effect == "write" {
+					return s.roleWriteTool(ctx, remote, route.ID, req)
+				}
 				return s.roleDiscoveryTool(ctx, remote, route.ID, req)
 			}
 			if definition.Domain == "reviews" {
