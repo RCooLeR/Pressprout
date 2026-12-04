@@ -16,8 +16,10 @@ import (
 func documentationFixture(t *testing.T, complete bool) string {
 	t.Helper()
 	locales := []string{"en"}
+	status := docbundle.DraftStatus
 	if complete {
 		locales = docbundle.SupportedLocales()
+		status = docbundle.Approved
 	}
 	digest := strings.Repeat("a", 64)
 	bundle := docbundle.Bundle{
@@ -30,8 +32,8 @@ func documentationFixture(t *testing.T, complete bool) string {
 	for _, locale := range locales {
 		bundle.Editions = append(bundle.Editions, docbundle.Edition{
 			TopicID: bundle.Topics[0].ID, Locale: locale, Title: "First article",
-			FactsSHA256: digest, Status: docbundle.Approved,
-			Body: json.RawMessage(`{"format":"pressprout.blocks","version":1,"blocks":[{"id":"019ab080-0000-7000-8000-000000000001","type":"core.paragraph","version":1,"attrs":{"text":"Synthetic documentation fixture."}}]}`),
+			FactsSHA256: digest, Status: status,
+			Body: json.RawMessage(`{"format":"pressprout.blocks","version":1,"blocks":[{"id":"019ab080-0000-7000-8000-000000000001","type":"core.paragraph","version":1,"attrs":{"text":"Synthetic documentation fixture for ` + locale + `."}}]}`),
 		})
 	}
 	raw, err := json.MarshalIndent(bundle, "", "  ")
@@ -108,7 +110,7 @@ func TestDocumentationReleaseGateBeforeWrite(t *testing.T) {
 	destination := filepath.Join(t.TempDir(), "release.json")
 	if _, err := runDocumentation(t, "bundle", "--file", documentationFixture(t, false),
 		"--output", destination, "--release-ready"); err == nil {
-		t.Fatal("partial language inventory passed the release gate")
+		t.Fatal("unapproved edition passed the release gate")
 	}
 	if _, err := os.Stat(destination); !os.IsNotExist(err) {
 		t.Fatalf("failed release validation created output: %v", err)

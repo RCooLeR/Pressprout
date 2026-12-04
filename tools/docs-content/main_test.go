@@ -3,13 +3,14 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"strings"
-
-	"github.com/google/uuid"
 	"os"
 	"path/filepath"
-	"pressprout/internal/storage"
+	"strings"
 	"testing"
+
+	"github.com/google/uuid"
+	"pressprout/internal/docbundle"
+	"pressprout/internal/storage"
 )
 
 func TestOutputRequiresFreshDirectory(t *testing.T) {
@@ -106,6 +107,30 @@ func TestCommandCreatesAnchorAndSelectedEdition(t *testing.T) {
 	if err = os.WriteFile(receiptFile, raw, 0600); err != nil {
 		t.Fatal(err)
 	}
+	// Keep the real source-directory anchor above. Exercise the optional second
+	// phase using a synthetic edition independent of the checked-in languages.
+	packet, err := docbundle.LoadSource(filepath.Join("..", "..", "docs", "site"), docbundle.Draft, strings.Repeat("b", 40))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range packet.Editions {
+		if e.TopicID == "documentation.authoring" && e.Locale == "en" {
+			packet.RequiredLocales = []string{"en", "uk"}
+			packet.Editions = []docbundle.Edition{e}
+			e.Locale, e.Title, e.Status = "uk", "Fixture edition", docbundle.DraftStatus
+			packet.Editions = append(packet.Editions, e)
+			break
+		}
+	}
+	raw, err = docbundle.CanonicalJSON(packet, docbundle.Draft)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bundleFile := filepath.Join(dir, "editions.json")
+	if err = os.WriteFile(bundleFile, raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	base = []string{"--bundle", bundleFile, "--schema", schemaFile, "--source-id", source.String(), "--topic", "documentation.authoring", "--anchor-locale", "en"}
 	editionsDir := filepath.Join(dir, "editions")
 	args = append(append([]string{}, base...), "--phase", "editions", "--locales", "uk", "--anchor-receipt", receiptFile, "--output-dir", editionsDir)
 	if err = run(args, &output, &diagnostics); err != nil {

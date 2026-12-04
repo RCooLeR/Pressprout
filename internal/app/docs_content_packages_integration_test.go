@@ -52,10 +52,13 @@ func TestDocsContentPackagesNative(t *testing.T) {
 	must(err)
 	var schema storage.SchemaEnvelope
 	must(json.Unmarshal(exported, &schema))
-	bundle, err := docbundle.LoadSource(filepath.Join("..", "..", "docs", "site"), docbundle.Draft, strings.Repeat("b", 40))
+	// Exercise a full translation group independently of the release catalog.
+	raw, err := os.ReadFile(documentationFixture(t, true))
+	must(err)
+	bundle, err := docbundle.Decode(raw)
 	must(err)
 	source := uuid.New()
-	options := docpackages.Options{SourceID: source, Schema: schema, Bundle: bundle, Topic: "documentation.authoring", AnchorLocale: "en", Phase: "anchor"}
+	options := docpackages.Options{SourceID: source, Schema: schema, Bundle: bundle, Topic: bundle.Topics[0].ID, AnchorLocale: "en", Phase: "anchor"}
 	anchor, err := docpackages.Build(options)
 	must(err)
 	write := func(name string, built docpackages.Output) (string, string) {
