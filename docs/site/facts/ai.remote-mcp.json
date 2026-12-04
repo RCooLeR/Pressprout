@@ -742,6 +742,104 @@
           "locator": "parseRoleDiscovery and roleDiscoveryTool"
         }
       ]
+    },
+    {
+      "id": "custom-role-changes",
+      "statement": "For a current unrestricted operator, approve createManagedUserRole, updateManagedUserRole and deleteManagedUserRole separately under admin:write. Pass the custom role id on each call. For an update or deletion, supply the current quoted if_match. Create and update require a label and a complete capabilities array. Omission and null are invalid. Use [] only to clear all capabilities. Include content.read_draft in every nonempty set. Built-in roles are fixed and custom roles cannot include site.operate. For a rename, keep the saved capabilities to preserve holder sessions. A capability change signs holders out and clears their outstanding password reset links. The update reports the number of affected accounts as signed_out. An identical save keeps the version. Reassign all holders in Desk before deleting a role. After a stale version, lost reply or response reporting outcome as unknown, read the current role in Desk or with a separate listManagedUserRoles grant before deciding whether to retry. See docs/site/examples/editorial-api.md for paired HTTP and MCP requests.",
+      "evidence": [
+        {
+          "path": "internal/storage/roles.go",
+          "locator": "IsCustomRole and parseRoleCapabilities"
+        },
+        {
+          "path": "internal/storage/role_admin.go",
+          "locator": "updateManagedSiteRole, revokeRoleHolders and deleteManagedSiteRole"
+        },
+        {
+          "path": "internal/storage/role_operations.go",
+          "locator": "WriteOperationRole"
+        },
+        {
+          "path": "internal/storage/site_operation_policy.go",
+          "locator": "AllowsSiteOperation"
+        },
+        {
+          "path": "internal/roleservice/write.go",
+          "locator": "Write and EncodeRoleWriteAndFence"
+        },
+        {
+          "path": "internal/remotemcp/role_write.go",
+          "locator": "parseRoleWrite and roleWriteTool"
+        },
+        {
+          "path": "internal/httpapi/role_discovery_contract_test.go",
+          "locator": "TestRoleDiscoveryHTTPMCPContract"
+        }
+      ]
+    },
+    {
+      "id": "taxonomy-inspection",
+      "statement": "Approve each inspection tool separately under admin:read for a current unrestricted site operator. Pass the term UUID as term_id. Supply locale for taxonomyTermUsage and listTaxonomyAliases. Omit it for listTaxonomyTranslations. Usage counts cover articles, live publications, schedules, menus and menu entries in the chosen language. A scheduled revision alone can place an article in the count. Treat the numbers as estimates for planning a change. The lists default to 50 entries and accept limit from 1 to 100. Pass next as after on the same list. Translation pages use a canonical locale. Alias pages return former slugs for the selected language and use a decoded slug as the cursor. Translation rows omit the description and shared parent even when set. Read the full localization through listTaxonomyTerms before preparing expected_state. None of these inspection permissions grants a change.",
+      "evidence": [
+        {
+          "path": "internal/contentservice/taxonomy_inspection.go",
+          "locator": "ParseTaxonomyInspectionQuery and EncodeTaxonomyInspection"
+        },
+        {
+          "path": "internal/storage/taxonomy_aliases.go",
+          "locator": "ListTaxonomyAliases"
+        },
+        {
+          "path": "internal/storage/taxonomy_translations.go",
+          "locator": "taxonomyTranslationWindow"
+        },
+        {
+          "path": "internal/storage/taxonomy_delete.go",
+          "locator": "termArticlesSQL and TaxonomyTermUsage"
+        },
+        {
+          "path": "internal/storage/site_operation_policy.go",
+          "locator": "AllowsSiteOperation"
+        },
+        {
+          "path": "internal/remotemcp/taxonomy_inspection.go",
+          "locator": "parseTaxonomyInspection and taxonomyInspectionTool"
+        },
+        {
+          "path": "internal/httpapi/taxonomy_inspection_contract_test.go",
+          "locator": "TestTaxonomyInspectionHTTPMCPContract"
+        }
+      ]
+    },
+    {
+      "id": "media-picker-reads",
+      "statement": "Approve listMediaSelections and mediaSelectionSummaries separately under admin:read. A draft reader sees versions shared with editors. A site-wide operator also sees private versions. The tools return picker metadata and check sharing again before returning each page. To browse images, call listMediaSelections with kind set to image and an optional literal filename prefix. The file kind includes images too. Use limit from 1 to 100, with 50 as the default. Send next as before with the same filters. To refresh known versions, call mediaSelectionSummaries with an array of 1 to 100 UUIDs in version_ids. Match items by version_id. Repeated IDs collapse. Missing, inaccessible and other-site versions are omitted. A file_id identifies a group of versions. The bytes value is a length. Neither read delivers the file or grants publication.",
+      "evidence": [
+        {
+          "path": "internal/mediaservice/selections.go",
+          "locator": "ParseSelectionQuery and EncodeSelectionsAndFence"
+        },
+        {
+          "path": "internal/storage/media_editorial.go",
+          "locator": "EditorialMediaVersion, editorialMediaVersions and editorialMediaSummaries"
+        },
+        {
+          "path": "internal/storage/media_selection_operations.go",
+          "locator": "ReadOperationMediaSelections and fenceMediaSelections"
+        },
+        {
+          "path": "internal/storage/site_operation_policy.go",
+          "locator": "AllowsSiteOperation"
+        },
+        {
+          "path": "internal/remotemcp/media_selections.go",
+          "locator": "parseMediaSelection and mediaSelectionTool"
+        },
+        {
+          "path": "internal/httpapi/media_texts_read_contract_test.go",
+          "locator": "TestMediaTextsReadHTTPMCPContract"
+        }
+      ]
     }
   ]
 }

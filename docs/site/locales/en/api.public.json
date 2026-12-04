@@ -2621,7 +2621,237 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Check the HTTP status and content type before reading the receipt. Some errors are plain text. After a network interruption or 503, offer a deliberate retry with the same ID, form version and encoded answers. A 409 means the form or submitted response changed. Fetch the definition again and confirm a restart with the visitor. This permission covers form submissions only. Discussion still uses the hosted page."
+                    "text": "Check the HTTP status and content type before reading the receipt. Some errors are plain text. After a network interruption or 503, offer a deliberate retry with the same ID, form version and encoded answers. A 409 means the form or submitted response changed. Fetch the definition again and confirm a restart with the visitor. This permission covers form submissions only."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "daaa8d37-3b04-4d5a-8bc7-4cb049919a58",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Display approved comments and accept replies"
+        }
+      },
+      {
+        "id": "db603172-de0b-457b-8927-000cdb121acf",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /_pressprout/api/v1/discussion?content_id={id}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with the current public edition’s UUID. Render approved comments as plain text. For the next page, pass "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and keep the same ID and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The default is 20 comments and the maximum is 100. A closed thread can retain approved comments. Offer replies only when "
+                  },
+                  {
+                    "type": "text",
+                    "text": "open",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " is true."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "To host a comment box on a different origin, configure "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-discussion-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately from the browser read and form settings. Send a credential-free, URL-encoded POST to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "hosted_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept: application/vnd.pressprout.discussion+json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Supply "
+                  },
+                  {
+                    "type": "text",
+                    "text": "request_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from "
+                  },
+                  {
+                    "type": "text",
+                    "text": "crypto.randomUUID()",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "author_name",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "parent_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Send an empty parent value for a new comment or the approved parent UUID for a reply."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Check the status and content type before reading the response. Acceptance confirms receipt for moderation. It says nothing about publication. After a lost response or 503, offer an explicit retry with the same ID and unchanged values. A 409 indicates a conflict. Check what was submitted before starting a new response. See "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site/examples/headless-api.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for the browser example."
                   }
                 ]
               }
@@ -2689,7 +2919,7 @@
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "ae121773c6c92a60b65ae4a3704f6b108244ec3284901d92c9db182dc68c581f",
+  "facts_sha256": "0154b93aadf54bef7d0fc69d2212d9c7ba122c13df325a22a75962db93455063",
   "title": "Using the public content API",
   "topic_id": "api.public"
 }
