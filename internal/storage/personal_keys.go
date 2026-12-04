@@ -133,6 +133,9 @@ func normalizePersonalKeyPolicy(in PersonalKeyPolicy, now time.Time) (personalKe
 	if out.operations.Has("createDraft") && out.content != uuid.Nil {
 		return personalKeyPolicy{}, ErrInvalid
 	}
+	if (out.operations.Has("listFormSubmissions") || out.operations.Has("getFormSubmission")) && out.content != uuid.Nil {
+		return personalKeyPolicy{}, ErrInvalid
+	}
 	for _, id := range out.operations.IDs() {
 		definition, _ := machineops.Lookup(id)
 		if definition.ScopeKind == "site" && (out.locale != "" || out.typ != uuid.Nil || out.content != uuid.Nil) {
