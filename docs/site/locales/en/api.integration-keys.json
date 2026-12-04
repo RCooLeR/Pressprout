@@ -27,7 +27,20 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "For a job that checks one draft title, use a key restricted to that article. For a nightly traffic report, choose the exact analytics operation the job calls. These are different scopes: an article selector limits article access, while analytics operations require whole-site authority."
+                    "text": "Choose permissions from the work the integration must perform. A draft checker can use a key restricted to one article. An importer needs "
+                  },
+                  {
+                    "type": "text",
+                    "text": "createDraft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and only the discovery operations it actually calls. A traffic-reporting job needs its exact analytics reads and whole-site authority."
                   }
                 ]
               },
@@ -36,7 +49,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Personal keys support selected article reads, draft saves, retained history and eleven analytics operations. Publishing, article creation, browsing the content registry, private-media delivery and MCP use other workflows. Full administration parity is still being extended."
+                    "text": "Choose separate permissions for discovery, drafts, reviews, publication, schedules, Trash, discussion, settings, navigation, media metadata and SEO. The Desk picker and operation catalog describe this build. They do not make every admin route available, and an existing key never inherits a newly added operation."
                   }
                 ]
               }
@@ -170,7 +183,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "In Profile → Integration keys, select the locale, content type and individual article as needed for operations scoped to content. Every supplied selector must match. For example, an English key for one type and UUID can read only that UUID while its locale, type and the owner’s access also qualify. Obtain the UUID from the trusted editorial workflow."
+                    "text": "In Profile > Integration keys, narrow content operations by locale, exact type and article as needed. Every supplied selector must match the current owner's rights. A key for one English article cannot use a list or translation lookup to escape that boundary. Type and schema discovery retain the same restrictions and field visibility."
                   }
                 ]
               },
@@ -179,7 +192,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A key containing any analytics permission cannot have these selectors, even if it also contains article permissions. Use separate keys for a narrow article job and a reporting job so their policies stay easy to review. A locale or article filter in a report changes the requested data; it does not narrow the key’s authority."
+                    "text": "An operation scoped to the whole site cannot be combined with global content selectors. This applies to settings, analytics, navigation and private media metadata, even when the request itself contains an article, locale or menu argument. Use a separate key for a site-wide job. Creating a new identity is also incompatible with an existing-article selector."
                   }
                 ]
               }
@@ -708,6 +721,1030 @@
         }
       },
       {
+        "id": "f713ba7d-d3bf-5531-9f05-4af0bc0f3f27",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Discover the schema before creating a draft"
+        }
+      },
+      {
+        "id": "c6083d11-39a2-5f81-85ef-ccab638449ec",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listTypes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "typeSchema",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to obtain the active type and the fields this owner may see. Add "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listEditorialModuleFields",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " if the editor must discover enabled module field names. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listArticles",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listArticleFilters",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " provide scoped pages and filter counts. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listTranslations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " finds eligible linked editions; reading an edition still needs its own article authority."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "createDraft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " explicitly and send the native JSON input to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "POST /api/v1/content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", including the intended "
+                  },
+                  {
+                    "type": "text",
+                    "text": "type_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The result is a new unpublished identity and first revision. Creation grants neither later reads nor saves, and it does not link a translation. Each successful request creates another identity. If the reply is lost, inspect the article list before sending it again."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d6d1a225-6618-4dd8-91d6-b1cf6b237dc1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Request a review and record the decision"
+        }
+      },
+      {
+        "id": "15ca2be4-b617-4ce5-ac5f-b0c14499e3fd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listEligibleEditorialReviewers",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to choose an assignee. With "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requestEditorialReview",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", send the saved "
+                  },
+                  {
+                    "type": "text",
+                    "text": "revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and optional "
+                  },
+                  {
+                    "type": "text",
+                    "text": "reviewer_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "POST /api/v1/content/{id}/reviews",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Use the article ETag in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Keep the returned review ETag separately."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Check "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listArticleEditorialReviews",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for that article or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listEditorialReviews",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for the scoped queue. Only an eligible publisher other than the owner and requester can decide. If assigned, only that reviewer can decide. With "
+                  },
+                  {
+                    "type": "text",
+                    "text": "decideEditorialReview",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", POST to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/content/{id}/reviews/{revision}/decision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with the review tag. Send "
+                  },
+                  {
+                    "type": "text",
+                    "text": "approved",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "changes_requested",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "decision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Explain requested changes in a nonblank "
+                  },
+                  {
+                    "type": "text",
+                    "text": "note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Approval leaves publication to a separate step."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listEditorialReviewComments",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "appendEditorialReviewComment",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately. GET or POST to the review’s "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/comments",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " path. To append, persist a new UUID in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "request_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and a nonblank "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " before sending. No ETag is required. After an uncertain result, retry that exact comment with the same author, review and UUID. For a lost request or decision response, inspect review history first."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ef5b04d1-f901-542a-912d-ce5b83316213",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Publish a reviewed revision or schedule it"
+        }
+      },
+      {
+        "id": "af2431c2-9245-5211-9c67-d1072fa1a125",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "publish",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "unpublish",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately. Use the current strong article "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and an explicitly reviewed revision when publishing. The owner still needs publication rights, and native review, route and reusable-section approval checks remain in force. Saving a draft alone never authorizes publication."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For scheduled work, grant only the required "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getSchedule",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schedule",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cancelSchedule",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " operations. Scheduling requires both the article version and expected schedule generation. Cancellation requires the expected generation, not an article ETag. Read the schedule after an uncertain response before trying again."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A committed schedule belongs to the real account that submitted it. The worker rechecks that account's publication rights when the time arrives. Revoking or expiring the key does not cancel the schedule; cancel the schedule explicitly when that is the intended outcome."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "af0ba22b-dcaf-4f12-8440-982370179244",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Move an article to Trash and recover its draft"
+        }
+      },
+      {
+        "id": "d13d44d6-8bcf-4fc8-806b-f4db23d3264a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "trashArticle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT /api/v1/content/{id}/trash",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "restoreTrashedArticle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for DELETE on that same path. Each needs separate permission, draft-read and publication rights, and the current strong article "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Retain the new ETag from a successful response."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Moving an article to Trash takes it offline, cancels pending schedules and revokes previews. Restoring brings back the draft only. Review it before creating new previews or publishing again. If a reply is lost, inspect the current state before another command."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3c670c60-3990-5db9-8856-eb56d50a73e7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Choose each administrative action deliberately"
+        }
+      },
+      {
+        "id": "89f20824-a6ef-573a-9caf-0f6e97e859ea",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Discussion reads, moderation and policy changes have separate permissions. Approving a comment or changing its policy can affect the public site immediately. Settings reads and writes are also independent. General settings expose date and time conventions only: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin_email",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " is excluded from delegated input and output, and a delegated update preserves its stored value."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "listMedia",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listMediaVersions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " return private library metadata for an unrestricted operator. They do not deliver private files or previews and do not permit draft operations to select a new private-media version. Keep metadata handling separate from public asset delivery."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "SEO reads are independent: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listEditorialSEODrafts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getSEOOverview",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getArticleSEOFocus",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getSiteSEOSettings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Draft lists and overview require edit plus draft-read rights in scope; focus needs article-read rights; site defaults require an operator. Private focus phrases and site defaults retain their own ETags. A read permission never authorizes an SEO change."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ceb567a8-6740-48e5-b20d-71f0ec6ee2ea",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Match each SEO change to its version"
+        }
+      },
+      {
+        "id": "9dfdf249-7521-47ba-a386-27ea74146658",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "With "
+                  },
+                  {
+                    "type": "text",
+                    "text": "saveEditorialSEO",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", PATCH only changed overrides to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/content/{id}/seo",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " using the article ETag. For "
+                  },
+                  {
+                    "type": "text",
+                    "text": "setArticleSEOFocus",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", PUT "
+                  },
+                  {
+                    "type": "text",
+                    "text": "phrases",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and optional "
+                  },
+                  {
+                    "type": "text",
+                    "text": "related",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/content/{id}/seo-focus",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " using the focus ETag. Both require draft-read and edit rights. On HTTP 412, compare current data before resubmitting."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Only an unrestricted operator can delegate "
+                  },
+                  {
+                    "type": "text",
+                    "text": "setSiteSEOSettings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Read "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/site/seo",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and PUT the complete edited settings with their own ETag. On HTTP 409, read them again. Review these changes carefully because defaults can affect live metadata, robots rules and sitemaps immediately."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2a145f04-eb2e-5aed-98be-563757c5bcbc",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Update menus and their locations"
+        }
+      },
+      {
+        "id": "3e114659-4aa4-5c5f-838e-bc1a16c99a59",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "An unrestricted operator can delegate navigation listing, menu reading and saving, location reading and assignment, or menu deletion separately. Read the native menu or location view first. Location assignment changes only the named locations; an empty menu key clears that assignment. This operation has no ETag precondition and uses the native last-write-wins behavior."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Deleting a menu requires its current strong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and returns 204. It also removes dependent assignments and invalidates public navigation. If the response is lost, read current state before retrying. A recreated menu key continues its audited version sequence."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
         "type": "core.heading",
         "version": 1,
@@ -962,10 +1999,76 @@
             ]
           }
         }
+      },
+      {
+        "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Use the executable examples"
+        }
+      },
+      {
+        "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The companion examples show discovery, draft creation, reviews, SEO changes, conditional publication, schedules and menu changes. Keep sample credentials in server environment variables and replace fixture IDs with reviewed values. The analytics walkthrough includes synthetic Desk screenshots and reporting code."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Core repository source: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site/examples/editorial-api.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Core repository source: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site/examples/integrations.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ]
   },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "Give a server integration explicit article or analytics access",
+  "facts_sha256": "85a33f6f011a0bc74d863e134a463de0717dad305b955b220135297281079a3b",
+  "title": "Give a server integration explicit CMS permissions",
   "topic_id": "api.integration-keys"
 }
