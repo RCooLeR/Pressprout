@@ -73,6 +73,7 @@ var definitions = []Definition{
 	{"listMediaRightsHistory", 1, "media", "read", "site", "per_call"},
 	{"listFormSubmissions", 1, "forms", "read", "editorial", "per_call"},
 	{"getFormSubmission", 1, "forms", "read", "editorial", "per_call"},
+	{"createDraftFromFormSubmission", 1, "forms", "write", "editorial", "per_call"},
 	{"listMedia", 1, "media", "read", "site", "per_call"},
 	{"listMediaVersions", 1, "media", "read", "site", "per_call"},
 	{"article", 1, "content", "read", "article", "selected_article"},

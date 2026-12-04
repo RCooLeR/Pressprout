@@ -144,7 +144,7 @@ test("taxonomy keys allow a locale but reject article and type selectors",async(
 
 test("form receipt keys allow locale and type restrictions but reject article restrictions",async()=>{
  const {keyPolicy,editKey}=await model();
- const form={...editKey(),read:false,adminOperations:["listFormSubmissions","getFormSubmission"],locale:"en",type:"7e2ed2f7-2929-4f83-a91d-b29c09ab26d4",expires:"2026-12-10T12:00"};
+ const form={...editKey(),read:false,adminOperations:["listFormSubmissions","getFormSubmission","createDraftFromFormSubmission"],locale:"en",type:"7e2ed2f7-2929-4f83-a91d-b29c09ab26d4",expires:"2026-12-10T12:00"};
  assert.deepEqual(keyPolicy(form)?.scope,{locale:"en",type_id:form.type,content_id:undefined});
  assert.equal(keyPolicy({...form,content:"2c56942b-df36-4211-ae68-64a5bfdb4d91"}),undefined);
 });
