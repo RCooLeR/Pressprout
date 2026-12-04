@@ -289,6 +289,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		if definition.Domain == "taxonomy" {
 			fields, required = taxonomyWriteFields(route.ID)
 			description = "Create or update a taxonomy term with the exact site-wide operator grant. Updates require the full current localization and parent snapshot. Inspect terms before retrying uncertain writes."
+			if route.ID == "deleteTaxonomyTerm" {
+				description = "Delete a term localization with the exact site-wide operator grant and full current snapshot. This rewrites and may republish articles and update schedules and menus in multiple transactions. Partial progress and uncertain outcomes require inspection before retrying."
+			}
 		}
 		if route.ID == "listTaxonomyTerms" {
 			fields, required = taxonomyInputFields()
@@ -326,7 +329,7 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		if len(required) > 0 {
 			schema["required"] = required
 		}
-		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(route.ID == "trashArticle" || route.ID == "publish" || route.ID == "unpublish" || route.ID == "schedule" || route.ID == "cancelSchedule" || route.ID == "setSiteSEOSettings")}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(route.ID == "deleteTaxonomyTerm" || route.ID == "trashArticle" || route.ID == "publish" || route.ID == "unpublish" || route.ID == "schedule" || route.ID == "cancelSchedule" || route.ID == "setSiteSEOSettings")}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			if definition.Domain == "reviews" {
 				return s.reviewTool(ctx, remote, route.ID, req)
 			}

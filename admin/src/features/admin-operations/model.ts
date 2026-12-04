@@ -45,6 +45,7 @@ export const operationLabels = {
   listTaxonomyTerms: "Read taxonomy terms",
   createTaxonomyTerm: "Create taxonomy terms",
   updateTaxonomyTerm: "Update taxonomy terms",
+  deleteTaxonomyTerm: "Delete taxonomy terms",
   listTranslations: "Read article translations",
   listNavigationMenus: "Read navigation menus",
   getNavigationMenu: "Read a navigation menu",
@@ -145,7 +146,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
     catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version &&
       operation.binding_kind === "per_call" &&
       operation.scope_kind === (editorialOperation(operation.id) || editorialSchemaOperation(operation.id) || editorialSEOOperation(operation.id) || editorialReviewOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
-      (!["createTaxonomyTerm", "updateTaxonomyTerm"].includes(operation.id) || operation.domain === "taxonomy") &&
+      (!["createTaxonomyTerm", "updateTaxonomyTerm", "deleteTaxonomyTerm"].includes(operation.id) || operation.domain === "taxonomy") &&
       (!editorialOperation(operation.id) || operation.domain === "content") &&
       (!editorialSchemaOperation(operation.id) || operation.domain === (operation.id === "listEditorialModuleFields" ? "modules" : "schemas")) &&
       (!(seoReadOperation(operation.id) || seoWriteOperation(operation.id)) || operation.domain === "seo") &&

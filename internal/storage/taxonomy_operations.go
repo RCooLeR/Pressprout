@@ -109,6 +109,17 @@ func (s *Store) WriteOperationTaxonomyTerm(ctx context.Context, a OperationAutho
 		return nil
 	})
 	if err != nil {
+		if errors.Is(err, ErrWriteOutcomeUnknown) {
+			return OperationTaxonomyResult{}, err
+		}
+		if result.Release.store == s {
+			if hookErr := s.provisionPoint("taxonomy-write:before-error-fence"); hookErr != nil {
+				return OperationTaxonomyResult{}, hookErr
+			}
+			if fenceErr := s.FenceOperationRelease(ctx, result.Release); fenceErr != nil {
+				return OperationTaxonomyResult{}, fenceErr
+			}
+		}
 		return OperationTaxonomyResult{}, err
 	}
 	return result, nil
