@@ -321,3 +321,18 @@ The separate `createTaxonomyTerm` and `updateTaxonomyTerm` grants require an unr
 ## Measurement settings
 
 Grant `getMeasurementSettings` and `setMeasurementSettings` independently for GET/HEAD and PUT `/api/v1/measurement/settings`. Both require an unrestricted current site operator and reject locale, type and article key selectors. PUT takes `enabled` and `measurement_id` with the current strong `If-Match`; it commits the GA4 destination and consent policy together. The response includes the saved version and the shared default-template slot diagnostic. Enabling measurement still requires visitor opt-in before analytics runs. A stale write returns 409 with a fenced current ETag. After 503 `outcome-unknown`, read current settings before considering another write. `admin_email` is excluded.
+
+## Private media metadata reads
+
+`listMediaMonths`, `getImageDescription`, `getMediaRights`, and `listMediaRightsHistory` are independent site-wide read permissions. The consenting account must remain an operator. Language, content-type and article restrictions cannot accompany these grants. Existing `listMedia` or `listMediaVersions` consent does not imply any of them.
+
+HTTP uses `GET` or `HEAD` on `/api/v1/media/files/months`, `/api/v1/media/versions/{id}/description`, `/api/v1/media/versions/{id}/rights`, and `/api/v1/media/versions/{id}/rights/history`. The version ID identifies an immutable media version. Rights default to `territory=GLOBAL`; use an uppercase two-letter territory to select another record. History accepts `limit=1..100` and the returned positive revision as `before`. Follow `next` even when the byte budget returns fewer rows than the requested limit. Responses are private, uncacheable and bounded to 1 MiB; description and current-rights responses carry their revision as a strong ETag. Reads do not grant file delivery, publication or metadata edits.
+
+```js
+const response = await fetch(`${adminOrigin}/api/v1/media/versions/${versionId}/rights?territory=GLOBAL`, {
+  headers: {Authorization: `Bearer ${integrationKey}`},
+});
+if (!response.ok) throw new Error(`Media rights request failed: ${response.status}`);
+const rights = await response.json();
+const currentETag = response.headers.get("ETag");
+```

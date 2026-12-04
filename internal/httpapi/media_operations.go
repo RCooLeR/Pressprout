@@ -12,29 +12,20 @@ import (
 )
 
 func (a *API) authorityMedia(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority, operation string) {
+	if operation != "listMedia" && operation != "listMediaVersions" {
+		a.authorityMediaMetadata(w, r, authority, operation)
+		return
+	}
 	if r.Method == http.MethodHead {
 		w = editorialHeadWriter{w}
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	ctx := r.Context()
-	release, err := a.store.PrepareSiteOperation(ctx, authority, operation)
-	if err != nil {
-		editorialAuthorityFailure(w, err)
-		return
-	}
 	var file uuid.UUID
 	if operation == "listMediaVersions" {
 		var ok bool
 		file, ok = pathID(w, r)
 		if !ok {
-			return
-		}
-		if err := a.store.MediaFileExists(ctx, authority.SiteID, file); err != nil {
-			if fence := a.store.FenceOperationRelease(ctx, release); fence != nil {
-				editorialAuthorityFailure(w, fence)
-				return
-			}
-			failure(w, err)
 			return
 		}
 	}

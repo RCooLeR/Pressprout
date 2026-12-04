@@ -26,6 +26,9 @@ type mediaInput struct {
 }
 
 func mediaInputFields(op string) (map[string]any, []string) {
+	if mediaMetadataOperation(op) {
+		return mediaMetadataFields(op)
+	}
 	fields := map[string]any{
 		"before":     map[string]any{"type": "string", "format": "uuid"},
 		"limit":      map[string]any{"type": "integer", "minimum": 1, "maximum": 100},
@@ -80,6 +83,9 @@ func parseMediaInput(op string, raw []byte) (storage.MediaLibraryQuery, error) {
 	return query, nil
 }
 func (s *Server) mediaTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if mediaMetadataOperation(op) {
+		return s.mediaMetadataTool(ctx, remote, op, req)
+	}
 	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("The media operation is unavailable."), nil

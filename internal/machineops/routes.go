@@ -107,6 +107,10 @@ func ReadingSettingsOperation(method, pattern string) string {
 }
 func MediaRoutes() []Route {
 	return []Route{
+		{"listMediaMonths", "GET", "GET /api/v1/media/files/months", "listMediaMonths"},
+		{"getImageDescription", "GET", "GET /api/v1/media/versions/{id}/description", "getImageDescription"},
+		{"getMediaRights", "GET", "GET /api/v1/media/versions/{id}/rights", "getMediaRights"},
+		{"listMediaRightsHistory", "GET", "GET /api/v1/media/versions/{id}/rights/history", "listMediaRightsHistory"},
 		{"listMedia", "GET", "GET /api/v1/media/files", "listMedia"},
 		{"listMediaVersions", "GET", "GET /api/v1/media/files/{id}/versions", "listMediaVersions"},
 	}
