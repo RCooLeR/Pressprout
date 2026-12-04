@@ -59,24 +59,8 @@ func (a *API) getFormSubmission(w http.ResponseWriter, r *http.Request, p access
 }
 
 func (a *API) promoteFormSubmission(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	key := r.PathValue("key")
-	id, ok := parseFormReceiptTarget(key, r.PathValue("id"))
-	if !ok {
-		failure(w, storage.ErrNotFound)
-		return
+	authority, ok := a.draftAuthority(w, r, p)
+	if ok {
+		a.authorityFormPromotion(w, r, storage.OperationAuthority(authority))
 	}
-	var in storage.PromoteFormSubmissionInput
-	if !decode(w, r, &in, 4096) {
-		return
-	}
-	contentID, created, err := a.store.PromoteFormSubmission(r.Context(), a.siteID, p.UserID, key, id, in)
-	if err != nil {
-		formReviewFailure(w, err)
-		return
-	}
-	status := http.StatusOK
-	if created {
-		status = http.StatusCreated
-	}
-	writeJSON(w, status, map[string]uuid.UUID{"content_id": contentID})
 }

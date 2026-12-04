@@ -299,12 +299,20 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 		}
 	} else if isForms {
 		target = uuid.Nil
-		if operation == "getFormSubmission" {
-			key, id, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/api/v1/form-submissions/"), "/")
+		if operation == "getFormSubmission" || operation == "createDraftFromFormSubmission" {
+			tail := strings.TrimPrefix(r.URL.Path, "/api/v1/form-submissions/")
+			if operation == "createDraftFromFormSubmission" {
+				tail = strings.TrimSuffix(tail, "/draft")
+			}
+			key, id, _ := strings.Cut(tail, "/")
 			r.SetPathValue("key", key)
 			r.SetPathValue("id", id)
 		}
-		a.authorityFormSubmission(tracked, r, storage.OperationAuthority(authority), operation)
+		if operation == "createDraftFromFormSubmission" {
+			a.authorityFormPromotion(tracked, r, storage.OperationAuthority(authority))
+		} else {
+			a.authorityFormSubmission(tracked, r, storage.OperationAuthority(authority), operation)
+		}
 	} else if isMedia {
 		target = uuid.Nil
 		if operation == "listMediaVersions" {

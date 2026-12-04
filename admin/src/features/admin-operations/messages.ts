@@ -43,6 +43,7 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
   "Read media rights history",
   "Read form submission list",
   "Read form submission fields",
+  "Create drafts from form submissions",
   "Language and content type restrictions apply to submitted receipts. Article restrictions cannot be used.",
   "Read media library",
   "Read media version history",

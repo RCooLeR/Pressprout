@@ -250,12 +250,13 @@ func FormSubmissionRoutes() []Route {
 	return []Route{
 		{"listFormSubmissions", "GET", "GET /api/v1/form-submissions", "listFormSubmissions"},
 		{"getFormSubmission", "GET", "GET /api/v1/form-submissions/{key}/{id}", "getFormSubmission"},
+		{"createDraftFromFormSubmission", "POST", "POST /api/v1/form-submissions/{key}/{id}/draft", "createDraftFromFormSubmission"},
 	}
 }
 
 func FormSubmissionOperation(method, pattern string) string {
 	for _, route := range FormSubmissionRoutes() {
-		if pattern == route.Pattern && (method == route.Method || method == "HEAD") {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
 			return route.ID
 		}
 	}
