@@ -33,7 +33,7 @@
     },
     {
       "id": "theme-slot",
-      "statement": "A custom article template can emit the .Consent slot or the compatible .Measurement slot. The matching capabilities are consent.preferences-v1 and measurement.ga4-consent. Both slots initialize one control. The Consent diagnostic accepts either marker. The older measurement diagnostic checks .Measurement alone. Both sample only the default article.",
+      "statement": "A custom article template can emit the .Consent slot or the compatible .Measurement slot. The matching capabilities are consent.preferences-v1 and measurement.ga4-consent. Both slots initialize one control. Both the Consent and Google Analytics diagnostics accept either marker. Both sample only the default article template.",
       "evidence": [
         {
           "path": "internal/themes/capabilities.go",
@@ -41,7 +41,7 @@
         },
         {
           "path": "internal/rendering/render.go",
-          "locator": "DefaultConsentSlot and DefaultMeasurementSlot"
+          "locator": "DefaultConsentSlot"
         },
         {
           "path": "internal/httpserver/consent.go",
@@ -54,6 +54,14 @@
         {
           "path": "docs/consent.md",
           "locator": "Public templates and services"
+        },
+        {
+          "path": "internal/measurementservice/service_test.go",
+          "locator": "TestMeasurementThemeSlots"
+        },
+        {
+          "path": "internal/consentservice/service.go",
+          "locator": "settings"
         }
       ]
     },
@@ -166,6 +174,32 @@
         {
           "path": "internal/storage/consent.go",
           "locator": "ga4 service declaration"
+        }
+      ]
+    },
+    {
+      "id": "delegated-measurement-settings",
+      "statement": "getMeasurementSettings and setMeasurementSettings are independent site-wide operator permissions without locale, type or article selectors. Each change requires the current strong measurement ETag, enabled and measurement_id. The ID must be G- followed by 1 to 32 uppercase ASCII letters or digits when enabled. A disabled setting can retain a valid ID or clear it. The saved settings and updated consent policy commit together. Check current state after conflicts or unknown outcomes. Neither operation grants visitor consent.",
+      "evidence": [
+        {
+          "path": "internal/measurementservice/service.go",
+          "locator": "Input.Validate, settings and EncodeAndFence"
+        },
+        {
+          "path": "internal/storage/measurement_operations.go",
+          "locator": "WriteOperationMeasurement"
+        },
+        {
+          "path": "internal/storage/measurement.go",
+          "locator": "ValidGA4MeasurementID and setMeasurementSettingTx"
+        },
+        {
+          "path": "internal/httpapi/measurement_machine_contract_test.go",
+          "locator": "TestMeasurementOperationsHTTPMCPContract"
+        },
+        {
+          "path": "docs/site/examples/editorial-api.md",
+          "locator": "Pause GA4 without losing the destination"
         }
       ]
     }
