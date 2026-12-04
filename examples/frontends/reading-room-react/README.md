@@ -62,3 +62,22 @@ disposable database and a real CMS handler, separate frontend origin and
 Chromium; it is normally skipped unless the private fixture configures it. It
 covers real public data, anonymous CORS, language changes, responsive RTL, and
 withdrawal.
+
+## Example screens
+
+These full-page Chromium captures show the built reader connected to the
+[local CMS fixture](../../../internal/app/headless_reader_integration_test.go).
+It publishes synthetic stories and translations. The [browser
+scenario](test/native-browser.mjs) clears a search, opens a story and switches
+to its Arabic edition.
+
+**Desktop list at 1360 pixels wide.** The story type limits keyword searches.
+Use **More stories** below the grid to follow the next cursor.
+
+![Reading Room with search, a story type selector, a three-column story grid and More stories](screenshots/desktop.png)
+
+**Mobile article at 390 pixels wide.** The language switch changes the
+direction, controls and title. This fixture deliberately reuses the English
+body in every edition.
+
+![Right-to-left Arabic article with a language switcher, an English sample list and a link to the original site](screenshots/arabic-mobile.png)

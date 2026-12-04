@@ -1746,12 +1746,181 @@
             ]
           }
         }
+      },
+      {
+        "id": "b165593a-fd16-452a-a33f-b4e8298ce9e8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Run a reader and keep visitor actions on the CMS"
+        }
+      },
+      {
+        "id": "77b7f384-866c-4d98-b7b8-41a649c9d8e7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "From the source checkout, open "
+                  },
+                  {
+                    "type": "text",
+                    "text": "examples/frontends/reading-room-react/README.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "examples/frontends/field-notes-vue/README.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Each has local build instructions and desktop and mobile screenshots. For plain JavaScript, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site/examples/headless-api.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " shows how to page through results, report search fallback and remove a withdrawn article from the reader."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Both readers render a subset of public blocks. If your reader omits custom fields, a featured image or a posts page, tell readers what is missing and link to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for the full presentation."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "To collect a response, link visitors to the published form at "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/forms/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on the public origin. For comments, open the canonical article and follow its discussion link when available. These pages handle same-origin submissions. The public reader’s CORS setting does not enable cross-origin submissions."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ef5eab1d-7131-40df-ac58-7084013b380f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Preview the saved revision privately"
+        }
+      },
+      {
+        "id": "f18cf59e-2670-465e-a1f5-a7b4eaa407d4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "In the desk, save the draft and select "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Create preview link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", then "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Open preview",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Check the revision on the preview link. The private HTML view opens on the preview origin and expires within ten minutes or earlier if the issuing session expires. Create another link after editing. Keep the URL out of the public reader, logs and analytics. The public API continues to serve eligible publications."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "08e62a5b37f0e0d9683fd30d1d648a7ac3eceacd4019114532d94af36bd64d86",
+  "facts_sha256": "13a887de37f3fb03a3ad08876ab0beba745c8e73cc2a306783429d5535b433f5",
   "title": "Using the public content API",
   "topic_id": "api.public"
 }
