@@ -42,6 +42,13 @@ func (a *API) authorityContentCollection(w http.ResponseWriter, r *http.Request,
 			release = result.Release
 			body, err = service.EncodeList(r.Context(), result)
 		}
+	case "listTaxonomyTerms":
+		result, e := service.Taxonomy(r.Context(), authority, r.URL.RawQuery)
+		err = e
+		if err == nil {
+			release = result.Release
+			body, err = service.EncodeTaxonomy(r.Context(), result)
+		}
 	case "listArticleFilters":
 		result, e := service.Filters(r.Context(), authority, r.URL.RawQuery)
 		err = e
@@ -53,7 +60,9 @@ func (a *API) authorityContentCollection(w http.ResponseWriter, r *http.Request,
 		err = storage.ErrEditorialCredentials
 	}
 	if err != nil {
-		if errors.Is(err, contentservice.ErrResponseTooLarge) {
+		if op == "listTaxonomyTerms" && errors.Is(err, storage.ErrInvalid) {
+			problem(w, 400, "query", "Invalid taxonomy query.")
+		} else if errors.Is(err, contentservice.ErrResponseTooLarge) {
 			problem(w, 503, "collection-too-large", "Narrow the article filters or page size.")
 		} else if query, ok := errors.AsType[*contentservice.QueryError](err); ok {
 			problem(w, query.Status, query.Category, query.Detail)
