@@ -6183,6 +6183,8 @@
     "Read review comments": "Consulter les commentaires de révision",
     "Add review comments": "Ajouter un commentaire de révision",
     "Move articles to Trash": "Déplacer les articles dans la corbeille",
-    "Restore articles from Trash": "Restaurer les articles depuis la corbeille"
+    "Restore articles from Trash": "Restaurer les articles depuis la corbeille",
+    "Create translation drafts from current source": "Créer des brouillons de traduction à partir de la source actuelle",
+    "Creates an unpublished linked edition and copies eligible source fields. Language and article restrictions cannot be used; a content type restriction is allowed.": "Crée une version linguistique liée et non publiée, puis en copie les champs source admissibles. Les restrictions par langue ou par article sont indisponibles ; une restriction par type de contenu est autorisée."
   }
 }

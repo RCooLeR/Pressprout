@@ -52,6 +52,9 @@ func AllowsPerCallOperation(grant UserGrant, id string) bool {
 	if id == "trashArticle" || id == "restoreTrashedArticle" || id == "publish" || id == "unpublish" || id == "getSchedule" || id == "schedule" || id == "cancelSchedule" {
 		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) && grant.Allows("content.publish", grant.Locale, grant.ObjectID)
 	}
+	if id == "createTranslation" {
+		return grant.Locale == "" && grant.ObjectID == uuid.Nil && grant.Allows("content.read_draft", "", uuid.Nil) && grant.Allows("content.edit", "", uuid.Nil)
+	}
 	if id == "createDraft" {
 		return grant.ObjectID == uuid.Nil && grant.Allows("content.edit", grant.Locale, uuid.Nil) && grant.Allows("content.read_draft", grant.Locale, uuid.Nil)
 	}

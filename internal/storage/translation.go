@@ -115,6 +115,7 @@ func (s *Store) CreateTranslationDraft(ctx context.Context, in TranslationDraftI
 	if err != nil {
 		return Snapshot{}, err
 	}
+	in.Locale = locale
 	return s.writeDraft(ctx, func(tx *sql.Tx) (Snapshot, error) {
 		if err := s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: in.SiteID, source: in.SourceContentID,
 			expectedVersion: in.ExpectedSourceVersion, scope: in.ReferenceScope, allowPrivateMedia: in.CanSelectPrivateMedia,
@@ -139,17 +140,7 @@ func (s *Store) CreateTranslationDraft(ctx context.Context, in TranslationDraftI
 		if err != nil {
 			return Snapshot{}, err
 		}
-		draft, err := s.createDraftFrom(ctx, tx, CreateDraftInput{SiteID: in.SiteID, TypeID: typeID,
-			TranslationGroupID: source.TranslationGroupID, OwnerID: in.OwnerID, EditorID: in.EditorID,
-			Locale: locale, Title: in.Title, Slug: in.Slug, LayoutKey: source.LayoutKey,
-			Values: in.Values, TermIDs: in.TermIDs, FeaturedImageVersionID: in.FeaturedImageVersionID,
-			ModuleOverrides: in.ModuleOverrides, ReferenceScope: in.ReferenceScope, FieldEditRole: in.FieldEditRole}, body, &source)
-		if err != nil {
-			return Snapshot{}, err
-		}
-		// The source may gain new revisions immediately after commit. Retain
-		// exactly what the translator saw in the same transaction as the draft.
-		return draft, s.insertTranslationSource(ctx, tx, in.SiteID, draft.ContentID, in.SourceContentID, in.SourceRevision)
+		return s.createTranslationDraftFrom(ctx, tx, in, body, source)
 	})
 }
 
@@ -467,4 +458,21 @@ func rebaseOrdinals(values []FieldValue) []FieldValue {
 func (s *Store) insertTranslationSource(ctx context.Context, tx *sql.Tx, site, content, source uuid.UUID, revision int64) error {
 	_, err := tx.ExecContext(ctx, s.bind("INSERT INTO article_quality_policies(site_id,content_id,version,source_content_id,source_revision) VALUES (?,?,1,?,?)"), s.id(site), s.id(content), s.id(source), revision)
 	return err
+}
+
+// createTranslationDraftFrom is the shared native materialization core. The caller
+// validates references and locks the authorized source before invoking it.
+func (s *Store) createTranslationDraftFrom(ctx context.Context, tx *sql.Tx, in TranslationDraftInput, body revisionBody, source Snapshot) (Snapshot, error) {
+	typeID := source.TypeID
+	draft, err := s.createDraftFrom(ctx, tx, CreateDraftInput{SiteID: in.SiteID, TypeID: typeID,
+		TranslationGroupID: source.TranslationGroupID, OwnerID: in.OwnerID, EditorID: in.EditorID,
+		Locale: in.Locale, Title: in.Title, Slug: in.Slug, LayoutKey: source.LayoutKey,
+		Values: in.Values, TermIDs: in.TermIDs, FeaturedImageVersionID: in.FeaturedImageVersionID,
+		ModuleOverrides: in.ModuleOverrides, ReferenceScope: in.ReferenceScope, FieldEditRole: in.FieldEditRole}, body, &source)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	// The source may gain new revisions immediately after commit. Retain
+	// exactly what the translator saw in the same transaction as the draft.
+	return draft, s.insertTranslationSource(ctx, tx, in.SiteID, draft.ContentID, in.SourceContentID, in.SourceRevision)
 }
