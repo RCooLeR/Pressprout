@@ -75,40 +75,49 @@ func (s *Store) ListFormReceipts(ctx context.Context, site, actor uuid.UUID, aft
 		if err != nil {
 			return err
 		}
-		q := "SELECT " + reviewFormReceiptColumns + " FROM form_submissions WHERE site_id=?"
-		args := []any{s.id(site)}
-		if grant.Locale != "" {
-			q += " AND submission_locale=?"
-			args = append(args, grant.Locale)
-		}
-		if after != nil {
-			if s.engine == PostgreSQL {
-				q += " AND (form_key,submission_id)>(?,?)"
-				args = append(args, after.FormKey, s.id(after.ID))
-			} else {
-				q += " AND (form_key>? OR (form_key=? AND submission_id>?))"
-				args = append(args, after.FormKey, after.FormKey, s.id(after.ID))
-			}
-		}
-		rows, err := tx.QueryContext(ctx, s.bind(q+" ORDER BY form_key,submission_id LIMIT ?"), append(args, limit)...)
-		if err != nil {
-			return err
-		}
-		defer rows.Close()
-		result = make([]ReviewFormReceipt, 0, limit)
-		for rows.Next() {
-			rec, err := scanReviewFormReceipt(rows)
-			if err != nil {
-				return err
-			}
-			result = append(result, rec)
-		}
-		return rows.Err()
+		result, err = s.listFormReceipts(ctx, tx, site, grant.Locale, uuid.Nil, after, limit)
+		return err
 	})
 	if err != nil {
 		return nil, err
 	}
 	return result, nil
+}
+
+func (s *Store) listFormReceipts(ctx context.Context, tx *sql.Tx, site uuid.UUID, locale string, typ uuid.UUID, after *FormReceiptCursor, limit int) ([]ReviewFormReceipt, error) {
+	q := "SELECT " + reviewFormReceiptColumns + " FROM form_submissions WHERE site_id=?"
+	args := []any{s.id(site)}
+	if locale != "" {
+		q += " AND submission_locale=?"
+		args = append(args, locale)
+	}
+	if typ != uuid.Nil {
+		q += " AND type_id=?"
+		args = append(args, s.id(typ))
+	}
+	if after != nil {
+		if s.engine == PostgreSQL {
+			q += " AND (form_key,submission_id)>(?,?)"
+			args = append(args, after.FormKey, s.id(after.ID))
+		} else {
+			q += " AND (form_key>? OR (form_key=? AND submission_id>?))"
+			args = append(args, after.FormKey, after.FormKey, s.id(after.ID))
+		}
+	}
+	rows, err := tx.QueryContext(ctx, s.bind(q+" ORDER BY form_key,submission_id LIMIT ?"), append(args, limit)...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := make([]ReviewFormReceipt, 0, limit)
+	for rows.Next() {
+		rec, err := scanReviewFormReceipt(rows)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, rec)
+	}
+	return result, rows.Err()
 }
 
 func (s *Store) reviewFormSubmission(ctx context.Context, tx *sql.Tx, site uuid.UUID, key string, id uuid.UUID, scope string, lock bool) (ReviewFormReceipt, []byte, error) {
@@ -143,32 +152,37 @@ func (s *Store) ReviewFormSubmission(ctx context.Context, site, actor uuid.UUID,
 		if err != nil {
 			return err
 		}
-		values, err := decodeFieldValues(raw)
-		if err != nil {
-			return err
-		}
-		allFields, err := s.retainedSchema(ctx, tx, rec.TypeID, rec.SchemaVersion)
-		if err != nil {
-			return err
-		}
-		// The receipt records occurrences, so only include definitions of
-		// submitted fields. Current form settings cannot describe old inputs.
-		submitted := make(map[uuid.UUID]bool, len(values))
-		for _, value := range values {
-			submitted[value.FieldID] = true
-		}
-		fields := make([]FieldDefinition, 0, len(submitted))
-		for _, field := range allFields {
-			if submitted[field.ID] {
-				fields = append(fields, field)
-			}
-		}
-		detail = FormReceiptDetail{ReviewFormReceipt: rec, Fields: fields, Values: values}
-		return nil
+		detail, err = s.formReceiptDetail(ctx, tx, rec, raw)
+		return err
 	})
 	if err != nil {
 		return FormReceiptDetail{}, err
 	}
+	return detail, nil
+}
+
+func (s *Store) formReceiptDetail(ctx context.Context, tx *sql.Tx, rec ReviewFormReceipt, raw []byte) (FormReceiptDetail, error) {
+	values, err := decodeFieldValues(raw)
+	if err != nil {
+		return FormReceiptDetail{}, err
+	}
+	allFields, err := s.retainedSchema(ctx, tx, rec.TypeID, rec.SchemaVersion)
+	if err != nil {
+		return FormReceiptDetail{}, err
+	}
+	// The receipt records occurrences, so only include definitions of
+	// submitted fields. Current form settings cannot describe old inputs.
+	submitted := make(map[uuid.UUID]bool, len(values))
+	for _, value := range values {
+		submitted[value.FieldID] = true
+	}
+	fields := make([]FieldDefinition, 0, len(submitted))
+	for _, field := range allFields {
+		if submitted[field.ID] {
+			fields = append(fields, field)
+		}
+	}
+	detail := FormReceiptDetail{ReviewFormReceipt: rec, Fields: fields, Values: values}
 	return detail, nil
 }
 

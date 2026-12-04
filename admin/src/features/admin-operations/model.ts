@@ -50,6 +50,8 @@ export const operationLabels = {
   getImageDescription: "Read image descriptions",
   getMediaRights: "Read media rights",
   listMediaRightsHistory: "Read media rights history",
+  listFormSubmissions: "Read form submission list",
+  getFormSubmission: "Read form submission fields",
   listMedia: "Read media library",
   listMediaVersions: "Read media version history",
   listArticles: "Find articles",
@@ -119,6 +121,10 @@ export function translationCreationOperation(id: string): boolean {
   return id === "createTranslation";
 }
 
+export function formReviewOperation(id: string): boolean {
+  return id === "listFormSubmissions" || id === "getFormSubmission";
+}
+
 export function editorialOperation(id: string): boolean {
   return editorialCollectionOperation(id) || draftCreationOperation(id);
 }
@@ -149,7 +155,7 @@ export function editorialReviewOperation(id: string): boolean {
 
 // Unknown retained operations stay conservatively site-wide until removed.
 export function wholeSiteOperation(id: string): boolean {
-  return !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !editorialSEOOperation(id) && !articleReviewOperation(id) && !editorialReviewOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "trashArticle", "restoreTrashedArticle", "restoreRevision", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule", "getArticleSEOFocus", "saveEditorialSEO", "setArticleSEOFocus"].includes(id);
+  return !formReviewOperation(id) && !selectedArticleOperation(id) && !editorialOperation(id) && !editorialSchemaOperation(id) && !editorialSEOOperation(id) && !articleReviewOperation(id) && !editorialReviewOperation(id) && !["listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion", "listTranslations", "trashArticle", "restoreTrashedArticle", "restoreRevision", "publish", "unpublish", "getSchedule", "schedule", "cancelSchedule", "getArticleSEOFocus", "saveEditorialSEO", "setArticleSEOFocus"].includes(id);
 }
 
 // Consent intersects the frozen request, current eligibility and the meaning this Desk can display.
@@ -158,8 +164,9 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
     eligible.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version) &&
     catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version &&
       operation.binding_kind === "per_call" &&
+      (!formReviewOperation(operation.id) || operation.domain === "forms" && operation.effect === "read") &&
       (!["listMediaMonths","getImageDescription","getMediaRights","listMediaRightsHistory"].includes(operation.id) || operation.domain === "media" && operation.effect === "read") &&
-      operation.scope_kind === (editorialOperation(operation.id) || editorialSchemaOperation(operation.id) || editorialSEOOperation(operation.id) || editorialReviewOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
+      operation.scope_kind === (formReviewOperation(operation.id) || editorialOperation(operation.id) || editorialSchemaOperation(operation.id) || editorialSEOOperation(operation.id) || editorialReviewOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
       (!["setImageDescription", "saveMediaRights"].includes(operation.id) || operation.domain === "media") &&
       (!["createTaxonomyTerm", "updateTaxonomyTerm", "deleteTaxonomyTerm"].includes(operation.id) || operation.domain === "taxonomy") &&
       (!editorialOperation(operation.id) || operation.domain === "content") &&

@@ -223,6 +223,7 @@ func ScheduleOperation(method, pattern string) string {
 }
 func PerCallRoutes() []Route {
 	result := append(AnalyticsRoutes(), DiscussionRoutes()...)
+	result = append(result, FormSubmissionRoutes()...)
 	result = append(result, RevisionRestorationRoutes()...)
 	result = append(result, SEOReadRoutes()...)
 	result = append(result, SEOWriteRoutes()...)
@@ -243,6 +244,22 @@ func PerCallRoutes() []Route {
 	result = append(result, LifecycleRoutes()...)
 	result = append(result, ScheduleRoutes()...)
 	return append(result, EditorialReviewRoutes()...)
+}
+
+func FormSubmissionRoutes() []Route {
+	return []Route{
+		{"listFormSubmissions", "GET", "GET /api/v1/form-submissions", "listFormSubmissions"},
+		{"getFormSubmission", "GET", "GET /api/v1/form-submissions/{key}/{id}", "getFormSubmission"},
+	}
+}
+
+func FormSubmissionOperation(method, pattern string) string {
+	for _, route := range FormSubmissionRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD") {
+			return route.ID
+		}
+	}
+	return ""
 }
 
 func SearchSettingsRoutes() []Route {
