@@ -203,6 +203,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.themes = c.Themes
 	if api.remoteMCP != nil {
 		api.remoteMCP.Themes = c.Themes
+		api.remoteMCP.CurrentTheme = c.CurrentTheme
 	}
 	api.registerFormSubmissions()
 	api.registerOverview()

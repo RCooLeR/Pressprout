@@ -183,3 +183,11 @@ test("trash and restore keep independent exact article consent without purge or 
  assert.equal(selectableAdminOperations([ref(id)],requested,wrongScope).size,0);
  }
 });
+
+
+test("consent settings and histories require separate exact site permissions",()=>{
+ const requested=[ref("getConsentSettings"),ref("setConsentSettings"),ref("getConsentPolicies"),ref("getConsentReceipts")];
+ const catalog=operationCatalog(requested.map(item=>item.id));
+ assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],requested.map(item=>item.id));
+ for(const op of requested) assert.deepEqual([...selectableAdminOperations([op],[op],catalog)],[op.id]);
+});
