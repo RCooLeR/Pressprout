@@ -55,6 +55,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
   const creationAccess = !!form?.adminOperations.some(draftCreationOperation);
   const translationAccess = !!form?.adminOperations.some(translationCreationOperation);
   const siteAccess = !!form?.adminOperations.some(wholeSiteOperation);
+  const taxonomyAccess = !!form?.adminOperations.includes("listTaxonomyTerms");
   const canSubmit = !!form && !!page && validKeyForm(form, page.limits.max_expiry_days) &&
     (!!form.original || !!keyPolicy(form)?.operations.every(id => catalog?.operations.some(operation => operation.id === id && operation.eligible && supportedOperation(operation))));
   const adminOperations = [...new Set([
@@ -202,8 +203,9 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
                 {choices.map(id => {
                   const operation = catalog?.operations.find(item => item.id === id);
                   const allowed = form.original ? form.original.policy.operations.includes(id) : !!operation && operation.eligible && supportedOperation(operation);
-                  return <div key={id}><label><input type="checkbox" checked={form.adminOperations.includes(id)} disabled={locked || restricted && wholeSite || !!form.content && draftCreationOperation(id) || !!form.locale && translationCreationOperation(id) || !allowed}
+                  return <div key={id}><label><input type="checkbox" checked={form.adminOperations.includes(id)} disabled={locked || restricted && wholeSite || !!form.content && draftCreationOperation(id) || !!form.locale && translationCreationOperation(id) || id === "listTaxonomyTerms" && !!(form.type || form.content) || !allowed}
                     onChange={event => setForm({...form, adminOperations: event.target.checked ? [...form.adminOperations, id] : form.adminOperations.filter(selected => selected !== id)})}/>{" "}{permissionLabel(id)}</label>
+                    {id === "listTaxonomyTerms" && <p>{operationText("Language restrictions are supported. Remove content type and article restrictions to use this permission.")}</p>}
                     {id === "moderateDiscussion" && <p>{operationText("Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.")}</p>}
                     {translationCreationOperation(id) && <p>{operationText("Creates an unpublished linked edition and copies eligible source fields. Language and article restrictions cannot be used; a content type restriction is allowed.")}</p>}
                   </div>;
@@ -215,13 +217,13 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
           <FormTableRow label={t("Language")} description={t("Every selected restriction applies. Leaving a restriction empty keeps your account’s existing scope.")}>
             {control => <input {...control} className="form-control ps-users-short" maxLength={64} autoCapitalize="none" spellCheck={false} disabled={locked || siteAccess || translationAccess || !!form.original?.policy.scope.locale} value={form.locale} onChange={event => setForm({...form, locale: event.target.value})}/>}
           </FormTableRow>
-          <FormTableRow label={t("Content type")}>{control => <select {...control} className="form-select" disabled={locked || siteAccess || !!form.original?.policy.scope.type_id} value={form.type} onChange={event => setForm({...form, type: event.target.value})}>
+          <FormTableRow label={t("Content type")}>{control => <select {...control} className="form-select" disabled={locked || siteAccess || taxonomyAccess || !!form.original?.policy.scope.type_id} value={form.type} onChange={event => setForm({...form, type: event.target.value})}>
             <option value="">{t("All permitted types")}</option>
             {form.type && !types.some(type => type.type_id === form.type) && <option value={form.type}>{form.type}</option>}
             {types.map(type => <option key={type.type_id} value={type.type_id}>{type.label}</option>)}
           </select>}</FormTableRow>
           <FormTableRow label={t("Selected article")}>{() => <ReferencePicker kind="article" label={t("Selected article")} value={form.content} summary={typeof selected === "object" ? selected : undefined}
-            autoOpen={false} disabled={locked || siteAccess || creationAccess || !!form.original?.policy.scope.content_id} loading={!!form.content && selected === undefined} loadFailed={selected === "failed"}
+            autoOpen={false} disabled={locked || siteAccess || taxonomyAccess || creationAccess || !!form.original?.policy.scope.content_id} loading={!!form.content && selected === undefined} loadFailed={selected === "failed"}
             onChange={id => setForm({...form, content: id ?? ""})}/>}</FormTableRow>
           <FormTableRow label={t("Expiry (your time zone)")}>{control => <input {...control} className="form-control ps-users-short" type="datetime-local" required disabled={locked} value={form.expires}
             max={localDateTime(form.original?.policy.expires_at ?? new Date(Date.now() + page.limits.max_expiry_days * 86400000).toISOString())} onChange={event => setForm({...form, expires: event.target.value})}/>}</FormTableRow>
