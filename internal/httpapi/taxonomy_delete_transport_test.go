@@ -143,6 +143,13 @@ func TestTaxonomyDeleteHTTPMCPContract(t *testing.T) {
 			t.Fatal("restricted deletion key accepted")
 		}
 	}
+	nativeTerm, err := s.RegisterTaxonomyTerm(ctx, storage.TaxonomyTermInput{SiteID: site, Kind: "tag", Locale: "en", Label: "Native", Slug: "native"})
+	must(err)
+	desk := editorialAIRequest(t, &api, origin)
+	native := desk("DELETE", "/api/v1/taxonomy/terms/"+nativeTerm.ID.String()+"?locale=en", session.Token, "", nil, 200)
+	if !strings.Contains(native.Body.String(), `"articles":0`) || strings.Contains(native.Body.String(), `"status"`) {
+		t.Fatal("Desk response compatibility changed")
+	}
 	const path = "/api/v1/taxonomy/terms"
 	first, err := s.RegisterTaxonomyTerm(ctx, storage.TaxonomyTermInput{SiteID: site, Kind: "tag", Locale: "en", Label: "First", Slug: "first"})
 	must(err)

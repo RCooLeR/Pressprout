@@ -86,3 +86,12 @@ func (s Service) EncodeTaxonomyDelete(ctx context.Context, r storage.OperationTa
 	}
 	return body, nil
 }
+
+// DeleteNativeTaxonomy obtains Desk's initial state under authority before using the shared coordinator.
+func (s Service) DeleteNativeTaxonomy(ctx context.Context, a storage.OperationAuthority, id uuid.UUID, locale string) (storage.OperationTaxonomyDeleteResult, error) {
+	expected, err := s.Store.PrepareTaxonomyDeletion(ctx, a, id, locale)
+	if err != nil {
+		return storage.OperationTaxonomyDeleteResult{}, err
+	}
+	return s.DeleteTaxonomy(ctx, a, id, locale, expected)
+}

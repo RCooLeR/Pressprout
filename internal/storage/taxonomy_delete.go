@@ -271,7 +271,7 @@ func (s *Store) termArticles(ctx context.Context, site, termID uuid.UUID, locale
 // termRemoval reports what removing a term from one article changed.
 type termRemoval struct {
 	// published reports a replaced live revision, scheduled a rewritten schedule.
-	published, scheduled bool
+	published, scheduled, changed bool
 }
 
 // removeTermFromArticle writes new revisions of one article without the term
@@ -347,6 +347,7 @@ func (s *Store) removeTermFromArticleTx(ctx context.Context, tx *sql.Tx, site, a
 	if !draftHas && !liveHas && !scheduledHas {
 		return nil
 	}
+	removal.changed = true
 	var next int64
 	if err := tx.QueryRowContext(ctx, s.bind(`SELECT COALESCE(MAX(revision),0) FROM article_revisions WHERE content_id=?`),
 		s.id(contentID)).Scan(&next); err != nil {

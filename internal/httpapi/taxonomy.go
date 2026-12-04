@@ -269,21 +269,41 @@ func (a *API) deleteTaxonomyTerm(w http.ResponseWriter, r *http.Request, p acces
 	if !ok {
 		return
 	}
-	deleted, err := a.store.DeleteTaxonomyLocalization(r.Context(), a.siteID, p.UserID, id, locale)
-	var inUse *storage.TaxonomyTermInUse
-	if errors.As(err, &inUse) {
+	authority, ok := a.draftAuthority(w, r, p)
+	if !ok {
+		return
+	}
+	service := contentservice.Service{Store: a.store}
+	result, opErr := service.DeleteNativeTaxonomy(r.Context(), storage.OperationAuthority(authority), id, locale)
+	if opErr != nil && !result.Release.Committed() && !result.Unknown {
+		editorialAuthorityFailure(w, opErr)
+		return
+	}
+	if _, err := service.EncodeTaxonomyDelete(r.Context(), result); err != nil {
+		if result.Release.Committed() || result.Unknown {
+			problem(w, 503, "outcome-unknown", "Deletion may have partially completed. Inspect the term and affected articles before retrying.")
+		} else {
+			editorialAuthorityFailure(w, err)
+		}
+		return
+	}
+	if result.Unknown {
+		problem(w, 503, "outcome-unknown", "Deletion may have partially completed. Inspect the term and affected articles before retrying.")
+		return
+	}
+	if opErr != nil {
+		problem(w, 500, "partial-deletion", "Deletion stopped after changing some articles. Inspect the term and affected articles before retrying.")
+		return
+	}
+	if result.Current != nil {
+		problem(w, 409, "taxonomy-localization-changed", "The term changed during deletion. Review it and the affected articles before retrying.")
+		return
+	}
+	if result.InUse != nil {
 		w.Header().Set("Content-Type", "application/problem+json")
 		w.WriteHeader(http.StatusConflict)
-		json.NewEncoder(w).Encode(map[string]any{
-			"type": "urn:pressprout:problem:taxonomy-term-in-use", "status": http.StatusConflict,
-			"title":    "Some articles could not be updated without this term. Edit them, then delete it again.",
-			"articles": inUse.Articles, "menus": inUse.Menus, "changed": deleted,
-		})
+		json.NewEncoder(w).Encode(map[string]any{"type": "urn:pressprout:problem:taxonomy-term-in-use", "status": http.StatusConflict, "title": "Some articles could not be updated without this term. Edit them, then delete it again.", "articles": result.InUse.Articles, "menus": result.InUse.Menus, "changed": result.Progress})
 		return
 	}
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, deleted)
+	writeJSON(w, http.StatusOK, result.Progress)
 }
