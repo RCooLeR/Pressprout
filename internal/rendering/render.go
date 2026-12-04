@@ -84,6 +84,7 @@ type Page struct {
 	SiteTitle, Tagline                      string
 	CanonicalURL                            string
 	Head                                    template.HTML
+	Consent                                 template.HTML
 	Measurement                             template.HTML
 	TypeKey                                 string
 	Revision                                int64
@@ -110,6 +111,7 @@ type presentation struct {
 	Tagline      string
 	CanonicalURL string
 	Head         template.HTML
+	Consent      template.HTML
 	Measurement  template.HTML
 	Content      content
 	Archive      *ArchivePage
@@ -226,6 +228,7 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 		Tagline:      page.Tagline,
 		CanonicalURL: page.CanonicalURL,
 		Head:         page.Head,
+		Consent:      page.Consent,
 		Measurement:  page.Measurement,
 		Navigation:   page.Navigation,
 		Breadcrumbs:  page.Breadcrumbs,
@@ -319,4 +322,13 @@ func (w *pageWriter) Write(p []byte) (int, error) {
 	n, err := w.w.Write(p)
 	w.remaining -= n
 	return n, err
+}
+
+// DefaultConsentSlot accepts the new public slot and the compatibility article
+// slot. Both initialize the same browser singleton.
+func (r *Renderer) DefaultConsentSlot() (bool, error) {
+	const marker = "<!-- pressprout-consent-slot -->"
+	var out strings.Builder
+	err := r.Render(&out, Page{Locale: "en", Title: "Sample", Body: json.RawMessage("[]"), Consent: template.HTML(marker), Measurement: template.HTML(marker)})
+	return strings.Contains(out.String(), marker), err
 }

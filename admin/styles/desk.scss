@@ -9,6 +9,7 @@
   $border-radius: palette.$control-radius
 );
 @use "pkg:@rcooler/tokens/tokens.css" as shared-tokens;
+@use "pkg:@rcooler/consent/consent.css" as consent;
 @use "theme";
 @use "base";
 @use "sign-in";
@@ -22,3 +23,4 @@
 @use "management";
 @use "features";
 @use "article-workflow";
+@use "consent" as consent-admin;

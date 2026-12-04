@@ -434,6 +434,14 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		return d.dropEmptyManagedTable("site_user_preferences", "retained user editor preferences require a verified pre-update backup")
 	case "-- require_empty_site_general_settings":
 		return d.dropEmptyManagedTable("site_general_settings", "retained general settings require a verified pre-update backup")
+	case "-- require_no_consent_regional_policy":
+		return d.runGuardedDDL("consent_settings WRITE, consent_policies READ", `SELECT EXISTS (SELECT 1 FROM consent_settings WHERE regional_policy_json IS NOT NULL) OR EXISTS (SELECT 1 FROM consent_policies WHERE JSON_EXTRACT(policy_json,'$.regional') IS NOT NULL)`, "ALTER TABLE consent_settings DROP COLUMN regional_policy_json", "retained regional consent policy requires a verified pre-update backup")
+	case "-- require_empty_consent_settings":
+		return d.dropEmptyManagedTable("consent_settings", "retained consent data requires a verified pre-update backup")
+	case "-- require_empty_consent_policies":
+		return d.dropEmptyManagedTable("consent_policies", "retained consent data requires a verified pre-update backup")
+	case "-- require_empty_consent_receipts":
+		return d.dropEmptyManagedTable("consent_receipts", "retained consent data requires a verified pre-update backup")
 	case "-- require_empty_measurement_settings":
 		return d.dropEmptyManagedTable("measurement_settings", "retained measurement settings require a verified pre-update backup")
 	case "-- require_empty_search_settings":

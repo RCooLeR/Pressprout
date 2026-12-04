@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/RCooLeR/consent"
 	"github.com/google/uuid"
 
 	"pressprout/admin"
@@ -54,6 +55,7 @@ type siteConfig struct {
 	// securityEvents records refused requests; nil records none.
 	securityEvents                                                        *ipaccess.Recorder
 	clientAddr                                                            func(*http.Request) netip.Addr
+	consentRegionResolver                                                 func(*http.Request) (consent.Location, error)
 	hybridSearch                                                          *semantic.Search
 	searchFallbackLocale                                                  string
 	contentFallbackLocale                                                 string
@@ -259,6 +261,10 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			}
 		}
 	}
+	consentPublic, err := consentHandler(siteID, hostID, publicOrigin, store, passwordTheme, c.consentRegionResolver)
+	if err != nil {
+		return nil, err
+	}
 	measurementPublic := measurementHandler(siteID, hostID, publicOrigin, store)
 	postmarkHooks := http.NewServeMux()
 	if c.postmarkEvents != nil {
@@ -266,6 +272,10 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}
 	public := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.EscapedPath()
+		if strings.HasPrefix(path, consentPrefix) {
+			consentPublic.ServeHTTP(w, r)
+			return
+		}
 		if strings.HasPrefix(path, measurementPrefix) {
 			measurementPublic.ServeHTTP(w, r)
 			return

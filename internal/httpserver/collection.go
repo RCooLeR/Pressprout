@@ -319,7 +319,7 @@ func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, c
 	// A template failure must never expose a partial page or a validator.
 	var body bytes.Buffer
 	started := time.Now()
-	err = theme.RenderArchive(&body, page)
+	err = theme.RenderArchive(&body, withArchiveConsent(page, publicConsentSlot(consentEligibleRequest(r))))
 	if capture := diagnostics.FromContext(ctx); capture != nil {
 		traceTemplate(capture, time.Since(started), theme, page.Locale, theme.ArchiveLookup(page))
 	}

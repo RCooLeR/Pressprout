@@ -18,6 +18,7 @@ type Capability struct {
 // Capabilities returns a new, deterministically ordered host capability list.
 func Capabilities() []Capability {
 	return []Capability{
+		{ID: "consent.preferences-v1", Description: "Host-owned consent controls in the public .Consent slot; page service eligibility remains host-controlled."},
 		{ID: "content.fields", Description: "Public custom field presentation in .Content.Fields."},
 		{ID: "content.translations", Description: "Native published language links in .Content.Translations."},
 		{ID: "design.tokens", Description: "Typed manifest tokens and their generated stylesheet."},

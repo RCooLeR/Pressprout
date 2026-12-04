@@ -1,0 +1,149 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/RCooLeR/consent"
+	consentbrowser "github.com/RCooLeR/consent/browser"
+	consentapi "github.com/RCooLeR/consent/httpapi"
+	"github.com/google/uuid"
+
+	"pressprout/internal/rendering"
+	"pressprout/internal/seo"
+	"pressprout/internal/storage"
+)
+
+const consentPrefix = "/_pressprout/consent/"
+
+type consentRequestKey struct{}
+
+func consentHandler(site, host uuid.UUID, origin *url.URL, store *storage.Store, theme func(context.Context, *storage.ThemeReference) (*rendering.Renderer, error), resolvers ...func(*http.Request) (consent.Location, error)) (http.Handler, error) {
+	resolver, err := newConsentRegionResolver(nil)
+	if err != nil {
+		return nil, err
+	}
+	if len(resolvers) > 0 && resolvers[0] != nil {
+		resolver = resolvers[0]
+	}
+	provider := consent.ConfigProviderFunc(func(ctx context.Context) (consent.Config, error) {
+		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		setting, policy, err := store.ConsentPolicy(ctx, site)
+		if err != nil {
+			return consent.Config{}, err
+		}
+		config := consent.Config{Enabled: setting.Enabled, Policy: policy, AllowedServices: []string{}, ReceiptURL: consentPrefix + "receipts", RecheckAfterSeconds: 10}
+		r, _ := ctx.Value(consentRequestKey{}).(*http.Request)
+		if r == nil || r.Method != http.MethodGet || !consentAnonymousRequest(r) {
+			return config, nil
+		}
+		query, err := url.ParseQuery(r.URL.RawQuery)
+		if err != nil || len(query) != 2 || len(query["path"]) != 1 || len(query["lang"]) != 1 || len(query["lang"][0]) > 64 {
+			return config, nil
+		}
+		path := query.Get("path")
+		decoded, err := url.PathUnescape(path)
+		if err != nil || !strings.HasPrefix(decoded, "/") || strings.HasPrefix(decoded, "/_pressprout/") || strings.ContainsAny(decoded, "?#") {
+			return config, nil
+		}
+		// Global choices do not establish page eligibility. Keep the existing live
+		// public article check separate, including the canonical escaped path.
+		currentSetting, currentPolicy, gate, err := store.ConsentPublicArticle(ctx, site, host, decoded)
+		if err != nil {
+			return config, nil
+		}
+		address, ok := seo.AbsoluteURL(*origin, gate.Item.Path)
+		if !ok || address.EscapedPath() != path {
+			return config, nil
+		}
+		config.Enabled, config.Policy = currentSetting.Enabled, currentPolicy
+		archive := false
+		if gate.TypeNamespace == "core" && gate.TypeKey == "page" && gate.LayoutKey != "" {
+			if theme == nil {
+				return config, nil
+			}
+			renderer, err := theme(ctx, &gate.Theme)
+			if err != nil || renderer == nil {
+				return config, nil
+			}
+			_, archive = renderer.ArchivePageBinding(gate.LayoutKey)
+		}
+		_, headerGPC, _ := consent.RequestPrivacyFromContext(ctx)
+		for _, service := range currentPolicy.Services {
+			if service.ID == "ga4" && archive {
+				continue
+			}
+			// Header restrictions narrow host eligibility independently of a
+			// visitor's category choice, which the browser still checks.
+			if !consent.ServiceAllowed(service, consent.Choices{Preferences: true, Analytics: true, Marketing: true}, consent.Processing{}, headerGPC) {
+				continue
+			}
+			config.AllowedServices = append(config.AllowedServices, service.ID)
+		}
+		return config, nil
+	})
+	api, err := consentapi.New(consentapi.Options{ConfigProvider: provider, Store: storage.ConsentReceiptStore{Store: store, Site: site}, Origin: origin.Scheme + "://" + origin.Host, RegionResolver: func(r *http.Request) (consent.Location, error) {
+		location, _ := r.Context().Value(consentLocationKey{}).(consent.Location)
+		return location, nil
+	}, ConfigPath: consentPrefix + "config", ReceiptsPath: consentPrefix + "receipts"})
+	if err != nil {
+		return nil, err
+	}
+	readLimiter := consentapi.NewLimiter(20, 100, time.Now)
+	assets := http.StripPrefix(strings.TrimSuffix(consentPrefix, "/"), consentbrowser.Assets())
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Robots-Tag", "noindex")
+		path := r.URL.EscapedPath()
+		if path == consentPrefix+"consent.js" || path == consentPrefix+"consent.css" {
+			if r.URL.RawQuery != "" || r.URL.ForceQuery {
+				http.NotFound(w, r)
+				return
+			}
+			assets.ServeHTTP(w, r)
+			return
+		}
+		if path != consentPrefix+"config" && path != consentPrefix+"receipts" {
+			http.NotFound(w, r)
+			return
+		}
+		if len(r.URL.RawQuery) > 4096 || r.URL.ForceQuery || (path == consentPrefix+"receipts" && r.URL.RawQuery != "") {
+			http.Error(w, "invalid query", 400)
+			return
+		}
+		if r.Method == http.MethodGet && !readLimiter.Allow(r.Context(), r) {
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("Retry-After", "1")
+			http.Error(w, "rate limited", 429)
+			return
+		}
+		location, err := resolver(r)
+		if err != nil {
+			w.Header().Set("Cache-Control", "no-store")
+			http.Error(w, "region unavailable", 503)
+			return
+		}
+		// Resolve only from the deployment's immediate trusted peer, then remove
+		// forwarding headers so no later handler can accidentally trust raw values.
+		clean := r.Clone(context.WithValue(r.Context(), consentLocationKey{}, location))
+		clean.Header.Del("X-Pressprout-Country")
+		clean.Header.Del("X-Pressprout-Subdivision")
+		api.ServeHTTP(w, clean.WithContext(context.WithValue(clean.Context(), consentRequestKey{}, clean)))
+	}), nil
+}
+
+func consentAnonymousRequest(r *http.Request) bool {
+	if len(r.Header.Values("Authorization")) != 0 {
+		return false
+	}
+	for _, name := range []string{"__Host-pressprout", "pressprout_dev"} {
+		if _, err := r.Cookie(name); err == nil || !errors.Is(err, http.ErrNoCookie) {
+			return false
+		}
+	}
+	return true
+}

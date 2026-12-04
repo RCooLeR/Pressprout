@@ -1,0 +1,559 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"reflect"
+	"strings"
+	"time"
+
+	"github.com/RCooLeR/consent"
+	"github.com/google/uuid"
+)
+
+const maxConsentRevision int64 = 4503599627370494
+
+// ConsentSetting configures the site's public choice controls. GA4 remains owned
+// by MeasurementSetting; an operator cannot declare a second GA4 destination.
+type ConsentSetting struct {
+	Enabled              bool                      `json:"enabled"`
+	Notices              map[string]consent.Notice `json:"notices"`
+	ChoiceTTLDays        int                       `json:"choice_ttl_days"`
+	ReceiptRetentionDays int                       `json:"receipt_retention_days"`
+	Services             []consent.Service         `json:"services"`
+	Regional             *consent.RegionalPolicy   `json:"regional"`
+	Version              int64                     `json:"version"`
+}
+
+func defaultConsentRegional() *consent.RegionalPolicy {
+	return &consent.RegionalPolicy{RulesVersion: consent.RegionalRulesVersion, ApplicableProfiles: []string{}}
+}
+
+func defaultConsentSetting() ConsentSetting {
+	return ConsentSetting{Enabled: true, Regional: defaultConsentRegional(), Notices: map[string]consent.Notice{"en": {Title: "Privacy preferences", Description: "Choose which optional services this site may use. You can change or withdraw your choice at any time.", PrivacyURL: "/"}, "uk": {Title: "Налаштування приватності", Description: "Виберіть необов'язкові сервіси для цього сайту. Ви можете змінити або відкликати свій вибір будь-коли.", PrivacyURL: "/"}}, ChoiceTTLDays: 180, ReceiptRetentionDays: 365, Services: []consent.Service{}}
+}
+
+func (s *Store) ensureConsentSettingsTx(ctx context.Context, tx *sql.Tx, site uuid.UUID) error {
+	setting := defaultConsentSetting()
+	notices, _ := json.Marshal(setting.Notices)
+	query := "INSERT INTO consent_settings(site_id,enabled,notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version) VALUES (?,?,?,?,?,?,0) ON CONFLICT(site_id) DO NOTHING"
+	if s.engine != PostgreSQL {
+		query = "INSERT IGNORE INTO consent_settings(site_id,enabled,notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version) VALUES (?,?,?,?,?,?,0)"
+	}
+	if _, err := tx.ExecContext(ctx, s.bind(query), s.id(site), setting.Enabled, string(notices), setting.ChoiceTTLDays, setting.ReceiptRetentionDays, "[]"); err != nil {
+		return err
+	}
+	var version int64
+	return tx.QueryRowContext(ctx, s.bind("SELECT settings_version FROM consent_settings WHERE site_id=? FOR UPDATE"), s.id(site)).Scan(&version)
+}
+
+func (s *Store) consentSettingTx(ctx context.Context, q rowQueryer, site uuid.UUID, lock bool) (ConsentSetting, error) {
+	var out ConsentSetting
+	var raw, notices string
+	var regional sql.NullString
+	query := "SELECT enabled,notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version,regional_policy_json FROM consent_settings WHERE site_id=?"
+	if lock {
+		query += " FOR UPDATE"
+	}
+	err := q.QueryRowContext(ctx, s.bind(query), s.id(site)).Scan(&out.Enabled, &notices, &out.ChoiceTTLDays, &out.ReceiptRetentionDays, &raw, &out.Version, &regional)
+	if errors.Is(err, sql.ErrNoRows) {
+		return defaultConsentSetting(), nil
+	}
+	if err != nil {
+		return out, err
+	}
+	if len(raw) > consent.MaxPolicyBytes || len(notices) > consent.MaxPolicyBytes {
+		return out, ErrInvalid
+	}
+	if err = json.Unmarshal([]byte(raw), &out.Services); err != nil {
+		return out, ErrInvalid
+	}
+	if err = json.Unmarshal([]byte(notices), &out.Notices); err != nil {
+		return out, ErrInvalid
+	}
+	if regional.Valid {
+		if len(regional.String) > consent.MaxPolicyBytes || json.Unmarshal([]byte(regional.String), &out.Regional) != nil {
+			return out, ErrInvalid
+		}
+	}
+	if out.Regional == nil {
+		out.Regional = defaultConsentRegional()
+	}
+	return out, nil
+}
+
+func (s *Store) GetConsentSetting(ctx context.Context, site uuid.UUID) (ConsentSetting, error) {
+	if site == uuid.Nil {
+		return ConsentSetting{}, ErrInvalid
+	}
+	return s.consentSettingTx(ctx, s.db, site, false)
+}
+
+func consentPolicy(site, epoch uuid.UUID, setting ConsentSetting, measurement MeasurementSetting) (consent.Policy, error) {
+	if setting.Regional == nil {
+		setting.Regional = defaultConsentRegional()
+	}
+	if setting.Services == nil || setting.Version < 0 || setting.Version > maxConsentRevision || measurement.Version < 0 || measurement.Version > maxConsentRevision || setting.ChoiceTTLDays < 1 || setting.ChoiceTTLDays > 730 || setting.ReceiptRetentionDays < 1 || setting.ReceiptRetentionDays > 3650 {
+		return consent.Policy{}, ErrInvalid
+	}
+	services := append([]consent.Service{}, setting.Services...)
+	for _, service := range services {
+		if service.ID == "ga4" || service.Kind == "ga4" || service.Category == "necessary" {
+			return consent.Policy{}, ErrInvalid
+		}
+	}
+	if measurement.Enabled {
+		if !ValidGA4MeasurementID(measurement.ID) {
+			return consent.Policy{}, ErrInvalid
+		}
+		services = append(services, consent.Service{ID: "ga4", Name: "Google Analytics", Description: "Measures visits to eligible public articles after you allow analytics.", Provider: "Google", Category: "analytics", Kind: "ga4", Destination: "https://www.google-analytics.com", MeasurementID: measurement.ID, PolicyURL: "https://policies.google.com/privacy", Storage: []consent.Storage{{Name: "_ga", Type: "cookie", Path: "/"}, {Name: "_ga_" + strings.TrimPrefix(measurement.ID, "G-"), Type: "cookie", Path: "/"}}})
+	}
+	policy := consent.Policy{SchemaVersion: consent.SchemaVersion, Site: site.String(), Epoch: epoch.String(), Version: 2 + setting.Version + measurement.Version, ExpiresAfterDays: setting.ChoiceTTLDays, RetentionDays: setting.ReceiptRetentionDays, Services: services, Notices: setting.Notices, Regional: setting.Regional}
+	if err := policy.Validate(); err != nil {
+		return consent.Policy{}, ErrInvalid
+	}
+	if raw, err := json.Marshal(policy); err != nil || len(raw) > consent.MaxPolicyBytes {
+		return consent.Policy{}, ErrInvalid
+	}
+	return policy, nil
+}
+
+func (s *Store) consentPolicyTx(ctx context.Context, q rowQueryer, site uuid.UUID, lock bool) (ConsentSetting, consent.Policy, error) {
+	setting, err := s.consentSettingTx(ctx, q, site, lock)
+	if err != nil {
+		return setting, consent.Policy{}, err
+	}
+	epoch, err := s.downloadPasswordEpoch(ctx, q, site)
+	if err != nil {
+		return setting, consent.Policy{}, err
+	}
+	var measurement MeasurementSetting
+	query := "SELECT enabled,measurement_id,settings_version FROM measurement_settings WHERE site_id=?"
+	if lock {
+		query += " FOR UPDATE"
+	}
+	err = q.QueryRowContext(ctx, s.bind(query), s.id(site)).Scan(&measurement.Enabled, &measurement.ID, &measurement.Version)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return setting, consent.Policy{}, err
+	}
+	policy, err := consentPolicy(site, epoch, setting, measurement)
+	return setting, policy, err
+}
+
+// ConsentPolicy binds a global choice to the current installation and GA4 setting.
+func (s *Store) ConsentPolicy(ctx context.Context, site uuid.UUID) (ConsentSetting, consent.Policy, error) {
+	if site == uuid.Nil {
+		return ConsentSetting{}, consent.Policy{}, ErrInvalid
+	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return ConsentSetting{}, consent.Policy{}, err
+	}
+	defer tx.Rollback()
+	setting, policy, err := s.consentPolicyTx(ctx, tx, site, false)
+	if err == nil {
+		err = tx.Commit()
+	}
+	return setting, policy, err
+}
+
+func (s *Store) saveConsentPolicyTx(ctx context.Context, tx *sql.Tx, site uuid.UUID, policy consent.Policy, now time.Time) error {
+	raw, err := json.Marshal(policy)
+	if err != nil {
+		return err
+	}
+	var existing string
+	err = tx.QueryRowContext(ctx, s.bind("SELECT policy_json FROM consent_policies WHERE site_id=? AND epoch=? AND policy_version=?"), s.id(site), policy.Epoch, policy.Version).Scan(&existing)
+	if err == nil {
+		var saved consent.Policy
+		if json.Unmarshal([]byte(existing), &saved) != nil || !reflect.DeepEqual(saved, policy) {
+			return consent.ErrConflict
+		}
+		return nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, s.bind("INSERT INTO consent_policies(site_id,epoch,policy_version,policy_json,created_at) VALUES (?,?,?,?,?)"), s.id(site), policy.Epoch, policy.Version, string(raw), now)
+	return err
+}
+
+func (s *Store) SetConsentSetting(ctx context.Context, site uuid.UUID, expected int64, in ConsentSetting) (ConsentSetting, error) {
+	if site == uuid.Nil || expected < 0 || expected >= maxConsentRevision {
+		return ConsentSetting{}, ErrInvalid
+	}
+	in.Version = expected + 1
+	if in.Regional == nil {
+		in.Regional = defaultConsentRegional()
+	}
+	if _, err := consentPolicy(site, uuid.Nil, in, MeasurementSetting{}); err != nil {
+		return ConsentSetting{}, err
+	}
+	regional, _ := json.Marshal(in.Regional)
+	notices, _ := json.Marshal(in.Notices)
+	raw, err := json.Marshal(in.Services)
+	if err != nil || len(raw) > consent.MaxPolicyBytes {
+		return ConsentSetting{}, ErrInvalid
+	}
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		if err := s.readyForMeasurementTx(ctx, tx); err != nil {
+			return err
+		}
+		if err := s.ensureConsentSettingsTx(ctx, tx, site); err != nil {
+			return err
+		}
+		current, err := s.consentSettingTx(ctx, tx, site, true)
+		if err != nil {
+			return err
+		}
+		if current.Version != expected {
+			return ErrConflict
+		}
+		_, err = tx.ExecContext(ctx, s.bind("UPDATE consent_settings SET enabled=?,notices_json=?,choice_ttl_days=?,receipt_retention_days=?,services_json=?,settings_version=?,regional_policy_json=? WHERE site_id=?"), in.Enabled, string(notices), in.ChoiceTTLDays, in.ReceiptRetentionDays, string(raw), in.Version, string(regional), s.id(site))
+		if err != nil {
+			return err
+		}
+		_, policy, err := s.consentPolicyTx(ctx, tx, site, true)
+		if err != nil {
+			return err
+		}
+		return s.saveConsentPolicyTx(ctx, tx, site, policy, s.now().UTC())
+	})
+	if err != nil {
+		return ConsentSetting{}, err
+	}
+	return in, nil
+}
+
+// ConsentReceiptStore implements durable, site-bound anonymous receipts.
+type ConsentReceiptStore struct {
+	Store *Store
+	Site  uuid.UUID
+}
+
+func (a ConsentReceiptStore) Record(ctx context.Context, policy consent.Policy, in consent.Submission, now time.Time) (consent.Receipt, error) {
+	if a.Store == nil || a.Site == uuid.Nil || policy.Site != a.Site.String() {
+		return consent.Receipt{}, consent.ErrStalePolicy
+	}
+	if err := policy.Validate(); err != nil {
+		return consent.Receipt{}, err
+	}
+	if err := in.Validate(policy, now); err != nil {
+		return consent.Receipt{}, err
+	}
+	in.DecidedAt = in.DecidedAt.UTC()
+	s := a.Store
+	var receipt consent.Receipt
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		if err := s.readyForMeasurementTx(ctx, tx); err != nil {
+			return err
+		}
+		if err := s.ensureConsentSettingsTx(ctx, tx, a.Site); err != nil {
+			return err
+		}
+		setting, current, err := s.consentPolicyTx(ctx, tx, a.Site, true)
+		if err != nil {
+			return err
+		}
+		if !setting.Enabled || !reflect.DeepEqual(current, policy) {
+			return consent.ErrStalePolicy
+		}
+		if err := consent.ValidateRequestPrivacy(ctx, current, in); err != nil {
+			return err
+		}
+		var raw string
+		err = tx.QueryRowContext(ctx, s.bind("SELECT receipt_json FROM consent_receipts WHERE site_id=? AND epoch=? AND event_id=?"), s.id(a.Site), in.Epoch, in.EventID).Scan(&raw)
+		if err == nil {
+			if json.Unmarshal([]byte(raw), &receipt) != nil {
+				return ErrInvalid
+			}
+			if !reflect.DeepEqual(receipt.Submission, in) {
+				return consent.ErrConflict
+			}
+			return nil
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if err = s.saveConsentPolicyTx(ctx, tx, a.Site, policy, now); err != nil {
+			return err
+		}
+		receipt = consent.Receipt{ID: uuid.NewString(), Submission: in, Policy: policy, ReceivedAt: now.UTC().Truncate(time.Microsecond), ExpiresAt: now.UTC().Truncate(time.Microsecond).AddDate(0, 0, policy.RetentionDays)}
+		encoded, err := json.Marshal(receipt)
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, s.bind("INSERT INTO consent_receipts(site_id,event_id,receipt_id,epoch,policy_version,receipt_json,received_at,expires_at) VALUES (?,?,?,?,?,?,?,?)"), s.id(a.Site), in.EventID, receipt.ID, in.Epoch, policy.Version, string(encoded), receipt.ReceivedAt, receipt.ExpiresAt)
+		return err
+	})
+	return receipt, err
+}
+
+// ConsentPolicies returns a bounded inventory of retained immutable snapshots.
+func (s *Store) ConsentPolicies(ctx context.Context, site uuid.UUID) ([]consent.Policy, error) {
+	if site == uuid.Nil {
+		return nil, ErrInvalid
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind("SELECT policy_json FROM consent_policies WHERE site_id=? ORDER BY created_at DESC,policy_version DESC LIMIT 128"), s.id(site))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []consent.Policy{}
+	for rows.Next() {
+		var raw string
+		var policy consent.Policy
+		if err = rows.Scan(&raw); err != nil {
+			return nil, err
+		}
+		if len(raw) > consent.MaxPolicyBytes || json.Unmarshal([]byte(raw), &policy) != nil || policy.Validate() != nil {
+			return nil, ErrInvalid
+		}
+		out = append(out, policy)
+	}
+	return out, rows.Err()
+}
+
+// PruneConsent removes a bounded batch of expired receipts, then unreferenced
+// historical policies. Database backups retain data until their own expiry.
+func (s *Store) PruneConsent(ctx context.Context, site uuid.UUID) (bool, error) {
+	if site == uuid.Nil {
+		return false, ErrInvalid
+	}
+	more := false
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		if err := s.readyForMeasurementTx(ctx, tx); err != nil {
+			return err
+		}
+		if err := s.ensureConsentSettingsTx(ctx, tx, site); err != nil {
+			return err
+		}
+		_, current, err := s.consentPolicyTx(ctx, tx, site, true)
+		if err != nil {
+			return err
+		}
+		rows, err := tx.QueryContext(ctx, s.bind("SELECT epoch,event_id FROM consent_receipts WHERE site_id=? AND expires_at<=? ORDER BY expires_at LIMIT 128 FOR UPDATE"), s.id(site), s.now().UTC())
+		if err != nil {
+			return err
+		}
+		type key struct{ epoch, event string }
+		keys := []key{}
+		for rows.Next() {
+			var k key
+			if err = rows.Scan(&k.epoch, &k.event); err != nil {
+				rows.Close()
+				return err
+			}
+			keys = append(keys, k)
+		}
+		if err = errors.Join(rows.Err(), rows.Close()); err != nil {
+			return err
+		}
+		for _, k := range keys {
+			if _, err = tx.ExecContext(ctx, s.bind("DELETE FROM consent_receipts WHERE site_id=? AND epoch=? AND event_id=?"), s.id(site), k.epoch, k.event); err != nil {
+				return err
+			}
+		}
+		more = len(keys) == 128
+		rows, err = tx.QueryContext(ctx, s.bind(`SELECT p.epoch,p.policy_version FROM consent_policies p WHERE p.site_id=? AND NOT (p.epoch=? AND p.policy_version=?) AND NOT EXISTS (SELECT 1 FROM consent_receipts r WHERE r.site_id=p.site_id AND r.epoch=p.epoch AND r.policy_version=p.policy_version) ORDER BY p.created_at LIMIT 128`), s.id(site), current.Epoch, current.Version)
+		if err != nil {
+			return err
+		}
+		type historical struct {
+			epoch   string
+			version int64
+		}
+		policies := []historical{}
+		for rows.Next() {
+			var p historical
+			if err = rows.Scan(&p.epoch, &p.version); err != nil {
+				rows.Close()
+				return err
+			}
+			policies = append(policies, p)
+		}
+		if err = errors.Join(rows.Err(), rows.Close()); err != nil {
+			return err
+		}
+		for _, p := range policies {
+			if _, err = tx.ExecContext(ctx, s.bind("DELETE FROM consent_policies WHERE site_id=? AND epoch=? AND policy_version=?"), s.id(site), p.epoch, p.version); err != nil {
+				return err
+			}
+		}
+		more = more || len(policies) == 128
+		return nil
+	})
+	return more, err
+}
+
+// VerifyConsent validates settings, historical policies and receipts before a
+// restored installation is released. Historical epochs intentionally survive.
+func (s *Store) VerifyConsent(ctx context.Context) error {
+	rows, err := s.db.QueryContext(ctx, "SELECT site_id,enabled,notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version,regional_policy_json FROM consent_settings")
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var site uuid.UUID
+		var setting ConsentSetting
+		var notices, services string
+		var regional sql.NullString
+		if err = rows.Scan(&site, &setting.Enabled, &notices, &setting.ChoiceTTLDays, &setting.ReceiptRetentionDays, &services, &setting.Version, &regional); err != nil {
+			rows.Close()
+			return err
+		}
+		if site == uuid.Nil || len(notices) > consent.MaxPolicyBytes || len(services) > consent.MaxPolicyBytes || json.Unmarshal([]byte(notices), &setting.Notices) != nil || json.Unmarshal([]byte(services), &setting.Services) != nil {
+			rows.Close()
+			return ErrInvalid
+		}
+		if regional.Valid {
+			if len(regional.String) > consent.MaxPolicyBytes || json.Unmarshal([]byte(regional.String), &setting.Regional) != nil {
+				rows.Close()
+				return ErrInvalid
+			}
+		}
+		if _, err = consentPolicy(site, uuid.Nil, setting, MeasurementSetting{}); err != nil {
+			rows.Close()
+			return err
+		}
+	}
+	if err = errors.Join(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	rows, err = s.db.QueryContext(ctx, "SELECT site_id,epoch,policy_version,policy_json FROM consent_policies")
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var site uuid.UUID
+		var epoch, raw string
+		var version int64
+		var policy consent.Policy
+		if err = rows.Scan(&site, &epoch, &version, &raw); err != nil {
+			rows.Close()
+			return err
+		}
+		if site == uuid.Nil || len(raw) > consent.MaxPolicyBytes || json.Unmarshal([]byte(raw), &policy) != nil || policy.Validate() != nil || policy.Site != site.String() || policy.Epoch != epoch || policy.Version != version {
+			rows.Close()
+			return ErrInvalid
+		}
+	}
+	if err = errors.Join(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	rows, err = s.db.QueryContext(ctx, `SELECT r.site_id,r.epoch,r.policy_version,r.event_id,r.receipt_id,r.received_at,r.expires_at,r.receipt_json,p.policy_json
+ FROM consent_receipts r LEFT JOIN consent_policies p ON p.site_id=r.site_id AND p.epoch=r.epoch AND p.policy_version=r.policy_version`)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var site uuid.UUID
+		var epoch, event, id, raw string
+		var policyRaw sql.NullString
+		var version int64
+		var received, expires time.Time
+		var receipt consent.Receipt
+		var snapshot consent.Policy
+		if err = rows.Scan(&site, &epoch, &version, &event, &id, &received, &expires, &raw, &policyRaw); err != nil {
+			rows.Close()
+			return err
+		}
+		if len(raw) > consent.MaxPolicyBytes+consent.MaxSubmissionBytes+4096 || !policyRaw.Valid || json.Unmarshal([]byte(raw), &receipt) != nil || json.Unmarshal([]byte(policyRaw.String), &snapshot) != nil {
+			rows.Close()
+			return ErrInvalid
+		}
+		policy := receipt.Policy
+		privacyCtx := context.Background()
+		if selected := receipt.Submission.Region; selected != nil {
+			privacyCtx = consent.WithRequestPrivacy(privacyCtx, consent.Location{Country: selected.Country, Subdivision: selected.Subdivision, Source: selected.Source, ResolutionVersion: selected.ResolutionVersion}, receipt.Submission.PrivacySignals != nil && receipt.Submission.PrivacySignals.GPC)
+		}
+		if consent.ValidateRequestPrivacy(privacyCtx, policy, receipt.Submission) != nil {
+			rows.Close()
+			return ErrInvalid
+		}
+		if policy.Validate() != nil || !reflect.DeepEqual(policy, snapshot) || policy.Site != site.String() || policy.Epoch != epoch || policy.Version != version || receipt.ID != id || receipt.Submission.EventID != event || !receipt.ReceivedAt.Equal(received) || !receipt.ExpiresAt.Equal(expires) || !receipt.ExpiresAt.Equal(receipt.ReceivedAt.AddDate(0, 0, policy.RetentionDays)) || receipt.Submission.Validate(policy, receipt.ReceivedAt) != nil {
+			rows.Close()
+			return ErrInvalid
+		}
+	}
+	return errors.Join(rows.Err(), rows.Close())
+}
+
+func (s *Store) publishConsentPolicyTx(ctx context.Context, tx *sql.Tx, site uuid.UUID) error {
+	_, policy, err := s.consentPolicyTx(ctx, tx, site, true)
+	if err != nil {
+		return err
+	}
+	return s.saveConsentPolicyTx(ctx, tx, site, policy, s.now().UTC())
+}
+
+// ConsentPublicArticle reads the global policy and its host eligibility gate in
+// one database snapshot, without using a cached article representation.
+func (s *Store) ConsentPublicArticle(ctx context.Context, site, host uuid.UUID, path string) (ConsentSetting, consent.Policy, PublicRenderGate, error) {
+	if site == uuid.Nil || host == uuid.Nil {
+		return ConsentSetting{}, consent.Policy{}, PublicRenderGate{}, ErrInvalid
+	}
+	normalized, err := normalizePath(path)
+	if err != nil {
+		return ConsentSetting{}, consent.Policy{}, PublicRenderGate{}, err
+	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return ConsentSetting{}, consent.Policy{}, PublicRenderGate{}, err
+	}
+	defer tx.Rollback()
+	setting, policy, err := s.consentPolicyTx(ctx, tx, site, false)
+	if err != nil {
+		return setting, policy, PublicRenderGate{}, err
+	}
+	gate, err := s.readPublicGate(ctx, tx, site, host, normalized, nil, true)
+	if err != nil {
+		return setting, policy, PublicRenderGate{}, err
+	}
+	if gate.Redirect || gate.IsPostsPage || gate.Item.Path != normalized {
+		return setting, policy, PublicRenderGate{}, ErrNotFound
+	}
+	err = tx.Commit()
+	return setting, policy, gate, err
+}
+
+// ConsentReceiptSummary omits page URLs and client identifiers entirely.
+type ConsentReceiptSummary struct {
+	ID             string                   `json:"receipt_id"`
+	EventID        string                   `json:"event_id"`
+	PolicyVersion  int64                    `json:"policy_version"`
+	Epoch          string                   `json:"epoch"`
+	Choices        consent.Choices          `json:"choices"`
+	Locale         string                   `json:"locale"`
+	ReceivedAt     time.Time                `json:"received_at"`
+	ExpiresAt      time.Time                `json:"expires_at"`
+	Region         *consent.RegionSelection `json:"region,omitempty"`
+	PrivacySignals *consent.PrivacySignals  `json:"privacy_signals,omitempty"`
+	Restrictions   *consent.Processing      `json:"restrictions,omitempty"`
+}
+
+func (s *Store) ConsentReceipts(ctx context.Context, site uuid.UUID) ([]ConsentReceiptSummary, error) {
+	if site == uuid.Nil {
+		return nil, ErrInvalid
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind("SELECT receipt_json FROM consent_receipts WHERE site_id=? ORDER BY received_at DESC,event_id DESC LIMIT 50"), s.id(site))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []ConsentReceiptSummary{}
+	for rows.Next() {
+		var raw string
+		var r consent.Receipt
+		if err = rows.Scan(&raw); err != nil {
+			return nil, err
+		}
+		if len(raw) > consent.MaxPolicyBytes+consent.MaxSubmissionBytes+4096 || json.Unmarshal([]byte(raw), &r) != nil {
+			return nil, ErrInvalid
+		}
+		out = append(out, ConsentReceiptSummary{r.ID, r.Submission.EventID, r.Policy.Version, r.Policy.Epoch, r.Submission.Choices, r.Submission.Locale, r.ReceivedAt, r.ExpiresAt, r.Submission.Region, r.Submission.PrivacySignals, r.Submission.Restrictions})
+	}
+	return out, rows.Err()
+}

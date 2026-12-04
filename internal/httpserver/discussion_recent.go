@@ -102,7 +102,7 @@ func (h *discussionHandler) serveRecentDiscussion(w http.ResponseWriter, r *http
 		return
 	}
 	var body bytes.Buffer
-	if err := theme.RenderArchive(&body, page); err != nil {
+	if err := theme.RenderArchive(&body, withArchiveConsent(page, publicConsentSlot(consentEligibleRequest(r)))); err != nil {
 		publicError(w, r, http.StatusInternalServerError)
 		return
 	}

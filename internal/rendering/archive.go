@@ -47,6 +47,7 @@ func (r *Renderer) ArchivePageBinding(layout string) (ArchivePageBinding, bool) 
 // identify type archives. Both pairs are empty for general collections.
 // RecentComments indicates that Items link to comments and PublishedAt is the comment date.
 type ArchivePage struct {
+	Consent                                                                                 template.HTML
 	Locale, Title, CanonicalURL, RSS, Atom, Next, NextLabel, EmptyLabel, Taxonomy, TermSlug string
 	Namespace, TypeKey                                                                      string
 	BaseURL                                                                                 string
@@ -111,7 +112,7 @@ func (p ArchivePage) StickyLabel() string {
 
 func (p ArchivePage) presentation() presentation {
 	return presentation{
-		Locale: p.Locale, CanonicalURL: p.CanonicalURL, SiteTitle: p.SiteTitle, Tagline: p.Tagline,
+		Consent: p.Consent, Locale: p.Locale, CanonicalURL: p.CanonicalURL, SiteTitle: p.SiteTitle, Tagline: p.Tagline,
 		Content: content{Title: p.Title}, Archive: &p, Navigation: p.Navigation, Dates: p.Dates.ForLocale(p.Locale),
 	}
 }
