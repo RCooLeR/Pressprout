@@ -99,12 +99,13 @@ export const sendTemplateTest = (notification: string, locale: string, text: Tem
 
 export interface ConnectionHealth {key: string; outcomes: Record<string, number>; last_attempt_at: string; last_outcome: string; last_code?: string;}
 export interface ConnectionReport {
-  key?: string; transport: "smtp" | "postmark" | "ses" | "mailgun" | "sendgrid" | "other"; address?: string; security: string; authentication: boolean; credential_source?: "deployment";
+  key?: string; transport: "direct" | "smtp" | "postmark" | "ses" | "mailgun" | "sendgrid" | "other"; address?: string; security: string; authentication: boolean; credential_source?: "deployment";
   from_address?: string; match_return_path?: boolean; message_stream?: string; fallback?: string;
 }
 export interface TransportReport {
   configuration: "routes" | "site" | "smtp" | "none"; default?: string; fallback?: string; sender_routes: number;
   generation?: number; attempted_generation?: number; problem?: string;
+  builtin_fallback?: boolean; builtin_fallback_active?: boolean;
   connections: ConnectionReport[]; recovery_key: boolean; failure_alerts: boolean;
 }
 export interface WorkerReport {worker_id: string; started_at: string; reported_at: string; transport?: TransportReport;}

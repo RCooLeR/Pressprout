@@ -2221,7 +2221,10 @@
     "Retries": "Повторні спроби",
     "Use the sender override as the return path too": "Використовувати заміну відправника і як адресу повернення",
     "Retry through the fallback connection after a temporary failure": "Повторювати через резервне з’єднання після тимчасової помилки",
-    "Keep connection": "Залишити з’єднання"
+    "Keep connection": "Залишити з’єднання",
+    "Built-in direct delivery": "Вбудована пряма доставка",
+    "Automatic delivery to recipient mail servers": "Автоматична доставка на поштові сервери одержувачів",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Поки поштові маршрути ще не збережено, доставка відбувається автоматично. Локальний поштовий сервер не потрібен. Потрібні доступний вихідний порт 25 і налаштований домен відправника. Видалення збережених маршрутів зупиняє доставку."
   },
   "features/media/media-messages": {
     "Media Library": "Медіатека",

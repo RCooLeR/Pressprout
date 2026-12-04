@@ -2520,7 +2520,10 @@
     "Retries": "Retorički",
     "Use the sender override as the return path too": "Koristite pošiljatelja kao povratni put također",
     "Retry through the fallback connection after a temporary failure": "Ponovno se vratite kroz povratnu vezu nakon privremenog neuspjeha",
-    "Keep connection": "Održavajte vezu"
+    "Keep connection": "Održavajte vezu",
+    "Built-in direct delivery": "Ugrađena izravna isporuka",
+    "Automatic delivery to recipient mail servers": "Automatska isporuka na poslužitelje e-pošte primatelja",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Dok se ne spreme rute e-pošte, isporuka je automatska. Lokalni poslužitelj e-pošte nije potreban. Potrebni su omogućen odlazni port 25 i konfigurirana domena pošiljatelja. Uklanjanjem spremljenih ruta isporuka se zaustavlja."
   },
   "features/media/media-messages": {
     "Media Library": "Medijska knjižnica",

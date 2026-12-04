@@ -2508,7 +2508,10 @@
     "Retries": "퇴원",
     "Use the sender override as the return path too": "송신자 override를 return path로 사용하십시오.",
     "Retry through the fallback connection after a temporary failure": "일시적인 실패 후에 fallback connection를 통해 재생",
-    "Keep connection": "연결을 유지"
+    "Keep connection": "연결을 유지",
+    "Built-in direct delivery": "내장 직접 전송",
+    "Automatic delivery to recipient mail servers": "받는 사람의 메일 서버로 자동 전송",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "메일 경로를 저장하기 전에는 자동으로 전송됩니다. 로컬 메일 서버는 필요하지 않습니다. 아웃바운드 포트 25를 사용할 수 있어야 하며 발신 도메인을 설정해야 합니다. 저장된 경로를 제거하면 전송이 중단됩니다."
   },
   "features/media/media-messages": {
     "Media Library": "미디어 도서관",

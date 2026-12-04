@@ -2514,7 +2514,10 @@
     "Retries": "Returnerer",
     "Use the sender override as the return path too": "Brug senderen override som returvejen også",
     "Retry through the fallback connection after a temporary failure": "Genoptagelse af tilbagekoblingskontakten efter et midlertidigt svigt",
-    "Keep connection": "Hold forbindelsen"
+    "Keep connection": "Hold forbindelsen",
+    "Built-in direct delivery": "Indbygget direkte levering",
+    "Automatic delivery to recipient mail servers": "Automatisk levering til modtagernes mailservere",
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Indtil der er gemt mailruter, sker leveringen automatisk. Der kræves ingen lokal mailserver. Udgående port 25 skal være åben, og et afsenderdomæne skal være konfigureret. Hvis de gemte ruter fjernes, stopper leveringen."
   },
   "features/media/media-messages": {
     "Media Library": "Mediebiblioteket",
