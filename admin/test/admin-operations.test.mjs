@@ -87,6 +87,19 @@ test("translation discovery is an independent per-call article permission",()=>{
   }
 });
 
+test("translation creation requires its exact editorial consent without inheriting reads or history",()=>{
+  const requested=[ref("createTranslation"),ref("createDraft"),ref("article"),ref("history")];
+  const catalog={presets:[],operations:requested.map(operation=>({...operation,eligible:true,domain:"content",
+    effect:["createTranslation","createDraft"].includes(operation.id)?"write":"read",
+    scope_kind:["article","history"].includes(operation.id)?"article":"editorial",
+    binding_kind:["article","history"].includes(operation.id)?"selected_article":"per_call"}))};
+  assert.deepEqual([...selectableAdminOperations([ref("createTranslation")],requested,catalog)],["createTranslation"]);
+  assert.deepEqual([...selectableAdminOperations([ref("createDraft")],requested,catalog)],["createDraft"]);
+  for(const change of [{scope_kind:"article"},{scope_kind:"site"},{domain:"schemas"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}]) {
+    assert.equal(selectableAdminOperations([ref("createTranslation")],requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
+  }
+});
+
 
 test("publication consent requires separate exact per-call permissions",()=>{
   const requested=[ref("publish"),ref("unpublish"),ref("article"),ref("save")];

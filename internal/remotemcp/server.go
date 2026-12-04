@@ -233,7 +233,7 @@ func (s *Server) Handler() http.Handler {
 				reject()
 				return
 			}
-			if operations.Has("createDraft") || operations.Has("saveNavigationMenu") {
+			if operations.Has("createDraft") || operations.Has("createTranslation") || operations.Has("saveNavigationMenu") {
 				select {
 				case s.nativeSlots <- struct{}{}:
 					defer func() { <-s.nativeSlots }()
