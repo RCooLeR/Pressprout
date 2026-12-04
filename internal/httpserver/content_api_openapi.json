@@ -1606,6 +1606,73 @@
         }
       }
     },
+    "/content/collections": {
+      "get": {
+        "operationId": "getPublicContentCollections",
+        "summary": "Read the collections displayed by a public article or page",
+        "description": "Posts and attached archives use native page sizes. Theme-related collections are fixed windows of up to twelve cards excluding the source article. GET and HEAD recheck public eligibility and output before a conditional response.",
+        "parameters": [
+          {"name":"path","in":"query","required":true,"schema":{"type":"string","minLength":1,"maxLength":1536},"description":"URL-escaped site path of the source publication, up to 1536 bytes. Use collections_url from article detail. Canonical redirects retain the other selectors."},
+          {"name":"name","in":"query","schema":{"type":"string","maxLength":64,"pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$"},"description":"Exact collection name from discovery. Omit to read all available collections for this publication."},
+          {"name":"after","in":"query","schema":{"type":"string","maxLength":1024},"description":"Opaque next_cursor for posts or an attached archive. Append to the returned collection url without changing filters. Related collections have no continuation."},
+          {"name":"filter.<field-key>","in":"query","schema":{"type":"string","minLength":1,"maxLength":256},"description":"Attached archives only. Use up to eight distinct public choice keys and one exact option value each, for example filter.species=cat. Keys and values allow up to 128 and 256 UTF-8 bytes respectively. All selections must match."}
+        ],
+        "responses": {
+          "200": {"description":"Current public collections, possibly empty. No revision data or raw theme queries.","headers":{"ETag":{"schema":{"type":"string"},"description":"Strong validator for the freshly read representation and restore epoch."},"Cache-Control":{"schema":{"type":"string"}},"Content-Language":{"schema":{"type":"string"}},"Access-Control-Allow-Origin":{"$ref":"#/components/headers/PublicCORSOrigin"},"Vary":{"$ref":"#/components/headers/PublicCORSVary"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicCollections"}}}},
+          "301": {"description":"Canonical collections address preserving the query selectors.","headers":{"Location":{"schema":{"type":"string","format":"uri"}}}},
+          "302": {"description":"Canonical collections address preserving the query selectors.","headers":{"Location":{"schema":{"type":"string","format":"uri"}}}},
+          "304": {"description":"Still current after checking publication, collection output and restore epoch.","headers":{"ETag":{"schema":{"type":"string"},"description":"Strong validator for the freshly read representation and restore epoch."},"Cache-Control":{"schema":{"type":"string"}},"Content-Language":{"schema":{"type":"string"}},"Access-Control-Allow-Origin":{"$ref":"#/components/headers/PublicCORSOrigin"},"Vary":{"$ref":"#/components/headers/PublicCORSVary"}}},
+          "307": {"description":"Canonical collections address preserving the query selectors.","headers":{"Location":{"schema":{"type":"string","format":"uri"}}}},
+          "308": {"description":"Canonical collections address preserving the query selectors.","headers":{"Location":{"schema":{"type":"string","format":"uri"}}}},
+          "400": {"description":"Missing or invalid path, unsupported selector, malformed choice filter or stale cursor."},
+          "403": {"$ref":"#/components/responses/PublicCORSRefused"},
+          "404": {"description":"The source is unavailable or the requested collection is unavailable."},
+          "405": {"description":"Unsupported method."},
+          "503": {"description":"Runtime unavailable, concurrent change, deadline or 16 MiB response limit. No partial response."}
+        }
+      },
+      "head": {
+        "operationId": "headPublicContentCollections",
+        "summary": "Revalidate the same collection selection without a body",
+        "parameters": [
+          {"name":"path","in":"query","required":true,"schema":{"type":"string","minLength":1,"maxLength":1536},"description":"URL-escaped site path of the source publication, up to 1536 bytes. Use collections_url from article detail. Canonical redirects retain the other selectors."},
+          {"name":"name","in":"query","schema":{"type":"string","maxLength":64,"pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$"},"description":"Exact collection name from discovery. Omit to read all available collections for this publication."},
+          {"name":"after","in":"query","schema":{"type":"string","maxLength":1024},"description":"Opaque next_cursor for posts or an attached archive. Append to the returned collection url without changing filters. Related collections have no continuation."},
+          {"name":"filter.<field-key>","in":"query","schema":{"type":"string","minLength":1,"maxLength":256},"description":"Attached archives only. Use up to eight distinct public choice keys and one exact option value each, for example filter.species=cat. Keys and values allow up to 128 and 256 UTF-8 bytes respectively. All selections must match."}
+        ],
+        "responses": {
+          "200": {"description":"Current GET headers without a body.","headers":{"ETag":{"schema":{"type":"string"},"description":"Strong validator for the freshly read representation and restore epoch."},"Cache-Control":{"schema":{"type":"string"}},"Content-Language":{"schema":{"type":"string"}},"Access-Control-Allow-Origin":{"$ref":"#/components/headers/PublicCORSOrigin"},"Vary":{"$ref":"#/components/headers/PublicCORSVary"}}},
+          "301": {"description":"Canonical collections address preserving the query selectors.","headers":{"Location":{"schema":{"type":"string","format":"uri"}}}},
+          "302": {"description":"Canonical collections address preserving the query selectors.","headers":{"Location":{"schema":{"type":"string","format":"uri"}}}},
+          "304": {"description":"Still current after checking publication, collection output and restore epoch.","headers":{"ETag":{"schema":{"type":"string"},"description":"Strong validator for the freshly read representation and restore epoch."},"Cache-Control":{"schema":{"type":"string"}},"Content-Language":{"schema":{"type":"string"}},"Access-Control-Allow-Origin":{"$ref":"#/components/headers/PublicCORSOrigin"},"Vary":{"$ref":"#/components/headers/PublicCORSVary"}}},
+          "307": {"description":"Canonical collections address preserving the query selectors.","headers":{"Location":{"schema":{"type":"string","format":"uri"}}}},
+          "308": {"description":"Canonical collections address preserving the query selectors.","headers":{"Location":{"schema":{"type":"string","format":"uri"}}}},
+          "400": {"description":"Missing or invalid path, unsupported selector, malformed choice filter or stale cursor."},
+          "403": {"$ref":"#/components/responses/PublicCORSRefused"},
+          "404": {"description":"The source is unavailable or the requested collection is unavailable."},
+          "405": {"description":"Unsupported method."},
+          "503": {"description":"Runtime unavailable, concurrent change, deadline or 16 MiB response limit. No partial response."}
+        }
+      },
+      "options": {
+        "operationId": "preflightPublicContentCollections",
+        "summary": "Check optional anonymous browser-read transport",
+        "description": "Available only with an explicit public-read origin allowlist; otherwise 405. The URL may retain the corresponding read query. Validates known query names but performs no publication lookup. Does not grant admin, MCP, preview or media access.",
+        "parameters": [
+          {"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"One exact configured serialized HTTPS or loopback HTTP origin."},
+          {"name":"Access-Control-Request-Method","in":"header","required":true,"schema":{"type":"string","enum":["GET","HEAD"]}},
+          {"name":"Access-Control-Request-Headers","in":"header","required":false,"schema":{"type":"string"},"description":"If supplied, only one If-None-Match header name is supported, case-insensitively."}
+        ],
+        "responses": {
+          "204": {"$ref":"#/components/responses/PublicCORSPreflight"},
+          "400": {"description":"Invalid bounded read query."},
+          "403": {"$ref":"#/components/responses/PublicCORSRefused"},
+          "404": {"description":"Unknown public route or wrong request host."},
+          "405": {"description":"Public browser reads are not configured."},
+          "503": {"description":"Runtime is unavailable or under restore maintenance."}
+        }
+      }
+    },
     "/content/resolve": {
       "get": {
         "operationId": "resolvePublicContent",
@@ -4026,6 +4093,63 @@
           }
         }
       },
+      "PublicCollections": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["content_id","locale","canonical_url","collections"],
+        "properties": {
+          "content_id": {"type":"string","format":"uuid"},
+          "locale": {"type":"string"},
+          "canonical_url": {"type":"string","format":"uri"},
+          "collections": {"type":"array","maxItems":4,"items":{"$ref":"#/components/schemas/PublicCollection"}}
+        }
+      },
+      "PublicCollection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name","kind","type","items","choices","filters","url"],
+        "properties": {
+          "name": {"type":"string"},
+          "kind": {"type":"string","enum":["posts","archive","related"]},
+          "type": {"$ref":"#/components/schemas/Type"},
+          "items": {"type":"array","maxItems":100,"items":{"$ref":"#/components/schemas/PublicCollectionCard"}},
+          "choices": {"type":"array","items":{"$ref":"#/components/schemas/PublicCollectionChoice"}},
+          "filters": {"type":"object","maxProperties":8,"additionalProperties":{"type":"string"},"description":"Selected choice keys and values without the filter. prefix."},
+          "index_filter": {"type":"string","description":"Present only for an index key still listed in choices."},
+          "next_cursor": {"type":"string","description":"Continue posts or archive results by setting after on url."},
+          "url": {"type":"string","format":"uri","description":"Named collection URL retaining the current choice filters without after."}
+        }
+      },
+      "PublicCollectionChoice": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key","label","options"],
+        "properties": {
+          "key": {"type":"string"},
+          "label": {"type":"string"},
+          "options": {"type":"array","maxItems":1024,"items":{"type":"object","additionalProperties":false,"required":["value","label"],"properties":{"value":{"type":"string"},"label":{"type":"string"}}}}
+        }
+      },
+      "PublicCollectionCard": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id","locale","type","title","excerpt","canonical_url","detail_url","published_at","updated_at","markdown_url","sticky","fields"],
+        "properties": {
+          "id": {"type":"string","format":"uuid"},
+          "locale": {"type":"string"},
+          "type": {"$ref":"#/components/schemas/Type"},
+          "title": {"type":"string"},
+          "excerpt": {"type":"string"},
+          "canonical_url": {"type":"string","format":"uri"},
+          "detail_url": {"type":"string","format":"uri"},
+          "published_at": {"type":"string","format":"date-time"},
+          "updated_at": {"type":"string","format":"date-time"},
+          "markdown_url": {"type":"string","format":"uri","description":"Explicit Markdown resolve address using the same public eligibility."},
+          "sticky": {"type":"boolean"},
+          "fields": {"type":"object","additionalProperties":{"$ref":"#/components/schemas/Field"}},
+          "featured_image": {"$ref":"#/components/schemas/Image"}
+        }
+      },
       "Detail": {
         "type": "object",
         "additionalProperties": false,
@@ -4100,6 +4224,7 @@
           "noindex": {
             "type": "boolean"
           },
+          "collections_url": {"type":"string","format":"uri","description":"Discover public collections for this publication. An empty collections array is valid."},
           "posts_page": {
             "type": "boolean"
           },

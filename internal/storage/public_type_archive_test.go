@@ -47,6 +47,11 @@ func TestPublicArchiveChoiceContract(t *testing.T) {
 	if rows := read(empty, "Pets", nil); len(rows) != 0 {
 		t.Fatalf("configured empty archive returned %+v", rows)
 	}
+	menu, err := store.ReadPublishedTypeCollection(ctx, empty, "contract", "pet")
+	check(err)
+	if menu.Policy != 1 || len(menu.Items) != 0 || len(menu.Choices) != 2 || menu.Choices[0].Key != "species" || len(menu.Choices[0].Options) != 3 || menu.Choices[1].Key != "status" {
+		t.Fatalf("empty public archive choices leaked or disappeared: %+v", menu)
+	}
 	empty.ChoiceFilters = map[string]string{"editor": "cat"}
 	read(empty, "", ErrInvalid)
 
@@ -89,6 +94,11 @@ func TestPublicArchiveChoiceContract(t *testing.T) {
 	attached := q
 	attached.AttachedPage = true
 	read(attached, "", ErrNotFound)
+	projection, err := store.ReadPublishedTypeCollection(ctx, q, "contract", "pet")
+	check(err)
+	if len(projection.Items) != 1 || projection.Items[0].ContentID != cat.ContentID || projection.Items[0].Fields["editor"] != nil || len(projection.Choices) != 2 {
+		t.Fatalf("public projection drift: %+v", projection)
+	}
 	rows := read(q, "Pets", nil)
 	if len(rows) != 1 || rows[0].ContentID != cat.ContentID {
 		t.Fatalf("conjunction matched the wrong public rows: %+v", rows)
@@ -117,6 +127,11 @@ func TestPublicArchiveChoiceContract(t *testing.T) {
 	q.ChoiceFilters = map[string]string{"status": "open"}
 	read(q, "", ErrInvalid)
 	q.ChoiceFilters = map[string]string{"species": "cat"}
+	projection, err = store.ReadPublishedTypeCollection(ctx, q, "contract", "pet")
+	check(err)
+	if projection.Policy != 2 || len(projection.Choices) != 2 || projection.Choices[0].Key != "species" || projection.Choices[1].Key != "editor" {
+		t.Fatalf("choice declaration did not follow current public schema: %+v", projection)
+	}
 	check(store.SetFeaturedRendition(ctx, contractSite, cover, nil))
 	for _, row := range read(q, "Pets", nil) {
 		if row.Fields["status"] != nil || row.Fields["editor"] != nil || row.FeaturedImageURL != "" {

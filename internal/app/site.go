@@ -231,6 +231,12 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		if err != nil {
 			return nil, err
 		}
+		api.SetCollectionThemes(func(ctx context.Context, ref *storage.ThemeReference) (*rendering.Renderer, error) {
+			if developmentMode {
+				return currentTheme(ctx)
+			}
+			return selected.renderReference(ctx, ref)
+		})
 		api.SetNavigationLocations(func(ctx context.Context, ref *storage.ThemeReference, location string) (bool, string, error) {
 			var renderer *rendering.Renderer
 			var err error

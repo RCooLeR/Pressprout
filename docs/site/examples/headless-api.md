@@ -257,6 +257,76 @@ image, custom fields, a posts page or a module block, explain what is missing
 and link to `canonical_url`. Use returned links for native archives and
 translations. Avoid guessing routes from titles or language prefixes.
 
+## Read a page's collections
+
+After `openStory` succeeds, use the article's optional `collections_url` to
+discover its posts, attached archive or related cards. Ordinary articles may
+return an empty list. The examples below keep the server's ordering and page
+size. They make one request at a time.
+
+```javascript
+async function readCollections(address, after = "") {
+  const url = new URL(address);
+  if (url.origin !== publicOrigin.origin || url.username || url.password ||
+      url.pathname !== apiPath + "content/collections" || url.hash) {
+    throw new Error("Unexpected collection address");
+  }
+  if (after) url.searchParams.set("after", after);
+  const response = await fetch(url, {
+    credentials: "omit",
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) throw new PublicAPIError(response.status);
+  const data = await response.json();
+  if (!Array.isArray(data.collections)) throw new Error("Invalid collections");
+  return data.collections;
+}
+
+async function discoverCollections(article) {
+  if (!article?.collections_url) return [];
+  return readCollections(article.collections_url);
+}
+
+async function selectChoice(entry, key, value) {
+  const choice = entry.choices.find(item => item.key === key);
+  if (entry.kind !== "archive" ||
+      !choice?.options.some(option => option.value === value)) {
+    throw new Error("Choose an available archive option");
+  }
+  const url = new URL(entry.url);
+  url.searchParams.set("filter." + key, value);
+  const [selected] = await readCollections(url);
+  return selected;
+}
+
+async function moreCards(entry) {
+  if (!entry.next_cursor) return null;
+  const [next] = await readCollections(entry.url, entry.next_cursor);
+  return next;
+}
+```
+
+For example, call `const groups = await discoverCollections(article)`.
+Render each group's `items` with `renderArticleLinks` in its own container.
+If a group has `kind: "archive"`, show the labels from `choices`. Use
+`index_filter` as a suggested first control when provided. For a shelter
+archive offering the value `cat` for `species`, call
+`const selected = await selectChoice(archive, "species", "cat")` with that
+group. Replace the displayed cards when a filter changes.
+
+Pass `selected` to `moreCards` on a **More** click. The server supplies a
+fresh `url` retaining the selected filters and a separate `next_cursor`.
+Append the new page's items and keep that new page for the next click.
+Hide **More** when the cursor is absent. Related cards are a fixed selection
+and posts pages do not accept choice filters.
+
+On a stale cursor (400), rediscover the choices and restart. On 404, remove
+unavailable cards and check the source article again. A 503 calls for a
+retry, even if the previous request succeeded. This example rejects
+redirects, so refresh article discovery if the source moved.
+
 ## Send visitors to the CMS for forms and discussion
 
 On a site with a published form keyed `contact`, use an ordinary link to
