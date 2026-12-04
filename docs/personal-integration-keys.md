@@ -326,7 +326,7 @@ Grant `getMeasurementSettings` and `setMeasurementSettings` independently for GE
 
 `listFormSubmissions` and `getFormSubmission` are independent read operations. The account needs its current native `forms.review` capability, including the normal baseline required by its role; the key does not need an article-read or draft-write grant. Account and key language restrictions intersect before pagination. A key may also restrict the submitted content type. Article-scoped accounts or keys cannot review receipts. Notification addresses and other form configuration are excluded from these responses; `admin_email` is not an operation or an accepted input.
 
-Use `GET /api/v1/form-submissions?limit=50` and follow `next_cursor` as `after`. Page size is capped at 100. Read one receipt with `GET /api/v1/form-submissions/{form-key}/{submission-id}`; this route takes no query parameters. Detail uses the submitted field labels from the retained schema and applies today's field visibility to values. Integers are strings to preserve their full precision in JavaScript. Both routes support bodyless `HEAD`, use private no-store responses, and recheck the issuing credential, role, recovery epoch and relevant field policy before releasing data. The response ceiling is 4 MiB. A receipt's linked `content_id` grants no access to that draft. Creating a draft from a receipt remains session-only.
+Use `GET /api/v1/form-submissions?limit=50` and follow `next_cursor` as `after`. Page size is capped at 100. Read one receipt with `GET /api/v1/form-submissions/{form-key}/{submission-id}`; this route takes no query parameters. Detail uses the submitted field labels from the retained schema and applies today's field visibility to values. Integers are strings to preserve their full precision in JavaScript. Both routes support bodyless `HEAD`, use private no-store responses, and recheck the issuing credential, role, recovery epoch and relevant field policy before releasing data. The response ceiling is 4 MiB. A receipt's linked `content_id` grants no access to that draft. Draft promotion has its own write permission.
 
 ```js
 const response = await fetch(`${adminOrigin}/api/v1/form-submissions?limit=25`, {
@@ -338,3 +338,11 @@ const next = page.next_cursor
   ? `${adminOrigin}/api/v1/form-submissions?limit=25&after=${encodeURIComponent(page.next_cursor)}`
   : null;
 ```
+
+## Create a draft from a submission
+
+Grant `createDraftFromFormSubmission` separately. The current account must retain both `forms.review` and `content.edit`, and its field editing permissions still apply. Language and submitted content type restrictions apply; article restrictions are not accepted. This operation creates an unpublished draft owned and edited by the actual authorizing account. It does not grant access to article reads, notification settings or `admin_email`.
+
+POST `/api/v1/form-submissions/{form-key}/{submission-id}/draft` with JSON `title`, `slug`, and optional `locale`. A legacy receipt requires a locale for its first promotion. A linked replay may omit locale; when supplied, it must match the linked content. For newer receipts, locale must match the receipt. Desk sessions send their configured Origin; personal keys omit Origin. No query parameters are accepted.
+
+The response contains only `content_id` (HTTP 201 for creation or 200 for the existing link). While the receipt link exists, an explicit repeat returns the linked content ID without changing its title, slug or values. The content may since have been published or trashed. Permanent purge clears the link, allowing a later promotion to create a new draft. Current compatible schema and field permissions are enforced before creation. Commits are never internally replayed when their outcome is uncertain. After HTTP 503 `outcome-unknown` or the equivalent MCP `outcome: unknown`, inspect the current receipt in Desk or using a separate read grant before retrying. If purge or restore may have intervened, confirm that creating a new draft is intended before repeating promotion.

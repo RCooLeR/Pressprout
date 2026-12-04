@@ -34,8 +34,8 @@ func AllowsSiteOperation(grant UserGrant, id string) bool {
 // AllowsPerCallOperation is eligibility only. Article operations must also
 // intersect the actual target and credential selectors inside the transaction.
 func AllowsPerCallOperation(grant UserGrant, id string) bool {
-	if id == "listFormSubmissions" || id == "getFormSubmission" {
-		return grant.ObjectID == uuid.Nil && grant.Allows("forms.review", grant.Locale, uuid.Nil)
+	if id == "listFormSubmissions" || id == "getFormSubmission" || id == "createDraftFromFormSubmission" {
+		return grant.ObjectID == uuid.Nil && grant.Allows("forms.review", grant.Locale, uuid.Nil) && (id != "createDraftFromFormSubmission" || grant.Allows("content.edit", grant.Locale, uuid.Nil))
 	}
 	definition, ok := machineops.Lookup(id)
 	if !ok || definition.BindingKind != "per_call" {
