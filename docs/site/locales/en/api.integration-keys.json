@@ -470,6 +470,236 @@
         }
       },
       {
+        "id": "81dd3d28-ab70-4f07-8da2-4480758ae4f9",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Trace account activity and grant changes"
+        }
+      },
+      {
+        "id": "cec73991-966e-4f3d-bfba-a33564e78a0b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listAccountActivity",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/users/activity",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listManagedUserGrantHistory",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/users/{id}/grant-history",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately. The operator must have unrestricted site access. Credentials with a locale, type or article restriction are refused. Filter activity by the subject account’s "
+                  },
+                  {
+                    "type": "text",
+                    "text": "user",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " UUID or a custom "
+                  },
+                  {
+                    "type": "text",
+                    "text": "role",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kind",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to select "
+                  },
+                  {
+                    "type": "text",
+                    "text": "role",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "account",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " activity. A role definition can change while its holders keep the same role ID. To see how one live account’s assigned role or scope changed, compare "
+                  },
+                  {
+                    "type": "text",
+                    "text": "before",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in its grant history."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Both lists return the newest entries first. They default to 50 entries and accept "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from 1 to 100. Pass "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "before",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on the same list. Activity uses an audit UUID. Grant history uses a decimal version string. Keep results private. An audit entry can retain an erased account’s ID without its username."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "dbf096e3-c922-47ce-b530-5c36cc1e067e",
         "type": "core.heading",
         "version": 1,
@@ -3765,6 +3995,223 @@
         }
       },
       {
+        "id": "2082fea1-103a-4e8b-ad96-8687f4e5c0c0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Inspect type settings and field groups"
+        }
+      },
+      {
+        "id": "48c4604c-aee4-4648-872c-dbc26f985191",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getTypeSettings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/types/{id}/settings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getFieldGroup",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/field-groups/{location}/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Grant the reads separately to an unrestricted operator. Keys with language, type or article restrictions are refused. Omit the query string and retain the strong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "An active type with no saved settings has version 0. If "
+                  },
+                  {
+                    "type": "text",
+                    "text": "settings.supports",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " is absent, every editor box is available. An empty array leaves only the title and the type’s fields."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Choose "
+                  },
+                  {
+                    "type": "text",
+                    "text": "options",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "category",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "tag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "users",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and the exact field group key. An empty group returns "
+                  },
+                  {
+                    "type": "text",
+                    "text": "fields",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as an empty array. Definitions include private instructions, conditions, choices and defaults. They exclude saved option, taxonomy and account values. Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "typeSchema",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for article fields. The examples in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site/examples/editorial-api.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " show both configuration reads."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "3448b14b-246d-4474-85a5-b4a6034269ac",
         "type": "core.heading",
         "version": 1,
@@ -6054,7 +6501,7 @@
       }
     ]
   },
-  "facts_sha256": "c4e078f8ad139a436dc4c08cdf91727eb9d3ac0ac30fd7ddcc57b1f75ad4fc2e",
+  "facts_sha256": "5aca12f462c8385301db0ae3d2fef2a28272965ea3a9c41aec53d58ace0651e7",
   "title": "Give a server integration explicit CMS permissions",
   "topic_id": "api.integration-keys"
 }

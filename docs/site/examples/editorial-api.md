@@ -12,12 +12,16 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Count accounts by role | `countManagedUsers` | `GET /api/v1/users/counts` |
 | Find role holders | `listManagedUsers` | `GET /api/v1/users` |
 | Inspect one account | `getManagedUser` | `GET /api/v1/users/{id}` |
+| Trace role and account activity | `listAccountActivity` | `GET /api/v1/users/activity` |
+| Compare one account’s grants | `listManagedUserGrantHistory` | `GET /api/v1/users/{id}/grant-history` |
 | Read built-in role capabilities | `listGrantCapabilities` | `GET /api/v1/users/capabilities` |
 | List custom roles | `listManagedUserRoles` | `GET /api/v1/users/roles` |
 | Create a custom role | `createManagedUserRole` | `POST /api/v1/users/roles` |
 | Replace a custom role | `updateManagedUserRole` | `PUT /api/v1/roles/{role}` |
 | Delete an unused custom role | `deleteManagedUserRole` | `DELETE /api/v1/roles/{role}` |
 | Discover article layouts | `listLayouts` | `GET /api/v1/layouts` |
+| Inspect type settings | `getTypeSettings` | `GET /api/v1/types/{id}/settings` |
+| Read a field group definition | `getFieldGroup` | `GET /api/v1/field-groups/{location}/{key}` |
 | Find available content types | `listTypes` | `GET /api/v1/types` |
 | Inspect the current field schema | `typeSchema` | `GET /api/v1/types/{id}` |
 | Discover enabled module field names | `listEditorialModuleFields` | `GET /api/v1/types/{id}/module-fields` |
@@ -177,6 +181,56 @@ MCP wraps it in `data` with an `etag`. The `authenticator` and
 provider identity or credential is returned. Keep the results private.
 Account reads confer no permission to change grants or credentials.
 
+## Trace a role change or an account grant
+
+A role definition can change while an account keeps the same role ID.
+To check who changed a custom role, use `listAccountActivity`. To compare
+the grants assigned to one live account, use `listManagedUserGrantHistory`.
+Grant each read separately to a current unrestricted site operator.
+Personal keys cannot have a language, type or article restriction. MCP
+uses the exact approved tool under `admin:read`.
+
+```javascript
+function roleActivity(role, before) {
+  const page = {kind: "role", limit: 20};
+  if (before) page.before = before;
+  return {
+    path: "/api/v1/users/activity?" + new URLSearchParams({role, ...page}),
+    mcp: {name: "listAccountActivity", arguments: {role_id: role, ...page}},
+  };
+}
+
+function grantHistory(user_id, before) {
+  const page = {limit: 20};
+  if (before) page.before = before;
+  return {
+    path: "/api/v1/users/" + encodeURIComponent(user_id) +
+      "/grant-history?" + new URLSearchParams(page),
+    mcp: {name: "listManagedUserGrantHistory", arguments: {user_id, ...page}},
+  };
+}
+```
+
+For example, use `const audit = roleActivity("custom:training-reader")`.
+Call `await request(audit.path)` with the server helper or pass
+`audit.mcp` as the parameters of `tools/call`. For events about a particular
+account, use `kind=account` and replace HTTP `role` with `user` or MCP
+`role_id` with `user_id`. Supply the subject account's UUID. The account
+and custom role filters are mutually exclusive.
+
+To see assignments, call `grantHistory(account.user_id)` using a live
+account from the preceding example. Compare each change's `before` and
+`after` grants, including the language and article restrictions.
+
+Both reads return `items` newest first. The default page size is 50,
+with a maximum of 100. Pass `next` unchanged as the second argument to
+the same function. The activity cursor is an audit UUID. The grant history
+cursor is a decimal version string. Keep it as a string in JavaScript.
+
+Keep the results private. An erased account can still have an ID in the
+audit, with no username. A local operator action may omit the actor ID.
+The reports do not include credentials or recovery addresses.
+
 ## Compare built-in and custom roles
 
 Use an unrestricted site operator and grant each read separately. A personal
@@ -323,6 +377,52 @@ MCP error reports `"outcome":"unknown"`, the change may have committed.
 Do not replay it automatically. Inspect the role in Desk or page through
 `listManagedUserRoles` with a separate read grant. Compare the ID, label,
 capabilities and version before deciding whether any change remains.
+
+## Read type settings and private field definitions
+
+To inspect the editor and archive settings for one active content type,
+grant `getTypeSettings`. To inspect one named field group outside a content
+type, grant `getFieldGroup`. The reads require a current unrestricted site
+operator. Keys with language, type or article restrictions cannot use them.
+Use the exact approved tool under `admin:read` for MCP.
+
+```javascript
+function typeSettings(type_id) {
+  return {
+    path: "/api/v1/types/" + encodeURIComponent(type_id) + "/settings",
+    mcp: {name: "getTypeSettings", arguments: {type_id}},
+  };
+}
+
+function fieldGroup(location, key) {
+  if (!["options", "category", "tag", "users"].includes(location) ||
+      !/^[a-z][a-z0-9-]{0,63}$/.test(key)) {
+    throw new Error("Choose an existing field group location and key");
+  }
+  return {
+    path: "/api/v1/field-groups/" + location + "/" + key,
+    mcp: {name: "getFieldGroup", arguments: {location, key}},
+  };
+}
+```
+
+For an options group named `footer`, use
+`const group = fieldGroup("options", "footer")`. Call
+`await request(group.path)` or pass `group.mcp` as the parameters to
+`tools/call`. Use the same pattern with `typeSettings(type_id)` and the
+UUID of an active type. Neither HTTP request takes a query string.
+
+HTTP returns the document with a strong `ETag`. MCP returns `data` and
+`etag`. An active type with no saved settings has version 0 and tag `"0"`.
+If `settings.supports` is absent, all editor boxes are available. An empty
+array leaves only the title and the type's fields.
+
+The group document contains `location`, `key`, `title`, `version` and
+`fields`. An empty group returns `fields: []`. Definitions can include
+private instructions, choices, conditions and default text. Keep them
+out of public pages and logs. Saved profile, taxonomy and options values
+are excluded. For the fields on articles of a given type, use the separate
+`typeSchema` read. None of these reads allows a configuration change.
 
 ## Find a layout before editing an article
 

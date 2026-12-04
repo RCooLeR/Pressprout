@@ -2452,6 +2452,132 @@
         }
       },
       {
+        "id": "21e14dad-0969-41de-baec-86888c53cf7c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Try the React form and comment panels"
+        }
+      },
+      {
+        "id": "30e1530e-c19a-40fc-8bb0-b74164092f57",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The React browser reader includes a comment panel on article pages. To add one public form, set "
+                  },
+                  {
+                    "type": "text",
+                    "text": "window.PRESSPROUT_PUBLIC_FORM_KEY",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to an enabled key such as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "contact",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "examples/frontends/reading-room-react/public/config.js",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". See "
+                  },
+                  {
+                    "type": "text",
+                    "text": "examples/frontends/reading-room-react/README.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for browser setup. The server-rendered reader does not run these controls."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Allow the browser origin for anonymous reads. Enable "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-form-origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-discussion-origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately for the actions visitors can submit. Keep credentials out of the reader. Test with a synthetic response and check that a comment appears publicly only after approval."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "While the reader stays open, it retains an interrupted submission in memory across in-app navigation. Retry sends the original ID and encoded values. Reloading or closing the page clears that in-memory state. After a conflict, check the previous submission before deliberately starting another."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "aee67e07-b63f-4c7b-9b44-7f05cbda41dd",
         "type": "core.heading",
         "version": 1,
@@ -2919,7 +3045,7 @@
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "0154b93aadf54bef7d0fc69d2212d9c7ba122c13df325a22a75962db93455063",
+  "facts_sha256": "c27f5a6aebd541a50e525d8ccb739d6684bec1cebc60db33a602beb725b4ca21",
   "title": "Using the public content API",
   "topic_id": "api.public"
 }

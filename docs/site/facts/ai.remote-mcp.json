@@ -938,6 +938,66 @@
           "locator": "TestDiagnosticReadsHTTPMCPContract"
         }
       ]
+    },
+    {
+      "id": "account-audit-reads",
+      "statement": "Approve listAccountActivity and listManagedUserGrantHistory separately under admin:read for a current unrestricted operator. To filter activity, use either user_id for the subject account or role_id for a custom role. Grant history requires the live account’s user_id. Use kind to select role or account activity. A role definition can change while its holders keep the same role ID. To see how one live account’s assigned role or scope changed, compare before and after in its grant history. Both lists return the newest entries first. They default to 50 entries and accept limit from 1 to 100. Pass next as before on the same list. Activity uses an audit UUID. Grant history uses a decimal version string. Keep results private. An audit entry can retain an erased account’s ID without its username.",
+      "evidence": [
+        {
+          "path": "internal/roleservice/audit.go",
+          "locator": "ParseAuditQuery, ReadAudit and EncodeAuditAndFence"
+        },
+        {
+          "path": "internal/storage/account_audit.go",
+          "locator": "AccountAudit"
+        },
+        {
+          "path": "internal/storage/user_admin.go",
+          "locator": "ManagedUserGrantHistory"
+        },
+        {
+          "path": "internal/storage/managed_account_release.go",
+          "locator": "FenceManagedAccountRelease"
+        },
+        {
+          "path": "internal/storage/site_operation_policy.go",
+          "locator": "AllowsSiteOperation"
+        },
+        {
+          "path": "internal/remotemcp/account_audit.go",
+          "locator": "parseAccountAudit and accountAuditTool"
+        }
+      ]
+    },
+    {
+      "id": "operator-schema-reads",
+      "statement": "Approve getTypeSettings and getFieldGroup separately under admin:read for a current unrestricted operator. Pass type_id for type settings or location and key for a field group. Each tool returns data and etag. An active type with no saved settings has version 0. If settings.supports is absent, every editor box is available. An empty array leaves only the title and the type’s fields. Choose options, category, tag or users and the exact field group key. An empty group returns fields as an empty array. Definitions include private instructions, conditions, choices and defaults. They exclude saved option, taxonomy and account values. Use typeSchema for article fields. The examples in docs/site/examples/editorial-api.md show both configuration reads.",
+      "evidence": [
+        {
+          "path": "internal/schemaservice/configuration.go",
+          "locator": "ReadFieldGroupDefinition, ReadConfiguration and EncodeConfigurationAndFence"
+        },
+        {
+          "path": "internal/storage/type_settings.go",
+          "locator": "TypeSettings and scanTypeSettings"
+        },
+        {
+          "path": "internal/storage/field_group_definitions.go",
+          "locator": "OptionPage, TaxonomyFieldGroup and UserFieldGroup"
+        },
+        {
+          "path": "internal/storage/field.go",
+          "locator": "FieldDefinition"
+        },
+        {
+          "path": "internal/storage/site_operation_policy.go",
+          "locator": "AllowsSiteOperation"
+        },
+        {
+          "path": "internal/remotemcp/schema_configuration.go",
+          "locator": "parseSchemaConfiguration and schemaConfigurationTool"
+        }
+      ]
     }
   ]
 }

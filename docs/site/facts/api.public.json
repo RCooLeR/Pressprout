@@ -472,6 +472,36 @@
           "locator": "public-discussion-origin"
         }
       ]
+    },
+    {
+      "id": "react-visitor-panels",
+      "statement": "The React browser reader includes a comment panel on article pages. To add one public form, set window.PRESSPROUT_PUBLIC_FORM_KEY to an enabled key such as contact in examples/frontends/reading-room-react/public/config.js. See examples/frontends/reading-room-react/README.md for browser setup. The server-rendered reader does not run these controls. Allow the browser origin for anonymous reads. Enable --public-form-origin or --public-discussion-origin separately for the actions visitors can submit. Keep credentials out of the reader. Test with a synthetic response and check that a comment appears publicly only after approval. While the reader stays open, it retains an interrupted submission in memory across in-app navigation. Retry sends the original ID and encoded values. Reloading or closing the page clears that in-memory state. After a conflict, check the previous submission before deliberately starting another.",
+      "evidence": [
+        {
+          "path": "examples/frontends/reading-room-react/public/config.js",
+          "locator": "PRESSPROUT_PUBLIC_FORM_KEY"
+        },
+        {
+          "path": "examples/frontends/reading-room-react/src/App.tsx",
+          "locator": "PublicFormPanel, DiscussionPanel and visitorDrafts"
+        },
+        {
+          "path": "examples/frontends/reading-room-react/src/VisitorPanels.tsx",
+          "locator": "useDelivery and DiscussionPanel"
+        },
+        {
+          "path": "examples/frontends/reading-room-react/src/visitors.ts",
+          "locator": "VisitorDraft and sendVisitor"
+        },
+        {
+          "path": "examples/frontends/reading-room-react/test/visitor-native.mjs",
+          "locator": "visitor-native-desktop.png"
+        },
+        {
+          "path": "internal/app/serve.go",
+          "locator": "public-form-origin and public-discussion-origin"
+        }
+      ]
     }
   ]
 }
