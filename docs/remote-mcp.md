@@ -398,3 +398,13 @@ Credential, current actor grant, recovery epoch, active schema and exclusive ite
 Integration keys and delegated MCP can be granted `getConsentSettings`, `setConsentSettings`, `getConsentPolicies`, and `getConsentReceipts` separately. Each operation requires the owner's current site-wide operator grant; language, content type and article restrictions cannot be combined with these site operations. Reads include the same default-article theme-slot diagnostic as Desk. History returns at most 128 policy snapshots or 50 receipt summaries, subject to an 8 MiB encoded response bound. Writes require the current strong ETag, return the committed settings and policy, and never retry an uncertain commit; read the settings before retrying if the outcome is unknown. These permissions do not include administration email.
 
 The separate `createTaxonomyTerm` and `updateTaxonomyTerm` tools require an unrestricted site-wide operator and reject locale, type, and article selectors. Updates require `expected_state` with the current label, slug, description, and parent ID (use the all-zero UUID for a root term). Shared hierarchy changes affect every localization. Reload terms before retrying an uncertain write. Term deletion remains a native-only multi-step operation.
+
+## Private media metadata tools
+
+The independently approved `listMediaMonths`, `getImageDescription`, `getMediaRights` and `listMediaRightsHistory` tools require a current site-wide operator. These grants reject language, type and article selectors. Listing media alone does not authorize them. `listMediaMonths` takes an empty object. The other three require `version_id`; rights tools also accept `territory` (default `GLOBAL`, otherwise two uppercase letters). Rights history accepts positive integer `before` and `limit` from 1 to 100. Follow the returned `next` revision until absent, including when a page is shortened to meet the 1 MiB response bound. Description and rights revisions can be inspected without changing them or granting file delivery.
+
+```json
+{"name":"listMediaRightsHistory","arguments":{"version_id":"1cd16bc4-ce6d-4be7-a2b3-7401c7e2f7bc","territory":"GLOBAL","limit":25}}
+```
+
+Native Desk, integration keys and MCP use the same media read service. Every data response and data-dependent failure is checked against the current issuing credential, operator grant and recovery epoch before release. No tool accepts a site ID or administration email.

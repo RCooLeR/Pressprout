@@ -277,6 +277,14 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 		if operation == "listMediaVersions" {
 			id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/v1/media/files/"), "/versions")
 			r.SetPathValue("id", id)
+		} else if operation == "getImageDescription" || operation == "getMediaRights" || operation == "listMediaRightsHistory" {
+			id, _, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/api/v1/media/versions/"), "/")
+			parsed, err := uuid.Parse(id)
+			if err != nil || parsed == uuid.Nil || parsed.String() != id {
+				failure(tracked, storage.ErrNotFound)
+				return true
+			}
+			r.SetPathValue("id", id)
 		}
 		a.authorityMedia(tracked, r, storage.OperationAuthority(authority), operation)
 	} else if isReading {

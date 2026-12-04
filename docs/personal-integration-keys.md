@@ -317,3 +317,18 @@ Credential, current actor grant, recovery epoch, active schema and exclusive ite
 Integration keys and delegated MCP can be granted `getConsentSettings`, `setConsentSettings`, `getConsentPolicies`, and `getConsentReceipts` separately. Each operation requires the owner's current site-wide operator grant; language, content type and article restrictions cannot be combined with these site operations. Reads include the same default-article theme-slot diagnostic as Desk. History returns at most 128 policy snapshots or 50 receipt summaries, subject to an 8 MiB encoded response bound. Writes require the current strong ETag, return the committed settings and policy, and never retry an uncertain commit; read the settings before retrying if the outcome is unknown. These permissions do not include administration email.
 
 The separate `createTaxonomyTerm` and `updateTaxonomyTerm` grants require an unrestricted site-wide operator and reject locale, type, and article selectors. POST creates a term; PUT to its term ID updates one localization using `expected_state` with the current label, slug, description, and parent ID (use the all-zero UUID for a root term). Shared hierarchy changes affect every localization. Reload terms before retrying an uncertain write. Term deletion remains a native-only multi-step operation.
+
+## Private media metadata reads
+
+`listMediaMonths`, `getImageDescription`, `getMediaRights`, and `listMediaRightsHistory` are independent site-wide read permissions. The consenting account must remain an operator. Language, content-type and article restrictions cannot accompany these grants. Existing `listMedia` or `listMediaVersions` consent does not imply any of them.
+
+HTTP uses `GET` or `HEAD` on `/api/v1/media/files/months`, `/api/v1/media/versions/{id}/description`, `/api/v1/media/versions/{id}/rights`, and `/api/v1/media/versions/{id}/rights/history`. The version ID identifies an immutable media version. Rights default to `territory=GLOBAL`; use an uppercase two-letter territory to select another record. History accepts `limit=1..100` and the returned positive revision as `before`. Follow `next` even when the byte budget returns fewer rows than the requested limit. Responses are private, uncacheable and bounded to 1 MiB; description and current-rights responses carry their revision as a strong ETag. Reads do not grant file delivery, publication or metadata edits.
+
+```js
+const response = await fetch(`${adminOrigin}/api/v1/media/versions/${versionId}/rights?territory=GLOBAL`, {
+  headers: {Authorization: `Bearer ${integrationKey}`},
+});
+if (!response.ok) throw new Error(`Media rights request failed: ${response.status}`);
+const rights = await response.json();
+const currentETag = response.headers.get("ETag");
+```

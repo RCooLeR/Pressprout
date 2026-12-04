@@ -214,3 +214,14 @@ test("taxonomy writes require separate site-wide consent",()=>{
   assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
  }
 });
+
+test("media metadata reads require exact independent site grants",()=>{
+ const ids=["listMediaMonths","getImageDescription","getMediaRights","listMediaRightsHistory"];
+ const requested=ids.map(id=>ref(id)),catalog=operationCatalog(ids);
+ for(const operation of requested) assert.deepEqual([...selectableAdminOperations([operation],requested,catalog)],[operation.id]);
+ assert.equal(selectableAdminOperations([ref("listMedia")],requested,catalog).size,0);
+ for(const change of [{scope_kind:"article"},{scope_kind:"editorial"},{domain:"content"},{effect:"write"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}]) {
+  const altered=structuredClone(catalog);altered.operations.forEach(operation=>Object.assign(operation,change));
+  assert.equal(selectableAdminOperations(requested,requested,altered).size,0);
+ }
+});
