@@ -28,7 +28,7 @@ export function editKey(key?: IntegrationKey): KeyForm {
     expires: key ? localDateTime(key.policy.expires_at) : "", original: key};
 }
 export function keyPolicy(form: KeyForm): KeyPolicy | undefined {
-  if (form.adminOperations.some(draftCreationOperation) && form.content || form.save && !form.read || form.adminOperations.some(wholeSiteOperation) && (form.locale || form.type || form.content)) return;
+  if (form.adminOperations.includes("listTaxonomyTerms") && (form.type || form.content) || form.adminOperations.some(draftCreationOperation) && form.content || form.save && !form.read || form.adminOperations.some(wholeSiteOperation) && (form.locale || form.type || form.content)) return;
   const operations: KeyPolicy["operations"] = [];
   if (form.read) operations.push("article");
   if (form.history) operations.push("history");

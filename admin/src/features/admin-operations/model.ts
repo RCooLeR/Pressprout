@@ -42,6 +42,7 @@ export const operationLabels = {
   listMediaVersions: "Read media version history",
   listArticles: "Find articles",
   listArticleFilters: "Read article filters and counts",
+  listTaxonomyTerms: "Read taxonomy terms",
   listTranslations: "Read article translations",
   listNavigationMenus: "Read navigation menus",
   getNavigationMenu: "Read a navigation menu",
@@ -89,7 +90,7 @@ export function selectedArticleOperation(id: string): boolean {
 }
 
 export function editorialCollectionOperation(id: string): boolean {
-  return id === "listArticles" || id === "listArticleFilters";
+  return id === "listArticles" || id === "listArticleFilters" || id === "listTaxonomyTerms";
 }
 
 export function draftCreationOperation(id: string): boolean {

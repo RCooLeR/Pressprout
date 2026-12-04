@@ -112,3 +112,14 @@ test("creation keys retain locale and type restrictions but cannot target an exi
  assert.equal(keyPolicy({...form,adminOperations:["createDraft","listArticles"],content:"existing-article"}),undefined);
  assert.equal(validKeyForm({...form,content:"existing-article"},90,now),false);
 });
+
+
+test("taxonomy keys allow a locale but reject article and type selectors",async()=>{
+  const {editKey,keyPolicy,localDateTime,validKeyForm}=await model();
+  const now=Date.now(), expires=localDateTime(new Date(now+86400000).toISOString());
+  const form={...editKey(),read:false,name:"Taxonomy",expires,adminOperations:["listTaxonomyTerms"],locale:"uk"};
+  assert.equal(validKeyForm(form,90,now),true);
+  assert.deepEqual(keyPolicy(form).operations,["listTaxonomyTerms"]);
+  assert.equal(keyPolicy({...form,type:"type"}),undefined);
+  assert.equal(keyPolicy({...form,content:"article"}),undefined);
+});
