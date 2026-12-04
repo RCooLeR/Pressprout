@@ -248,6 +248,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 				description = "Change SEO metadata using the exact approved operation and current strong ETag. Article writes require both draft-read and edit rights and intersect every credential selector. Draft SEO does not publish; private focus changes no draft revision. Site settings require a site-wide operator and replace public SEO defaults immediately. Omitted related focus targets are preserved; an empty related array clears them. Inspect the resource before retrying an uncertain outcome."
 			}
 		}
+		if definition.Domain == "roles" {
+			fields, required = roleDiscoveryFields(route.ID)
+			description = "Read the explicitly approved operator-only role and capability metadata."
+		}
 		if definition.Domain == "navigation" {
 			fields, required = navigationInputFields(route.ID)
 			description = "Run the explicitly approved native navigation menu operation " + route.ID + ". Requires the current site-wide operator grant."
@@ -370,6 +374,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(route.ID == "deleteTaxonomyTerm" || route.ID == "trashArticle" || route.ID == "publish" || route.ID == "unpublish" || route.ID == "schedule" || route.ID == "cancelSchedule" || route.ID == "setSiteSEOSettings")}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			if route.ID == "restoreRevision" {
 				return s.restoreRevisionTool(ctx, remote, req)
+			}
+			if definition.Domain == "roles" {
+				return s.roleDiscoveryTool(ctx, remote, route.ID, req)
 			}
 			if definition.Domain == "reviews" {
 				return s.reviewTool(ctx, remote, route.ID, req)
