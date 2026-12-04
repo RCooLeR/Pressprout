@@ -235,6 +235,7 @@ func PerCallRoutes() []Route {
 	result = append(result, ReadingSettingsRoutes()...)
 	result = append(result, SearchSettingsRoutes()...)
 	result = append(result, MediaSelectionRoutes()...)
+	result = append(result, ManagedAccountRoutes()...)
 	result = append(result, RoleDiscoveryRoutes()...)
 	result = append(result, RoleWriteRoutes()...)
 	result = append(result, TaxonomyInspectionRoutes()...)
@@ -441,6 +442,18 @@ func MediaSelectionRoutes() []Route {
 }
 func MediaSelectionOperation(method, pattern string) string {
 	for _, route := range MediaSelectionRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func ManagedAccountRoutes() []Route {
+	return []Route{{"listManagedUsers", "GET", "GET /api/v1/users", "listManagedUsers"}, {"countManagedUsers", "GET", "GET /api/v1/users/counts", "countManagedUsers"}, {"getManagedUser", "GET", "GET /api/v1/users/{id}", "getManagedUser"}}
+}
+func ManagedAccountOperation(method, pattern string) string {
+	for _, route := range ManagedAccountRoutes() {
 		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
 			return route.ID
 		}

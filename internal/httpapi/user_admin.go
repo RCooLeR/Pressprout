@@ -6,7 +6,6 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -132,39 +131,7 @@ func validUsernamePrefix(prefix string) bool {
 }
 
 func (a *API) listSiteUsers(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !canManageUsers(w, p) {
-		return
-	}
-	query, limit, ok := userAdminQuery(w, r, "after", "prefix", "role")
-	if !ok {
-		return
-	}
-	after, prefix, role := query.Get("after"), query.Get("prefix"), query.Get("role")
-	if query.Has("after") && (!access.ValidUsername(after) || after != strings.ToLower(after)) {
-		problem(w, http.StatusBadRequest, "cursor", "Invalid username cursor.")
-		return
-	}
-	if !validUsernamePrefix(prefix) {
-		problem(w, http.StatusBadRequest, "prefix", "Use at most 64 printable ASCII characters in a username prefix.")
-		return
-	}
-	if query.Has("role") && !validGrantRole(role) {
-		problem(w, http.StatusBadRequest, "role", "Use a built-in role or a custom:<name> role.")
-		return
-	}
-	users, err := a.store.QueryManagedSiteUsers(r.Context(), a.siteID, p.UserID, storage.ManagedUserQuery{After: after, Prefix: prefix, Role: role}, limit+1)
-	if err != nil {
-		managedUserFailure(w, err)
-		return
-	}
-	page := userAdminPage[managedUserResponse]{Items: make([]managedUserResponse, 0, min(limit, len(users)))}
-	if len(users) > limit {
-		users, page.Next = users[:limit], users[limit-1].Username
-	}
-	for _, user := range users {
-		page.Items = append(page.Items, managedAccountView(user))
-	}
-	writeJSON(w, http.StatusOK, page)
+	a.nativeManagedAccounts(w, r, p, "listManagedUsers")
 }
 
 func (a *API) listGrantRoles(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -267,43 +234,11 @@ type roleCountResponse struct {
 }
 
 func (a *API) siteUserCounts(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !canManageUsers(w, p) {
-		return
-	}
-	if _, _, ok := userAdminQuery(w, r); !ok {
-		return
-	}
-	counts, err := a.store.ManagedSiteUserCounts(r.Context(), a.siteID, p.UserID)
-	if err != nil {
-		managedUserFailure(w, err)
-		return
-	}
-	result := struct {
-		Total int64               `json:"total"`
-		Roles []roleCountResponse `json:"roles"`
-	}{Roles: make([]roleCountResponse, 0, len(counts))}
-	for _, count := range counts {
-		result.Total += count.Count
-		result.Roles = append(result.Roles, roleCountResponse{Role: count.Role, Count: count.Count})
-	}
-	writeJSON(w, http.StatusOK, result)
+	a.nativeManagedAccounts(w, r, p, "countManagedUsers")
 }
 
 func (a *API) siteUser(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !canManageUsers(w, p) {
-		return
-	}
-	userID, ok := pathID(w, r)
-	if !ok {
-		return
-	}
-	user, err := a.store.ReadManagedSiteUser(r.Context(), a.siteID, p.UserID, userID)
-	if err != nil {
-		managedUserFailure(w, err)
-		return
-	}
-	w.Header().Set("ETag", versionTag(user.Version))
-	writeJSON(w, http.StatusOK, managedAccountView(user))
+	a.nativeManagedAccounts(w, r, p, "getManagedUser")
 }
 
 func (a *API) createSiteUser(w http.ResponseWriter, r *http.Request, p access.Principal) {
