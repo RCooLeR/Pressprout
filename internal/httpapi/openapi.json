@@ -6056,13 +6056,14 @@
           "admin_mcp_relation":{"transport":"remote_admin","tool":"setMediaTexts","relation":"shared_authority"}
         },"summary":"Save a version's library alt text and caption for one language",
         "security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],
-        "description":"Operator only. Empty strings clear a text; the revision counter is kept for concurrent editors.",
-        "parameters":[{"$ref":"#/components/parameters/origin"},{"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Quoted current revision, initially 0."}],
+        "description":"Operator only. Session requests require the configured admin Origin; integration-key requests omit Origin. Empty strings clear a text; the revision counter is kept for concurrent editors. After an unknown outcome, inspect current texts in Desk before retrying.",
+        "parameters":[{"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Quoted current revision, initially 0."}],
         "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["alt","caption"],"additionalProperties":false,"properties":{"alt":{"type":"string","description":"Up to 2048 UTF-8 bytes."},"caption":{"type":"string","description":"Up to 8192 UTF-8 bytes."}}}}}},
         "responses":{
           "200":{"description":"Saved texts and revision","headers":{"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MediaTexts"}}}},
           "412":{"$ref":"#/components/responses/Problem"},
           "428":{"$ref":"#/components/responses/Problem"},
+          "503":{"description":"The write outcome may be unknown; inspect current texts before retrying.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
           "default":{"$ref":"#/components/responses/Problem"}
         }
       }
