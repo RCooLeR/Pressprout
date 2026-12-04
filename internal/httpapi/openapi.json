@@ -2885,7 +2885,7 @@
         },
         "security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],
         "summary": "List article layouts in the active theme",
-        "description": "Requires an authenticated account with draft read access. The catalog contains the selectable layouts in the active theme, sorted by key. An empty array means that only the default template hierarchy is available.",
+        "description": "Requires draft read access and, for a personal key, the listLayouts grant. Send no query parameters with a personal key. The active theme supplies layout keys and labels, sorted by key. An empty array can mean the theme offers only its default templates or the account and credential restrictions leave no eligible editorial scope.",
         "responses": {
           "200": {
             "description": "The active theme layout catalog",

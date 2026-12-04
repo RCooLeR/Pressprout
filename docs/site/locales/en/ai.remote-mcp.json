@@ -2,7 +2,7 @@
   "status": "technically-checked",
   "locale": "en",
   "title": "Connect an AI client with explicit CMS permissions",
-  "facts_sha256": "cc991051f84862aecce0168b14f1d4f5f958089dc9d8676eed7a71e68d67cad8",
+  "facts_sha256": "40e156ea6fb3369f7fa7100cd2033503d2360f4c99822222c3dc6957be392076",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -863,6 +863,136 @@
                   {
                     "type": "text",
                     "text": " and each tool's input schema for the actual approved tools."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2581e737-a687-4ca5-b421-fa682f7a5c45",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Choose a layout from the active theme"
+        }
+      },
+      {
+        "id": "4f24ede3-31b0-4927-b514-56cd21b7e16d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Approve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listLayouts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " under "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and pass an empty arguments object. The account must be able to read drafts. The active theme supplies the "
+                  },
+                  {
+                    "type": "text",
+                    "text": "layouts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " array, sorted by "
+                  },
+                  {
+                    "type": "text",
+                    "text": "key",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Show editors the "
+                  },
+                  {
+                    "type": "text",
+                    "text": "label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and use the selected "
+                  },
+                  {
+                    "type": "text",
+                    "text": "key",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "layout_key",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in a separately authorized draft save."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "An empty list can mean that the theme uses only its default templates or that the account and credential restrictions leave no eligible content. Keep the saved layout until the editor chooses a change. Refresh the choices after a theme switch."
                   }
                 ]
               }
@@ -3757,6 +3887,197 @@
         }
       },
       {
+        "id": "d1194f58-f086-4db6-8e65-9aad2dc58364",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Read library text for one language"
+        }
+      },
+      {
+        "id": "9e442459-a423-4be1-b1ea-06e080178ae5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Approve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getMediaTexts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " under "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Pass only "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The result contains "
+                  },
+                  {
+                    "type": "text",
+                    "text": "data",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and a quoted "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "An operator can read any version on the site. Other draft readers can read only versions shared with editors. The requested language selects library defaults independently of the account’s editorial language."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Check the returned "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and canonical "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " before using the revision. An unsaved language returns empty "
+                  },
+                  {
+                    "type": "text",
+                    "text": "alt",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "caption",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " strings and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zero. Reading these defaults grants no download or write access."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "f0bf3a4a-71cc-492c-b22e-17eb544c1f01",
         "type": "core.heading",
         "version": 1,
@@ -3904,7 +4225,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Check the current defaults in Desk before changing them. The language has its own revision, initially "
+                    "text": "The language has its own revision, initially "
                   },
                   {
                     "type": "text",
@@ -3952,7 +4273,20 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "The write permission does not grant a separate read. If the revision changed or the reply was lost, inspect the current values in Desk before trying again."
+                    "text": "The write permission does not include a read. Check the current defaults in Desk or with a separate "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getMediaTexts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " grant before editing and again after a conflict or lost reply."
                   }
                 ]
               }
