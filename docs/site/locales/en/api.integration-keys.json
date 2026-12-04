@@ -899,6 +899,566 @@
         }
       },
       {
+        "id": "41933d2f-fecf-4f64-af35-7abeb2177b86",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Remove a term from one language"
+        }
+      },
+      {
+        "id": "39f10a86-b50e-4d97-b6b1-faf29c881876",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "deleteTaxonomyTerm",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately to an unrestricted site-wide operator. Send "
+                  },
+                  {
+                    "type": "text",
+                    "text": "DELETE /api/v1/taxonomy/terms/{id}?locale=en",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with the full "
+                  },
+                  {
+                    "type": "text",
+                    "text": "expected_state",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in the JSON body. Use the exact locale and the same four old values as for an update."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Review the articles, schedules and menus that use the term before deleting it. Removing a term can republish live articles, rewrite pending schedules and remove menu links. Deleting the last localization can move child terms to the deleted term’s parent."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The service commits article changes individually. Even a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "409",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " response for a stale or in-use term can follow successful rewrites. Check "
+                  },
+                  {
+                    "type": "text",
+                    "text": "status",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "progress",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " when available. After a partial result, a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "503",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or a lost response, inspect the term and affected articles before deciding whether to continue."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c13669aa-73f5-42cf-8190-61c9f8cddb43",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Read private media metadata"
+        }
+      },
+      {
+        "id": "9c39304d-f05b-49ae-ade2-ef9d0bdb4e61",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "An unrestricted site-wide operator can grant each read separately. Call "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/media/files/months",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listMediaMonths",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to count files by the UTC month of their latest version. Use the "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from a separately authorized library listing for the next calls."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getImageDescription",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/media/versions/{id}/description",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getMediaRights",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for the same version’s "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/rights",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " endpoint. Keep the response’s strong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for that resource. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " request returns headers alone."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listMediaRightsHistory",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/media/versions/{id}/rights/history",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Rights default to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GLOBAL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". For a territory such as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "UA",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", keep that selector on every page. Set "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from 1 to 100 and pass "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "before",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " until it disappears. A page may end early to stay within 1 MiB."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3b4ca41f-0c71-4f7c-b67b-3740996f5af7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Change a description or replace rights"
+        }
+      },
+      {
+        "id": "b14a3850-06f5-443a-8c8a-d0fde52fb864",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "setImageDescription",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "saveMediaRights",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately. Send "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to the corresponding read URL with its current quoted "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The initial tag is "
+                  },
+                  {
+                    "type": "text",
+                    "text": "\"0\"",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Keep the territory the same when reading and writing rights."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "An empty "
+                  },
+                  {
+                    "type": "text",
+                    "text": "description",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " clears the searchable library text. Individual placements keep their alt text and captions. A rights save replaces the entire record for that version and territory. Send every value you want to retain. Omitted text clears, and text values must be strings. Omitted or null dates clear."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "If a stale write returns "
+                  },
+                  {
+                    "type": "text",
+                    "text": "412",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", read the current values and compare them before editing. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "503",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or a lost reply may follow a commit. Inspect the saved metadata before retrying. A write grant alone provides neither the separate read operation nor access to file bytes."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "6e37cfee-f6dd-4286-a450-b81bc26a0f4e",
         "type": "core.heading",
         "version": 1,
@@ -3140,7 +3700,7 @@
       }
     ]
   },
-  "facts_sha256": "4de78034d6babdfb169e69f4edef69825e37734be2331a9ec94baf212c3809af",
+  "facts_sha256": "54fb6348affdd54d57ee30ed4938776cf356fdbbb1bf352f81795992c225a27c",
   "title": "Give a server integration explicit CMS permissions",
   "topic_id": "api.integration-keys"
 }
