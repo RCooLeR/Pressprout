@@ -47,6 +47,13 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Find existing terms | `listTaxonomyTerms` | `GET /api/v1/taxonomy/terms` |
 | Create a category or tag | `createTaxonomyTerm` | `POST /api/v1/taxonomy/terms` |
 | Edit a term in an existing locale | `updateTaxonomyTerm` | `PUT /api/v1/taxonomy/terms/{id}` |
+| Remove a term in one locale | `deleteTaxonomyTerm` | `DELETE /api/v1/taxonomy/terms/{id}?locale=en` |
+| List library months | `listMediaMonths` | `GET /api/v1/media/files/months` |
+| Read an image description | `getImageDescription` | `GET /api/v1/media/versions/{id}/description` |
+| Save or clear an image description | `setImageDescription` | `PUT /api/v1/media/versions/{id}/description` |
+| Read current rights | `getMediaRights` | `GET /api/v1/media/versions/{id}/rights` |
+| Read rights history | `listMediaRightsHistory` | `GET /api/v1/media/versions/{id}/rights/history` |
+| Replace the rights for a territory | `saveMediaRights` | `PUT /api/v1/media/versions/{id}/rights` |
 | Read a navigation menu | `getNavigationMenu` | `GET /api/v1/navigation/{locale}/{key}` |
 | Replace a navigation menu | `saveNavigationMenu` | `PUT /api/v1/navigation/{locale}/{key}` |
 | Read theme locations and assignments | `getNavigationLocations` | `GET /api/v1/navigation-locations/{locale}` |
@@ -780,6 +787,111 @@ localization** of the category. Tags have no hierarchy.
 If the snapshot changed, the HTTP 409 response includes `current` and MCP asks
 you to reload. Compare again before editing. After a lost response, check the
 current terms before retrying, especially after a create.
+
+## Remove a category or tag from one language
+
+Grant `deleteTaxonomyTerm` separately to an unrestricted site-wide operator.
+MCP uses `admin:write`. Review the term in Desk with its attached articles,
+scheduled publications and menu links. Removing the term can republish live
+articles and change schedules and menus. Removing the last localization can
+move the term's children to its parent.
+
+This helper prepares the two alternatives without sending either. Pass the
+unmodified term from the requested language. The personal-key DELETE request
+needs a JSON body. Ensure the HTTP client and proxy preserve it.
+
+```javascript
+function planTermRemoval(term) {
+  const {term_id, locale, label, slug} = term;
+  const expected_state = {
+    label, slug,
+    description: term.description ?? "",
+    parent_id: term.parent_id ?? "00000000-0000-0000-0000-000000000000",
+  };
+  return {
+    path: "/api/v1/taxonomy/terms/" + encodeURIComponent(term_id) +
+      "?" + new URLSearchParams({locale}),
+    http: {method: "DELETE", body: JSON.stringify({expected_state})},
+    mcp: {name: "deleteTaxonomyTerm", arguments: {term_id, locale, expected_state}},
+  };
+}
+```
+
+After review, choose one transport. For HTTP, pass `plan.path` and `plan.http`
+from `const plan = planTermRemoval(term)` to the server helper. For MCP, use
+`plan.mcp` as the parameters of `tools/call`.
+
+Inspect the result even on HTTP 409 or an MCP tool error. A `complete`
+status means removal finished. A `stale` snapshot or an `in_use` refusal can
+follow earlier article commits. Check `progress` for confirmed rewrites.
+After `partial`, `unknown` or a lost response, inspect the term and affected
+articles before deciding whether to continue. Counts may be unavailable if
+authority changed after a commit. Never retry deletion automatically.
+
+## Edit library metadata without replacing the file
+
+Use an unrestricted site-wide operator. Each row in the permission table
+requires its own grant. For MCP request `admin:read` for reads and
+`admin:write` for changes. A write grant alone cannot read current terms.
+Use an immutable `version_id` from an approved `listMedia` or
+`listMediaVersions` result. The logical `file_id` identifies a group of
+versions and cannot select one version's metadata.
+
+`listMediaMonths` takes no arguments and groups files by the UTC month
+of the newest version. For an eligible image, `getImageDescription` takes
+`version_id`. To clear its searchable library text, pass an empty
+`description` to `setImageDescription` with the matching description tag.
+This leaves placement captions and alt text alone.
+
+For rights, choose `GLOBAL` (the default) or a two-letter uppercase territory.
+**Saving replaces the complete record for that territory.** An omitted text
+field clears. Text fields must be strings. An omitted or null date clears.
+The following helper reads the current record and prepares a credit change.
+It retains the other terms and leaves the actual save for review.
+
+```javascript
+async function planCreditChange(version_id, territory, credit) {
+  const path = "/api/v1/media/versions/" + encodeURIComponent(version_id) +
+    "/rights?" + new URLSearchParams({territory});
+  const response = await request(path);
+  if (!response.ok) throw new Error("Cannot read the current rights");
+  const tag = response.headers.get("etag");
+  const current = await response.json();
+  if (!tag || current.version_id !== version_id || current.territory !== territory) {
+    throw new Error("Check the selected version, territory and ETag");
+  }
+  const {creator, license, source, use_scope, valid_from, expires_at} = current;
+  const terms = {creator, credit, license, source, use_scope, valid_from, expires_at};
+  return {
+    path,
+    http: {method: "PUT", headers: {"If-Match": tag}, body: JSON.stringify(terms)},
+    mcp: {name: "saveMediaRights", arguments: {version_id, territory, if_match: tag, ...terms}},
+  };
+}
+```
+
+For example, inspect the result of
+`await planCreditChange(versionID, "UA", "Photo by Alex")` and send only
+the intended request. Using MCP alone, get the same fields with
+`getMediaRights`. Convert its `rights_revision` to the quoted string needed
+by `if_match`. For descriptions use `revision` instead. A first save uses
+`"0"`. Here is an example of the actual JSON escaping in MCP arguments.
+
+```json
+{"name":"setImageDescription","arguments":{"version_id":"1cd16bc4-ce6d-4be7-a2b3-7401c7e2f7bc","if_match":"\"0\"","description":"Oak trees around a pond"}}
+```
+
+HTTP returns the saved metadata and its new or unchanged `ETag`. MCP returns
+`data` and `etag`. After a stale HTTP 412 or MCP conflict, reload the matching
+resource and review concurrent edits. After a lost reply or unknown outcome,
+check what was actually saved before trying again.
+
+For the rights trail, call `listMediaRightsHistory` with the same version and
+territory. HTTP adds `/history` before the query string. History is newest
+first. Keep the same selectors and send the returned `next` revision as
+`before` until `next` is absent. The default limit is 50, with a range of
+1 to 100. A short page can still have a continuation because the encoded
+response is bounded to 1 MiB.
 
 ## Manage navigation and theme locations
 
