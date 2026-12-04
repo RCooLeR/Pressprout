@@ -27,7 +27,7 @@ func TestConsentOperationCatalogContracts(t *testing.T) {
 				t.Fatal("consent operation missing")
 			}
 			m := op.Metadata
-			if op.Method != test.method || op.Path != test.path || m.Version != 1 || m.Domain != "consent" || m.Credential != operationcatalog.CookieSession || m.Scope != "site" || m.Registration != operationcatalog.BaseRegistration || m.MachineHTTP != operationcatalog.Unsupported || m.AdminMCP != operationcatalog.Unsupported {
+			if op.Method != test.method || op.Path != test.path || m.Version != 1 || m.Domain != "consent" || m.Credential != operationcatalog.CookieOrPersonalKey || m.Scope != "site" || m.Registration != operationcatalog.BaseRegistration || m.MachineHTTP != operationcatalog.PersonalKey || m.AdminMCP != operationcatalog.RemoteOAuth {
 				t.Fatalf("incorrect consent authority declaration: %+v", op)
 			}
 			if test.write {

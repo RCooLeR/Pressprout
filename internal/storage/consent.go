@@ -180,51 +180,81 @@ func (s *Store) saveConsentPolicyTx(ctx context.Context, tx *sql.Tx, site uuid.U
 	return err
 }
 
-func (s *Store) SetConsentSetting(ctx context.Context, site uuid.UUID, expected int64, in ConsentSetting) (ConsentSetting, error) {
+type preparedConsentSetting struct {
+	setting                     ConsentSetting
+	regional, notices, services []byte
+}
+
+func prepareConsentSetting(site uuid.UUID, expected int64, in ConsentSetting) (preparedConsentSetting, error) {
 	if site == uuid.Nil || expected < 0 || expected >= maxConsentRevision {
-		return ConsentSetting{}, ErrInvalid
+		return preparedConsentSetting{}, ErrInvalid
 	}
 	in.Version = expected + 1
 	if in.Regional == nil {
 		in.Regional = defaultConsentRegional()
 	}
 	if _, err := consentPolicy(site, uuid.Nil, in, MeasurementSetting{}); err != nil {
+		return preparedConsentSetting{}, err
+	}
+	regional, err := json.Marshal(in.Regional)
+	if err != nil {
+		return preparedConsentSetting{}, ErrInvalid
+	}
+	notices, err := json.Marshal(in.Notices)
+	if err != nil {
+		return preparedConsentSetting{}, ErrInvalid
+	}
+	services, err := json.Marshal(in.Services)
+	if err != nil || len(services) > consent.MaxPolicyBytes {
+		return preparedConsentSetting{}, ErrInvalid
+	}
+	return preparedConsentSetting{in, regional, notices, services}, nil
+}
+
+// setConsentSettingTx holds the recovery, consent and measurement locks in native order.
+func (s *Store) setConsentSettingTx(ctx context.Context, tx *sql.Tx, site uuid.UUID, expected int64, in preparedConsentSetting) (ConsentSetting, consent.Policy, error) {
+	if err := s.readyForMeasurementTx(ctx, tx); err != nil {
+		return ConsentSetting{}, consent.Policy{}, err
+	}
+	if err := s.ensureConsentSettingsTx(ctx, tx, site); err != nil {
+		return ConsentSetting{}, consent.Policy{}, err
+	}
+	current, err := s.consentSettingTx(ctx, tx, site, true)
+	if err != nil {
+		return ConsentSetting{}, consent.Policy{}, err
+	}
+	if current.Version != expected {
+		return ConsentSetting{}, consent.Policy{}, ErrConflict
+	}
+	_, err = tx.ExecContext(ctx, s.bind("UPDATE consent_settings SET enabled=?,notices_json=?,choice_ttl_days=?,receipt_retention_days=?,services_json=?,settings_version=?,regional_policy_json=? WHERE site_id=?"), in.setting.Enabled, string(in.notices), in.setting.ChoiceTTLDays, in.setting.ReceiptRetentionDays, string(in.services), in.setting.Version, string(in.regional), s.id(site))
+	if err != nil {
+		return ConsentSetting{}, consent.Policy{}, err
+	}
+	setting, policy, err := s.consentPolicyTx(ctx, tx, site, true)
+	if err != nil {
+		return ConsentSetting{}, consent.Policy{}, err
+	}
+	if err = s.saveConsentPolicyTx(ctx, tx, site, policy, s.now().UTC()); err != nil {
+		return ConsentSetting{}, consent.Policy{}, err
+	}
+	return setting, policy, nil
+}
+
+func (s *Store) SetConsentSetting(ctx context.Context, site uuid.UUID, expected int64, in ConsentSetting) (ConsentSetting, error) {
+	prepared, err := prepareConsentSetting(site, expected, in)
+	if err != nil {
 		return ConsentSetting{}, err
 	}
-	regional, _ := json.Marshal(in.Regional)
-	notices, _ := json.Marshal(in.Notices)
-	raw, err := json.Marshal(in.Services)
-	if err != nil || len(raw) > consent.MaxPolicyBytes {
-		return ConsentSetting{}, ErrInvalid
-	}
+	var result ConsentSetting
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		if err := s.readyForMeasurementTx(ctx, tx); err != nil {
-			return err
-		}
-		if err := s.ensureConsentSettingsTx(ctx, tx, site); err != nil {
-			return err
-		}
-		current, err := s.consentSettingTx(ctx, tx, site, true)
-		if err != nil {
-			return err
-		}
-		if current.Version != expected {
-			return ErrConflict
-		}
-		_, err = tx.ExecContext(ctx, s.bind("UPDATE consent_settings SET enabled=?,notices_json=?,choice_ttl_days=?,receipt_retention_days=?,services_json=?,settings_version=?,regional_policy_json=? WHERE site_id=?"), in.Enabled, string(notices), in.ChoiceTTLDays, in.ReceiptRetentionDays, string(raw), in.Version, string(regional), s.id(site))
-		if err != nil {
-			return err
-		}
-		_, policy, err := s.consentPolicyTx(ctx, tx, site, true)
-		if err != nil {
-			return err
-		}
-		return s.saveConsentPolicyTx(ctx, tx, site, policy, s.now().UTC())
+		var e error
+		result, _, e = s.setConsentSettingTx(ctx, tx, site, expected, prepared)
+		return e
 	})
 	if err != nil {
 		return ConsentSetting{}, err
 	}
-	return in, nil
+	return result, nil
 }
 
 // ConsentReceiptStore implements durable, site-bound anonymous receipts.
