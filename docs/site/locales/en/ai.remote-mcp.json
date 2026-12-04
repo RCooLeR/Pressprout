@@ -2,7 +2,7 @@
   "status": "technically-checked",
   "locale": "en",
   "title": "Connect an AI client with explicit CMS permissions",
-  "facts_sha256": "39c3359aed36ea22b92834b0ad1467cf2d2b22d8f60d495e1fefeb7a76f5f86e",
+  "facts_sha256": "1250164f8137a51e7630ee7ed1dd89f0f9eaf8acecdfb50750988c5f8efef24c",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -2199,6 +2199,397 @@
         }
       },
       {
+        "id": "ed694881-3fb6-4b24-99d7-de12bd977342",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Check the core schema and crawler settings"
+        }
+      },
+      {
+        "id": "2f883de6-e674-468e-abca-ee8d16879f57",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For a current unrestricted site operator, approve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getSiteHealth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getCrawlerReadiness",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately under "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Each takes an empty argument object."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Site health returns the database engine, the numeric part of the server version and the core migration journal. Check "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema.dirty",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and compare "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema.required",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". A match does not verify backups, mail or theme behavior."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Crawler readiness gives the configured public origin, robots and sitemap URLs. If "
+                  },
+                  {
+                    "type": "text",
+                    "text": "runtime",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " is null, the host did not report its settings. A runtime object with false flags explicitly reports disabled services. Check "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public_content_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "llms_txt",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " independently."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The list in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "runtime.configured_routes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " contains up to 32 configured paths. The report makes no external requests. A listed route can be unavailable or point to an alias. See "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site/examples/editorial-api.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for examples of both reports."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6223a3f8-af7e-4771-b38d-f5c5e4b81c3c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Inspect exact redirects and prefix rules"
+        }
+      },
+      {
+        "id": "565483d7-4f93-4da5-80cc-d50fc47ea726",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Approve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listSiteRedirects",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listPrefixRedirects",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately under "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The operator must have unrestricted site access. The server selects the publication host."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Only the exact list accepts "
+                  },
+                  {
+                    "type": "text",
+                    "text": "q",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", a literal case-sensitive path fragment of up to 256 UTF-8 bytes. Both lists default to 50 items and accept "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from 1 to 100. Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on the same list. Keep the final "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/*",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on a prefix cursor."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A private publication can retain exact aliases with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " set to false and no "
+                  },
+                  {
+                    "type": "text",
+                    "text": "target_path",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Withdrawal removes the article’s aliases. Prefix rules can exist before the deployment applies them. Check the prefix page’s "
+                  },
+                  {
+                    "type": "text",
+                    "text": "enabled",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " value. Neither read grants redirect changes."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "a99dfbdb-36db-4df1-b3a3-6d8fc94e9a8e",
         "type": "core.heading",
         "version": 1,
@@ -2386,6 +2777,245 @@
                   {
                     "type": "text",
                     "text": ". Defaults can immediately affect public metadata, robots rules and sitemaps. On conflict, reread the corresponding resource and review the intended changes."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ed80b8b1-8873-427a-8383-bd58415ab72b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Count accounts or find role holders"
+        }
+      },
+      {
+        "id": "00505770-e939-4f7e-a65b-bf60a9d88bc2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Approve only the account tools the operator needs under "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Each requires an unrestricted site operator. To check staffing without seeing usernames, call "
+                  },
+                  {
+                    "type": "text",
+                    "text": "countManagedUsers",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with an empty object."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The response includes "
+                  },
+                  {
+                    "type": "text",
+                    "text": "total",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and one entry in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "roles",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " per effective role with holders. With more than 1,024 held roles, the request fails with a tool error instead of returning incomplete totals."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listManagedUsers",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to find holders by "
+                  },
+                  {
+                    "type": "text",
+                    "text": "role",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or username "
+                  },
+                  {
+                    "type": "text",
+                    "text": "prefix",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Lists default to 50 items and accept "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from 1 to 100. Keep the filters and pass the returned "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " username as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "To inspect one account, call "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getManagedUser",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "user_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The result includes "
+                  },
+                  {
+                    "type": "text",
+                    "text": "data",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Account reads include the username, role, any language or article restriction and the presence of sign-in methods. They omit email addresses and credentials. An account erased before the final check cannot appear in the response. These permissions grant no changes."
                   }
                 ]
               }
