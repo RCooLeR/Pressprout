@@ -235,6 +235,7 @@ func PerCallRoutes() []Route {
 	result = append(result, ReadingSettingsRoutes()...)
 	result = append(result, SearchSettingsRoutes()...)
 	result = append(result, MediaSelectionRoutes()...)
+	result = append(result, AccountAuditRoutes()...)
 	result = append(result, ManagedAccountRoutes()...)
 	result = append(result, RoleDiscoveryRoutes()...)
 	result = append(result, RoleWriteRoutes()...)
@@ -481,6 +482,18 @@ func DiagnosticReadRoutes() []Route {
 func DiagnosticReadOperation(method, pattern string) string {
 	for _, route := range DiagnosticReadRoutes() {
 		if pattern == route.Pattern && (method == route.Method || method == "HEAD") {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func AccountAuditRoutes() []Route {
+	return []Route{{"listAccountActivity", "GET", "GET /api/v1/users/activity", "listAccountActivity"}, {"listManagedUserGrantHistory", "GET", "GET /api/v1/users/{id}/grant-history", "listManagedUserGrantHistory"}}
+}
+func AccountAuditOperation(method, pattern string) string {
+	for _, route := range AccountAuditRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
 			return route.ID
 		}
 	}

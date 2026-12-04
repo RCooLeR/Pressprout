@@ -25,6 +25,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if op := machineops.AccountAuditOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.DiagnosticReadOperation(method, pattern); op != "" {
 		return op
 	}
@@ -175,6 +178,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	}
 	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/content/"), "/")
 	pathID := parts[0]
+	isAccountAudit := machineops.AccountAuditOperation(r.Method, pattern) != ""
 	isManagedAccounts := machineops.ManagedAccountOperation(r.Method, pattern) != ""
 	isMediaSelections := machineops.MediaSelectionOperation(r.Method, pattern) != ""
 	isRoleWrite := machineops.RoleWriteOperation(r.Method, pattern) != ""
@@ -201,7 +205,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	isAnalytics := machineops.AnalyticsOperation(r.Method, pattern) != ""
 	isDiscussion := machineops.DiscussionOperation(r.Method, pattern) != ""
 	target, err := uuid.Parse(pathID)
-	if !isDiagnosticRead && !isManagedAccounts && !isRedirectRead && !isMediaSelections && !isRoles && !isForms && !isReviewQueue && !isSEO && !isSchema && !isCreate && !isNavigation && !isCollection && !isTaxonomyWrite && !isTaxonomyInspection && !isSearch && !isMedia && !isMediaWrite && !isReading && !isConsent && !isMeasurement && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
+	if !isAccountAudit && !isDiagnosticRead && !isManagedAccounts && !isRedirectRead && !isMediaSelections && !isRoles && !isForms && !isReviewQueue && !isSEO && !isSchema && !isCreate && !isNavigation && !isCollection && !isTaxonomyWrite && !isTaxonomyInspection && !isSearch && !isMedia && !isMediaWrite && !isReading && !isConsent && !isMeasurement && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
 		failure(w, storage.ErrNotFound)
 		return true
 	}
@@ -245,7 +249,19 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	authority := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: a.siteID, ActorID: identity.OwnerID, ExpectedEpoch: epoch, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, Operation: operation}
 	tracked := &personalKeyResponse{ResponseWriter: w}
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
-	if isManagedAccounts {
+	if isAccountAudit {
+		userID := uuid.Nil
+		if operation == "listManagedUserGrantHistory" {
+			raw := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/v1/users/"), "/grant-history")
+			id, err := uuid.Parse(raw)
+			if err != nil || id == uuid.Nil || id.String() != raw {
+				failure(tracked, storage.ErrNotFound)
+				return true
+			}
+			userID = id
+		}
+		a.authorityAccountAudit(tracked, r, storage.OperationAuthority(authority), operation, userID)
+	} else if isManagedAccounts {
 		userID := uuid.Nil
 		if operation == "getManagedUser" {
 			raw := strings.TrimPrefix(r.URL.Path, "/api/v1/users/")

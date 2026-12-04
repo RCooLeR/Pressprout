@@ -252,6 +252,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = managedAccountFields(route.ID)
 			description = "Read the explicitly approved account metadata with a current unrestricted site operator grant. No credentials or email are included."
 		}
+		if route.ID == "listAccountActivity" || route.ID == "listManagedUserGrantHistory" {
+			fields, required = accountAuditFields(route.ID)
+			description = "Read redacted account activity or one account grant history with an exact current site operator grant. No credentials or email addresses are returned."
+		}
 		if definition.Domain == "roles" {
 			if definition.Effect == "write" {
 				fields, required = roleWriteFields(route.ID)
@@ -399,6 +403,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(route.ID == "deleteTaxonomyTerm" || route.ID == "trashArticle" || route.ID == "publish" || route.ID == "unpublish" || route.ID == "schedule" || route.ID == "cancelSchedule" || route.ID == "setSiteSEOSettings")}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			if route.ID == "restoreRevision" {
 				return s.restoreRevisionTool(ctx, remote, req)
+			}
+			if route.ID == "listAccountActivity" || route.ID == "listManagedUserGrantHistory" {
+				return s.accountAuditTool(ctx, remote, route.ID, req)
 			}
 			if definition.Domain == "users" {
 				return s.managedAccountTool(ctx, remote, route.ID, req)
