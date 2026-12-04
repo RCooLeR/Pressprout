@@ -29,6 +29,9 @@ var definitions = []Definition{
 	{"listEditorialReviews", 1, "reviews", "read", "editorial", "per_call"},
 	{"listEditorialReviewComments", 1, "reviews", "read", "article", "per_call"},
 	{"appendEditorialReviewComment", 1, "reviews", "write", "article", "per_call"},
+
+	{"trashArticle", 1, "content", "write", "article", "per_call"},
+	{"restoreTrashedArticle", 1, "content", "write", "article", "per_call"},
 	{"saveEditorialSEO", 1, "seo", "write", "article", "per_call"},
 	{"setArticleSEOFocus", 1, "seo", "write", "article", "per_call"},
 	{"setSiteSEOSettings", 1, "seo", "write", "site", "per_call"},

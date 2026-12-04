@@ -6165,6 +6165,8 @@
     "Change site SEO settings": "Endre nettstedets SEO-innstillinger",
     "Read editorial review queue": "Les køen for redaksjonell gjennomgang",
     "Read review comments": "Les vurderingskommentarer",
-    "Add review comments": "Legg til vurderingskommentar"
+    "Add review comments": "Legg til vurderingskommentar",
+    "Move articles to Trash": "Flytt artikler til papirkurven",
+    "Restore articles from Trash": "Gjenopprett artikler fra papirkurven"
   }
 }

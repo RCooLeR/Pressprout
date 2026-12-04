@@ -6165,6 +6165,8 @@
     "Change site SEO settings": "Site SEO ayarlarını değiştir",
     "Read editorial review queue": "Editoryal inceleme kuyruğunu görüntüle",
     "Read review comments": "İnceleme yorumlarını görüntüle",
-    "Add review comments": "İnceleme yorumu ekle"
+    "Add review comments": "İnceleme yorumu ekle",
+    "Move articles to Trash": "Makaleleri Çöp Kutusu'na taşı",
+    "Restore articles from Trash": "Makaleleri Çöp Kutusu'ndan geri yükle"
   }
 }

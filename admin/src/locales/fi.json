@@ -6165,6 +6165,8 @@
     "Change site SEO settings": "Muuta sivuston SEO-asetuksia",
     "Read editorial review queue": "Lue toimituksellisen tarkastuksen jono",
     "Read review comments": "Lue tarkastuskommentit",
-    "Add review comments": "Lisää tarkastuskommentti"
+    "Add review comments": "Lisää tarkastuskommentti",
+    "Move articles to Trash": "Siirrä artikkelit roskakoriin",
+    "Restore articles from Trash": "Palauta artikkelit roskakorista"
   }
 }
