@@ -6,49 +6,23 @@ import (
 	"net/http"
 
 	"pressprout/internal/access"
+	"pressprout/internal/schemaservice"
 	"pressprout/internal/storage"
 )
 
 // A field group outside a content type lives in one location: an options page, the terms of
 // one taxonomy, or user profiles. The desk's field group builder reads and defines them here
 // with the same field definitions and versioning contract as the operator CLI.
-type fieldGroupDocument struct {
-	Location string                    `json:"location"`
-	Key      string                    `json:"key"`
-	Title    string                    `json:"title"`
-	Version  int64                     `json:"version"`
-	Fields   []storage.FieldDefinition `json:"fields"`
-}
+type fieldGroupDocument = schemaservice.FieldGroup
 
 type fieldGroupInput struct {
 	Title  string                    `json:"title"`
 	Fields []storage.FieldDefinition `json:"fields"`
 }
 
-func fieldGroupLocation(location string) bool {
-	switch location {
-	case "options", "category", "tag", "users":
-		return true
-	}
-	return false
-}
-
+func fieldGroupLocation(location string) bool { return schemaservice.ValidFieldGroupLocation(location) }
 func (a *API) readFieldGroup(ctx context.Context, location, key string) (fieldGroupDocument, error) {
-	document := fieldGroupDocument{Location: location, Key: key}
-	switch location {
-	case "options":
-		page, err := a.store.OptionPage(ctx, a.siteID, key)
-		document.Title, document.Version, document.Fields = page.Title, page.Version, page.Fields
-		return document, err
-	case "users":
-		group, err := a.store.UserFieldGroup(ctx, a.siteID, key)
-		document.Title, document.Version, document.Fields = group.Title, group.Version, group.Fields
-		return document, err
-	default:
-		group, err := a.store.TaxonomyFieldGroup(ctx, a.siteID, location, key)
-		document.Title, document.Version, document.Fields = group.Title, group.Version, group.Fields
-		return document, err
-	}
+	return schemaservice.ReadFieldGroupDefinition(ctx, a.store, a.siteID, location, key)
 }
 
 func (a *API) defineFieldGroup(ctx context.Context, location, key string, expected int64, input fieldGroupInput) (fieldGroupDocument, error) {
@@ -80,6 +54,10 @@ func (a *API) fieldGroup(w http.ResponseWriter, r *http.Request, p access.Princi
 	location, key := r.PathValue("location"), r.PathValue("key")
 	if !fieldGroupLocation(location) || !storage.ValidOptionPageKey(key) {
 		problem(w, http.StatusNotFound, "not-found", "The field group was not found.")
+		return
+	}
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		a.nativeSchemaConfiguration(w, r, p, "getFieldGroup")
 		return
 	}
 	ctx := r.Context()
