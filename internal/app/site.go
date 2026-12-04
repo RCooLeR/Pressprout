@@ -43,6 +43,7 @@ import (
 type siteConfig struct {
 	publicContentAPIOrigins []string
 	publicFormOrigins       []string
+	publicDiscussionOrigins []string
 	llmsTXT                 bool
 	llmsPaths               []string
 	adminBundle             *admin.Bundle
@@ -97,6 +98,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		return nil, err
 	}
 	if err := forms.ValidateOrigins(c.publicFormOrigins); err != nil {
+		return nil, err
+	}
+	if _, err := httpserver.NewVisitorCommandOrigins("public-discussion-origin", c.publicDiscussionOrigins); err != nil {
 		return nil, err
 	}
 	var assistant httpapi.TextAssistant
@@ -203,7 +207,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if err != nil {
 		return nil, err
 	}
-	discussion, err := httpserver.NewDiscussionWithThemes(siteID, hostID, c.public, store, currentTheme)
+	discussion, err := httpserver.NewDiscussionWithThemes(siteID, hostID, c.public, store, currentTheme, c.publicDiscussionOrigins...)
 	if err != nil {
 		return nil, err
 	}

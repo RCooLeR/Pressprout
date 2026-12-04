@@ -55,7 +55,7 @@ type handler struct {
 	site           uuid.UUID
 	origin         string
 	store          Store
-	allowedOrigins map[string]struct{}
+	allowedOrigins httpserver.VisitorCommandOrigins
 }
 
 func NewHandler(site uuid.UUID, origin string, store Store, allowedOrigins ...string) (http.Handler, error) {
