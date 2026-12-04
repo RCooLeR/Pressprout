@@ -149,9 +149,13 @@ func TestCheckedInCorpusCanBePackagedByTopic(t *testing.T) {
 	schema.Definition.SiteID = uuid.MustParse("77581858-3294-46ef-8e20-c21e6a9258d4")
 	source := uuid.MustParse("77581858-3294-46ef-8e20-c21e6a9258d3")
 	seen := make(map[uuid.UUID]bool)
+	others := make(map[string]int)
 	authored := make(map[string][]byte, len(bundle.Editions))
 	for _, e := range bundle.Editions {
 		authored[e.TopicID+"/"+e.Locale] = e.Body
+		if e.Locale != "en" {
+			others[e.TopicID]++
+		}
 	}
 	for _, topic := range bundle.Topics {
 		in := Options{SourceID: source, Schema: schema, Bundle: bundle, Topic: topic.ID, AnchorLocale: "en", Phase: "anchor"}
@@ -163,6 +167,9 @@ func TestCheckedInCorpusCanBePackagedByTopic(t *testing.T) {
 		seen[anchorEntry.ContentID] = true
 		if !bytes.Equal(anchorEntry.Document.Body, authored[topic.ID+"/en"]) {
 			t.Fatal("anchor body changed")
+		}
+		if others[topic.ID] == 0 {
+			continue
 		}
 		in.Phase = "editions"
 		in.AnchorReceipt = &storage.ContentPromotionReceipt{Fingerprint: strings.Repeat("c", 64), Entries: []storage.ContentPromotionDraft{{SourceContentID: anchorEntry.ContentID, ContentID: uuid.New(), Revision: 1, Version: 1}}}
