@@ -176,62 +176,11 @@ func (a *API) taxonomyTerms(w http.ResponseWriter, r *http.Request, p access.Pri
 			problem(w, 403, "forbidden", "Term registration requires an administrator.")
 			return
 		}
-		var in struct {
-			ID          uuid.UUID                         `json:"term_id,omitempty"`
-			Kind        string                            `json:"kind"`
-			Locale      string                            `json:"locale"`
-			Label       string                            `json:"label"`
-			Slug        string                            `json:"slug"`
-			Description *string                           `json:"description,omitempty"`
-			ParentID    *string                           `json:"parent_id,omitempty"`
-			Expected    *storage.TaxonomyTermLocalization `json:"expected,omitempty"`
-		}
-		if !decode(w, r, &in, 64<<10) {
+		authority, ok := a.draftAuthority(w, r, p)
+		if !ok {
 			return
 		}
-		// An absent parent keeps the stored one; an empty string moves the
-		// term to the top level.
-		var parent *uuid.UUID
-		if in.ParentID != nil {
-			value := uuid.Nil
-			if *in.ParentID != "" {
-				parsed, err := uuid.Parse(*in.ParentID)
-				if err != nil || parsed == uuid.Nil {
-					problem(w, http.StatusUnprocessableEntity, "taxonomy-parent", "Choose a parent category from this site.")
-					return
-				}
-				value = parsed
-			}
-			parent = &value
-		}
-		term, err := a.store.RegisterTaxonomyTerm(r.Context(), storage.TaxonomyTermInput{SiteID: a.siteID,
-			TermID: in.ID, Kind: in.Kind, Locale: in.Locale, Label: in.Label, Slug: in.Slug,
-			Description: in.Description, ParentID: parent, Expected: in.Expected})
-		if errors.Is(err, storage.ErrTaxonomyParent) {
-			problem(w, http.StatusUnprocessableEntity, "taxonomy-parent",
-				"Choose a parent category that is neither this category nor one of its subcategories. Tags have no parent.")
-			return
-		}
-		if err != nil {
-			var conflict *storage.TaxonomyLocalizationConflict
-			if errors.As(err, &conflict) {
-				w.Header().Set("Content-Type", "application/problem+json")
-				w.WriteHeader(http.StatusConflict)
-				json.NewEncoder(w).Encode(map[string]any{
-					"type": "urn:pressprout:problem:taxonomy-localization-changed", "status": http.StatusConflict,
-					"title":   "This term changed since you opened it. Review the current label and archive slug.",
-					"current": conflict.Current,
-				})
-				return
-			}
-			failure(w, err)
-			return
-		}
-		status := http.StatusOK
-		if in.ID == uuid.Nil {
-			status = http.StatusCreated
-		}
-		writeJSON(w, status, term)
+		a.authorityTaxonomyWrite(w, r, storage.OperationAuthority(authority), "createTaxonomyTerm", true)
 		return
 	}
 	locale := r.URL.Query().Get("locale")

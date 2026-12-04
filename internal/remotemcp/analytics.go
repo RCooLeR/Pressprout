@@ -286,6 +286,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = translationInputFields()
 			description = "List readable translations of the specified source using current account and credential restrictions."
 		}
+		if definition.Domain == "taxonomy" {
+			fields, required = taxonomyWriteFields(route.ID)
+			description = "Create or update a taxonomy term with the exact site-wide operator grant. Updates require the full current localization and parent snapshot. Inspect terms before retrying uncertain writes."
+		}
 		if route.ID == "listTaxonomyTerms" {
 			fields, required = taxonomyInputFields()
 			description = "List taxonomy terms in an allowed locale. Article and type restrictions are not supported; counts require an unrestricted site operator."
@@ -355,6 +359,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			}
 			if route.ID == "listTranslations" {
 				return s.translationTool(ctx, remote, req)
+			}
+			if definition.Domain == "taxonomy" {
+				return s.taxonomyWriteTool(ctx, remote, route.ID, req)
 			}
 			if route.ID == "listTaxonomyTerms" {
 				return s.taxonomyTool(ctx, remote, req)
