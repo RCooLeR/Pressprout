@@ -15,17 +15,43 @@ import (
 	"pressprout/internal/diagnostics"
 )
 
-// ListPublishedType resolves the active registry label and canonical
-// publications in one snapshot. A configured custom archive or an explicitly
-// attached public page can render before its first publication.
+// PublicArchiveChoice describes a public filter menu without private field metadata.
+type PublicArchiveChoice struct {
+	Key     string        `json:"key"`
+	Label   string        `json:"label"`
+	Options []FieldChoice `json:"options"`
+}
+
+// PublicTypeCollection keeps cards and their current public choice declarations
+// in the same read snapshot; private field definitions never leave storage.
+type PublicTypeCollection struct {
+	Label   string
+	Items   []PublishedItem
+	Choices []PublicArchiveChoice
+	Policy  int64
+}
+
+// ListPublishedType resolves canonical publications in one snapshot.
+// Explicit archives can render before their first publication.
 func (s *Store) ListPublishedType(ctx context.Context, q ArchiveQuery, namespace, key string) (string, []PublishedItem, error) {
+	page, err := s.listPublishedTypeCollection(ctx, q, namespace, key, false)
+	return page.Label, page.Items, err
+}
+
+// ReadPublishedTypeCollection shares the native archive selection and visibility
+// gates, and includes only public, filterable choice declarations.
+func (s *Store) ReadPublishedTypeCollection(ctx context.Context, q ArchiveQuery, namespace, key string) (PublicTypeCollection, error) {
+	return s.listPublishedTypeCollection(ctx, q, namespace, key, true)
+}
+
+func (s *Store) listPublishedTypeCollection(ctx context.Context, q ArchiveQuery, namespace, key string, includeChoices bool) (PublicTypeCollection, error) {
 	if q.SiteID == uuid.Nil || q.HostID == uuid.Nil || q.TypeID != uuid.Nil || q.Filter != nil ||
 		len(namespace) == 0 || len(namespace) > 64 || len(key) == 0 || len(key) > 64 || !portableText(namespace+key) {
-		return "", nil, ErrInvalid
+		return PublicTypeCollection{}, ErrInvalid
 	}
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	if err != nil {
-		return "", nil, err
+		return PublicTypeCollection{}, err
 	}
 	defer tx.Rollback()
 	var registeredNamespace, registeredKey, label string
@@ -36,14 +62,14 @@ func (s *Store) ListPublishedType(ctx context.Context, q ArchiveQuery, namespace
 		s.id(q.SiteID), namespace, key).Scan(&q.TypeID, &registeredNamespace, &registeredKey, &label)
 	diagnostics.SQL(ctx, "public_archive_type", query, started)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil, ErrNotFound
+		return PublicTypeCollection{}, ErrNotFound
 	}
 	if err != nil {
-		return "", nil, err
+		return PublicTypeCollection{}, err
 	}
 	// Some registry collations ignore trailing spaces. Route identities are exact.
 	if registeredNamespace != namespace || registeredKey != key {
-		return "", nil, ErrNotFound
+		return PublicTypeCollection{}, ErrNotFound
 	}
 	q.typedArchive = true
 	explicit := q.ArchiveSlug != "" || q.AttachedPage
@@ -51,10 +77,10 @@ func (s *Store) ListPublishedType(ctx context.Context, q ArchiveQuery, namespace
 		archive, err := scanTypeArchive(tx.QueryRowContext(ctx, s.bind(typeArchiveColumns+
 			` WHERE t.site_id=? AND t.type_id=? AND t.provisioning_state='active'`), s.id(q.SiteID), s.id(q.TypeID)))
 		if err != nil {
-			return "", nil, err
+			return PublicTypeCollection{}, err
 		}
 		if !archive.Enabled || q.ArchiveSlug != "" && q.ArchiveSlug != archive.Slug {
-			return "", nil, ErrNotFound
+			return PublicTypeCollection{}, ErrNotFound
 		}
 	}
 	probe := q
@@ -67,57 +93,70 @@ func (s *Store) ListPublishedType(ctx context.Context, q ArchiveQuery, namespace
 			// conventional archive whose type may contain only private items.
 			public, err := s.listPublished(ctx, probe, uuid.Nil, tx, nil)
 			if err != nil {
-				return "", nil, err
+				return PublicTypeCollection{}, err
 			}
 			if len(public) == 0 {
-				return "", nil, ErrNotFound
+				return PublicTypeCollection{}, ErrNotFound
 			}
 		}
 		policy, active, err = s.archiveFieldPolicy(ctx, tx, q)
 		if err != nil {
-			return "", nil, err
+			return PublicTypeCollection{}, err
 		}
 		q.Filter, err = archiveChoiceFilter(active, q.ChoiceFilters)
 		if err != nil {
-			return "", nil, err
+			return PublicTypeCollection{}, err
 		}
 		q.choiceFields = active
 		q.choiceSchemas, err = s.archiveChoiceSchemas(ctx, tx, q, policy)
 		if err != nil {
-			return "", nil, err
+			return PublicTypeCollection{}, err
 		}
 	}
 	rows, err := s.listPublished(ctx, q, uuid.Nil, tx, nil)
 	if err != nil {
-		return "", nil, err
+		return PublicTypeCollection{}, err
 	}
 	if len(rows) == 0 && !explicit && q.Filter == nil {
 		if q.After == nil {
-			return "", nil, ErrNotFound
+			return PublicTypeCollection{}, ErrNotFound
 		}
 		public, err := s.listPublished(ctx, probe, uuid.Nil, tx, nil)
 		if err != nil {
-			return "", nil, err
+			return PublicTypeCollection{}, err
 		}
 		if len(public) == 0 {
-			return "", nil, ErrNotFound
+			return PublicTypeCollection{}, ErrNotFound
 		}
 	}
-	if len(rows) != 0 {
+	if len(rows) != 0 || includeChoices {
 		if policy == 0 {
 			policy, active, err = s.archiveFieldPolicy(ctx, tx, q)
 			if err != nil {
-				return "", nil, err
+				return PublicTypeCollection{}, err
 			}
 		}
 		if err := s.loadArchiveCards(ctx, tx, q, rows, policy, active); err != nil {
-			return "", nil, err
+			return PublicTypeCollection{}, err
+		}
+	}
+	choices := []PublicArchiveChoice{}
+	if includeChoices {
+		for _, field := range active {
+			if field.ParentID != uuid.Nil || field.Kind != "text" || !field.Public || !field.Filterable || field.Choices == "" {
+				continue
+			}
+			options, err := field.Choices.Options()
+			if err != nil {
+				return PublicTypeCollection{}, err
+			}
+			choices = append(choices, PublicArchiveChoice{Key: field.Key, Label: field.Label, Options: options})
 		}
 	}
 	if err := tx.Commit(); err != nil {
-		return "", nil, err
+		return PublicTypeCollection{}, err
 	}
-	return label, rows, nil
+	return PublicTypeCollection{Label: label, Items: rows, Choices: choices, Policy: policy}, nil
 }
 
 func (s *Store) archiveFieldPolicy(ctx context.Context, tx *sql.Tx, q ArchiveQuery) (int64, []FieldDefinition, error) {

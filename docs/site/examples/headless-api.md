@@ -1,4 +1,4 @@
-# Build a public category browser
+# Build a public reader with categories, search and article views
 
 This example connects a frontend to Pressprout's anonymous public API. It works
 with ordinary content types and public taxonomy assignments. It needs no admin
@@ -8,12 +8,21 @@ Enable `--public-content-api` on the CMS server. For a browser served from anoth
 origin, also configure `--public-content-api-origin https://frontend.example`.
 Use the deployment's public origin for `publicOrigin` below. The [public API
 reference](../../public-content-api.md) describes its visibility, CORS and
-pagination rules; the [React and Vue readers](../../../examples/frontends/README.md)
-show complete applications and structured body rendering.
+pagination rules. Run these snippets together in a modern browser. To start
+with a complete application, try either reader.
+
+- [Reading Room in React](../../../examples/frontends/reading-room-react/README.md)
+  shows a [desktop list and mobile article](../../../examples/frontends/reading-room-react/README.md#example-screens).
+  Follow [App.tsx](../../../examples/frontends/reading-room-react/src/App.tsx)
+  for route changes and cancellation.
+- [Field Notes in Vue](../../../examples/frontends/field-notes-vue/README.md)
+  shows [desktop and right-to-left mobile search](../../../examples/frontends/field-notes-vue/README.md#example-screens).
+  Follow [useReader.ts](../../../examples/frontends/field-notes-vue/src/useReader.ts)
+  for paging and language changes.
 
 ## Make anonymous, bounded requests
 
-The helper accepts only the three list endpoints used by this walkthrough. It
+The helper accepts only the four list endpoints used by this walkthrough. It
 uses URL query encoding, omits cookies and treats a failed request as an error.
 In particular, a temporary 503 must not clear the screen as though the category
 had no articles.
@@ -30,7 +39,7 @@ class PublicAPIError extends Error {
 }
 
 async function readPage(endpoint, query) {
-  if (!["terms", "types", "content"].includes(endpoint)) {
+  if (!["terms", "types", "content", "search"].includes(endpoint)) {
     throw new Error("Unsupported list endpoint");
   }
   const url = new URL(apiPath + endpoint, publicOrigin);
@@ -131,10 +140,9 @@ retry deliberately.
 
 ## Render titles and native links safely
 
-The public API returns authored text. Put titles into text nodes rather than
-HTML. This small renderer intentionally opens each article's native public
-page; a fully headless renderer can follow the returned `detail_url` and render
-the supported public blocks as demonstrated by the React and Vue readers.
+Use text nodes for authored titles. This small renderer opens each article's
+native public page. A headless renderer can follow the returned `detail_url` and
+render the supported public blocks as the React and Vue readers do.
 
 ```javascript
 function renderArticleLinks(container, page) {
@@ -160,3 +168,189 @@ Discover terms again in the target locale: an available article translation
 does not imply that every category has a localization there. Browser history,
 loading states, an accessible language chooser and cancellation of outdated
 requests belong in the frontend around these functions.
+
+## Keep search results and their continuation together
+
+Call `searchStories({locale: "en", q: "reading"})` for a keyword search.
+Save the returned `next` object alongside the results. A **More stories**
+button can pass it back to the same function. Discard it when the query,
+language or type changes. Even an empty page can have another cursor if a
+publication changed while the server was checking the results.
+
+```javascript
+async function searchStories({locale, q, type = "", mode = "keyword", after = ""}) {
+  if (mode === "hybrid" && (type || after)) {
+    throw new Error("Hybrid search has one page and no type selector");
+  }
+  const query = new URLSearchParams({locale, q, mode, limit: "20"});
+  if (type) query.set("type", type);
+  if (after) query.set("after", after);
+  const page = await readPage("search", query);
+  return {
+    items: page.items,
+    mode: page.mode,
+    fallback: page.fallback,
+    next: mode === "keyword" && page.next_cursor
+      ? {locale, q, type, mode, after: page.next_cursor}
+      : null,
+  };
+}
+```
+
+For a single page of blended results, pass `mode: "hybrid"`. Show the actual
+`mode` in the response. If `fallback` is true, explain that the reader is
+seeing keyword results. Offer a fresh keyword search for pagination. Even
+when fallback occurs, a hybrid request has no continuation. Field filters are
+available only in keyword mode with an exact type. Keep them unchanged across
+pages if you extend this example. Search responses use `no-store`.
+
+## Revalidate a story and handle withdrawal
+
+Pass a summary's `detail_url` to this one-entry reader. Await each call before
+starting the next. Keep the body and its validator together in memory and
+revalidate on every open. A `304` has no JSON body. A `404` can mean that the
+article was withdrawn or made private, even if it was visible a moment ago.
+
+```javascript
+let savedStory;
+
+async function openStory(detailURL) {
+  const url = new URL(detailURL);
+  if (url.origin !== publicOrigin.origin || url.username || url.password ||
+      url.pathname !== apiPath + "content/resolve" || url.hash) {
+    throw new Error("Unexpected article address");
+  }
+  const previous = savedStory?.url === url.href ? savedStory : undefined;
+  savedStory = undefined;
+  const response = await fetch(url, {
+    credentials: "omit",
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+    headers: previous ? {"If-None-Match": previous.etag} : {},
+  });
+  if (response.status === 304 && previous) {
+    savedStory = previous;
+    return previous.article;
+  }
+  if (response.status === 404) return null;
+  if (!response.ok) throw new PublicAPIError(response.status);
+  const article = await response.json();
+  const etag = response.headers.get("ETag");
+  const policy = response.headers.get("Cache-Control") || "";
+  if (etag && !/no-store/i.test(policy)) {
+    savedStory = {url: url.href, etag, article};
+  }
+  return article;
+}
+```
+
+Clear the previous article pane before opening a story. On `null`, show an
+unavailable message and refresh the list. On a timeout or `503`, show a retry
+action without displaying the saved body. This reader rejects redirects, so
+refresh discovery to pick up a moved article's current `detail_url`. An
+article containing a public aggregate uses `private, no-store` without an ETag.
+
+The example apps render a subset of structured blocks. Check `body.incomplete`,
+the format, version and block types. When your renderer cannot show a featured
+image, custom fields, a posts page or a module block, explain what is missing
+and link to `canonical_url`. Use returned links for native archives and
+translations. Avoid guessing routes from titles or language prefixes.
+
+## Read a page's collections
+
+After `openStory` succeeds, use the article's optional `collections_url` to
+discover its posts, attached archive or related cards. Ordinary articles may
+return an empty list. The examples below keep the server's ordering and page
+size. They make one request at a time.
+
+```javascript
+async function readCollections(address, after = "") {
+  const url = new URL(address);
+  if (url.origin !== publicOrigin.origin || url.username || url.password ||
+      url.pathname !== apiPath + "content/collections" || url.hash) {
+    throw new Error("Unexpected collection address");
+  }
+  if (after) url.searchParams.set("after", after);
+  const response = await fetch(url, {
+    credentials: "omit",
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) throw new PublicAPIError(response.status);
+  const data = await response.json();
+  if (!Array.isArray(data.collections)) throw new Error("Invalid collections");
+  return data.collections;
+}
+
+async function discoverCollections(article) {
+  if (!article?.collections_url) return [];
+  return readCollections(article.collections_url);
+}
+
+async function selectChoice(entry, key, value) {
+  const choice = entry.choices.find(item => item.key === key);
+  if (entry.kind !== "archive" ||
+      !choice?.options.some(option => option.value === value)) {
+    throw new Error("Choose an available archive option");
+  }
+  const url = new URL(entry.url);
+  url.searchParams.set("filter." + key, value);
+  const [selected] = await readCollections(url);
+  return selected;
+}
+
+async function moreCards(entry) {
+  if (!entry.next_cursor) return null;
+  const [next] = await readCollections(entry.url, entry.next_cursor);
+  return next;
+}
+```
+
+For example, call `const groups = await discoverCollections(article)`.
+Render each group's `items` with `renderArticleLinks` in its own container.
+If a group has `kind: "archive"`, show the labels from `choices`. Use
+`index_filter` as a suggested first control when provided. For a shelter
+archive offering the value `cat` for `species`, call
+`const selected = await selectChoice(archive, "species", "cat")` with that
+group. Replace the displayed cards when a filter changes.
+
+Pass `selected` to `moreCards` on a **More** click. The server supplies a
+fresh `url` retaining the selected filters and a separate `next_cursor`.
+Append the new page's items and keep that new page for the next click.
+Hide **More** when the cursor is absent. Related cards are a fixed selection
+and posts pages do not accept choice filters.
+
+On a stale cursor (400), rediscover the choices and restart. On 404, remove
+unavailable cards and check the source article again. A 503 calls for a
+retry, even if the previous request succeeded. This example rejects
+redirects, so refresh article discovery if the source moved.
+
+## Send visitors to the CMS for forms and discussion
+
+On a site with a published form keyed `contact`, use an ordinary link to
+`https://cms.example/_pressprout/forms/contact`. Replace the origin and key
+with your site's values. For comments, link to the article's `canonical_url`
+and use its discussion link when available. The native thread at
+`/_pressprout/discussion/{content-id}` displays approved comments and offers
+a reply form when allowed.
+
+The CMS pages supply the current form version or discussion request ID and
+submit URL-encoded data on their own origin. The form's optional
+`Accept: application/vnd.pressprout.form+json` response carries a receipt or
+problem and may ask the visitor to restart. It does not provide a form schema.
+Allowing the frontend origin for anonymous reads grants no cross-origin POST
+access to either service.
+
+## Preview a saved draft in the desk
+
+Save the draft, select **Create preview link**, then **Open preview**. Check
+the revision before comparing it with the published page. The preview opens
+as private HTML on the separate preview origin. It pins the saved revision
+and expires within ten minutes or sooner if the issuing session expires.
+Save again and create a fresh link to see newer edits.
+
+Keep preview URLs out of reader routes, caches, logs and analytics. Public
+resolve and search continue to reflect eligible publications. A preview link
+does not enable draft JSON access in a separate frontend.
