@@ -41,7 +41,7 @@ func TestMediaOperationsHTTPMCPContract(t *testing.T) {
 	epoch, err := s.RuntimeEpoch(ctx)
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
-	all := []string{"listMedia", "listMediaVersions"}
+	all := []string{"listMedia", "listMediaVersions", "listMediaMonths", "getImageDescription", "getMediaRights", "listMediaRightsHistory"}
 	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
@@ -145,7 +145,7 @@ func TestMediaOperationsHTTPMCPContract(t *testing.T) {
 	listed := rpc("tools/list", map[string]any{})
 	var tools []struct{ Name string }
 	must(json.Unmarshal(listed["tools"], &tools))
-	if len(tools) != 2 {
+	if len(tools) != len(all) {
 		t.Fatal("media consent exposed other tools")
 	}
 	register := func(siteID, fileID uuid.UUID, name string) storage.PrivateFileVersion {
@@ -194,6 +194,67 @@ func TestMediaOperationsHTTPMCPContract(t *testing.T) {
 	if len(versions.Items) != 2 || versions.Items[0].FileID != first.FileID || second.FileID != first.FileID {
 		t.Fatal("incorrect version list")
 	}
+	metadata := func(path, operation string, args any) json.RawMessage {
+		t.Helper()
+		native := desk("GET", path, session.Token, "", nil, 200)
+		machine := key("GET", path, "", nil, 200)
+		tool := call(operation, args, false)
+		var left, middle, right any
+		must(json.Unmarshal(native.Body.Bytes(), &left))
+		must(json.Unmarshal(machine.Body.Bytes(), &middle))
+		must(json.Unmarshal(tool, &right))
+		if !reflect.DeepEqual(left, middle) || !reflect.DeepEqual(left, right) {
+			t.Fatal("metadata transports differ", operation)
+		}
+		if machine.Header().Get("Cache-Control") != "private, no-store" || native.Header().Get("ETag") != machine.Header().Get("ETag") {
+			t.Fatal("metadata cache contract differs")
+		}
+		head := key("HEAD", path, "", nil, 200)
+		if head.Body.Len() != 0 || head.Header().Get("ETag") != machine.Header().Get("ETag") {
+			t.Fatal("metadata HEAD contract differs")
+		}
+		for _, field := range []string{"site_id", "storage_path", "checksum", "token", "secret"} {
+			if bytes.Contains(tool, []byte(`"`+field+`"`)) {
+				t.Fatal("unexpected private storage metadata", field)
+			}
+		}
+		return tool
+	}
+	metadata(path+"/months", "listMediaMonths", map[string]any{})
+	versionPath := "/api/v1/media/versions/" + first.ID.String()
+	versionArgs := map[string]any{"version_id": first.ID.String()}
+	metadata(versionPath+"/description", "getImageDescription", versionArgs)
+	desk("PUT", versionPath+"/description", session.Token, `"0"`, map[string]any{"description": "Garden at sunrise"}, 200)
+	description := metadata(versionPath+"/description", "getImageDescription", versionArgs)
+	if !bytes.Contains(description, []byte("Garden at sunrise")) {
+		t.Fatal("saved description absent")
+	}
+	metadata(versionPath+"/rights", "getMediaRights", versionArgs)
+	for revision, credit := range []string{"First credit", "Updated credit"} {
+		desk("PUT", versionPath+"/rights?territory=UA", session.Token, versionTag(int64(revision)), storage.MediaRightsTerms{Credit: credit}, 200)
+	}
+	metadata(versionPath+"/rights?territory=UA", "getMediaRights", map[string]any{"version_id": first.ID.String(), "territory": "UA"})
+	var rightsPage mediaservice.RightsPage
+	must(json.Unmarshal(metadata(versionPath+"/rights/history?territory=UA&limit=1", "listMediaRightsHistory", map[string]any{"version_id": first.ID.String(), "territory": "UA", "limit": 1}), &rightsPage))
+	if len(rightsPage.Items) != 1 || rightsPage.Items[0].Revision != 2 || rightsPage.Next != 2 {
+		t.Fatal("rights history continuation missing")
+	}
+	must(json.Unmarshal(metadata(versionPath+"/rights/history?territory=UA&limit=1&before=2", "listMediaRightsHistory", map[string]any{"version_id": first.ID.String(), "territory": "UA", "limit": 1, "before": 2}), &rightsPage))
+	if len(rightsPage.Items) != 1 || rightsPage.Items[0].Revision != 1 {
+		t.Fatal("rights history continuation changed")
+	}
+	for _, suffix := range []string{"/description", "/rights", "/rights/history"} {
+		key("GET", "/api/v1/media/versions/"+foreign.ID.String()+suffix, "", nil, 404)
+	}
+	for _, operation := range all[3:] {
+		call(operation, map[string]any{"version_id": foreign.ID.String()}, true)
+	}
+	for _, query := range []string{"territory=ua", "territory=UA&territory=GLOBAL", "before=0", "limit=101", "site_id=" + site.String()} {
+		key("GET", versionPath+"/rights/history?"+query, "", nil, 422)
+		desk("GET", versionPath+"/rights/history?"+query, session.Token, "", nil, 422)
+	}
+	call("listMediaMonths", map[string]any{"site_id": site.String()}, true)
+	call("getImageDescription", map[string]any{"version_id": first.ID.String(), "admin_email": "private@example.test"}, true)
 	for _, query := range []string{"limit=0", "limit=101", "before=bad", "limit=1&limit=2", "view=wrong"} {
 		desk("GET", path+"?"+query, session.Token, "", nil, 422)
 		key("GET", path+"?"+query, "", nil, 422)
@@ -219,6 +280,15 @@ func TestMediaOperationsHTTPMCPContract(t *testing.T) {
 	if deniedReply.Code == 200 {
 		t.Fatal("list permission implied versions permission")
 	}
+	for _, metadataPath := range []string{path + "/months", versionPath + "/description", versionPath + "/rights", versionPath + "/rights/history"} {
+		r := httptest.NewRequest("GET", origin.String()+metadataPath, nil)
+		r.Header.Set("Authorization", "Bearer "+onlyList.Credential)
+		w := httptest.NewRecorder()
+		api.ServeHTTP(w, r)
+		if w.Code == 200 {
+			t.Fatal("list permission implied metadata permission")
+		}
+	}
 	key("POST", path, "", nil, 401)
 	if key("HEAD", path, "", nil, 200).Body.Len() != 0 {
 		t.Fatal("HEAD leaked body")
@@ -230,6 +300,24 @@ func TestMediaOperationsHTTPMCPContract(t *testing.T) {
 	must(err)
 	prepared, err := mediaservice.List(ctx, s, keyAuthority, "listMedia", query)
 	must(err)
+	var metadataPrepared []mediaservice.MetadataResult
+	for _, op := range all[2:] {
+		a := keyAuthority
+		a.Operation = op
+		q, e := mediaservice.ParseMetadataQuery(op, url.Values{})
+		must(e)
+		if op != "listMediaMonths" {
+			q.VersionID = first.ID
+		}
+		result, e := mediaservice.ReadMetadata(ctx, s, a, op, q)
+		must(e)
+		metadataPrepared = append(metadataPrepared, result)
+		for _, selector := range []storage.PersonalKeyScope{{Locale: "en"}, {TypeID: &scopedID}, {ContentID: &scopedID}} {
+			if _, e = s.CreatePersonalKey(ctx, authority, "Scoped metadata", storage.PersonalKeyPolicy{Operations: []string{op}, Scope: selector, ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
+				t.Fatal("metadata grant accepted selector", op)
+			}
+		}
+	}
 	oversized := prepared
 	oversized.Data.Items = make([]storage.MediaLibraryItem, 16384)
 	if _, err = mediaservice.EncodeAndFence(ctx, s, oversized); !errors.Is(err, storage.ErrInvalid) {
@@ -237,6 +325,11 @@ func TestMediaOperationsHTTPMCPContract(t *testing.T) {
 	}
 	_, err = s.RevokePersonalKey(ctx, authority, issued.Key.ID, 1)
 	must(err)
+	for _, result := range metadataPrepared {
+		if _, e := mediaservice.EncodeMetadataAndFence(ctx, s, result); !errors.Is(e, storage.ErrEditorialCredentials) {
+			t.Fatal("revoked key released media metadata", e)
+		}
+	}
 	if _, err = mediaservice.EncodeAndFence(ctx, s, oversized); !errors.Is(err, storage.ErrEditorialCredentials) {
 		t.Fatalf("revoked key learned the media response size: %v", err)
 	}

@@ -402,3 +402,13 @@ The separate `createTaxonomyTerm` and `updateTaxonomyTerm` tools require an unre
 ## Measurement settings
 
 The independent `getMeasurementSettings` and `setMeasurementSettings` tools share the native settings service and live site-operator checks. The read takes `{}` and returns `data` and `etag`. The write requires `if_match`, `enabled` and `measurement_id`; use the quoted ETag from the read. Credentials cannot restrict these site-wide operations by locale, type or article. Writes atomically publish the updated consent policy without granting visitor consent. A conflict returns its fenced current ETag; an `outcome: unknown` result requires reading current state before another write. No administration email is accepted or returned.
+
+## Private media metadata tools
+
+The independently approved `listMediaMonths`, `getImageDescription`, `getMediaRights` and `listMediaRightsHistory` tools require a current site-wide operator. These grants reject language, type and article selectors. Listing media alone does not authorize them. `listMediaMonths` takes an empty object. The other three require `version_id`; rights tools also accept `territory` (default `GLOBAL`, otherwise two uppercase letters). Rights history accepts positive integer `before` and `limit` from 1 to 100. Follow the returned `next` revision until absent, including when a page is shortened to meet the 1 MiB response bound. Description and rights revisions can be inspected without changing them or granting file delivery.
+
+```json
+{"name":"listMediaRightsHistory","arguments":{"version_id":"1cd16bc4-ce6d-4be7-a2b3-7401c7e2f7bc","territory":"GLOBAL","limit":25}}
+```
+
+Native Desk, integration keys and MCP use the same media read service. Every data response and data-dependent failure is checked against the current issuing credential, operator grant and recovery epoch before release. No tool accepts a site ID or administration email.

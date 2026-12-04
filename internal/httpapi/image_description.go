@@ -11,6 +11,10 @@ import (
 // imageDescription edits the library's description of one immutable image
 // version. Alt text and captions belong to individual article placements.
 func (a *API) imageDescription(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		a.nativeMediaMetadata(w, r, p, "getImageDescription")
+		return
+	}
 	if !operatorMedia(w, p) {
 		return
 	}
