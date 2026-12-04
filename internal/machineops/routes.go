@@ -233,6 +233,7 @@ func PerCallRoutes() []Route {
 	result = append(result, GeneralSettingsRoutes()...)
 	result = append(result, ReadingSettingsRoutes()...)
 	result = append(result, SearchSettingsRoutes()...)
+	result = append(result, RoleDiscoveryRoutes()...)
 	result = append(result, MediaRoutes()...)
 	result = append(result, MediaMetadataWriteRoutes()...)
 	result = append(result, ContentCollectionRoutes()...)
@@ -385,6 +386,18 @@ func MediaMetadataWriteRoutes() []Route {
 func MediaMetadataWriteOperation(method, pattern string) string {
 	for _, route := range MediaMetadataWriteRoutes() {
 		if method == route.Method && pattern == route.Pattern {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func RoleDiscoveryRoutes() []Route {
+	return []Route{{"listGrantCapabilities", "GET", "GET /api/v1/users/capabilities", "listGrantCapabilities"}, {"listManagedUserRoles", "GET", "GET /api/v1/users/roles", "listManagedUserRoles"}}
+}
+func RoleDiscoveryOperation(method, pattern string) string {
+	for _, route := range RoleDiscoveryRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
 			return route.ID
 		}
 	}
