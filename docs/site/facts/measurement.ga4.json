@@ -5,11 +5,19 @@
   "facts": [
     {
       "id": "enablement",
-      "statement": "A site-wide operator can configure one direct Google Analytics 4 measurement ID in Desk under Analytics > Measurement. A fresh installation and a native restore leave measurement disabled. Native self-hosted statistics are independent. The ID is a public destination identifier, not a secret or a proof of Google property ownership; validation accepts G- followed by 1 to 32 uppercase letters or digits.",
+      "statement": "A site-wide operator configures one direct GA4 web stream under Analytics → Google Analytics. The ID must match G- followed by 1 to 32 uppercase letters or digits. Measurement starts disabled and is independent of native statistics. Enabling it adds the reserved ga4 service to the consent policy. The operator manages notices and the shared controls in Analytics → Consent.",
       "evidence": [
         {
-          "path": "internal/httpapi/measurement.go",
-          "locator": "RegisterMeasurement and measurement ID validation"
+          "path": "admin/src/features/analytics/index.tsx",
+          "locator": "measurement-settings and consent-settings"
+        },
+        {
+          "path": "internal/storage/measurement.go",
+          "locator": "ValidGA4MeasurementID and GetMeasurementSetting"
+        },
+        {
+          "path": "internal/storage/consent.go",
+          "locator": "reserved ga4 service and policy composition"
         }
       ]
     },
@@ -25,31 +33,63 @@
     },
     {
       "id": "theme-slot",
-      "statement": "The built-in default article template includes the measurement slot. A custom theme must explicitly put {{.Measurement}} in the article head and may require the measurement.ga4-consent capability. The Desk diagnostic tests a sample default article; present does not prove conditional or alternative templates include it. A theme without the slot has no host-supplied integration.",
+      "statement": "A custom article template can emit the .Consent slot or the compatible .Measurement slot. The matching capabilities are consent.preferences-v1 and measurement.ga4-consent. Both slots initialize one control. The Consent diagnostic accepts either marker. The older measurement diagnostic checks .Measurement alone. Both sample only the default article.",
       "evidence": [
         {
-          "path": "docs/measurement.md",
-          "locator": "Theme slot and sampled diagnostic"
+          "path": "internal/themes/capabilities.go",
+          "locator": "consent.preferences-v1 and measurement.ga4-consent"
+        },
+        {
+          "path": "internal/rendering/render.go",
+          "locator": "DefaultConsentSlot and DefaultMeasurementSlot"
+        },
+        {
+          "path": "internal/httpserver/consent.go",
+          "locator": "publicConsentSlot"
+        },
+        {
+          "path": "internal/httpserver/public.go",
+          "locator": "measurementSlot"
+        },
+        {
+          "path": "docs/consent.md",
+          "locator": "Public templates and services"
         }
       ]
     },
     {
       "id": "eligible-pages",
-      "statement": "Only eligible native public article pages receive this integration. Query strings, fragments, Desk authentication cookies and Authorization requests are excluded, as are previews, private or password-protected articles, archives, search and posts pages. The runtime does not start in an iframe. A separate headless frontend is not automatically instrumented by the public content API.",
+      "statement": "GA4 requires an eligible native public article. Query strings, fragments, embedded frames, signed-in Desk requests and Authorization headers, private or password-protected publications, archives, search pages and previews are excluded. A preferences control elsewhere does not establish GA4 eligibility. The public API does not install the browser integration on a separate frontend.",
       "evidence": [
         {
+          "path": "internal/app/consent.go",
+          "locator": "consentHandler"
+        },
+        {
           "path": "internal/httpserver/public.go",
-          "locator": "measurementEligibleRequest and measurementSlot"
+          "locator": "measurementEligibleRequest"
+        },
+        {
+          "path": "docs/measurement.md",
+          "locator": "Eligible native public articles"
         }
       ]
     },
     {
       "id": "visitor-choice",
-      "statement": "Before loading Google, the first-party runtime fetches current settings and public article eligibility without credentials or caching, and verifies destination, settings generation and restore epoch. It offers allow, decline and reopen controls. The choice is stored in browser local storage for the site and bound to destination, settings generation and restore epoch. Clearing storage removes the choice; if the choice cannot be stored, analytics does not start.",
+      "statement": "The visitor can reject optional services or customize categories. A grant requires a receipt acknowledged by the site before activation. Denial applies immediately. Browser choices expire and depend on the site, policy and installation epoch. The configuration and receipt endpoints use /_pressprout/consent/. A previous measurement acceptance cannot start GA4 through the legacy config endpoint.",
       "evidence": [
         {
-          "path": "docs/measurement.md",
-          "locator": "Consent and runtime checks"
+          "path": "internal/app/consent.go",
+          "locator": "ConfigPath, ReceiptsPath and AllowedServices"
+        },
+        {
+          "path": "internal/app/measurement.go",
+          "locator": "measurementHandler"
+        },
+        {
+          "path": "docs/consent.md",
+          "locator": "Choices and history"
         }
       ]
     },
@@ -75,21 +115,29 @@
     },
     {
       "id": "restore",
-      "statement": "Native restore disables measurement; an operator must explicitly re-enable it. A fresh installation-wide restore epoch and the settings version prevent a remembered choice from silently carrying over to the restored configuration. Visitors must choose again.",
+      "statement": "Native restore retains policy and receipt history but disables consent-managed services and measurement. Review and re-enable both settings deliberately. Restored installations use a fresh epoch and require a new choice.",
       "evidence": [
         {
-          "path": "internal/storage/measurement.go",
-          "locator": "MeasurementPublicSetting and restored measurement settings"
+          "path": "docs/consent.md",
+          "locator": "Choices and history"
+        },
+        {
+          "path": "docs/measurement.md",
+          "locator": "Native restore and re-enablement"
         }
       ]
     },
     {
       "id": "presentation-csp",
-      "statement": "The built-in presentation is responsive and keyboard accessible. Custom themes can style rcooler-measurement-prompt, rcooler-measurement-actions, rcooler-measurement-action and rcooler-measurement-preferences. Restrictive public CSP must permit the Google tag script and applicable Analytics collection connections. This setting does not change Desk CSP or accept raw script/HTML. Review Google property settings such as enhanced measurement, and test the actual theme and deployment.",
+      "statement": "The shared control uses a host-served stylesheet. Check keyboard navigation, reopening and withdrawal. Public CSP must permit the Google tag script and applicable collection destinations for allowed traffic. The setting accepts no arbitrary tracking HTML. Other theme scripts and Google property settings need separate review.",
       "evidence": [
         {
+          "path": "internal/httpserver/consent.go",
+          "locator": "publicConsentSlot"
+        },
+        {
           "path": "docs/measurement.md",
-          "locator": "Presentation and Content Security Policy"
+          "locator": "Content Security Policy"
         }
       ]
     },
@@ -100,6 +148,24 @@
         {
           "path": "docs/measurement.md",
           "locator": "Current integration limits"
+        }
+      ]
+    },
+    {
+      "id": "processing-restrictions",
+      "statement": "The effective Global Privacy Control signal can come from the browser or Sec-GPC. Processing restrictions apply independently of category consent. The native GA4 service has no processing classification and remains blocked when such restrictions apply. The regional fallback is global-strict.",
+      "evidence": [
+        {
+          "path": "docs/consent.md",
+          "locator": "Regional profiles and privacy signals"
+        },
+        {
+          "path": "internal/app/consent.go",
+          "locator": "RequestPrivacyFromContext and ServiceAllowed"
+        },
+        {
+          "path": "internal/storage/consent.go",
+          "locator": "ga4 service declaration"
         }
       ]
     }

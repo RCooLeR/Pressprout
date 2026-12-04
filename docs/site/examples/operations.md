@@ -107,26 +107,57 @@ Compare the first five paths and first relevant result in `hybrid` and `paired_k
 
 ## Place and check the GA4 slot
 
-Add the slot to the **existing head** of each eligible article template. The built-in default template already has it. Preserve the theme’s existing metadata. This fragment shows where the slot belongs.
+Use the shared control in the **existing head** of a custom article template.
+Keep the other metadata in place.
 
 ```html
 <head>
   <title>{{.Content.Title}}</title>
-  {{.Measurement}}
+  {{.Consent}}
 </head>
 ```
 
-In Desk, open Analytics → Measurement, enable Google Analytics and save your actual `G-` measurement ID. Check a signed-out native public article at its canonical path. With a typical POSIX shell, `curl` and `grep`, the following probe checks the delivered HTML for the first-party runtime. Replace the article URL with one that your site actually serves.
+An existing `{{.Measurement}}` slot also loads the shared runtime. A new theme
+can declare `consent.preferences-v1`. The sample in **Analytics → Consent**
+checks either slot. The **Google Analytics** sample checks only the older
+measurement slot. Verify each layout using a real public article.
+
+In **Analytics → Google Analytics**, enable the intended `G-` measurement ID
+and save it. In **Analytics → Consent**, check **Enable consent controls**,
+the notices, privacy links and service inventory. The site supplies the
+reserved `ga4` entry automatically. See the [shared consent guide](../../consent.md)
+for regional profiles, privacy signals and the development build’s local
+dependency on the sibling consent checkout.
+
+Check the HTML with a POSIX shell and a signed-out public URL. Both supported
+slots emit the same configuration attribute.
 
 ```sh
 ARTICLE_URL=https://public.example.org/en/repair-a-puncture
-curl -fsS "$ARTICLE_URL" | grep -o '/_pressprout/measurement/runtime.js'
-curl -fsS "$ARTICLE_URL?sample=1" | grep -o '/_pressprout/measurement/runtime.js'
+curl -fsS "$ARTICLE_URL" | grep -o 'data-consent-config="/_pressprout/consent/config"'
 ```
 
-The first probe should print the runtime path for a working slot. The query-string probe should produce no match. It is normal for `grep` to exit with status 1 there. This check establishes only what the template emitted. Check consent in a fresh browser profile with the Network panel open. Load the article before making a choice, decline, then reopen the controls and allow analytics. Expect no Google request from this integration before consent and one explicit host `page_view` per eligible document navigation after consent.
+A match confirms that the template emitted the control. To check activation,
+use a fresh signed-out profile with the Network panel open.
 
-If the slot appears and the network request after consent is blocked, check the public site’s CSP for the tag script and the collection destination. If Google appears before consent, inspect other theme scripts. If the prompt appears on the default layout only, inspect the head of the affected article’s layout. A fragment is visible to the browser, so test fragment exclusion in the browser rather than with an HTTP-only probe.
+1. Open the canonical URL without a query or fragment. Look for the first-party
+   configuration request. Expect no Google traffic from this integration.
+2. Choose **Reject optional**, reload and reopen **Privacy preferences**.
+   Confirm GA4 remains off.
+3. For an eligible test profile, allow **Analytics** and save preferences.
+   Check that the site acknowledges `/_pressprout/consent/receipts` before
+   the first Google request. Look for one explicit host `page_view`.
+4. Repeat with Global Privacy Control active. The unclassified GA4 service
+   stays blocked even if the analytics category is allowed. A failed grant
+   receipt must also leave optional services off.
+5. Withdraw permission in a second tab. Check that the active integration
+   stops. Previous transmissions cannot be recalled.
+
+If the consent UI is missing, check the active template and saved site settings.
+For an absent event, check page eligibility, the receipt, privacy restrictions,
+browser controls and the public Content Security Policy. A fragment is visible
+only to the browser. A preferences control on a search page or archive does
+not authorize a GA4 request there.
 
 ## Fetch a private draft, then save one change
 
