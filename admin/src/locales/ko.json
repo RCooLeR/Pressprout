@@ -6149,6 +6149,8 @@
     "Change site SEO settings": "사이트 SEO 설정 변경",
     "Read editorial review queue": "편집 검토 대기열 조회",
     "Read review comments": "검토 댓글 조회",
-    "Add review comments": "검토 댓글 추가"
+    "Add review comments": "검토 댓글 추가",
+    "Move articles to Trash": "글을 휴지통으로 이동",
+    "Restore articles from Trash": "휴지통에서 글 복원"
   }
 }

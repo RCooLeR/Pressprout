@@ -37,6 +37,9 @@ func personalKeyOperation(method, pattern string) string {
 	if op := machineops.ScheduleOperation(method, pattern); op != "" {
 		return op
 	}
+	if op := machineops.LifecycleOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.PublicationOperation(method, pattern); op != "" {
 		return op
 	}
@@ -191,7 +194,9 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	authority := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: a.siteID, ActorID: identity.OwnerID, ExpectedEpoch: epoch, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, Operation: operation}
 	tracked := &personalKeyResponse{ResponseWriter: w}
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
-	if machineops.EditorialReviewOperation(r.Method, pattern) != "" {
+	if operation == "trashArticle" || operation == "restoreTrashedArticle" {
+		a.authorityLifecycle(tracked, r, storage.OperationAuthority(authority), target, operation)
+	} else if machineops.EditorialReviewOperation(r.Method, pattern) != "" {
 		if (operation == "decideEditorialReview" || operation == "listEditorialReviewComments" || operation == "appendEditorialReviewComment") && len(parts) == 4 {
 			r.SetPathValue("revision", parts[2])
 		}

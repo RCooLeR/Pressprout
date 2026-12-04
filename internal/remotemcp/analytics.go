@@ -5,10 +5,13 @@ import (
 	"context"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
+	"net/http"
+	"strconv"
+
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"net/http"
+
 	"pressprout/internal/analyticsservice"
 	"pressprout/internal/editorialservice"
 	"pressprout/internal/machineops"
@@ -16,7 +19,6 @@ import (
 	"pressprout/internal/readingservice"
 	"pressprout/internal/seowriteservice"
 	"pressprout/internal/storage"
-	"strconv"
 )
 
 type analyticsInput struct {
@@ -296,6 +298,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = scheduleInputFields(route.ID)
 			description = "Use the explicitly approved native publication schedule operation. Read the schedule before retrying an uncertain write."
 		}
+		if route.ID == "trashArticle" || route.ID == "restoreTrashedArticle" {
+			fields, required = lifecycleInputFields()
+			description = "Move an article to or from Trash using its current strong ETag and the actual consenting publisher. Trash withdraws publication, cancels schedules and revokes previews; restore only reopens a draft. Check current state before retrying an unknown result. No purge or implicit publication."
+		}
 		if route.ID == "publish" || route.ID == "unpublish" {
 			fields, required = publicationInputFields(route.ID)
 			description = "Change article publication through the explicitly approved native operation. Check the article before retrying an uncertain result."
@@ -308,7 +314,7 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		if len(required) > 0 {
 			schema["required"] = required
 		}
-		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(route.ID == "publish" || route.ID == "unpublish" || route.ID == "schedule" || route.ID == "cancelSchedule" || route.ID == "setSiteSEOSettings")}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(route.ID == "trashArticle" || route.ID == "publish" || route.ID == "unpublish" || route.ID == "schedule" || route.ID == "cancelSchedule" || route.ID == "setSiteSEOSettings")}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			if definition.Domain == "reviews" {
 				return s.reviewTool(ctx, remote, route.ID, req)
 			}
@@ -320,6 +326,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			}
 			if route.ID == "getSchedule" || route.ID == "schedule" || route.ID == "cancelSchedule" {
 				return s.scheduleTool(ctx, remote, route.ID, req)
+			}
+			if route.ID == "trashArticle" || route.ID == "restoreTrashedArticle" {
+				return s.lifecycleTool(ctx, remote, route.ID, req)
 			}
 			if route.ID == "publish" || route.ID == "unpublish" {
 				return s.publicationTool(ctx, remote, route.ID, req)
