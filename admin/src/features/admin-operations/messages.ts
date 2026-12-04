@@ -25,6 +25,8 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
   "Change consent settings",
   "Read consent policy history",
   "Read consent receipt history",
+  "Read measurement settings",
+  "Change measurement settings",
   "Read general site settings",
   "Change general site settings",
   "Read reading settings",

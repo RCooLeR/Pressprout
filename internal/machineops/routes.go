@@ -62,6 +62,20 @@ func ConsentOperation(method, pattern string) string {
 	}
 	return ""
 }
+func MeasurementRoutes() []Route {
+	return []Route{
+		{"getMeasurementSettings", "GET", "GET /api/v1/measurement/settings", "getMeasurementSettings"},
+		{"setMeasurementSettings", "PUT", "PUT /api/v1/measurement/settings", "setMeasurementSettings"},
+	}
+}
+func MeasurementOperation(method, pattern string) string {
+	for _, route := range MeasurementRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
 func GeneralSettingsRoutes() []Route {
 	return []Route{
 		{"getGeneralSettings", "GET", "GET /api/v1/site/general", "getGeneralSettings"},
@@ -209,6 +223,7 @@ func PerCallRoutes() []Route {
 	result = append(result, SEOReadRoutes()...)
 	result = append(result, SEOWriteRoutes()...)
 	result = append(result, ConsentRoutes()...)
+	result = append(result, MeasurementRoutes()...)
 	result = append(result, GeneralSettingsRoutes()...)
 	result = append(result, ReadingSettingsRoutes()...)
 	result = append(result, SearchSettingsRoutes()...)
