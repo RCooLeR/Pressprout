@@ -25,6 +25,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if op := machineops.RevisionRestorationOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.SEOWriteOperation(method, pattern); op != "" {
 		return op
 	}
@@ -194,7 +197,12 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	authority := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: a.siteID, ActorID: identity.OwnerID, ExpectedEpoch: epoch, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, Operation: operation}
 	tracked := &personalKeyResponse{ResponseWriter: w}
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
-	if operation == "trashArticle" || operation == "restoreTrashedArticle" {
+	if operation == "restoreRevision" {
+		if len(parts) == 4 {
+			r.SetPathValue("revision", parts[2])
+		}
+		a.authorityRestoreRevision(tracked, r, storage.OperationAuthority(authority), target)
+	} else if operation == "trashArticle" || operation == "restoreTrashedArticle" {
 		a.authorityLifecycle(tracked, r, storage.OperationAuthority(authority), target, operation)
 	} else if machineops.EditorialReviewOperation(r.Method, pattern) != "" {
 		if (operation == "decideEditorialReview" || operation == "listEditorialReviewComments" || operation == "appendEditorialReviewComment") && len(parts) == 4 {
