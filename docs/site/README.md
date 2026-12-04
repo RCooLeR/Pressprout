@@ -15,9 +15,9 @@ languages available to readers or Desk users.
 - **Build a site.** [Install a local instance](examples/installation.md#start-a-local-site),
   [save and publish a Post](illustrations.md), then choose a
   [theme](examples/development.md#add-a-language-chooser-to-a-prepared-theme)
-  or [custom module](../module-development.md) only where needed. A separate Go
-  site project must repeat any local dependency replacements it needs from the
-  core checkout. Check the selected revision's `go.mod` before building.
+  or [custom module](../module-development.md) only where needed. See the
+  [independent site build](examples/development.md#build-a-site-executable-that-registers-a-block)
+  for the local Pressprout replacement and dependency checks.
 - **Connect a reader or agent.** Use the [public content API](../public-content-api.md)
   for published pages and [agent discovery](../agent-discovery.md) for the
   public index. For private work, choose a [server-side API key](examples/editorial-api.md)
