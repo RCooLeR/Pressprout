@@ -290,13 +290,17 @@ func validMediaText(text string, limit int) bool {
 // GetMediaTexts returns revision zero when the version has no texts for the locale.
 // The version may be any file type, so documents can keep captions too.
 func (s *Store) GetMediaTexts(ctx context.Context, site, version uuid.UUID, locale string) (MediaTexts, error) {
+	return s.getMediaTexts(ctx, s.db, site, version, locale)
+}
+
+func (s *Store) getMediaTexts(ctx context.Context, reader rowQueryer, site, version uuid.UUID, locale string) (MediaTexts, error) {
 	locale, err := normalizeLocale(locale)
 	if err != nil || site == uuid.Nil || version == uuid.Nil {
 		return MediaTexts{}, ErrInvalid
 	}
 	result := MediaTexts{Locale: locale}
 	var found int
-	err = s.db.QueryRowContext(ctx, s.bind(`SELECT 1,COALESCE(t.alt,''),COALESCE(t.caption,''),COALESCE(t.revision,0)
+	err = reader.QueryRowContext(ctx, s.bind(`SELECT 1,COALESCE(t.alt,''),COALESCE(t.caption,''),COALESCE(t.revision,0)
 		FROM private_file_versions v LEFT JOIN media_texts t
 		ON t.site_id=v.site_id AND t.version_id=v.version_id AND t.locale=?
 		WHERE v.site_id=? AND v.version_id=?`), locale, s.id(site), s.id(version)).

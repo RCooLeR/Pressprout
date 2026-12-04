@@ -359,3 +359,11 @@ const next = page.next_cursor
 ```
 
 `setMediaTexts` separately grants an unrestricted site operator permission to replace a media version's alt text and caption for one content language using its current quoted revision. Both strings are required; an empty string clears that value. The locale is canonicalized and edits affect library defaults, not text already copied into article placements. After an uncertain outcome, inspect current texts in Desk before retrying. This grant does not include the native editor-readable `getMediaTexts` operation.
+
+## Read localized media defaults
+
+Grant `getMediaTexts` separately from `setMediaTexts`. Operators can read any site-owned version; other accounts need current native draft-read permission and can read only versions shared with editors. Account language and article restrictions retain their native capability context. Library defaults are global version metadata, not article content, so personal keys cannot attach language, content type or article selectors to this operation. The request locale selects the library text language; this does not grant article reads, edits, downloads or administration email access.
+
+Use GET `/api/v1/media/versions/{version-id}/texts?locale=en` with exactly one locale parameter. HEAD returns the same strong ETag without a body. The private no-store JSON contains `version_id`, canonical `locale`, `alt`, `caption`, and `revision`. A new locale returns revision 0 and empty strings.
+
+The shared service rechecks the issuing credential, current role, recovery epoch and editor sharing before releasing the response, bounded to 64 KiB. To change defaults, obtain the separate operator-only `setMediaTexts` permission and supply the returned ETag with both new strings. Existing article placements keep their own alt text and caption. After an uncertain write, this independent read can inspect current defaults before deciding on another change.
