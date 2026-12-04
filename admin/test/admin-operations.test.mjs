@@ -224,3 +224,10 @@ test("measurement grants remain independent and require site scope",()=>{
  }
  assert.equal(adminOperationSelectionValid(["setMeasurementSettings"],new Set(["getMeasurementSettings"])),false);
 });
+
+test("media metadata writes retain separate exact site consent",()=>{
+ const requested=[ref("setImageDescription"),ref("saveMediaRights")];const catalog=operationCatalog(requested.map(x=>x.id));
+ assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],requested.map(x=>x.id));
+ for(const op of requested)assert.deepEqual([...selectableAdminOperations([op],requested,catalog)],[op.id]);
+ for(const change of [{scope_kind:"media"},{scope_kind:"article"},{domain:"settings"},{binding_kind:"selected_article"},{semantic_version:2},{eligible:false}])assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(x=>({...x,...change}))}).size,0);
+});

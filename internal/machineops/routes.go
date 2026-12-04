@@ -228,6 +228,7 @@ func PerCallRoutes() []Route {
 	result = append(result, ReadingSettingsRoutes()...)
 	result = append(result, SearchSettingsRoutes()...)
 	result = append(result, MediaRoutes()...)
+	result = append(result, MediaMetadataWriteRoutes()...)
 	result = append(result, ContentCollectionRoutes()...)
 	result = append(result, TaxonomyWriteRoutes()...)
 	result = append(result, NavigationRoutes()...)
@@ -343,6 +344,21 @@ func TaxonomyWriteRoutes() []Route {
 }
 func TaxonomyWriteOperation(method, pattern string) string {
 	for _, route := range TaxonomyWriteRoutes() {
+		if method == route.Method && pattern == route.Pattern {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func MediaMetadataWriteRoutes() []Route {
+	return []Route{
+		{"setImageDescription", "PUT", "PUT /api/v1/media/versions/{id}/description", "setImageDescription"},
+		{"saveMediaRights", "PUT", "PUT /api/v1/media/versions/{id}/rights", "saveMediaRights"},
+	}
+}
+func MediaMetadataWriteOperation(method, pattern string) string {
+	for _, route := range MediaMetadataWriteRoutes() {
 		if method == route.Method && pattern == route.Pattern {
 			return route.ID
 		}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"math"
 	"strings"
 	"unicode"
 
@@ -63,14 +64,24 @@ func validImageDescription(description string) bool {
 // An empty description clears the terms and retains the revision for conflict checks.
 // A revision conflict returns the current revision.
 func (s *Store) SetImageDescription(ctx context.Context, site, version uuid.UUID, expectedRevision int64, description string) (ImageDescription, error) {
-	if site == uuid.Nil || version == uuid.Nil || expectedRevision < 0 || !validImageDescription(description) {
+	var result ImageDescription
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		var err error
+		result, err = s.setImageDescriptionTx(ctx, tx, site, version, expectedRevision, description)
+		return err
+	})
+	return result, err
+}
+
+func (s *Store) setImageDescriptionTx(ctx context.Context, tx *sql.Tx, site, version uuid.UUID, expectedRevision int64, description string) (ImageDescription, error) {
+	if site == uuid.Nil || version == uuid.Nil || expectedRevision < 0 || expectedRevision == math.MaxInt64 || !validImageDescription(description) {
 		return ImageDescription{}, ErrInvalid
 	}
 	description = strings.TrimSpace(description)
 	terms := imageDescriptionTerms(description)
 	siteID, versionID := s.id(site), s.id(version)
 	var result ImageDescription
-	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+	err := func() error {
 		var detectedType string
 		// The parent row serializes even the first write, when the description does not exist.
 		err := tx.QueryRowContext(ctx, s.bind(`SELECT detected_type FROM private_file_versions
@@ -115,7 +126,7 @@ func (s *Store) SetImageDescription(ctx context.Context, site, version uuid.UUID
 		}
 		_, err = tx.ExecContext(ctx, s.bind(query), args...)
 		return err
-	})
+	}()
 	if err != nil && !errors.Is(err, ErrConflict) {
 		return ImageDescription{}, err
 	}
