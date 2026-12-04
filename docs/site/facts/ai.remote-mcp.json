@@ -370,6 +370,32 @@
           "locator": "Reversible article Trash tools"
         }
       ]
+    },
+    {
+      "id": "linked-translation-creation",
+      "statement": "createTranslation creates an unpublished edition in the source group. It requires the current source version and current draft revision, source draft read and destination create/read. Locale and article restrictions prevent creation. A type selector also governs references. The source layout and permitted copy_once and shared fields seed the new edition. Restricted seeds and private media selection can block creation. An occupied locale, even in Trash, conflicts. Inspect current translations after uncertain outcomes.",
+      "evidence": [
+        {
+          "path": "internal/editorialservice/translation_creation.go",
+          "locator": "TranslationCreation and CreateTranslation"
+        },
+        {
+          "path": "internal/remotemcp/translation_creation.go",
+          "locator": "translationCreationFields and createTranslationTool"
+        },
+        {
+          "path": "internal/httpapi/translation_creation_operations_test.go",
+          "locator": "HTTP, Desk and MCP creation receipts"
+        },
+        {
+          "path": "internal/storage/editorial_translation_creation.go",
+          "locator": "CreateEditorialTranslation and prepareTranslationReferences"
+        },
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Current-source translation creation"
+        }
+      ]
     }
   ]
 }
