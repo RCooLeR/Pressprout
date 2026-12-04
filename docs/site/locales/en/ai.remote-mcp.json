@@ -2,7 +2,7 @@
   "status": "technically-checked",
   "locale": "en",
   "title": "Connect an AI client with explicit CMS permissions",
-  "facts_sha256": "4d02211a758162eea5eef175467a952613ebe36192edcdffc525fa40cf7caa93",
+  "facts_sha256": "7f925d5ec62ee2a9ee8a1c3bea2d5a2720227087ae5d377bc6736fb6a2d3d9bc",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -2785,6 +2785,553 @@
                   {
                     "type": "text",
                     "text": " to preserve the hierarchy. Moving a category changes its parent in every language. On a conflict or uncertain result, reload the terms before another call."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d962acba-9eae-436c-ba80-7f38c0af2e4a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Remove a term from one language"
+        }
+      },
+      {
+        "id": "56a3a62f-71f5-4575-be2a-efdab8242a45",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For a general CMS connection, request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:write",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and approve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "deleteTaxonomyTerm",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately. An unrestricted site-wide operator supplies "
+                  },
+                  {
+                    "type": "text",
+                    "text": "term_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", the exact "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and the complete "
+                  },
+                  {
+                    "type": "text",
+                    "text": "expected_state",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " used for updates."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Review the articles, schedules and menus that use the term before deleting it. Removing a term can republish live articles, rewrite pending schedules and remove menu links. Deleting the last localization can move child terms to the deleted term’s parent."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Each article change commits separately. An error can follow a successful rewrite. Inspect "
+                  },
+                  {
+                    "type": "text",
+                    "text": "status",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "progress",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " when available, even with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "isError",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " set. If the tool reports an unknown outcome without counts, check Desk for changes to the term and its articles before deciding whether to continue."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "77ee7ce6-8af7-4d1b-a527-0c5baecec605",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Read private media metadata"
+        }
+      },
+      {
+        "id": "60f4557a-da1e-4aed-a201-06392720b874",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Approve each "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tool separately as an unrestricted site-wide operator. Call "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listMediaMonths",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "{}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to count files by the UTC month of their latest version. Pass an immutable "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to the other three reads."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getImageDescription",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for searchable library text and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getMediaRights",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for current terms. Keep "
+                  },
+                  {
+                    "type": "text",
+                    "text": "revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for the description and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rights_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for the chosen territory. Either can start at zero."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listMediaRightsHistory",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for past and current terms. Rights default to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GLOBAL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". For a territory such as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "UA",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", keep that selector on every page. Set "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from 1 to 100 and pass "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "before",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " until it disappears. A page may end early to stay within 1 MiB."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "96985107-8e29-41ff-bd28-b5a1597afe6e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Change a description or replace rights"
+        }
+      },
+      {
+        "id": "2d276e60-1ddf-482a-910d-0419f0e29554",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Approve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "setImageDescription",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "saveMediaRights",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " under "
+                  },
+                  {
+                    "type": "text",
+                    "text": "admin:write",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Supply "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and the matching revision as a quoted "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " value, initially "
+                  },
+                  {
+                    "type": "text",
+                    "text": "\"0\"",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Keep the territory the same for rights. Success returns "
+                  },
+                  {
+                    "type": "text",
+                    "text": "data",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "An empty "
+                  },
+                  {
+                    "type": "text",
+                    "text": "description",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " clears the searchable library text. Individual placements keep their alt text and captions. A rights save replaces the entire record for that version and territory. Send every value you want to retain. Omitted text clears, and text values must be strings. Omitted or null dates clear."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "After a conflict or unknown outcome, inspect the saved metadata before another call. A write grant alone provides neither the separate read operation nor access to file bytes."
                   }
                 ]
               }
