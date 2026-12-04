@@ -114,12 +114,16 @@ func List(ctx context.Context, store *storage.Store, authority storage.Operation
 	return Result{Data: page, Release: release}, nil
 }
 func EncodeAndFence(ctx context.Context, store *storage.Store, result Result) ([]byte, error) {
-	body, err := json.Marshal(result.Data)
+	return encodeAndFence(ctx, store, result.Data, result.Release)
+}
+
+func encodeAndFence(ctx context.Context, store *storage.Store, data any, release storage.OperationRelease) ([]byte, error) {
+	body, err := json.Marshal(data)
 	if store == nil {
 		return nil, storage.ErrEditorialCredentials
 	}
 	// Size and encoding errors also describe private data; authorize their release.
-	if fence := store.FenceOperationRelease(ctx, result.Release); fence != nil {
+	if fence := store.FenceOperationRelease(ctx, release); fence != nil {
 		return nil, fence
 	}
 	if err != nil {

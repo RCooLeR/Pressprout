@@ -42,6 +42,10 @@ export const operationLabels = {
   listReadingTargets: "Find homepage and posts page choices",
   getSearchSettings: "Read Search settings and index readiness",
   setSearchSettings: "Change Search settings",
+  listMediaMonths: "Read media library months",
+  getImageDescription: "Read image descriptions",
+  getMediaRights: "Read media rights",
+  listMediaRightsHistory: "Read media rights history",
   listMedia: "Read media library",
   listMediaVersions: "Read media version history",
   listArticles: "Find articles",
@@ -149,6 +153,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
     eligible.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version) &&
     catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version &&
       operation.binding_kind === "per_call" &&
+      (!["listMediaMonths","getImageDescription","getMediaRights","listMediaRightsHistory"].includes(operation.id) || operation.domain === "media" && operation.effect === "read") &&
       operation.scope_kind === (editorialOperation(operation.id) || editorialSchemaOperation(operation.id) || editorialSEOOperation(operation.id) || editorialReviewOperation(operation.id) ? "editorial" : wholeSiteOperation(operation.id) ? "site" : "article") &&
       (!["createTaxonomyTerm", "updateTaxonomyTerm"].includes(operation.id) || operation.domain === "taxonomy") &&
       (!editorialOperation(operation.id) || operation.domain === "content") &&
