@@ -76,7 +76,7 @@ func (s *Store) PromoteOperationFormSubmission(ctx context.Context, a OperationA
 			// a draft created by this attempt no longer exists.
 			result.Release.content, result.Release.typ = uuid.Nil, uuid.Nil
 			result.Release.OperationRelease.typ = uuid.Nil
-			if fence := s.FenceFormReviewRelease(ctx, result.Release); fence != nil {
+			if fence := s.fenceFormReviewRelease(ctx, result.Release, false); fence != nil {
 				return OperationFormPromotion{}, fence
 			}
 		}
