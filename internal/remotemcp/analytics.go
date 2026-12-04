@@ -264,6 +264,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			fields, required = mediaInputFields(route.ID)
 			description = "Read private media metadata using the explicitly approved operator operation " + route.ID + "."
 		}
+		if route.ID == "getMediaTexts" {
+			fields, required = mediaTextsReadFields()
+			description = "Read one immutable version's library alt text and caption for a requested language. Requires current draft-reading permission and editor-shared media, or a site operator for private media. These global library defaults cannot carry language, type or article key selectors. Returns data and its strong ETag, without granting writes or downloads."
+		}
 		if route.ID == "setMediaTexts" {
 			fields, required = mediaTextsFields()
 			description = "Replace one version's localized alt text and caption using its current strong ETag. Requires a site-wide operator and exact permission. Check current texts before retrying an uncertain outcome."
@@ -426,6 +430,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			}
 			if definition.Domain == "navigation" {
 				return s.navigationTool(ctx, remote, route.ID, req)
+			}
+			if route.ID == "getMediaTexts" {
+				return s.mediaTextsReadTool(ctx, remote, req)
 			}
 			if route.ID == "setMediaTexts" {
 				return s.mediaTextsWriteTool(ctx, remote, req)

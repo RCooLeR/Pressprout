@@ -6,8 +6,6 @@ import (
 	"net/url"
 	"pressprout/internal/mediaservice"
 
-	"github.com/google/uuid"
-
 	"pressprout/internal/access"
 	"pressprout/internal/storage"
 )
@@ -51,43 +49,9 @@ func (a *API) deleteMediaFile(w http.ResponseWriter, r *http.Request, p access.P
 // every placement keeps its own copy. Operators read and write any version;
 // editors who may read drafts read the texts of versions shared with them.
 func (a *API) mediaTexts(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	operator := p.Allows(access.Operate, "", uuid.Nil)
 	if r.Method == http.MethodPut {
 		a.nativeMediaTextsWrite(w, r, p)
 		return
 	}
-	if !operator && !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
-		problem(w, http.StatusForbidden, "forbidden", "This account cannot read drafts.")
-		return
-	}
-	id, ok := pathID(w, r)
-	if !ok {
-		return
-	}
-	query, err := url.ParseQuery(r.URL.RawQuery)
-	if err != nil || len(query["locale"]) != 1 {
-		problem(w, http.StatusUnprocessableEntity, "locale-required", "Supply one content language in the locale parameter.")
-		return
-	}
-	locale := query.Get("locale")
-	w.Header().Set("Cache-Control", "private, no-store")
-	if !operator {
-		visible, err := a.store.EditorialMediaSummaries(r.Context(), a.siteID, []uuid.UUID{id}, false)
-		if err != nil {
-			failure(w, err)
-			return
-		}
-		if len(visible) == 0 {
-			failure(w, storage.ErrNotFound)
-			return
-		}
-	}
-	result, err := a.store.GetMediaTexts(r.Context(), a.siteID, id, locale)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	w.Header().Set("ETag", versionTag(result.Revision))
-	writeJSON(w, http.StatusOK, map[string]any{"version_id": id, "locale": result.Locale, "alt": result.Alt,
-		"caption": result.Caption, "revision": result.Revision})
+	a.nativeMediaTextsRead(w, r, p)
 }
