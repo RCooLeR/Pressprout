@@ -26,15 +26,11 @@ func (a *API) layouts(w http.ResponseWriter, r *http.Request, p access.Principal
 		problem(w, 403, "forbidden", "Listing article layouts requires editorial access.")
 		return
 	}
-	layouts, err := a.themeLayouts(r.Context())
-	if err != nil {
-		failure(w, err)
+	authority, ok := a.draftAuthority(w, r, p)
+	if !ok {
 		return
 	}
-	if layouts == nil {
-		layouts = []rendering.Layout{}
-	}
-	writeJSON(w, 200, map[string][]rendering.Layout{"layouts": layouts})
+	a.authorityLayouts(w, r, storage.OperationAuthority(authority))
 }
 
 // A theme switch may retire a layout while an editor still has the old
