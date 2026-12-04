@@ -1,5 +1,5 @@
 {
-  "status": "draft",
+  "status": "technically-checked",
   "locale": "en",
   "body": {
     "format": "pressprout.blocks",
@@ -41,7 +41,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Place the measurement slot in the theme"
+          "text": "Place the shared consent controls in the theme"
         }
       },
       {
@@ -57,11 +57,11 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "The built-in default article template already includes the slot. In a custom article template, place "
+                    "text": "For a new theme, put "
                   },
                   {
                     "type": "text",
-                    "text": "{{.Measurement}}",
+                    "text": "{{.Consent}}",
                     "marks": [
                       {
                         "type": "code"
@@ -70,7 +70,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " inside its existing "
+                    "text": " inside the existing "
                   },
                   {
                     "type": "text",
@@ -83,7 +83,33 @@
                   },
                   {
                     "type": "text",
-                    "text": ". Check every alternative article layout that should offer measurement, including conditional routes through the template. A theme package can require the "
+                    "text": " and declare "
+                  },
+                  {
+                    "type": "text",
+                    "text": "consent.preferences-v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " if the theme requires it. Existing "
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{.Measurement}}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " templates and their "
                   },
                   {
                     "type": "text",
@@ -96,7 +122,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " capability."
+                    "text": " capability still work. Either slot loads the shared controls. Rendering both initializes one control."
                   }
                 ]
               },
@@ -105,7 +131,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Check the default-article diagnostic in Desk. A missing slot points to the prepared theme. An unknown result means the sample could not be checked. A present result establishes that the sampled default article emitted the slot. Open an actual article for each layout you intend to measure."
+                    "text": "In Desk, open Analytics → Consent. The sample checks either slot on the default article. The Google Analytics screen checks only the older measurement slot, so a consent-only theme may show a warning there. Open a real article with each layout you intend to measure. Check conditional templates too."
                   }
                 ]
               }
@@ -135,7 +161,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "In Desk, open Analytics → Measurement. Select Enable Google Analytics, enter the Measurement ID, and choose Save changes. The ID begins with "
+                    "text": "Open Analytics → Google Analytics, select Enable Google Analytics, enter the Measurement ID and choose Save changes. Check the full ID against the intended web stream. Its format is "
                   },
                   {
                     "type": "text",
@@ -148,7 +174,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " followed by 1–32 uppercase letters or digits. Check the complete value against your stream. A syntactically valid ID can still belong to the wrong destination."
+                    "text": " followed by 1–32 uppercase letters or digits."
                   }
                 ]
               },
@@ -157,7 +183,29 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "If another operator saves first, Desk keeps your unsaved edit and shows a conflict. Note your intended change. Choose Reload settings (Discard changes), compare the saved destination and reapply the edit only if it is still needed. Each successful save advances the settings version and asks visitors to choose again."
+                    "text": "In Analytics → Consent, check Enable consent controls, review the notices and privacy links in each reader language and save any changes. The GA4 destination already appears as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ga4",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Keep that single entry. Review the choice lifetime and receipt retention for the site."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "If the settings changed elsewhere, note your intended change and reload the saved settings before reapplying it. Saving the GA4 setting advances the policy version and requires a fresh visitor choice."
                   }
                 ]
               }
@@ -187,7 +235,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Use a fresh signed-out browser profile and the complete canonical article address, without a query string or fragment. Open it as the top-level document. An operator testing in the browser used for Desk can miss the prompt because a Desk authentication cookie excludes the request."
+                    "text": "Open a canonical article in a fresh signed-out browser profile, in a top-level window without a query string or fragment. Desk authentication cookies and Authorization headers exclude requests. A separate headless frontend must implement its own measurement."
                   }
                 ]
               },
@@ -196,7 +244,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Test against a native public article. Private or password-protected content, previews, search pages, archives and posts pages fall outside this integration. A separate frontend consuming the public content API must implement its own measurement. The native runtime also declines to start in an iframe."
+                    "text": "Check a native public article. The controls can appear on other layouts, including search results, without making them eligible for GA4. Private or password-protected articles, previews, frames and archives also stay outside this integration."
                   }
                 ]
               }
@@ -226,7 +274,20 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Open the browser’s Network panel before loading the article. The Pressprout runtime checks the current destination, settings generation, restore epoch and public eligibility through uncached first-party requests without credentials. Before you choose, this integration should have made no request to Google."
+                    "text": "Open the Network panel before loading the article. Look for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/consent/config",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The site checks the current policy and page eligibility. Before you decide, expect no request to Google from this integration."
                   }
                 ]
               },
@@ -235,7 +296,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Decline, reload the same article and reopen its preferences. The choice is stored in the browser for this site, destination, generation and restore epoch. Clearing local storage starts the choice again. If the browser cannot persist the choice, analytics stays off."
+                    "text": "Choose Reject optional, reload and reopen Privacy preferences. A refusal applies immediately, even when its receipt cannot be saved. The browser remembers an expiring choice for this site, policy and installation. Clearing browser storage removes the choice. An acceptance from the older measurement prompt cannot enable the shared integration."
                   }
                 ]
               }
@@ -265,7 +326,38 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Reopen the controls and allow analytics on the eligible article. Inspect the network request for the selected GA4 destination. Pressprout disables Google’s automatic page view and explicitly requests one "
+                    "text": "In Privacy preferences, choose Customize if offered, allow Analytics and save. Check that the site acknowledges "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/consent/receipts",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " before any GA4 request. If the receipt fails, optional services remain off."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "An acknowledged category choice still respects processing restrictions. Global Privacy Control or a visitor restriction can block the unclassified GA4 service. Check the active privacy signals and service inventory before diagnosing a missing event."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For an eligible visitor and page, look for one explicit "
                   },
                   {
                     "type": "text",
@@ -278,16 +370,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " per eligible document navigation. Its page location contains the origin and article path, and its page referrer is empty. Article paths themselves can identify people."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Advertising consent remains denied, with Google signals and ad personalization disabled in the host configuration. If you observe additional events or Google requests before the choice, inspect other scripts in the trusted theme and the property’s enhanced measurement settings. These can operate independently of the host dispatch."
+                    "text": " from the host. It uses the origin and article path with an empty referrer. A path can itself identify someone. The integration disables automatic page views, Google signals and ad personalization, and keeps advertising consent denied. Other theme scripts and property settings can generate additional events."
                   }
                 ]
               }
@@ -356,7 +439,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "If there is no prompt, check the saved setting, remembered choice, URL, sign-in cookies and actual template first. If the prompt works but the allowed page sends no request, inspect the browser console and the public site’s Content Security Policy. Permit the Google tag script and the applicable regional Analytics collection connections according to the deployment’s policy. Review browser privacy controls too."
+                    "text": "For a missing prompt, check the two saved settings, the browser’s remembered choice, the article URL, authentication cookies and the actual template. For a missing request, check the receipt, privacy signals and public Content Security Policy. The policy must allow the Google tag script and applicable regional collection destinations for authorized traffic."
                   }
                 ]
               },
@@ -365,11 +448,11 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A custom theme can style "
+                    "text": "The shared controls use the site’s own "
                   },
                   {
                     "type": "text",
-                    "text": ".rcooler-measurement-prompt",
+                    "text": "/_pressprout/consent/consent.css",
                     "marks": [
                       {
                         "type": "code"
@@ -378,46 +461,7 @@
                   },
                   {
                     "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": ".rcooler-measurement-actions",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": ".rcooler-measurement-action",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " and "
-                  },
-                  {
-                    "type": "text",
-                    "text": ".rcooler-measurement-preferences",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Check that a keyboard user can reach the choice controls and reopen them after dismissing the prompt."
+                    "text": " stylesheet. Check that a keyboard user can reach the controls, reject optional services and reopen preferences after dismissing the prompt."
                   }
                 ]
               }
@@ -447,7 +491,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A native restore disables measurement across the restored configuration. Review the active theme and destination, enable the intended ID again in Desk and repeat the visit as a reader. The new restore epoch prevents the browser from silently reusing a choice made before recovery."
+                    "text": "A native restore keeps the policy and receipt history but disables consent-managed services. Check Analytics → Consent and Analytics → Google Analytics before re-enabling the intended settings. The new installation epoch invalidates earlier browser grants. Repeat the signed-out test and verify a fresh receipt."
                   }
                 ]
               }
@@ -487,7 +531,7 @@
       }
     ]
   },
-  "facts_sha256": "ccc016b310b4863a2392ec241c50b67818875a83faef226d7e1b9346900e7499",
+  "facts_sha256": "41cc4d188db67802b9cf3c75e77683752fde29843dcdfa9f8da877c9092a0e52",
   "title": "Enable GA4 on public articles and verify visitor consent",
   "topic_id": "measurement.ga4"
 }
