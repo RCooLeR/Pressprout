@@ -79,6 +79,8 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
   "List managed accounts",
   "Read account counts",
   "Read managed account",
+  "Read account activity",
+  "Read account grant history",
   "Create custom roles",
   "Change custom roles",
   "Delete custom roles",

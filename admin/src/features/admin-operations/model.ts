@@ -109,6 +109,8 @@ export const operationLabels = {
   listManagedUsers: "List managed accounts",
   countManagedUsers: "Read account counts",
   getManagedUser: "Read managed account",
+  listAccountActivity: "Read account activity",
+  listManagedUserGrantHistory: "Read account grant history",
   createManagedUserRole: "Create custom roles",
   updateManagedUserRole: "Change custom roles",
   deleteManagedUserRole: "Delete custom roles",
@@ -188,6 +190,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
       (!["getSiteHealth", "getCrawlerReadiness"].includes(operation.id) || operation.domain === "diagnostics" && operation.effect === "read") &&
       (!["listSiteRedirects", "listPrefixRedirects"].includes(operation.id) || operation.domain === "redirects" && operation.effect === "read") &&
       (!["taxonomyTermUsage", "listTaxonomyTranslations", "listTaxonomyAliases"].includes(operation.id) || operation.domain === "taxonomy" && operation.effect === "read") &&
+      (!["listAccountActivity", "listManagedUserGrantHistory"].includes(operation.id) || operation.domain === "users" && operation.effect === "read") &&
       (!["listManagedUsers", "countManagedUsers", "getManagedUser"].includes(operation.id) || operation.domain === "users" && operation.effect === "read") &&
       (!["listGrantCapabilities", "listManagedUserRoles"].includes(operation.id) || operation.domain === "roles" && operation.effect === "read") &&
       (!["createManagedUserRole", "updateManagedUserRole", "deleteManagedUserRole"].includes(operation.id) || operation.domain === "roles" && operation.effect === "write") &&
