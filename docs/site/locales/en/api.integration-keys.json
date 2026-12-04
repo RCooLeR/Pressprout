@@ -231,6 +231,210 @@
         }
       },
       {
+        "id": "dbf096e3-c922-47ce-b530-5c36cc1e067e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Compare built-in and custom roles"
+        }
+      },
+      {
+        "id": "81925cc3-db32-4ccb-b4c7-4dc83a3d7b9b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use a current unrestricted site operator. Grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listGrantCapabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/users/capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "listManagedUserRoles",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/users/roles",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " separately. These site-wide reads cannot share a key with language, content type or article restrictions."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The built-in matrix lists "
+                  },
+                  {
+                    "type": "text",
+                    "text": "capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "roles",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Check each role’s "
+                  },
+                  {
+                    "type": "text",
+                    "text": "scope",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as well as its capabilities. A role definition does not tell you which accounts hold it."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For custom roles, start with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/v1/users/roles?limit=25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Read "
+                  },
+                  {
+                    "type": "text",
+                    "text": "items",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in ID order. Each custom role includes its ID, label, capabilities and version. Pass the returned "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " value unchanged as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and stop when "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " is absent. The default page size is 50 and the range is 1 to 100. Neither read grants role or account changes."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "96d36099-3bc1-52ac-a161-f2a29a356375",
         "type": "core.heading",
         "version": 1,
@@ -4538,7 +4742,7 @@
       }
     ]
   },
-  "facts_sha256": "341e7841162ef44a86d98753cbcaa3f4a11d78b77ad0ea8f5a03b18478c291bc",
+  "facts_sha256": "4dbd7444453bb8001d0ff09853bfbc938aabb964b6aad4201abd43c7b06ce341",
   "title": "Give a server integration explicit CMS permissions",
   "topic_id": "api.integration-keys"
 }

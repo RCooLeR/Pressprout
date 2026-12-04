@@ -8,17 +8,48 @@ Enable `--public-content-api` on the CMS server. For a browser served from anoth
 origin, also configure `--public-content-api-origin https://frontend.example`.
 Use the deployment's public origin for `publicOrigin` below. The [public API
 reference](../../public-content-api.md) describes its visibility, CORS and
-pagination rules. Run these snippets together in a modern browser. To start
-with a complete application, try either reader.
+pagination rules. Run the browser snippets below together in a modern browser.
+For a complete application, choose a reader.
 
-- [Reading Room in React](../../../examples/frontends/reading-room-react/README.md)
-  shows a [desktop list and mobile article](../../../examples/frontends/reading-room-react/README.md#example-screens).
+- [Reading Room on Node.js](../../../examples/frontends/reading-room-react/README.md#run-the-server-rendered-reader)
+  renders HTML without browser JavaScript. See its
+  [desktop list](../../../examples/frontends/reading-room-react/screenshots/server-desktop.png)
+  and [Arabic mobile article](../../../examples/frontends/reading-room-react/screenshots/server-arabic-mobile.png).
+- [Reading Room in the browser](../../../examples/frontends/reading-room-react/README.md#run-the-browser-reader)
+  shows a [desktop list and mobile article](../../../examples/frontends/reading-room-react/README.md#browser-example-screens).
   Follow [App.tsx](../../../examples/frontends/reading-room-react/src/App.tsx)
   for route changes and cancellation.
 - [Field Notes in Vue](../../../examples/frontends/field-notes-vue/README.md)
   shows [desktop and right-to-left mobile search](../../../examples/frontends/field-notes-vue/README.md#example-screens).
   Follow [useReader.ts](../../../examples/frontends/field-notes-vue/src/useReader.ts)
   for paging and language changes.
+
+## Serve HTML without browser JavaScript
+
+Start with a running CMS and an enabled public API. Use Node.js 24 or later.
+From the repository root, replace the example origin with the public CMS
+origin and run the following commands.
+
+```sh
+cd examples/frontends/reading-room-react
+npm ci
+npm run build
+PRESSPROUT_PUBLIC_ORIGIN=http://127.0.0.1:8080 npm start
+```
+
+Open [the local reader](http://127.0.0.1:3000/?locale=en) with a language
+configured on the CMS. Node makes anonymous requests directly, so it needs
+no browser CORS entry or Desk credentials. It serves each page as HTML
+without client hydration. Use the article's original link for the full
+canonical presentation. The reader marks its own pages `noindex`.
+
+The [page loader](../../../examples/frontends/reading-room-react/src/Server.tsx)
+reads the first collection pages and keeps the supplied filters when
+following a continuation. Use the native site for archive filter controls
+and unsupported fields. The [HTTP server](../../../examples/frontends/reading-room-react/server/main.mjs)
+keeps no CMS response cache. Even a conditional HTML request rereads the
+CMS before it can return 304. Private or `no-store` data suppresses the
+HTML validator. A withdrawn article returns 404 with no old body.
 
 ## Make anonymous, bounded requests
 
