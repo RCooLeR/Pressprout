@@ -13,6 +13,8 @@ export interface OperationCatalog {
 }
 
 export const operationLabels = {
+  getTypeSettings: "Read content type settings",
+  getFieldGroup: "Read private field definitions",
   getSiteHealth: "Read database and schema health",
   getCrawlerReadiness: "Read public discovery configuration",
   listSiteRedirects: "Read exact article redirects",
@@ -187,6 +189,7 @@ export function selectableAdminOperations(requested: OperationReference[], eligi
     eligible.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version) &&
     catalog?.operations.some(operation => operation.id === request.id && operation.semantic_version === request.semantic_version &&
       operation.binding_kind === "per_call" &&
+      (!["getTypeSettings", "getFieldGroup"].includes(operation.id) || operation.domain === "schemas" && operation.effect === "read") &&
       (!["getSiteHealth", "getCrawlerReadiness"].includes(operation.id) || operation.domain === "diagnostics" && operation.effect === "read") &&
       (!["listSiteRedirects", "listPrefixRedirects"].includes(operation.id) || operation.domain === "redirects" && operation.effect === "read") &&
       (!["taxonomyTermUsage", "listTaxonomyTranslations", "listTaxonomyAliases"].includes(operation.id) || operation.domain === "taxonomy" && operation.effect === "read") &&

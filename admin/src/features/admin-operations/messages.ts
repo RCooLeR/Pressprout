@@ -1,6 +1,8 @@
 import {defineMessages} from "../../desk-language-packs";
 
 export const adminOperationMessages = defineMessages("features/admin-operations/messages", [
+  "Read content type settings",
+  "Read private field definitions",
   "Read database and schema health",
   "Read public discovery configuration",
   "Read exact article redirects",
