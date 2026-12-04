@@ -131,7 +131,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "In Desk, open Analytics → Consent. The sample checks either slot on the default article. The Google Analytics screen checks only the older measurement slot, so a consent-only theme may show a warning there. Open a real article with each layout you intend to measure. Check conditional templates too."
+                    "text": "In Desk, both Analytics → Consent and Analytics → Google Analytics recognize either slot on the default article template. Test each layout you intend to measure on a real public article. A conditional template can behave differently from the sample."
                   }
                 ]
               }
@@ -206,6 +206,149 @@
                   {
                     "type": "text",
                     "text": "If the settings changed elsewhere, note your intended change and reload the saved settings before reapplying it. Saving the GA4 setting advances the policy version and requires a fresh visitor choice."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e5bfbd06-d406-4ad2-a9f0-246911ce4f9d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Manage the destination through an integration"
+        }
+      },
+      {
+        "id": "b1f08786-2c5d-4a37-bf82-5556fbc5e8e3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For a site-wide operator, grant "
+                  },
+                  {
+                    "type": "text",
+                    "text": "getMeasurementSettings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to inspect the destination and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "setMeasurementSettings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to change it. Keep those grants separate from reporting and visitor consent settings. For HTTP, use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/measurement/settings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". MCP uses the same operation names."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use the strong ETag from the measurement settings read. To pause tracking, send "
+                  },
+                  {
+                    "type": "text",
+                    "text": "enabled",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as false and retain the saved "
+                  },
+                  {
+                    "type": "text",
+                    "text": "measurement_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". To clear the destination while disabled, use an empty string. Check the saved settings before retrying any uncertain write. See "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site/examples/editorial-api.md",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for a conditional request over each transport."
                   }
                 ]
               }
@@ -531,7 +674,7 @@
       }
     ]
   },
-  "facts_sha256": "41cc4d188db67802b9cf3c75e77683752fde29843dcdfa9f8da877c9092a0e52",
+  "facts_sha256": "d47214e29bc879911762bd35a7151f62e1703ef8af4b4048c08cdc1f0d1bc6f7",
   "title": "Enable GA4 on public articles and verify visitor consent",
   "topic_id": "measurement.ga4"
 }

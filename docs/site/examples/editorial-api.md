@@ -38,10 +38,15 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Inspect a publication schedule | `getSchedule` | `GET /api/v1/content/{id}/schedule` |
 | Create or change a publication schedule | `schedule` | `PUT /api/v1/content/{id}/schedule` |
 | Cancel a pending schedule | `cancelSchedule` | `DELETE /api/v1/content/{id}/schedule` |
+| Read the GA4 destination | `getMeasurementSettings` | `GET /api/v1/measurement/settings` |
+| Change the GA4 destination | `setMeasurementSettings` | `PUT /api/v1/measurement/settings` |
 | Inspect visitor consent settings | `getConsentSettings` | `GET /api/v1/consent/settings` |
 | Replace visitor consent settings | `setConsentSettings` | `PUT /api/v1/consent/settings` |
 | Inspect recent policy snapshots | `getConsentPolicies` | `GET /api/v1/consent/policies` |
 | Inspect recent receipt summaries | `getConsentReceipts` | `GET /api/v1/consent/receipts` |
+| Find existing terms | `listTaxonomyTerms` | `GET /api/v1/taxonomy/terms` |
+| Create a category or tag | `createTaxonomyTerm` | `POST /api/v1/taxonomy/terms` |
+| Edit a term in an existing locale | `updateTaxonomyTerm` | `PUT /api/v1/taxonomy/terms/{id}` |
 | Read a navigation menu | `getNavigationMenu` | `GET /api/v1/navigation/{locale}/{key}` |
 | Replace a navigation menu | `saveNavigationMenu` | `PUT /api/v1/navigation/{locale}/{key}` |
 | Read theme locations and assignments | `getNavigationLocations` | `GET /api/v1/navigation-locations/{locale}` |
@@ -607,6 +612,53 @@ edition occupies its locale even in Trash. If a response is lost, inspect the
 group with a separately authorized `listTranslations` read or ask an editor
 to check Desk before trying again.
 
+## Pause GA4 without losing the destination
+
+Grant `getMeasurementSettings` and `setMeasurementSettings` independently.
+Both require an unrestricted site-wide operator. Use a separate credential
+from any job limited to specific articles, types or locales.
+
+This example reads the saved destination and prepares a conditional change.
+The caller chooses when to submit it. The ID stays available for later use
+even while measurement is disabled.
+
+```javascript
+function pauseMeasurement(settings, etag) {
+  if (!/^"(0|[1-9][0-9]*)"$/.test(etag) ||
+      !/^G-[A-Z0-9]{1,32}$/.test(settings.measurement_id)) {
+    throw new Error("Read the saved destination and its strong ETag first");
+  }
+  const body = {enabled: false, measurement_id: settings.measurement_id};
+  return {
+    http: {method: "PUT", headers: {"If-Match": etag}, body: JSON.stringify(body)},
+    mcp: {name: "setMeasurementSettings", arguments: {if_match: etag, ...body}},
+  };
+}
+
+async function prepareMeasurementPause() {
+  const response = await request("/api/v1/measurement/settings");
+  if (!response.ok) throw new Error("Cannot read measurement settings");
+  return pauseMeasurement(await response.json(), response.headers.get("ETag"));
+}
+```
+
+For HTTP, use `const pause = await prepareMeasurementPause()`. Review the
+destination, then submit `request("/api/v1/measurement/settings", pause.http)`
+once. For MCP, call `getMeasurementSettings` with `{}` and parse the text
+result. Use `pauseMeasurement(result.data, result.etag).mcp` as the `params`
+of one `tools/call` request. Approve the read under `admin:read` and the
+change under `admin:write`.
+
+Use the measurement settings' own strong ETag, including the quotes. On HTTP
+409 or an MCP conflict, reread the settings. On a 503 with `outcome-unknown`
+or an MCP unknown outcome, check the saved state before considering another
+write. Success returns the committed setting and advances the consent policy.
+Turning measurement back on still requires visitor opt-in before GA4 runs.
+
+The `default_article_slot` diagnostic recognizes both `{{.Consent}}` and
+`{{.Measurement}}`. Check [the layout and visitor flow](operations.md#place-and-check-the-ga4-slot)
+on a real article too.
+
 ## Change visitor consent settings without losing regional rules
 
 Use an unrestricted site operator for the four visitor consent operations.
@@ -665,6 +717,69 @@ separately. Use the corresponding GET route in the table or call the tool
 with `{}`. The results contain up to 128 recent policy snapshots or 50 recent
 receipt summaries, subject to an 8 MiB response limit. Receipt summaries omit
 page URLs and client identifiers.
+
+## Create a category and rename it safely
+
+Use `listTaxonomyTerms` to find existing terms before creating one. Request
+`GET /api/v1/taxonomy/terms?locale=en&kind=category`, or call the MCP tool with
+`{"locale":"en","kind":"category"}`. Follow `next` by passing it as `after`
+with the same locale and kind. Read access requires draft-read rights in that
+language. A key may restrict the locale, but cannot restrict the article or
+type. Request site-wide published counts only as an unrestricted operator,
+using `counts=1` over HTTP or `counts: true` in MCP.
+
+For creation and updates, grant `createTaxonomyTerm` and `updateTaxonomyTerm`
+separately to a site-wide operator without locale, type or article restrictions.
+MCP uses `admin:read` for discovery and `admin:write` for either change.
+Approve the exact tools the job needs. A client generated from the native
+OpenAPI document may call the POST operation `saveTaxonomyTerm`. The
+delegated create permission and tool name are `createTaxonomyTerm`.
+
+To create a top-level category, POST the following JSON to
+`/api/v1/taxonomy/terms` or use it as the arguments to `createTaxonomyTerm`.
+Keep the returned `term_id`. HTTP creation returns 201.
+
+```json
+{"kind":"category","locale":"en","label":"Walks","slug":"walks"}
+```
+
+To rename an existing term, take its unmodified record from the chosen
+locale's `items`. The example builds two equivalent requests. Submit only
+one, after reviewing the proposed label.
+
+```javascript
+function renameTerm(term, label) {
+  const {term_id, kind, locale, slug} = term;
+  const expected_state = {
+    label: term.label,
+    slug,
+    description: term.description ?? "",
+    parent_id: term.parent_id ?? "00000000-0000-0000-0000-000000000000",
+  };
+  const body = {kind, locale, label, slug, expected_state};
+  return {
+    path: "/api/v1/taxonomy/terms/" + encodeURIComponent(term_id),
+    http: {method: "PUT", body: JSON.stringify(body)},
+    mcp: {name: "updateTaxonomyTerm", arguments: {term_id, ...body}},
+  };
+}
+```
+
+For example, use `const edit = renameTerm(term, "Guided walks")`. Send
+`request(edit.path, edit.http)` with the server helper, or use `edit.mcp` as
+the `params` of a `tools/call` request. An update returns the saved term.
+The HTTP route takes its ID from the path. MCP requires it in the arguments.
+
+Keep all four old values inside `expected_state`. If the response omits the
+description, supply an empty string. If it omits the parent, use the all-zero
+UUID. The example omits the outer `description` and `parent_id` to preserve them. To move a
+category, supply the new parent's UUID as the outer `parent_id`. To move it
+to the top level, pass an empty string there. The parent applies to **every
+localization** of the category. Tags have no hierarchy.
+
+If the snapshot changed, the HTTP 409 response includes `current` and MCP asks
+you to reload. Compare again before editing. After a lost response, check the
+current terms before retrying, especially after a create.
 
 ## Manage navigation and theme locations
 
