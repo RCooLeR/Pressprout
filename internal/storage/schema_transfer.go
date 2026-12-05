@@ -364,6 +364,11 @@ func fieldConflicts(base, target []FieldDefinition) []SchemaConflict {
 			conflicts = append(conflicts, SchemaConflict{Code: "choice_contract_narrowed", FieldID: &id})
 		}
 		field.Choices = old.Choices
+		if presentationNarrows(old.Presentation, field.Presentation) {
+			id := field.ID
+			conflicts = append(conflicts, SchemaConflict{Code: "field_contract_changed", FieldID: &id})
+		}
+		field.Presentation = old.Presentation // The rest of the presentation is editor-only.
 		if field != old {
 			id := field.ID
 			conflicts = append(conflicts, SchemaConflict{Code: "field_contract_changed", FieldID: &id})
