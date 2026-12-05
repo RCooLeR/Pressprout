@@ -24,7 +24,7 @@ func TestScheduleAuthorityReviewAndExpiry(t *testing.T) {
 	must(s.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "schedule", Key: "article", Label: "Article"}))
 	draft, err := s.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: contractType, ContentID: uuid.New(), OwnerID: admin.ActorID, EditorID: admin.ActorID, Locale: "en", Title: "Review", Body: []byte(`[]`)})
 	must(err)
-	issued, err := s.CreatePersonalKey(ctx, publisher, "Schedule", PersonalKeyPolicy{Operations: []string{"schedule"}, Scope: PersonalKeyScope{ContentID: &draft.ContentID}, ExpiresAt: now.Add(10 * time.Minute)})
+	issued, err := s.CreatePersonalKey(ctx, publisher, "Schedule", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"schedule"}), ExpiresAt: now.Add(10 * time.Minute)})
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 	must(err)

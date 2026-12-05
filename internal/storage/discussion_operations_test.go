@@ -56,7 +56,7 @@ func TestDiscussionOperationsContract(t *testing.T) {
 		_, err = s.PrepareDiscussionOperation(ctx, OperationAuthority(moderator), op, uuid.Nil)
 		denied(err)
 	}
-	policy := PersonalKeyPolicy{Operations: []string{"listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion"}, Scope: PersonalKeyScope{Locale: "en", TypeID: &typ, ContentID: &article.ContentID}, ExpiresAt: now.Add(time.Hour)}
+	policy := PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion"}), Locale: "en", ExpiresAt: now.Add(time.Hour)}
 	issued, err := s.CreatePersonalKey(ctx, moderator, "Scoped moderation", policy)
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
@@ -76,22 +76,9 @@ func TestDiscussionOperationsContract(t *testing.T) {
 	_, err = s.PrepareDiscussionOperation(ctx, wrong, wrong.Operation, article.ContentID)
 	denied(err)
 
-	// Unrestricted owners isolate selector checks from the owner's own scope.
-	sameLocale, err := s.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: typ, OwnerID: admin.ActorID, EditorID: admin.ActorID, Locale: "en", Title: "Other thread", Body: []byte("[]")})
-	must(err)
-	otherType := uuid.New()
-	must(s.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: otherType, Namespace: "contract", Key: "other-discussion", Label: "Other discussion"}))
-	otherTyped, err := s.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: otherType, OwnerID: admin.ActorID, EditorID: admin.ActorID, Locale: "en", Title: "Other type", Body: []byte("[]")})
-	must(err)
-	for _, tc := range []struct {
-		scope   PersonalKeyScope
-		outside uuid.UUID
-	}{
-		{PersonalKeyScope{Locale: "en"}, other.ContentID},
-		{PersonalKeyScope{TypeID: &typ}, otherTyped.ContentID},
-		{PersonalKeyScope{ContentID: &article.ContentID}, sameLocale.ContentID},
-	} {
-		issued, err := s.CreatePersonalKey(ctx, admin, "Selector-isolated discussion", PersonalKeyPolicy{Operations: []string{"listDiscussion"}, Scope: tc.scope, ExpiresAt: now.Add(time.Hour)})
+	// An unrestricted owner's key narrowed to a language keeps to it.
+	{
+		issued, err := s.CreatePersonalKey(ctx, admin, "Language-isolated discussion", PersonalKeyPolicy{Capabilities: []string{"discussion"}, Locale: "en", ExpiresAt: now.Add(time.Hour)})
 		must(err)
 		_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 		must(err)
@@ -99,7 +86,7 @@ func TestDiscussionOperationsContract(t *testing.T) {
 		allowed, err := s.PrepareDiscussionOperation(ctx, isolated, isolated.Operation, article.ContentID)
 		must(err)
 		must(s.FenceOperationRelease(ctx, allowed))
-		_, err = s.PrepareDiscussionOperation(ctx, isolated, isolated.Operation, tc.outside)
+		_, err = s.PrepareDiscussionOperation(ctx, isolated, isolated.Operation, other.ContentID)
 		denied(err)
 	}
 	key.Operation = "moderateDiscussion"
@@ -214,7 +201,7 @@ func TestDiscussionOperationsContract(t *testing.T) {
 	key.Operation = "listDiscussion"
 	release, err = s.PrepareDiscussionOperation(ctx, key, key.Operation, article.ContentID)
 	must(err)
-	policy.Operations = []string{"getDiscussionPolicy"}
+	policy.ExpiresAt = now.Add(30 * time.Minute)
 	_, err = s.ReducePersonalKey(ctx, moderator, key.KeyID, 1, policy)
 	must(err)
 	denied(s.FenceOperationRelease(ctx, release))

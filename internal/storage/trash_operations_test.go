@@ -61,7 +61,7 @@ func TestLifecycleOperationsAuthorityContract(t *testing.T) {
 	}
 	first, foreign := draft("en"), draft("uk")
 	deadline := now.Add(45 * time.Minute)
-	issued, err := s.CreatePersonalKey(ctx, actor, "Lifecycle exact", PersonalKeyPolicy{Operations: []string{"trashArticle", "restoreTrashedArticle"}, Scope: PersonalKeyScope{Locale: "en", TypeID: &contractType}, ExpiresAt: deadline})
+	issued, err := s.CreatePersonalKey(ctx, actor, "Lifecycle exact", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"trashArticle", "restoreTrashedArticle"}), Locale: "en", ExpiresAt: deadline})
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 	must(err)

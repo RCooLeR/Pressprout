@@ -11,46 +11,6 @@ const pending = {kind:"site_operations",pending_id:id(10),review_context:"frozen
   redirect_uri:"https://agent.example/callback",resource:"https://desk.example/mcp",expires_at:"2030-01-01T10:15:00Z",
   requested_scopes:["admin:read","admin:write"],requested_operations:requested,eligible_operations:requested.slice(0,2)};
 
-test("site key choices never silently discard content restrictions or add settings access", async () => {
-  const {browser,page,errors}=await openDesk();
-  const writes=[];
-  try {
-    await page.route(origin+"/api/v1/types",route=>route.fulfill({json:{items:[]}}));
-    await page.route(origin+"/api/v1/session/integration-keys**",route=>{
-      const request=route.request();
-      if(request.url().endsWith("/operations")) return route.fulfill({json:operationCatalog(["article","history","save",...requested.map(operation=>operation.id)])});
-      if(request.method()==="GET") return route.fulfill({json:{available:true,can_create_read:true,can_create_history:true,can_create_save:true,items:[],limits}});
-      writes.push(request.postDataJSON());
-      return route.fulfill({status:422,json:{title:"Test refusal"}});
-    });
-    await page.goto(origin+"/admin/integration-keys");
-    await page.getByRole("button",{name:"Create key",exact:true}).click();
-    const form=page.locator("main form");
-    await form.getByLabel("Read drafts",{exact:true}).uncheck();
-    await form.getByLabel("Language",{exact:true}).fill("uk");
-    assert.equal(await form.getByLabel("Read analytics summary",{exact:true}).isDisabled(),true);
-    assert.equal(await form.getByLabel("Language",{exact:true}).inputValue(),"uk");
-    await form.getByLabel("Language",{exact:true}).fill("");
-    await form.getByLabel("Read analytics summary",{exact:true}).focus();
-    await page.keyboard.press("Space");
-    assert.equal(await form.getByLabel("Language",{exact:true}).isDisabled(),true);
-    assert.equal(await form.getByLabel("Change analytics settings",{exact:true}).isChecked(),false);
-    await form.getByLabel("Key name",{exact:true}).fill("Reporting service");
-    const expiry=await page.evaluate(()=>{const d=new Date(Date.now()+86400000);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);});
-    await form.getByLabel("Expiry (your time zone)",{exact:true}).fill(expiry);
-    if(process.env.PRESSPROUT_OPERATION_SCREENSHOTS) {
-      await mkdir(process.env.PRESSPROUT_OPERATION_SCREENSHOTS,{recursive:true});
-      await page.screenshot({path:join(process.env.PRESSPROUT_OPERATION_SCREENSHOTS,"site-key-en-desktop.png"),fullPage:true});
-    }
-    await form.getByRole("button",{name:"Create key",exact:true}).click();
-    await page.getByText("The request was refused. Review the permissions, expiry and available key limits.",{exact:true}).waitFor();
-    assert.deepEqual(writes[0].operations,["getAnalyticsSummary"]);
-    assert.deepEqual(writes[0].scope,{});
-    assert.equal(Object.hasOwn(writes[0],"operation_versions"),false);
-    assert.deepEqual(errors,[]);
-  } finally {await browser.close();}
-});
-
 test("site MCP consent grants only a frozen eligible subset without reading article choices", async () => {
   const {browser,page,requests,errors}=await openDesk({session:{...operatorSession,remote_mcp:true},viewport:{width:390,height:844}});
   const writes=[];

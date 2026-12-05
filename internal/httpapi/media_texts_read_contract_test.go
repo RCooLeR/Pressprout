@@ -41,7 +41,7 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"getMediaTexts", "listMediaSelections", "mediaSelectionSummaries"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -232,15 +232,14 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 		t.Fatal("zero texts/canonical locale")
 	}
 	key("GET", path(foreign, "fr"), "", nil, 404)
-	key("PUT", path(private, "fr"), `"1"`, map[string]any{"alt": "Forbidden", "caption": ""}, 401)
 	key("GET", "/api/v1/media/versions/"+private.String()+"/preview", "", nil, 401)
 	key("GET", path(shared, "fr")+"&unknown=1", "", nil, 422)
 	key("GET", path(shared, "fr")+"&locale=en", "", nil, 422)
 	key("GET", "/api/v1/media/versions/"+shared.String()+"/texts", "", nil, 422)
 	call("getMediaTexts", map[string]any{"version_id": shared.String(), "locale": "??"}, true)
 	call("getMediaTexts", map[string]any{"version_id": shared.String(), "locale": "fr", "if_match": `"0"`}, true)
-	for _, scope := range []storage.PersonalKeyScope{{Locale: "en"}, {TypeID: new(uuid.New())}, {ContentID: new(uuid.New())}} {
-		if _, e = s.CreatePersonalKey(ctx, authority, "No media selector", storage.PersonalKeyPolicy{Operations: all, Scope: scope, ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
+	for _, scope := range []string{"en"} {
+		if _, e = s.CreatePersonalKey(ctx, authority, "No media selector", storage.PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
 			t.Fatal("getMediaTexts accepted credential selector")
 		}
 	}
@@ -262,14 +261,15 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	must(e)
 	typ := uuid.New()
 	must(s.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "fixture", Key: "media-reader", Label: "Reader anchor"}))
-	anchor, e := s.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: reader, EditorID: reader, Locale: "en", Title: "Reader anchor", Slug: "reader-anchor", Body: []byte("[]")})
+	_, e = s.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: reader, EditorID: reader, Locale: "en", Title: "Reader anchor", Slug: "reader-anchor", Body: []byte("[]")})
 	must(e)
 	session, e = identity.SignIn(ctx, site, "scoped-text-reader", password)
 	must(e)
 	readerDigest, e := sessionDigest(session.Token)
 	must(e)
 	readerAuthority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: reader, SessionDigest: readerDigest, ExpectedEpoch: epoch}
-	issued, e = s.CreatePersonalKey(ctx, readerAuthority, "Shared global text", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	// Draft reading is enough to choose images while writing.
+	issued, e = s.CreatePersonalKey(ctx, readerAuthority, "Shared global text", storage.PersonalKeyPolicy{Capabilities: []string{"content"}, ExpiresAt: time.Now().Add(time.Hour)})
 	must(e)
 	newBrowser := sha256.Sum256([]byte(uuid.NewString()))
 	pending, e = s.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: newBrowser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: "admin:read"})
@@ -305,7 +305,6 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	call("getMediaTexts", map[string]any{"version_id": private.String(), "locale": "fr"}, true)
 	key("GET", path(private, "??"), "", nil, 404) // Sharing visibility precedes locale validation for inaccessible versions.
 	key("PUT", path(shared, "fr"), `"1"`, map[string]any{"alt": "Forbidden", "caption": ""}, 401)
-	key("GET", "/api/v1/content/"+anchor.ContentID.String(), "", nil, 401)
 	authorityCalls = 0
 	atFence = func() error { return s.SetMediaEditorial(ctx, site, shared, false) }
 	withheld := key("GET", path(shared, "fr"), "", nil, 404)

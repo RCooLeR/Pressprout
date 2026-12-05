@@ -120,8 +120,8 @@ func TestPersonalKeyHTTPContract(t *testing.T) {
 		return out
 	}
 	lifecycle := "/api/v1/session/integration-keys"
-	policy := storage.PersonalKeyPolicy{Operations: []string{storage.PersonalKeyArticle, storage.PersonalKeySave}, Scope: storage.PersonalKeyScope{Locale: "en", TypeID: &typ, ContentID: &snap.ContentID}, ExpiresAt: time.Now().UTC().Add(time.Hour)}
-	create := map[string]any{"name": "HTTP fixture", "operations": policy.Operations, "scope": policy.Scope, "expires_at": policy.ExpiresAt}
+	policy := storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{storage.PersonalKeyArticle, storage.PersonalKeySave}), Locale: "en", ExpiresAt: time.Now().UTC().Add(time.Hour)}
+	create := map[string]any{"name": "HTTP fixture", "capabilities": policy.Capabilities, "locale": policy.Locale, "expires_at": policy.ExpiresAt}
 	// The initial fixture is an ordinary cookie/Origin lifecycle request.
 	created := request("POST", lifecycle, session.Token, "", "", create, true, 201)
 	var issued storage.IssuedPersonalKey
@@ -138,7 +138,8 @@ func TestPersonalKeyHTTPContract(t *testing.T) {
 	request("GET", path, "", issued.Credential, "", nil, true, 403)
 	request("GET", path, session.Token, issued.Credential, "", nil, false, 400)
 	request("GET", lifecycle, "", issued.Credential, "", nil, false, 401)
-	request("GET", "/api/v1/content", "", issued.Credential, "", nil, false, 401)
+	// Content also lists articles.
+	request("GET", "/api/v1/content", "", issued.Credential, "", nil, false, 200)
 	request("POST", path+"/publish", "", issued.Credential, "", nil, false, 401)
 	draft := map[string]any{"title": "Saved by key", "body": json.RawMessage("[]"), "values": []any{}}
 	request("PUT", path, "", issued.Credential, "", draft, false, 428)
@@ -147,14 +148,13 @@ func TestPersonalKeyHTTPContract(t *testing.T) {
 	if stale.Header().Get("ETag") != versionTag(2) {
 		t.Fatal("authorized key CAS missing current ETag")
 	}
-	// Existing keys never gain retained-body access. History is independently
-	// selected and its native representation does not carry a current ETag.
-	request("GET", path+"/revisions", "", issued.Credential, "", nil, false, 401)
-	create["operations"] = []string{storage.PersonalKeyHistory}
+	// An SEO key reads drafts and their history but cannot save content or
+	// restore a revision. History carries no current ETag.
+	create["capabilities"] = []string{"seo"}
 	historyIssued := request("POST", lifecycle, session.Token, "", "", create, true, 201)
 	var history storage.IssuedPersonalKey
 	must(json.Unmarshal(historyIssued.Body.Bytes(), &history))
-	request("GET", path, "", history.Credential, "", nil, false, 401)
+	request("GET", path, "", history.Credential, "", nil, false, 200)
 	request("PUT", path, "", history.Credential, versionTag(2), draft, false, 401)
 	request("POST", path+"/revisions/1/restore", "", history.Credential, versionTag(2), nil, false, 401)
 	for _, credential := range []string{"", history.Credential} {
@@ -213,8 +213,7 @@ func TestPersonalKeyHTTPContract(t *testing.T) {
 			t.Fatal("fixture does not reach native body and aggregate maxima")
 		}
 		largePath := "/api/v1/content/" + large.ContentID.String() + "/revisions/1"
-		request("GET", largePath, "", history.Credential, "", nil, false, 404)
-		create["scope"] = storage.PersonalKeyScope{Locale: "en", TypeID: &largeType, ContentID: &large.ContentID}
+		create["locale"] = "en"
 		issued := request("POST", lifecycle, session.Token, "", "", create, true, 201)
 		var key storage.IssuedPersonalKey
 		must(json.Unmarshal(issued.Body.Bytes(), &key))
@@ -270,7 +269,7 @@ func TestPersonalKeyOpenAPISchemasResolve(t *testing.T) {
 	if err := json.Unmarshal(openAPI, &doc); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"PersonalIntegrationKeyScope", "PersonalIntegrationKeyPolicy", "PersonalIntegrationKeyCreate", "PersonalIntegrationKey", "PersonalIntegrationKeyResult", "IssuedPersonalIntegrationKey", "PersonalIntegrationKeyPage"} {
+	for _, name := range []string{"PersonalIntegrationKeyPolicy", "PersonalIntegrationKeyCreate", "PersonalIntegrationKey", "PersonalIntegrationKeyResult", "IssuedPersonalIntegrationKey", "PersonalIntegrationKeyPage"} {
 		if len(doc.Components.Schemas[name]) == 0 {
 			t.Fatal("key DTO schema missing from components.schemas", name)
 		}

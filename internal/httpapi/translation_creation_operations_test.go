@@ -45,7 +45,7 @@ func TestTranslationCreationHTTPMCPContract(t *testing.T) {
 		{ID: hidden, Key: "copied", Kind: "text", TranslationPolicy: storage.TranslationCopyOnce}, {ID: visible, Key: "summary", Kind: "text"},
 	}}))
 	all := []string{"createTranslation"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{TypeID: &typ}, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write", "article:full-read"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -195,8 +195,8 @@ func TestTranslationCreationHTTPMCPContract(t *testing.T) {
 	payload["featured_image_version_id"] = media.ID.String()
 	key("POST", path, `"1"`, payload, 422)
 	delete(payload, "featured_image_version_id")
-	// The independent permission grants no article read or shared-edition adoption.
-	key("GET", "/api/v1/content/"+source.ContentID.String(), "", nil, 401)
+	// The content capability also reads the source article.
+	key("GET", "/api/v1/content/"+source.ContentID.String(), "", nil, 200)
 	// tools/list above contains only createTranslation, so discovery/history tools
 	// are absent rather than returning an application-level failure payload.
 	// Source current revision remains mandatory, even with a fresh source version.

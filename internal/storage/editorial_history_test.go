@@ -95,7 +95,8 @@ func TestEditorialHistoryContract(t *testing.T) {
 	otherLocale := user("history-uk", UserGrant{Role: "publisher", Locale: "uk"}, false)
 	_, err = store.ReadEditorialRevisions(ctx, otherLocale, draft.ContentID, 0, 20)
 	want(err, ErrNotFound)
-	policy := PersonalKeyPolicy{Operations: []string{PersonalKeyHistory}, Scope: PersonalKeyScope{Locale: "en", TypeID: &contractType, ContentID: &draft.ContentID}, ExpiresAt: sharedMCPClock.Add(time.Hour)}
+	// The publisher reads history through its publish capability.
+	policy := PersonalKeyPolicy{Capabilities: []string{"publish"}, Locale: "en", ExpiresAt: sharedMCPClock.Add(time.Hour)}
 	issue := func(p PersonalKeyPolicy) (IssuedPersonalKey, EditorialAuthority) {
 		t.Helper()
 		issued, err := store.CreatePersonalKey(ctx, reader, "history fixture", p)
@@ -112,19 +113,6 @@ func TestEditorialHistoryContract(t *testing.T) {
 	want(err, ErrEditorialCredentials)
 	_, err = store.SaveEditorialDraft(ctx, key, EditorialDraftChange{ContentID: draft.ContentID, ExpectedVersion: 2, Body: []byte("[]")})
 	want(err, ErrEditorialCredentials)
-	oldPolicy := policy
-	oldPolicy.Operations = []string{PersonalKeyArticle}
-	_, oldKey := issue(oldPolicy)
-	_, err = store.ReadEditorialRevisions(ctx, oldKey, draft.ContentID, 0, 20)
-	want(err, ErrEditorialCredentials)
-	wrongPolicy := policy
-	wrong := uuid.New()
-	wrongPolicy.Scope.TypeID = &wrong
-	// A nonexistent explicit type is refused at issue, never silently relaxed.
-	_, err = store.CreatePersonalKey(ctx, reader, "wrong type", wrongPolicy)
-	if err == nil {
-		t.Fatal("invalid type scope issued")
-	}
 	config, err := store.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("history configuration")))
 	must(err)
 	legacy := issueSharedMCPFixture(t, ctx, store, reader, draft.ContentID, config, EditorialMCPScope{ShareFullRead: true}, [32]byte{})
@@ -262,5 +250,4 @@ func TestEditorialHistoryContract(t *testing.T) {
 	must(store.VerifyRemoteMCPState(ctx))
 	checkGuardedDowngrade(t, store, "000295_remote_mcp_history", "verified pre-update backup")
 	checkGuardedDowngrade(t, store, "000294_personal_key_history_events", "verified pre-update backup")
-	checkGuardedDowngrade(t, store, "000293_personal_key_history_operations", "verified pre-update backup")
 }

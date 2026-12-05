@@ -51,10 +51,6 @@ func (s *Store) SEOOverview(ctx context.Context, scope EditorialScope, actor uui
 	}
 	page += `) IS NOT NULL
 		AND (SELECT 1 FROM article_revisions a WHERE a.content_id=i.content_id AND a.revision=i.draft_revision) IS NOT NULL`
-	if scope.TypeID != uuid.Nil {
-		page += " AND i.type_id=?"
-		args = append(args, s.id(scope.TypeID))
-	}
 	if scope.Locale != "" {
 		page += " AND i.locale=?"
 		args = append(args, scope.Locale)
@@ -159,10 +155,6 @@ func (s *Store) seoQualityCounts(ctx context.Context, scope EditorialScope, acto
 		if scope.Locale != "" {
 			query += " AND c.locale=?"
 			args = append(args, scope.Locale)
-		}
-		if scope.TypeID != uuid.Nil {
-			query += " AND c.type_id=?"
-			args = append(args, s.id(scope.TypeID))
 		}
 		if scope.TypeKey != "" {
 			query += " AND EXISTS (SELECT 1 FROM content_types st WHERE st.site_id=c.site_id AND st.type_id=c.type_id AND st.api_key=?)"

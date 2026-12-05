@@ -6,43 +6,6 @@ import {operationCatalog} from "./operation-fixture.mjs";
 const operations = ["getReadingSettings", "setReadingSettings"];
 const limits = {max_active_per_owner:25,max_active_per_site:1000,max_expiry_days:90,max_retained_per_owner:250,max_retained_per_site:10000};
 
-test("a reading-settings key grants only the selected operation and cannot retain content selectors", async () => {
-  const {browser,page,errors} = await openDesk();
-  const writes = [];
-  try {
-    await page.route(origin+"/api/v1/types", route => route.fulfill({json:{items:[]}}));
-    await page.route(origin+"/api/v1/session/integration-keys**", route => {
-      if (route.request().url().endsWith("/operations")) return route.fulfill({json:operationCatalog(["article",...operations])});
-      if (route.request().method() === "GET") return route.fulfill({json:{available:true,can_create_read:true,items:[],limits}});
-      writes.push(route.request().postDataJSON());
-      return route.fulfill({status:422,json:{title:"Fixture refusal"}});
-    });
-    await page.goto(origin+"/admin/integration-keys");
-    await page.getByRole("button",{name:"Create key",exact:true}).click();
-    const form = page.locator("main form");
-    await form.getByLabel("Read drafts",{exact:true}).uncheck();
-    await form.getByLabel("Language",{exact:true}).fill("uk");
-    for (const label of ["Read reading settings","Change reading settings"]) {
-      assert.equal(await form.getByLabel(label,{exact:true}).isDisabled(),true);
-    }
-    await form.getByLabel("Language",{exact:true}).fill("");
-    await form.getByLabel("Read reading settings",{exact:true}).check();
-    assert.equal(await form.getByLabel("Change reading settings",{exact:true}).isChecked(),false);
-    assert.equal(await form.getByLabel("Language",{exact:true}).isDisabled(),true);
-    await form.getByLabel("Key name",{exact:true}).fill("Configuration reader");
-    const expiry = await page.evaluate(() => {
-      const date = new Date(Date.now()+86400000);
-      return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
-    });
-    await form.getByLabel("Expiry (your time zone)",{exact:true}).fill(expiry);
-    await form.getByRole("button",{name:"Create key",exact:true}).click();
-    await page.getByRole("alert").waitFor();
-    assert.deepEqual(writes[0].operations,["getReadingSettings"]);
-    assert.deepEqual(writes[0].scope,{});
-    assert.deepEqual(errors,[]);
-  } finally { await browser.close(); }
-});
-
 test("reading-settings MCP consent keeps unavailable write authority disabled and requests exact read consent", async () => {
   const {browser,page,requests,errors} = await openDesk({session:{...operatorSession,remote_mcp:true},viewport:{width:390,height:844}});
   const requested = operations.map(id => ({id,semantic_version:1}));

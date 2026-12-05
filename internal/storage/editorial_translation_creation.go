@@ -36,7 +36,9 @@ func (s *Store) lockTranslationCreation(ctx context.Context, tx *sql.Tx, a Opera
 	if err != nil {
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, err
 	}
-	if !AllowsPerCallOperation(grant, "createTranslation") || key.id != uuid.Nil && (key.policy.locale != "" || key.policy.content != uuid.Nil) {
+	// A translation reads one language and writes another: it needs a grant and
+	// a key without a language.
+	if !AllowsOperation(grant, "createTranslation") || grant.Locale != "" || key.id != uuid.Nil && key.policy.locale != "" {
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, ErrForbidden
 	}
 	status, err := s.contentStatus(ctx, tx, a.SiteID, source)
@@ -159,9 +161,6 @@ func (s *Store) CreateEditorialTranslation(ctx context.Context, a OperationAutho
 			return err
 		}
 		references := EditorialScope{SiteID: a.SiteID}
-		if release.operation.key.id != uuid.Nil {
-			references.TypeID = release.operation.key.policy.typ
-		}
 		// A new identity has no retained selections: copied picker/media values are
 		// validated alongside supplied values. Source is EX initially, never upgraded.
 		if err = s.provisionPoint("translation-creation:seed-discovered"); err != nil {

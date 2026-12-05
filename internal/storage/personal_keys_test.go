@@ -11,7 +11,6 @@ import (
 
 	"github.com/RCooLeR/kit/webauth"
 	"github.com/google/uuid"
-	"pressprout/internal/machineops"
 )
 
 func TestPersonalKeyCredentialWireContract(t *testing.T) {
@@ -42,46 +41,56 @@ func TestPersonalKeyCredentialWireContract(t *testing.T) {
 	}
 }
 
-func TestPersonalKeyPolicyIsExplicitConjunctiveAndReducible(t *testing.T) {
+func TestPersonalKeyPolicyHoldsCapabilitiesAndReduces(t *testing.T) {
 	now := time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)
-	typ, content := uuid.New(), uuid.New()
-	input := PersonalKeyPolicy{Operations: []string{PersonalKeySave, PersonalKeyArticle}, Scope: PersonalKeyScope{Locale: "uk", TypeID: &typ, ContentID: &content}, ExpiresAt: now.Add(time.Hour)}
+	input := PersonalKeyPolicy{Capabilities: []string{"content", "seo"}, Locale: "uk", ExpiresAt: now.Add(time.Hour)}
 	policy, err := normalizePersonalKeyPolicy(input, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	status := ContentStatus{ContentID: content, TypeID: typ, Locale: "uk"}
-	if !policy.covers(status) || !policy.allows(PersonalKeySave) || policy.allows("publish") {
-		t.Fatal("policy not exact")
+	status := ContentStatus{ContentID: uuid.New(), TypeID: uuid.New(), Locale: "uk"}
+	if !policy.covers(status) || !policy.allows(PersonalKeySave) || !policy.allows(PersonalKeyArticle) || !policy.allows("saveEditorialSEO") || policy.allows("publish") {
+		t.Fatal("policy did not follow its capabilities")
 	}
-	for _, other := range []ContentStatus{{ContentID: uuid.New(), TypeID: typ, Locale: "uk"}, {ContentID: content, TypeID: uuid.New(), Locale: "uk"}, {ContentID: content, TypeID: typ, Locale: "en"}} {
-		if policy.covers(other) {
-			t.Fatal("selectors were treated as alternatives")
-		}
+	if policy.covers(ContentStatus{ContentID: status.ContentID, TypeID: status.TypeID, Locale: "en"}) {
+		t.Fatal("key language not applied")
 	}
 	public := policy.public()
-	public.Operations[0] = "publish"
-	*public.Scope.TypeID = uuid.New()
-	if !policy.covers(status) || !policy.allows(PersonalKeyArticle) {
+	public.Capabilities[0] = "publish"
+	if !policy.allows(PersonalKeySave) || policy.allows("publish") {
 		t.Fatal("public metadata mutated policy")
 	}
 	reduced := policy
-	reduced.operations, _ = machineops.New([]string{PersonalKeyArticle})
+	reduced.capabilities = capSEO
 	reduced.expires = now.Add(30 * time.Minute)
-	if !reduced.reduces(policy) {
-		t.Fatal("valid reduction refused")
+	if !reduced.reduces(policy) || reduced.allows(PersonalKeySave) || !reduced.allows(PersonalKeyArticle) {
+		t.Fatal("valid reduction refused, or reading lost with content")
 	}
-	for _, wider := range []personalKeyPolicy{{operations: policy.operations, locale: "", typ: typ, content: content, expires: policy.expires}, {operations: policy.operations, locale: "uk", content: content, expires: policy.expires}, {operations: policy.operations, locale: "uk", typ: typ, expires: policy.expires}, {operations: policy.operations, locale: "uk", typ: typ, content: content, expires: policy.expires.Add(time.Second)}} {
+	for _, wider := range []personalKeyPolicy{
+		{capabilities: policy.capabilities | capPublish, locale: "uk", expires: policy.expires},
+		{capabilities: policy.capabilities, locale: "", expires: policy.expires},
+		{capabilities: policy.capabilities, locale: "uk", expires: policy.expires.Add(time.Second)},
+	} {
 		if wider.reduces(policy) {
 			t.Fatal("policy widened")
 		}
 	}
-	for _, operations := range [][]string{nil, {}, {PersonalKeySave}, {PersonalKeyArticle, PersonalKeyArticle}, {"publishEverything"}, {"*"}} {
+	for _, capabilities := range [][]string{nil, {}, {"content", "content"}, {"content.read_draft"}, {"site.operate"}, {"*"}} {
 		bad := input
-		bad.Operations = operations
+		bad.Capabilities = capabilities
 		if _, err := normalizePersonalKeyPolicy(bad, now); !errors.Is(err, ErrInvalid) {
-			t.Fatal("unsupported or implicit operations accepted")
+			t.Fatal("unsupported or implied capability accepted")
 		}
+	}
+	// A key narrowed to a language carries only capabilities used inside one.
+	siteWide := input
+	siteWide.Capabilities = []string{"content", "settings"}
+	if _, err := normalizePersonalKeyPolicy(siteWide, now); !errors.Is(err, ErrInvalid) {
+		t.Fatal("a language key accepted a site-wide capability")
+	}
+	siteWide.Locale = ""
+	if _, err := normalizePersonalKeyPolicy(siteWide, now); err != nil {
+		t.Fatal(err)
 	}
 	for _, expiry := range []time.Time{{}, now, now.Add(PersonalKeyMaxLifetime + time.Second)} {
 		bad := input

@@ -46,7 +46,7 @@ func (s *Store) lockReviewAccessMode(ctx context.Context, tx *sql.Tx, a Operatio
 	if err != nil {
 		return ReviewAccess{}, expiry, err
 	}
-	if !AllowsPerCallOperation(grant, op) {
+	if !AllowsOperation(grant, op) {
 		return ReviewAccess{}, expiry, ErrReviewForbidden
 	}
 	actor := a.ActorID
@@ -197,7 +197,7 @@ func (s *Store) WriteReviewOperation(ctx context.Context, a OperationAuthority, 
 		if err != nil {
 			return err
 		}
-		if !AllowsPerCallOperation(grant, op) {
+		if !AllowsOperation(grant, op) {
 			return ErrReviewForbidden
 		}
 		actor := a.ActorID

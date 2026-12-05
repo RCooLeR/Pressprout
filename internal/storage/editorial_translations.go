@@ -22,10 +22,6 @@ func (s *Store) EditorialTranslations(ctx context.Context, scope EditorialScope,
 		LEFT JOIN published_items p ON p.site_id=i.site_id AND p.content_id=i.content_id
 		WHERE src.site_id=? AND src.content_id=? AND src.trashed=FALSE AND i.trashed=FALSE AND i.content_id<>src.content_id`
 	args := []any{s.id(scope.SiteID), s.id(source)}
-	if scope.TypeID != uuid.Nil {
-		query += " AND src.type_id=? AND i.type_id=?"
-		args = append(args, s.id(scope.TypeID), s.id(scope.TypeID))
-	}
 	if scope.Locale != "" {
 		query += " AND src.locale=? AND i.locale=?"
 		args = append(args, scope.Locale, scope.Locale)

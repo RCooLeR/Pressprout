@@ -61,7 +61,7 @@ func TestAnalyticsOperationsMCPContract(t *testing.T) {
 	for _, route := range machineops.AnalyticsRoutes() {
 		all = append(all, route.ID)
 	}
-	issued, err := store.CreatePersonalKey(ctx, authority, "analytics protocol reports", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := store.CreatePersonalKey(ctx, authority, "analytics protocol reports", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(t, err)
 	issue := func(operations []string, scopes string) (string, uuid.UUID) {
 		t.Helper()

@@ -42,7 +42,7 @@ func TestNavigationOperationsHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"listNavigationMenus", "getNavigationMenu", "saveNavigationMenu"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -203,19 +203,18 @@ func TestNavigationOperationsHTTPMCPContract(t *testing.T) {
 	if envelope.ETag != `"3"` || envelope.Data.Name != "Main" {
 		t.Fatal("MCP null name changed native behavior")
 	}
-	// A list-only credential cannot acquire read-detail or save authority.
-	only, err := s.CreatePersonalKey(ctx, authority, "List only", storage.PersonalKeyPolicy{Operations: []string{"listNavigationMenus"}, ExpiresAt: time.Now().Add(time.Hour)})
+	// The menus capability covers listing and reading menus.
+	only, err := s.CreatePersonalKey(ctx, authority, "List only", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"listNavigationMenus"}), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	denied := httptest.NewRequest("GET", origin.String()+path, nil)
 	denied.Header.Set("Authorization", "Bearer "+only.Credential)
 	deniedReply := httptest.NewRecorder()
 	api.ServeHTTP(deniedReply, denied)
-	if deniedReply.Code == 200 {
-		t.Fatal("list permission implied detail")
+	if deniedReply.Code != 200 {
+		t.Fatal("menus key could not read a menu", deniedReply.Code)
 	}
-	scopedID := uuid.New()
-	for _, scope := range []storage.PersonalKeyScope{{Locale: "en"}, {TypeID: &scopedID}, {ContentID: &scopedID}} {
-		if _, err := s.CreatePersonalKey(ctx, authority, "Scoped menu", storage.PersonalKeyPolicy{Operations: []string{"listNavigationMenus"}, Scope: scope, ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
+	for _, scope := range []string{"en"} {
+		if _, err := s.CreatePersonalKey(ctx, authority, "Scoped menu", storage.PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities([]string{"listNavigationMenus"}), ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
 			t.Fatal("editorial scope gained whole-site menus")
 		}
 	}
@@ -232,7 +231,8 @@ func TestNavigationOperationsHTTPMCPContract(t *testing.T) {
 		t.Fatal("menu list differs")
 	}
 	key("GET", "/api/v1/navigation/en?after=bad!", "", nil, 400)
-	key("DELETE", path, "", nil, 401)
+	// The menus capability also deletes menus, which needs If-Match.
+	key("DELETE", path, "", nil, 428)
 	call("getNavigationMenu", map[string]any{"locale": "en", "key": "primary", "site_id": site.String()}, true)
 	if key("HEAD", path, "", nil, 200).Body.Len() != 0 {
 		t.Fatal("HEAD leaked menu")

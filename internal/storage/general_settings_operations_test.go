@@ -14,10 +14,10 @@ func TestGeneralSettingsOperatorEligibility(t *testing.T) {
 	for _, op := range []string{"getGeneralSettings", "setGeneralSettings"} {
 		for _, grant := range []UserGrant{{Role: "admin"}, {Role: "editor"}, {Role: "publisher"}, {Role: "translator"}, {Role: "admin", Locale: "en"}} {
 			want := grant.Role == "admin" && grant.Locale == ""
-			if got := AllowsSiteOperation(grant, op); got != want {
+			if got := AllowsOperation(grant, op); got != want {
 				t.Errorf("%s role=%s locale=%q: got %v want %v", op, grant.Role, grant.Locale, got, want)
 			}
-			if got := AllowsPerCallOperation(grant, op); got != want {
+			if got := AllowsOperation(grant, op); got != want {
 				t.Errorf("per-call %s got %v want %v", op, got, want)
 			}
 		}
@@ -49,11 +49,11 @@ func TestGeneralSettingsOperationsContract(t *testing.T) {
 		must(err)
 		must(s.FenceOperationRelease(ctx, release))
 	}
-	for _, scope := range []PersonalKeyScope{{Locale: "en"}, {TypeID: &contractType}, {ContentID: &contractType}} {
-		_, err := s.CreatePersonalKey(ctx, admin, "Invalid General selector", PersonalKeyPolicy{Operations: []string{"getGeneralSettings"}, Scope: scope, ExpiresAt: now.Add(time.Hour)})
+	for _, scope := range []string{"en"} {
+		_, err := s.CreatePersonalKey(ctx, admin, "Invalid General selector", PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities([]string{"getGeneralSettings"}), ExpiresAt: now.Add(time.Hour)})
 		denied(err)
 	}
-	issued, err := s.CreatePersonalKey(ctx, admin, "General operations", PersonalKeyPolicy{Operations: []string{"getGeneralSettings", "setGeneralSettings"}, ExpiresAt: now.Add(2 * time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, admin, "General operations", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"getGeneralSettings", "setGeneralSettings"}), ExpiresAt: now.Add(2 * time.Hour)})
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 	must(err)
@@ -236,7 +236,7 @@ func TestGeneralSettingsPreservesSessionEmailContract(t *testing.T) {
 		}
 	}
 	admin := analyticsOperationSession(t, s, contractSite, "general-email-admin", UserGrant{Role: "admin"}, true)
-	issued, err := s.CreatePersonalKey(ctx, admin, "Date conventions", PersonalKeyPolicy{Operations: []string{"getGeneralSettings", "setGeneralSettings"}, ExpiresAt: now.Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, admin, "Date conventions", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"getGeneralSettings", "setGeneralSettings"}), ExpiresAt: now.Add(time.Hour)})
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 	must(err)

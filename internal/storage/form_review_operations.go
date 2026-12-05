@@ -37,10 +37,7 @@ func (s *Store) lockFormReviewOperation(ctx context.Context, tx *sql.Tx, a Opera
 	if op == "createDraftFromFormSubmission" && !grant.Allows("content", grant.Locale) {
 		return formReviewAccess{}, expiry, ErrForbidden
 	}
-	if key.policy.content != uuid.Nil {
-		return formReviewAccess{}, expiry, ErrEditorialCredentials
-	}
-	result := formReviewAccess{locale: grant.Locale, typ: key.policy.typ, release: OperationRelease{store: s, authority: a, operation: op, grant: grant, key: key, oauth: oauth}}
+	result := formReviewAccess{locale: grant.Locale, release: OperationRelease{store: s, authority: a, operation: op, grant: grant, key: key, oauth: oauth}}
 	if key.policy.locale != "" {
 		if result.locale != "" && result.locale != key.policy.locale {
 			result.empty = true

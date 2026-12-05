@@ -41,16 +41,7 @@ func (g UserGrant) Allows(capability, locale string) bool {
 	if g.Locale != "" && g.Locale != locale {
 		return false
 	}
-	held := g.Held()
-	if capability == "content.read_draft" || capability == "content.preview" {
-		return held&draftReaders != 0
-	}
-	for _, c := range roleCapabilities {
-		if c.name == capability {
-			return held&c.bit != 0
-		}
-	}
-	return false
+	return g.Held().holds(capability)
 }
 
 // SiteUser identifies a user and their current site grant.

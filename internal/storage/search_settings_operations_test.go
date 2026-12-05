@@ -16,7 +16,7 @@ func TestSearchSettingsOperatorEligibility(t *testing.T) {
 	for _, op := range []string{"getSearchSettings", "setSearchSettings"} {
 		for _, grant := range []UserGrant{{Role: "admin"}, {Role: "editor"}, {Role: "publisher"}, {Role: "admin", Locale: "en"}} {
 			want := grant.Role == "admin" && grant.Locale == ""
-			if AllowsSiteOperation(grant, op) != want || AllowsPerCallOperation(grant, op) != want {
+			if AllowsOperation(grant, op) != want || AllowsOperation(grant, op) != want {
 				t.Fatal("Search operator policy changed")
 			}
 		}
@@ -122,11 +122,11 @@ func TestSearchSettingsOperationsContract(t *testing.T) {
 		_, err := s.PrepareSiteOperation(ctx, OperationAuthority(editor), op)
 		denied(err)
 	}
-	for _, scope := range []PersonalKeyScope{{Locale: "en"}, {TypeID: &contractType}, {ContentID: &contractContent}} {
-		_, err := s.CreatePersonalKey(ctx, admin, "Scoped Search", PersonalKeyPolicy{Operations: []string{"getSearchSettings"}, Scope: scope, ExpiresAt: now.Add(time.Hour)})
+	for _, scope := range []string{"en"} {
+		_, err := s.CreatePersonalKey(ctx, admin, "Scoped Search", PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities([]string{"getSearchSettings"}), ExpiresAt: now.Add(time.Hour)})
 		denied(err)
 	}
-	policy := PersonalKeyPolicy{Operations: []string{"getSearchSettings", "setSearchSettings"}, ExpiresAt: now.Add(time.Hour)}
+	policy := PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"getSearchSettings", "setSearchSettings"}), ExpiresAt: now.Add(time.Hour)}
 	issued, err := s.CreatePersonalKey(ctx, admin, "Search settings", policy)
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
@@ -214,7 +214,7 @@ func TestSearchSettingsOperationsContract(t *testing.T) {
 	key.Operation = "getSearchSettings"
 	release, err := s.PrepareSiteOperation(ctx, key, key.Operation)
 	must(err)
-	policy.Operations = []string{"setSearchSettings"}
+	policy.ExpiresAt = policy.ExpiresAt.Add(-time.Minute)
 	_, err = s.ReducePersonalKey(ctx, admin, key.KeyID, 1, policy)
 	must(err)
 	denied(s.FenceOperationRelease(ctx, release))

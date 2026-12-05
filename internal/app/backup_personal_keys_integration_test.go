@@ -60,7 +60,7 @@ func preparePersonalKeyBackup(t *testing.T, ctx context.Context, source *storage
 				sessionDigest := sha256.Sum256([]byte(uuid.NewString()))
 				must(current.CreateUserSession(ctx, owner.site, owner.actor, credential.Version, sessionDigest, time.Now().Add(time.Hour)))
 				authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: owner.site, ActorID: owner.actor, SessionDigest: sessionDigest, ExpectedEpoch: epoch}
-				policy := storage.PersonalKeyPolicy{Operations: operations, Scope: storage.PersonalKeyScope{Locale: owner.locale, TypeID: &owner.typ, ContentID: &owner.content}, ExpiresAt: time.Now().UTC().Add(time.Hour)}
+				policy := storage.PersonalKeyPolicy{Capabilities: keyCapabilities(operations), Locale: owner.locale, ExpiresAt: time.Now().UTC().Add(time.Hour)}
 				name := "source backup key"
 				if sequence > 1 {
 					name = "restored source backup key"
@@ -143,7 +143,7 @@ func preparePersonalKeyBackup(t *testing.T, ctx context.Context, source *storage
 				for _, item := range page.Items {
 					if item.ID == copy.issued.Key.ID {
 						found = true
-						if item.Status != "restore_disarmed" || item.Name != copy.issued.Key.Name || item.Version != copy.issued.Key.Version+1 || item.Policy.Scope.Locale != owner.locale || !slices.Equal(item.Policy.Operations, copy.issued.Key.Policy.Operations) {
+						if item.Status != "restore_disarmed" || item.Name != copy.issued.Key.Name || item.Version != copy.issued.Key.Version+1 || item.Policy.Locale != owner.locale || !slices.Equal(item.Policy.Capabilities, copy.issued.Key.Policy.Capabilities) {
 							t.Fatal("restored bounded key metadata changed")
 						}
 					}

@@ -99,12 +99,12 @@ func TestMediaMetadataWriteAuthorityCASAndReceipt(t *testing.T) {
 	if len(history) != 2 || rights.Rights.Credit != "Credit" {
 		t.Fatal("history/immutable receipt")
 	}
-	for _, scope := range []PersonalKeyScope{{Locale: "en"}, {TypeID: new(uuid.New())}, {ContentID: new(uuid.New())}} {
-		if _, err = s.CreatePersonalKey(ctx, owner, "restricted", PersonalKeyPolicy{Operations: []string{"setImageDescription", "saveMediaRights"}, Scope: scope, ExpiresAt: s.now().Add(time.Hour)}); err == nil {
+	for _, scope := range []string{"en"} {
+		if _, err = s.CreatePersonalKey(ctx, owner, "restricted", PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities([]string{"setImageDescription", "saveMediaRights"}), ExpiresAt: s.now().Add(time.Hour)}); err == nil {
 			t.Fatal("scoped key accepted")
 		}
 	}
-	issued, err := s.CreatePersonalKey(ctx, owner, "description-only", PersonalKeyPolicy{Operations: []string{"setImageDescription"}, ExpiresAt: s.now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, owner, "description-only", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"setImageDescription"}), ExpiresAt: s.now().Add(time.Hour)})
 	must(err)
 	id, digest, err := ParsePersonalKeyCredential(issued.Credential)
 	must(err)

@@ -64,7 +64,7 @@ func TestSEOWriteOpenAPIExactEnums(t *testing.T) {
 		}
 	}
 	walk(doc, "")
-	if count != 6 {
-		t.Fatal("expected six exact machine operation enums", count)
+	if count != 4 {
+		t.Fatal("expected four exact machine operation enums", count)
 	}
 }

@@ -43,7 +43,7 @@ func TestMeasurementOperationsHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"getMeasurementSettings", "setMeasurementSettings"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -204,21 +204,10 @@ func TestMeasurementOperationsHTTPMCPContract(t *testing.T) {
 	delete(update, "if_match")
 	key("PUT", path, `"2"`, update, 400)
 	delete(update, "admin_email")
-	for _, scope := range []storage.PersonalKeyScope{{Locale: "en"}, {TypeID: new(uuid.New())}, {ContentID: new(uuid.New())}} {
-		if _, e := s.CreatePersonalKey(ctx, authority, "restricted", storage.PersonalKeyPolicy{Operations: all, Scope: scope, ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
+	for _, scope := range []string{"en"} {
+		if _, e := s.CreatePersonalKey(ctx, authority, "restricted", storage.PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
 			t.Fatal("site operation accepted selectors")
 		}
-	}
-	only, err := s.CreatePersonalKey(ctx, authority, "read only", storage.PersonalKeyPolicy{Operations: []string{"getMeasurementSettings"}, ExpiresAt: time.Now().Add(time.Hour)})
-	must(err)
-	denied := httptest.NewRequest("PUT", origin.String()+path, strings.NewReader(`{"enabled":false,"measurement_id":""}`))
-	denied.Header.Set("Authorization", "Bearer "+only.Credential)
-	denied.Header.Set("Content-Type", "application/json")
-	denied.Header.Set("If-Match", `"2"`)
-	deniedReply := httptest.NewRecorder()
-	api.ServeHTTP(deniedReply, denied)
-	if deniedReply.Code != 401 {
-		t.Fatalf("read grant gained writes: %d", deniedReply.Code)
 	}
 	staleEpoch := storage.OperationAuthority(authority)
 	staleEpoch.ExpectedEpoch = uuid.New()

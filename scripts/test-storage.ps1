@@ -49,7 +49,7 @@ param(
     [switch]$MCPSharedDraftsOnly,
     [ValidateSet('all','storage','app','remaining')]
     [string]$MCPSharedDraftsPart='all',
-    [ValidateSet('TestEditorialHistoryUpgrade','TestEditorialHistoryRestoreSource','TestRemoteMCPHistoryProtocolContract','TestPersonalKeyHTTPContract','TestAnalyticsOperationsContract','TestAnalyticsOperationsAmbiguityContract','TestAnalyticsOperationsUpgrade','TestAnalyticsOperationsRestoreSource','TestAnalyticsHTTPContract','TestAnalyticsOperationsMCPContract')]
+    [ValidateSet('TestEditorialHistoryRestoreSource','TestRemoteMCPHistoryProtocolContract','TestPersonalKeyHTTPContract','TestAnalyticsOperationsContract','TestAnalyticsOperationsAmbiguityContract','TestAnalyticsOperationsRestoreSource','TestAnalyticsHTTPContract','TestAnalyticsOperationsMCPContract')]
     [string[]]$MCPSharedDraftsContract = @(),
     [switch]$SearchLanguagesOnly,
     [switch]$PublicContentOnly,
@@ -783,8 +783,6 @@ try {
             if ($MCPSharedDraftsOnly) {
                 if ($MCPSharedDraftsPart -ne 'app') {
                     if ($MCPSharedDraftsPart -ne 'remaining') { Invoke-ManagedDatabaseContract storage.test TestRemoteMCPSharedDraftUpgrade -Upgrade -Required }
-                    if ($MCPSharedDraftsPart -ne 'remaining') { Invoke-ManagedDatabaseContract storage.test TestEditorialHistoryUpgrade -Upgrade -Required }
-                    if ($MCPSharedDraftsPart -ne 'remaining') { Invoke-ManagedDatabaseContract storage.test TestAnalyticsOperationsUpgrade -Upgrade -Required }
                     Invoke-ManagedDatabaseContract storage.test TestAnalyticsOperationsContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestAnalyticsOperationsAmbiguityContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestAnalyticsOperationsRestoreSource -RestoredTest TestAnalyticsOperationsRestored -Required
@@ -956,6 +954,7 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestUserManagerScopeContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestFieldEditRolesMigrationContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestArticleGrantsMigrationContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestPersonalKeyCapabilitiesMigrationContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestThemeManagementHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestPreparedThemeDevelopmentContract -Required
                     Invoke-ManagedDatabaseContract app.test TestThemeExamplesPublicationContract -Required

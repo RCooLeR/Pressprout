@@ -13,7 +13,6 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/content"
-	"pressprout/internal/machineops"
 )
 
 func TestTranslationCreationAuthorityContract(t *testing.T) {
@@ -54,7 +53,7 @@ func TestTranslationCreationAuthorityContract(t *testing.T) {
 		return snap
 	}
 	source := create(contractType, []FieldValue{text(local, "Source localized"), text(copied, "Copy"), text(shared, "Shared"), text(excluded, "Source only")})
-	policy := PersonalKeyPolicy{Operations: []string{"createTranslation"}, Scope: PersonalKeyScope{TypeID: &contractType}, ExpiresAt: initial.Add(30 * time.Minute)}
+	policy := PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"createTranslation"}), ExpiresAt: initial.Add(30 * time.Minute)}
 	issued, err := s.CreatePersonalKey(ctx, writer, "Translate", policy)
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
@@ -98,15 +97,17 @@ func TestTranslationCreationAuthorityContract(t *testing.T) {
 	native.EditorID = writer.ActorID
 	_, err = s.CreateTranslationDraft(ctx, native)
 	must(err)
-	wrongType := create(other, nil)
-	_, err = s.CreateEditorialTranslation(ctx, key, input(wrongType, "uk"))
-	want(err, ErrNotFound)
-	for _, scope := range []PersonalKeyScope{{Locale: "en"}, {ContentID: &source.ContentID}} {
-		bad := policy
-		bad.Scope = scope
-		_, err = s.CreatePersonalKey(ctx, writer, "Invalid selectors", bad)
-		want(err, ErrInvalid)
-	}
+	// A translation writes another language: a key narrowed to one cannot create it.
+	localized := policy
+	localized.Locale = "en"
+	localizedKey, err := s.CreatePersonalKey(ctx, writer, "Language key", localized)
+	must(err)
+	_, localizedDigest, err := ParsePersonalKeyCredential(localizedKey.Credential)
+	must(err)
+	languageKey := key
+	languageKey.KeyID, languageKey.KeyDigest = localizedKey.Key.ID, localizedDigest
+	_, err = s.CreateEditorialTranslation(ctx, languageKey, input(source, "de"))
+	want(err, ErrForbidden)
 	for _, grant := range []UserGrant{{Role: "publisher"}, {Role: "editor", Locale: "en"}} {
 		actor := analyticsOperationSession(t, s, contractSite, "denied-"+uuid.NewString()[:8], grant, false)
 		_, err = s.PrepareTranslationCreation(ctx, OperationAuthority(actor), source.ContentID)
@@ -120,14 +121,9 @@ func TestTranslationCreationAuthorityContract(t *testing.T) {
 	wrong.ExpectedEpoch = uuid.New()
 	_, err = s.PrepareTranslationCreation(ctx, wrong, source.ContentID)
 	want(err, ErrEditorialCredentials)
-	// Copied references are new selections for a new identity.
-	target := create(other, nil)
-	seed := create(contractType, []FieldValue{reference(picker, target.ContentID)})
-	_, err = s.CreateEditorialTranslation(ctx, key, input(seed, "uk"))
-	want(err, ErrArticleReferenceUnavailable)
 	media, err := s.RegisterPrivateFileVersion(ctx, contractSite, PrivateFileVersion{Checksum: strings.Repeat("a", 64), Size: 1, ContentType: "image/png", Name: "private.png"})
 	must(err)
-	seed = create(contractType, []FieldValue{reference(image, media.ID)})
+	seed := create(contractType, []FieldValue{reference(image, media.ID)})
 	_, err = s.CreateEditorialTranslation(ctx, key, input(seed, "uk"))
 	want(err, ErrMediaReferenceUnavailable)
 	cover := input(saved, "de")
@@ -214,29 +210,6 @@ func TestTranslationCreationAuthorityContract(t *testing.T) {
 	}
 	_, err = s.CreateEditorialTranslation(ctx, OperationAuthority(owner), input(clean, "fr"))
 	want(err, ErrConflict)
-}
-
-func TestTranslationCreationStoredSelectors(t *testing.T) {
-	now := time.Now().UTC()
-	typ, item := uuid.New(), uuid.New()
-	policy, err := normalizePersonalKeyPolicy(PersonalKeyPolicy{Operations: []string{"createTranslation"}, Scope: PersonalKeyScope{TypeID: &typ}, ExpiresAt: now.Add(time.Hour)}, now)
-	if err != nil {
-		t.Fatal(err)
-	}
-	policy.operations, err = machineops.New([]string{"createTranslation"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	record := personalKeyRecord{metadata: PersonalKeyMetadata{ID: uuid.New(), OwnerID: uuid.New(), Name: "Translation", Version: 1, CreatedAt: now, UpdatedAt: now}, policy: policy, digest: make([]byte, 32), credentialVersion: 1, policyVersion: PersonalKeyPolicyVersion}
-	if err = record.validStored(); err != nil {
-		t.Fatal("exact type selector was rejected", err)
-	}
-	for _, altered := range []personalKeyPolicy{{operations: policy.operations, locale: "en", expires: policy.expires}, {operations: policy.operations, content: item, expires: policy.expires}} {
-		record.policy = altered
-		if !errors.Is(record.validStored(), ErrInvalid) {
-			t.Fatal("stored locale/article translation selector accepted")
-		}
-	}
 }
 
 func TestTranslationCreationSourceCASRace(t *testing.T) {
@@ -332,14 +305,6 @@ func TestTranslationCreationSectionSelectionContract(t *testing.T) {
 	_, err = s.CreateEditorialTranslation(ctx, OperationAuthority(owner), input)
 	want(err, ErrMediaReferenceUnavailable)
 	must(s.SetMediaEditorial(ctx, contractSite, media.ID, true))
-	policy := PersonalKeyPolicy{Operations: []string{"createTranslation"}, Scope: PersonalKeyScope{TypeID: &contractType}, ExpiresAt: time.Now().Add(time.Hour)}
-	issued, err := s.CreatePersonalKey(ctx, owner, "Typed translation", policy)
-	must(err)
-	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
-	must(err)
-	key := OperationAuthority{Kind: EditorialPersonalKey, SiteID: contractSite, ActorID: owner.ActorID, ExpectedEpoch: owner.ExpectedEpoch, KeyID: issued.Key.ID, KeyVersion: 1, KeyDigest: digest, Operation: "createTranslation"}
-	_, err = s.CreateEditorialTranslation(ctx, key, input)
-	want(err, ErrInvalid)
 	input.Body = pin(wrongLocale)
 	_, err = s.CreateEditorialTranslation(ctx, OperationAuthority(owner), input)
 	want(err, ErrInvalid)

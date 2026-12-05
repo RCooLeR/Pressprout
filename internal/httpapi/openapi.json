@@ -14536,7 +14536,7 @@
       "admin_mcp": "unsupported"
     },
     "summary": "Create one personal integration key",
-    "description": "Session-only self-service; never issue for another actor. Explicit expiry within90days. A save key must also include article. Secret is returned once only after a live session/restore release fence. No general create replay; after an unknown response refresh/revoke/reissue. HTTPS or explicit loopback development required.",
+    "description": "Session-only self-service; never issue for another actor. Explicit expiry within90days. The key holds a subset of the owner's capabilities. Secret is returned once only after a live session/restore release fence. No general create replay; after an unknown response refresh/revoke/reissue. HTTPS or explicit loopback development required.",
     "parameters": [
       {
         "$ref": "#/components/parameters/origin"
@@ -14600,7 +14600,7 @@
       "admin_mcp": "unsupported"
     },
     "summary": "Reduce your key policy",
-    "description": "Session-only, active owner keys only. Operations/selectors cannot widen and expiry cannot extend. Current strong If-Match required. No replacement secret.",
+    "description": "Session-only, active owner keys only. Capabilities and language cannot widen and expiry cannot extend. Current strong If-Match required. No replacement secret.",
     "parameters": [
       {
         "name": "key",
@@ -15013,7 +15013,7 @@
   "type": "http",
   "scheme": "bearer",
   "bearerFormat": "ppk1_<uuid>_<base64url-secret>",
-  "description": "Use a server-to-server key only for an explicitly granted personal_key operation within the current owner and key scopes. Omit Origin and the Desk session cookie. Use HTTPS or explicit loopback development."
+  "description": "Use a server-to-server key for a personal_key operation whose capability the key holds, within the owner's current grant and the key's optional language. Where an operation description says it needs exact permission for delegated credentials, that applies to remote MCP grants; a key needs the operation's capability. Omit Origin and the Desk session cookie. Use HTTPS or explicit loopback development."
 }
 },
     "schemas": {
@@ -19437,29 +19437,9 @@
           "title"
         ]
       },
-      "PersonalIntegrationKeyScope": {
-  "type": "object",
-  "additionalProperties": false,
-  "description": "Conjunctive optional restrictions. Present selectors must all match the resolved current article inside native transactions; empty only relaxes that dimension, never operations. New article/section references are restricted too; unchanged retained references keep native policy.",
-  "properties": {
-    "locale": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 64
-    },
-    "type_id": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "content_id": {
-      "type": "string",
-      "format": "uuid"
-    }
-  }
-},
-"PersonalIntegrationKeyPolicy": {"type":"object","additionalProperties":false,"required":["operations","expires_at"],"properties":{"operations":{"type":"array","minItems":1,"maxItems":1024,"uniqueItems":true,"items":{"type":"string","maxLength":128,"enum": ["article","save","history","getAnalyticsSummary","getAnalyticsOverview","listAnalyticsArticles","getAnalyticsArticle","listAnalyticsListings","listAnalyticsReferrers","listAnalyticsSearches","getAnalyticsNotFound","getAnalyticsSettings","setAnalyticsSettings","exportAnalytics","listDiscussion","getDiscussionPolicy","setDiscussionPolicy","moderateDiscussion","getDiscussionSettings","setDiscussionSettings","getGeneralSettings","setGeneralSettings","getReadingSettings","setReadingSettings","listReadingTargets","getSearchSettings","setSearchSettings","listMedia","listMediaVersions","listArticles","listArticleFilters","listNavigationMenus","getNavigationMenu","saveNavigationMenu","getNavigationLocations","assignNavigationLocations","deleteNavigationMenu","createDraft","listTypes","typeSchema","listEditorialModuleFields","listTranslations","publish","unpublish","getSchedule","schedule","cancelSchedule","listEditorialSEODrafts","getSEOOverview","getArticleSEOFocus","getSiteSEOSettings","listArticleEditorialReviews","listEligibleEditorialReviewers","requestEditorialReview","decideEditorialReview","saveEditorialSEO","setArticleSEOFocus","setSiteSEOSettings","listEditorialReviews","listEditorialReviewComments","appendEditorialReviewComment","trashArticle","restoreTrashedArticle","createTranslation","listTaxonomyTerms","restoreRevision","getConsentSettings","setConsentSettings","getConsentPolicies","getConsentReceipts","createTaxonomyTerm","updateTaxonomyTerm","getMeasurementSettings","setMeasurementSettings","deleteTaxonomyTerm","listMediaMonths","getImageDescription","getMediaRights","listMediaRightsHistory","setImageDescription","saveMediaRights","listFormSubmissions","getFormSubmission","setMediaTexts","createDraftFromFormSubmission","listLayouts","getMediaTexts","listGrantCapabilities","listManagedUserRoles","createManagedUserRole","updateManagedUserRole","deleteManagedUserRole","taxonomyTermUsage","listTaxonomyTranslations","listTaxonomyAliases","listMediaSelections","mediaSelectionSummaries","listSiteRedirects","listPrefixRedirects","listManagedUsers","countManagedUsers","getManagedUser","getSiteHealth","getCrawlerReadiness","listAccountActivity","listManagedUserGrantHistory","getTypeSettings","getFieldGroup"]},"description":"Explicit implemented IDs only; save requires article. Whole-site operations reject all global locale/type/article selectors, including mixed policies. No wildcard or future operation grants."},"scope":{"$ref":"#/components/schemas/PersonalIntegrationKeyScope"},"expires_at":{"type":"string","format":"date-time","description":"Explicit future UTC-normalized expiry, no more than90days from trusted host issuance time. No immortal keys."}}},
-"PersonalIntegrationKeyCreate": {"type":"object","additionalProperties":false,"required":["name","operations","expires_at"],"properties":{"name":{"type":"string","minLength":1,"maxLength":80},"operations":{"type":"array","minItems":1,"maxItems":1024,"uniqueItems":true,"items":{"type":"string","maxLength":128,"enum": ["article","save","history","getAnalyticsSummary","getAnalyticsOverview","listAnalyticsArticles","getAnalyticsArticle","listAnalyticsListings","listAnalyticsReferrers","listAnalyticsSearches","getAnalyticsNotFound","getAnalyticsSettings","setAnalyticsSettings","exportAnalytics","listDiscussion","getDiscussionPolicy","setDiscussionPolicy","moderateDiscussion","getDiscussionSettings","setDiscussionSettings","getGeneralSettings","setGeneralSettings","getReadingSettings","setReadingSettings","listReadingTargets","getSearchSettings","setSearchSettings","listMedia","listMediaVersions","listArticles","listArticleFilters","listNavigationMenus","getNavigationMenu","saveNavigationMenu","getNavigationLocations","assignNavigationLocations","deleteNavigationMenu","createDraft","listTypes","typeSchema","listEditorialModuleFields","listTranslations","publish","unpublish","getSchedule","schedule","cancelSchedule","listEditorialSEODrafts","getSEOOverview","getArticleSEOFocus","getSiteSEOSettings","listArticleEditorialReviews","listEligibleEditorialReviewers","requestEditorialReview","decideEditorialReview","saveEditorialSEO","setArticleSEOFocus","setSiteSEOSettings","listEditorialReviews","listEditorialReviewComments","appendEditorialReviewComment","trashArticle","restoreTrashedArticle","createTranslation","listTaxonomyTerms","restoreRevision","getConsentSettings","setConsentSettings","getConsentPolicies","getConsentReceipts","createTaxonomyTerm","updateTaxonomyTerm","getMeasurementSettings","setMeasurementSettings","deleteTaxonomyTerm","listMediaMonths","getImageDescription","getMediaRights","listMediaRightsHistory","setImageDescription","saveMediaRights","listFormSubmissions","getFormSubmission","setMediaTexts","createDraftFromFormSubmission","listLayouts","getMediaTexts","listGrantCapabilities","listManagedUserRoles","createManagedUserRole","updateManagedUserRole","deleteManagedUserRole","taxonomyTermUsage","listTaxonomyTranslations","listTaxonomyAliases","listMediaSelections","mediaSelectionSummaries","listSiteRedirects","listPrefixRedirects","listManagedUsers","countManagedUsers","getManagedUser","getSiteHealth","getCrawlerReadiness","listAccountActivity","listManagedUserGrantHistory","getTypeSettings","getFieldGroup"]},"description":"Explicit implemented IDs only; save requires article. Whole-site operations reject all global locale/type/article selectors, including mixed policies. No wildcard or future operation grants."},"scope":{"$ref":"#/components/schemas/PersonalIntegrationKeyScope"},"expires_at":{"type":"string","format":"date-time","description":"Explicit future UTC-normalized expiry, no more than90days from trusted host issuance time. No immortal keys."}}},
-"PersonalIntegrationKey": {"type":"object","additionalProperties":false,"required":["id","owner_id","name","version","status","policy","created_at","updated_at","operation_versions"],"properties":{"id":{"type":"string","format":"uuid"},"owner_id":{"type":"string","format":"uuid"},"name":{"type":"string","maxLength":80},"version":{"type":"integer","format":"int64","minimum":1,"maximum":9007199254740991},"status":{"type":"string","enum":["active","expired","revoked","owner_changed","restore_disarmed","owner_erased"]},"policy":{"$ref":"#/components/schemas/PersonalIntegrationKeyPolicy"},"created_at":{"type":"string","format":"date-time"},"updated_at":{"type":"string","format":"date-time"},"revoked_at":{"type":"string","format":"date-time"},"last_used_at":{"type":"string","format":"date-time","description":"Monotonic best-effort observational metadata, throttled to at most one update per minute; not delivery or authorization proof."},"operation_versions":{"type":"object","readOnly":true,"minProperties":1,"maxProperties":1024,"additionalProperties":{"type":"integer","minimum":1,"maximum":2147483647},"propertyNames":{"type":"string","maxLength":128},"description":"Frozen granted semantic versions. A reduction preserves versions and cannot upgrade an old grant."}}},
+      "PersonalIntegrationKeyPolicy": {"type": "object", "additionalProperties": false, "required": ["capabilities", "expires_at"], "description": "What a key may do. The owner's current grant still applies on every request; each operation needs one capability.", "properties": {"capabilities": {"type": "array", "minItems": 1, "uniqueItems": true, "description": "A subset of the owner's area capabilities. Reading and previewing drafts come with content, SEO or publishing. A key narrowed to a language may hold only content, seo, publish, discussion and forms.", "items": {"type": "string", "enum": ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"]}}, "locale": {"type": "string", "minLength": 1, "maxLength": 64, "description": "Optional BCP 47 language the key is narrowed to, within the owner's language."}, "expires_at": {"type": "string", "format": "date-time"}}},
+"PersonalIntegrationKeyCreate": {"type": "object", "additionalProperties": false, "required": ["name", "capabilities", "expires_at"], "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 80}, "capabilities": {"type": "array", "minItems": 1, "uniqueItems": true, "description": "A subset of the owner's area capabilities. Reading and previewing drafts come with content, SEO or publishing. A key narrowed to a language may hold only content, seo, publish, discussion and forms.", "items": {"type": "string", "enum": ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"]}}, "locale": {"type": "string", "minLength": 1, "maxLength": 64, "description": "Optional BCP 47 language the key is narrowed to, within the owner's language."}, "expires_at": {"type": "string", "format": "date-time"}}},
+"PersonalIntegrationKey": {"type": "object", "additionalProperties": false, "required": ["id", "owner_id", "name", "version", "status", "policy", "created_at", "updated_at"], "properties": {"id": {"type": "string", "format": "uuid"}, "owner_id": {"type": "string", "format": "uuid"}, "name": {"type": "string", "maxLength": 80}, "version": {"type": "integer", "format": "int64", "minimum": 1, "maximum": 9007199254740991}, "status": {"type": "string", "enum": ["active", "expired", "revoked", "owner_changed", "restore_disarmed", "owner_erased"]}, "policy": {"$ref": "#/components/schemas/PersonalIntegrationKeyPolicy"}, "created_at": {"type": "string", "format": "date-time"}, "updated_at": {"type": "string", "format": "date-time"}, "revoked_at": {"type": "string", "format": "date-time"}, "last_used_at": {"type": "string", "format": "date-time", "description": "Monotonic best-effort observational metadata, throttled to at most one update per minute; not delivery or authorization proof."}}},
 "PersonalIntegrationKeyResult": {
   "type": "object",
   "additionalProperties": false,
@@ -19491,75 +19471,7 @@
     }
   }
 },
-"PersonalIntegrationKeyPage": {
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "items",
-    "available",
-    "can_create_read",
-    "can_create_history",
-    "can_create_save",
-    "limits"
-  ],
-  "properties": {
-    "items": {
-      "type": "array",
-      "maxItems": 100,
-      "items": {
-        "$ref": "#/components/schemas/PersonalIntegrationKey"
-      }
-    },
-    "next": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "available": {
-      "type": "boolean"
-    },
-    "unavailable_reason": {
-      "type": "string",
-      "enum": [
-        "https_required"
-      ]
-    },
-    "can_create_history": {"type":"boolean"},
-    "can_create_read": {
-      "type": "boolean"
-    },
-    "can_create_save": {
-      "type": "boolean"
-    },
-    "limits": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "max_active_per_owner",
-        "max_active_per_site",
-        "max_expiry_days",
-        "max_retained_per_owner",
-        "max_retained_per_site"
-      ],
-      "properties": {
-        "max_active_per_owner": {
-          "const": 25
-        },
-        "max_active_per_site": {
-          "const": 1000
-        },
-        "max_expiry_days": {
-          "const": 90
-        },
-        "max_retained_per_owner": {
-          "const": 250
-        },
-        "max_retained_per_site": {
-          "const": 10000
-        }
-      }
-    }
-  }
-}
+"PersonalIntegrationKeyPage": {"type": "object", "additionalProperties": false, "required": ["items", "available", "limits"], "properties": {"items": {"type": "array", "maxItems": 100, "items": {"$ref": "#/components/schemas/PersonalIntegrationKey"}}, "next": {"type": "string", "format": "uuid"}, "available": {"type": "boolean"}, "unavailable_reason": {"type": "string", "enum": ["https_required"]}, "limits": {"type": "object", "additionalProperties": false, "required": ["max_active_per_owner", "max_active_per_site", "max_expiry_days", "max_retained_per_owner", "max_retained_per_site"], "properties": {"max_active_per_owner": {"const": 25}, "max_active_per_site": {"const": 1000}, "max_expiry_days": {"const": 90}, "max_retained_per_owner": {"const": 250}, "max_retained_per_site": {"const": 10000}}}}}
     },
     "responses": {
       "UserFieldGroups":{

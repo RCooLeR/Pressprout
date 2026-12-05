@@ -24,9 +24,7 @@ func TestFormReceiptAuditContract(t *testing.T) {
 	must(err)
 	_, err = s.SubmitForm(ctx, site, "audit", version, id, map[uuid.UUID]string{field: "7"})
 	must(err)
-	issued, err := s.CreatePersonalKey(ctx, owner, "Form review", PersonalKeyPolicy{
-		Operations: []string{"listFormSubmissions", "getFormSubmission", "createDraftFromFormSubmission"}, ExpiresAt: s.now().Add(time.Hour),
-	})
+	issued, err := s.CreatePersonalKey(ctx, owner, "Form review", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"listFormSubmissions", "getFormSubmission", "createDraftFromFormSubmission"}), ExpiresAt: s.now().Add(time.Hour)})
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 	must(err)

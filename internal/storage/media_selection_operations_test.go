@@ -39,7 +39,7 @@ func TestMediaSelectionReleaseContract(t *testing.T) {
 	result, err = s.ReadOperationMediaSelections(ctx, OperationAuthority(admin), "mediaSelectionSummaries", uuid.Nil, 0, "", "", []uuid.UUID{private.ID})
 	must(err)
 	must(s.FenceMediaSelections(ctx, result.Release))
-	issued, err := s.CreatePersonalKey(ctx, admin, "Selection read", PersonalKeyPolicy{Operations: []string{"listMediaSelections"}, ExpiresAt: s.now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, admin, "Selection read", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"listMediaSelections"}), ExpiresAt: s.now().Add(time.Hour)})
 	must(err)
 	id, digest, err := ParsePersonalKeyCredential(issued.Credential)
 	must(err)

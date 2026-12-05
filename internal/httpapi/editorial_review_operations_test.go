@@ -44,7 +44,7 @@ func TestEditorialReviewOperationsHTTPMCPContract(t *testing.T) {
 		{ID: hidden, Key: "hidden", Kind: "text"}, {ID: visible, Key: "summary", Kind: "text"},
 	}}))
 	all := []string{"listArticleEditorialReviews", "listEligibleEditorialReviewers", "requestEditorialReview", "decideEditorialReview"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{Locale: "en", TypeID: &typ}, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write", "article:full-read"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -222,8 +222,8 @@ func TestEditorialReviewOperationsHTTPMCPContract(t *testing.T) {
 	key("HEAD", path(0)+"/reviews", "", nil, 200)
 	outside := create("uk", typ)
 	key("GET", "/api/v1/content/"+outside.ContentID.String()+"/reviews", "", nil, 404)
-	key("POST", path(0)+"/publication", `"1"`, map[string]any{"revision": 1, "path": "/x", "visibility": "private"}, 401)
-	key("GET", "/api/v1/reviews", "", nil, 401)
+	// Deciding reviews comes with publish, and reading the queue with draft reading.
+	key("GET", "/api/v1/reviews", "", nil, 200)
 	var toolList []struct{ Name string }
 	must(json.Unmarshal(rpc("tools/list", map[string]any{})["tools"], &toolList))
 	for _, tool := range toolList {
@@ -231,7 +231,8 @@ func TestEditorialReviewOperationsHTTPMCPContract(t *testing.T) {
 			t.Fatal("review consent widened")
 		}
 	}
-	readOnly, err := s.CreatePersonalKey(ctx, authority, "Review history only", storage.PersonalKeyPolicy{Operations: []string{"listArticleEditorialReviews"}, ExpiresAt: time.Now().Add(time.Hour)})
+	// An SEO key reads reviews but cannot request one, which needs content.
+	readOnly, err := s.CreatePersonalKey(ctx, authority, "Review history only", storage.PersonalKeyPolicy{Capabilities: []string{"seo"}, ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	prior := issued
 	issued = readOnly

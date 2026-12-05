@@ -81,13 +81,12 @@ try {
   await page.getByRole("button",{name:"Revoke",exact:true}).click();
   await page.getByText("Revoked",{exact:true}).nth(1).waitFor();
   const nativeRevoked=await fetch(origin+"/mcp",{method:"POST",headers:{"Authorization":"Bearer "+nativeGrant.access_token,"Content-Type":"application/json","Accept":"application/json, text/event-stream"},body:"{}"});assert.equal(nativeRevoked.status,401);
-  // Issue a history-only key through the real Desk and prove its narrower REST authority.
+  // Issue an SEO-only key through the real Desk: reading drafts and history comes with SEO.
   await page.goto(origin+"/admin/integration-keys");
   await page.getByRole("button",{name:"Create key",exact:true}).click();
   const form=page.locator("main form");
   await form.getByLabel("Key name",{exact:true}).fill("History fixture");
-  await form.getByLabel("Read drafts",{exact:true}).uncheck();
-  await form.getByLabel("Read revision history",{exact:true}).check();
+  await form.getByLabel("Edit SEO",{exact:true}).check();
   const expiry=await page.evaluate(()=>{const d=new Date(Date.now()+7*86400000);d.setSeconds(0,0);const p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;});
   await form.getByLabel("Expiry (your time zone)",{exact:true}).fill(expiry);
   await form.getByRole("button",{name:"Create key",exact:true}).click();
@@ -95,8 +94,7 @@ try {
   await page.getByRole("button",{name:"I have saved the secret",exact:true}).click();
   const keyGet=async(path)=>{const response=await fetch(origin+path,{headers:{Authorization:"Bearer "+keySecret}});return {status:response.status,body:response.ok?await response.json():null}};
   const articlePath="/api/v1/content/"+created.body.content_id;
-  // A missing personal-key operation returns ErrEditorialCredentials (HTTP 401).
-  assert.equal((await keyGet(articlePath)).status,401);
+  assert.equal((await keyGet(articlePath)).status,200);
   const keyList=await keyGet(articlePath+"/revisions?limit=20");assert.equal(keyList.status,200);assert.ok(keyList.body.items.length>=2);
   const revision=keyList.body.items.at(-1).revision;
   const keyDetail=await keyGet(articlePath+"/revisions/"+revision);assert.equal(keyDetail.status,200);assert.equal(keyDetail.body.title,"Browser consent article");
@@ -130,6 +128,6 @@ try {
   await page.evaluate(()=>localStorage.setItem("pressprout.desk.language","ar"));await page.goto(origin+"/admin/remote-mcp");
   await page.getByRole("heading",{name:"العملاء المتصلون",exact:true}).waitFor();
   assert.equal(await page.locator("html").getAttribute("dir"),"rtl");
-  console.log("PASS private-network history-only key, historical REST/MCP parity, explicit consent, revoke and RTL");
+  console.log("PASS private-network SEO key history, historical REST/MCP parity, explicit consent, revoke and RTL");
 } catch(error) { console.error("FAIL private-network browser flow:",error.name);console.error(String(error.stack||"").split("\n").slice(1,5).join("\n"));process.exitCode=1 }
 finally { await browser?.close();await new Promise(resolve=>clientServer.close(resolve)) }

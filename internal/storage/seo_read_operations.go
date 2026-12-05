@@ -35,7 +35,7 @@ func (s *Store) lockSEORead(ctx context.Context, tx *sql.Tx, a OperationAuthorit
 	if err != nil {
 		return SEOReadAccess{}, time.Time{}, err
 	}
-	if !AllowsPerCallOperation(grant, op) {
+	if !AllowsOperation(grant, op) {
 		return SEOReadAccess{}, time.Time{}, ErrForbidden
 	}
 	result := SEOReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale}, ActorID: a.ActorID}
@@ -49,13 +49,6 @@ func (s *Store) lockSEORead(ctx context.Context, tx *sql.Tx, a OperationAuthorit
 			}
 			result.Scope.Locale = key.policy.locale
 		}
-		if key.policy.content != uuid.Nil {
-			if result.Scope.ContentID != uuid.Nil && result.Scope.ContentID != key.policy.content {
-				result.Empty = true
-			}
-			result.Scope.ContentID = key.policy.content
-		}
-		result.Scope.TypeID = key.policy.typ
 	}
 	result.Release = OperationRelease{store: s, authority: a, operation: op, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
 	if op == "getArticleSEOFocus" {
@@ -88,10 +81,6 @@ func (s *Store) lockSEORead(ctx context.Context, tx *sql.Tx, a OperationAuthorit
 	// Retain active schema versions, including the empty set, for final release.
 	query := "SELECT type_id,active_schema_version,api_key FROM content_types WHERE site_id=? AND provisioning_state='active'"
 	args := []any{s.id(a.SiteID)}
-	if result.Scope.TypeID != uuid.Nil {
-		query += " AND type_id=?"
-		args = append(args, s.id(result.Scope.TypeID))
-	}
 	if result.Release.typ != uuid.Nil {
 		query += " AND type_id=?"
 		args = append(args, s.id(result.Release.typ))
@@ -142,7 +131,7 @@ func (s *Store) PrepareSEORead(ctx context.Context, a OperationAuthority, op str
 			if e != nil {
 				return e
 			}
-			if !AllowsPerCallOperation(grant, op) {
+			if !AllowsOperation(grant, op) {
 				return ErrForbidden
 			}
 			if !s.now().Before(expiry) {

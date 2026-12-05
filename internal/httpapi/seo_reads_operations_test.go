@@ -49,7 +49,7 @@ func TestSEOReadsHTTPMCPContract(t *testing.T) {
 	for _, route := range machineops.SEOReadRoutes() {
 		all = append(all, route.ID)
 	}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Search protocol", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Search protocol", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Search client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -265,8 +265,6 @@ func TestSEOReadsHTTPMCPContract(t *testing.T) {
 	// Native focus/settings still accept their historical ignored queries.
 	desk("GET", "/api/v1/site/seo?x=y", session.Token, "", nil, 200)
 	desk("GET", "/api/v1/content/"+item.ContentID.String()+"/seo-focus?x=y", session.Token, "", nil, 200)
-	key("PUT", "/api/v1/site/seo", `"0"`, map[string]any{}, 401)
-	key("PATCH", "/api/v1/content/"+item.ContentID.String()+"/seo", `"1"`, map[string]any{}, 401)
 	_, keyDigest, err := storage.ParsePersonalKeyCredential(issued.Credential)
 	must(err)
 	keyAuthority := storage.OperationAuthority{Kind: storage.EditorialPersonalKey, SiteID: site, ActorID: actor, ExpectedEpoch: epoch, KeyID: issued.Key.ID, KeyVersion: 1, KeyDigest: keyDigest, Operation: "getSiteSEOSettings"}

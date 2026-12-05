@@ -41,7 +41,7 @@ func TestTaxonomyTermsHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"listTaxonomyTerms"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -194,12 +194,7 @@ func TestTaxonomyTermsHTTPMCPContract(t *testing.T) {
 	for _, args := range []any{map[string]any{"locale": "en", "admin_email": "x"}, map[string]any{"locale": nil}, map[string]any{"locale": "en", "limit": 0}} {
 		call("listTaxonomyTerms", args, true)
 	}
-	for _, scope := range []storage.PersonalKeyScope{{TypeID: new(uuid.New())}, {ContentID: new(uuid.New())}} {
-		if _, err := s.CreatePersonalKey(ctx, authority, "restricted", storage.PersonalKeyPolicy{Operations: all, Scope: scope, ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
-			t.Fatal("type/article restricted taxonomy key was accepted")
-		}
-	}
-	localeKey, err := s.CreatePersonalKey(ctx, authority, "locale", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{Locale: "en"}, ExpiresAt: time.Now().Add(time.Hour)})
+	localeKey, err := s.CreatePersonalKey(ctx, authority, "locale", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	for query, want := range map[string]int{"locale=en": 200, "locale=uk": 403, "locale=en&counts=1": 403} {
 		r := httptest.NewRequest("GET", origin.String()+path+"?"+query, nil)

@@ -51,19 +51,19 @@ func TestSEOWriteAuthorityContract(t *testing.T) {
 	}
 	first, second, uk, other := create(a, "en"), create(a, "en"), create(a, "uk"), create(b, "en")
 	articleOps := []string{"saveEditorialSEO", "setArticleSEOFocus"}
-	issue := func(scope PersonalKeyScope, operations []string) OperationAuthority {
+	issue := func(locale string, operations []string) OperationAuthority {
 		t.Helper()
-		issued, err := s.CreatePersonalKey(ctx, editor, "SEO scoped", PersonalKeyPolicy{Operations: operations, Scope: scope, ExpiresAt: now.Add(time.Hour)})
+		issued, err := s.CreatePersonalKey(ctx, editor, "SEO scoped", PersonalKeyPolicy{Capabilities: keyCapabilities(operations), Locale: locale, ExpiresAt: now.Add(time.Hour)})
 		must(err)
 		_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 		must(err)
 		return OperationAuthority{Kind: EditorialPersonalKey, SiteID: contractSite, ActorID: editor.ActorID, ExpectedEpoch: editor.ExpectedEpoch, KeyID: issued.Key.ID, KeyVersion: 1, KeyDigest: digest, Operation: operations[0]}
 	}
 	for _, tc := range []struct {
-		scope   PersonalKeyScope
+		locale  string
 		allowed map[uuid.UUID]bool
-	}{{PersonalKeyScope{TypeID: &a}, map[uuid.UUID]bool{first.ContentID: true, second.ContentID: true, uk.ContentID: true}}, {PersonalKeyScope{Locale: "en"}, map[uuid.UUID]bool{first.ContentID: true, second.ContentID: true, other.ContentID: true}}, {PersonalKeyScope{ContentID: &first.ContentID}, map[uuid.UUID]bool{first.ContentID: true}}, {PersonalKeyScope{Locale: "en", TypeID: &a, ContentID: &first.ContentID}, map[uuid.UUID]bool{first.ContentID: true}}} {
-		key := issue(tc.scope, articleOps)
+	}{{"", map[uuid.UUID]bool{first.ContentID: true, second.ContentID: true, uk.ContentID: true, other.ContentID: true}}, {"en", map[uuid.UUID]bool{first.ContentID: true, second.ContentID: true, other.ContentID: true}}} {
+		key := issue(tc.locale, articleOps)
 		for _, op := range articleOps {
 			key.Operation = op
 			for _, item := range []Snapshot{first, second, uk, other} {
@@ -76,7 +76,7 @@ func TestSEOWriteAuthorityContract(t *testing.T) {
 			}
 		}
 	}
-	key := issue(PersonalKeyScope{Locale: "en", TypeID: &a, ContentID: &first.ContentID}, articleOps)
+	key := issue("en", articleOps)
 	patch := SEOWriteInput{Patch: content.EditorialSEOPatch{Title: new("SEO mutation")}}
 	result, err := s.WriteSEOOperation(ctx, key, "saveEditorialSEO", first.ContentID, 1, patch)
 	must(err)
@@ -176,7 +176,7 @@ func TestSEOWriteAuthorityContract(t *testing.T) {
 	}
 	// A recovered owner's previously committed result cannot be released.
 	recoverOwner := analyticsOperationSession(t, s, contractSite, "seo-recovery", UserGrant{Role: "editor"}, false)
-	issued, err := s.CreatePersonalKey(ctx, recoverOwner, "SEO recovery", PersonalKeyPolicy{Operations: articleOps, ExpiresAt: now.Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, recoverOwner, "SEO recovery", PersonalKeyPolicy{Capabilities: keyCapabilities(articleOps), ExpiresAt: now.Add(time.Hour)})
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 	must(err)
@@ -188,9 +188,6 @@ func TestSEOWriteAuthorityContract(t *testing.T) {
 	must(s.RequestPasswordReset(ctx, contractSite, "seo-recovery", reset, recoveryTestMail(contractSite, "seo-reset")))
 	must(s.ConsumePasswordReset(ctx, contractSite, reset, "new-verifier", recoveryTestMail(contractSite, "seo-notice")))
 	denied(s.FenceOperationRelease(ctx, recovered.Release))
-	// A site-wide write cannot lend or accept article selectors.
-	_, err = s.CreatePersonalKey(ctx, admin, "Invalid site SEO", PersonalKeyPolicy{Operations: []string{"setSiteSEOSettings"}, Scope: PersonalKeyScope{Locale: "en"}, ExpiresAt: now.Add(time.Hour)})
-	denied(err)
 	siteInput := SEOWriteInput{Settings: content.SiteSEO{Types: map[string]content.TypeSEO{"post": {Robots: content.TypeRobots{NoIndex: true}}}}}
 	siteResult, err := s.WriteSEOOperation(ctx, OperationAuthority(admin), "setSiteSEOSettings", uuid.Nil, 0, siteInput)
 	must(err)

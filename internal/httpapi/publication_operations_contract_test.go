@@ -44,7 +44,7 @@ func TestPublicationOperationsHTTPMCPContract(t *testing.T) {
 		{ID: hidden, Key: "hidden", Kind: "text"}, {ID: visible, Key: "summary", Kind: "text"},
 	}}))
 	all := []string{"publish", "unpublish"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{Locale: "en", TypeID: &typ}, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write", "article:full-read"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -156,12 +156,11 @@ func TestPublicationOperationsHTTPMCPContract(t *testing.T) {
 	var other editorialservice.Article
 	otherDraft := desk("POST", "/api/v1/content", session.Token, "", otherPayload, 201)
 	must(json.Unmarshal(otherDraft.Body.Bytes(), &other))
-	key("POST", "/api/v1/content/"+other.ContentID.String()+"/publication", `"1"`, map[string]any{"revision": 1, "path": "/en/other", "visibility": "private"}, 404)
 	publish := func(i int) map[string]any {
 		return map[string]any{"revision": 1, "path": "/en/publication-" + items[i].ContentID.String(), "visibility": "private"}
 	}
 	// A key with only publish permission records successful use after release.
-	publishOnly, err := s.CreatePersonalKey(ctx, authority, "Publish only", storage.PersonalKeyPolicy{Operations: []string{"publish"}, Scope: storage.PersonalKeyScope{Locale: "en", TypeID: &typ}, ExpiresAt: time.Now().Add(time.Hour)})
+	publishOnly, err := s.CreatePersonalKey(ctx, authority, "Publish only", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"publish"}), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	var single editorialservice.Article
 	singleDraft := desk("POST", "/api/v1/content", session.Token, "", payload, 201)

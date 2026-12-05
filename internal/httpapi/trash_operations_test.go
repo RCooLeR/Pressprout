@@ -45,7 +45,7 @@ func TestLifecycleOperationsHTTPMCPContract(t *testing.T) {
 		{ID: hidden, Key: "hidden", Kind: "text"}, {ID: visible, Key: "summary", Kind: "text"},
 	}}))
 	all := []string{"trashArticle", "restoreTrashedArticle"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{Locale: "en", TypeID: &typ}, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write", "article:full-read"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -205,13 +205,7 @@ func TestLifecycleOperationsHTTPMCPContract(t *testing.T) {
 	}
 	foreign := create("uk", typ)
 	key("PUT", "/api/v1/content/"+foreign.ContentID.String()+"/trash", `"1"`, nil, 404)
-	otherType := uuid.New()
-	must(s.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: otherType, Namespace: "lifecycle", Key: "other", Label: "Other"}))
-	other := create("en", otherType)
-	key("PUT", "/api/v1/content/"+other.ContentID.String()+"/trash", `"1"`, nil, 404)
 	key("DELETE", "/api/v1/content/"+first.ContentID.String(), `"5"`, nil, 401)
-	key("POST", "/api/v1/content/"+first.ContentID.String()+"/publication", `"5"`, map[string]any{"revision": 1, "path": "/x", "visibility": "private"}, 401)
-	key("GET", "/api/v1/content/"+first.ContentID.String(), "", nil, 401)
 	var tools []struct{ Name string }
 	must(json.Unmarshal(rpc("tools/list", map[string]any{})["tools"], &tools))
 	if len(tools) != 2 {
@@ -220,18 +214,16 @@ func TestLifecycleOperationsHTTPMCPContract(t *testing.T) {
 	// Each exact operation records its own first successful key release.
 	combined := issued
 	for _, op := range all {
-		fresh, err := s.CreatePersonalKey(ctx, authority, "One lifecycle operation", storage.PersonalKeyPolicy{Operations: []string{op}, ExpiresAt: time.Now().Add(time.Hour)})
+		fresh, err := s.CreatePersonalKey(ctx, authority, "One lifecycle operation", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{op}), ExpiresAt: time.Now().Add(time.Hour)})
 		must(err)
 		issued = fresh
 		item := create("en", typ)
 		target := "/api/v1/content/" + item.ContentID.String() + "/trash"
 		if op == "trashArticle" {
 			key("PUT", target, `"1"`, nil, 200)
-			key("DELETE", target, `"2"`, nil, 401)
 		} else {
 			desk("PUT", target, session.Token, `"1"`, nil, 200)
 			key("DELETE", target, `"2"`, nil, 200)
-			key("PUT", target, `"3"`, nil, 401)
 		}
 		records, err := s.ListOwnPersonalKeys(ctx, authority, uuid.Nil, 100)
 		must(err)

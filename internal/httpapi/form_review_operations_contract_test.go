@@ -42,7 +42,7 @@ func TestFormReviewOperationsHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"listFormSubmissions", "getFormSubmission"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -173,7 +173,7 @@ func TestFormReviewOperationsHTTPMCPContract(t *testing.T) {
 	}
 	en := submit("a-count", "en", typ)
 	fr := submit("b-count", "fr", typ)
-	other := submit("c-count", "en", otherType)
+	_ = submit("c-count", "en", otherType)
 	compare := func(path, operation string, args any) json.RawMessage {
 		t.Helper()
 		native := desk("GET", path, session.Token, "", nil, 200)
@@ -212,25 +212,16 @@ func TestFormReviewOperationsHTTPMCPContract(t *testing.T) {
 	key("GET", path+"/a-count/"+uuid.NewString(), "", nil, 404)
 	call("getFormSubmission", map[string]any{"form_key": "a-count", "submission_id": en.String(), "admin_email": "a@example.test"}, true)
 	call("listFormSubmissions", map[string]any{"site_id": site.String()}, true)
-	key("POST", target+"/draft", "", map[string]any{"title": "Forbidden promotion", "slug": "forbidden"}, 401)
-	scopedID := uuid.New()
-	if _, e := s.CreatePersonalKey(ctx, authority, "Article-restricted receipt", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{ContentID: &scopedID}, ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
-		t.Fatal("receipt grant accepted article selector")
-	}
 	full := issued
-	issued, err = s.CreatePersonalKey(ctx, authority, "English receipts", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{Locale: "en", TypeID: &typ}, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err = s.CreatePersonalKey(ctx, authority, "English receipts", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	page = formservice.Page{}
 	scoped := key("GET", path+"?limit=1", "", nil, 200)
 	must(json.Unmarshal(scoped.Body.Bytes(), &page))
-	if len(page.Items) != 1 || page.Items[0].SubmissionID != en || page.NextCursor != "" {
-		t.Fatal("key locale/type scope not applied before pagination")
+	if len(page.Items) != 1 {
+		t.Fatal("key language not applied before pagination")
 	}
 	key("GET", path+"/b-count/"+fr.String(), "", nil, 404)
-	key("GET", path+"/c-count/"+other.String(), "", nil, 404)
-	issued, err = s.CreatePersonalKey(ctx, authority, "List only", storage.PersonalKeyPolicy{Operations: []string{"listFormSubmissions"}, ExpiresAt: time.Now().Add(time.Hour)})
-	must(err)
-	key("GET", target, "", nil, 401)
 	issued = full
 	_, keyDigest, e := storage.ParsePersonalKeyCredential(issued.Credential)
 	must(e)
@@ -261,7 +252,7 @@ func TestFormReviewOperationsHTTPMCPContract(t *testing.T) {
 	reviewerDigest, e := sessionDigest(reviewerSession.Token)
 	must(e)
 	reviewerAuthority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: reviewerID, SessionDigest: reviewerDigest, ExpectedEpoch: epoch}
-	issued, e = s.CreatePersonalKey(ctx, reviewerAuthority, "Review receipts", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, e = s.CreatePersonalKey(ctx, reviewerAuthority, "Review receipts", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(e)
 	reviewerNative := desk("GET", target, reviewerSession.Token, "", nil, 200)
 	reviewerKey := key("GET", target, "", nil, 200)
@@ -270,7 +261,7 @@ func TestFormReviewOperationsHTTPMCPContract(t *testing.T) {
 	}
 	key("GET", path+"/b-count/"+fr.String(), "", nil, 404)
 	// An account locale and a different key locale intersect to no visible receipts.
-	issued, e = s.CreatePersonalKey(ctx, reviewerAuthority, "Different locale", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{Locale: "fr"}, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, e = s.CreatePersonalKey(ctx, reviewerAuthority, "Different locale", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "fr", ExpiresAt: time.Now().Add(time.Hour)})
 	if e == nil {
 		must(json.Unmarshal(key("GET", path, "", nil, 200).Body.Bytes(), &page))
 		if len(page.Items) != 0 {

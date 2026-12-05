@@ -90,7 +90,7 @@ func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAutho
 	if err != nil {
 		return SchemaReadAccess{}, time.Time{}, err
 	}
-	if !AllowsPerCallOperation(grant, op) {
+	if !AllowsOperation(grant, op) {
 		return SchemaReadAccess{}, time.Time{}, ErrForbidden
 	}
 	result := SchemaReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale}, Operator: grant.Allows("settings", ""), Target: target}
@@ -102,14 +102,6 @@ func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAutho
 				result.Scope.Locale = key.policy.locale
 			}
 		}
-		if key.policy.content != uuid.Nil {
-			if result.Scope.ContentID != uuid.Nil && result.Scope.ContentID != key.policy.content {
-				result.Empty = true
-			} else {
-				result.Scope.ContentID = key.policy.content
-			}
-		}
-		result.Scope.TypeID = key.policy.typ
 	}
 	result.Release = OperationRelease{store: s, authority: a, operation: op, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
 	if target != uuid.Nil {
@@ -120,14 +112,6 @@ func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAutho
 	// Layouts are global theme metadata; a type-restricted credential must
 	// still name an active type at this site, even without an article target.
 	// FenceSchemaRead repeats this lock and compares Empty before release.
-	if op == "listLayouts" && result.Scope.TypeID != uuid.Nil && !result.Empty {
-		err = s.lockActiveDraftType(ctx, tx, a.SiteID, result.Scope.TypeID)
-		if errors.Is(err, ErrNotFound) {
-			result.Empty = true
-		} else if err != nil {
-			return SchemaReadAccess{}, time.Time{}, err
-		}
-	}
 	if result.Scope.ContentID != uuid.Nil && !result.Empty {
 		err = s.lockEditorialItem(ctx, tx, a.SiteID, result.Scope.ContentID)
 		if errors.Is(err, ErrNotFound) {
@@ -140,7 +124,7 @@ func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAutho
 				return SchemaReadAccess{}, time.Time{}, e
 			}
 			result.ObjectType, result.ObjectLocale = status.TypeID, status.Locale
-			if status.Trashed || (result.Scope.Locale != "" && status.Locale != result.Scope.Locale) || (result.Scope.TypeID != uuid.Nil && status.TypeID != result.Scope.TypeID) {
+			if status.Trashed || (result.Scope.Locale != "" && status.Locale != result.Scope.Locale) {
 				result.Empty = true
 			}
 		}
@@ -151,7 +135,7 @@ func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAutho
 		}
 		return result, expiry, nil
 	}
-	if target == uuid.Nil || result.Empty || result.Scope.TypeID != uuid.Nil && result.Scope.TypeID != target || result.Scope.ContentID != uuid.Nil && result.ObjectType != target {
+	if target == uuid.Nil || result.Empty || result.Scope.ContentID != uuid.Nil && result.ObjectType != target {
 		return SchemaReadAccess{}, time.Time{}, ErrNotFound
 	}
 

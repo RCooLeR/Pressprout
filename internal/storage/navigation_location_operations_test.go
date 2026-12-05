@@ -34,7 +34,7 @@ func TestNavigationLocationOperationsContract(t *testing.T) {
 	must(err)
 	operations := []string{"getNavigationLocations", "assignNavigationLocations", "deleteNavigationMenu"}
 	deadline := now.Add(45 * time.Minute)
-	issued, err := s.CreatePersonalKey(ctx, owner, "Location operations", PersonalKeyPolicy{Operations: operations, ExpiresAt: deadline})
+	issued, err := s.CreatePersonalKey(ctx, owner, "Location operations", PersonalKeyPolicy{Capabilities: keyCapabilities(operations), ExpiresAt: deadline})
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 	must(err)

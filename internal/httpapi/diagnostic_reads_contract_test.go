@@ -42,7 +42,7 @@ func TestDiagnosticReadsHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"getSiteHealth", "getCrawlerReadiness"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Operational reports", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Operational reports", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -227,8 +227,8 @@ func TestDiagnosticReadsHTTPMCPContract(t *testing.T) {
 		}
 		call(op, map[string]any{"admin_email": "x"}, true)
 	}
-	for _, scope := range []storage.PersonalKeyScope{{Locale: "en"}, {TypeID: new(uuid.New())}, {ContentID: new(uuid.New())}} {
-		if _, err = s.CreatePersonalKey(ctx, authority, "restricted reports", storage.PersonalKeyPolicy{Operations: all, Scope: scope, ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
+	for _, scope := range []string{"en"} {
+		if _, err = s.CreatePersonalKey(ctx, authority, "restricted reports", storage.PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
 			t.Fatal("scoped report key accepted")
 		}
 	}
@@ -241,20 +241,17 @@ func TestDiagnosticReadsHTTPMCPContract(t *testing.T) {
 	}
 	service := diagnosticsservice.Service{Store: s, Crawler: &api.crawlerReadinessInfo}
 	for _, allowed := range all {
-		single, err := s.CreatePersonalKey(ctx, authority, "single report", storage.PersonalKeyPolicy{Operations: []string{allowed}, ExpiresAt: time.Now().Add(time.Hour)})
+		single, err := s.CreatePersonalKey(ctx, authority, "single report", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{allowed}), ExpiresAt: time.Now().Add(time.Hour)})
 		must(err)
 		_, kd, err := storage.ParsePersonalKeyCredential(single.Credential)
 		must(err)
 		for _, requested := range all {
 			a := storage.OperationAuthority{Kind: storage.EditorialPersonalKey, SiteID: site, ActorID: actor, ExpectedEpoch: epoch, KeyID: single.Key.ID, KeyVersion: 1, KeyDigest: kd, Operation: requested}
+			// The settings capability covers every diagnostic read.
 			result, err := service.Read(ctx, a, requested)
-			if allowed == requested {
-				must(err)
-				_, err = service.EncodeAndFence(ctx, result)
-				must(err)
-			} else if !errors.Is(err, storage.ErrEditorialCredentials) {
-				t.Fatal("report permission widened", err)
-			}
+			must(err)
+			_, err = service.EncodeAndFence(ctx, result)
+			must(err)
 		}
 	}
 	_, kd, err := storage.ParsePersonalKeyCredential(issued.Credential)

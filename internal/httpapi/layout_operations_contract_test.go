@@ -44,7 +44,7 @@ func TestLayoutDiscoveryHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"listLayouts"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Content discovery", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Content discovery", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Discovery client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -164,17 +164,8 @@ func TestLayoutDiscoveryHTTPMCPContract(t *testing.T) {
 	}
 	key("GET", path+"?site_id=x", "", nil, 400)
 	call("listLayouts", map[string]any{"site_id": "x"}, true)
-	typ := uuid.New()
-	must(s.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "library", Key: "book", Label: "Book"}))
-	article, err := s.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: actor, EditorID: actor, Locale: "en", Body: []byte(`[]`)})
+	scoped, err := s.CreatePersonalKey(ctx, authority, "one article", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
-	scoped, err := s.CreatePersonalKey(ctx, authority, "one article", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{ContentID: &article.ContentID, TypeID: &typ, Locale: "en"}, ExpiresAt: time.Now().Add(time.Hour)})
-	must(err)
-	mismatch := uuid.New()
-	must(s.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: mismatch, Namespace: "library", Key: "other", Label: "Other"}))
-	if _, err := s.CreatePersonalKey(ctx, authority, "mismatched type", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{ContentID: &article.ContentID, TypeID: &mismatch}, ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
-		t.Fatal("mismatched type/article credential accepted")
-	}
 	old := issued
 	issued = scoped
 	if !strings.Contains(key("GET", path, "", nil, 200).Body.String(), "brief") {
@@ -192,16 +183,6 @@ func TestLayoutDiscoveryHTTPMCPContract(t *testing.T) {
 		t.Fatal("changed provider released old layouts")
 	}
 	current = theme
-	prepared, err = layoutservice.Read(ctx, s, scopedAuthority, provider)
-	must(err)
-	_, err = s.Trash(ctx, storage.PublicationChange{SiteID: site, ContentID: article.ContentID, ActorID: actor, ExpectedVersion: article.Version})
-	must(err)
-	if _, err = layoutservice.EncodeAndFence(ctx, s, prepared); err == nil {
-		t.Fatal("trashed scope released layouts")
-	}
-	if strings.Contains(key("GET", path, "", nil, 200).Body.String(), "brief") {
-		t.Fatal("trashed scoped content exposed layouts")
-	}
 	issued = old
 	_, kd, err = storage.ParsePersonalKeyCredential(old.Credential)
 	must(err)
@@ -227,7 +208,7 @@ func TestLayoutDiscoveryHTTPMCPContract(t *testing.T) {
 	readerDigest, err := sessionDigest(readerSession.Token)
 	must(err)
 	readerAuthority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: reader, SessionDigest: readerDigest, ExpectedEpoch: epoch}
-	readerKey, err := s.CreatePersonalKey(ctx, readerAuthority, "locale layout", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{Locale: "en"}, ExpiresAt: time.Now().Add(time.Hour)})
+	readerKey, err := s.CreatePersonalKey(ctx, readerAuthority, "locale layout", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	issued = readerKey
 	if !strings.Contains(key("GET", path, "", nil, 200).Body.String(), "brief") || !strings.Contains(desk("GET", path, readerSession.Token, "", nil, 200).Body.String(), "brief") {

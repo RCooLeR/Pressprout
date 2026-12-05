@@ -22,7 +22,7 @@ func TestPersonalKeyMaintenanceContract(t *testing.T) {
 	digest := sha256.Sum256([]byte("maintenance session"))
 	must(store.CreateUserSession(ctx, contractSite, owner, 1, digest, now.Add(24*time.Hour)))
 	authority := EditorialAuthority{Kind: EditorialSession, SiteID: contractSite, ActorID: owner, SessionDigest: digest}
-	issued, err := store.CreatePersonalKey(ctx, authority, "retired fixture", PersonalKeyPolicy{Operations: []string{PersonalKeyArticle}, ExpiresAt: now.Add(time.Hour)})
+	issued, err := store.CreatePersonalKey(ctx, authority, "retired fixture", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{PersonalKeyArticle}), ExpiresAt: now.Add(time.Hour)})
 	must(err)
 	// Both pools enforce hard independent caps. A request flood cannot evict a
 	// lifecycle row, and the capacity drop counter describes actual evictions.

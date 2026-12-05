@@ -58,8 +58,6 @@ func TestPersonalKeyContract(t *testing.T) {
 	must(store.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: foreignType, Namespace: "keys", Key: "foreign", Label: "Foreign"}))
 	foreign, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: foreignType, OwnerID: admin, EditorID: admin, Locale: "en", Title: "Retained foreign type", Body: []byte("[]")})
 	must(err)
-	anotherForeign, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: foreignType, OwnerID: admin, EditorID: admin, Locale: "en", Title: "New foreign type", Body: []byte("[]")})
-	must(err)
 	image, err := store.RegisterPrivateFileVersion(ctx, contractSite, PrivateFileVersion{Checksum: strings.Repeat("1", 64), Size: 1, ContentType: "image/png", Name: "private fixture"})
 	must(err)
 	anotherImage, err := store.RegisterPrivateFileVersion(ctx, contractSite, PrivateFileVersion{Checksum: strings.Repeat("2", 64), Size: 1, ContentType: "image/png", Name: "private replacement"})
@@ -73,7 +71,7 @@ func TestPersonalKeyContract(t *testing.T) {
 	must(err)
 	wrong, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: contractType, OwnerID: admin, EditorID: admin, Locale: "uk", Title: "Other article", Body: []byte("[]")})
 	must(err)
-	policy := PersonalKeyPolicy{Operations: []string{PersonalKeyArticle, PersonalKeySave}, Scope: PersonalKeyScope{Locale: "en", TypeID: &contractType, ContentID: &draft.ContentID}, ExpiresAt: personalKeyClock.Add(time.Hour)}
+	policy := PersonalKeyPolicy{Capabilities: []string{"content", "seo"}, Locale: "en", ExpiresAt: personalKeyClock.Add(time.Hour)}
 	issue := func(a EditorialAuthority, name string, p PersonalKeyPolicy) IssuedPersonalKey {
 		t.Helper()
 		result, err := store.CreatePersonalKey(ctx, a, name, p)
@@ -126,18 +124,10 @@ func TestPersonalKeyContract(t *testing.T) {
 	must(store.FenceEditorialDraftRelease(ctx, saved.Release))
 	_, err = store.SaveEditorialDraft(ctx, saveKey, change)
 	want(err, ErrConflict)
-	// Unchanged references survive a narrower key, but adding a cross-type or
-	// private-media selection is not an inherited operator capability.
+	// Unchanged references survive, but adding a private-media selection is not
+	// an inherited operator capability.
 	next := change
 	next.ExpectedVersion = 2
-	next.Values = slices.Clone(read.Snapshot.Values)
-	for i := range next.Values {
-		if next.Values[i].FieldID == articleField {
-			next.Values[i].Reference = &anotherForeign.ContentID
-		}
-	}
-	_, err = store.SaveEditorialDraft(ctx, saveKey, next)
-	want(err, ErrArticleReferenceUnavailable)
 	next.Values = slices.Clone(read.Snapshot.Values)
 	for i := range next.Values {
 		if next.Values[i].FieldID == imageField {
@@ -151,22 +141,13 @@ func TestPersonalKeyContract(t *testing.T) {
 	if len(original.Values) != 3 {
 		t.Fatal("hidden retained field lost")
 	}
-	// Type-only scopes independently restrict new targets, and an operator-owned
-	// key cannot inherit private-media selection from the operator role.
-	typePolicy := policy
-	typePolicy.Scope.ContentID = nil
-	operatorKey := issue(manager, "operator type scoped", typePolicy)
+	// An operator-owned key cannot inherit private-media selection from the
+	// operator role.
+	operatorKey := issue(manager, "operator key", policy)
 	operatorAuthority := authority(operatorKey, PersonalKeySave)
 	operatorRead, err := store.ReadEditorialDraft(ctx, operatorAuthority, draft.ContentID)
 	must(err)
 	operatorChange := EditorialDraftChange{ContentID: draft.ContentID, ExpectedVersion: 2, Title: "No private selection", Body: []byte("[]"), Values: slices.Clone(operatorRead.Snapshot.Values)}
-	for i := range operatorChange.Values {
-		if operatorChange.Values[i].FieldID == articleField {
-			operatorChange.Values[i].Reference = &anotherForeign.ContentID
-		}
-	}
-	_, err = store.SaveEditorialDraft(ctx, operatorAuthority, operatorChange)
-	want(err, ErrArticleReferenceUnavailable)
 	operatorChange.Values = slices.Clone(operatorRead.Snapshot.Values)
 	for i := range operatorChange.Values {
 		if operatorChange.Values[i].FieldID == imageField {
@@ -256,7 +237,7 @@ func TestPersonalKeyContract(t *testing.T) {
 		t.Fatal("stale last-use crossed rotation")
 	}
 	reducedPolicy := policy
-	reducedPolicy.Operations = []string{PersonalKeyArticle}
+	reducedPolicy.Capabilities = []string{"seo"}
 	reducedPolicy.ExpiresAt = personalKeyClock.Add(30 * time.Minute)
 	reduced, err := store.ReducePersonalKey(ctx, owner, key.KeyID, 2, reducedPolicy)
 	must(err)
@@ -280,7 +261,7 @@ func TestPersonalKeyContract(t *testing.T) {
 	want(err, ErrEditorialCredentials)
 	// Concurrent admission must allow exactly one final active owner slot.
 	quota := policy
-	quota.Scope = PersonalKeyScope{}
+	quota.Locale = ""
 	for range PersonalKeyOwnerLimit - 1 {
 		issue(other, "quota", quota)
 	}
@@ -362,9 +343,9 @@ func TestPersonalKeyContract(t *testing.T) {
 	must(store.ProvisionType(ctx, TypeDefinition{SiteID: personalKeySecondarySite, TypeID: secondaryType, Namespace: "keys", Key: "article", Label: "Secondary"}))
 	_, err = store.CreateDraft(ctx, CreateDraftInput{SiteID: personalKeySecondarySite, TypeID: secondaryType, ContentID: personalKeySecondaryContent, OwnerID: secondaryActor, EditorID: secondaryActor, Locale: "uk", Title: "Secondary", Body: []byte("[]")})
 	must(err)
-	issue(secondary, "retained secondary", PersonalKeyPolicy{Operations: []string{PersonalKeyArticle}, ExpiresAt: policy.ExpiresAt})
+	issue(secondary, "retained secondary", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{PersonalKeyArticle}), ExpiresAt: policy.ExpiresAt})
 	must(store.VerifyPersonalKeys(ctx))
-	for _, migration := range []string{"000289_site_api_key_events", "000288_site_api_key_operations", "000287_site_api_keys", "000286_site_api_key_admission"} {
+	for _, migration := range []string{"000289_site_api_key_events", "000287_site_api_keys", "000286_site_api_key_admission"} {
 		checkGuardedDowngrade(t, store, migration, "verified pre-update backup")
 	}
 	// An issued secret must not be released after expiry during recovery wait.
@@ -442,7 +423,7 @@ func TestPersonalKeyRestored(t *testing.T) {
 		session := sha256.Sum256([]byte("fresh key owner " + name))
 		must(store.CreateUserSession(ctx, site, actor, 1, session, personalKeyClock.Add(time.Hour)))
 		a := EditorialAuthority{Kind: EditorialSession, SiteID: site, ActorID: actor, SessionDigest: session, ExpectedEpoch: epoch}
-		issued, err := store.CreatePersonalKey(ctx, a, "fresh after restore", PersonalKeyPolicy{Operations: []string{PersonalKeyArticle}, ExpiresAt: personalKeyClock.Add(time.Hour)})
+		issued, err := store.CreatePersonalKey(ctx, a, "fresh after restore", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{PersonalKeyArticle}), ExpiresAt: personalKeyClock.Add(time.Hour)})
 		must(err)
 		id, digest, err := ParsePersonalKeyCredential(issued.Credential)
 		must(err)

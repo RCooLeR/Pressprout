@@ -42,7 +42,7 @@ func TestTaxonomyInspectionHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"taxonomyTermUsage", "listTaxonomyTranslations", "listTaxonomyAliases"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Taxonomy inspection", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Taxonomy inspection", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -250,8 +250,8 @@ func TestTaxonomyInspectionHTTPMCPContract(t *testing.T) {
 		}
 		key("GET", "/api/v1/taxonomy/terms/"+foreign.ID.String()+paths[op]+"?"+q, "", nil, 404)
 	}
-	for _, scope := range []storage.PersonalKeyScope{{Locale: "en"}, {TypeID: new(typeID)}, {ContentID: new(uuid.New())}} {
-		if _, err := s.CreatePersonalKey(ctx, authority, "restricted inspection", storage.PersonalKeyPolicy{Operations: all, Scope: scope, ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
+	for _, scope := range []string{"en"} {
+		if _, err := s.CreatePersonalKey(ctx, authority, "restricted inspection", storage.PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
 			t.Fatal("restricted inspection key accepted")
 		}
 	}
@@ -268,7 +268,7 @@ func TestTaxonomyInspectionHTTPMCPContract(t *testing.T) {
 	}
 	service := contentservice.Service{Store: s}
 	for _, allowed := range all {
-		single, err := s.CreatePersonalKey(ctx, authority, "single inspection", storage.PersonalKeyPolicy{Operations: []string{allowed}, ExpiresAt: time.Now().Add(time.Hour)})
+		single, err := s.CreatePersonalKey(ctx, authority, "single inspection", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{allowed}), ExpiresAt: time.Now().Add(time.Hour)})
 		must(err)
 		_, singleDigest, err := storage.ParsePersonalKeyCredential(single.Credential)
 		must(err)
@@ -278,14 +278,11 @@ func TestTaxonomyInspectionHTTPMCPContract(t *testing.T) {
 			if requested == "listTaxonomyTranslations" {
 				q = ""
 			}
+			// The taxonomy capability covers every inspection.
 			result, err := service.TaxonomyInspection(ctx, a, requested, term.ID, q)
-			if requested == allowed {
-				must(err)
-				_, err = service.EncodeTaxonomyInspection(ctx, result)
-				must(err)
-			} else if !errors.Is(err, storage.ErrEditorialCredentials) {
-				t.Fatal("inspection permission widened", allowed, requested, err)
-			}
+			must(err)
+			_, err = service.EncodeTaxonomyInspection(ctx, result)
+			must(err)
 		}
 	}
 	_, kd, err := storage.ParsePersonalKeyCredential(issued.Credential)

@@ -36,7 +36,7 @@ func (s *Store) lockReviewQueue(ctx context.Context, tx *sql.Tx, a OperationAuth
 	if err != nil {
 		return ReviewQueueAccess{}, expiry, err
 	}
-	if !AllowsPerCallOperation(grant, "listEditorialReviews") || in.Locale != "" && grant.Locale != "" && in.Locale != grant.Locale {
+	if !AllowsOperation(grant, "listEditorialReviews") || in.Locale != "" && grant.Locale != "" && in.Locale != grant.Locale {
 		return ReviewQueueAccess{}, expiry, ErrReviewForbidden
 	}
 	result := ReviewQueueAccess{scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale}, actor: a.ActorID, query: in}
@@ -44,18 +44,11 @@ func (s *Store) lockReviewQueue(ctx context.Context, tx *sql.Tx, a OperationAuth
 		result.actor = oauth.grant.actor
 	}
 	if key.id != uuid.Nil {
-		result.scope.TypeID = key.policy.typ
 		if key.policy.locale != "" {
 			if result.scope.Locale != "" && result.scope.Locale != key.policy.locale {
 				result.empty = true
 			}
 			result.scope.Locale = key.policy.locale
-		}
-		if key.policy.content != uuid.Nil {
-			if result.scope.ContentID != uuid.Nil && result.scope.ContentID != key.policy.content {
-				result.empty = true
-			}
-			result.scope.ContentID = key.policy.content
 		}
 	}
 	if in.Locale != "" {
@@ -108,7 +101,7 @@ func (s *Store) ReadReviewQueue(ctx context.Context, a OperationAuthority, in Ed
 		}
 		result = ReviewQueueResult{Access: access, Items: []EditorialReview{}}
 		if !access.empty {
-			query, args := s.editorialReviewScopedPage(access.query, access.scope.Locale, access.scope.ContentID, access.scope.TypeID)
+			query, args := s.editorialReviewScopedPage(access.query, access.scope.Locale, access.scope.ContentID)
 			rows, err := tx.QueryContext(ctx, s.bind(query), args...)
 			if err != nil {
 				return err

@@ -39,7 +39,7 @@ func TestTaxonomyDeleteHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"createTaxonomyTerm", "updateTaxonomyTerm", "deleteTaxonomyTerm"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -138,8 +138,8 @@ func TestTaxonomyDeleteHTTPMCPContract(t *testing.T) {
 	}
 
 	rpc("initialize", map[string]any{"protocolVersion": "2025-11-25", "capabilities": map[string]any{}, "clientInfo": map[string]any{"name": "target-fixture", "version": "1"}})
-	for _, scope := range []storage.PersonalKeyScope{{Locale: "en"}, {TypeID: new(uuid.New())}, {ContentID: new(uuid.New())}} {
-		if _, err := s.CreatePersonalKey(ctx, authority, "restricted deletion", storage.PersonalKeyPolicy{Operations: []string{"deleteTaxonomyTerm"}, Scope: scope, ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
+	for _, scope := range []string{"en"} {
+		if _, err := s.CreatePersonalKey(ctx, authority, "restricted deletion", storage.PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities([]string{"deleteTaxonomyTerm"}), ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
 			t.Fatal("restricted deletion key accepted")
 		}
 	}

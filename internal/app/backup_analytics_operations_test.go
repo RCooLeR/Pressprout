@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"github.com/google/uuid"
 	"pressprout/internal/storage"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -46,7 +47,7 @@ func prepareAnalyticsOperationsBackup(t *testing.T, ctx context.Context, source 
 			session := sha256.Sum256([]byte(uuid.NewString()))
 			must(current.CreateUserSession(ctx, o.site, o.actor, credential.Version, session, time.Now().Add(time.Hour)))
 			a := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: o.site, ActorID: o.actor, SessionDigest: session, ExpectedEpoch: epoch}
-			issued, err := current.CreatePersonalKey(ctx, a, "analytics backup authority", storage.PersonalKeyPolicy{Operations: []string{"getAnalyticsSummary", "setAnalyticsSettings", "exportAnalytics"}, ExpiresAt: time.Now().Add(time.Hour)})
+			issued, err := current.CreatePersonalKey(ctx, a, "analytics backup authority", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"getAnalyticsSummary", "setAnalyticsSettings", "exportAnalytics"}), ExpiresAt: time.Now().Add(time.Hour)})
 			must(err)
 			_, digest, err := storage.ParsePersonalKeyCredential(issued.Credential)
 			must(err)
@@ -113,7 +114,7 @@ func prepareAnalyticsOperationsBackup(t *testing.T, ctx context.Context, source 
 				for _, key := range keys.Items {
 					if key.ID == copy.key.KeyID {
 						found = true
-						if key.Status != "restore_disarmed" || len(key.Policy.Operations) != 3 || key.OperationVersions["getAnalyticsSummary"] != 1 || key.OperationVersions["setAnalyticsSettings"] != 1 || key.OperationVersions["exportAnalytics"] != 1 {
+						if key.Status != "restore_disarmed" || !slices.Equal(key.Policy.Capabilities, []string{"analytics"}) {
 							t.Fatal("command restore changed exact site key policy")
 						}
 					}

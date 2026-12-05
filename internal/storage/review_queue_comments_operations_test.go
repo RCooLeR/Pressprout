@@ -45,13 +45,13 @@ func TestReviewQueueCommentsAuthorityContract(t *testing.T) {
 		return item
 	}
 	// Out-of-scope older rows must not consume a selected page's limit.
-	_ = draft(typeB, "en", reviewer.ActorID)
+	_ = draft(typeB, "uk", reviewer.ActorID)
 	_ = draft(typeA, "uk", reviewer.ActorID)
 	first := draft(typeA, "en", reviewer.ActorID)
 	second := draft(typeA, "en", uuid.Nil)
 	operations := []string{"listEditorialReviews", "listEditorialReviewComments", "appendEditorialReviewComment"}
 	deadline := now.Add(time.Hour)
-	issued, err := s.CreatePersonalKey(ctx, reviewer, "Queue and comments", PersonalKeyPolicy{Operations: operations, Scope: PersonalKeyScope{Locale: "en", TypeID: &typeA}, ExpiresAt: deadline})
+	issued, err := s.CreatePersonalKey(ctx, reviewer, "Queue and comments", PersonalKeyPolicy{Capabilities: []string{"publish"}, Locale: "en", ExpiresAt: deadline})
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 	must(err)
@@ -73,7 +73,7 @@ func TestReviewQueueCommentsAuthorityContract(t *testing.T) {
 		t.Fatal("assigned-to-me included unassigned or foreign rows")
 	}
 	// Key-selected article still uses queue ID ordering, not revision history.
-	selected, err := s.CreatePersonalKey(ctx, reviewer, "One article queue", PersonalKeyPolicy{Operations: []string{"listEditorialReviews"}, Scope: PersonalKeyScope{ContentID: &first.ContentID}, ExpiresAt: deadline})
+	selected, err := s.CreatePersonalKey(ctx, reviewer, "One article queue", PersonalKeyPolicy{Capabilities: []string{"publish"}, ExpiresAt: deadline})
 	must(err)
 	_, sd, err := ParsePersonalKeyCredential(selected.Credential)
 	must(err)
@@ -129,7 +129,7 @@ func TestReviewQueueCommentsAuthorityContract(t *testing.T) {
 	must(s.ChangeSiteUserGrant(ctx, contractSite, "queue-reviewer", UserGrant{Role: "publisher"}))
 	// Role mutation invalidates the old session/key version; use a fresh actor session/key.
 	fresh := analyticsOperationSession(t, s, contractSite, "queue-fresh", UserGrant{Role: "admin"}, false)
-	freshKey, err := s.CreatePersonalKey(ctx, fresh, "Fresh comments", PersonalKeyPolicy{Operations: operations, ExpiresAt: deadline})
+	freshKey, err := s.CreatePersonalKey(ctx, fresh, "Fresh comments", PersonalKeyPolicy{Capabilities: keyCapabilities(operations), ExpiresAt: deadline})
 	must(err)
 	_, fd, err := ParsePersonalKeyCredential(freshKey.Credential)
 	must(err)

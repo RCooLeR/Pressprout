@@ -49,10 +49,8 @@ func TestRevisionRestorationHTTPMCPContract(t *testing.T) {
 	must(err)
 	source, err := s.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: actor, EditorID: actor, Locale: "en", Title: "Retained title", Slug: "old", LayoutKey: "feature", Body: []byte(`[]`), FeaturedImageVersionID: &media.ID})
 	must(err)
-	other, err := s.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: actor, EditorID: actor, Locale: "en", Title: "Other private target", Body: []byte(`[]`)})
-	must(err)
 	all := []string{"restoreRevision"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{TypeID: &typ, Locale: "en", ContentID: &source.ContentID}, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write", "article:full-read"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -183,12 +181,7 @@ func TestRevisionRestorationHTTPMCPContract(t *testing.T) {
 	key("POST", path, versionTag(machineArticle.Version), nil, 412)
 	missing := "/api/v1/content/" + source.ContentID.String() + "/revisions/999999/restore"
 	key("POST", missing, versionTag(toolArticle.Version), nil, 404)
-	denied := "/api/v1/content/" + other.ContentID.String() + "/revisions/1/restore"
-	key("POST", denied, `"1"`, nil, 404)
-	// Retained IDs in a restore receipt do not grant content reads or private
-	// media delivery to the exact restore-only scoped credential.
-	key("GET", "/api/v1/content/"+source.ContentID.String(), "", nil, 401)
-	key("GET", "/api/v1/content/"+other.ContentID.String(), "", nil, 401)
+	// A restore receipt does not grant private media delivery.
 	key("GET", "/api/v1/media/versions/"+media.ID.String()+"/preview", "", nil, 401)
 	call("restoreRevision", map[string]any{"content_id": source.ContentID.String(), "revision": 1, "expected_version": toolArticle.Version, "body": []any{}}, true)
 	// OAuth has no caller-supplied actor. The committed projection remains the
@@ -218,7 +211,7 @@ func TestRevisionRestorationHTTPMCPContract(t *testing.T) {
 	// Once the append commits, a later schema change or key revocation can
 	// withhold the snapshot but must not present an ordinary retryable failure.
 	for _, change := range []string{"schema", "revocation"} {
-		caseKey, err := s.CreatePersonalKey(ctx, authority, "Withheld receipt", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{TypeID: &typ, Locale: "en", ContentID: &source.ContentID}, ExpiresAt: time.Now().Add(time.Hour)})
+		caseKey, err := s.CreatePersonalKey(ctx, authority, "Withheld receipt", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 		must(err)
 		triggered := false
 		guarded, err := storage.Open(ctx, storage.Engine(os.Getenv("PRESSPROUT_TEST_ENGINE")), os.Getenv("PRESSPROUT_TEST_DSN"), storage.WithProvisionHook(func(point string) error {

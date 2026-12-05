@@ -80,7 +80,7 @@ func (s *Store) expandSections(ctx context.Context, q rowQueryer, sel sectionRea
 func sectionPermission(scope *EditorialScope, site uuid.UUID, locale string) func(uuid.UUID) bool {
 	return func(id uuid.UUID) bool {
 		return scope == nil || (scope.SiteID == site && (scope.Locale == "" || scope.Locale == locale) &&
-			(scope.ContentID == uuid.Nil || scope.ContentID == id) && (scope.TypeID == uuid.Nil || scope.TypeID == SectionTypeID(site)))
+			(scope.ContentID == uuid.Nil || scope.ContentID == id))
 	}
 }
 

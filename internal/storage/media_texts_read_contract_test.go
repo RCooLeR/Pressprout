@@ -47,7 +47,7 @@ func TestMediaTextsReadReleaseContract(t *testing.T) {
 	}
 	issue := func(name string) (OperationAuthority, IssuedPersonalKey) {
 		t.Helper()
-		issued, e := s.CreatePersonalKey(ctx, owner, name, PersonalKeyPolicy{Operations: []string{"getMediaTexts"}, ExpiresAt: s.now().Add(time.Hour)})
+		issued, e := s.CreatePersonalKey(ctx, owner, name, PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"getMediaTexts"}), ExpiresAt: s.now().Add(time.Hour)})
 		must(e)
 		id, digest, e := ParsePersonalKeyCredential(issued.Credential)
 		must(e)

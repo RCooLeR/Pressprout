@@ -30,18 +30,13 @@ func TestPublicationDelegatedAuthorityContract(t *testing.T) {
 		return item
 	}
 	reviewed, other, expiryTarget := makeDraft("Review"), makeDraft("Other"), makeDraft("Expiry")
-	policy := PersonalKeyPolicy{Operations: []string{"publish"}, Scope: PersonalKeyScope{ContentID: &reviewed.ContentID}, ExpiresAt: now.Add(30 * time.Minute)}
+	policy := PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"publish"}), ExpiresAt: now.Add(30 * time.Minute)}
 	issued, err := s.CreatePersonalKey(ctx, publisher, "One target", policy)
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 	must(err)
 	key := OperationAuthority{Kind: EditorialPersonalKey, SiteID: contractSite, ActorID: publisher.ActorID, ExpectedEpoch: publisher.ExpectedEpoch, KeyID: issued.Key.ID, KeyVersion: 1, KeyDigest: digest, Operation: "publish"}
 	input := PublicationOperationInput{ContentID: reviewed.ContentID, ExpectedVersion: reviewed.Version, HostID: contractHost, Revision: reviewed.Revision, Path: "/en/reviewed-public", Visibility: "public"}
-	wrong := input
-	wrong.ContentID = other.ContentID
-	if _, err = s.WritePublicationOperation(ctx, key, "publish", wrong); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("object bound key accessed other target: %v", err)
-	}
 	_, err = s.SubmitEditorialReview(ctx, EditorialReviewRequest{SiteID: contractSite, ContentID: reviewed.ContentID, ActorID: admin.ActorID, ReviewerID: reviewer.ActorID, Revision: reviewed.Revision, ExpectedVersion: reviewed.Version})
 	must(err)
 	if _, err = s.WritePublicationOperation(ctx, key, "publish", input); !errors.Is(err, ErrReviewRequired) {

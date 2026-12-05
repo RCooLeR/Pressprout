@@ -12,7 +12,6 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
-	"pressprout/internal/machineops"
 	"pressprout/internal/storage"
 )
 
@@ -84,7 +83,7 @@ func (a *API) writePersonalKeyResult(w http.ResponseWriter, r *http.Request, dat
 		fail(err)
 		return
 	}
-	if body.Len() > 100*(2*machineops.MaxOperations*(machineops.MaxIDBytes+24)+(4<<10)) {
+	if body.Len() > 100*(8<<10) {
 		fail(storage.ErrInvalid)
 		return
 	}
@@ -150,9 +149,6 @@ func (a *API) personalKeyPage(page storage.PersonalKeyPage) personalKeyListView 
 	reason := ""
 	if !available {
 		reason = "https_required"
-		page.CanCreateRead = false
-		page.CanCreateHistory = false
-		page.CanCreateSave = false
 	}
 	return personalKeyListView{PersonalKeyPage: page, Available: available, UnavailableReason: reason, Limits: personalKeyLimits{storage.PersonalKeyOwnerLimit, storage.PersonalKeySiteLimit, 90, storage.PersonalKeyOwnerRetainedLimit, storage.PersonalKeySiteRetainedLimit}}
 }
@@ -182,7 +178,7 @@ func (a *API) ownPersonalKeys(w http.ResponseWriter, r *http.Request, p access.P
 		Name string `json:"name"`
 		storage.PersonalKeyPolicy
 	}
-	if !decode(w, r, &in, machineops.MaxOperations*(machineops.MaxIDBytes+4)+(4<<10)) {
+	if !decode(w, r, &in, 4<<10) {
 		return
 	}
 	issued, err := a.store.CreatePersonalKey(r.Context(), authority, in.Name, in.PersonalKeyPolicy)
@@ -222,7 +218,7 @@ func (a *API) changePersonalKey(w http.ResponseWriter, r *http.Request, p access
 		a.writePersonalKeyResult(w, r, issued, issued.Release, 200, issued.Key.Version)
 	case http.MethodPut:
 		var in storage.PersonalKeyPolicy
-		if !decode(w, r, &in, machineops.MaxOperations*(machineops.MaxIDBytes+4)+(4<<10)) {
+		if !decode(w, r, &in, 4<<10) {
 			return
 		}
 		result, err := a.store.ReducePersonalKey(r.Context(), authority, id, expected, in)

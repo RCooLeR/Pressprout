@@ -29,7 +29,7 @@ func TestEditorialHistoryRestoreSource(t *testing.T) {
 		digest := sha256.Sum256([]byte("history restore session" + site.String()))
 		must(store.CreateUserSession(ctx, site, actor, 1, digest, sharedMCPClock.Add(time.Hour)))
 		session := EditorialAuthority{Kind: EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest}
-		issued, err := store.CreatePersonalKey(ctx, session, "history restore key", PersonalKeyPolicy{Operations: []string{PersonalKeyHistory}, Scope: PersonalKeyScope{TypeID: &typ, ContentID: &draft.ContentID}, ExpiresAt: sharedMCPClock.Add(time.Hour)})
+		issued, err := store.CreatePersonalKey(ctx, session, "history restore key", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{PersonalKeyHistory}), ExpiresAt: sharedMCPClock.Add(time.Hour)})
 		must(err)
 		_, keyDigest, err := ParsePersonalKeyCredential(issued.Credential)
 		must(err)
@@ -37,7 +37,7 @@ func TestEditorialHistoryRestoreSource(t *testing.T) {
 		read, err := store.ReadEditorialRevision(ctx, key, draft.ContentID, 1)
 		must(err)
 		must(store.FenceEditorialDraftRelease(ctx, read.Release))
-		oldKey, err := store.CreatePersonalKey(ctx, session, "original restore key", PersonalKeyPolicy{Operations: []string{PersonalKeyArticle}, Scope: PersonalKeyScope{TypeID: &typ, ContentID: &draft.ContentID}, ExpiresAt: sharedMCPClock.Add(time.Hour)})
+		oldKey, err := store.CreatePersonalKey(ctx, session, "original restore key", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{PersonalKeyArticle}), ExpiresAt: sharedMCPClock.Add(time.Hour)})
 		must(err)
 		_, oldDigest, err := ParsePersonalKeyCredential(oldKey.Credential)
 		must(err)
@@ -45,10 +45,6 @@ func TestEditorialHistoryRestoreSource(t *testing.T) {
 		oldRead, err := store.ReadEditorialDraft(ctx, oldAuthority, draft.ContentID)
 		must(err)
 		must(store.FenceEditorialDraftRelease(ctx, oldRead.Release))
-		oldAuthority.Operation = PersonalKeyHistory
-		if _, err := store.ReadEditorialRevision(ctx, oldAuthority, draft.ContentID, 1); !errors.Is(err, ErrEditorialCredentials) {
-			t.Fatal("original restore key gained history")
-		}
 		config, err := store.ConfigureRemoteMCP(ctx, site, 0, true, sha256.Sum256([]byte("history restore config")))
 		must(err)
 		fixture := issueSharedMCPFixture(t, ctx, store, session, draft.ContentID, config, EditorialMCPScope{ShareFullRead: true, ShareHistory: true}, sha256.Sum256([]byte("history restore token"+site.String())))
@@ -136,22 +132,13 @@ func TestEditorialHistoryRestored(t *testing.T) {
 		keys, err := store.ListOwnPersonalKeys(ctx, session, uuid.Nil, 25)
 		must(err)
 		must(store.FencePersonalKeyRelease(ctx, keys.Release))
-		oldKeys, historyKeys := 0, 0
+		if len(keys.Items) != 2 {
+			t.Fatal("restore lost original/history key tombstones")
+		}
 		for _, key := range keys.Items {
-			if key.Status != "restore_disarmed" || len(key.Policy.Operations) != 1 {
+			if key.Status != "restore_disarmed" || len(key.Policy.Capabilities) != 1 || key.Policy.Capabilities[0] != "content" {
 				t.Fatal("restore changed original/history key policy")
 			}
-			switch key.Policy.Operations[0] {
-			case PersonalKeyArticle:
-				oldKeys++
-			case PersonalKeyHistory:
-				historyKeys++
-			default:
-				t.Fatal("restore invented key operation")
-			}
-		}
-		if oldKeys != 1 || historyKeys != 1 {
-			t.Fatal("restore lost original/history key tombstones")
 		}
 		connections, _, err := store.ListRemoteMCPConnections(ctx, site, credential.UserID, digest, uuid.Nil, 50)
 		must(err)

@@ -93,10 +93,6 @@ func (s *Store) mutatePersonalKey(ctx context.Context, a EditorialAuthority, own
 				if err != nil {
 					return err
 				}
-				policy.operations, err = record.policy.operations.Retain(input.Operations)
-				if err != nil {
-					return ErrForbidden
-				}
 				if !policy.reduces(record.policy) {
 					return ErrForbidden
 				}
@@ -109,23 +105,17 @@ func (s *Store) mutatePersonalKey(ctx context.Context, a EditorialAuthority, own
 				record.digest = append([]byte(nil), digest...)
 				eventAction = "rotated"
 			}
-			if err := s.validatePersonalKeyIssueScope(ctx, tx, a, manager.grant, record.policy); err != nil {
+			if err := validatePersonalKeyIssue(manager.grant, record.policy); err != nil {
 				return err
 			}
 			record.metadata.Version++
 			record.metadata.UpdatedAt = now
-			_, err = tx.ExecContext(ctx, s.bind("UPDATE site_api_keys SET secret_digest=?,key_version=?,scope_locale=?,scope_type_id=?,scope_content_id=?,updated_at=?,expires_at=?,last_used_at=CASE WHEN ? THEN NULL ELSE last_used_at END WHERE site_id=? AND key_id=?"), record.digest, record.metadata.Version, nullableKeyLocale(record.policy.locale), s.nullableID(record.policy.typ), s.nullableID(record.policy.content), now, record.policy.expires, action == "rotate", s.id(a.SiteID), s.id(id))
+			_, err = tx.ExecContext(ctx, s.bind("UPDATE site_api_keys SET secret_digest=?,key_version=?,scope_locale=?,capabilities=?,updated_at=?,expires_at=?,last_used_at=CASE WHEN ? THEN NULL ELSE last_used_at END WHERE site_id=? AND key_id=?"), record.digest, record.metadata.Version, nullableKeyLocale(record.policy.locale), int64(record.policy.capabilities), now, record.policy.expires, action == "rotate", s.id(a.SiteID), s.id(id))
 			if err != nil {
 				return err
 			}
 			if action == "rotate" {
 				record.metadata.LastUsedAt = nil
-			}
-			if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM site_api_key_operations WHERE site_id=? AND key_id=?"), s.id(a.SiteID), s.id(id)); err != nil {
-				return err
-			}
-			if err := s.writePersonalKeyOperations(ctx, tx, a.SiteID, id, record.policy.operations); err != nil {
-				return err
 			}
 		}
 		if err := s.writePersonalKeyEvents(ctx, tx, a.SiteID, "lifecycle", []PersonalKeyEvent{personalKeyLifecycleEvent(a.ActorID, record, eventAction, eventReason)}); err != nil {

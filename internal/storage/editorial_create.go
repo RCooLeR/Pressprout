@@ -34,11 +34,11 @@ type DraftCreationResult struct {
 // document. Actual locale/type and references are still resolved under commit locks.
 func (s *Store) CheckDraftCreationAuthority(ctx context.Context, a OperationAuthority) error {
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		grant, expiry, key, _, err := s.lockOperationCredential(ctx, tx, a, "createDraft")
+		grant, expiry, _, _, err := s.lockOperationCredential(ctx, tx, a, "createDraft")
 		if err != nil {
 			return err
 		}
-		if !AllowsPerCallOperation(grant, "createDraft") || key.id != uuid.Nil && key.policy.content != uuid.Nil {
+		if !AllowsOperation(grant, "createDraft") {
 			return ErrForbidden
 		}
 		if !s.now().Before(expiry) {
@@ -56,7 +56,7 @@ func (s *Store) lockDraftCreation(ctx context.Context, tx *sql.Tx, a OperationAu
 	if !grant.Allows("content", locale) || !grant.Allows("content.read_draft", locale) {
 		return DraftCreationRelease{}, time.Time{}, ErrForbidden
 	}
-	if key.id != uuid.Nil && (key.policy.content != uuid.Nil || key.policy.locale != "" && key.policy.locale != locale || key.policy.typ != uuid.Nil && key.policy.typ != typ) {
+	if key.id != uuid.Nil && key.policy.locale != "" && key.policy.locale != locale {
 		return DraftCreationRelease{}, time.Time{}, ErrForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, typ); err != nil {
@@ -112,7 +112,6 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 		proof := release.operation
 		references := EditorialScope{SiteID: a.SiteID, Locale: proof.grant.Locale}
 		if proof.key.id != uuid.Nil {
-			references.TypeID = proof.key.policy.typ
 			if proof.key.policy.locale != "" {
 				references.Locale = proof.key.policy.locale
 			}

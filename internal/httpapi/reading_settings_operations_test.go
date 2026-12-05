@@ -40,7 +40,7 @@ func TestReadingSettingsOperationsHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"getReadingSettings", "setReadingSettings"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading protocol", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading protocol", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Reading client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -247,7 +247,8 @@ func TestReadingSettingsOperationsHTTPMCPContract(t *testing.T) {
 		call("setReadingSettings", rejected, true)
 	}
 	key("PUT", path, "", partial, 428)
-	key("GET", path+"/targets?locale=en", "", nil, 401)
+	// The settings capability also lists page choices.
+	key("GET", path+"/targets?locale=en", "", nil, 200)
 	// Query text cannot choose another server-bound host.
 	hostReply := key("GET", path+"?host_id="+otherHost.String(), "", nil, 200)
 	var bound storage.ReadingSettings

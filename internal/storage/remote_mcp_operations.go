@@ -289,7 +289,7 @@ func (s *Store) RemoteMCPSitePermissions(ctx context.Context, a RemoteMCPAuthori
 		}
 		entries := []machineops.Entry{}
 		for _, entry := range g.operations.Entries() {
-			if g.operations.Has(entry.ID) && AllowsPerCallOperation(grant, entry.ID) {
+			if g.operations.Has(entry.ID) && AllowsOperation(grant, entry.ID) {
 				entries = append(entries, entry)
 			}
 		}
@@ -374,7 +374,7 @@ func (s *Store) ReadRemoteMCPSiteConsentOperations(ctx context.Context, a Editor
 		}
 		result = RemoteMCPSiteConsentOperations{Requested: set.Entries(), Eligible: []machineops.Entry{}}
 		for _, entry := range set.Entries() {
-			if set.Has(entry.ID) && AllowsPerCallOperation(owner, entry.ID) {
+			if set.Has(entry.ID) && AllowsOperation(owner, entry.ID) {
 				result.Eligible = append(result.Eligible, entry)
 			}
 		}

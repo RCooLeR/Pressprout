@@ -42,7 +42,7 @@ func TestSchemaDiscoveryHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"listTypes", "typeSchema", "listEditorialModuleFields"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Content discovery", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Content discovery", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Discovery client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -194,19 +194,6 @@ func TestSchemaDiscoveryHTTPMCPContract(t *testing.T) {
 	key("GET", "/api/v1/types?after=invalid", "", nil, 400)
 	key("PUT", detail, "", map[string]any{}, 401)
 	call("typeSchema", map[string]any{"type_id": typeA.String(), "site_id": site.String()}, true)
-	scopedPolicy := storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{TypeID: &typeA, Locale: "en"}, ExpiresAt: time.Now().Add(time.Hour)}
-	scoped, err := s.CreatePersonalKey(ctx, authority, "Selected type", scopedPolicy)
-	must(err)
-	old := issued
-	issued = scoped
-	page := key("GET", "/api/v1/types", "", nil, 200)
-	var summary struct{ Items []storage.TypeSummary }
-	must(json.Unmarshal(page.Body.Bytes(), &summary))
-	if len(summary.Items) != 1 || summary.Items[0].TypeID != typeA {
-		t.Fatal("type scope ignored before list pagination")
-	}
-	key("GET", "/api/v1/types/"+typeB.String(), "", nil, 404)
-	issued = old
 	readerPassword := uuid.NewString()
 	reader, err := identity.CreateUser(ctx, site, "schema-reader", readerPassword, access.Translator, "en", false)
 	must(err)
@@ -215,8 +202,9 @@ func TestSchemaDiscoveryHTTPMCPContract(t *testing.T) {
 	readerDigest, err := sessionDigest(readerSession.Token)
 	must(err)
 	readerAuthority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: reader, SessionDigest: readerDigest, ExpectedEpoch: epoch}
-	readerKey, err := s.CreatePersonalKey(ctx, readerAuthority, "Reader schema", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	readerKey, err := s.CreatePersonalKey(ctx, readerAuthority, "Reader schema", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
+	old := issued
 	issued = readerKey
 	native = desk("GET", detail, readerSession.Token, "", nil, 200)
 	machine = key("GET", detail, "", nil, 200)
@@ -266,34 +254,10 @@ func TestSchemaDiscoveryHTTPMCPContract(t *testing.T) {
 	publisherDigest, err := sessionDigest(publisherSession.Token)
 	must(err)
 	publisherAuthority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: publisher, SessionDigest: publisherDigest, ExpectedEpoch: epoch}
-	if _, err = s.CreatePersonalKey(ctx, publisherAuthority, "Module forbidden", storage.PersonalKeyPolicy{Operations: []string{"listEditorialModuleFields"}, ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
+	if _, err = s.CreatePersonalKey(ctx, publisherAuthority, "Module forbidden", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"listEditorialModuleFields"}), ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
 		t.Fatal("non-editor acquired module field permission")
 	}
 	desk("GET", detail+"/module-fields", publisherSession.Token, "", nil, 403)
-	// A key bound to one article may discover only that article's type, and a
-	// later trash transition suppresses a previously prepared schema receipt.
-	article, err := s.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typeA, OwnerID: actor, EditorID: actor, Locale: "en", Body: []byte(`[]`)})
-	must(err)
-	objectKey, err := s.CreatePersonalKey(ctx, authority, "Article schema", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{ContentID: &article.ContentID}, ExpiresAt: time.Now().Add(time.Hour)})
-	must(err)
-	issued = objectKey
-	page = key("GET", "/api/v1/types", "", nil, 200)
-	must(json.Unmarshal(page.Body.Bytes(), &summary))
-	if len(summary.Items) != 1 || summary.Items[0].TypeID != typeA {
-		t.Fatal("object-scoped type list escaped selected article")
-	}
-	key("GET", "/api/v1/types/"+typeB.String(), "", nil, 404)
-	_, objectDigest, err := storage.ParsePersonalKeyCredential(objectKey.Credential)
-	must(err)
-	objectAuthority := storage.OperationAuthority{Kind: storage.EditorialPersonalKey, SiteID: site, ActorID: actor, ExpectedEpoch: epoch, KeyID: objectKey.Key.ID, KeyVersion: 1, KeyDigest: objectDigest, Operation: "typeSchema"}
-	objectRead, err := schemaservice.Read(ctx, s, objectAuthority, typeA)
-	must(err)
-	_, err = s.Trash(ctx, storage.PublicationChange{SiteID: site, ContentID: article.ContentID, ActorID: actor, ExpectedVersion: article.Version})
-	must(err)
-	if _, err = schemaservice.EncodeAndFence(ctx, s, objectRead); err == nil {
-		t.Fatal("trashed selected article released schema")
-	}
-	issued = old
 	// Disabling an OAuth grant after prepare cannot release its schema projection.
 	tokenDigest, err := oauthserver.DigestSecret(exchanged.AccessToken)
 	must(err)

@@ -101,12 +101,10 @@ func TestAnalyticsOperationsContract(t *testing.T) {
 			}
 		}
 	}
-	policy := PersonalKeyPolicy{Operations: []string{"getAnalyticsSummary", "getAnalyticsOverview", "exportAnalytics"}, ExpiresAt: sharedMCPClock.Add(time.Hour)}
-	locale := "en"
-	typ, article := uuid.New(), uuid.New()
-	for _, scope := range []PersonalKeyScope{{Locale: locale}, {TypeID: &typ}, {ContentID: &article}} {
+	policy := PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"getAnalyticsSummary", "getAnalyticsOverview", "exportAnalytics"}), ExpiresAt: sharedMCPClock.Add(time.Hour)}
+	for _, scope := range []string{"en"} {
 		bad := policy
-		bad.Scope = scope
+		bad.Locale = scope
 		_, err := s.CreatePersonalKey(ctx, reader, "scoped reports", bad)
 		denied(err)
 	}
@@ -118,9 +116,10 @@ func TestAnalyticsOperationsContract(t *testing.T) {
 	release, err := s.PrepareSiteOperation(ctx, key, key.Operation)
 	must(err)
 	must(s.FenceOperationRelease(ctx, release))
+	// The analytics capability covers its settings too.
 	key.Operation = "getAnalyticsSettings"
 	_, err = s.PrepareSiteOperation(ctx, key, key.Operation)
-	denied(err)
+	must(err)
 	key.Operation = "getAnalyticsSummary"
 	_, err = s.SetManagedSiteUserGrant(ctx, contractSite, admin.ActorID, reader.ActorID, 1, UserGrant{Role: "custom:analyst", Locale: "en"})
 	must(err)
@@ -142,10 +141,10 @@ func TestAnalyticsOperationsContract(t *testing.T) {
 
 	release, err = s.PrepareSiteOperation(ctx, key, key.Operation)
 	must(err)
-	policy.Operations = []string{"getAnalyticsOverview"}
+	policy.ExpiresAt = policy.ExpiresAt.Add(-time.Minute)
 	reduced, err := s.ReducePersonalKey(ctx, reader, key.KeyID, 1, policy)
 	must(err)
-	if reduced.Key.Version != 2 || reduced.Key.OperationVersions["getAnalyticsOverview"] != 1 {
+	if reduced.Key.Version != 2 || len(reduced.Key.Policy.Capabilities) != 1 || reduced.Key.Policy.Capabilities[0] != "analytics" {
 		t.Fatal("exact reduction changed")
 	}
 	denied(s.FenceOperationRelease(ctx, release))
@@ -207,7 +206,7 @@ func TestAnalyticsOperationsContract(t *testing.T) {
 	must(s.RevokeRemoteMCP(ctx, contractSite, reader.ActorID, oauth.id, reader.SessionDigest))
 	denied(s.FenceOperationRelease(ctx, release))
 	// Shared schema downgrade guards refuse persisted site grants/exact policies.
-	for _, migration := range []string{"000296_personal_key_exact_operations", "000297_personal_key_exact_event_operations", "000298_personal_key_operation_event_actions", "000300_remote_mcp_site_grants", "000301_remote_mcp_site_grant_operations"} {
+	for _, migration := range []string{"000297_personal_key_exact_event_operations", "000298_personal_key_operation_event_actions", "000300_remote_mcp_site_grants", "000301_remote_mcp_site_grant_operations"} {
 		checkGuardedDowngrade(t, s, migration, "verified pre-update backup")
 	}
 	// Explicitly read-only OAuth never gets the operator's settings write.
