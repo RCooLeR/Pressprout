@@ -4,12 +4,12 @@ github.com/Azure/go-ansiterm v0.0.0-20250102033503-faa5f7b0171c h1:udKWzYgxTojEK
 github.com/Azure/go-ansiterm v0.0.0-20250102033503-faa5f7b0171c/go.mod h1:xomTg63KZ2rFqZQzSB4Vz2SUXa1BpHTVz9L5PTmPC4E=
 github.com/Microsoft/go-winio v0.6.2 h1:F2VQgta7ecxGYO8k3ZZz3RS8fVIXVxONVUPlNERoyfY=
 github.com/Microsoft/go-winio v0.6.2/go.mod h1:yd8OoFMLzJbo9gZq8j5qaps8bJ9aShtEA8Ipt1oGCvU=
-github.com/RCooLeR/consent v0.0.0-20261204072051-4f2d1e9d7e96 h1:/NsMM4d78tlwVy4ev4T4P6lLYobj3T7MgxSqcsh3wEo=
-github.com/RCooLeR/consent v0.0.0-20261204072051-4f2d1e9d7e96/go.mod h1:TPGQN2RkV+CXaWD2wVH9bwsrCgLX325mmsNgax1Eu0I=
+github.com/RCooLeR/consent v0.0.0-20261205083203-c9aeda6421d2 h1:8bJXqqEO1Jnj1WavqgMxKhhd8enlCUxrRO3hU1V53Z0=
+github.com/RCooLeR/consent v0.0.0-20261205083203-c9aeda6421d2/go.mod h1:TPGQN2RkV+CXaWD2wVH9bwsrCgLX325mmsNgax1Eu0I=
 github.com/RCooLeR/kit v0.0.0-20261202064412-79b67892cd34 h1:nN3DWkK/6O1n3ZlZx461OlnckjUjKsSJZ/DVsOfvGwk=
 github.com/RCooLeR/kit v0.0.0-20261202064412-79b67892cd34/go.mod h1:920ibhi3c//YWdAZ3f02dxAPiLWoSHMJYwTnZyRrDrY=
-github.com/RCooLeR/kit v0.0.0-20261203105754-73a0cfffb90b h1:8JCd+y4M82zrAgo+Yn3oqjC012RCHoSkD1D9hLXwclw=
-github.com/RCooLeR/kit v0.0.0-20261203105754-73a0cfffb90b/go.mod h1:920ibhi3c//YWdAZ3f02dxAPiLWoSHMJYwTnZyRrDrY=
+github.com/RCooLeR/kit v0.0.0-20261205081222-f388f64ed595 h1:XuKY+GcbGzMuDTOISveKIWxu6I7NH3usRmn0lcPENpU=
+github.com/RCooLeR/kit v0.0.0-20261205081222-f388f64ed595/go.mod h1:920ibhi3c//YWdAZ3f02dxAPiLWoSHMJYwTnZyRrDrY=
 github.com/aws/aws-sdk-go-v2 v1.48.1 h1:j6ro6IvbxUe8BCulc/6uWMrhmx6+i5HNIc1GZEJRT9k=
 github.com/aws/aws-sdk-go-v2 v1.48.1/go.mod h1:HP8Jzg1FDurJomtx40YM0eiLoJrwjjZ9X+4BNpy4OXc=
 github.com/aws/aws-sdk-go-v2/config v1.33.21 h1:NY1d3yXmplUSYnUAue0sR88svD+SJiaI+YJGp8TxSNg=
