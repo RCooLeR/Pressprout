@@ -829,7 +829,7 @@ func (a *API) signOut(w http.ResponseWriter, r *http.Request, _ access.Principal
 }
 
 func scope(p access.Principal) storage.EditorialScope {
-	return storage.EditorialScope{SiteID: p.SiteID, Locale: p.Locale, ContentID: p.ContentID, FieldRole: string(p.Role)}
+	return storage.EditorialScope{SiteID: p.SiteID, Locale: p.Locale, ContentID: p.ContentID}
 }
 
 func (a *API) diagnostics(w http.ResponseWriter, r *http.Request, p access.Principal) {

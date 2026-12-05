@@ -1891,13 +1891,12 @@ A content type's fields can be split into **field groups**, each its own box on 
 - **Validation**: required, lengths, ranges and row limits.
 - **Presentation**: the field's width, placeholder, prepend and append text, editor tab, field group and parent. Choices show as a select, radio buttons or a button group. True / False can show as a switch with its own on and off text. Repeater rows show as blocks, a table or labelled rows, and the add button can take its own label. Fields share a row while their widths add up to 100%.
 - **Conditional logic**: **Show this field only when**.
-- **Permissions**: edit roles.
 
 **Browse fields** picks the type from cards grouped as Basic, Content, Choice, Relational, Pickers, Layout and Advanced. Range, Email, URL, Radio buttons, Button group, Link, Time picker and Message join Text, Select, Gallery, Repeater, Flexible content and the rest of the ACF catalogue. A Message field shows text to editors and stores no value. A saved field keeps how its values are stored, and a saved range can only grow. Drag a row by its handle, or press Alt+Up or Alt+Down on the handle, to reorder it. **Duplicate**, **Move** and **Delete** sit under the label. Repeaters, groups and flexible content layouts hold sub-fields in their own tables. Each layout can carry a drawing and a description for the editor's module picker, and its own row limits. **Clone fields** copies fields from another group under new identities. **Add tab** adds a Tab row with a new field under it, and **Move** › **Start a tab here** starts one at an existing field. As with ACF's Tab field, a Tab row names the tab for the fields after it, up to the next Tab row. Its label and its top or left placement can be edited in the row. **Remove tab** moves its fields into the tab before it.
 
 In the article editor, repeater rows and flexible content modules open and close, and up to three rows start open. They sort by their drag handle or with Alt+Up and Alt+Down, and can be duplicated and removed. **Expand all** and **Collapse all** act on the whole list. **Add module** opens a picker of the layouts with their drawings, and the **+** between two rows adds a row at that position. A required field in a closed row opens its row when you save.
 
-Fields on options pages, terms and profiles stay private: no references, public or filterable fields, edit roles or translation policies. **Import and export** transfers content type schemas and downloads or imports the other field groups as JSON that keeps field identities. [Type settings storage](docs/storage.md#content-type-settings-and-field-group-definitions)
+Fields on options pages, terms and profiles stay private: no references, public or filterable fields or translation policies. **Import and export** transfers content type schemas and downloads or imports the other field groups as JSON that keeps field identities. [Type settings storage](docs/storage.md#content-type-settings-and-field-group-definitions)
 
 ### Choose permalinks and type archives
 
@@ -1911,9 +1910,7 @@ Turning an archive off or changing its slug refreshes cached pages and listings 
 
 ### Update a content type
 
-In the desk's field group builder, open a field and set **Field edit roles** to the role IDs that may change it, for example `editor, custom:copy-editor`. Leave the list blank to inherit access. Select **Hide from roles that cannot edit** to remove the field from their editor and revision responses. Otherwise they can read its saved value. A container's rule covers its children. Each user also needs access to the article and its language.
-
-For a bilingual article, a translator can edit a caption while the original credit stays under editorial control. Saving the translated caption preserves the credit and its row identity. A required credit must have a value before a translator can save a new article. [Editorial field permissions](docs/publishing.md#contribution-forms-and-field-access)
+Fields have no permissions of their own: an account that can edit an article's content edits all of its fields, and one that can edit SEO edits all of its SEO fields. Imported ACF and ACF Extended field permissions are reported as presentation that was not transferred.
 
 For an existing v25 prototype, run `migrate` and restart every writer on the updated binary before the first type change. All writers must participate in the schema-update lock.
 

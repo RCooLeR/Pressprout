@@ -89,7 +89,7 @@ func (a *API) referenceChange(w http.ResponseWriter, r *http.Request, p access.P
 		return
 	}
 	owner.Version, owner.DraftRevision = snap.Version, snap.Revision
-	a.sendEditorialArticle(w, r, p, http.StatusOK, owner, snap)
+	sendArticle(w, http.StatusOK, view(owner, snap))
 }
 
 func (a *API) mediaReferenceUsage(w http.ResponseWriter, r *http.Request, p access.Principal) {

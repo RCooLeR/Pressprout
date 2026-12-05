@@ -28,8 +28,7 @@ func TestFieldRowSearchContract(t *testing.T) {
 	prose := FieldDefinition{ID: uuid.New(), ParentID: card.ID, Key: "description", Kind: "text", Public: true, Searchable: true}
 	local := FieldDefinition{ID: uuid.New(), ParentID: card.ID, Key: "localnote", Kind: "text", Public: true}
 	secret := FieldDefinition{ID: uuid.New(), ParentID: card.ID, Key: "secret", Kind: "text"}
-	hidden := FieldDefinition{ID: uuid.New(), ParentID: card.ID, Key: "hidden", Kind: "text", Public: true, Searchable: true,
-		EditRoles: `["editor"]`, HideWhenRestricted: true}
+	hidden := FieldDefinition{ID: uuid.New(), ParentID: card.ID, Key: "hidden", Kind: "text", Public: true}
 	definition := TypeDefinition{SiteID: site, TypeID: kind, Namespace: "search", Key: "placed", Label: "Placed",
 		Fields: []FieldDefinition{root, card, prose, local, secret, hidden}}
 	check(writer.ProvisionType(ctx, definition))

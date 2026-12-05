@@ -199,7 +199,6 @@ func TestOptionPageUnsupportedFieldPolicies(t *testing.T) {
 		{Kind: "text", TranslationPolicy: TranslationShared},
 		{Kind: "text", TranslationPolicy: TranslationCopyOnce},
 		{Kind: "text", TranslationPolicy: TranslationExcluded},
-		{Kind: "text", EditRoles: "admin", HideWhenRestricted: true},
 		{Kind: "text", Public: true},
 		{Kind: "text", Filterable: true},
 	} {

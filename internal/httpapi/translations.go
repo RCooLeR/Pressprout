@@ -59,7 +59,7 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 	snap, err := a.store.CreateTranslationDraft(ctx, storage.TranslationDraftInput{
 		SiteID: a.siteID, SourceContentID: source.ContentID, SourceRevision: input.SourceRevision,
 		ExpectedSourceVersion: source.Version, OwnerID: p.UserID, EditorID: p.UserID, Locale: locale,
-		Title: input.Title, Slug: input.Slug, Body: input.Body, Values: input.Values, TermIDs: input.TermIDs, FieldEditRole: string(p.Role),
+		Title: input.Title, Slug: input.Slug, Body: input.Body, Values: input.Values, TermIDs: input.TermIDs,
 		ModuleOverrides:        input.ModuleOverrides,
 		FeaturedImageVersionID: input.FeaturedImage.VersionID, ReferenceScope: &referenceScope, CanSelectPrivateMedia: p.Allows(access.Media, "", uuid.Nil),
 	})
@@ -69,7 +69,7 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 	}
 	status := storage.ContentStatus{ContentID: snap.ContentID, TypeID: snap.TypeID, Locale: locale, Version: snap.Version, DraftRevision: snap.Revision}
 	w.Header().Set("Location", "/api/v1/content/"+snap.ContentID.String())
-	a.sendEditorialArticle(w, r, p, http.StatusCreated, status, snap)
+	sendArticle(w, http.StatusCreated, view(status, snap))
 }
 
 func (a *API) sharedEditions(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -105,12 +105,12 @@ func (a *API) sharedEditions(w http.ResponseWriter, r *http.Request, p access.Pr
 		return
 	}
 	snap, err := a.store.AdoptSharedEdition(r.Context(), storage.SharedAdoptionInput{
-		SiteID: a.siteID, ContentID: status.ContentID, EditorID: p.UserID, EditionID: in.EditionID, ExpectedVersion: status.Version, FieldEditRole: string(p.Role),
+		SiteID: a.siteID, ContentID: status.ContentID, EditorID: p.UserID, EditionID: in.EditionID, ExpectedVersion: status.Version,
 	})
 	if err != nil {
 		a.transitionError(w, r, status, err)
 		return
 	}
 	status.DraftRevision, status.Version = snap.Revision, snap.Version
-	a.sendEditorialArticle(w, r, p, 200, status, snap)
+	sendArticle(w, 200, view(status, snap))
 }

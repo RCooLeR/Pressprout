@@ -180,11 +180,6 @@ func (s *Store) editorialResult(ctx context.Context, tx *sql.Tx, a EditorialAuth
 	if oauth.grant.id != uuid.Nil && !oauth.grant.matchesDraft(status) {
 		return EditorialDraftResult{}, ErrEditorialCredentials
 	}
-	values, err := s.visibleEditorialValues(ctx, tx, a.SiteID, status.TypeID, grant.Role, snap.Values)
-	if err != nil {
-		return EditorialDraftResult{}, err
-	}
-	snap.Values = values
 	var keyCorrelation uuid.UUID
 	if key.id != uuid.Nil {
 		keyCorrelation, err = s.newID()
@@ -286,7 +281,7 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 		if err != nil {
 			return err
 		}
-		references := EditorialScope{SiteID: a.SiteID, ContentID: grant.ObjectID, Locale: grant.Locale, FieldRole: grant.Role}
+		references := EditorialScope{SiteID: a.SiteID, ContentID: grant.ObjectID, Locale: grant.Locale}
 		if key.id != uuid.Nil {
 			references.TypeID = key.policy.typ
 			if key.policy.locale != "" {
@@ -311,7 +306,7 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 		in := SaveDraftInput{ContentID: change.ContentID, TypeID: status.TypeID, EditorID: actor, ExpectedVersion: change.ExpectedVersion,
 			Title: change.Title, Slug: change.Slug, LayoutKey: change.LayoutKey, Body: data, Values: change.Values, TermIDs: change.TermIDs,
 			FeaturedImageVersionID: change.FeaturedImageVersionID, ModuleOverrides: change.ModuleOverrides,
-			ReferenceScope: &references, FieldEditRole: grant.Role, CanSelectPrivateMedia: a.Kind == EditorialSession && grant.Allows("media", "", uuid.Nil)}
+			ReferenceScope: &references, CanSelectPrivateMedia: a.Kind == EditorialSession && grant.Allows("media", "", uuid.Nil)}
 		snap, err := s.saveCurrentDraft(ctx, tx, in, data)
 		if err != nil {
 			return err

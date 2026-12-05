@@ -96,7 +96,7 @@ func referenceUsageSelection(stage string) string {
 const referenceUsageActiveItem = `content_items i JOIN content_types t
 	ON t.site_id=i.site_id AND t.type_id=i.type_id AND t.provisioning_state='active'`
 
-func (s *Store) referenceUsageVisibility(scope EditorialScope, selected, fields string, fieldArgs []any) (string, []any) {
+func (s *Store) referenceUsageVisibility(scope EditorialScope, selected string) (string, []any) {
 	var filter string
 	var args []any
 	if scope.ContentID != uuid.Nil {
@@ -107,7 +107,7 @@ func (s *Store) referenceUsageVisibility(scope EditorialScope, selected, fields 
 	filter += " AND (SELECT 1 FROM " + referenceUsageActiveItem + `
 		WHERE i.site_id=u.site_id AND i.content_id=u.content_id AND i.trashed=FALSE`
 	itemFilter, itemArgs := referenceUsageItemScope(scope)
-	return filter + itemFilter + selected + fields + ") IS NOT NULL", append(append(args, itemArgs...), fieldArgs...)
+	return filter + itemFilter + selected + ") IS NOT NULL", append(args, itemArgs...)
 }
 
 func referenceUsageItemScope(scope EditorialScope) (string, []any) {
@@ -179,11 +179,7 @@ func (s *Store) ReferenceUsage(ctx context.Context, q ReferenceUsageQuery) ([]Re
 			args = append(args, id, id, after.Revision, after.Revision, after.Ordinal)
 		}
 	}
-	fields, fieldArgs, err := s.referenceFieldVisibility(ctx, tx, q.Scope)
-	if err != nil {
-		return nil, err
-	}
-	visible, scopeArgs := s.referenceUsageVisibility(q.Scope, selected, fields, fieldArgs)
+	visible, scopeArgs := s.referenceUsageVisibility(q.Scope, selected)
 	page += visible + " ORDER BY u.content_id,u.revision,u.ordinal LIMIT ?"
 	args = append(args, scopeArgs...)
 	args = append(args, q.Limit)

@@ -44,27 +44,25 @@ type FieldDefinition struct {
 	OneLayout bool `json:"one_layout,omitempty"`
 	// Limits count populated rows or reference selections per parent occurrence.
 	// A hidden field waives its minimum but retains its structural maximum.
-	MinRows            int             `json:"min_rows,omitempty"`
-	MaxRows            int             `json:"max_rows,omitempty"`
-	LayoutMinRows      int             `json:"layout_min_rows,omitempty"`
-	LayoutMaxRows      int             `json:"layout_max_rows,omitempty"`
-	ID                 uuid.UUID       `json:"id"`
-	ParentID           uuid.UUID       `json:"parent_id,omitempty"`
-	Key                string          `json:"key"`
-	Label              string          `json:"label,omitempty"`
-	Kind               string          `json:"kind"`
-	Layout             string          `json:"layout,omitempty"`
-	Required           bool            `json:"required,omitempty"`
-	MaxLength          int             `json:"max_length,omitempty"`
-	Filterable         bool            `json:"filterable,omitempty"`
-	Public             bool            `json:"public,omitempty"`
-	Searchable         bool            `json:"searchable,omitempty"`
-	TranslationPolicy  string          `json:"translation_policy,omitempty"`
-	EditRoles          FieldEditRoles  `json:"edit_roles,omitempty"`
-	HideWhenRestricted bool            `json:"hide_when_restricted,omitempty"`
-	Choices            FieldChoices    `json:"choices,omitempty"`
-	Conditions         FieldConditions `json:"conditions,omitempty"`
-	ChoiceList         bool            `json:"choice_list,omitempty"`
+	MinRows           int             `json:"min_rows,omitempty"`
+	MaxRows           int             `json:"max_rows,omitempty"`
+	LayoutMinRows     int             `json:"layout_min_rows,omitempty"`
+	LayoutMaxRows     int             `json:"layout_max_rows,omitempty"`
+	ID                uuid.UUID       `json:"id"`
+	ParentID          uuid.UUID       `json:"parent_id,omitempty"`
+	Key               string          `json:"key"`
+	Label             string          `json:"label,omitempty"`
+	Kind              string          `json:"kind"`
+	Layout            string          `json:"layout,omitempty"`
+	Required          bool            `json:"required,omitempty"`
+	MaxLength         int             `json:"max_length,omitempty"`
+	Filterable        bool            `json:"filterable,omitempty"`
+	Public            bool            `json:"public,omitempty"`
+	Searchable        bool            `json:"searchable,omitempty"`
+	TranslationPolicy string          `json:"translation_policy,omitempty"`
+	Choices           FieldChoices    `json:"choices,omitempty"`
+	Conditions        FieldConditions `json:"conditions,omitempty"`
+	ChoiceList        bool            `json:"choice_list,omitempty"`
 	// Instructions are help text shown under the field in the editor (ACF "Instructions").
 	Instructions string `json:"instructions,omitempty"`
 	// Group names the content type field group a top-level field appears in.
@@ -179,12 +177,6 @@ func (schema *fieldSchema) prepare(fields []FieldDefinition) error {
 		}
 		if f.ChoiceList && f.Kind != "json" {
 			return fmt.Errorf("%w: choice lists require a JSON field", ErrInvalid)
-		}
-		if _, err := f.EditRoles.Roles(); err != nil {
-			return err
-		}
-		if f.HideWhenRestricted && f.EditRoles == "" {
-			return fmt.Errorf("%w: hiding a restricted field requires field edit roles", ErrInvalid)
 		}
 		var allowed map[string]bool
 		if f.Choices != "" {

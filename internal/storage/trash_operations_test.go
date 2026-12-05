@@ -51,7 +51,7 @@ func TestLifecycleOperationsAuthorityContract(t *testing.T) {
 	owner := analyticsOperationSession(t, s, contractSite, "lifecycle-owner", UserGrant{Role: "admin"}, true)
 	actor := analyticsOperationSession(t, s, contractSite, "lifecycle-publisher", UserGrant{Role: "publisher", Locale: "en"}, false)
 	hidden, visible := uuid.New(), uuid.New()
-	must(s.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "lifecycle", Key: "article", Label: "Article", Fields: []FieldDefinition{{ID: hidden, Key: "hidden", Kind: "text", HideWhenRestricted: true, EditRoles: `["editor"]`}, {ID: visible, Key: "visible", Kind: "text"}}}))
+	must(s.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "lifecycle", Key: "article", Label: "Article", Fields: []FieldDefinition{{ID: hidden, Key: "hidden", Kind: "text"}, {ID: visible, Key: "visible", Kind: "text"}}}))
 	draft := func(locale string) Snapshot {
 		t.Helper()
 		private, public := "restricted native field", "retained visible field"
@@ -71,8 +71,8 @@ func TestLifecycleOperationsAuthorityContract(t *testing.T) {
 	moved, err := s.WriteLifecycleOperation(ctx, key, "trashArticle", first.ContentID, 1)
 	must(err)
 	must(s.FenceLifecycleRelease(ctx, moved.Access))
-	if !moved.Access.Status.Trashed || moved.Access.Status.Version != 2 || moved.Access.Status.DraftRevision != 1 || len(moved.Snapshot.Values) != 1 || moved.Snapshot.Values[0].FieldID != visible {
-		t.Fatal("Trash receipt lost native field projection or draft")
+	if !moved.Access.Status.Trashed || moved.Access.Status.Version != 2 || moved.Access.Status.DraftRevision != 1 || len(moved.Snapshot.Values) != 2 {
+		t.Fatal("Trash receipt lost a field value or the draft")
 	}
 	_, err = s.WriteLifecycleOperation(ctx, key, "trashArticle", first.ContentID, 2)
 	want(err, ErrConflict)

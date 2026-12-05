@@ -60,7 +60,6 @@ type CreateDraftInput struct {
 	ModuleOverrides        map[string]*int64 `json:"module_overrides,omitempty"`
 	ReferenceScope         *EditorialScope   `json:"-"`
 	CanSelectPrivateMedia  bool              `json:"-"`
-	FieldEditRole          string            `json:"-"`
 	attribution            WordPressAttribution
 }
 type SaveDraftInput struct {
@@ -80,7 +79,6 @@ type SaveDraftInput struct {
 	TermIDs               []uuid.UUID     `json:"term_ids"`
 	ReferenceScope        *EditorialScope `json:"-"`
 	CanSelectPrivateMedia bool            `json:"-"`
-	FieldEditRole         string          `json:"-"`
 	// Missing keys preserve the current draft override. Null values clear individual keys.
 	ModuleOverrides         map[string]*int64 `json:"module_overrides,omitempty"`
 	restoredModuleOverrides map[string]int64
@@ -287,7 +285,7 @@ func (s *Store) CreateDraft(ctx context.Context, in CreateDraftInput) (Snapshot,
 	return s.writeDraft(ctx, func(tx *sql.Tx) (Snapshot, error) {
 		if err := s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: in.SiteID, typeID: in.TypeID,
 			content: in.ContentID, locale: in.Locale, scope: in.ReferenceScope, allowPrivateMedia: in.CanSelectPrivateMedia,
-			values: in.Values, featuredImage: in.FeaturedImageVersionID, inlineImages: body.images, fieldEditRole: in.FieldEditRole}); err != nil {
+			values: in.Values, featuredImage: in.FeaturedImageVersionID, inlineImages: body.images}); err != nil {
 			return Snapshot{}, err
 		}
 		return s.createDraftFrom(ctx, tx, in, body, nil)
@@ -312,12 +310,6 @@ func (s *Store) createDraftFrom(ctx context.Context, tx *sql.Tx, in CreateDraftI
 	version, fields, _, err := s.draftSchema(ctx, tx, in.TypeID, uuid.Nil, 0)
 	if err != nil {
 		return Snapshot{}, err
-	}
-	if in.FieldEditRole != "" {
-		in.Values, err = mergeEditableFieldValues(fields, in.FieldEditRole, nil, in.Values)
-		if err != nil {
-			return Snapshot{}, err
-		}
 	}
 	overrides, err := s.applyModuleOverrides(ctx, tx, in.TypeID, nil, in.ModuleOverrides)
 	if err != nil {
@@ -400,7 +392,7 @@ func (s *Store) saveCurrentDraft(ctx context.Context, tx *sql.Tx, in SaveDraftIn
 	}
 	if err := s.prepareDraftReferences(ctx, tx, draftReferenceWrite{typeID: in.TypeID, content: in.ContentID,
 		source: in.ContentID, expectedVersion: in.ExpectedVersion, scope: in.ReferenceScope, allowPrivateMedia: in.CanSelectPrivateMedia,
-		values: in.Values, featuredImage: in.FeaturedImageVersionID, inlineImages: body.images, fieldEditRole: in.FieldEditRole}); err != nil {
+		values: in.Values, featuredImage: in.FeaturedImageVersionID, inlineImages: body.images}); err != nil {
 		return Snapshot{}, err
 	}
 	return s.saveDraftWithEdition(ctx, tx, in, body, uuid.Nil, false)
@@ -448,42 +440,6 @@ func (s *Store) saveDraftWithEdition(ctx context.Context, tx *sql.Tx, in SaveDra
 		in.Values, edition, err = s.selectDraftEdition(ctx, tx, target, fields, policies, in.Values, edition, restore)
 		if err != nil {
 			return Snapshot{}, err
-		}
-	}
-	var restricted map[uuid.UUID]bool
-	if in.FieldEditRole != "" {
-		restricted = restrictedEditFields(fields, in.FieldEditRole)
-	}
-	if len(restricted) > 0 {
-		var raw []byte
-		var retainedVersion int64
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT fields,schema_version FROM article_revisions
-			WHERE content_id=? AND type_id=? AND revision=?`), s.id(in.ContentID), s.id(in.TypeID), revision).Scan(&raw, &retainedVersion)
-		if err != nil {
-			return Snapshot{}, err
-		}
-		prior, err := s.decodeRevisionFields(ctx, tx, in.TypeID, retainedVersion, raw)
-		if err != nil {
-			return Snapshot{}, err
-		}
-		if restore || edition != uuid.Nil {
-			in.Values, err = editableReplayValues(restricted, prior, in.Values, !restore)
-			if err != nil {
-				return Snapshot{}, err
-			}
-		}
-		in.Values, err = mergeEditableFieldValues(fields, in.FieldEditRole, prior, in.Values)
-		if err != nil {
-			return Snapshot{}, err
-		}
-		if edition != uuid.Nil && !restore {
-			_, matched, err := s.selectDraftEdition(ctx, tx, target, fields, policies, in.Values, edition, true)
-			if err != nil {
-				return Snapshot{}, err
-			}
-			if matched == uuid.Nil {
-				return Snapshot{}, ErrForbidden
-			}
 		}
 	}
 	if edition != uuid.Nil && restore {
@@ -554,40 +510,6 @@ func (s *Store) saveDraftWithEdition(ctx context.Context, tx *sql.Tx, in SaveDra
 		return Snapshot{}, ErrConflict
 	}
 	return snap, nil
-}
-
-// Restores preserve protected values from the current draft. Shared adoption
-// also requires the selected edition to carry the same protected values.
-func editableReplayValues(restricted map[uuid.UUID]bool, prior, replay []FieldValue, adopting bool) ([]FieldValue, error) {
-	protected := make(map[uuid.UUID]FieldValue)
-	if adopting {
-		for _, value := range prior {
-			if restricted[value.FieldID] {
-				protected[value.ID] = value
-			}
-		}
-	}
-	editable := make([]FieldValue, 0, len(replay))
-	for _, value := range replay {
-		if !restricted[value.FieldID] {
-			editable = append(editable, value)
-			continue
-		}
-		if adopting {
-			original, exists := protected[value.ID]
-			// Selection rebases ordinals across the whole draft. The merge
-			// below restores the original placement of protected values.
-			value.Ordinal = original.Ordinal
-			if !exists || !sameRestrictedFieldValue(original, value) {
-				return nil, ErrForbidden
-			}
-			delete(protected, value.ID)
-		}
-	}
-	if len(protected) > 0 {
-		return nil, ErrForbidden
-	}
-	return editable, nil
 }
 
 func (s *Store) writeDraft(ctx context.Context, write func(*sql.Tx) (Snapshot, error)) (Snapshot, error) {

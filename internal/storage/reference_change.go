@@ -49,7 +49,7 @@ type ReferenceImpact struct {
 	Section         *ReferenceSectionOrigin `json:"section,omitempty"`
 }
 
-func (s *Store) PlanReferenceChange(ctx context.Context, status ContentStatus, scope EditorialScope, actor uuid.UUID, privateMedia bool, change ReferenceChange, fieldEditRole ...string) (SaveDraftInput, ReferenceChangePreview, error) {
+func (s *Store) PlanReferenceChange(ctx context.Context, status ContentStatus, scope EditorialScope, actor uuid.UUID, privateMedia bool, change ReferenceChange) (SaveDraftInput, ReferenceChangePreview, error) {
 	var in SaveDraftInput
 	var preview ReferenceChangePreview
 	if scope.SiteID == uuid.Nil || actor == uuid.Nil || change.TargetID == uuid.Nil || change.SourceRevision < 1 ||
@@ -95,33 +95,7 @@ func (s *Store) PlanReferenceChange(ctx context.Context, status ContentStatus, s
 		return in, preview, err
 	}
 	in = SaveDraftInput{ContentID: snap.ContentID, TypeID: snap.TypeID, ExpectedVersion: owner.Version, EditorID: actor,
-		Title: snap.Title, Slug: snap.Slug, Body: snap.Body, Values: snap.Values, ReferenceScope: &scope, CanSelectPrivateMedia: privateMedia,
-		FieldEditRole: scope.FieldRole}
-	if len(fieldEditRole) != 0 {
-		in.FieldEditRole = fieldEditRole[0]
-	}
-	if in.FieldEditRole != "" && in.FieldEditRole != "admin" && strings.HasPrefix(preview.Location, "fields/") {
-		_, active, _, err := s.draftSchema(ctx, s.db, snap.TypeID, uuid.Nil, 0)
-		if err != nil {
-			return in, preview, err
-		}
-		id, err := uuid.Parse(preview.Location[strings.LastIndexByte(preview.Location, '/')+1:])
-		if err != nil {
-			return in, preview, ErrNotFound
-		}
-		for _, value := range snap.Values {
-			if value.ID != id {
-				continue
-			}
-			if HiddenEditorialFields(active, in.FieldEditRole)[value.FieldID] {
-				return SaveDraftInput{}, ReferenceChangePreview{}, ErrNotFound
-			}
-			if restrictedEditFields(active, in.FieldEditRole)[value.FieldID] {
-				return in, preview, ErrForbidden
-			}
-			break
-		}
-	}
+		Title: snap.Title, Slug: snap.Slug, Body: snap.Body, Values: snap.Values, ReferenceScope: &scope, CanSelectPrivateMedia: privateMedia}
 	switch change.Kind {
 	case "article":
 		if change.SectionRevision <= preview.SectionRevision || preview.SectionRevision == 0 || change.ReplacementID != uuid.Nil {

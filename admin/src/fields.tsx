@@ -12,12 +12,12 @@ import {ColorField} from "./color-field";
 import {InstantField} from "./instant-field";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {fieldCount, fieldMessages, fieldNoun, fillFieldMessage} from "./custom-field-messages";
-import {fieldRoot as root, parseFieldValues, protectedValues} from "./field-permissions";
+import {fieldRoot as root, parseFieldValues} from "./field-values";
 import {InputGroup, SegmentedControl, Switch} from "@rcooler/react-admin";
 import {LinkField, RangeField} from "./field-controls";
 import {ContainerRows} from "./field-rows";
 import type {LayoutOption, RowDraft} from "./field-rows";
-import type {FieldValue as Value} from "./field-permissions";
+import type {FieldValue as Value} from "./field-values";
 const maxFieldValues = 10000;
 const maxOrdinal = (1n << 63n) - 1n;
 interface FieldScope {field: string; instance?: string; outer?: FieldScope; public?: boolean;}
@@ -107,24 +107,22 @@ export interface FlexibleRowChoice {
   position:number;
 }
 
-export function flexibleRowChoices(fields: Field[], values: Value[], restricted: ReadonlySet<string>,
-  restrictedStructure: ReadonlySet<string>): FlexibleRowChoice[] {
+export function flexibleRowChoices(fields: Field[], values: Value[]): FlexibleRowChoice[] {
   const children = groupValues(values);
   const fieldsByID = new Map(fields.map(field => [field.id,field]));
-  const protectedIDs = protectedValues(values,restricted);
   const rootScope = {field:root};
   const choices:FlexibleRowChoice[] = [];
   for (const field of fields) {
     const fieldID = referenceID(field.id);
     if (!fieldID || (field.parent_id ?? root) !== root || field.kind !== "container" || !field.one_layout || !field.public ||
-        restricted.has(field.id) || restrictedStructure.has(field.id) || !fieldVisible(field,rootScope,fieldsByID,children)) continue;
+        !fieldVisible(field,rootScope,fieldsByID,children)) continue;
     const rows = (children.get(root) ?? []).filter(value => value.field_id === field.id);
     rows.forEach((row,index) => {
       const rowID = referenceID(row.row_id ?? "");
-      if (!rowID || row.state !== "container" || protectedIDs.has(row.value_id)) return;
+      if (!rowID || row.state !== "container") return;
       const containers = (children.get(row.value_id) ?? []).filter(value => value.state === "container");
       const layout = containers.length === 1 ? fieldsByID.get(containers[0].field_id) : undefined;
-      if (!layout?.public || layout.parent_id !== field.id || layout.kind !== "container" || restricted.has(layout.id) ||
+      if (!layout?.public || layout.parent_id !== field.id || layout.kind !== "container" ||
           !fieldVisible(layout,{field:field.id,instance:row.value_id,outer:rootScope},fieldsByID,children)) return;
       choices.push({fieldID,rowID,fieldLabel:field.label || field.key,layoutLabel:layout.label || layout.key,position:index+1});
     });
@@ -199,7 +197,7 @@ function LayoutIssues({field, options, populated, minimum}: {
     const layout = option.field;
     const layoutLabel = layout.label || layout.key;
     const deficit = (layout.layout_min_rows ?? 0) - option.count;
-    if (option.visible && option.editable && (populated > 0 || minimum > 0) && deficit > 0) {
+    if (option.visible && (populated > 0 || minimum > 0) && deficit > 0) {
       issues.push(fillFieldMessage(t("Add {count} more {label} {rows} to reach the minimum of {minimum}."), {
         count:String(deficit), quantity:fieldCount(locale, deficit, "row"), label:layoutLabel, rows:fieldNoun(locale, deficit, "row"),
         minimum:String(layout.layout_min_rows),
@@ -222,8 +220,8 @@ function LayoutIssues({field, options, populated, minimum}: {
   </div>;
 }
 
-export function FieldsEditor({fields, restricted, restrictedStructure, referenceScope, document, locale, disabled, update, renderRowPreview, focusAnchor, session: givenSession}: {
-  fields: Field[]; restricted: ReadonlySet<string>; restrictedStructure: ReadonlySet<string>;
+export function FieldsEditor({fields, referenceScope, document, locale, disabled, update, renderRowPreview, focusAnchor, session: givenSession}: {
+  fields: Field[];
   referenceScope: string; document: string; locale?: string; disabled: boolean; update: (value: string) => void;
   renderRowPreview?: (rowID: string) => React.ReactNode;
   focusAnchor?: string;
@@ -237,7 +235,6 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
   const [newReferenceOccurrence, setNewReferenceOccurrence] = useState<{scope: string; id: string}>();
   const helpBase = useId();
   const values = useMemo(() => parseFieldValues(document), [document]);
-  const protectedIDs = useMemo(() => protectedValues(values ?? [], restricted), [values, restricted]);
   const children = useMemo(() => groupValues(values ?? []),[values]);
   const definitions = useMemo(() => {
     const grouped = new Map<string, Field[]>();
@@ -494,7 +491,6 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
     const helpID = field.instructions ? `${helpBase}-${field.id}-${scope.instance ?? "root"}` : undefined;
     return <fieldset key={field.id} className="ps-field" aria-describedby={helpID}>
       <legend>{label}</legend>
-      {restricted.has(field.id) && <p className="ps-muted">{t("Read-only for your role.")}</p>}
       {empty && <p>{label} · {t("Explicitly cleared")}</p>}
       {selected.length > 0 && <ol>
         {selected.map((row, index) => {
@@ -556,8 +552,7 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
     const label = f.label || f.key;
     const publicField = scope.public !== false && !!f.public;
     const rows = siblings.filter(v=>v.field_id===f.id);
-    const readOnly = restricted.has(f.id);
-    const fieldDisabled = disabled || readOnly;
+    const fieldDisabled = disabled;
     // A message shows text to editors and holds no value.
     if (f.presentation?.control === "message") return <div className="ps-custom-field ps-field-message" key={f.id}>
       {f.label && <strong>{label}</strong>}<p>{f.presentation.message}</p>
@@ -580,12 +575,10 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
     }
     const layoutOptions = f.one_layout ? (definitions.get(f.id) ?? []).map(option => ({
       field: option, count: layoutCounts.get(option.id) ?? 0, visible: visible(option, {field:f.id, outer:scope}),
-      editable: !restricted.has(option.id),
     })) : [];
     const add = (layout?: Field) => {
       const matched = f.conditional_defaults?.find(rule=>fieldConditionsMatch(rule.when,scope,fieldsByID,children));
-      const movable = restrictedStructure.has(f.id) || rows.some(value=>protectedIDs.has(value.value_id)) ? [] : rows;
-      const {ordered,ordinal} = appendPosition(values,siblings,movable,siblings.at(-1));
+      const {ordered,ordinal} = appendPosition(values,siblings,rows,siblings.at(-1));
       const row = startingValue(f,ordinal,scope.instance,matched?.value ?? f.editor_default);
       if (f.kind === "reference" && f.reference_editor) {
         row.state = "null";
@@ -613,13 +606,11 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
       };
       return <div className="ps-custom-field" key={f.id} role="group" aria-label={label} {...(helpID ? {"aria-describedby": helpID} : {})}>
         <span className="ps-rows-label">{label}</span>
-        {readOnly && <p className="ps-muted">{t("{label} is read-only for your role.", {label})}</p>}
         <ContainerRows field={f} rows={rows} disabled={fieldDisabled} minimum={f.one_layout ? 0 : minimum}
           layouts={f.one_layout ? layoutOptions : undefined} layoutOf={row => rowLayouts.get(row.value_id)}
           summary={row => rowSummary(f, row, rowLayouts.get(row.value_id))} renderRow={rowContent}
           rowAnchor={row => focusAnchor && scope.field === root && f.one_layout && row.row_id
             ? `${focusAnchor}-${f.id.toLowerCase()}-${row.row_id.toLowerCase()}` : undefined}
-          locked={row => protectedIDs.has(row.value_id) || restrictedStructure.has(f.id)}
           apply={next => applyRows(f, scope, siblings, rows, next)}
           newRow={() => startingValue(f, 0, scope.instance)}/>
         {f.one_layout ? <LayoutIssues field={f} options={layoutOptions} populated={populated} minimum={minimum}/>
@@ -629,11 +620,9 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
       </div>;
     }
     return <div className="ps-custom-field" key={f.id} {...(helpID ? {role: "group", "aria-label": label, "aria-describedby": helpID} : {})}>
-      {readOnly && <p className="ps-muted">{t("{label} is read-only for your role.", {label})}</p>}
       {rows.map((v,index) => {
         const chosen = rowLayouts.get(v.value_id);
         const hideChoice = chosen && !visible(chosen, {field: f.id, instance: v.value_id, outer: scope});
-        const cannotRemove = protectedIDs.has(v.value_id) || restrictedStructure.has(f.id);
         const move = (offset: number) => {
           const other = rows[index+offset];
           // Swap only the order. Child links and both persistent row IDs stay intact.
@@ -651,10 +640,8 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
             {v.state==="container" && <><button type="button" disabled={index===0} onClick={()=>move(-1)}>{t("Move row up")}</button>
               <button type="button" disabled={index===rows.length-1} onClick={()=>move(1)}>{t("Move row down")}</button></>}
             {(f.kind === "container" ? f.one_layout || v.state === "null" || populated > minimum : !f.required) &&
-              <button type="button" disabled={cannotRemove} onClick={()=>remove(v.value_id)}>{t(f.kind === "container" ? "Remove row" : "Remove value")}</button>}
+              <button type="button" onClick={()=>remove(v.value_id)}>{t(f.kind === "container" ? "Remove row" : "Remove value")}</button>}
           </div>}
-          {!fieldDisabled && !selectedLayoutOnly && cannotRemove &&
-            <p className="ps-muted">{t("Your role cannot remove this row because it may contain restricted fields.")}</p>}
         </fieldset>;
       })}
       {!fieldDisabled && !selectedLayoutOnly && !f.one_layout && (f.min_rows ?? 0) > populated &&

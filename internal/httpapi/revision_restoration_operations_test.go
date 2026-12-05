@@ -241,8 +241,7 @@ func TestRevisionRestorationHTTPMCPContract(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			schema.Definition.Fields[1].EditRoles = `["admin"]`
-			schema.Definition.Fields[1].HideWhenRestricted = true
+			schema.Definition.Fields = append(schema.Definition.Fields, storage.FieldDefinition{ID: uuid.New(), Key: "added", Kind: "text"})
 			_, err = s.UpdateTypeSchema(ctx, schema.Definition, schema.Version)
 			return err
 		}))

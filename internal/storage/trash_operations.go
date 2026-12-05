@@ -160,10 +160,6 @@ func (s *Store) WriteLifecycleOperation(ctx context.Context, a OperationAuthorit
 			if err != nil {
 				return err
 			}
-			snap.Values, err = s.visibleEditorialValues(ctx, tx, a.SiteID, access.Status.TypeID, access.Release.grant.Role, snap.Values)
-			if err != nil {
-				return err
-			}
 			actor := a.ActorID
 			if a.Kind == EditorialOAuth {
 				actor = access.Release.oauth.grant.actor

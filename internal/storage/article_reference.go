@@ -96,13 +96,6 @@ func (s *Store) prepareDraftReferences(ctx context.Context, tx *sql.Tx, in draft
 			}
 		}
 	}
-	if hasPickers && in.fieldEditRole != "" {
-		var err error
-		in.values, err = mergeEditableFieldValues(fields, in.fieldEditRole, prior, in.values)
-		if err != nil {
-			return err
-		}
-	}
 	articles, media := changedDraftReferenceTargets(pickers, prior, in.values)
 	if hasFeatured && *in.featuredImage != priorFeatured.UUID {
 		media[*in.featuredImage] = true
@@ -176,7 +169,6 @@ type draftReferenceWrite struct {
 	locale                        string
 	scope                         *EditorialScope
 	allowPrivateMedia             bool
-	fieldEditRole                 string
 	values                        []FieldValue
 	featuredImage                 *uuid.UUID
 	inlineImages                  map[uuid.UUID]bool

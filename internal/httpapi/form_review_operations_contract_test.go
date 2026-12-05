@@ -151,7 +151,7 @@ func TestFormReviewOperationsHTTPMCPContract(t *testing.T) {
 	typ, field, secret := uuid.New(), uuid.New(), uuid.New()
 	definition := storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "forms", Key: "review", Label: "Review", Fields: []storage.FieldDefinition{
 		{ID: field, Key: "count", Label: "Bird count", Kind: "integer", Required: true},
-		{ID: secret, Key: "private", Label: "Private field", Kind: "text", EditRoles: `["admin"]`, HideWhenRestricted: true},
+		{ID: secret, Key: "private", Label: "Private field", Kind: "text"},
 	}}
 	must(s.ProvisionType(ctx, definition))
 	otherType := uuid.New()
@@ -265,8 +265,8 @@ func TestFormReviewOperationsHTTPMCPContract(t *testing.T) {
 	must(e)
 	reviewerNative := desk("GET", target, reviewerSession.Token, "", nil, 200)
 	reviewerKey := key("GET", target, "", nil, 200)
-	if !bytes.Equal(reviewerNative.Body.Bytes(), reviewerKey.Body.Bytes()) || bytes.Contains(reviewerKey.Body.Bytes(), []byte("Private receipt value")) || bytes.Contains(reviewerKey.Body.Bytes(), []byte("Private field")) {
-		t.Fatal("reviewer current field projection differs or reveals hidden field")
+	if !bytes.Equal(reviewerNative.Body.Bytes(), reviewerKey.Body.Bytes()) {
+		t.Fatal("reviewer native and key projections differ")
 	}
 	key("GET", path+"/b-count/"+fr.String(), "", nil, 404)
 	// An account locale and a different key locale intersect to no visible receipts.

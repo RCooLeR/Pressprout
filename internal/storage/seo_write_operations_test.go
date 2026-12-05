@@ -35,14 +35,13 @@ func TestSEOWriteAuthorityContract(t *testing.T) {
 	admin := analyticsOperationSession(t, s, contractSite, "seo-write-admin", UserGrant{Role: "admin"}, true)
 	editor := analyticsOperationSession(t, s, contractSite, "seo-writer", UserGrant{Role: "editor"}, false)
 	a, b, hidden := uuid.New(), uuid.New(), uuid.New()
-	roles, err := NewFieldEditRoles([]string{"admin"})
-	must(err)
-	must(s.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: a, Namespace: "alpha", Key: "post", Label: "A", Fields: []FieldDefinition{{ID: hidden, Key: "private", Kind: "text", EditRoles: roles, HideWhenRestricted: true}}}))
+	var err error
+	must(s.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: a, Namespace: "alpha", Key: "post", Label: "A", Fields: []FieldDefinition{{ID: hidden, Key: "private", Kind: "text"}}}))
 	must(s.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: b, Namespace: "beta", Key: "post", Label: "B"}))
 	body := []byte(`{"format":"pressprout.blocks","version":1,"blocks":[],"seo":{"noarchive":true}}`)
 	create := func(typ uuid.UUID, locale string) Snapshot {
 		t.Helper()
-		in := CreateDraftInput{SiteID: contractSite, TypeID: typ, OwnerID: admin.ActorID, EditorID: admin.ActorID, FieldEditRole: "admin", Locale: locale, Title: "SEO", Body: body}
+		in := CreateDraftInput{SiteID: contractSite, TypeID: typ, OwnerID: admin.ActorID, EditorID: admin.ActorID, Locale: locale, Title: "SEO", Body: body}
 		if typ == a {
 			in.Values = []FieldValue{{ID: uuid.New(), FieldID: hidden, Kind: "text", State: "scalar", Text: new("hidden native value")}}
 		}

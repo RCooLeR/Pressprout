@@ -15,7 +15,6 @@ type EditorialScope struct {
 	Locale            string
 	TypeKey           string
 	TypeNamespace     string // Optional qualifier for ArticleRedirectDestinations.
-	FieldRole         string // Editorial field visibility for reference reports.
 }
 
 // ValidateEditorialTypeKey accepts the same key values as the type registry.

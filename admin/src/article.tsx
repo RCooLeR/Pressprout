@@ -14,7 +14,7 @@ import {Redirects} from "./redirects";
 import type {RedirectChange} from "./redirects";
 import {FieldsEditor, flexibleRowChoices} from "./fields";
 import type {FlexibleRowChoice} from "./fields";
-import {changesProtectedValues, fieldPermissions, fieldRoot, parseFieldValues} from "./field-permissions";
+import {fieldRoot, parseFieldValues} from "./field-values";
 import {Translations} from "./translations";
 import {History} from "./history";
 import {Discussion} from "./discussion";
@@ -251,17 +251,17 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   }, [selectedTypeID, schemaScope]);
   const schema = schemaState?.scope === schemaScope ? schemaState.schema : undefined;
   const schemaError = schemaState?.scope === schemaScope ? schemaState.error : undefined;
-  const fieldAccess = useMemo(() => fieldPermissions(schema, session.role), [schema, session.role]);
+  const schemaFields = useMemo(() => schema?.definition.fields ?? [], [schema]);
   const fieldsAnchor = useId();
   const titleID = useId();
   const fieldRows = useMemo(() => {
-    const {fields, restricted, restrictedStructure} = fieldAccess;
+    const fields = schemaFields;
     const flexible = fields.some(field => (field.parent_id ?? fieldRoot) === fieldRoot &&
-      field.kind === "container" && field.one_layout && field.public && !restricted.has(field.id) && !restrictedStructure.has(field.id) &&
-      fields.some(layout => layout.parent_id === field.id && layout.kind === "container" && layout.public && !restricted.has(layout.id)));
+      field.kind === "container" && field.one_layout && field.public &&
+      fields.some(layout => layout.parent_id === field.id && layout.kind === "container" && layout.public));
     if (!flexible) return;
-    return flexibleRowChoices(fields,parseFieldValues(draft.values) ?? [],restricted,restrictedStructure);
-  },[fieldAccess,draft.values]);
+    return flexibleRowChoices(fields,parseFieldValues(draft.values) ?? []);
+  },[schemaFields,draft.values]);
   const fieldGroupsRef = useRef<FieldGroup[]>([]);
   function focusFields(row?: FlexibleRowChoice) {
     // Open the field group's box first: a collapsed box keeps its fields hidden.
@@ -281,8 +281,6 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       requestAnimationFrame(() => (target?.closest('[role="tabpanel"][hidden]') ? heading : target)?.focus());
     } else (target || heading)?.focus();
   }
-  const rawFieldsReadOnly = session.role !== "admin" &&
-    (!schema || fieldAccess.restricted.size > 0 || fieldAccess.restrictedStructure.size > 0);
   const draftEdits = useMemo(() => {
     const edits: Partial<typeof draft> = {};
     for (const key of Object.keys(draft) as (keyof typeof draft)[]) if (draft[key] !== baseline[key]) edits[key] = draft[key];
@@ -388,13 +386,6 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         edits = merged.edits;
         overrides = merged.overrides;
       }
-      if (edits.values !== undefined && current.role !== "admin") {
-        const currentSchema = await api<TypeSchema>(`/types/${copy.typeID}`);
-        if (changesProtectedValues(base.values, edits.values, fieldPermissions(currentSchema, current.role))) {
-          reportProblem("The recovered edits change fields restricted to other roles.");
-          return;
-        }
-      }
       setPendingRecovery(undefined);
       if (latest && article) accept(latest, false);
       if (latest && source) setRecoveredSource(latest);
@@ -416,10 +407,6 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     const merged = mergeDraftEdits(baseline, rebased, draftEdits, article?.module_overrides, latest.module_overrides, overrideEdits, choices);
     if (merged.conflicts.length && !choices) {
       setOverlaps(merged.conflicts);
-      return;
-    }
-    if (merged.edits.values !== undefined && changesProtectedValues(rebased.values, merged.edits.values, fieldAccess)) {
-      reportProblem("The recovered edits change fields restricted to other roles.");
       return;
     }
     if (path === (article?.path ?? "")) setPath(latest.path ?? "");
@@ -471,10 +458,6 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     const bodyProblem = blockEditorProblem(body, savedOpaque);
     if (bodyProblem) {reportProblem(bodyProblem); return;}
     if (!Array.isArray(values)) { reportProblem("Custom field values must be an array."); return; }
-    if (changesProtectedValues(baseline.values, draft.values, fieldAccess)) {
-      reportProblem("Your edits change fields restricted to other roles.");
-      return;
-    }
     const moduleOverrides = Object.fromEntries((moduleFields.items ?? [])
       .filter(({id}) => Object.hasOwn(overrideEdits, id))
       .map(({id}) => [id, overrideEdits[id] === "" ? null : Number(overrideEdits[id])]));
@@ -592,8 +575,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     : t("Theme default");
   const problemDetail = (detail: string) => Object.hasOwn(articleMessages, detail)
     ? t(detail as ArticleMessage) : <span lang="en">{detail}</span>;
-  const showFields = !!schema && (fieldAccess.fields.length > 0 || fieldAccess.restricted.size > 0 || fieldAccess.restrictedStructure.size > 0);
-  const groups = showFields ? fieldGroups(fieldAccess.fields, schema?.definition.groups) : [];
+  const showFields = !!schema && schemaFields.length > 0;
+  const groups = showFields ? fieldGroups(schemaFields, schema?.definition.groups) : [];
   fieldGroupsRef.current = groups;
   // The account's box layout for this type; field groups marked collapsed start closed.
   const boxes = useEditorBoxes(preferencesAccount(session), type?.type_id ?? selectedTypeID,
@@ -662,7 +645,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     title:group.title ?? t("Custom fields"), position:group.position, anchor:`field-group-${group.key}`, seamless:group.seamless,
     className:`ps-fields-box${group.labelsLeft ? " ps-fields-labels-left" : ""}`,
     render:() => <FieldsEditor referenceScope={referenceScope} locale={draft.locale} focusAnchor={index === 0 ? fieldsAnchor : undefined}
-      fields={group.fields} restricted={fieldAccess.restricted} restrictedStructure={fieldAccess.restrictedStructure}
+      fields={group.fields}
       document={draft.values} disabled={!can(session, "content") || locked} update={value=>set("values",value)}
       renderRowPreview={session.can_preview ? rowID => <FlexibleRowPreview key={rowID} rowID={rowID}
         contentID={article?.content_id} revision={article?.draft_revision} dirty={dirty} locked={saveBlocked}
@@ -744,11 +727,10 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       {article.wordpress_attribution?.author_id && <div><dt>{t("Mapped author ID")}</dt><dd>{article.wordpress_attribution.author_id}</dd></div>}
       {article.wordpress_attribution?.published_at && <div><dt>{t("Original publication (UTC)")}</dt><dd><time dateTime={article.wordpress_attribution.published_at}>{article.wordpress_attribution.published_at}</time></dd></div>}
     </dl>}] : []),
-    ...(!fieldAccess.hidden ? [{id:"field-data", title:t("Custom field values JSON"), className:"ps-field-data-box", render:() => <>
-      {rawFieldsReadOnly && schema && <p className="ps-muted">{t("Custom field JSON is read-only for your role.")}</p>}
+    {id:"field-data", title:t("Custom field values JSON"), className:"ps-field-data-box", render:() => <>
       <textarea form="article-draft-form" lang={draft.locale || undefined} dir="ltr" aria-label={t("Custom field values JSON")} className="ps-code" value={draft.values}
-        onChange={event => set("values", event.target.value)} readOnly={rawFieldsReadOnly} disabled={!can(session, "content") || locked} />
-    </>}] : []),
+        onChange={event => set("values", event.target.value)} disabled={!can(session, "content") || locked} />
+    </>},
   ];
   return <section className="ps-article-editor" aria-labelledby="article-heading">
     <div className="ps-editor-meta">
@@ -821,7 +803,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         {bodyless ? bodylessNotice : <BlocksEditor value={draft.body} change={value => set("body", value)} disabled={!can(session, "content") || locked}
           referenceScope={referenceScope} articleID={article?.content_id} locale={draft.locale} savedOpaque={savedOpaque} session={session}
           onSourceDirty={setPendingBodySource} sectionOnly={reusableSection}
-          flexibleRows={reusableSection ? undefined : fieldRows} focusFields={schema && fieldAccess.fields.length ? focusFields : undefined}
+          flexibleRows={reusableSection ? undefined : fieldRows} focusFields={schema && schemaFields.length ? focusFields : undefined}
           post={schema?.definition.namespace === "core" && schema.definition.key === "post"}
           allowSections={types.some(item => item.key === reusableSectionType)}
           defaultEditor={editorMode(type?.settings?.editor)} rememberKey={article?.content_id ?? ""} inspectorHost={inspectorHost}

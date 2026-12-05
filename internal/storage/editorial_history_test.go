@@ -40,7 +40,7 @@ func TestEditorialHistoryContract(t *testing.T) {
 	reader := user("history-reader", UserGrant{Role: "publisher", Locale: "en"}, false)
 	hidden, visible := uuid.New(), uuid.New()
 	definition := TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "history", Key: "article", Label: "Article", Fields: []FieldDefinition{
-		{ID: hidden, Key: "hidden", Kind: "text", EditRoles: FieldEditRoles(`["editor"]`), HideWhenRestricted: true},
+		{ID: hidden, Key: "hidden", Kind: "text"},
 		{ID: visible, Key: "summary", Kind: "text"},
 	}}
 	must(store.ProvisionType(ctx, definition))
@@ -76,7 +76,7 @@ func TestEditorialHistoryContract(t *testing.T) {
 	}
 	read, err := store.ReadEditorialRevision(ctx, reader, draft.ContentID, 1)
 	must(err)
-	if !read.Found || read.Snapshot.Title != "Original" || len(read.Snapshot.Values) != 1 || read.Snapshot.Values[0].FieldID != visible {
+	if !read.Found || read.Snapshot.Title != "Original" || len(read.Snapshot.Values) != 2 {
 		t.Fatal("historical field projection changed")
 	}
 	must(store.FenceEditorialDraftRelease(ctx, read.Release))
@@ -138,13 +138,13 @@ func TestEditorialHistoryContract(t *testing.T) {
 	oauth := sharedMCPNativeAuthority(t, store, native, PersonalKeyHistory)
 	nativeRead, err := store.ReadEditorialRevision(ctx, oauth, draft.ContentID, 1)
 	must(err)
-	if len(nativeRead.Snapshot.Values) != 1 {
-		t.Fatal("OAuth projection bypassed today's field policy")
+	if len(nativeRead.Snapshot.Values) != 2 {
+		t.Fatal("OAuth history read lost a field value")
 	}
 	must(store.FenceEditorialDraftRelease(ctx, nativeRead.Release))
-	// Same historical revision, changed active policy: old buffered projections
-	// cannot release, and the new read uses the newly permitted field set.
-	definition.Fields[0].EditRoles = FieldEditRoles(`["publisher"]`)
+	// Same historical revision, changed active schema: old buffered reads
+	// cannot release, and the new read still returns every retained value.
+	definition.Fields = append(definition.Fields, FieldDefinition{ID: uuid.New(), Key: "added", Kind: "text"})
 	_, err = store.UpdateTypeSchema(ctx, definition, 1)
 	must(err)
 	want(store.FenceEditorialDraftRelease(ctx, read.Release), ErrConflict)

@@ -27,15 +27,15 @@ const publicArticleTargetPredicate = `
 			WHERE p.site_id=? AND p.host_id=? AND p.locale=? AND p.visibility='public' AND p.content_id IN (`
 
 func (s *Store) loadThemeFields(ctx context.Context, tx *sql.Tx, gate PublicRenderGate) (content.ThemeFields, error) {
-	return s.loadRevisionThemeFields(ctx, tx, gate.Item, gate.SchemaVersion, gate.FieldPolicyVersion, "public_revision_fields", "")
+	return s.loadRevisionThemeFields(ctx, tx, gate.Item, gate.SchemaVersion, gate.FieldPolicyVersion, "public_revision_fields")
 }
 
-func (s *Store) loadRevisionThemeFields(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64, diagnostic, previewRole string) (content.ThemeFields, error) {
+func (s *Store) loadRevisionThemeFields(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64, diagnostic string) (content.ThemeFields, error) {
 	retained, active, err := s.themeFieldSchemas(ctx, tx, item.TypeID, schemaVersion, policyVersion)
 	if err != nil {
 		return nil, err
 	}
-	visible, hidden := previewThemeFields(retained, active, previewRole)
+	visible := visibleThemeFields(retained, active)
 	if len(visible) == 0 {
 		return nil, nil
 	}
@@ -43,7 +43,6 @@ func (s *Store) loadRevisionThemeFields(ctx context.Context, tx *sql.Tx, item Pu
 	if err != nil {
 		return nil, err
 	}
-	values = omitHiddenFlexibleRows(values, visible, hidden)
 	return s.projectRevisionThemeFields(ctx, tx, item, schemaVersion, policyVersion, visible, active, values)
 }
 
@@ -64,47 +63,6 @@ func (s *Store) projectRevisionThemeFields(ctx context.Context, tx *sql.Tx, item
 		}
 	}
 	return projectThemeFields(visible, values, themeReferences{articles: links, images: images, layouts: visibleFlexibleLayouts(visible, active)}), nil
-}
-
-func previewThemeFields(retained, active []FieldDefinition, role string) (map[uuid.UUID]FieldDefinition, map[uuid.UUID]bool) {
-	visible := visibleThemeFields(retained, active)
-	if role == "" {
-		return visible, nil
-	}
-	hidden := HiddenEditorialFields(active, role)
-	for id := range hidden {
-		delete(visible, id)
-	}
-	return visible, hidden
-}
-
-// A typed flexible row represents exactly one layout. If that layout is
-// hidden, omit the row itself so the preview does not reveal its occurrence.
-func omitHiddenFlexibleRows(values []FieldValue, visible map[uuid.UUID]FieldDefinition, hidden map[uuid.UUID]bool) []FieldValue {
-	if len(hidden) == 0 {
-		return values
-	}
-	var omitted map[uuid.UUID]bool
-	for i := 1; i < len(values); i++ {
-		layout, row := values[i], values[i-1]
-		if layout.Layout != nil && *layout.Layout == "layout" && hidden[layout.FieldID] &&
-			layout.ParentID != nil && *layout.ParentID == row.ID && visible[row.FieldID].OneLayout {
-			if omitted == nil {
-				omitted = make(map[uuid.UUID]bool)
-			}
-			omitted[row.ID] = true
-		}
-	}
-	if len(omitted) == 0 {
-		return values
-	}
-	// Validated values are ordered with parents preceding their descendants.
-	return slices.DeleteFunc(values, func(value FieldValue) bool {
-		if value.ParentID != nil && omitted[*value.ParentID] {
-			omitted[value.ID] = true
-		}
-		return omitted[value.ID]
-	})
 }
 
 func (s *Store) themeFieldSchemas(ctx context.Context, tx *sql.Tx, typeID uuid.UUID, schemaVersion, policyVersion int64) ([]FieldDefinition, []FieldDefinition, error) {

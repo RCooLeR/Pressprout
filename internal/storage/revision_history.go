@@ -95,7 +95,6 @@ type RestoreRevisionInput struct {
 	ContentID, EditorID uuid.UUID
 	Revision            int64
 	ExpectedVersion     int64
-	FieldEditRole       string `json:"-"`
 }
 
 // RestoreRevision validates the retained payload against the current schema
@@ -150,8 +149,7 @@ func (s *Store) restoreRevisionFrom(ctx context.Context, tx *sql.Tx, in RestoreR
 		EditorID: in.EditorID, ExpectedVersion: current, Title: snapshot.Title, Slug: snapshot.Slug,
 		LayoutKey: &snapshot.LayoutKey, Values: snapshot.Values, TermIDs: snapshot.TermIDs,
 		FeaturedImageVersionID: &featuredImage, attribution: &snapshot.Attribution,
-		ReferenceScope:          &in.Scope,
-		FieldEditRole:           in.FieldEditRole,
+		ReferenceScope:          &in.Scope,
 		restoredModuleOverrides: snapshot.ModuleOverrides}, body, snapshot.SharedEditionID, true)
 	restored.DroppedTermIDs = dropped
 	return restored, err

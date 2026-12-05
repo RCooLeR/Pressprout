@@ -42,7 +42,7 @@ func (s *Store) PrepareContentCollection(ctx context.Context, a OperationAuthori
 		if err != nil {
 			return err
 		}
-		result = ContentCollection{Scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale, ContentID: grant.ObjectID, FieldRole: grant.Role}, ActorID: a.ActorID, CanPublish: grant.Allows("publish", grant.Locale, grant.ObjectID)}
+		result = ContentCollection{Scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale, ContentID: grant.ObjectID}, ActorID: a.ActorID, CanPublish: grant.Allows("publish", grant.Locale, grant.ObjectID)}
 		if a.Kind == EditorialOAuth {
 			result.ActorID = oauth.grant.actor
 		}

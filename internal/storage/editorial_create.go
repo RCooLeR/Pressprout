@@ -110,7 +110,7 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 			return err
 		}
 		proof := release.operation
-		references := EditorialScope{SiteID: a.SiteID, Locale: proof.grant.Locale, FieldRole: proof.grant.Role}
+		references := EditorialScope{SiteID: a.SiteID, Locale: proof.grant.Locale}
 		if proof.key.id != uuid.Nil {
 			references.TypeID = proof.key.policy.typ
 			if proof.key.policy.locale != "" {
@@ -124,21 +124,17 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 		create := CreateDraftInput{SiteID: a.SiteID, TypeID: in.TypeID, OwnerID: actor, EditorID: actor, Locale: locale,
 			Title: in.Title, Slug: in.Slug, Body: body.json, Values: in.Values, TermIDs: in.TermIDs,
 			FeaturedImageVersionID: in.FeaturedImageVersionID, ModuleOverrides: in.ModuleOverrides,
-			ReferenceScope: &references, FieldEditRole: proof.grant.Role,
+			ReferenceScope:        &references,
 			CanSelectPrivateMedia: a.Kind == EditorialSession && proof.grant.Allows("media", "", uuid.Nil)}
 		if in.LayoutKey != nil {
 			create.LayoutKey = *in.LayoutKey
 		}
 		if err = s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: a.SiteID, typeID: in.TypeID, locale: locale,
 			scope: &references, allowPrivateMedia: create.CanSelectPrivateMedia, values: in.Values, featuredImage: in.FeaturedImageVersionID,
-			inlineImages: body.images, fieldEditRole: proof.grant.Role}); err != nil {
+			inlineImages: body.images}); err != nil {
 			return err
 		}
 		snap, err := s.createDraftFrom(ctx, tx, create, body, nil)
-		if err != nil {
-			return err
-		}
-		snap.Values, err = s.visibleEditorialValues(ctx, tx, a.SiteID, in.TypeID, proof.grant.Role, snap.Values)
 		if err != nil {
 			return err
 		}

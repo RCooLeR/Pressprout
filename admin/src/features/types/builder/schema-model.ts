@@ -7,7 +7,6 @@ import {conditionalDefaultProblem} from "../../../conditional-field-defaults";
 import {editorDefaultProblem} from "../../../field-default";
 
 export const nilID = "00000000-0000-0000-0000-000000000000";
-const editRoleID = /^(?:admin|editor|publisher|translator|custom:[a-z][a-z0-9-]{0,39})$/;
 export const hasTextEditor = (field: Field) => field.kind === "text" && !field.choice_list && !field.choices?.length;
 export const parentOf = (field: Field) => field.parent_id && field.parent_id !== nilID ? field.parent_id : nilID;
 
@@ -42,9 +41,6 @@ export function fieldProblem(field: Field, byID: ReadonlyMap<string, Field>): st
   if ((field.max_rows && (field.min_rows ?? 0) > field.max_rows) ||
       (field.layout_max_rows && (field.layout_min_rows ?? 0) > field.layout_max_rows)) return "The minimum rows exceed the maximum.";
   if (field.max_length !== undefined && (!Number.isInteger(field.max_length) || field.max_length < 0 || field.max_length > 2 * 1024 * 1024)) return "Use a whole, nonnegative maximum length up to 2,097,152.";
-  if (field.edit_roles?.some(role => !editRoleID.test(role)) || new Set(field.edit_roles).size !== (field.edit_roles?.length ?? 0)) {
-    return "Use valid, distinct role IDs.";
-  }
   if (field.choice_list && !field.choices?.length) return "Add at least one choice.";
   if (field.choices && new Set(field.choices.map(choice => choice.value)).size !== field.choices.length) return "Use distinct choice values.";
   if (field.one_layout && ![...byID.values()].some(child => child.parent_id === field.id)) return "Add at least one layout.";
@@ -67,9 +63,6 @@ export function rebaseSchema(base: Definition, local: Definition, latest: Defini
     const localField = mine.get(id);
     const latestField = theirs.get(id);
     if (old && localField && latestField) {
-      const editRoles = kept("edit_roles", old, localField, latestField);
-      const hideRestricted = localField.hide_when_restricted === old.hide_when_restricted
-        ? latestField.hide_when_restricted : localField.hide_when_restricted;
       fields.push({...latestField,
         key: localField.key === old.key ? latestField.key : localField.key,
         label: localField.label === old.label ? latestField.label : localField.label,
@@ -86,8 +79,6 @@ export function rebaseSchema(base: Definition, local: Definition, latest: Defini
         choices: kept("choices", old, localField, latestField),
         editor_tab: kept("editor_tab", old, localField, latestField),
         presentation: kept("presentation", old, localField, latestField),
-        edit_roles: editRoles,
-        hide_when_restricted: editRoles?.length ? hideRestricted : undefined,
       });
     } else if (latestField ?? localField) {
       fields.push((latestField ?? localField)!);

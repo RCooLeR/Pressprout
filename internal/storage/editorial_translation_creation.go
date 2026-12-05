@@ -154,17 +154,11 @@ func (s *Store) CreateEditorialTranslation(ctx context.Context, a OperationAutho
 			return ErrConflict
 		}
 		policies := translationPolicies(fields)
-		hidden, restricted := HiddenEditorialFields(fields, release.operation.grant.Role), restrictedEditFields(fields, release.operation.grant.Role)
-		for _, value := range seed.Values {
-			if (policies[value.FieldID] == TranslationCopyOnce || policies[value.FieldID] == TranslationShared) && (hidden[value.FieldID] || restricted[value.FieldID]) {
-				return ErrForbidden
-			}
-		}
 		values, _, err := s.translationSeed(ctx, tx, CreateDraftInput{TypeID: status.TypeID, Values: in.Values}, seed, policies)
 		if err != nil {
 			return err
 		}
-		references := EditorialScope{SiteID: a.SiteID, FieldRole: release.operation.grant.Role}
+		references := EditorialScope{SiteID: a.SiteID}
 		if release.operation.key.id != uuid.Nil {
 			references.TypeID = release.operation.key.policy.typ
 		}
@@ -195,12 +189,8 @@ func (s *Store) CreateEditorialTranslation(ctx context.Context, a OperationAutho
 			actor = release.operation.oauth.grant.actor
 		}
 		// Never consume caller-provided identity, ownership or authorization data.
-		native := TranslationDraftInput{SiteID: a.SiteID, SourceContentID: in.SourceContentID, SourceRevision: in.SourceRevision, ExpectedSourceVersion: in.ExpectedSourceVersion, OwnerID: actor, EditorID: actor, Locale: locale, Title: in.Title, Slug: in.Slug, Body: body.json, Values: in.Values, TermIDs: in.TermIDs, FeaturedImageVersionID: in.FeaturedImageVersionID, ModuleOverrides: in.ModuleOverrides, ReferenceScope: &references, FieldEditRole: release.operation.grant.Role}
+		native := TranslationDraftInput{SiteID: a.SiteID, SourceContentID: in.SourceContentID, SourceRevision: in.SourceRevision, ExpectedSourceVersion: in.ExpectedSourceVersion, OwnerID: actor, EditorID: actor, Locale: locale, Title: in.Title, Slug: in.Slug, Body: body.json, Values: in.Values, TermIDs: in.TermIDs, FeaturedImageVersionID: in.FeaturedImageVersionID, ModuleOverrides: in.ModuleOverrides, ReferenceScope: &references}
 		snap, err := s.createTranslationDraftFrom(ctx, tx, native, body, seed)
-		if err != nil {
-			return err
-		}
-		snap.Values, err = s.visibleEditorialValues(ctx, tx, a.SiteID, status.TypeID, release.operation.grant.Role, snap.Values)
 		if err != nil {
 			return err
 		}
@@ -306,16 +296,12 @@ func (r TranslationCreationRelease) SourceVersion() int64 { return r.version }
 // picker and nested section targets before taking ordered item locks, followed
 // by media locks. Native translation inheritance remains a separate contract.
 func (s *Store) prepareTranslationReferences(ctx context.Context, tx *sql.Tx, scope EditorialScope, source uuid.UUID, locale string, body revisionBody, fields []FieldDefinition, values []FieldValue, featured *uuid.UUID) error {
-	values, err := mergeEditableFieldValues(fields, scope.FieldRole, nil, values)
-	if err != nil {
-		return err
-	}
 	pickers := make(map[uuid.UUID]string)
 	for _, field := range fields {
 		pickers[field.ID] = field.ReferenceEditor
 	}
 	articles, media := changedDraftReferenceTargets(pickers, nil, values)
-	_, err = content.ExpandSectionsRetaining(body.json, uuid.Nil, uuid.Nil, nil, func(use content.SectionImageUse) {
+	_, err := content.ExpandSectionsRetaining(body.json, uuid.Nil, uuid.Nil, nil, func(use content.SectionImageUse) {
 		media[use.VersionID] = true
 	}, func(pin content.SectionPin, _ bool) (json.RawMessage, error) {
 		articles[pin.SectionID] = true

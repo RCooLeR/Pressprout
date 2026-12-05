@@ -23,22 +23,6 @@ func sendArticle(w http.ResponseWriter, code int, data article) {
 	writeJSON(w, code, data)
 }
 
-func (a *API) projectSnapshot(w http.ResponseWriter, r *http.Request, p access.Principal, snap *storage.Snapshot) bool {
-	values, err := a.store.VisibleEditorialValues(r.Context(), a.siteID, snap.TypeID, string(p.Role), snap.Values)
-	if err != nil {
-		failure(w, err)
-		return false
-	}
-	snap.Values = values
-	return true
-}
-
-func (a *API) sendEditorialArticle(w http.ResponseWriter, r *http.Request, p access.Principal, code int, status storage.ContentStatus, snap storage.Snapshot) {
-	if a.projectSnapshot(w, r, p, &snap) {
-		sendArticle(w, code, view(status, snap))
-	}
-}
-
 func pathID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil || id == uuid.Nil {
@@ -202,18 +186,5 @@ func (a *API) schema(w http.ResponseWriter, r *http.Request, p access.Principal)
 		state = storage.TypeSchemaStatus{Version: version, Definition: def}
 	}
 	w.Header().Set("ETag", versionTag(state.Version))
-	var fieldAccess *storage.EditorialFieldAccess
-	if !p.Allows(access.Settings, "", uuid.Nil) {
-		state.Definition.Fields, fieldAccess = storage.ProjectEditorialSchema(state.Definition.Fields, string(p.Role))
-		// A proposed policy can reveal a currently hidden field or introduce a
-		// new private one. Keep ordinary schema progress visible to editors.
-		if state.Update != nil && (fieldAccess != nil ||
-			len(storage.HiddenEditorialFields(state.Update.Definition.Fields, string(p.Role))) != 0) {
-			state.Update = nil
-		}
-	}
-	writeJSON(w, 200, struct {
-		storage.TypeSchemaStatus
-		FieldAccess *storage.EditorialFieldAccess `json:"field_access,omitempty"`
-	}{state, fieldAccess})
+	writeJSON(w, 200, state)
 }

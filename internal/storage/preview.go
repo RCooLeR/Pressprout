@@ -170,16 +170,15 @@ func (s *Store) CreatePreview(ctx context.Context, grant PreviewGrant, now time.
 		// undisclosed occurrence before issuing any usable credential.
 		item := PublishedItem{SiteID: grant.SiteID, ContentID: grant.ContentID, Revision: grant.Revision}
 		var retained, active int64
-		var role string
-		if err := tx.QueryRowContext(ctx, s.bind(`SELECT i.type_id,i.locale,a.schema_version,t.active_schema_version,`+effectiveRoleName+" "+previewTargetQuery),
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT i.type_id,i.locale,a.schema_version,t.active_schema_version `+previewTargetQuery),
 			s.id(grant.SiteID), grant.SessionDigest[:], now.UTC(), s.id(grant.ContentID), grant.Revision).
-			Scan(&item.TypeID, &item.Locale, &retained, &active, &role); err != nil {
+			Scan(&item.TypeID, &item.Locale, &retained, &active); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return ErrNotFound
 			}
 			return err
 		}
-		return s.validateFlexiblePreviewRow(ctx, tx, item, retained, active, *grant.FlexibleRowID, role)
+		return s.validateFlexiblePreviewRow(ctx, tx, item, retained, active, *grant.FlexibleRowID)
 	})
 }
 
@@ -242,7 +241,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 	if rowID.Valid {
 		// Row grants cannot render the article, its blocks, navigation or
 		// module data. Reapply the active disclosure policy on every read.
-		result.FlexibleRow, err = s.loadFlexiblePreviewRow(ctx, tx, item, schemaVersion, policyVersion, rowID.UUID, result.User.Role)
+		result.FlexibleRow, err = s.loadFlexiblePreviewRow(ctx, tx, item, schemaVersion, policyVersion, rowID.UUID)
 		if err != nil {
 			return PreviewPage{}, err
 		}
@@ -283,7 +282,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 			return PreviewPage{}, err
 		}
 	}
-	result.Fields, err = s.loadRevisionThemeFields(ctx, tx, item, schemaVersion, policyVersion, "preview_revision_fields", result.User.Role)
+	result.Fields, err = s.loadRevisionThemeFields(ctx, tx, item, schemaVersion, policyVersion, "preview_revision_fields")
 	if err != nil {
 		return PreviewPage{}, err
 	}

@@ -62,8 +62,7 @@ func fieldRowSearchText(bindings map[content.FieldRowBinding]bool, retained, act
 	}
 	visible := visibleThemeFields(retained, active)
 	for _, field := range active {
-		if field.Conditions != "" || field.HideWhenRestricted || visible[field.ID].Conditions != "" ||
-			visible[field.ID].HideWhenRestricted {
+		if field.Conditions != "" || visible[field.ID].Conditions != "" {
 			delete(visible, field.ID)
 		}
 	}

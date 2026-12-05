@@ -198,16 +198,16 @@ func (s *Store) applyDocumentationDraft(ctx context.Context, tx *sql.Tx, in Docu
 		draft := CreateDraftInput{SiteID: in.SiteID, TypeID: in.TypeID, ContentID: work.entry.ContentID, TranslationGroupID: group,
 			OwnerID: in.ActorID, EditorID: in.ActorID, Locale: work.source.Locale, Title: work.merged.Title,
 			Slug: in.Bundle.SoftwareRelease + "-" + in.TopicID, LayoutKey: in.InitialLayoutKey, Body: work.merged.Body,
-			ReferenceScope: scope, FieldEditRole: grant.Role}
+			ReferenceScope: scope}
 		if err := s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: in.SiteID, typeID: in.TypeID, content: draft.ContentID,
-			locale: draft.Locale, scope: scope, fieldEditRole: grant.Role}); err != nil {
+			locale: draft.Locale, scope: scope}); err != nil {
 			return result, err
 		}
 		snapshot, err = s.createDraftFrom(ctx, tx, draft, body, nil)
 	} else if work.entry.Action == "update" {
 		draft := SaveDraftInput{ContentID: work.entry.ContentID, TypeID: in.TypeID, EditorID: in.ActorID, ExpectedVersion: work.entry.CurrentVersion,
 			Title: work.merged.Title, Slug: work.current.Slug, Body: work.merged.Body, Values: work.current.Values,
-			ReferenceScope: scope, FieldEditRole: grant.Role}
+			ReferenceScope: scope}
 		data, err := validatedJSON(draft.Body)
 		if err != nil {
 			return result, err
@@ -218,7 +218,7 @@ func (s *Store) applyDocumentationDraft(ctx context.Context, tx *sql.Tx, in Docu
 		}
 		if err := s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: in.SiteID, typeID: in.TypeID, content: draft.ContentID,
 			source: draft.ContentID, expectedVersion: draft.ExpectedVersion, scope: scope, values: draft.Values,
-			inlineImages: body.images, fieldEditRole: grant.Role}); err != nil {
+			inlineImages: body.images}); err != nil {
 			return result, err
 		}
 		snapshot, err = s.saveDraftWithEdition(ctx, tx, draft, body, uuid.Nil, false)

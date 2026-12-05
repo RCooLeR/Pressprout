@@ -151,10 +151,6 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 		if err != nil {
 			return err
 		}
-		snap.Values, err = s.visibleEditorialValues(ctx, tx, a.SiteID, transition.typeID, access.Release.grant.Role, snap.Values)
-		if err != nil {
-			return err
-		}
 		current, err := s.contentStatus(ctx, tx, a.SiteID, in.ContentID)
 		if err != nil {
 			return err

@@ -26,8 +26,7 @@ export function cloneSelection(source: readonly Field[], selected: readonly stri
   const siblings = new Set(target.filter(field => parentOf(field) === nilID).map(field => field.key));
   const copies = copyFields(picked, {parent: nilID, siblingKeys: siblings, newID: makeID, keySuffix: "clone"});
   if (references) return copies;
-  return copies.map(field => ({...field, public: undefined, filterable: undefined, searchable: undefined, edit_roles: undefined,
-    hide_when_restricted: undefined, translation_policy: undefined}));
+  return copies.map(field => ({...field, public: undefined, filterable: undefined, searchable: undefined, translation_policy: undefined}));
 }
 
 export function CloneFields({sources, references, target, limit, onClone, onCancel}: {

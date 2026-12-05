@@ -19,7 +19,6 @@ type Page struct {
 }
 type Schema struct {
 	storage.TypeSchemaStatus
-	FieldAccess *storage.EditorialFieldAccess `json:"field_access,omitempty"`
 }
 type ModulePage struct {
 	Items []storage.EditorialModuleField `json:"items"`
@@ -90,14 +89,7 @@ func Read(ctx context.Context, store *storage.Store, a storage.OperationAuthorit
 		}
 		return Result[Schema]{}, err
 	}
-	result := Schema{TypeSchemaStatus: state}
-	if !proof.Operator {
-		result.Definition.Fields, result.FieldAccess = storage.ProjectEditorialSchema(result.Definition.Fields, proof.Scope.FieldRole)
-		if result.Update != nil && (result.FieldAccess != nil || len(storage.HiddenEditorialFields(result.Update.Definition.Fields, proof.Scope.FieldRole)) != 0) {
-			result.Update = nil
-		}
-	}
-	return Result[Schema]{result, proof}, nil
+	return Result[Schema]{Schema{TypeSchemaStatus: state}, proof}, nil
 }
 func Modules(ctx context.Context, store *storage.Store, a storage.OperationAuthority, id uuid.UUID) (Result[ModulePage], error) {
 	proof, err := store.PrepareSchemaRead(ctx, a, "listEditorialModuleFields", id)

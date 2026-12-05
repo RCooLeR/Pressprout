@@ -1,6 +1,6 @@
 // One field of the field group builder: an ACF-style row (handle, order, label with its row
-// actions, name, type) that opens to its settings in tabs: General, Validation, Presentation,
-// Conditional logic and Permissions. Containers show their sub-fields or layouts inside General.
+// actions, name, type) that opens to its settings in tabs: General, Validation, Presentation
+// and Conditional logic. Containers show their sub-fields or layouts inside General.
 import {useRef, useState} from "react";
 import type {ReactNode} from "react";
 import {Popover, SegmentedControl, Switch, TabPanels} from "@rcooler/react-admin";
@@ -11,7 +11,7 @@ import {FieldDefaultEditor} from "../../../field-default";
 import {schemaMessages} from "../../../schema-messages";
 import type {SchemaMessage} from "../../../schema-messages";
 import {typesMessages} from "../types-messages";
-import {ChoicesEditor, ConditionsEditor, EditorTabEditor, FieldEditRoles, FieldTypeSelect, labelOf} from "./field-settings";
+import {ChoicesEditor, ConditionsEditor, EditorTabEditor, FieldTypeSelect, labelOf} from "./field-settings";
 import {FieldTypeIcon} from "./field-icons";
 import {childrenOf, FieldTable, LayoutsEditor, useBuilder} from "./field-table";
 import {decoratedInput, fieldTypeOf, holdsValue} from "./field-types";
@@ -305,8 +305,6 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
     {key: "presentation", label: tt("Presentation"), content: presentationTab},
     {key: "conditions", label: tt("Conditional logic"), content: <div className="ps-fg-rows ps-fg-pad">
       <ConditionsEditor field={field} definitions={byID} disabled={locked} update={conditions => patch({conditions})}/></div>},
-    ...(!privateFields ? [{key: "permissions", label: tt("Permissions"), content: <div className="ps-fg-rows ps-fg-pad">
-      <FieldEditRoles field={field} disabled={locked} update={patch}/></div>}] : []),
   ];
 
   return <div className={`ps-fg-field${open ? " is-open" : ""}`} id={fieldElementID(field)} tabIndex={-1} data-depth={depth} role="group" aria-label={name}>
