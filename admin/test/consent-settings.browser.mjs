@@ -122,3 +122,35 @@ test("consent regional settings and preview preserve operator scope without netw
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 });
+
+test("vendor tag options load from saved settings and save with the services", {timeout:60000}, async () => {
+  const {browser,page,errors}=await openDesk();
+  let value=setting(), submitted, providers=0;
+  const gtm={id:"tag-manager",name:"Google Tag Manager",description:"Site tags",provider:"Google",category:"analytics",kind:"gtm",tag_id:"GTM-ABC123",policy_url:"https://example.com/privacy",storage:[]};
+  value.services=[gtm];
+  value.vendors={mode:"basic",google:{ga4_delivery:"direct"}};
+  value.policy={...value.policy,services:[gtm,...value.policy.services],vendors:value.vendors};
+  try {
+    await page.route("https://**", async route=>{providers++; await route.abort();});
+    await page.route(origin+"/api/v1/consent/policies", route=>route.fulfill({json:{policies:[value.policy]}}));
+    await page.route(origin+"/api/v1/consent/receipts", route=>route.fulfill({json:{receipts:[]}}));
+    await page.route(origin+"/api/v1/consent/settings", async route=>{
+      if(route.request().method()==="GET") return route.fulfill({json:value});
+      submitted=route.request().postDataJSON();
+      value={...value,...submitted,version:2};
+      return route.fulfill({json:value});
+    });
+    await page.goto(origin+"/admin/analytics/consent");
+    const delivery=page.getByLabel("GA4 delivery beside Tag Manager",{exact:true});
+    await delivery.waitFor();
+    assert.equal(await delivery.inputValue(),"direct");
+    assert.equal(await page.getByRole("button",{name:"Save changes",exact:true}).isDisabled(),true);
+    await delivery.selectOption("gtm");
+    await page.getByRole("button",{name:"Save changes",exact:true}).click();
+    await page.getByText("Settings saved.",{exact:true}).waitFor();
+    assert.deepEqual(submitted.vendors,{mode:"basic",google:{ga4_delivery:"gtm"}});
+    assert.equal(submitted.services[0].tag_id,"GTM-ABC123");
+    assert.equal(providers,0);
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+});
