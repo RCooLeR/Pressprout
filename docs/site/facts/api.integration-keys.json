@@ -4,48 +4,66 @@
   "topic_id": "api.integration-keys",
   "facts": [
     {
-      "id": "supported-article-operations",
-      "statement": "Personal keys authorize only explicitly implemented exact operations in the machine registry. Alongside article/save/history, implemented families include editorial collection, type/schema/module-field and translation discovery; unpublished draft creation; publication and scheduling; discussion moderation; General, Reading, Search and analytics settings; private form submission review and promotion to drafts, media metadata and localized library text; navigation; review requests, decisions and comments, SEO reads and writes, reversible article Trash, retained revision restoration, taxonomy term discovery, creation, updates and deletion, visitor consent settings and history, and GA4 measurement settings. Every chosen operation has independent authority and a frozen semantic version. Catalog metadata alone cannot expose an arbitrary admin route. Full administration parity is still being extended. Keys cannot manage their own lifecycle or authenticate at /mcp.",
-      "evidence": [
-        {
-          "path": "internal/machineops/registry.go",
-          "locator": "definitions: exact ID, semantic version, effect, scope and binding"
-        },
-        {
-          "path": "docs/personal-integration-keys.md",
-          "locator": "Exact operation sections and native HTTP routes"
-        }
-      ]
-    },
-    {
-      "id": "owner-authority-and-intersecting-scope",
-      "statement": "For article access, select article, history, or both; save additionally requires article. History is independent: old article/save keys gain no history access, and a history-only key cannot use the current-article read or save endpoint. The latest retained revision can contain the current draft body, so history is still private-body access. For policies containing only operations scoped to content, optional locale, content-type and article selectors are conjunctive and narrow the current owner's live role and resource grants. Current role, active schema, hidden-field projection, editable-field rules and native authorization remain in force; relevant owner grant or credential-generation changes invalidate existing keys.",
+      "id": "capability-policy",
+      "statement": "A personal key holds a subset of its owner's area capabilities (content, seo, publish, media, menus, taxonomy, discussion, forms, themes, analytics, downloads, users, settings), may be narrowed to one language, and expires within 90 days. Every request also needs the owner's current grant, so a key never does more than its owner can do at that moment. Keys do not authorize MCP tools.",
       "evidence": [
         {
           "path": "docs/personal-integration-keys.md",
-          "locator": "Exact article authority"
-        },
-        {
-          "path": "internal/storage/personal_key_management.go",
-          "locator": "validatePersonalKeyIssueScope"
+          "locator": "What a key may do"
         },
         {
           "path": "internal/storage/personal_keys.go",
-          "locator": "policy scope checks"
+          "locator": "PersonalKeyPolicy; normalizePersonalKeyPolicy"
         }
       ]
     },
     {
-      "id": "reference-and-private-media-boundaries",
-      "statement": "Draft operations cannot select a new private-media version, including for an operator owner. Explicit listMedia and listMediaVersions permissions separately expose operator-only private media metadata, not file bytes, previews, downloads or a new private selection right. Existing unchanged references follow native rules. New article and reusable-section references must satisfy applicable locale, type and article selectors; a type-scoped key cannot add a cross-type section. Native draft and layout validation still applies.",
+      "id": "operation-capabilities",
+      "statement": "Each implemented machine operation names one capability in the operation registry, and a key runs an operation when it holds that capability. Reading and previewing drafts, including revision history, come with content, seo or publish; saving article content needs content. Choosing images while writing (getMediaTexts, listMediaSelections, mediaSelectionSummaries) needs media or draft reading.",
+      "evidence": [
+        {
+          "path": "internal/machineops/registry.go",
+          "locator": "definitions: capability per operation"
+        },
+        {
+          "path": "internal/storage/site_operation_policy.go",
+          "locator": "holdsOperation; AllowsOperation"
+        }
+      ]
+    },
+    {
+      "id": "language-narrowing",
+      "statement": "A key narrowed to a language holds only the capabilities used inside one: content, seo, publish, discussion and forms. Its language must match the owner's when the owner has one. Site-wide operations refuse a key with a language, and creating a translation, which writes another language, needs an owner and a key without one.",
       "evidence": [
         {
           "path": "docs/personal-integration-keys.md",
-          "locator": "Exact operation sections and native HTTP routes"
+          "locator": "What a key may do"
         },
         {
-          "path": "internal/machineops/registry.go",
-          "locator": "definitions: exact ID, semantic version, effect, scope and binding"
+          "path": "internal/storage/site_operation_authority.go",
+          "locator": "lockSiteOperation"
+        },
+        {
+          "path": "internal/storage/editorial_translation_creation.go",
+          "locator": "lockTranslationCreation"
+        }
+      ]
+    },
+    {
+      "id": "issuance-and-reduction",
+      "statement": "Issuance refuses a capability the owner does not hold. Reduction may remove capabilities, add a language to a key without one, or shorten expiry; it cannot widen a key, and at least one capability must remain. Rotation atomically replaces the verifier under the same key identity, immediately invalidates the old secret with no overlap, and preserves the capabilities, language and expiry. Existing-key mutations require a strong If-Match using the listed key version. A 412 response means reload and review the key before an intentional retry. A lost response or server error may follow a committed change: successfully reload keys before another lifecycle change, and revoke or rotate if the one-time secret was lost.",
+      "evidence": [
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Issue and manage"
+        },
+        {
+          "path": "internal/storage/personal_key_management.go",
+          "locator": "validatePersonalKeyIssue"
+        },
+        {
+          "path": "internal/storage/personal_key_mutations.go",
+          "locator": "rotation and policy reduction"
         }
       ]
     },
@@ -65,7 +83,7 @@
     },
     {
       "id": "server-transport",
-      "statement": "Use exactly one Authorization: Bearer credential for server-to-server requests, without an Origin header or Desk session cookie. Requests carrying Origin and ambiguous cookie-plus-key combinations are refused. Configured admin origin must use HTTPS, except for the explicit localhost or loopback development allowance; reverse-proxy deployments rely on the configured origin. An insecure non-loopback Desk can continue using normal sessions, but key creation, rotation and use are unavailable; metadata inspection, reduction and revocation remain available. Caller-supplied identity headers, role names and operation-catalog labels are not credentials.",
+      "statement": "Use exactly one Authorization: Bearer credential for server-to-server requests, without an Origin header or Desk session cookie. Requests carrying Origin and ambiguous cookie-plus-key combinations are refused. Configured admin origin must use HTTPS, except for the explicit localhost or loopback development allowance; reverse-proxy deployments rely on the configured origin. An insecure non-loopback Desk can continue using normal sessions, but key creation, rotation and use are unavailable; metadata inspection, reduction and revocation remain available. Caller-supplied identity headers, role names and capability labels are not credentials.",
       "evidence": [
         {
           "path": "docs/personal-integration-keys.md",
@@ -92,20 +110,6 @@
       ]
     },
     {
-      "id": "rotation-reduction-and-version-preconditions",
-      "statement": "Rotation atomically replaces the verifier under the same key identity, immediately invalidates the old secret with no overlap, and preserves the key scope and expiry. Reduction may remove operations, narrow selectors or shorten expiry; it cannot widen a policy. At least one operation must remain, and save still requires article. Adding history to an old key requires issuing a new key with that explicit permission. Existing-key mutations require a strong If-Match using the listed key version; key creation has no prior key version. A draft save uses If-Match with the article's current strong ETag/content version, not a revision ID. A 412 response means reload and review the affected key or article before an intentional retry. A lost response or server error may follow a committed change: successfully reload keys before another lifecycle change, and revoke or rotate if the one-time secret was lost.",
-      "evidence": [
-        {
-          "path": "docs/personal-integration-keys.md",
-          "locator": "Issue and manage"
-        },
-        {
-          "path": "internal/storage/personal_key_mutations.go",
-          "locator": "rotation and policy reduction"
-        }
-      ]
-    },
-    {
       "id": "expiry-and-capacity",
       "statement": "Choose an explicit expiry no more than 90 days ahead. At most 25 unrevoked key rows are allowed per owner and 1,000 per site. Expired or generation-invalid rows remain in those admission counts until bounded retirement; expiry alone does not immediately free admission capacity. Retirement frees admission capacity but does not free retained-row capacity. Retained rows are separately limited to 250 per owner and 10,000 per site; inactive or retired rows continue to count until bounded maintenance deletes aged rows. Revoked rows become eligible for deletion 90 days after revocation; bounded cleanup is gradual, so deletion is not guaranteed on that exact day. Durable issuance quotas are distinct from process-local request rate limits.",
       "evidence": [
@@ -125,7 +129,7 @@
       "evidence": [
         {
           "path": "docs/personal-integration-keys.md",
-          "locator": "Exact article authority; Audit, maintenance and restore"
+          "locator": "Issue and manage; Audit, maintenance and restore"
         },
         {
           "path": "internal/storage/personal_key_restore.go",
@@ -135,15 +139,47 @@
     },
     {
       "id": "native-save-and-response-authorization",
-      "statement": "A draft save uses the existing article JSON representation and the article’s current strong ETag/content version in If-Match, not a revision ID. The operation applies the native compare-and-swap save, current field and layout validation, and current owner authority. A successful response identifies the committed revision; a stale authorized save returns 412 with the current version. Reads and buffered response release recheck the live key, exact scope, owner grant, schema, revision and restore epoch. Invalid credentials do not receive draft bodies or current ETags on error or HEAD.",
+      "statement": "A draft save uses the existing article JSON representation and the article’s current strong ETag/content version in If-Match, not a revision ID. The operation applies the native compare-and-swap save, current field and layout validation, and current owner authority. A successful response identifies the committed revision; a stale authorized save returns 412 with the current version. Reads and buffered response release recheck the live key, its capabilities and language, the owner grant, schema, revision and restore epoch. Invalid credentials do not receive draft bodies or current ETags on error or HEAD.",
       "evidence": [
         {
           "path": "docs/personal-integration-keys.md",
-          "locator": "Exact article authority; Transport and requests"
+          "locator": "What a key may do; Transport and requests"
         },
         {
           "path": "internal/storage/editorial_authority.go",
           "locator": "FenceEditorialDraftRelease"
+        }
+      ]
+    },
+    {
+      "id": "private-media-boundary",
+      "statement": "Draft operations cannot select a new private-media version, including for an operator owner. listMedia and listMediaVersions expose private media metadata to a key with the media capability, not file bytes, previews, downloads or a new private selection right. Existing unchanged references follow native rules, and native draft and layout validation still applies.",
+      "evidence": [
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "What a key may do"
+        },
+        {
+          "path": "internal/storage/editorial_authority.go",
+          "locator": "SaveEditorialDraft reference scope"
+        }
+      ]
+    },
+    {
+      "id": "retained-history-projection",
+      "statement": "History lists accept an optional positive before revision and a limit from 1 to 100, default 20; they return native summaries newest first with an exclusive next cursor. Detail requires a positive revision and decodes the retained schema. Responses use private, no-store, have no current-draft ETag, and HEAD returns no body. Both missing revisions and buffered responses pass the live authority and restore fence. History gives no revision restore, private-media delivery or authority to read referenced articles.",
+      "evidence": [
+        {
+          "path": "internal/editorialservice/history.go",
+          "locator": "ReadRevisions; ReadRevision; EncodeRevisionAndFence"
+        },
+        {
+          "path": "internal/storage/editorial_history.go",
+          "locator": "ReadEditorialRevisions; ReadEditorialRevision"
+        },
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "What a key may do"
         }
       ]
     },
@@ -158,74 +194,6 @@
         {
           "path": "internal/storage/personal_key_events.go",
           "locator": "event pools and metadata"
-        }
-      ]
-    },
-    {
-      "id": "retained-history-projection",
-      "statement": "History lists accept an optional positive before revision and a limit from 1 to 100, default 20; they return native summaries newest first with an exclusive next cursor. Detail requires a positive revision, decodes the retained schema and applies today's live private field permissions. Responses use private, no-store, have no current-draft ETag, and HEAD returns no body. Both missing revisions and buffered responses pass the live authority and restore fence. History gives no revision restore, private-media delivery or authority to read referenced articles.",
-      "evidence": [
-        {
-          "path": "internal/editorialservice/history.go",
-          "locator": "ReadRevisions; ReadRevision; EncodeRevisionAndFence"
-        },
-        {
-          "path": "internal/storage/editorial_history.go",
-          "locator": "ReadEditorialRevisions; ReadEditorialRevision"
-        },
-        {
-          "path": "docs/personal-integration-keys.md",
-          "locator": "Exact article authority"
-        }
-      ]
-    },
-    {
-      "id": "exact-analytics-operations",
-      "statement": "The eleven exact analytics IDs and HTTP routes are getAnalyticsSummary GET /api/v1/analytics/summary; getAnalyticsOverview GET /api/v1/analytics/overview; listAnalyticsArticles GET /api/v1/analytics/articles; getAnalyticsArticle GET /api/v1/analytics/articles/{id}; listAnalyticsListings GET /api/v1/analytics/listings; listAnalyticsReferrers GET /api/v1/analytics/referrers; listAnalyticsSearches GET /api/v1/analytics/searches; getAnalyticsNotFound GET /api/v1/analytics/not-found; getAnalyticsSettings GET /api/v1/analytics/settings; setAnalyticsSettings PUT /api/v1/analytics/settings; exportAnalytics GET /api/v1/analytics/export.csv. GET operations also support HEAD. All currently have semantic version 1. The eight report IDs, settings read, settings write and export are independent choices. No operation wildcard or future operation is granted.",
-      "evidence": [
-        {
-          "path": "internal/machineops/registry.go",
-          "locator": "definitions"
-        },
-        {
-          "path": "internal/machineops/routes.go",
-          "locator": "AnalyticsRoutes"
-        },
-        {
-          "path": "docs/personal-integration-keys.md",
-          "locator": "Exact site analytics authority"
-        }
-      ]
-    },
-    {
-      "id": "whole-site-owner-policy",
-      "statement": "Any site-scoped operation requires a key policy without global locale, type or article selectors, including mixed policies. Request filters are not permission boundaries. Analytics reports and export require a site-wide operator/editor/publisher or site-wide custom role with draft-read plus edit or publish; scoped accounts, translators and generic draft readers do not qualify. Settings, media metadata and navigation operations require a current unrestricted site operator. Exact content and editorial operations separately intersect current owner rights and applicable credential selectors. Rights are rechecked before data release.",
-      "evidence": [
-        {
-          "path": "docs/personal-integration-keys.md",
-          "locator": "Exact operation sections and native HTTP routes"
-        },
-        {
-          "path": "internal/storage/site_operation_policy.go",
-          "locator": "AllowsPerCallOperation and exact domain owner policies"
-        }
-      ]
-    },
-    {
-      "id": "exact-version-lifecycle",
-      "statement": "The session-only GET /api/v1/session/integration-keys/operations lists eligible exact operations and convenience presets. A preset captures its currently listed IDs; stored policy contains exact IDs and semantic versions. Metadata exposes operation_versions. Rotation preserves them; reduction may remove entries but cannot add an operation or upgrade its retained semantic version. A newer implementation does not silently expand an old key. Old versions remain inspectable and revocable but cannot execute a different current semantic version. Existing article/save/history permissions gain no analytics rights.",
-      "evidence": [
-        {
-          "path": "internal/machineops/registry.go",
-          "locator": "Set.Has; Set.Retain"
-        },
-        {
-          "path": "internal/httpapi/personal_key_operations.go",
-          "locator": "personalKeyOperations"
-        },
-        {
-          "path": "internal/storage/personal_key_record.go",
-          "locator": "operation_versions metadata"
         }
       ]
     },
@@ -248,746 +216,16 @@
       ]
     },
     {
-      "id": "editorial-discovery-and-creation",
-      "statement": "listArticles, listArticleFilters, listTypes, typeSchema, listEditorialModuleFields and listTranslations are independent reads. They apply current owner and credential restrictions before selection, counts and pagination, with current field projection. Translation discovery grants no sibling read by itself. createDraft independently creates an unpublished localized identity from the native input; it neither creates a translation relationship nor publishes. A key or owner restricted to an existing article cannot create identities. Creation has no idempotency token: inspect after an unknown outcome before trying again.",
+      "id": "upgrade-revokes-keys",
+      "statement": "Schema 316 replaces key operation lists with capabilities and refuses the upgrade while a key is still active, so revoke active keys before upgrading and issue new ones afterwards. Retired keys keep their metadata but no capabilities.",
       "evidence": [
         {
-          "path": "docs/personal-integration-keys.md",
-          "locator": "Exact operation sections and native HTTP routes"
+          "path": "docs/storage.md",
+          "locator": "Identity and logical schema: schemas 286–289, 316 and 317"
         },
         {
-          "path": "internal/machineops/registry.go",
-          "locator": "definitions: exact ID, semantic version, effect, scope and binding"
-        }
-      ]
-    },
-    {
-      "id": "publication-and-schedule-contract",
-      "statement": "publish and unpublish require their exact permission, current draft-read and publication rights, intersected article scope and a strong article If-Match. Native revision approval and publication rules still apply. getSchedule, schedule and cancelSchedule are separate permissions; all require current read/publish rights. Scheduling uses both article If-Match and expected schedule generation; cancellation uses only expected generation. A committed schedule retains the real actor. The worker rechecks that actor at execution; later key/connection expiry or revocation does not itself cancel it. An unacknowledged commit is never automatically replayed.",
-      "evidence": [
-        {
-          "path": "docs/personal-integration-keys.md",
-          "locator": "Exact operation sections and native HTTP routes"
-        },
-        {
-          "path": "internal/storage/schedule_operations.go",
-          "locator": "Shared native scheduling authority and receipt fences"
-        }
-      ]
-    },
-    {
-      "id": "settings-discussion-and-private-metadata",
-      "statement": "Each settings read/write and discussion read/moderation/policy operation is independently granted. General operations expose only version, time_zone, date_format, time_format and week_start: admin_email is absent from delegated input and output, including null/empty input; writes preserve its stored value. Discussion moderation and policy changes can immediately affect public comments. Media list permissions return private metadata only. Each domain retains its native preconditions and response limits.",
-      "evidence": [
-        {
-          "path": "docs/personal-integration-keys.md",
-          "locator": "Exact operation sections and native HTTP routes"
-        },
-        {
-          "path": "docs/remote-mcp.md",
-          "locator": "Explicit general CMS operations and domain-specific tools"
-        }
-      ]
-    },
-    {
-      "id": "navigation-write-contract",
-      "statement": "Navigation listing, menu reading, menu saving, location reading, assignment and deletion are separate operator-only site operations. Assignments partially change only named locations; an empty menu key clears an assignment and an empty list changes none. This native assignment operation has no ETag/CAS and is last-write-wins. Menu deletion uses the current strong menu If-Match, returns 204 and invalidates dependent locations; recreation continues audited versions. Unknown write outcomes require a read before retry.",
-      "evidence": [
-        {
-          "path": "docs/personal-integration-keys.md",
-          "locator": "Exact operation sections and native HTTP routes"
-        },
-        {
-          "path": "docs/remote-mcp.md",
-          "locator": "Explicit general CMS operations and domain-specific tools"
-        }
-      ]
-    },
-    {
-      "id": "seo-read-contract",
-      "statement": "listEditorialSEODrafts and getSEOOverview require draft-read plus edit in the intersected editorial scope; getArticleSEOFocus requires draft-read on its current article; getSiteSEOSettings requires a site-wide operator. All are independent read permissions. Focus phrases are private. List/overview respect scope before pages/totals, and quality counts retain native eligibility. Focus and site settings retain strong ETags. These read permissions grant no SEO write or publication.",
-      "evidence": [
-        {
-          "path": "docs/personal-integration-keys.md",
-          "locator": "Exact operation sections and native HTTP routes"
-        },
-        {
-          "path": "internal/seoreadservice/service.go",
-          "locator": "Read and EncodeAndFence"
-        }
-      ]
-    },
-    {
-      "id": "review-requests-and-decisions",
-      "statement": "Article review history, eligible reviewers, scoped review queue, request, decision, comment reads and appends are separately delegated. Requests pin a revision with the article tag. Only an eligible publisher distinct from requester and owner, respecting assignment, can decide with the review tag. Approval does not publish. Appending a comment requires draft read and edit or reviewer eligibility. Reuse the same site-wide request UUID with the original actor, review and body for an uncertain append. Comments have no version precondition.",
-      "evidence": [
-        {
-          "path": "internal/reviewservice/service.go",
-          "locator": "Command and ParseQuery"
-        },
-        {
-          "path": "internal/reviewservice/queue_comments.go",
-          "locator": "AppendComment"
-        },
-        {
-          "path": "docs/personal-integration-keys.md",
-          "locator": "Article editorial reviews"
-        }
-      ]
-    },
-    {
-      "id": "seo-write-contract",
-      "statement": "saveEditorialSEO patches the draft using the article tag. setArticleSEOFocus updates private phrases with the focus tag. Both require scoped draft read and edit. setSiteSEOSettings replaces site defaults with the settings tag and requires unrestricted operator authority. Defaults may change live metadata and indexing without publishing a draft.",
-      "evidence": [
-        {
-          "path": "internal/seowriteservice/service.go",
-          "locator": "Parse and EncodeAndFence"
-        },
-        {
-          "path": "docs/personal-integration-keys.md",
-          "locator": "saveEditorialSEO and setSiteSEOSettings"
-        }
-      ]
-    },
-    {
-      "id": "reversible-article-trash",
-      "statement": "trashArticle and restoreTrashedArticle are independent writes requiring draft read, publication authority and the strong article version. Trash withdraws publication, cancels pending schedules and revokes previews. Restoration retains the draft without restoring publication, schedules or previews. Neither operation purges or supports idempotent replay.",
-      "evidence": [
-        {
-          "path": "internal/httpapi/trash.go",
-          "locator": "trashArticle and restoreTrashedArticle"
-        },
-        {
-          "path": "docs/personal-integration-keys.md",
-          "locator": "Reversible article Trash operations"
-        }
-      ]
-    },
-    {
-      "id": "linked-translation-creation",
-      "statement": "createTranslation creates an unpublished edition in the source group. It requires the current source version and current draft revision, source draft read and destination create/read. Locale and article restrictions prevent creation. A type selector also governs references. The source layout and permitted copy_once and shared fields seed the new edition. Restricted seeds and private media selection can block creation. An occupied locale, even in Trash, conflicts. Inspect current translations after uncertain outcomes.",
-      "evidence": [
-        {
-          "path": "internal/editorialservice/translation_creation.go",
-          "locator": "TranslationCreation and CreateTranslation"
-        },
-        {
-          "path": "internal/remotemcp/translation_creation.go",
-          "locator": "translationCreationFields and createTranslationTool"
-        },
-        {
-          "path": "internal/httpapi/translation_creation_operations_test.go",
-          "locator": "HTTP, Desk and MCP creation receipts"
-        },
-        {
-          "path": "internal/storage/editorial_translation_creation.go",
-          "locator": "CreateEditorialTranslation and prepareTranslationReferences"
-        },
-        {
-          "path": "docs/personal-integration-keys.md",
-          "locator": "Current-source translation creation"
-        }
-      ]
-    },
-    {
-      "id": "restore-retained-revision",
-      "statement": "The exact restoreRevision operation needs current draft-read and edit authority on an eligible same-item target outside Trash. It appends a new draft under the current schema, retains protected values and reports missing localized terms in dropped_term_ids. Publication and schedules are unchanged. Historical references confer no additional target or file access. Unknown writes require inspecting current state before another attempt. POST /api/v1/content/{id}/revisions/{revision}/restore uses a strong current article If-Match and ignores body and query overrides. The committed Article returns with a new ETag. A stale precondition can yield 412 and an uncertain result 503 outcome-unknown.",
-      "evidence": [
-        {
-          "path": "internal/machineops/registry.go",
-          "locator": "restoreRevision"
-        },
-        {
-          "path": "internal/storage/editorial_revision_restoration.go",
-          "locator": "lockRevisionRestoration and RestoreEditorialRevision"
-        },
-        {
-          "path": "internal/storage/revision_history.go",
-          "locator": "DroppedTermIDs"
-        },
-        {
-          "path": "internal/httpapi/revision_restoration.go",
-          "locator": "authorityRestoreRevision and revisionRestorationUnknown"
-        },
-        {
-          "path": "internal/httpapi/revision_restoration_operations_test.go",
-          "locator": "restoreRevision"
-        }
-      ]
-    },
-    {
-      "id": "visitor-consent-operations",
-      "statement": "Site-wide operators can grant getConsentSettings, setConsentSettings, getConsentPolicies and getConsentReceipts independently without article, locale or type restrictions. Settings include policy and the default article slot diagnostic. Keep regional explicitly to preserve regional rules. Omission or null resets the defaults. History is limited to 128 policies or 50 receipt summaries, with an 8 MiB response limit. The settings ETag protects full replacement. Re-read settings after unknown outcomes. GET and PUT /api/v1/consent/settings use ETag and If-Match. Stale updates return 409. GET /api/v1/consent/policies and /receipts under the same prefix return distinct histories. No query parameters or administration email are included.",
-      "evidence": [
-        {
-          "path": "internal/machineops/registry.go",
-          "locator": "Consent operations and Requested"
-        },
-        {
-          "path": "internal/storage/site_operation_policy.go",
-          "locator": "getConsentSettings and setConsentSettings"
-        },
-        {
-          "path": "internal/consentservice/service.go",
-          "locator": "Settings, ResponseLimit and EncodeAndFence"
-        },
-        {
-          "path": "internal/storage/consent.go",
-          "locator": "prepareConsentSetting, ConsentPolicies and ConsentReceipts"
-        },
-        {
-          "path": "internal/httpapi/consent.go",
-          "locator": "registerConsent and setConsentSettings"
-        },
-        {
-          "path": "internal/httpapi/consent_machine_contract_test.go",
-          "locator": "getConsentSettings and setConsentSettings"
-        }
-      ]
-    },
-    {
-      "id": "localized-term-operations",
-      "statement": "listTaxonomyTerms shares locale-scoped draft-read access. Type and article restrictions cannot be used. Counts require an unrestricted site-wide operator. Continue with next as after. createTaxonomyTerm and updateTaxonomyTerm need separate approvals and an unrestricted operator without credential selectors. Creation returns a term_id. Updating an existing localization requires a complete prior expected_state of label, slug, description and parent_id. Missing descriptions become empty strings and absent parents use a zero UUID in that snapshot. Omitted outer parent_id preserves the shared hierarchy. Reload after a conflict or uncertain write. GET and POST use /api/v1/taxonomy/terms, with counts=1 for optional GET totals. PUT takes the ID in /api/v1/taxonomy/terms/{id}. A snapshot mismatch returns 409 and current state.",
-      "evidence": [
-        {
-          "path": "internal/machineops/routes.go",
-          "locator": "listTaxonomyTerms, createTaxonomyTerm and updateTaxonomyTerm"
-        },
-        {
-          "path": "internal/contentservice/taxonomy.go",
-          "locator": "ParseTaxonomyQuery and Taxonomy"
-        },
-        {
-          "path": "internal/contentservice/taxonomy_write.go",
-          "locator": "TaxonomyWriteInput.Storage and WriteTaxonomy"
-        },
-        {
-          "path": "internal/storage/taxonomy_operations.go",
-          "locator": "TaxonomyTermSnapshot and WriteOperationTaxonomyTerm"
-        },
-        {
-          "path": "internal/storage/taxonomy.go",
-          "locator": "TaxonomyTerm and setTaxonomyParent"
-        },
-        {
-          "path": "internal/httpapi/taxonomy_write.go",
-          "locator": "authorityTaxonomyWrite"
-        },
-        {
-          "path": "docs/site/examples/editorial-api.md",
-          "locator": "Create a category and rename it safely"
-        }
-      ]
-    },
-    {
-      "id": "measurement-settings",
-      "statement": "getMeasurementSettings and setMeasurementSettings are independent site-wide operator permissions without locale, type or article selectors. Each change requires the current strong measurement ETag, enabled and measurement_id. The ID must be G- followed by 1 to 32 uppercase ASCII letters or digits when enabled. A disabled setting can retain a valid ID or clear it. The saved settings and updated consent policy commit together. Check current state after conflicts or unknown outcomes. Neither operation grants visitor consent. GET and PUT /api/v1/measurement/settings use ETag and If-Match. Stale settings return 409. An uncertain write can return 503 outcome-unknown.",
-      "evidence": [
-        {
-          "path": "internal/measurementservice/service.go",
-          "locator": "Input.Validate, settings and EncodeAndFence"
-        },
-        {
-          "path": "internal/storage/measurement_operations.go",
-          "locator": "WriteOperationMeasurement"
-        },
-        {
-          "path": "internal/storage/measurement.go",
-          "locator": "ValidGA4MeasurementID and setMeasurementSettingTx"
-        },
-        {
-          "path": "internal/httpapi/measurement_machine_contract_test.go",
-          "locator": "TestMeasurementOperationsHTTPMCPContract"
-        },
-        {
-          "path": "internal/httpapi/measurement.go",
-          "locator": "registerMeasurement and authorityMeasurement"
-        }
-      ]
-    },
-    {
-      "id": "localized-term-deletion",
-      "statement": "deleteTaxonomyTerm needs its own unrestricted site-wide operator permission. Deleting one locale checks the complete prior label, slug, description and parent_id. Individual article rewrites can commit before deletion finishes, including live editions and pending schedules. Menu entries can be removed. Inspect the term and affected articles after stale, in_use, partial or unknown outcomes before deciding whether to continue. DELETE /api/v1/taxonomy/terms/{id}?locale=en takes expected_state in the personal-key JSON body. A stale or in-use result returns 409. A release failure after a commit can return 503 without progress.",
-      "evidence": [
-        {
-          "path": "internal/storage/taxonomy_delete_operations.go",
-          "locator": "DeleteOperationTaxonomyTerm"
-        },
-        {
-          "path": "internal/storage/taxonomy_delete.go",
-          "locator": "removeTermFromArticleTx and deleteTaxonomyLocalizationTx"
-        },
-        {
-          "path": "internal/contentservice/taxonomy_write.go",
-          "locator": "DeleteTaxonomy and EncodeTaxonomyDelete"
-        },
-        {
-          "path": "internal/httpapi/taxonomy_delete_operations.go",
-          "locator": "authorityDeleteTaxonomy"
-        }
-      ]
-    },
-    {
-      "id": "media-metadata-reads",
-      "statement": "listMediaMonths, getImageDescription, getMediaRights and listMediaRightsHistory each require separate site-wide operator permission without credential selectors. Media months count files by newest version in UTC. Supply the immutable version ID to the other three. Rights default to GLOBAL or accept two uppercase letters. Continue descending history with next as before even on a short page. Limit defaults to 50 and ranges from 1 to 100. Encoded pages fit 1 MiB. GET and HEAD expose current description and rights revisions as ETags only after an authority check. HEAD omits the body.",
-      "evidence": [
-        {
-          "path": "internal/mediaservice/metadata.go",
-          "locator": "ParseMetadataQuery, ReadMetadata and rightsHistoryPage"
-        },
-        {
-          "path": "internal/mediaservice/service.go",
-          "locator": "encodeAndFence"
-        },
-        {
-          "path": "internal/storage/media_library.go",
-          "locator": "MediaLibraryMonths"
-        },
-        {
-          "path": "internal/storage/site_operation_policy.go",
-          "locator": "AllowsSiteOperation"
-        },
-        {
-          "path": "internal/httpapi/media_metadata.go",
-          "locator": "authorityMediaMetadata"
-        }
-      ]
-    },
-    {
-      "id": "media-metadata-writes",
-      "statement": "setImageDescription and saveMediaRights are separate site-wide operator permissions. Each uses the matching metadata revision, initially zero. Empty description clears searchable library text. Rights replace the entire territory record. Omitted strings clear and explicit null text is invalid. Missing or null dates clear. No media delivery rights follow. Inspect current metadata before retrying an uncertain result. PUT requires a strong If-Match. An authorized revision mismatch returns 412 and the current ETag. A lost acknowledgement or post-commit release failure can return 503 without an ETag.",
-      "evidence": [
-        {
-          "path": "internal/mediaservice/write.go",
-          "locator": "RightsInput and EncodeWriteAndFence"
-        },
-        {
-          "path": "internal/storage/media_metadata_write.go",
-          "locator": "writeMediaMetadata"
-        },
-        {
-          "path": "internal/storage/image_descriptions.go",
-          "locator": "setImageDescriptionTx"
-        },
-        {
-          "path": "internal/storage/media_rights.go",
-          "locator": "saveMediaVersionRightsTx"
-        },
-        {
-          "path": "internal/httpapi/media_metadata_write.go",
-          "locator": "authorityMediaMetadataWrite"
-        }
-      ]
-    },
-    {
-      "id": "form-receipt-review",
-      "statement": "listFormSubmissions and getFormSubmission are independent permissions under the owner's current forms.review capability. Custom roles also require their native content.read_draft baseline. A separate article-read operation is unnecessary. A receipt uses the submitted language and type, with language restrictions applied before paging. Article restrictions are unavailable. Retained schema labels accompany currently visible submitted values. Notification settings are excluded. Integer values are strings. A linked draft ID conveys no draft permissions. Responses are bounded to 4 MiB and fenced against current authority and applicable field policy. A key may narrow by locale and submitted content type. GET /api/v1/form-submissions accepts limit and after. Read /api/v1/form-submissions/{key}/{id} without a query. HEAD is bodyless.",
-      "evidence": [
-        {
-          "path": "internal/storage/roles.go",
-          "locator": "parseRoleCapabilities"
-        },
-        {
-          "path": "internal/storage/form_review_operations.go",
-          "locator": "lockFormReviewOperation, ReadOperationFormSubmission and FenceFormReviewRelease"
-        },
-        {
-          "path": "internal/storage/form_review.go",
-          "locator": "listFormReceipts and formReceiptDetail"
-        },
-        {
-          "path": "internal/formservice/service.go",
-          "locator": "ParsePage, Value, Read and EncodeAndFence"
-        },
-        {
-          "path": "internal/httpapi/form_submission_operations.go",
-          "locator": "authorityFormSubmission"
-        }
-      ]
-    },
-    {
-      "id": "localized-library-text",
-      "statement": "setMediaTexts requires an unrestricted site-wide operator and a separate write grant. Supply both alt and caption for one immutable version and locale. An empty string clears that value. Repeating the same saved pair after trimming preserves its revision. Each canonical locale has its own counter starting at zero. Existing article placements keep their own copies. The write grants neither file access nor a text read. After a conflict or uncertain outcome, check current values before another save. PUT /api/v1/media/versions/{id}/texts?locale=en requires the current strong If-Match for that version and language.",
-      "evidence": [
-        {
-          "path": "internal/storage/media_library.go",
-          "locator": "GetMediaTexts and setMediaTextsTx"
-        },
-        {
-          "path": "internal/storage/media_text_operations.go",
-          "locator": "WriteOperationMediaTexts"
-        },
-        {
-          "path": "internal/storage/media_metadata_write.go",
-          "locator": "writeMediaMetadata"
-        },
-        {
-          "path": "internal/mediaservice/texts.go",
-          "locator": "TextInput and WriteTexts"
-        },
-        {
-          "path": "internal/httpapi/media_texts_write.go",
-          "locator": "authorityMediaTextsWrite"
-        }
-      ]
-    },
-    {
-      "id": "promote-form-receipt",
-      "statement": "createDraftFromFormSubmission is a separate write permission. The account must retain forms.review, content.edit and applicable field permissions. Current compatible schema and locale restrictions apply. Article restrictions are unavailable. A first promotion creates an unpublished draft and links it to the receipt in one transaction. Send title and slug. Legacy receipts need a locale on first promotion. While the link exists a repeat returns only the linked content_id without changing the item, even if it is now published or in Trash. Permanent purge clears the link. After an unknown outcome inspect the current receipt in Desk or via a separate getFormSubmission grant. Confirm a new draft is intended if purge or restore could have intervened. POST /api/v1/form-submissions/{key}/{id}/draft takes no query parameters. Personal keys may restrict language and submitted content type. Creation returns 201 and a linked repeat returns 200. An uncertain response can return 503 without an ID.",
-      "evidence": [
-        {
-          "path": "internal/storage/form_review_operations.go",
-          "locator": "lockFormReviewOperation and FenceFormReviewRelease"
-        },
-        {
-          "path": "internal/storage/form_promotion_operations.go",
-          "locator": "PromoteOperationFormSubmission"
-        },
-        {
-          "path": "internal/storage/form_review.go",
-          "locator": "promoteFormSubmissionTx and validateFormReceiptDraft"
-        },
-        {
-          "path": "internal/storage/content_purge.go",
-          "locator": "unlinkPurgedContent"
-        },
-        {
-          "path": "internal/formservice/promotion.go",
-          "locator": "PromotionInput and Promote"
-        },
-        {
-          "path": "internal/httpapi/form_promotion.go",
-          "locator": "authorityFormPromotion"
-        }
-      ]
-    },
-    {
-      "id": "active-theme-layouts",
-      "statement": "Grant listLayouts and request GET /api/v1/layouts without query parameters. The account must be able to read drafts. The active theme supplies the layouts array, sorted by key. Show editors the label and use the selected key for layout_key in a separately authorized draft save. An empty list can mean that the theme uses only its default templates or that the account and credential restrictions leave no eligible content. Keep the saved layout until the editor chooses a change. Refresh the choices after a theme switch.",
-      "evidence": [
-        {
-          "path": "internal/storage/schema_discovery_operations.go",
-          "locator": "lockSchemaRead and FenceSchemaRead"
-        },
-        {
-          "path": "internal/layoutservice/service.go",
-          "locator": "Read and EncodeAndFence"
-        },
-        {
-          "path": "internal/rendering/layout.go",
-          "locator": "Layout and Layouts"
-        },
-        {
-          "path": "internal/editorialservice/service.go",
-          "locator": "LayoutKey"
-        },
-        {
-          "path": "internal/httpapi/layout_operations.go",
-          "locator": "authorityLayouts"
-        }
-      ]
-    },
-    {
-      "id": "read-library-text",
-      "statement": "Grant getMediaTexts and request GET /api/v1/media/versions/{id}/texts?locale=en with exactly one language. Retain the strong ETag header. An operator can read any version on the site. Other draft readers can read only versions shared with editors. The requested language selects library defaults independently of the account’s editorial language. Personal keys with this permission cannot carry language, content type or article restrictions. Check the returned version_id and canonical locale before using the revision. An unsaved language returns empty alt and caption strings and revision zero. Reading these defaults grants no download or write access.",
-      "evidence": [
-        {
-          "path": "internal/storage/media_text_reads.go",
-          "locator": "CanReadMediaTexts, lockMediaTextsVisibility and FenceMediaTextsRead"
-        },
-        {
-          "path": "internal/storage/media_library.go",
-          "locator": "getMediaTexts"
-        },
-        {
-          "path": "internal/mediaservice/texts_read.go",
-          "locator": "ReadTexts and EncodeTextsReadAndFence"
-        },
-        {
-          "path": "internal/httpapi/media_texts_read.go",
-          "locator": "mediaTextsReadTarget and serveMediaTextsRead"
-        }
-      ]
-    },
-    {
-      "id": "role-discovery",
-      "statement": "listGrantCapabilities and listManagedUserRoles are separate reads for a current unrestricted site operator. The first returns capabilities and built-in roles with each allowed scope. The second lists custom roles in ID order with id, label, capabilities and version. Pass next unchanged as after until next is absent. The default page size is 50 and the range is 1 to 100. These grants authorize neither individual account access nor role or assignment changes. Use GET /api/v1/users/capabilities and GET /api/v1/users/roles. Language, type and article selectors are unavailable for keys with these permissions.",
-      "evidence": [
-        {
-          "path": "internal/roleservice/service.go",
-          "locator": "ParseQuery and capabilityMatrix"
-        },
-        {
-          "path": "internal/storage/site_operation_policy.go",
-          "locator": "AllowsSiteOperation"
-        },
-        {
-          "path": "internal/storage/roles.go",
-          "locator": "RoleDefinition and SiteRoles"
-        },
-        {
-          "path": "internal/httpapi/role_discovery_contract_test.go",
-          "locator": "TestRoleDiscoveryHTTPMCPContract"
-        },
-        {
-          "path": "internal/httpapi/role_discovery.go",
-          "locator": "authorityRoleDiscovery"
-        }
-      ]
-    },
-    {
-      "id": "custom-role-changes",
-      "statement": "Grant each change separately to a current unrestricted operator. Use createManagedUserRole with POST /api/v1/users/roles. Send updateManagedUserRole as PUT or deleteManagedUserRole as DELETE to /api/v1/roles/custom:training-reader. Keep the colon literal and provide the current strong If-Match on updates and deletions. Create and update require a label and a complete capabilities array. Omission and null are invalid. Use [] only to clear all capabilities. Include content.read_draft in every nonempty set. Built-in roles are fixed and custom roles cannot include site.operate. For a rename, keep the saved capabilities to preserve holder sessions. A capability change signs holders out and clears their outstanding password reset links. The update reports the number of affected accounts as signed_out. An identical save keeps the version. Reassign all holders in Desk before deleting a role. After a stale version, lost reply or 503 outcome-unknown, read the current role in Desk or with a separate listManagedUserRoles grant before deciding whether to retry. See docs/site/examples/editorial-api.md for paired HTTP and MCP requests.",
-      "evidence": [
-        {
-          "path": "internal/storage/roles.go",
-          "locator": "IsCustomRole and parseRoleCapabilities"
-        },
-        {
-          "path": "internal/storage/role_admin.go",
-          "locator": "updateManagedSiteRole, revokeRoleHolders and deleteManagedSiteRole"
-        },
-        {
-          "path": "internal/storage/role_operations.go",
-          "locator": "WriteOperationRole"
-        },
-        {
-          "path": "internal/storage/site_operation_policy.go",
-          "locator": "AllowsSiteOperation"
-        },
-        {
-          "path": "internal/roleservice/write.go",
-          "locator": "Write and EncodeRoleWriteAndFence"
-        },
-        {
-          "path": "internal/httpapi/role_write.go",
-          "locator": "authorityRoleWrite and roleWriteUnknown"
-        },
-        {
-          "path": "internal/httpapi/role_discovery_contract_test.go",
-          "locator": "TestRoleDiscoveryHTTPMCPContract"
-        }
-      ]
-    },
-    {
-      "id": "taxonomy-inspection",
-      "statement": "Give a current unrestricted site operator only the inspections needed. These reads reject keys scoped to a language, type or article. Under /api/v1/taxonomy/terms/{id}/, use taxonomyTermUsage for GET usage?locale=en, listTaxonomyAliases for GET aliases?locale=en and listTaxonomyTranslations for GET translations. Usage counts cover articles, live publications, schedules, menus and menu entries in the chosen language. A scheduled revision alone can place an article in the count. Treat the numbers as estimates for planning a change. The lists default to 50 entries and accept limit from 1 to 100. Pass next as after on the same list. Translation pages use a canonical locale. Alias pages return former slugs for the selected language and use a decoded slug as the cursor. Translation rows omit the description and shared parent even when set. Read the full localization through listTaxonomyTerms before preparing expected_state. None of these inspection permissions grants a change.",
-      "evidence": [
-        {
-          "path": "internal/contentservice/taxonomy_inspection.go",
-          "locator": "ParseTaxonomyInspectionQuery and EncodeTaxonomyInspection"
-        },
-        {
-          "path": "internal/storage/taxonomy_aliases.go",
-          "locator": "ListTaxonomyAliases"
-        },
-        {
-          "path": "internal/storage/taxonomy_translations.go",
-          "locator": "taxonomyTranslationWindow"
-        },
-        {
-          "path": "internal/storage/taxonomy_delete.go",
-          "locator": "termArticlesSQL and TaxonomyTermUsage"
-        },
-        {
-          "path": "internal/storage/site_operation_policy.go",
-          "locator": "AllowsSiteOperation"
-        },
-        {
-          "path": "internal/httpapi/taxonomy_inspection.go",
-          "locator": "authorityTaxonomyInspection"
-        },
-        {
-          "path": "internal/httpapi/taxonomy_inspection_contract_test.go",
-          "locator": "TestTaxonomyInspectionHTTPMCPContract"
-        }
-      ]
-    },
-    {
-      "id": "media-picker-reads",
-      "statement": "Grant listMediaSelections and mediaSelectionSummaries separately. These library reads reject keys restricted by locale, type or article. A draft reader sees versions shared with editors. A site-wide operator also sees private versions. Sharing is checked again before release. To browse images, request GET /api/v1/media/selections?kind=image&prefix=coast-. The filename prefix is literal. The file kind includes images too. Use limit from 1 to 100, with 50 as the default. Send next as before with the same filters. To refresh known versions, request GET /api/v1/media/selections/summaries with 1 to 100 comma-separated version UUIDs in one ids parameter. Match items by version_id. Repeated IDs collapse. Missing, inaccessible and other-site versions are omitted. A file_id identifies a group of versions. The bytes value is a length. Neither read delivers the file or grants publication.",
-      "evidence": [
-        {
-          "path": "internal/mediaservice/selections.go",
-          "locator": "ParseSelectionQuery and EncodeSelectionsAndFence"
-        },
-        {
-          "path": "internal/storage/media_editorial.go",
-          "locator": "EditorialMediaVersion, editorialMediaVersions and editorialMediaSummaries"
-        },
-        {
-          "path": "internal/storage/media_selection_operations.go",
-          "locator": "ReadOperationMediaSelections and fenceMediaSelections"
-        },
-        {
-          "path": "internal/storage/site_operation_policy.go",
-          "locator": "AllowsSiteOperation"
-        },
-        {
-          "path": "internal/httpapi/media_selection_reads.go",
-          "locator": "authorityMediaSelections"
-        },
-        {
-          "path": "internal/httpapi/media_texts_read_contract_test.go",
-          "locator": "TestMediaTextsReadHTTPMCPContract"
-        }
-      ]
-    },
-    {
-      "id": "managed-account-reads",
-      "statement": "Give each account read its own permission. The owner must be an unrestricted site operator. Keys with a language, type or article restriction cannot use these reads. For a breakdown without usernames, grant countManagedUsers and request GET /api/v1/users/counts without query parameters. The response includes total and one entry in roles per effective role with holders. With more than 1,024 held roles, the request fails with HTTP 503 instead of returning incomplete totals. Grant listManagedUsers for GET /api/v1/users. Filter by role or username prefix. Lists default to 50 items and accept limit from 1 to 100. Keep the filters and pass the returned next username as after. Use getManagedUser with GET /api/v1/users/{id} for an account and its current ETag. Account reads include the username, role, any language or article restriction and the presence of sign-in methods. They omit email addresses and credentials. An account erased before the final check cannot appear in the response. These permissions grant no changes.",
-      "evidence": [
-        {
-          "path": "internal/roleservice/accounts.go",
-          "locator": "ParseAccountQuery, accountView, ReadAccounts and accountCounts"
-        },
-        {
-          "path": "internal/storage/user_admin.go",
-          "locator": "QueryManagedSiteUsers and ManagedSiteUserCountsBounded"
-        },
-        {
-          "path": "internal/storage/managed_account_release.go",
-          "locator": "FenceManagedAccountRelease"
-        },
-        {
-          "path": "internal/storage/site_operation_policy.go",
-          "locator": "AllowsSiteOperation"
-        },
-        {
-          "path": "internal/httpapi/managed_accounts.go",
-          "locator": "authorityManagedAccounts and managedAccountsFailure"
-        },
-        {
-          "path": "internal/httpapi/role_discovery_contract_test.go",
-          "locator": "TestRoleDiscoveryHTTPMCPContract"
-        }
-      ]
-    },
-    {
-      "id": "host-redirect-reads",
-      "statement": "Grant listSiteRedirects for GET /api/v1/redirects and listPrefixRedirects for GET /api/v1/redirects/patterns separately. Each requires an unrestricted site operator. Keys with a language, type or article restriction cannot use these reads. The server selects the publication host. Only the exact list accepts q, a literal case-sensitive path fragment of up to 256 UTF-8 bytes. Both lists default to 50 items and accept limit from 1 to 100. Use next as after on the same list. Keep the final /* on a prefix cursor. A private publication can retain exact aliases with public set to false and no target_path. Withdrawal removes the article’s aliases. Prefix rules can exist before the deployment applies them. Check the prefix page’s enabled value. Neither read grants redirect changes.",
-      "evidence": [
-        {
-          "path": "internal/redirectservice/read.go",
-          "locator": "ParseQuery and EncodeAndFence"
-        },
-        {
-          "path": "internal/storage/site_redirects.go",
-          "locator": "SiteRedirects"
-        },
-        {
-          "path": "internal/storage/pattern_redirects.go",
-          "locator": "ListPatternRedirects"
-        },
-        {
-          "path": "internal/storage/publication.go",
-          "locator": "unpublishLocked"
-        },
-        {
-          "path": "internal/storage/site_operation_policy.go",
-          "locator": "AllowsSiteOperation"
-        },
-        {
-          "path": "internal/httpapi/redirect_reads.go",
-          "locator": "authorityRedirectRead"
-        },
-        {
-          "path": "internal/httpapi/redirect_reads_contract_test.go",
-          "locator": "TestRedirectDiscoveryHTTPMCPContract"
-        }
-      ]
-    },
-    {
-      "id": "operational-reports",
-      "statement": "For a current unrestricted site operator, grant getSiteHealth for GET /api/v1/site/health or getCrawlerReadiness for GET /api/v1/site/crawler-readiness. Each grant is separate. Omit query parameters and the trailing question mark. Neither report accepts keys with language, type or article restrictions. Site health returns the database engine, the numeric part of the server version and the core migration journal. Check schema.dirty and compare schema.version with schema.required. A match does not verify backups, mail or theme behavior. Crawler readiness gives the configured public origin, robots and sitemap URLs. If runtime is null, the host did not report its settings. A runtime object with false flags explicitly reports disabled services. Check public_content_api and llms_txt independently. The list in runtime.configured_routes contains up to 32 configured paths. The report makes no external requests. A listed route can be unavailable or point to an alias. See docs/site/examples/editorial-api.md for examples of both reports.",
-      "evidence": [
-        {
-          "path": "internal/diagnosticsservice/read.go",
-          "locator": "Read and EncodeAndFence"
-        },
-        {
-          "path": "internal/diagnosticsservice/crawler.go",
-          "locator": "PrepareCrawlerReadiness"
-        },
-        {
-          "path": "internal/storage/database_health.go",
-          "locator": "DatabaseHealth and serverVersionNumber"
-        },
-        {
-          "path": "internal/storage/site_operation_policy.go",
-          "locator": "AllowsSiteOperation"
-        },
-        {
-          "path": "internal/httpserver/agent_discovery.go",
-          "locator": "maxAgentDiscoveryPaths and ValidateAgentDiscovery"
-        },
-        {
-          "path": "internal/httpapi/diagnostic_reads.go",
-          "locator": "authorityDiagnosticRead"
-        },
-        {
-          "path": "internal/httpapi/diagnostic_reads_contract_test.go",
-          "locator": "TestDiagnosticReadsHTTPMCPContract"
-        }
-      ]
-    },
-    {
-      "id": "account-audit-reads",
-      "statement": "Grant listAccountActivity for GET /api/v1/users/activity and listManagedUserGrantHistory for GET /api/v1/users/{id}/grant-history separately. The operator must have unrestricted site access. Credentials with a locale, type or article restriction are refused. Filter activity by the subject account’s user UUID or a custom role. Use kind to select role or account activity. A role definition can change while its holders keep the same role ID. To see how one live account’s assigned role or scope changed, compare before and after in its grant history. Both lists return the newest entries first. They default to 50 entries and accept limit from 1 to 100. Pass next as before on the same list. Activity uses an audit UUID. Grant history uses a decimal version string. Keep results private. An audit entry can retain an erased account’s ID without its username.",
-      "evidence": [
-        {
-          "path": "internal/roleservice/audit.go",
-          "locator": "ParseAuditQuery, ReadAudit and EncodeAuditAndFence"
-        },
-        {
-          "path": "internal/storage/account_audit.go",
-          "locator": "AccountAudit"
-        },
-        {
-          "path": "internal/storage/user_admin.go",
-          "locator": "ManagedUserGrantHistory"
-        },
-        {
-          "path": "internal/storage/managed_account_release.go",
-          "locator": "FenceManagedAccountRelease"
-        },
-        {
-          "path": "internal/storage/site_operation_policy.go",
-          "locator": "AllowsSiteOperation"
-        },
-        {
-          "path": "internal/httpapi/account_audit_reads.go",
-          "locator": "authorityAccountAudit"
-        }
-      ]
-    },
-    {
-      "id": "operator-schema-reads",
-      "statement": "Use getTypeSettings with GET /api/v1/types/{id}/settings or getFieldGroup with GET /api/v1/field-groups/{location}/{key}. Grant the reads separately to an unrestricted operator. Keys with language, type or article restrictions are refused. Omit the query string and retain the strong ETag. An active type with no saved settings has version 0. If settings.supports is absent, every editor box is available. An empty array leaves only the title and the type’s fields. Choose options, category, tag or users and the exact field group key. An empty group returns fields as an empty array. Definitions include private instructions, conditions, choices and defaults. They exclude saved option, taxonomy and account values. Use typeSchema for article fields. The examples in docs/site/examples/editorial-api.md show both configuration reads.",
-      "evidence": [
-        {
-          "path": "internal/schemaservice/configuration.go",
-          "locator": "ReadFieldGroupDefinition, ReadConfiguration and EncodeConfigurationAndFence"
-        },
-        {
-          "path": "internal/storage/type_settings.go",
-          "locator": "TypeSettings and scanTypeSettings"
-        },
-        {
-          "path": "internal/storage/field_group_definitions.go",
-          "locator": "OptionPage, TaxonomyFieldGroup and UserFieldGroup"
-        },
-        {
-          "path": "internal/storage/field.go",
-          "locator": "FieldDefinition"
-        },
-        {
-          "path": "internal/storage/site_operation_policy.go",
-          "locator": "AllowsSiteOperation"
-        },
-        {
-          "path": "internal/httpapi/schema_configuration.go",
-          "locator": "authoritySchemaConfiguration"
+          "path": "internal/storage/migrations/postgres/000316_drop_personal_key_operations.up.sql",
+          "locator": "active key guard"
         }
       ]
     }

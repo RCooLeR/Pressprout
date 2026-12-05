@@ -4478,7 +4478,8 @@ test("featured images follow revision and public rendition approval", {timeout: 
       await button(dialog, "Set featured image").click();
       await dialog.waitFor({state:"detached"});
     };
-    await openEditorialSession(editor, admin, "browser-editor", password);
+    // A writer has no media capability, so retracting the image from editors makes it unavailable.
+    await openEditorialSession(editor, admin, "browser-writer", password);
     await button(editor, "New article").click();
     await field(editor, "Content type").selectOption({label: "Book"});
     await field(editor, "Title").fill(title);
@@ -5762,7 +5763,8 @@ test("article redirects use the current canonical path and preserve draft edits"
     await button(operator, "Previous redirects").click();
     await visible(row(operator, seedPath(0)));
 
-    await openEditorialSession(author, admin, "browser-editor", password);
+    // Article redirects come with SEO, which a publisher does not hold.
+    await openEditorialSession(author, admin, "browser-publisher", password);
     await select(author, editedTitle);
     await visible(field(author, "Title"));
     assert.equal(await redirects(author).count(), 0);
@@ -6451,7 +6453,8 @@ test("taxonomy aliases follow renames and can be released for reuse", {timeout: 
     await visible(reader.getByRole("heading", {name:"Other trail", exact:true}));
 
     const editorPage = await browser.newPage({locale: "en-US"});
-    await signIn(editorPage, admin, "browser-editor", password);
+    // Editors manage categories; a publisher has no taxonomy capability.
+    await signIn(editorPage, admin, "browser-publisher", password);
     assert.equal(await menuEntry(editorPage, "Categories").count(), 0);
     const denied = await editorPage.evaluate(async id => (await fetch(`/api/v1/taxonomy/terms/${id}/aliases?locale=uk`)).status, original.term_id);
     assert.equal(denied, 403);

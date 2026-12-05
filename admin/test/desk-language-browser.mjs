@@ -63,7 +63,7 @@ test("the publishing desk switches interface language without changing the curre
         if (path === "/api/v1/session") return route.fulfill({json:{
           username:role, role, site_id:id(6), user_id:id(limited ? 7 : 8), public_origin:"https://public.example",
           capabilities:["content", ...(limited ? [] : ["publish", "seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"])],
-          ...(limited ? {locale:"uk", content_id:article.content_id} : {}),
+          ...(limited ? {locale:"uk"} : {}),
         }});
         if (path === "/api/v1/types") return route.fulfill({json:{items:[type]}});
         if (path === "/api/v1/types/" + type.type_id) return route.fulfill({json:{version:1, definition:{...type, fields:[]}}});
@@ -109,7 +109,8 @@ test("the publishing desk switches interface language without changing the curre
     const translator = await openDesk("translator", "uk-UA", {width:320, height:860});
     await status(translator, "Показано 1 статтю").waitFor();
     assert.equal(await language(translator), "uk");
-    assert.equal(await button(translator, "Нова стаття").count(), 0);
+    // Content within one language includes creating articles in it.
+    assert.equal(await button(translator, "Нова стаття").count(), 1);
     assert.equal(await menuEntry(translator, "Кошик").count(), 0);
     assert.equal(await menuEntry(translator, "Діагностика").count(), 0);
     assert.equal(await translator.locator(".ps-article-library tbody tr").count(), 1);

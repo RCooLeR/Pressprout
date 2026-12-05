@@ -116,7 +116,7 @@ export const usersMessages = defineMessages("features/users/users-messages", [
   "An administrator changes roles on the Users screen.",
   "Your data",
   "Export my account",
-  "What each role may do on this site. A grant can also narrow a role to one language or one article; the site always keeps one site-wide administrator.",
+  "What each role may do on this site. A grant can also narrow a role to one language; the site always keeps one site-wide administrator.",
   "Could not load the roles.",
   "Loading roles…",
   "Capabilities by role",

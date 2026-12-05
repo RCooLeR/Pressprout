@@ -674,7 +674,7 @@
       }
     ]
   },
-  "facts_sha256": "d47214e29bc879911762bd35a7151f62e1703ef8af4b4048c08cdc1f0d1bc6f7",
+  "facts_sha256": "b3c6e26065e45805cc3fe9261b908740700ea5a68527a9fb6c1f36e757078649",
   "title": "Enable GA4 on public articles and verify visitor consent",
   "topic_id": "measurement.ga4"
 }

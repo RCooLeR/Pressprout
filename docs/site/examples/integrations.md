@@ -3,28 +3,26 @@
 These examples accompany the [personal-key guide](../locales/en/api.integration-keys.json)
 and [remote MCP guide](../locales/en/ai.remote-mcp.json). They describe the eleven
 analytics operations implemented in `b8c37f89603b9ec9dd9fb9958c2cac1ba3e3227d`.
-An existing article key or article MCP grant gains none of these permissions.
+A personal key without the analytics capability, and an article MCP grant,
+gain none of these operations.
 
 ## Create a key for one reporting job
 
-![Integration key form named Nightly traffic report, with only Read analytics overview selected among the analytics operations and content selectors disabled.](../assets/images/analytics-key-english.png)
+Open **Profile → Integration keys**, choose **Create key**, and select only the
+**Analytics** capability. It covers the reports, the analytics settings and the
+export. Whole-site analytics cannot be combined with a language. Choose an
+explicit expiry within 90 days before creating the key. Store the one-time
+credential in the job's server-side secret manager.
 
-Open **Profile → Integration keys**, choose **Create key**, and select **Read
-analytics overview**. Leave unused permissions off. Whole-site analytics cannot
-be combined with a language, content type or article restriction. The screenshot
-leaves expiry blank; choose an explicit expiry within 90 days before creating
-the key. Store the one-time credential in the job's server-side secret manager.
-
-The owner needs site-wide analytics-reader rights. Settings read and write each
-require an operator owner and their own explicit permission. Export also has a
-separate permission. The complete [operation table](../../personal-integration-keys.md#what-a-key-may-do)
-maps each choice to its HTTP route.
+The owner must hold the analytics capability without a language. The complete
+[operation table](../../personal-integration-keys.md#what-a-key-may-do) maps
+each operation to its capability and HTTP route.
 
 ## Read a report from a server process
 
 This Node.js example expects the deployment to supply `PRESSPROUT_ADMIN_ORIGIN`
 as the HTTPS Desk origin and `PRESSPROUT_INTEGRATION_KEY` through its secret
-manager. The key must grant `getAnalyticsOverview`. Run it on the server, with no
+manager. The key must hold the analytics capability. Run it on the server, with no
 Desk cookie or browser `Origin` header. Its output is private reporting data.
 
 ```javascript
@@ -51,11 +49,11 @@ The default overview uses the last 30 site-calendar days through today. For a
 specific interval, set `from` and `to` query parameters as `YYYY-MM-DD`. Report
 dates follow the site's calendar and native retention rules. Calls read live
 counters; separate requests are not one consistent snapshot. A date, locale or
-article filter changes the report, not the key's permission scope.
+article filter changes the report, not the key's capabilities.
 
-For settings, GET `/api/v1/analytics/settings` with `getAnalyticsSettings`, retain
+For settings, GET `/api/v1/analytics/settings` (`getAnalyticsSettings`), retain
 the strong `ETag` response header, then PUT both booleans with that exact tag in
-`If-Match` and `setAnalyticsSettings` permission:
+`If-Match` (`setAnalyticsSettings`):
 
 ```json
 {"enabled":true,"not_found_monitor":true}
@@ -84,8 +82,8 @@ versions; later operations do not enter an already approved connection.
 
 For a reporting-only connection, select **Read analytics overview** and leave
 settings changes and export off. The connection remains subject to the approving
-account's current rights, Desk session, expiry and revocation. An article-scoped
-account cannot approve whole-site reports.
+account's current rights, Desk session, expiry and revocation. An account
+limited to one language cannot approve whole-site reports.
 
 ## Call approved tools
 

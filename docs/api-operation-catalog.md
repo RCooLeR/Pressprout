@@ -8,7 +8,7 @@ General admin operations use the existing authenticated cookie session. The Open
 
 `article`, `save`, `listRevisions`, `getRevision` and the eleven analytics and six discussion operation IDs report `machine_http: personal_key`, with `credential: cookie_or_personal_key`, and `admin_mcp: remote_oauth`. Article/history metadata retains exact `editorial_mcp` shared-authority relationships. Analytics and discussion use a separate `admin_mcp_relation` with transport `remote_admin`, the exact existing operation ID as tool name and relation `shared_authority`. Exact ID/method/path/tool validation rejects an unrelated adapter claim. OAuth tokens are accepted only at the MCP transport, never as a REST credential alternative.
 
-Other entries keep their existing unsupported machine/MCP readiness. Existing editorial bridge/related-domain relationships remain distinct. Operation readiness describes an implemented adapter; live owner grants, exact approved IDs/versions, selectors, deployment availability and final response authority remain mandatory. Request preset labels and catalog group names never confer future permissions. [Remote MCP](remote-mcp.md) describes explicit article and site operation opt-ins.
+Other entries keep their existing unsupported machine/MCP readiness. Existing editorial bridge/related-domain relationships remain distinct. Operation readiness describes an implemented adapter; live owner grants, a personal key's capabilities and language or an MCP grant's exact approved IDs/versions, deployment availability and final response authority remain mandatory. Request preset labels and catalog group names never confer future permissions. [Remote MCP](remote-mcp.md) describes explicit article and site operation opt-ins.
 
 This catalog covers registered admin HTTP operations, not every CLI or background-worker action. Module installation and activation remain operator CLI operations; backup HTTP access is status-oriented; job administration is specific to each implemented workflow. It adds neither missing admin routes nor public reader navigation, taxonomy, search or settings routes.
 
@@ -16,7 +16,7 @@ This catalog covers registered admin HTTP operations, not every CLI or backgroun
 
 | Field | Meaning |
 | --- | --- |
-| `domain` / `scope` | Descriptive business grouping and the resource context currently handled. Scope is not a new key constraint or permission grant. |
+| `domain` / `scope` | Descriptive business grouping and the resource context currently handled. Scope is not a key constraint or permission grant; the [key reference](personal-integration-keys.md#what-a-key-may-do) lists the capability each machine operation needs. |
 | `credential` / `interaction` | Existing credential path and whether the operation is business work, account self-service, human proof, a protocol ceremony, transfer, delegated editorial work, discovery or embedded application dispatch. |
 | `effects` | Known direct/domain effects, including possible branches. These are not a whole-program guarantee that no other consequence can occur. |
 | `preconditions` | Reviewed current mechanisms such as version CAS, saved revision, scoped grant or human secret. Existing schemas and services define the complete input and authority rules. |

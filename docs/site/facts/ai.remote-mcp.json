@@ -183,7 +183,7 @@
     },
     {
       "id": "retained-history-tools",
-      "statement": "list_article_revisions accepts optional positive before and limit from 1 to 100, default 20, and returns native summaries newest first with an exclusive next cursor. get_article_revision requires a positive revision and returns the retained native snapshot with today's private field projection. Neither accepts an article ID: both use the selected article. History has no current-draft etag and does not restore or publish revisions, deliver private media or grant referenced-article reads. The latest retained revision may contain the current body. Reads, missing revisions and buffered results are checked against current authority and restore state before release.",
+      "statement": "list_article_revisions accepts optional positive before and limit from 1 to 100, default 20, and returns native summaries newest first with an exclusive next cursor. get_article_revision requires a positive revision and returns the retained native snapshot. Neither accepts an article ID: both use the selected article. History has no current-draft etag and does not restore or publish revisions, deliver private media or grant referenced-article reads. The latest retained revision may contain the current body. Reads, missing revisions and buffered results are checked against current authority and restore state before release.",
       "evidence": [
         {
           "path": "internal/remotemcp/native_history.go",
@@ -257,7 +257,7 @@
     },
     {
       "id": "publication-and-schedule-contract",
-      "statement": "publish and unpublish require their exact permission, current draft-read and publication rights, intersected article scope and a strong article If-Match. Native revision approval and publication rules still apply. getSchedule, schedule and cancelSchedule are separate permissions; all require current read/publish rights. Scheduling uses both article If-Match and expected schedule generation; cancellation uses only expected generation. A committed schedule retains the real actor. The worker rechecks that actor at execution; later key/connection expiry or revocation does not itself cancel it. An unacknowledged commit is never automatically replayed.",
+      "statement": "publish and unpublish require their exact permission, current draft-read and publication rights within the owner's language and a strong article If-Match. Native revision approval and publication rules still apply. getSchedule, schedule and cancelSchedule are separate permissions; all require current read/publish rights. Scheduling uses both article If-Match and expected schedule generation; cancellation uses only expected generation. A committed schedule retains the real actor. The worker rechecks that actor at execution; later key/connection expiry or revocation does not itself cancel it. An unacknowledged commit is never automatically replayed.",
       "evidence": [
         {
           "path": "docs/personal-integration-keys.md",
@@ -313,7 +313,7 @@
     },
     {
       "id": "general-editorial-workflow",
-      "statement": "General format-4 grants can separately approve listArticles/listArticleFilters, listTypes/typeSchema/listEditorialModuleFields, listTranslations and createDraft. These are independent from legacy get_saved_article/save_draft/history tools. Per-call article targets come from explicit content_id arguments and must remain within the approving real account's current native rights. createDraft takes the native creation object with explicit type_id/locale, creates no publication or translation relationship, and has no idempotent replay. API-key global selectors are not an additional OAuth consent selector.",
+      "statement": "General format-4 grants can separately approve listArticles/listArticleFilters, listTypes/typeSchema/listEditorialModuleFields, listTranslations and createDraft. These are independent from legacy get_saved_article/save_draft/history tools. Per-call article targets come from explicit content_id arguments and must remain within the approving real account's current native rights. createDraft takes the native creation object with explicit type_id/locale, creates no publication or translation relationship, and has no idempotent replay. A personal key's language is not an additional OAuth consent selector.",
       "evidence": [
         {
           "path": "docs/remote-mcp.md",
@@ -373,7 +373,7 @@
     },
     {
       "id": "linked-translation-creation",
-      "statement": "createTranslation creates an unpublished edition in the source group. It requires the current source version and current draft revision, source draft read and destination create/read. Locale and article restrictions prevent creation. A type selector also governs references. The source layout and permitted copy_once and shared fields seed the new edition. Restricted seeds and private media selection can block creation. An occupied locale, even in Trash, conflicts. Inspect current translations after uncertain outcomes.",
+      "statement": "createTranslation creates an unpublished edition in the source group. It requires the current source version and current draft revision, source draft read and destination create/read. A language restriction prevents creation. The source layout and permitted copy_once and shared fields seed the new edition. Restricted seeds and private media selection can block creation. An occupied locale, even in Trash, conflicts. Inspect current translations after uncertain outcomes.",
       "evidence": [
         {
           "path": "internal/editorialservice/translation_creation.go",
@@ -425,7 +425,7 @@
     },
     {
       "id": "visitor-consent-operations",
-      "statement": "Site-wide operators can grant getConsentSettings, setConsentSettings, getConsentPolicies and getConsentReceipts independently without article, locale or type restrictions. Settings include policy and the default article slot diagnostic. Keep regional explicitly to preserve regional rules. Omission or null resets the defaults. History is limited to 128 policies or 50 receipt summaries, with an 8 MiB response limit. The settings ETag protects full replacement. Re-read settings after unknown outcomes. General CMS read tools take empty arguments under admin:read. The admin:write tool takes if_match and editable settings as top-level arguments. Settings receipts contain data and etag. A stale write reports conflict and etag.",
+      "statement": "Site-wide operators can grant getConsentSettings, setConsentSettings, getConsentPolicies and getConsentReceipts independently without a language restriction. Settings include policy and the default article slot diagnostic. Keep regional explicitly to preserve regional rules. Omission or null resets the defaults. History is limited to 128 policies or 50 receipt summaries, with an 8 MiB response limit. The settings ETag protects full replacement. Re-read settings after unknown outcomes. General CMS read tools take empty arguments under admin:read. The admin:write tool takes if_match and editable settings as top-level arguments. Settings receipts contain data and etag. A stale write reports conflict and etag.",
       "evidence": [
         {
           "path": "internal/machineops/registry.go",
@@ -455,7 +455,7 @@
     },
     {
       "id": "localized-term-operations",
-      "statement": "listTaxonomyTerms shares locale-scoped draft-read access. Type and article restrictions cannot be used. Counts require an unrestricted site-wide operator. Continue with next as after. createTaxonomyTerm and updateTaxonomyTerm need separate approvals and an unrestricted operator without credential selectors. Creation returns a term_id. Updating an existing localization requires a complete prior expected_state of label, slug, description and parent_id. Missing descriptions become empty strings and absent parents use a zero UUID in that snapshot. Omitted outer parent_id preserves the shared hierarchy. Reload after a conflict or uncertain write. The reader requests admin:read and uses counts:true for totals. Each writer uses admin:write. Update arguments include term_id.",
+      "statement": "listTaxonomyTerms shares locale-scoped draft-read access. Counts require an unrestricted site-wide operator. Continue with next as after. createTaxonomyTerm and updateTaxonomyTerm need separate approvals and an unrestricted operator. Creation returns a term_id. Updating an existing localization requires a complete prior expected_state of label, slug, description and parent_id. Missing descriptions become empty strings and absent parents use a zero UUID in that snapshot. Omitted outer parent_id preserves the shared hierarchy. Reload after a conflict or uncertain write. The reader requests admin:read and uses counts:true for totals. Each writer uses admin:write. Update arguments include term_id.",
       "evidence": [
         {
           "path": "internal/machineops/routes.go",
@@ -489,7 +489,7 @@
     },
     {
       "id": "measurement-settings",
-      "statement": "getMeasurementSettings and setMeasurementSettings are independent site-wide operator permissions without locale, type or article selectors. Each change requires the current strong measurement ETag, enabled and measurement_id. The ID must be G- followed by 1 to 32 uppercase ASCII letters or digits when enabled. A disabled setting can retain a valid ID or clear it. The saved settings and updated consent policy commit together. Check current state after conflicts or unknown outcomes. Neither operation grants visitor consent. The admin:read tool takes no fields. The admin:write tool accepts if_match and the two setting values. Success returns data and etag.",
+      "statement": "getMeasurementSettings and setMeasurementSettings are independent site-wide operator permissions. Each change requires the current strong measurement ETag, enabled and measurement_id. The ID must be G- followed by 1 to 32 uppercase ASCII letters or digits when enabled. A disabled setting can retain a valid ID or clear it. The saved settings and updated consent policy commit together. Check current state after conflicts or unknown outcomes. Neither operation grants visitor consent. The admin:read tool takes no fields. The admin:write tool accepts if_match and the two setting values. Success returns data and etag.",
       "evidence": [
         {
           "path": "internal/measurementservice/service.go",
@@ -537,7 +537,7 @@
     },
     {
       "id": "media-metadata-reads",
-      "statement": "listMediaMonths, getImageDescription, getMediaRights and listMediaRightsHistory each require separate site-wide operator permission without credential selectors. Media months count files by newest version in UTC. Supply the immutable version ID to the other three. Rights default to GLOBAL or accept two uppercase letters. Continue descending history with next as before even on a short page. Limit defaults to 50 and ranges from 1 to 100. Encoded pages fit 1 MiB. Approve each admin:read tool. listMediaMonths takes an empty object. Other calls require version_id. Description and rights results contain revision and rights_revision respectively.",
+      "statement": "listMediaMonths, getImageDescription, getMediaRights and listMediaRightsHistory each require separate site-wide operator permission. Media months count files by newest version in UTC. Supply the immutable version ID to the other three. Rights default to GLOBAL or accept two uppercase letters. Continue descending history with next as before even on a short page. Limit defaults to 50 and ranges from 1 to 100. Encoded pages fit 1 MiB. Approve each admin:read tool. listMediaMonths takes an empty object. Other calls require version_id. Description and rights results contain revision and rights_revision respectively.",
       "evidence": [
         {
           "path": "internal/mediaservice/metadata.go",
@@ -589,7 +589,7 @@
     },
     {
       "id": "form-receipt-review",
-      "statement": "listFormSubmissions and getFormSubmission are independent permissions under the owner's current forms.review capability. Custom roles also require their native content.read_draft baseline. A separate article-read operation is unnecessary. A receipt uses the submitted language and type, with language restrictions applied before paging. Article restrictions are unavailable. Retained schema labels accompany currently visible submitted values. Notification settings are excluded. Integer values are strings. A linked draft ID conveys no draft permissions. Responses are bounded to 4 MiB and fenced against current authority and applicable field policy. Request admin:read and approve each required tool. List accepts limit and after. Detail requires form_key and submission_id.",
+      "statement": "listFormSubmissions and getFormSubmission are independent permissions under the owner's current forms capability. A separate article-read operation is unnecessary. A receipt uses the submitted language and type, with language restrictions applied before paging. Retained schema labels accompany currently visible submitted values. Notification settings are excluded. Integer values are strings. A linked draft ID conveys no draft permissions. Responses are bounded to 4 MiB and fenced against current authority. Request admin:read and approve each required tool. List accepts limit and after. Detail requires form_key and submission_id.",
       "evidence": [
         {
           "path": "internal/storage/roles.go",
@@ -641,7 +641,7 @@
     },
     {
       "id": "promote-form-receipt",
-      "statement": "createDraftFromFormSubmission is a separate write permission. The account must retain forms.review, content.edit and applicable field permissions. Current compatible schema and locale restrictions apply. Article restrictions are unavailable. A first promotion creates an unpublished draft and links it to the receipt in one transaction. Send title and slug. Legacy receipts need a locale on first promotion. While the link exists a repeat returns only the linked content_id without changing the item, even if it is now published or in Trash. Permanent purge clears the link. After an unknown outcome inspect the current receipt in Desk or via a separate getFormSubmission grant. Confirm a new draft is intended if purge or restore could have intervened. Approve the admin:write tool and supply form_key and submission_id. An uncertain response can report outcome unknown without an ID.",
+      "statement": "createDraftFromFormSubmission is a separate write permission. The account must retain the forms and content capabilities. Current compatible schema and locale restrictions apply. A first promotion creates an unpublished draft and links it to the receipt in one transaction. Send title and slug. Legacy receipts need a locale on first promotion. While the link exists a repeat returns only the linked content_id without changing the item, even if it is now published or in Trash. Permanent purge clears the link. After an unknown outcome inspect the current receipt in Desk or via a separate getFormSubmission grant. Confirm a new draft is intended if purge or restore could have intervened. Approve the admin:write tool and supply form_key and submission_id. An uncertain response can report outcome unknown without an ID.",
       "evidence": [
         {
           "path": "internal/storage/form_review_operations.go",
@@ -745,7 +745,7 @@
     },
     {
       "id": "custom-role-changes",
-      "statement": "For a current unrestricted operator, approve createManagedUserRole, updateManagedUserRole and deleteManagedUserRole separately under admin:write. Pass the custom role id on each call. For an update or deletion, supply the current quoted if_match. Create and update require a label and a complete capabilities array. Omission and null are invalid. Use [] only to clear all capabilities. Include content.read_draft in every nonempty set. Built-in roles are fixed and custom roles cannot include site.operate. For a rename, keep the saved capabilities to preserve holder sessions. A capability change signs holders out and clears their outstanding password reset links. The update reports the number of affected accounts as signed_out. An identical save keeps the version. Reassign all holders in Desk before deleting a role. After a stale version, lost reply or response reporting outcome as unknown, read the current role in Desk or with a separate listManagedUserRoles grant before deciding whether to retry. See docs/site/examples/editorial-api.md for paired HTTP and MCP requests.",
+      "statement": "For a current unrestricted operator, approve createManagedUserRole, updateManagedUserRole and deleteManagedUserRole separately under admin:write. Pass the custom role id on each call. For an update or deletion, supply the current quoted if_match. Create and update require a label and a complete capabilities array. Omission and null are invalid. Use [] only to clear all capabilities. Capabilities are the area names content, seo, publish, media, menus, taxonomy, discussion, forms, themes, analytics, downloads, users and settings; reading drafts comes with content, seo or publish. Built-in roles are fixed. For a rename, keep the saved capabilities to preserve holder sessions. A capability change signs holders out and clears their outstanding password reset links. The update reports the number of affected accounts as signed_out. An identical save keeps the version. Reassign all holders in Desk before deleting a role. After a stale version, lost reply or response reporting outcome as unknown, read the current role in Desk or with a separate listManagedUserRoles grant before deciding whether to retry. See docs/site/examples/editorial-api.md for paired HTTP and MCP requests.",
       "evidence": [
         {
           "path": "internal/storage/roles.go",
@@ -843,7 +843,7 @@
     },
     {
       "id": "managed-account-reads",
-      "statement": "Approve only the account tools the operator needs under admin:read. Each requires an unrestricted site operator. To check staffing without seeing usernames, call countManagedUsers with an empty object. The response includes total and one entry in roles per effective role with holders. With more than 1,024 held roles, the request fails with a tool error instead of returning incomplete totals. Use listManagedUsers to find holders by role or username prefix. Lists default to 50 items and accept limit from 1 to 100. Keep the filters and pass the returned next username as after. To inspect one account, call getManagedUser with user_id. The result includes data and etag. Account reads include the username, role, any language or article restriction and the presence of sign-in methods. They omit email addresses and credentials. An account erased before the final check cannot appear in the response. These permissions grant no changes.",
+      "statement": "Approve only the account tools the operator needs under admin:read. Each requires an unrestricted site operator. To check staffing without seeing usernames, call countManagedUsers with an empty object. The response includes total and one entry in roles per effective role with holders. With more than 1,024 held roles, the request fails with a tool error instead of returning incomplete totals. Use listManagedUsers to find holders by role or username prefix. Lists default to 50 items and accept limit from 1 to 100. Keep the filters and pass the returned next username as after. To inspect one account, call getManagedUser with user_id. The result includes data and etag. Account reads include the username, role, any language restriction and the presence of sign-in methods. They omit email addresses and credentials. An account erased before the final check cannot appear in the response. These permissions grant no changes.",
       "evidence": [
         {
           "path": "internal/roleservice/accounts.go",

@@ -4,7 +4,7 @@ The existing admin operations `article` (GET /api/v1/content/{id}, including HEA
 
 ## Current authority
 
-The core prepares an explicit session credential with site, actor, session digest and restore epoch. An absent digest or unknown credential kind is refused; it never selects trusted local operator access. The transaction locks the live account and issuing session, derives its current role, capabilities and locale/article restrictions, and checks the native target within that site. A principal resolved earlier in HTTP middleware cannot supply the final field role or reference permissions.
+The core prepares an explicit session credential with site, actor, session digest and restore epoch. An absent digest or unknown credential kind is refused; it never selects trusted local operator access. The transaction locks the live account and issuing session, derives its current role, capabilities and language restriction, and checks the native target within that site. A principal resolved earlier in HTTP middleware cannot supply the final field role or reference permissions.
 
 The active type/schema is pinned shared before item/reference locks. The existing native save path still handles immutable revisions, expected-version CAS, article/media references, reusable sections and retained opaque blocks. The article and offer publication behavior is unchanged.
 
