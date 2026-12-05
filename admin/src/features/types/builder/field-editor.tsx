@@ -125,11 +125,11 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
             onChange={event => setPresentation({[bound]: event.target.value.trim() || undefined})}/></label>)}
       </div>
     </SettingRow>}
-    {(type === "group" || type === "repeater" || type === "container") && <SettingRow label={tt("Sub fields")}>
+    {(type === "group" || type === "repeater" || type === "container") && <SettingRow label={tt("Sub fields")} wide>
       <FieldTable rows={childrenOf(builder.fields, field.id)} parent={field.id} depth={depth + 1}
         label={tt("Sub-fields of {label}", {label: name})} addLabel={tt("Add sub-field")}/>
     </SettingRow>}
-    {type === "flexible_content" && <SettingRow label={tt("Layouts")} hint={tt("Each layout is a module editors can add. Its drawing and description appear in the module picker.")}>
+    {type === "flexible_content" && <SettingRow label={tt("Layouts")} wide hint={tt("Each layout is a module editors can add. Its drawing and description appear in the module picker.")}>
       <LayoutsEditor flexible={field} depth={depth}/>
     </SettingRow>}
     {holdsValue(type) && <SettingRow label={tt("Default value")}>
@@ -351,8 +351,10 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
   </div>;
 }
 
-function SettingRow({label, hint, children}: {label: string; hint?: string; children: ReactNode}) {
-  return <div className="ps-fg-setting">
+/** A setting: its label beside the control, or above it for a nested table ("wide"), so that each
+ * nesting level costs padding rather than another label column. */
+function SettingRow({label, hint, wide, children}: {label: string; hint?: string; wide?: boolean; children: ReactNode}) {
+  return <div className={wide ? "ps-fg-setting is-wide" : "ps-fg-setting"}>
     <div className="ps-fg-setting-label"><span>{label}</span>{hint && <small className="ps-muted">{hint}</small>}</div>
     <div className="ps-fg-setting-control">{children}</div>
   </div>;

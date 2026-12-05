@@ -43,6 +43,9 @@ export interface Builder {
   remove: (field: Field) => void;
   /** Puts siblings in a new order. */
   reorder: (siblings: readonly Field[]) => void;
+  /** On a paged top level, the move of a page's first or last field onto the neighbouring page,
+   * or undefined when there is no field to swap with. */
+  pageMove?: (field: Field, offset: -1 | 1) => (() => void) | undefined;
   /** Replaces the fields after a change to several of them, such as a tab. */
   replace: (fields: Field[]) => void;
   /** The field group select of a top-level field in a type with several groups. */
@@ -110,7 +113,9 @@ export function FieldTable({rows, parent, depth, label, addLabel, children}: {
         const tab = tabStartingAt(rows, row.index);
         return <>
           {tab && <TabRow tab={tab} siblings={rows} index={row.index}/>}
-          <FieldEditor field={field} order={row.index + 1} handle={row.handle} depth={depth} moveUp={row.moveUp} moveDown={row.moveDown}
+          <FieldEditor field={field} order={row.index + 1} handle={row.handle} depth={depth}
+            moveUp={row.moveUp ?? (parent === nilID && row.index === 0 ? builder.pageMove?.(field, -1) : undefined)}
+            moveDown={row.moveDown ?? (parent === nilID && row.index === rows.length - 1 ? builder.pageMove?.(field, 1) : undefined)}
             startTab={!tab && !builder.byID.get(parent)?.one_layout ? () => builder.replace(startEditorTab(builder.fields, rows, row.index, tt("New tab"), newID)) : undefined}/>
         </>;
       }}/>
