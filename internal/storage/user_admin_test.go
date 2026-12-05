@@ -220,7 +220,7 @@ func TestManagedSiteUserContract(t *testing.T) {
 	}
 	_, err = store.QueryManagedSiteUsers(ctx, viewSite, viewAdmin, ManagedUserQuery{Role: "owner"}, 101)
 	want(err, ErrInvalid)
-	must(store.EnableUserTOTP(ctx, viewSite, viewEditor, 1, []byte("sealed fixture"), 1))
+	must(store.EnableUserTOTP(ctx, viewSite, viewEditor, 1, []byte("sealed fixture"), 1, testRecoveryCodes(1)))
 	must(store.LinkFederatedIdentity(ctx, viewSite, viewEditor, "https://idp.example", "view-editor"))
 	one, err := store.ReadManagedSiteUser(ctx, viewSite, viewAdmin, viewEditor)
 	must(err)

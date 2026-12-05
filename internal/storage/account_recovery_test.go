@@ -202,7 +202,7 @@ func TestPasswordRecoveryRestoreContract(t *testing.T) {
 		must(err)
 		account, err := store.SiteUserCredential(ctx, id, "person")
 		must(err)
-		must(store.EnableUserTOTP(ctx, id, user, account.Version, []byte("sealed recovery fixture"), 50))
+		must(store.EnableUserTOTP(ctx, id, user, account.Version, []byte("sealed recovery fixture"), 50, testRecoveryCodes(1)))
 		must(store.CreateUserSessionWithTOTP(ctx, id, user, account.Version+1, session, now.Add(time.Hour), 51))
 		must(store.SetRecoveryEmail(ctx, id, "person", "mailbox@example.test"))
 		must(store.RequestPasswordReset(ctx, id, "person", digest, recoveryTestMail(id, "snapshot")))

@@ -163,7 +163,7 @@ func TestAccountIdentityContract(t *testing.T) {
 		sealed := []byte("sealed fixture")
 		member, err := store.CreateSiteUser(ctx, site, "member", "verifier", UserGrant{Role: "editor"}, false)
 		want(err, nil)
-		want(store.EnableUserTOTP(ctx, site, member, 1, sealed, 5), nil)
+		want(store.EnableUserTOTP(ctx, site, member, 1, sealed, 5, testRecoveryCodes(1)), nil)
 		want(store.CreateUserSessionWithTOTP(ctx, site, member, 2, [32]byte{41}, expiry, 6), nil)
 		want(store.SetRecoveryEmail(ctx, site, "member", "member@example.org"), nil)
 		notice := func(email string) (MailIntent, error) {
@@ -172,7 +172,7 @@ func TestAccountIdentityContract(t *testing.T) {
 		}
 		_, err = store.ResetManagedUserTOTP(ctx, site, admin, version(admin), 20, member, notice)
 		want(err, ErrStaleCredential) // the operator has no authenticator
-		want(store.EnableUserTOTP(ctx, site, admin, version(admin), sealed, 10), nil)
+		want(store.EnableUserTOTP(ctx, site, admin, version(admin), sealed, 10, testRecoveryCodes(1)), nil)
 		operator := version(admin)
 		_, err = store.ResetManagedUserTOTP(ctx, site, admin, operator, 20, admin, notice)
 		want(err, ErrInvalid)
@@ -199,7 +199,7 @@ func TestAccountIdentityContract(t *testing.T) {
 		// An account without a recovery address is reset without a notice.
 		quiet, err := store.CreateSiteUser(ctx, site, "quiet", "verifier", UserGrant{Role: "editor"}, false)
 		want(err, nil)
-		want(store.EnableUserTOTP(ctx, site, quiet, 1, sealed, 1), nil)
+		want(store.EnableUserTOTP(ctx, site, quiet, 1, sealed, 1, testRecoveryCodes(1)), nil)
 		notified, err = store.ResetManagedUserTOTP(ctx, site, admin, operator, 23, quiet, notice)
 		want(err, nil)
 		if notified || mailCount("account.authenticator_reset") != 1 {

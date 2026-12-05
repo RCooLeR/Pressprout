@@ -252,9 +252,11 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("POST /api/v1/session/authenticator/setup", api.auth(api.beginAuthenticator))
 	api.mux.HandleFunc("POST /api/v1/session/authenticator", api.auth(api.enableAuthenticator))
 	api.mux.HandleFunc("DELETE /api/v1/session/authenticator", api.auth(api.disableAuthenticator))
+	api.mux.HandleFunc("POST /api/v1/session/authenticator/recovery-codes", api.auth(api.replaceRecoveryCodes))
 	api.mux.HandleFunc("PUT /api/v1/session/password", api.auth(api.changePassword))
 	api.mux.HandleFunc("GET /api/v1/session/sessions", api.auth(api.accountSessions))
 	api.mux.HandleFunc("DELETE /api/v1/session/sessions", api.auth(api.endOtherSessions))
+	api.mux.HandleFunc("DELETE /api/v1/session/sessions/{id}", api.auth(api.endAccountSession))
 	api.mux.HandleFunc("GET /api/v1/session/preferences/editor", api.auth(api.editorPreferences))
 	api.mux.HandleFunc("PUT /api/v1/session/preferences/editor", api.auth(api.editorPreferences))
 	api.mux.HandleFunc("GET /api/v1/session/federation", api.auth(api.accountFederation))
@@ -762,8 +764,14 @@ func (a *API) signIn(w http.ResponseWriter, r *http.Request) {
 		Username string `json:"username"`
 		Password string `json:"password"`
 		Code     string `json:"code"`
+		// RecoveryCode stands in for an authenticator code, once.
+		RecoveryCode string `json:"recovery_code"`
 	}
 	if !decode(w, r, &in, 8<<10) {
+		return
+	}
+	if in.Code != "" && in.RecoveryCode != "" {
+		problem(w, http.StatusUnprocessableEntity, "sign-in", "Send an authenticator code or a recovery code, not both.")
 		return
 	}
 	// An allow-listed network skips the per-address limit; the account limit always applies.
@@ -772,7 +780,13 @@ func (a *API) signIn(w http.ResponseWriter, r *http.Request) {
 		source = append(source, client.String())
 	}
 	ctx, device := a.signInDevice(r)
-	session, err := a.identity.SignInWithAuthenticator(ctx, a.siteID, in.Username, in.Password, in.Code, source...)
+	var session access.Session
+	var err error
+	if in.RecoveryCode != "" {
+		session, err = a.identity.SignInWithRecoveryCode(ctx, a.siteID, in.Username, in.Password, in.RecoveryCode, source...)
+	} else {
+		session, err = a.identity.SignInWithAuthenticator(ctx, a.siteID, in.Username, in.Password, in.Code, source...)
+	}
 	if limited, ok := errors.AsType[*access.RateLimitError](err); ok {
 		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(math.Ceil(limited.RetryAfter.Seconds())))))
 		problem(w, 429, "rate-limit", "Too many sign-in attempts. Try again later.")

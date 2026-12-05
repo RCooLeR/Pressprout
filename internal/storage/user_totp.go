@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"errors"
 	"strconv"
@@ -37,13 +38,17 @@ func (s *Store) VerifyUserTOTP(ctx context.Context) error {
 	if err == nil && invalid {
 		return errors.New("invalid site user TOTP state")
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	return s.verifyRecoveryCodes(ctx)
 }
 
-// EnableUserTOTP enrolls a confirmed factor and records the confirmation
-// counter so that its code cannot immediately be reused for sign-in.
-func (s *Store) EnableUserTOTP(ctx context.Context, siteID, userID uuid.UUID, version int64, sealed []byte, counter int64) error {
-	if len(sealed) == 0 || len(sealed) > 512 || counter < 0 {
+// EnableUserTOTP enrolls a confirmed factor with its recovery codes and
+// records the confirmation counter so that its code cannot immediately be
+// reused for sign-in.
+func (s *Store) EnableUserTOTP(ctx context.Context, siteID, userID uuid.UUID, version int64, sealed []byte, counter int64, recoveryCodes [][sha256.Size]byte) error {
+	if len(sealed) == 0 || len(sealed) > 512 || counter < 0 || !validRecoveryDigests(recoveryCodes) {
 		return ErrInvalid
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
@@ -56,6 +61,9 @@ func (s *Store) EnableUserTOTP(ctx context.Context, siteID, userID uuid.UUID, ve
 			return ErrConflict
 		}
 		if err != nil {
+			return err
+		}
+		if err = s.insertRecoveryCodes(ctx, tx, siteID, userID, recoveryCodes); err != nil {
 			return err
 		}
 		return s.revokeAfterFactorChange(ctx, tx, siteID, userID)

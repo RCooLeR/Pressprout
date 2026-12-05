@@ -171,6 +171,15 @@ func TestDeskUsersHTTPContract(t *testing.T) {
 		!sessions.Items[0].SignedInAt.Equal(sessions.Items[0].ExpiresAt.Add(-access.SessionLifetime)) {
 		t.Fatalf("sessions = %+v", sessions)
 	}
+	// One other session ends on its own; this one ends by signing out.
+	problemType(request("DELETE", "/api/v1/session/sessions/"+sessions.Items[0].ID, editorToken, "", nil, 409), "current-session")
+	request("DELETE", "/api/v1/session/sessions/unknown", editorToken, "", nil, 404)
+	request("DELETE", "/api/v1/session/sessions/"+sessions.Items[1].ID, secondToken, "", nil, 409)
+	request("DELETE", "/api/v1/session/sessions/"+sessions.Items[1].ID, editorToken, "", nil, 204)
+	request("GET", "/api/v1/session", secondToken, "", nil, 401)
+	request("DELETE", "/api/v1/session/sessions/"+sessions.Items[1].ID, editorToken, "", nil, 404)
+	request("DELETE", "/api/v1/session/sessions/"+sessions.Items[0].ID, operatorToken, "", nil, 404)
+	secondToken = signIn("desk-editor", password, "")
 	var ended struct {
 		Ended int64 `json:"ended"`
 	}
@@ -240,8 +249,14 @@ func TestDeskUsersHTTPContract(t *testing.T) {
 		t.Fatalf("authenticator setup = HTTP %d", setupResponse.Code)
 	}
 	must(json.Unmarshal(setupResponse.Body.Bytes(), &setup))
-	request("POST", "/api/v1/session/authenticator", factorToken, "", map[string]string{"password": password, "setup_token": setup.Token,
-		"code": totpAt(t, setup.Secret, now.Add(-30*time.Second))}, 204)
+	var enrolled struct {
+		RecoveryCodes []string `json:"recovery_codes"`
+	}
+	must(json.Unmarshal(request("POST", "/api/v1/session/authenticator", factorToken, "", map[string]string{"password": password, "setup_token": setup.Token,
+		"code": totpAt(t, setup.Secret, now.Add(-30*time.Second))}, 200).Body.Bytes(), &enrolled))
+	if len(enrolled.RecoveryCodes) != 10 || len(enrolled.RecoveryCodes[0]) != 11 || enrolled.RecoveryCodes[0][5] != '-' {
+		t.Fatalf("recovery codes = %q", enrolled.RecoveryCodes)
+	}
 	factorToken = signIn("desk-factor", password, totpAt(t, setup.Secret, now))
 	request("DELETE", "/api/v1/session/authenticator", factorToken, "", map[string]string{"password": newPassword, "code": totpAt(t, setup.Secret, now.Add(30*time.Second))}, 403)
 	request("DELETE", "/api/v1/session/authenticator", factorToken, "", map[string]string{"password": password, "code": totpAt(t, setup.Secret, now)}, 403)

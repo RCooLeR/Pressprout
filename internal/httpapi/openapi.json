@@ -11368,7 +11368,7 @@
         "parameters": [{"$ref":"#/components/parameters/origin"}],
         "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AuthenticatorConfirmation"}}}},
         "responses": {
-          "204": {"description":"Enables the authenticator and revokes all sessions for this account. Sign in again with the password and a new code."},
+          "200": {"description":"Enables the authenticator, returns its recovery codes once and revokes all sessions for this account. Sign in again with the password and a new code.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/RecoveryCodes"}}}},
           "default": {"$ref":"#/components/responses/Problem"}
         }
       },
@@ -11402,6 +11402,72 @@
           "403": {"description":"The password or code is not correct, or the code was already used (urn:pressprout:problem:password-check).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
           "409": {"description":"The account has no authenticator (urn:pressprout:problem:not-enrolled).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
           "429": {"$ref":"#/components/responses/Problem"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/session/authenticator/recovery-codes": {
+      "post": {
+        "operationId": "replaceRecoveryCodes",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "identity",
+          "credential": "cookie_session",
+          "scope": "self",
+          "interaction": "human_proof",
+          "effects": [
+            "credential_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "human_secret"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Replace the current account's recovery codes",
+        "description": "Checks the password and an authenticator code newer than the last one used. The previous codes stop working; the session stays.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["password","code"],"additionalProperties":false,"properties":{"password":{"type":"string"},"code":{"type":"string","pattern":"^[0-9]{6}$"}}}}}},
+        "responses": {
+          "200": {"description":"The new recovery codes, shown once.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/RecoveryCodes"}}}},
+          "403": {"description":"The password or code is not correct, or the code was already used (urn:pressprout:problem:password-check).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "409": {"description":"The account has no authenticator (urn:pressprout:problem:not-enrolled).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "429": {"$ref":"#/components/responses/Problem"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/session/sessions/{id}": {
+      "delete": {
+        "operationId": "endAccountSession",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "identity",
+          "credential": "cookie_session",
+          "scope": "self",
+          "interaction": "self_account",
+          "effects": [
+            "credential_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "End one other session of the current account",
+        "parameters": [{"$ref":"#/components/parameters/origin"},{"name":"id","in":"path","required":true,"schema":{"type":"string"},"description":"The session's id from the session list."}],
+        "responses": {
+          "204": {"description":"The session ended."},
+          "404": {"description":"The session already ended or is not the account's.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "409": {"description":"This is the session the request came with; sign out instead (urn:pressprout:problem:current-session).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
           "default": {"$ref":"#/components/responses/Problem"}
         }
       }
@@ -18778,8 +18844,14 @@
         }
       },
       "AuthenticatorStatus": {
-        "type":"object","required":["available","enabled"],
-        "properties":{"available":{"type":"boolean"},"enabled":{"type":"boolean"}}
+        "type":"object","required":["available","enabled","recovery_codes_remaining"],
+        "properties":{"available":{"type":"boolean"},"enabled":{"type":"boolean"},
+          "recovery_codes_remaining":{"type":"integer","minimum":0,"maximum":10,"description":"Unused recovery codes of an enabled authenticator; 0 otherwise."}}
+      },
+      "RecoveryCodes": {
+        "type":"object","required":["recovery_codes"],
+        "properties":{"recovery_codes":{"type":"array","minItems":10,"maxItems":10,"description":"Shown once and never stored in readable form. Each code works once in place of an authenticator code.",
+          "items":{"type":"string","pattern":"^[a-hjkmnp-z2-9]{5}-[a-hjkmnp-z2-9]{5}$"}}}
       },
       "AuthenticatorSetup": {
         "type":"object","required":["secret","uri","setup_token"],
@@ -18808,6 +18880,11 @@
             "pattern": "^[0-9]{6}$",
             "writeOnly": true,
             "description": "Current authenticator code for an enrolled account."
+          },
+          "recovery_code": {
+            "type": "string",
+            "writeOnly": true,
+            "description": "One of the account's recovery codes, in place of an authenticator code. Each works once; send one or the other, not both (422)."
           }
         },
         "required": [

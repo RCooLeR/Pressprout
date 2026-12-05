@@ -225,7 +225,7 @@ func TestSecurityContract(t *testing.T) {
 	})
 
 	t.Run("authenticator adoption", func(t *testing.T) {
-		want(store.EnableUserTOTP(ctx, site, operator, 1, []byte("sealed fixture"), 1), nil)
+		want(store.EnableUserTOTP(ctx, site, operator, 1, []byte("sealed fixture"), 1, testRecoveryCodes(1)), nil)
 		report, err := store.AuthenticatorAdoption(ctx, site)
 		want(err, nil)
 		byRole := map[string]RoleAdoption{}

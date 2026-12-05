@@ -1,0 +1,2 @@
+-- require_empty_site_user_recovery_codes
+DROP TABLE site_user_recovery_codes;
