@@ -1,0 +1,1 @@
+DROP TABLE remote_mcp_pending_operations;

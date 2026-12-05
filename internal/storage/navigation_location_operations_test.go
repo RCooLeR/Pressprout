@@ -121,7 +121,7 @@ func TestNavigationLocationOperationsContract(t *testing.T) {
 	}
 	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, [32]byte{1})
 	must(err)
-	delegated := issueAnalyticsOAuth(t, ctx, s, owner, config, "admin:write", "deleteNavigationMenu")
+	delegated := issueAnalyticsOAuth(t, ctx, s, owner, config, "deleteNavigationMenu")
 	oauth, err := s.LookupRemoteMCPOperation(ctx, delegated.authority, "deleteNavigationMenu")
 	must(err)
 	before = generation("retained")

@@ -30,8 +30,14 @@ const (
 	capDownloads
 	capUsers
 	capSettings
+	// capAgents lets a user connect an AI agent over remote MCP (schema 321).
+	// It is not an area: no OAuth scope or personal key carries it.
+	capAgents
 
-	allCapabilities = capSettings<<1 - 1
+	// areaCapabilities are the thirteen areas, which are also the OAuth
+	// scopes an agent connection can be granted.
+	areaCapabilities = capSettings<<1 - 1
+	allCapabilities  = capAgents<<1 - 1
 	// Reading and previewing drafts come with content, SEO or publishing.
 	draftReaders = capContent | capSEO | capPublish
 )
@@ -43,6 +49,7 @@ var roleCapabilities = []struct {
 	{"content", capContent}, {"seo", capSEO}, {"publish", capPublish}, {"media", capMedia}, {"menus", capMenus},
 	{"taxonomy", capTaxonomy}, {"discussion", capDiscussion}, {"forms", capForms}, {"themes", capThemes},
 	{"analytics", capAnalytics}, {"downloads", capDownloads}, {"users", capUsers}, {"settings", capSettings},
+	{"agents", capAgents},
 }
 
 // builtInRoles are the fixed capability sets of the built-in roles.
@@ -53,8 +60,12 @@ var builtInRoles = map[string]RoleCapabilities{
 	"translator": capContent | capSEO,
 }
 
-// CapabilityNames lists every area capability in a stable order.
+// CapabilityNames lists every capability in a stable order.
 func CapabilityNames() []string { return capabilityNames(allCapabilities) }
+
+// AgentScopeNames lists the OAuth scopes of an agent connection: the thirteen
+// area capabilities, without agents.
+func AgentScopeNames() []string { return capabilityNames(areaCapabilities) }
 
 // BuiltInRoleCapabilities names the capabilities of a built-in role.
 func BuiltInRoleCapabilities(role string) []string { return capabilityNames(builtInRoles[role]) }

@@ -307,7 +307,10 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 			references.ContentID = oauth.grant.content
 			references.Locale = status.Locale
 		}
-		in := SaveDraftInput{ContentID: change.ContentID, TypeID: status.TypeID, EditorID: actor, ExpectedVersion: change.ExpectedVersion,
+		if oauth.agent.id != uuid.Nil {
+			actor = oauth.agent.actor
+		}
+		in := SaveDraftInput{ContentID: change.ContentID, TypeID: status.TypeID, EditorID: actor, AgentName: oauth.agent.client, ExpectedVersion: change.ExpectedVersion,
 			Title: change.Title, Slug: change.Slug, LayoutKey: change.LayoutKey, Body: data, Values: change.Values, TermIDs: change.TermIDs,
 			FeaturedImageVersionID: change.FeaturedImageVersionID, ModuleOverrides: change.ModuleOverrides,
 			ReferenceScope: &references, CanSelectPrivateMedia: a.Kind == EditorialSession && grant.Allows("media", "")}

@@ -53,8 +53,8 @@ func parseRedirectRead(operation string, raw []byte) (string, error) {
 	}
 	return query, nil
 }
-func (s *Server) redirectReadTool(ctx context.Context, remote storage.RemoteMCPAuthority, operation string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, operation)
+func (s *Server) redirectReadTool(ctx context.Context, remote caller, operation string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, operation)
 	if err != nil {
 		return toolFailure("Redirect discovery is unavailable."), nil
 	}

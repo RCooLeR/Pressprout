@@ -1,790 +1,1377 @@
 {
-  "status": "draft",
-  "locale": "fa",
-  "title": "اتصال کارخواه MCP با موافقت مشخص برای مقاله یا تحلیل",
-  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "fa",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "3b45f6db-228b-4d55-8c29-01e12e4d56c5",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "ee6e295f-e42b-4540-99c7-4735c9437dcf",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "مقاله را فقط هنگام اشتراک‌گذاری مقاله انتخاب کنید"
-        }
-      },
-      {
-        "id": "2386fd26-2210-456a-9c73-8af7690e442b",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "موافقت MCP برای مقاله و تحلیل کل سایت جداست. article:* را با admin:* ترکیب نکنید؛ فیلتر مقاله اختیار تحلیل را محدود نمی‌کند."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "de7313c4-601f-4188-9e1d-41c539861f40",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "مجوزهای قدیمی بدون تغییر می‌مانند"
-        }
-      },
-      {
-        "id": "768f1293-5935-4890-be78-042b868c29b5",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "ابزارهای "
-                  },
-                  {
-                    "type": "text",
-                    "text": "read_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " و "
-                  },
-                  {
-                    "type": "text",
-                    "text": "list_cover_images",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " و انتخاب‌های صریح قبلی برای متن، SEO و تصویر جلدِ مجاز همان رفتار پیشین را دارند. انتخاب قدیمی به‌تنهایی مجوز خواندن کامل یا ذخیره‌سازی نمی‌دهد. ویرایشگر فقط ترکیب مجوزهایی را می‌تواند تأیید کند که کارخواه واقعاً درخواست کرده است."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "01177ffa-9f96-45c6-9e2a-765927136204",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "فعال‌سازی به اقدام مدیر نیاز دارد"
-        }
-      },
-      {
-        "id": "78b49e6f-ac2f-48a2-91b7-9947016661c5",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "در پیکربندی "
-                  },
-                  {
-                    "type": "text",
-                    "text": "JSON",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "، گزینهٔ "
-                  },
-                  {
-                    "type": "text",
-                    "text": "shared_article_operations",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " اگر حذف شود یا "
-                  },
-                  {
-                    "type": "text",
-                    "text": "false",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " باشد، اثرانگشت مجوزهای قدیمی حفظ می‌شود. مدیر باید این گزینه را با نسل موردانتظار و مقایسه‌و‌تعویض صریحاً فعال کند و سپس همهٔ فرایندهای سرویس‌دهنده را با همان فایل راه‌اندازی مجدد کند. نصب یا اجرای برنامه آن را خودکار فعال نمی‌کند. تغییر نسل، درخواست‌های در انتظار و مجوزهای نسل پیشین را بی‌اعتبار می‌کند."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "تنظیم جداگانهٔ shared_article_history فقط وقتی فعال است که shared_article_operations=true باشد. اپراتور باید آن را با نسل پیکربندی موردانتظار صریحاً تغییر دهد و همهٔ فرایندهای سرویس‌دهندهٔ MCP را راه‌اندازی مجدد کند."
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "22469643-ee20-4453-882e-c4a76cae0d05",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "ثبت کارخواه سازگار"
-        }
-      },
-      {
-        "id": "195d203c-c46c-4ab5-a8a9-e5ae6405abab",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "مجوزدهی فقط برای کارخواه‌های عمومیِ ازپیش‌ثبت‌شده توسط مدیر است. issuer و resource از مبدأ مدیریتی و مسیرهای ثابت "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/oauth",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " و "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " استفاده می‌کنند. URI بازگشت باید دقیقاً با مقدار ثبت‌شده برابر باشد؛ پورت نشانی loopback هم بخشی از این تطبیق است. جریان authorization code به "
-                  },
-                  {
-                    "type": "text",
-                    "text": "S256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PKCE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " نیاز دارد. ثبت پویای کارخواه، کشف فرادادهٔ کارخواه، توکن تازه‌سازی یا پورت بازگشت دلخواه وجود ندارد و سازگاری همهٔ کارخواه‌های "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " تضمین نمی‌شود."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "5609e8a6-f8c9-4676-8526-3750cc7788fd",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "تأیید به کاربر دارای مجوز تعلق دارد"
-        }
-      },
-      {
-        "id": "59857df5-ae69-4928-8448-bc1f9bd51823",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "هر دو مجوز به‌طور پیش‌فرض خاموش‌اند. کاربر مجاز در Desk باید مقالهٔ انتخاب‌شده و نسخهٔ جاری آن را صریحاً تأیید کند. شناسه‌های حوزهٔ مجوز عبارت‌اند از "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:full-read",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " و "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "؛ ذخیره‌سازی به خواندن کامل نیاز دارد. کاربرِ فقط‌خواندنی می‌تواند خواندن کامل را تأیید کند، اما نه ذخیره‌سازی و نه مجوزهای ویرایش قدیمی را. اتصال اختیارات جاری او را گسترش نمی‌دهد."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "کارخواه باید article:history و article:full-read را جداگانه درخواست کند و ویرایشگر هر دو را صریحاً تأیید کند؛ هر دو به‌طور پیش‌فرض خاموش‌اند. مجوزهای قدیمی legacy، full-read و save شامل history نمی‌شوند."
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "8b52d98e-20d8-44c4-be41-93a67a5c8425",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "خواندن و ذخیرهٔ پیش‌نویس"
-        }
-      },
-      {
-        "id": "0741efb7-783c-4b35-8f15-14cb22b17c09",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "get_saved_article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " یک "
-                  },
-                  {
-                    "type": "text",
-                    "text": "TextContent",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " با شیء "
-                  },
-                  {
-                    "type": "text",
-                    "text": "JSON",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " شامل "
-                  },
-                  {
-                    "type": "text",
-                    "text": "etag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " و "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " برمی‌گرداند. ابزار شناسهٔ مقاله نمی‌پذیرد، چون اتصال از قبل به همان انتخاب محدود است. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "برای ذخیره، از "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " استفاده کنید و فیلدهای"
-                  },
-                  {
-                    "type": "text",
-                    "text": " قابل‌ویرایش پیش‌نویس native و همان "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " قویِ نقل‌شده از خواندن را در "
-                  },
-                  {
-                    "type": "text",
-                    "text": "if_match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " بفرستید. اعتبارسنجی و مقایسه‌و‌تعویض native Desk اعمال می‌شود؛ این کار هرگز انتشار نمی‌دهد. اتصال می‌تواند نسخه‌ای را که خودش ذخیره کرده بخواند، اما ویرایش بیرونی یا ذخیرهٔ اتصال دیگری به تأیید تازه نیاز دارد. اگر نتیجه نامشخص بود، دوباره متصل شوید و مقاله را بخوانید، سپس دربارهٔ تلاش دوباره تصمیم بگیرید؛ تکرار خودکار ممنوع است."
-                  },
-                  {
-                    "type": "text",
-                    "text": " این حکم فقط برای مجوز مقالهٔ انتخاب‌شده است؛ اتصال تحلیل کل سایت به مقاله‌ای وابسته نیست."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "list_article_revisions و get_article_revision فقط روی مقالهٔ انتخاب‌شده کار می‌کنند و شناسهٔ مقاله نمی‌پذیرند. فهرست before مثبتِ اختیاری و limit از ۱ تا ۱۰۰ (پیش‌فرض ۲۰) می‌پذیرد، خلاصه‌ها را از جدیدترین برمی‌گرداند و نشانگر بعدی آن انحصاری است؛ revision برای جزئیات باید مثبت باشد. سرور نسخهٔ نگه‌داری‌شده را با طرح‌وارهٔ ذخیره‌شدهٔ آن و مجوزهای فعلیِ کاربر تأییدکننده برای مشاهدهٔ فیلدها بازمی‌گرداند؛ آخرین نسخه ممکن است پیش‌نویس فعلی را دربرداشته باشد. این ابزارها ETag پیش‌نویس جاری را نمی‌دهند، نسخه را بازنمی‌گردانند یا منتشر نمی‌کنند، رسانهٔ خصوصی ارائه نمی‌کنند و مقالهٔ ارجاع‌شده را نمی‌خوانند. save_draft موفق از همین اتصال، نسخهٔ انتخاب‌شده را جلو می‌برد و مجوز صریح history را حفظ می‌کند. ویرایش در Desk، حتی توسط مالک، یا ذخیره از اتصال دیگر تغییری بیرونی است و رضایت دوباره می‌خواهد.",
-                    "type": "text"
-                  },
-                  {
-                    "type": "text",
-                    "text": " این حکم فقط برای مجوز مقالهٔ انتخاب‌شده است؛ اتصال تحلیل کل سایت به مقاله‌ای وابسته نیست."
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "1faed078-0241-4a64-a8c9-92f99d9bcffb",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "مرزهای فیلد و ارجاع"
-        }
-      },
-      {
-        "id": "14a09704-ac6d-474f-b78c-5151868699dc",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "خواندن کامل فقط فیلدهایی را نشان می‌دهد که "
-                  },
-                  {
-                    "type": "text",
-                    "text": "API",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " native مقاله در اختیار کاربر می‌گذارد. فیلدهای پنهان و رسانهٔ خصوصی همچنان خارج از دسترس‌اند و انتخاب رسانهٔ خصوصی تازه‌ای اضافه نمی‌شود. ارجاع تازه باید در محدودهٔ اختیار همان مقالهٔ انتخابی باشد، حتی اگر کاربر تأییدکننده در جای دیگری اختیارات گسترده‌تری داشته باشد. ارجاع‌های بدون تغییر تابع قواعد native پیش‌نویس‌اند."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "015baa50-e1ae-4892-84dc-fb4c189e5673",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "انقضا، خروج و بازگردانی"
-        }
-      },
-      {
-        "id": "5db9e13b-4841-4ee5-ac1d-a013fed51d0f",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "درخواست در انتظار پس از پنج دقیقه، کد مجوز حداکثر پس از یک دقیقه و اتصال حداکثر پس از پانزده دقیقه یا پایان نشست Desk منقضی می‌شود. خروج، تغییر مجوز، لغو، انقضا، بازگردانی یا تغییر نسل پیکربندی می‌تواند دسترسی را زودتر متوقف کند؛ توکن تازه‌سازی وجود ندارد. بازگردانی native پیکربندی "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " را غیرفعال می‌کند و مدیر باید آن را بررسی و دوباره صریحاً پیکربندی کند."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "برای باطل‌کردن صریح پیکربندی فعال، remote-mcp disable را با شناسهٔ سایت و expected generation فعلی اجرا کنید. پیش از راه‌اندازی مجدد سایت غیرفعال flag سرویس را بردارید یا generation تازه‌ای تنظیم کنید؛ سپس مشتری‌ها و مجوزها را بازبینی و در صورت نیاز رضایت تازه بگیرید."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "b6c88ebf-51c6-420e-b66c-0de2017aea9e",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "انتقال و ظرفیت اجرا"
-        }
-      },
-      {
-        "id": "5c51cec5-7d2c-4451-8cfb-1f3a5ca7446b",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "این نقطهٔ پایانی از "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Streamable HTTP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " بدون‌حالت استفاده می‌کند. نسخه‌های "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2024-11-05",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "، "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-03-26",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "، "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-06-18",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " و "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-11-25",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " و نیز معناشناسی server، discovery و metadata نسخهٔ "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2026-07-28",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " پشتیبانی می‌شوند. این فهرست سازگاری همهٔ کارخواه‌ها را تضمین نمی‌کند. انتقال‌های تاریخی، "
-                  },
-                  {
-                    "type": "text",
-                    "text": "SSE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " GET/DELETE و نشست‌های stateful پشتیبانی نمی‌شوند."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "اندازهٔ درخواست و سند native، مهلت اجرا و framing محدود است. metadata بازتابیِ بیش‌ازحد بزرگ یا مبهم رد می‌شود و درخواست بی‌مجوز باعث خواندن مقالهٔ بزرگ نمی‌شود. هر فرایند یک جایگاه فعال برای payload بزرگ native دارد. آزمون فشار مصنوعیِ پاسخ escaped نزدیک به حد، به اوج حدود "
-                  },
-                  {
-                    "type": "text",
-                    "text": "1 GiB",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " رسید. حافظهٔ اضافه برای فرایند در نظر بگیرید؛ اوج مصرف کامل SDK، پایگاه داده و مرورگر مشخص نشده است. جایگاه واحد فقط هم‌زمانی را محدود می‌کند."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "e1ad6f30-c5ae-4b9c-b60e-2d27ddd815d5",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "موافقت جداگانه برای تحلیل سایت"
-        }
-      },
-      {
-        "id": "96f9952f-bc6a-4cb6-ad5e-e02668b1a158",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "shared_site_operations مستقل از گزینه‌های مقاله و به‌طور پیش‌فرض خاموش است. کارخواه admin:read، admin:write و admin:transfer را جداگانه درخواست می‌کند و هر ابزار تا موافقت صریح مالک خاموش است؛ admin:* را با article:* ترکیب نکنید. گزارش‌ها به مالک اپراتور/ویراستار/ناشر کل سایت یا نقش سفارشی با خواندن پیش‌نویس و ویرایش یا انتشار نیاز دارند. موافقت ID و نسخهٔ معنایی دقیق عملیات را ثابت می‌کند."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "هشت عملیات گزارش عبارت‌اند از getAnalyticsSummary، getAnalyticsOverview، listAnalyticsArticles، getAnalyticsArticle، listAnalyticsListings، listAnalyticsReferrers، listAnalyticsSearches و getAnalyticsNotFound."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "7e3d43d6-bba9-423b-b7df-c597728518ba",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "برای تنظیمات، مالک باید اپراتور کل سایت باشد. getAnalyticsSettings پوشش setting و etag را می‌دهد. در setAnalyticsSettings، enabled و not_found_monitor دو آرگومان بولی‌اند و فقط etag نقل‌شده در if_match قرار می‌گیرد. تعارض conflict:true و etag فعلی را می‌دهد؛ پیش از تلاش دوباره بخوانید. exportAnalytics در MCP ردیف ساخت‌یافته و HTTP فایل CSV می‌دهد. پیش‌فرض days، ۳۰ روز تقویمی تا امروز و limit=100 است. برای صفحه بعد next را به‌عنوان cursor بفرستید و فیلترهای اولیه را حذف کنید. هر صفحه ۱–۱۰۰ ردیف و ۶۴ KiB سلول کدشده دارد؛ سقف کل ۱۰۰٬۰۰۰ ردیف و ۱۶ MiB است. ادامهٔ خروجی شمارنده‌های زنده را دوباره می‌خواند و snapshot ثابت نیست. ویرایش بیرونی فقط مجوز مقالهٔ انتخاب‌شده را باطل می‌کند؛ اتصال تحلیل وابسته به مقاله نیست."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "topic_id": "ai.remote-mcp"
+    "attrs": {
+     "level": 2,
+     "text": "تعیین کنید کلاینت چگونه متصل شود"
+    }
+   },
+   {
+    "id": "8db9959c-6877-4bae-934f-f05a8b089f40",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "وقتی کسی سایت را به عامل خودش اضافه می‌کند، مانند Claude، Claude Code، Codex، GitHub Copilot در VS Code یا Antigravity، از اتصال عامل استفاده کنید. عامل با نقش فعلی همان شخص و در حد دامنه‌هایی که او می‌دهد عمل می‌کند. کلید یکپارچه‌سازی شخصی را فقط برای عاملی به کار ببرید که OAuth ندارد و یک سرایند ثابت می‌فرستد؛ می‌تواند پیش‌نویس بخواند و ذخیره کند اما هرگز منتشر نمی‌کند. وقتی دستیار باید یک مقاله ذخیره‌شده را ببیند و چیز دیگری نه، از اشتراک مقاله انتخاب‌شده استفاده کنید."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "اتصال عامل سه چیز می‌خواهد: کلید سایت روشن باشد، نقش شخص قابلیت Connect AI agents را داشته باشد و عامل مجاز باشد. داده‌ها و اقداماتی را که عامل می‌تواند به مدل خود بفرستد بررسی کنید. راه‌اندازی گام‌به‌گام هر عامل در راهنمای اتصال عامل شما آمده است."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "d2697184-b9ca-46a1-b52a-8274b06148de",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "اجازه دادن به یک کلاینت"
+    }
+   },
+   {
+    "id": "4433812a-c070-4f92-bd5b-d8e0d419e6ff",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "بیشتر عامل‌ها خود را با سند فراداده client ID معرفی می‌کنند و نیازی به ثبت‌نام نیست. مدیر میزبان عامل را در تنظیمات، تنظیمات عامل‌ها، میزبان‌های مجاز عامل مجاز می‌کند. صفحه مجوزدهی تا وقتی میزبان مجاز نشده نام آن را می‌آورد. مجاز کردن هر عاملی که سند فراداده client ID با https دارد ممکن است اما توصیه نمی‌شود."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "برای کلاینتی که می‌خواهید خودتان ثبت کنید، آن را با نشانی‌های دقیق HTTPS تغییر مسیر در پرونده پیکربندی استقرار فهرست کنید. کلاینتی که "
+         },
+         {
+          "type": "text",
+          "text": "native",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " علامت خورده می‌تواند از تغییر مسیرهای loopback خود ("
+         },
+         {
+          "type": "text",
+          "text": "127.0.0.1",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "[::1]",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " یا "
+         },
+         {
+          "type": "text",
+          "text": "localhost",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ") روی هر پورتی استفاده کند، که برای عامل‌های خط فرمان مناسب است. صادرکننده مبدأ مدیریتی به‌علاوه "
+         },
+         {
+          "type": "text",
+          "text": "/oauth",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " است و منبع محافظت‌شده همان مبدأ به‌علاوه "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". هر کلاینت عمومی است و جریان authorization-code با S256 PKCE را به کار می‌برد. ثبت پویا در دسترس نیست. پروتکل راه دور درخواست‌های جاوااسکریپت مرورگر از مبدأ دیگر را رد می‌کند؛ مرورگر همچنان می‌تواند به صفحه مجوزدهی برود و به callback بازگردد."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "566a5d69-386d-4c7a-98f8-c0f77b58352e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "پیکربندی بازبینی‌شده را فعال کنید"
+    }
+   },
+   {
+    "id": "84a4ed43-2f76-4d46-bf0a-e66237a23b0b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "صادرکننده، منبع و کلاینت‌های ثبت‌شده را در پرونده پیکربندی JSON استقرار ذخیره کنید. فهرست "
+         },
+         {
+          "type": "text",
+          "text": "clients",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " می‌تواند خالی باشد. دامنه‌های عامل، توکن‌های تازه‌سازی و اسناد فراداده client ID همیشه عرضه می‌شوند. برای ابزارهای مقاله مشترک، "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " را روی true بگذارید تا خواندن کامل و ذخیره پیش‌نویس عرضه شود و "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " را هم برای عرضه تاریخچه تنظیم کنید. گزینه حذف‌شده "
+         },
+         {
+          "type": "text",
+          "text": "shared_site_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " دیگر پذیرفته نمی‌شود؛ پرونده‌ای که آن را داشته باشد رد می‌شود."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\"",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " را اجرا کنید. نسل آن را بخوانید و همان نسل دقیق را با "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp configure --expected-generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و "
+         },
+         {
+          "type": "text",
+          "text": "--config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " به کار ببرید. هر فرایند سرویس‌دهنده را با پرونده بازبینی‌شده که به "
+         },
+         {
+          "type": "text",
+          "text": "serve --remote-mcp-config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " داده می‌شود دوباره راه‌اندازی کنید. هنگام راه‌اندازی اثرانگشت پیکربندی فعال بررسی می‌شود. پیکربندی دوباره، حتی به پرونده‌ای قدیمی‌تر، نسل را جلو می‌برد و درخواست‌ها، مجوزها و اتصال‌های عامل قدیمی را بی‌اعتبار می‌کند."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "082131ef-95ca-4d7c-82c6-2e6701c3f84b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "اتصال عامل‌ها را روشن کنید"
+    }
+   },
+   {
+    "id": "3a9f7f76-5e5d-404c-81ca-faf13d2f4ab4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "پیکربندی به‌تنهایی به کسی اجازه اتصال نمی‌دهد. در Desk، مدیر تنظیمات، تنظیمات عامل‌ها را باز می‌کند و Let agents connect را روشن می‌کند. در سایت جدید خاموش است. فقط کاربری که قابلیت settings دارد می‌تواند آن را تغییر دهد و خاموش کردنش هر اتصال را در فراخوانی بعدی متوقف می‌کند."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "همان‌جا میزبان‌های عامل‌هایی را که با سند فراداده client ID خود را معرفی می‌کنند زیر میزبان‌های مجاز عامل اضافه کنید. از نام‌های میزبان با حروف کوچک مانند "
+         },
+         {
+          "type": "text",
+          "text": "example.com",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " استفاده کنید، حداکثر ۳۲ تا. سپس به هر نقشی که باید عامل وصل کند قابلیت Connect AI agents را بدهید. نقش داخلی admin آن را دارد؛ editor، publisher و translator ندارند. این قابلیت هرگز دامنه OAuth نیست و هرگز بخشی از کلید شخصی نمی‌شود."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "050dbf8c-a443-4db6-8775-89cfe974aac3",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "یک عامل را وصل کنید و دامنه‌ها را انتخاب کنید"
+    }
+   },
+   {
+    "id": "f0618b1e-2975-4b37-a1c2-e4177f85fb28",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "کاربر نشانی "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " سایت را به عامل خود اضافه می‌کند. عامل صفحه مجوزدهی را باز می‌کند که به Desk می‌رسد. کاربر وارد می‌شود و نام عامل، نحوه معرفی آن، جایی که بازمی‌گردد (با یادداشتی وقتی نشانی محلی روی رایانه خود اوست)، دامنه‌های درخواستی و مدت را می‌بیند. دامنه‌ها همان قابلیت‌های حوزه‌ای "
+         },
+         {
+          "type": "text",
+          "text": "content",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "seo",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "menus",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "taxonomy",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "discussion",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "forms",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "themes",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "downloads",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "users",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و "
+         },
+         {
+          "type": "text",
+          "text": "settings",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " هستند. صفحه فقط دامنه‌هایی را فعال می‌کند که نقش کاربر می‌تواند بدهد و هیچ‌کدام را انتخاب نمی‌کند. کاربر انتخاب و تأیید می‌کند. درخواست در انتظار پس از پنج دقیقه و کد مجوز پس از یک دقیقه منقضی می‌شود."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "در هر فراخوانی عامل فقط می‌تواند کاری را انجام دهد که هم نقش فعلی کاربر و هم دامنه‌های داده‌شده اجازه می‌دهند، در محدوده زبانی کاربر. تغییر نقش، قابلیت حذف‌شده یا زبان محدودشده از فراخوانی بعدی اعمال می‌شود و ابزارهایی که اتصال نمی‌تواند به کار ببرد فهرست نمی‌شوند. تازه‌سازی می‌تواند دامنه‌های کمتری نام ببرد که اتصال را برای همیشه محدود می‌کند."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "bbfa41cd-2a65-4e53-a286-7198093657ed",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "اتصال عامل را ببندید یا تمدید کنید"
+    }
+   },
+   {
+    "id": "b32e9aa1-c1ef-4635-a56b-128a762b9bb2",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "اتصال حداکثر هشت ساعت از زمان تأیید دوام دارد، با احتساب تازه‌سازی‌ها. توکن دسترسی حداکثر ۱۵ دقیقه اعتبار دارد. هر تازه‌سازی توکن تازه‌سازی را جایگزین می‌کند و ارائه توکن تازه‌سازی که قبلاً استفاده شده کل اتصال را ابطال می‌کند. اتصال همچنین وقتی پایان می‌یابد که کاربر از desk یا از همه‌جا خارج شود، اعتبارنامه یا نقش کاربر تغییر کند، کاربر یا مدیر کاربران آن را ابطال کند، کلید سایت خاموش شود یا میزبان عامل حذف شود، و نسل پیکربندی تغییر کند یا نسخه پشتیبان بازیابی شود."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "صفحه Connected agents در Desk اتصال‌های کاربر را با دامنه‌ها، وضعیت و آخرین استفاده فهرست می‌کند و آن‌ها را ابطال می‌کند. کاربری که قابلیت users دارد همه اتصال‌های سایت را می‌بیند. هر کاربر می‌تواند ۲۵ اتصال زنده داشته باشد و هر سایت ۱۰۰۰. برای ادامه پس از پایان اتصال، کاربر دوباره وصل می‌شود."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3826a8e0-2497-41d8-9954-b6d02711d66f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "یک درخواست انتشار را بررسی کنید"
+    }
+   },
+   {
+    "id": "d29239bf-c8e0-45a4-b2f2-2db8bef089d7",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "وقتی عامل "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "unpublish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "schedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "cancelSchedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " یا "
+         },
+         {
+          "type": "text",
+          "text": "trashArticle",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " را فراخوانی می‌کند، هنوز چیزی اجرا نمی‌شود. ابزار "
+         },
+         {
+          "type": "text",
+          "text": "{\"status\":\"pending\",\"request_id\":...}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " برمی‌گرداند و درخواستی در صندوق تأیید Desk ظاهر می‌شود. عامل می‌تواند آن را با "
+         },
+         {
+          "type": "text",
+          "text": "get_approval_request",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " بررسی کند که "
+         },
+         {
+          "type": "text",
+          "text": "pending",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "approved",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "rejected",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "failed",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " یا "
+         },
+         {
+          "type": "text",
+          "text": "expired",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " گزارش می‌دهد."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "شخصی که قابلیت آن عملیات را برای زبان مقاله دارد درخواست را تأیید یا رد می‌کند. تأیید عملیات را با اختیار خود تأییدکننده و آرگومان‌های دقیق درخواست اجرا می‌کند، پس تأیید بازبینی، بررسی نسخه و همه قواعد دیگر همچنان اعمال می‌شوند. اگر مقاله از زمان درخواست تغییر کرده باشد، تأیید شکست می‌خورد و عامل باید دوباره درخواست کند. درخواست هفت روز منتظر می‌ماند. مدیر کاربران می‌تواند در Connected agents با Allow publishing without approval به یک اتصال اجازه انتشار مستقیم بدهد؛ کاربر همچنان به قابلیت و دامنه publish نیاز دارد."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "c9e6e786-22cf-4845-9c66-86b052af8c5a",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "از ابزارهای عامل استفاده کنید"
+    }
+   },
+   {
+    "id": "5288e040-87c6-4007-8d62-06afbefda6c3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "اتصال عامل برای هر مقاله‌ای که کاربرش می‌تواند بخواند و ویرایش کند "
+         },
+         {
+          "type": "text",
+          "text": "get_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و "
+         },
+         {
+          "type": "text",
+          "text": "save_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " را عرضه می‌کند. ذخیره هرگز منتشر نمی‌کند. بازبینی‌هایی که عامل ذخیره می‌کند عامل را در حال عمل به نمایندگی از کاربرش نشان می‌دهند، مثلاً Claude، on behalf of Olena، و خلاصه بازبینی‌ها فیلدهای "
+         },
+         {
+          "type": "text",
+          "text": "editor",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و "
+         },
+         {
+          "type": "text",
+          "text": "agent_name",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " را دارند."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "ابزارهای رسانه "
+         },
+         {
+          "type": "text",
+          "text": "upload_media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " برای فایل‌های تا ۲ MiB که با base64 فرستاده می‌شوند، "
+         },
+         {
+          "type": "text",
+          "text": "import_media_from_url",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " برای فایل‌های عمومی http یا https تا ۳۲ MiB (نشانی‌های شبکه خصوصی و تغییر مسیرها رد می‌شوند) و، جایی که تولید تصویر پیکربندی شده، "
+         },
+         {
+          "type": "text",
+          "text": "create_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، "
+         },
+         {
+          "type": "text",
+          "text": "get_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و "
+         },
+         {
+          "type": "text",
+          "text": "cancel_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " هستند. آن‌ها به دامنه "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و اتصال بدون محدودیت زبان نیاز دارند و فایل‌ها به‌صورت فایل خصوصی در کتابخانه قرار می‌گیرند."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "68bd404e-0ac6-447c-9fe7-de0bd4a41236",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "محتوا را غیرقابل اعتماد بدانید"
+    }
+   },
+   {
+    "id": "d6ab3134-d7d0-4462-939c-76f6be48361d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "محتوای پیش‌نویس، نظرها و فایل‌های درون‌ریزی‌شده را داده غیرقابل اعتماد در نظر بگیرید. اتصال می‌تواند ابزار نوشتن را بارها بدون پرسیدن از شخص در هر بار فراخوانی کند، پس فقط دامنه‌هایی را بدهید که قصدش را دارید."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "36416dfd-9e9e-4d74-87ef-ad17704e2362",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "وقتی OAuth در دسترس نیست از کلید شخصی استفاده کنید"
+    }
+   },
+   {
+    "id": "679246d0-f9b0-48f9-a968-ee61fccd18ed",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "عاملی که OAuth ندارد، مانند عامل ابری GitHub Copilot، می‌تواند "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " را با یک کلید یکپارچه‌سازی شخصی به "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " بفرستد. کلیدی بسازید که ظرف ۳۰ روز منقضی شود و فقط قابلیت‌هایی را داشته باشد که عامل نیاز دارد. از طریق MCP کلید می‌تواند بخواند و فقط تغییرهای محدود به پیش‌نویس بدهد: ایجاد و ذخیره پیش‌نویس، ترجمه، بازبینی‌های بازیابی‌شده به‌صورت پیش‌نویس، سئوی پیش‌نویس، درخواست‌ها و نظرهای بازبینی، پیش‌نویس از ارسال‌های فرم و بارگذاری رسانه خصوصی وقتی کلید "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " را بدون زبان داشته باشد."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "کلید هرگز منتشر، لغو انتشار، زمان‌بندی یا به سطل زباله منتقل نمی‌کند، هرگز تنظیمات، فهرست‌ها، طبقه‌بندی، گفت‌وگو یا نقش‌ها را تغییر نمی‌دهد و هرگز قابلیت عامل‌ها را ندارد. کلیدی که بیش از ۳۰ روز عمر دارد در HTTP همچنان کار می‌کند اما از طریق MCP رد می‌شود. نقش فعلی مالک همچنان هر فراخوانی را محدود می‌کند. هرگاه عامل از OAuth پشتیبانی می‌کند، اتصال عامل را ترجیح دهید."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "da363535-4dbd-424b-aa4a-486469d6d647",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "درخواست مقاله انتخاب‌شده را تأیید کنید"
+    }
+   },
+   {
+    "id": "754dc814-beea-444c-80a5-57b5fa37377b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "از کلاینت بخواهید نشانی مجوزدهی خود را باز کند. صفحه فرود به Desk می‌رسد. وارد شوید، نام کلاینت، حساب، منبع و callback را بررسی کنید، سپس مقاله ذخیره‌شده را انتخاب کنید. فقط فیلدها یا عملیات درخواستی را انتخاب کنید و تأیید کنید. خواندن کامل، ذخیره و تاریخچه انتخاب‌های جداگانه‌اند که در ابتدا خاموش‌اند. تأیید به بازبینی ذخیره‌شده فعلی و نشست Desk ویرایشگر بسته می‌شود."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "درخواست مقاله مشترک پنج دقیقه، کد مجوز حداکثر یک دقیقه و اتصال حداکثر ۱۵ دقیقه از زمان تأیید دوام دارد. نشست Desk تأییدکننده ممکن است زودتر منقضی شود. خروج، ابطال، تغییر مجوزها یا پیکربندی، یا بازیابی می‌تواند دسترسی را زودتر پایان دهد. این توکن‌های دسترسی تازه‌سازی نمی‌شوند. برای مشاهده یا ابطال اتصال مقاله مشترک، Connected clients را در Desk باز کنید."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e020cdb8-633e-5b31-83e1-8d64d9c64a0b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "بدانید یک اتصال چه چیزی را می‌تواند اجرا کند"
+    }
+   },
+   {
+    "id": "1a1a4e85-d441-5eb2-90de-c573790164ee",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "اتصال فقط ابزارهایی را فهرست می‌کند که قابلیتشان را هم نقش فعلی کاربر و هم دامنه‌های داده‌شده دارند. یک دستیار گزارش‌گیری ممکن است فقط دامنه "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " را بگیرد و تغییر بعدی نقش فهرست را در فراخوانی بعدی کوچک می‌کند. عملیات سراسری سایت کاربری بدون محدودیت زبان هم می‌خواهند. در کار تحریریه، هر هدف باید حقوق بومی فعلی کاربر را برآورده کند. آرگومان "
+         },
+         {
+          "type": "text",
+          "text": "content_id",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " یک مقاله را انتخاب می‌کند؛ مجوز اضافی نیست."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "نام ابزارها با شناسه عملیات API مدیریتی یکی است. "
+         },
+         {
+          "type": "text",
+          "text": "tools/list",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و طرح ورودی هر ابزار را برای ابزارهای عرضه‌شده در این نسخه بررسی کنید؛ برابری کامل با مدیریت هنوز در حال افزوده شدن است."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "14c908b7-4b5c-5696-93b5-d6bd3b1e85cb",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "اثر عمومی هر ابزار را بشناسید"
+    }
+   },
+   {
+    "id": "712a6810-abc3-5fd1-a05e-b5e8ab07b28e",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "ابزارهای نظارت و سیاست گفت‌وگو می‌توانند نظرهای عمومی را بی‌درنگ تغییر دهند. ابزارهای تنظیمات اعتبارسنجی بومی و پیش‌شرط‌های نسخه خود را حفظ می‌کنند. ابزارهای رسانه خصوصی "
+         },
+         {
+          "type": "text",
+          "text": "listMedia",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و "
+         },
+         {
+          "type": "text",
+          "text": "listMediaVersions",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " فقط فراداده را نشان می‌دهند، نه بایت‌های محافظت‌شده یا پیش‌نمایش را. خواندن‌های سئو حق نوشتن سئو نمی‌دهند."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "6b1e819d-fdbe-41a8-b4e7-5be2f92ee838",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "اتصال ردشده یا فراخوانی پرمشغله را عیب‌یابی کنید"
+    }
+   },
+   {
+    "id": "5b7617c5-d8e9-42ee-95d7-0d05563257cb",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "اگر عاملی نمی‌تواند وصل شود، به ترتیب بررسی کنید: کلید سایت Let agents connect روشن است، نقش کاربر Connect AI agents را دارد و عامل مجاز است. صفحه مجوزدهی وقتی میزبان عامل در فهرست مجاز نیست نام آن را می‌آورد. نسل و پرونده فعال را با هر فرایند سرویس‌دهنده مقایسه کنید و صادرکننده، منبع، callback دقیق، پشتیبانی PKCE کلاینت و حقوق فعلی کاربر را بررسی کنید. نبودن یک ابزار یعنی نقش کاربر یا دامنه‌های داده‌شده آن را پوشش نمی‌دهند، یا کاربری با محدودیت زبان عملیاتی را فراخوانی می‌کند که کاربری بدون محدودیت زبان می‌خواهد."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "نقطه پایانی از Streamable HTTP بدون حالت استفاده می‌کند. نسخه‌های پروتکل 2024-11-05، 2025-03-26، 2025-06-18 و 2025-11-25 را پشتیبانی می‌کند و معناشناسی سرور، کشف و فراداده را برای 2026-07-28. انتقال SSE GET یا کلاینت دارای حالت ناسازگار است. هر فرایند سرویس‌دهنده هم‌زمان یک بار بزرگ بومی را می‌پذیرد؛ حتی با هم‌زمانی یک، برای SDK، پایگاه داده و بارهای دیگر فضای آزاد بگذارید."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "440119c7-99fd-4b6f-bce1-a3c5a705bb39",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "یکپارچه‌سازی را غیرفعال یا بازیابی کنید"
+    }
+   },
+   {
+    "id": "49693791-65e7-4ec0-99dd-03c52282bc4c",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "برای بی‌اعتبار کردن پیکربندی فعال از "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp disable",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " با شناسه سایت و نسل مورد انتظار فعلی استفاده کنید. پیش از راه‌اندازی دوباره سایت غیرفعال پرچم serve را بردارید یا عمداً نسل تازه‌ای پیکربندی کنید. بازیابی بومی MCP راه دور را خنثی می‌کند، هر اتصال عامل را ابطال می‌کند و درخواست‌های تأیید در انتظار را منقضی می‌کند. ثبت‌های کلاینت و تنظیمات عامل را بررسی کنید، سایت بازیابی‌شده را صریحاً پیکربندی کنید و فرایندهای سرویس‌دهنده را دوباره راه‌اندازی کنید. کاربران باید عامل‌های خود را دوباره وصل کنند."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "37fac9e1-e28a-5760-ad0f-eb69cc6d2210",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "نمونه‌های کلاینت را دنبال کنید"
+    }
+   },
+   {
+    "id": "7b68175a-fe01-51b5-b0fd-2c816cc16200",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "راهنمای اتصال عامل شما مراحل هر عامل را دارد. نمونه‌های تحریریه همراه نام دقیق عملیات را به مسیرهای بومی نگاشت می‌کنند و جریان‌های کشف، ایجاد، بازبینی، سئو، انتشار، زمان‌بندی و پیمایش را نشان می‌دهند. برای پاکت‌های آرگومان و نتیجه از طرح ابزارهای MCP استفاده کنید."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "facts_sha256": "df797ef6541ba7f38e747b108efaefdf2cb838cc0056f16e5bd78d67cad3305b",
+ "title": "اتصال یک عامل هوش مصنوعی از طریق MCP راه دور",
+ "topic_id": "ai.remote-mcp"
 }

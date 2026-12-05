@@ -543,6 +543,20 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 	case "-- require_no_first_grant_history":
 		return d.guardedDDL("site_user_grant_changes WRITE", "site_user_grant_changes WHERE version=1",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained first grant history requires a verified pre-update backup")
+	case "-- require_no_agent_roles":
+		return d.guardedDDL("site_roles WRITE", "site_roles WHERE capabilities>=8192",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "remove the agents capability from custom roles before downgrading")
+	case "-- require_empty_agent_settings":
+		return d.dropEmptyManagedTable("agent_settings", "retained agent settings require a verified pre-update backup")
+	case "-- require_empty_agent_connections":
+		return d.dropEmptyManagedTable("agent_connections", "retained agent connections require a verified pre-update backup")
+	case "-- require_empty_agent_refresh_tokens":
+		return d.dropEmptyManagedTable("agent_refresh_tokens", "retained agent connections require a verified pre-update backup")
+	case "-- require_empty_agent_requests":
+		return d.dropEmptyManagedTable("agent_requests", "retained agent requests require a verified pre-update backup")
+	case "-- require_no_agent_revisions":
+		return d.guardedDDL("article_revisions WRITE", "article_revisions WHERE agent_name IS NOT NULL",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained agent attribution requires a verified pre-update backup")
 	case "-- require_empty_remote_mcp_pending":
 		return d.dropEmptyManagedTable("remote_mcp_pending", "retained remote MCP authorization requires a verified pre-update backup")
 	case "-- require_empty_remote_mcp_grants":

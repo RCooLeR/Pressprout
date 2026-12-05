@@ -1,795 +1,1421 @@
 {
-  "status": "draft",
-  "locale": "pt",
-  "title": "Artigos ou análises via MCP",
-  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "pt",
+ "title": "Ligar um agente de IA por MCP remoto",
+ "facts_sha256": "df797ef6541ba7f38e747b108efaefdf2cb838cc0056f16e5bd78d67cad3305b",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "3b45f6db-228b-4d55-8c29-01e12e4d56c5",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "2f4f995a-8f28-480c-bc57-d2c8f29ba4a3",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Acesso separado a artigos e análises"
-        }
-      },
-      {
-        "id": "a21f191d-bc9d-4994-b5f2-91b7b5475bc5",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Ao partilhar um artigo: "
-                  },
-                  {
-                    "type": "text",
-                    "text": "A conexão "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " remota dá a um cliente público pré-registrado acesso a um único artigo salvo. A pessoa que aprova escolhe o artigo, e a conexão fica vinculada a ele e à versão atual revisada. Ela não pode selecionar outro artigo, criar ou traduzir conteúdo, restaurar uma versão nem publicar. Isso não é acesso administrativo completo ao Desk; chaves de "
-                  },
-                  {
-                    "type": "text",
-                    "text": "API",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " pessoais não são aceitas em "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Partilhar um artigo é um modo separado. Uma edição externa invalida apenas a permissão ligada ao artigo selecionado; a ligação de análise não está associada a artigos."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "15a00561-6674-4e6e-a5b3-53d5d2b88aa8",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "As permissões antigas continuam"
-        }
-      },
-      {
-        "id": "763e6ca3-0147-49a6-986d-0d311c5847b4",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "As ferramentas "
-                  },
-                  {
-                    "type": "text",
-                    "text": "read_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " e "
-                  },
-                  {
-                    "type": "text",
-                    "text": "list_cover_images",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " e as escolhas explícitas anteriores para compartilhar texto, SEO e imagens de capa elegíveis mantêm o mesmo comportamento. Essas permissões não concedem leitura completa nem salvamento. O editor só pode aprovar a combinação realmente solicitada pelo cliente."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "8c35bae5-adaa-410b-bbb1-2a441310a75e",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Ativação explícita pelo operador"
-        }
-      },
-      {
-        "id": "a7ff4235-16cb-45f1-ac30-2780e2954301",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A opção "
-                  },
-                  {
-                    "type": "text",
-                    "text": "shared_article_operations",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " na configuração "
-                  },
-                  {
-                    "type": "text",
-                    "text": "JSON",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " fica ausente ou "
-                  },
-                  {
-                    "type": "text",
-                    "text": "false",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", preservando a impressão digital antiga das permissões. Para ativá-la, o operador precisa definir explicitamente a geração esperada por compare-and-swap e reiniciar todos os processos de serviço com o mesmo arquivo. Instalar ou iniciar não ativa a função automaticamente. A mudança invalida solicitações pendentes e concessões da geração anterior."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "shared_article_history requer shared_article_operations=true. Altere a configuração explicitamente com a geração esperada e reinicie todos os processos que servem MCP. O cliente deve pedir article:history e article:full-read, e um editor tem de aprovar ambos; estão desligados por predefinição. As permissões legacy, full-read e save não concedem histórico.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "3b1c2522-7414-4db2-b147-f89ac13d0c49",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Registre um cliente compatível"
-        }
-      },
-      {
-        "id": "10b9c188-2c5e-44ed-9d83-07c978b103bf",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A autorização atende clientes públicos pré-registrados pelo operador. Issuer e resource usam a origem administrativa e os caminhos fixos "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/oauth",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " e "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". O redirect URI deve coincidir exatamente; em endereços loopback, a porta também precisa corresponder. O fluxo authorization code exige "
-                  },
-                  {
-                    "type": "text",
-                    "text": "S256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PKCE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Não há registro dinâmico, descoberta de metadados do cliente, refresh tokens nem portas callback arbitrárias. A compatibilidade com todos os clientes "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " não é garantida."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "3b4be324-9b5e-4214-870f-175b66d4b011",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "A aprovação segue as permissões atuais"
-        }
-      },
-      {
-        "id": "a46cbb0f-f5f0-4a99-87b8-8ee5fec49af1",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "As duas permissões começam desativadas. Um usuário autorizado no Desk aprova explicitamente o artigo selecionado e sua versão atual. Os escopos solicitados são "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:full-read",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " e "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; salvar exige leitura completa. Um usuário com permissão somente de leitura pode aprovar a leitura completa, mas não o salvamento nem as permissões antigas de edição. A conexão não amplia os direitos atuais desse usuário."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "4bee7577-cc4d-4bbc-a841-9dc936f6408a",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Leia e salve o rascunho"
-        }
-      },
-      {
-        "id": "b3f0ddc3-77b3-460d-8d3b-5aa46e3dcb6a",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "get_saved_article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " retorna um único "
-                  },
-                  {
-                    "type": "text",
-                    "text": "TextContent",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " com um objeto "
-                  },
-                  {
-                    "type": "text",
-                    "text": "JSON",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " contendo "
-                  },
-                  {
-                    "type": "text",
-                    "text": "etag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " e "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Não recebe seletor de artigo porque a conexão já está vinculada. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Para salvar, use "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " e envie"
-                  },
-                  {
-                    "type": "text",
-                    "text": " os campos editáveis native do rascunho e o "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " forte exato, entre aspas, retornado na leitura em "
-                  },
-                  {
-                    "type": "text",
-                    "text": "if_match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Valem as mesmas regras native de validação e compare-and-swap do Desk; nunca há publicação. A conexão pode ler o que ela própria salvou. Uma edição externa ou salvamento por outra conexão exige nova aprovação. Se o resultado for incerto, reconecte e leia o artigo antes de decidir por uma nova tentativa; não repita automaticamente."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "list_article_revisions e get_article_revision atuam apenas sobre o artigo selecionado e não recebem um ID de artigo. A lista aceita before positivo opcional e limit de 1 a 100 (predefinição 20), devolve primeiro os resumos mais recentes e um cursor seguinte exclusivo; os detalhes exigem revision positivo. O servidor devolve a revisão retida segundo o esquema guardado e as permissões atuais do utilizador que aprovou para ver campos; a revisão mais recente pode conter o rascunho atual. Estas ferramentas não devolvem o ETag do rascunho atual, não restauram nem publicam revisões, não disponibilizam multimédia privada nem leem artigos referenciados. Um save_draft bem-sucedido nesta mesma ligação avança a revisão selecionada e mantém a permissão history explicitamente concedida. Uma edição no Desk, mesmo feita pelo proprietário, ou uma gravação de outra ligação é externa a esta autorização e exige novo consentimento."
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "5668f63a-1076-4c92-814f-a85a6500eb90",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Limites de campos e referências"
-        }
-      },
-      {
-        "id": "5758232b-dad6-4d60-abea-6be9ae393588",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A leitura completa mostra apenas os campos permitidos pela "
-                  },
-                  {
-                    "type": "text",
-                    "text": "API",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " native de artigos para quem aprovou. Campos ocultos e mídia privada permanecem inacessíveis; não se adiciona seletor de mídia privada. Novas referências precisam ficar dentro da autoridade do artigo selecionado, mesmo que a pessoa tenha direitos mais amplos em outros artigos. Referências inalteradas seguem as regras native do rascunho."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "921a13e0-b9d3-4ec6-90e4-f0a180674b8b",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Expiração e restauração"
-        }
-      },
-      {
-        "id": "eb56d8d4-b4b0-4aca-83e0-cb63c279805d",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Uma solicitação pendente expira em cinco minutos, o authorization code em até um minuto e a conexão em até quinze minutos ou antes, com o fim da sessão do Desk. Logout, mudança de permissões, revogação, expiração, restauração ou mudança da geração podem encerrar o acesso antes. Não há refresh tokens. Native restore desativa a configuração "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; o operador deve revisá-la e configurá-la de novo explicitamente."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "2ccab0b9-3404-4754-a117-77c947694cd3",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Transporte e capacidade"
-        }
-      },
-      {
-        "id": "b4ebf53e-b21a-43c0-8dad-a2a5739770be",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "O endpoint usa stateless "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Streamable HTTP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Suporta "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2024-11-05",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-03-26",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-06-18",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " e "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-11-25",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", além da semântica de server, discovery e metadata para "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2026-07-28",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Isso não garante compatibilidade com todos os clientes; transports históricos, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "SSE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " GET/DELETE e sessões com estado não são suportados. Há limites para tamanho de solicitação e documento, tempo de execução e framing; metadados refletidos muito grandes ou ambíguos são recusados. Cada processo tem um único espaço ativo para payload native grande. Um teste sintético de resposta escaped quase máxima atingiu cerca de "
-                  },
-                  {
-                    "type": "text",
-                    "text": "1 GiB",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Reserve memória adicional; o pico total do SDK, banco e navegador não foi estabelecido. O slot limita apenas a concorrência."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "2034c197-8a1d-4463-ba67-9ea80bbc4af0",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Aprovar operações de análise específicas"
-        }
-      },
-      {
-        "id": "3cab4e73-6428-4e70-992c-dacc4ecebfd5",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "As análises usam shared_site_operations e uma ligação separada para todo o site, sem artigo selecionado. Peça admin:read, admin:write ou admin:transfer; tudo começa desativado, é aprovado separadamente, fixa IDs e versões exatos e não se mistura com article:*. As oito ferramentas fornecem relatórios. getAnalyticsSettings/setAnalyticsSettings devolvem setting e etag; a escrita usa enabled, not_found_monitor e if_match. Uma versão desatualizada devolve conflict:true e o etag atual. exportAnalytics devolve report/from/to/columns/rows/total_rows/total_csv_bytes/next; por defeito days, últimos 30 dias de calendário do site até hoje e limit 100. Para continuar, passe next como cursor sem filtros iniciais. Cada página admite 1–100 linhas e 64 KiB de células; no total 100 000 linhas e 16 MiB. As páginas consultam dados atuais; a exportação HTTP é CSV."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Para aceder às definições, o proprietário tem de ser operador em todo o site."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "As ferramentas de relatório são: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Para relatórios, o proprietário precisa de direitos em todo o site como operador, editor ou publisher, ou de uma função personalizada para todo o site com draft-read e edit ou publish. Contas de âmbito limitado, tradutores e leitores gerais de rascunhos não são elegíveis. Ler ou alterar definições exige que o proprietário seja operador em todo o site."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "topic_id": "ai.remote-mcp"
+    "attrs": {
+     "level": 2,
+     "text": "Decidir como o cliente se liga"
+    }
+   },
+   {
+    "id": "8db9959c-6877-4bae-934f-f05a8b089f40",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Use uma ligação de agente quando uma pessoa adiciona o site ao seu próprio agente, como Claude, Claude Code, Codex, GitHub Copilot no VS Code ou Antigravity. O agente atua com o perfil atual dessa pessoa, limitado aos âmbitos que ela conceder. Use uma chave de integração pessoal apenas para um agente que não suporte OAuth e envie um cabeçalho estático; pode ler e guardar rascunhos, mas nunca publicar. Use a partilha de artigo selecionado quando um assistente deve ver um único artigo guardado e mais nada."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Uma ligação de agente precisa de três coisas: o interruptor do site está ativado, o perfil da pessoa tem a capacidade Ligar agentes de IA e o agente é permitido. A configuração passo a passo de cada agente está no guia Connect your agent."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "d2697184-b9ca-46a1-b52a-8274b06148de",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Permitir um cliente"
+    }
+   },
+   {
+    "id": "4433812a-c070-4f92-bd5b-d8e0d419e6ff",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A maioria dos agentes identifica-se com um documento de metadados do client ID, pelo que não é necessário registo. Um administrador permite o anfitrião do agente em Definições, Definições dos agentes, Anfitriões de agentes permitidos. A página de autorização indica o anfitrião quando ainda não é permitido. Permitir qualquer agente com um documento de metadados do client ID https é possível, mas desaconselhado."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Um cliente que registe por si é listado no ficheiro de configuração da implementação com os respetivos URI de redirecionamento HTTPS exatos. Um cliente marcado como "
+         },
+         {
+          "type": "text",
+          "text": "native",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " pode usar redirecionamentos loopback ("
+         },
+         {
+          "type": "text",
+          "text": "127.0.0.1",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "[::1]",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ou "
+         },
+         {
+          "type": "text",
+          "text": "localhost",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ") em qualquer porta, o que serve os agentes de linha de comandos. O emissor é a origem de administração mais "
+         },
+         {
+          "type": "text",
+          "text": "/oauth",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " e o recurso protegido é essa origem mais "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Todos os clientes são públicos e usam o fluxo authorization-code com PKCE S256. O registo dinâmico não está disponível."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "566a5d69-386d-4c7a-98f8-c0f77b58352e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ativar a configuração verificada"
+    }
+   },
+   {
+    "id": "84a4ed43-2f76-4d46-bf0a-e66237a23b0b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Guarde o emissor, o recurso e os eventuais clientes registados no ficheiro de configuração JSON da implementação. Os âmbitos do agente, os refresh tokens e os documentos de metadados do client ID são sempre oferecidos. Para as ferramentas de artigos partilhados, defina "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " como true para oferecer leitura completa e gravação de rascunhos e defina também "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " para oferecer o histórico. A opção removida "
+         },
+         {
+          "type": "text",
+          "text": "shared_site_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " já não é aceite; um ficheiro que a contenha é recusado."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Execute "
+         },
+         {
+          "type": "text",
+          "text": "pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\"",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", leia a geração e use exatamente essa geração com "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp configure --expected-generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " e "
+         },
+         {
+          "type": "text",
+          "text": "--config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Reinicie todos os processos de serviço com o ficheiro verificado passado a "
+         },
+         {
+          "type": "text",
+          "text": "serve --remote-mcp-config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Reconfigurar avança a geração e invalida pedidos, atribuições e ligações de agentes anteriores."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "082131ef-95ca-4d7c-82c6-2e6701c3f84b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ativar as ligações de agentes"
+    }
+   },
+   {
+    "id": "3a9f7f76-5e5d-404c-81ca-faf13d2f4ab4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A configuração, por si só, não permite que ninguém se ligue. No Desk, um administrador abre Definições, Definições dos agentes e ativa Permitir ligação de agentes. Num site novo está desativado. Só um utilizador com a capacidade settings o pode alterar e desativá-lo interrompe todas as ligações na chamada seguinte."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "No mesmo local, adicione em Anfitriões de agentes permitidos os anfitriões dos agentes que se identificam com um documento de metadados do client ID (nomes de anfitrião em minúsculas, como "
+         },
+         {
+          "type": "text",
+          "text": "example.com",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", no máximo 32). Depois, atribua a capacidade Ligar agentes de IA a cada perfil que deva ligar agentes. O perfil admin integrado tem-na; editor, publisher e translator não. A capacidade nunca é um âmbito OAuth nem faz parte de uma chave pessoal."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "050dbf8c-a443-4db6-8775-89cfe974aac3",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ligar um agente e escolher os âmbitos"
+    }
+   },
+   {
+    "id": "f0618b1e-2975-4b37-a1c2-e4177f85fb28",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "O utilizador adiciona o endereço "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " do site ao seu agente. O agente abre uma página de autorização, que leva ao Desk. O utilizador inicia sessão e vê o nome do agente, como se identificou, para onde regressa, os âmbitos pedidos e a duração. Os âmbitos são as capacidades por área "
+         },
+         {
+          "type": "text",
+          "text": "content",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "seo",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "menus",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "taxonomy",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "discussion",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "forms",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "themes",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "downloads",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "users",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " e "
+         },
+         {
+          "type": "text",
+          "text": "settings",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". O ecrã ativa apenas os âmbitos que o perfil do utilizador pode conceder e não seleciona nenhum. O utilizador escolhe e aprova. O pedido pendente expira após cinco minutos e um código de autorização após um minuto."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Em cada chamada, o agente só pode fazer o que o perfil atual do utilizador e os âmbitos concedidos permitem em conjunto, dentro do limite de idioma do utilizador. Uma alteração de perfil, uma capacidade removida ou um idioma restringido aplicam-se a partir da chamada seguinte, e as ferramentas que a ligação não pode usar não são listadas. Uma renovação pode indicar menos âmbitos, o que restringe a ligação em definitivo."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "bbfa41cd-2a65-4e53-a286-7198093657ed",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Terminar ou renovar uma ligação de agente"
+    }
+   },
+   {
+    "id": "b32e9aa1-c1ef-4635-a56b-128a762b9bb2",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Uma ligação dura no máximo oito horas desde a aprovação, incluindo as renovações. Um access token dura no máximo 15 minutos. Cada renovação substitui o refresh token e apresentar um refresh token já usado revoga toda a ligação. Uma ligação termina também quando o utilizador termina sessão no Desk ou termina sessão em todo o lado, quando as credenciais ou o perfil do utilizador mudam, quando o utilizador ou um gestor de utilizadores a revoga, quando o interruptor do site é desativado ou o anfitrião do agente é removido, e quando a geração da configuração muda ou é restaurada uma cópia de segurança."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "O ecrã Agentes ligados do Desk lista as ligações de um utilizador com os respetivos âmbitos, estado e última utilização, e permite revogá-las. Um utilizador com a capacidade users vê todas as ligações do site. Um utilizador pode ter 25 ligações ativas e um site 1000. Para continuar depois de uma ligação terminar, o utilizador volta a ligar-se."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3826a8e0-2497-41d8-9954-b6d02711d66f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Rever um pedido de publicação"
+    }
+   },
+   {
+    "id": "d29239bf-c8e0-45a4-b2f2-2db8bef089d7",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Quando um agente chama "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "unpublish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "schedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "cancelSchedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ou "
+         },
+         {
+          "type": "text",
+          "text": "trashArticle",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", ainda nada é executado. A ferramenta devolve "
+         },
+         {
+          "type": "text",
+          "text": "{\"status\":\"pending\",\"request_id\":...}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " e surge um pedido na Caixa de aprovações do Desk. O agente pode consultá-lo com "
+         },
+         {
+          "type": "text",
+          "text": "get_approval_request",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", que indica "
+         },
+         {
+          "type": "text",
+          "text": "pending",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "approved",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "rejected",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "failed",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ou "
+         },
+         {
+          "type": "text",
+          "text": "expired",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Uma pessoa que tenha a capacidade da operação para o idioma do artigo aprova-o ou rejeita-o. A aprovação executa a operação com a autoridade do próprio aprovador e com os argumentos exatos do pedido, pelo que a aprovação da revisão, as verificações de versão e todas as outras regras continuam a aplicar-se. Se o artigo mudou desde o pedido, a aprovação falha e o agente tem de pedir de novo. Um pedido aguarda sete dias. Um gestor de utilizadores pode permitir que uma ligação publique diretamente com Permitir publicar sem aprovação em Agentes ligados; o utilizador continua a precisar da capacidade e do âmbito publish."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "c9e6e786-22cf-4845-9c66-86b052af8c5a",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Usar as ferramentas do agente"
+    }
+   },
+   {
+    "id": "5288e040-87c6-4007-8d62-06afbefda6c3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Uma ligação de agente oferece "
+         },
+         {
+          "type": "text",
+          "text": "get_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " e "
+         },
+         {
+          "type": "text",
+          "text": "save_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " para qualquer artigo que o seu utilizador possa ler e editar. Guardar nunca publica. As revisões que um agente guarda mostram o agente a atuar pelo seu utilizador, por exemplo Claude, em nome de Olena, e os resumos de revisões incluem os campos "
+         },
+         {
+          "type": "text",
+          "text": "editor",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " e "
+         },
+         {
+          "type": "text",
+          "text": "agent_name",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "As ferramentas de multimédia são "
+         },
+         {
+          "type": "text",
+          "text": "upload_media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " para ficheiros até 2 MiB enviados em base64, "
+         },
+         {
+          "type": "text",
+          "text": "import_media_from_url",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " para ficheiros http ou https públicos até 32 MiB (os endereços de redes privadas e os redirecionamentos são recusados) e, onde a geração de imagens estiver configurada, "
+         },
+         {
+          "type": "text",
+          "text": "create_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "get_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " e "
+         },
+         {
+          "type": "text",
+          "text": "cancel_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Exigem o âmbito "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " e uma ligação sem limite de idioma, e os ficheiros ficam na biblioteca como ficheiros privados. Trate o conteúdo de rascunhos, os comentários e os ficheiros importados como dados não fiáveis."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "36416dfd-9e9e-4d74-87ef-ad17704e2362",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Usar uma chave pessoal quando o OAuth não está disponível"
+    }
+   },
+   {
+    "id": "679246d0-f9b0-48f9-a968-ee61fccd18ed",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Um agente que não suporte OAuth, como o agente cloud do GitHub Copilot, pode enviar "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " com uma chave de integração pessoal para "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Crie uma chave que expire em 30 dias e tenha apenas as capacidades de que o agente precisa. Por MCP, uma chave pode ler e fazer apenas alterações a rascunhos: criar e guardar rascunhos, traduções, revisões restauradas como rascunhos, SEO em rascunho, pedidos de revisão e comentários, rascunhos a partir de submissões de formulários e carregamentos de multimédia privada quando a chave tem "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " sem idioma."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Uma chave nunca publica, anula a publicação, agenda nem move para o lixo, nunca altera definições, menus, taxonomia, discussão ou perfis e nunca tem a capacidade de agentes. Uma chave que dure mais de 30 dias continua a funcionar por HTTP, mas é recusada por MCP. O perfil atual do proprietário continua a limitar cada chamada. Prefira uma ligação de agente sempre que o agente suporte OAuth."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "da363535-4dbd-424b-aa4a-486469d6d647",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Aprovar um pedido para um artigo selecionado"
+    }
+   },
+   {
+    "id": "754dc814-beea-444c-80a5-57b5fa37377b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Faça o cliente abrir o seu URL de autorização. A página de destino leva ao Desk. Inicie sessão, verifique o nome do cliente, a conta, o recurso e o callback e escolha depois o artigo guardado. Selecione apenas os campos pedidos e aprove. Leitura completa, gravação e histórico são escolhas separadas, desativadas por predefinição. A aprovação fica associada à revisão guardada atual e à sessão Desk do editor."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "article:save",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " exige "
+         },
+         {
+          "type": "text",
+          "text": "article:full-read",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". O histórico exige a adesão da implementação, um pedido do cliente para "
+         },
+         {
+          "type": "text",
+          "text": "article:history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " e consentimento explícito para leitura completa e histórico."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e020cdb8-633e-5b31-83e1-8d64d9c64a0b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Saber o que uma ligação pode executar"
+    }
+   },
+   {
+    "id": "1a1a4e85-d441-5eb2-90de-c573790164ee",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Uma ligação lista apenas as ferramentas cuja capacidade o perfil atual do utilizador e os âmbitos concedidos possuem em conjunto. Um assistente de relatórios pode receber apenas o âmbito "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", e uma alteração posterior de perfil reduz a lista na chamada seguinte. As operações de todo o site exigem também um utilizador sem limite de idioma. Para trabalho editorial, cada alvo tem de cumprir os direitos nativos atuais do utilizador. Um argumento "
+         },
+         {
+          "type": "text",
+          "text": "content_id",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " seleciona um artigo; não é uma permissão adicional."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Os nomes das ferramentas coincidem com os IDs das operações da API de administração. Consulte "
+         },
+         {
+          "type": "text",
+          "text": "tools/list",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " e o esquema de entrada de cada ferramenta para ver as que esta versão oferece; a paridade total com a administração ainda está a ser acrescentada."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "14c908b7-4b5c-5696-93b5-d6bd3b1e85cb",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Compreender o efeito público de cada ferramenta"
+    }
+   },
+   {
+    "id": "712a6810-abc3-5fd1-a05e-b5e8ab07b28e",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "As ferramentas de moderação e de política de discussão podem alterar de imediato os comentários públicos. As ferramentas de definições mantêm a validação nativa e as pré-condições de versão. Uma ligação pode chamar uma ferramenta de escrita repetidamente sem perguntar a uma pessoa de cada vez, por isso conceda apenas os âmbitos pretendidos."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "As ferramentas de multimédia privada "
+         },
+         {
+          "type": "text",
+          "text": "listMedia",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " e "
+         },
+         {
+          "type": "text",
+          "text": "listMediaVersions",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " expõem apenas metadados, não bytes protegidos nem pré-visualizações."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "1d1f08f2-6f65-43ba-9e97-f742a820b06e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Terminar ou renovar o acesso a um artigo partilhado"
+    }
+   },
+   {
+    "id": "770a8380-fc32-4b40-bc1d-dbbdbc89cddf",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Um pedido de artigo partilhado dura cinco minutos, um código de autorização no máximo um minuto e a ligação no máximo 15 minutos desde a aprovação. A sessão Desk que aprovou pode expirar mais cedo. Terminar sessão, revogação, alterações de permissões, alterações de configuração ou restauro podem terminar o acesso antes do tempo. Estes access tokens não são renovados. Uma edição externa do artigo invalida a associação ao artigo."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Abra Aplicações conectadas no Desk para consultar ou revogar uma ligação de artigo partilhado; obtenha novo consentimento quando for preciso mais tempo. As ligações de agentes são geridas em Agentes ligados, como descrito acima."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "6b1e819d-fdbe-41a8-b4e7-5be2f92ee838",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Diagnosticar uma ligação recusada ou uma chamada ocupada"
+    }
+   },
+   {
+    "id": "5b7617c5-d8e9-42ee-95d7-0d05563257cb",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Se um agente não conseguir ligar-se, verifique por ordem: o interruptor do site Permitir ligação de agentes está ativado, o perfil do utilizador tem Ligar agentes de IA e o agente é permitido. A página de autorização indica o anfitrião de um agente quando não consta da lista de permitidos. Compare a geração ativa e o ficheiro com cada processo de serviço e verifique o emissor, o recurso, o callback exato, o suporte de PKCE do cliente e os direitos atuais do utilizador. Uma ferramenta em falta significa que o perfil do utilizador ou os âmbitos concedidos não a cobrem, ou que uma operação que exige um utilizador sem limite de idioma é chamada por um utilizador com limite de idioma."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "O endpoint usa Streamable HTTP sem estado. Suporta as versões de protocolo 2024-11-05, 2025-03-26, 2025-06-18 e 2025-11-25, além da semântica de servidor, descoberta e metadados para 2026-07-28. Um transporte SSE GET ou um cliente com estado são incompatíveis. Um processo de serviço admite uma única carga nativa grande de cada vez. Deixe margem para o SDK, a base de dados e outras cargas de trabalho, mesmo com concorrência um."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "440119c7-99fd-4b6f-bce1-a3c5a705bb39",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Desativar ou recuperar a integração"
+    }
+   },
+   {
+    "id": "49693791-65e7-4ec0-99dd-03c52282bc4c",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Use "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp disable",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " com o ID do site e a geração esperada atual para invalidar a configuração ativa. Remova a flag de serve antes de reiniciar um site desativado ou configure deliberadamente uma nova geração. Um restauro nativo desarma o MCP remoto, revoga todas as ligações de agentes e faz expirar os pedidos de aprovação em espera. Reveja os registos de clientes e as definições dos agentes, configure explicitamente o site restaurado e reinicie os processos de serviço. Os utilizadores têm de voltar a ligar os seus agentes."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "37fac9e1-e28a-5760-ad0f-eb69cc6d2210",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Seguir os exemplos para clientes"
+    }
+   },
+   {
+    "id": "7b68175a-fe01-51b5-b0fd-2c816cc16200",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "O guia Connect your agent tem os passos para cada agente. Os exemplos editoriais que o acompanham associam os nomes exatos das operações às rotas nativas e mostram fluxos de descoberta, criação, revisão, SEO, publicação, agendamento e navegação. Use o esquema da ferramenta MCP para as estruturas de argumentos e resultados."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "ai.remote-mcp"
 }

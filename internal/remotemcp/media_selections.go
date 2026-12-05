@@ -85,8 +85,8 @@ func parseMediaSelection(op string, raw []byte) (string, error) {
 	}
 	return encoded, nil
 }
-func (s *Server) mediaSelectionTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+func (s *Server) mediaSelectionTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("Media selections are unavailable."), nil
 	}

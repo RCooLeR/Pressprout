@@ -432,7 +432,8 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}()
 	var remote *remotemcp.Server
 	if c.remoteMCPFile != "" {
-		protocol, err := loadRemoteMCPFile(c.remoteMCPFile, c.remoteMCPLoopback)
+		resolver := remotemcp.NewClientResolver(store, siteID)
+		protocol, err := loadRemoteMCPFile(c.remoteMCPFile, c.remoteMCPLoopback, resolver.Resolve)
 		if err != nil {
 			return nil, err
 		}
@@ -451,6 +452,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		if err != nil {
 			return nil, err
 		}
+		remote.Clients, remote.PrivateFilesDir, remote.ImageGeneration = resolver, c.privateFiles, c.imageGeneration
 		remote.Layouts = func(ctx context.Context) ([]rendering.Layout, error) {
 			theme, err := currentTheme(ctx)
 			if err != nil {

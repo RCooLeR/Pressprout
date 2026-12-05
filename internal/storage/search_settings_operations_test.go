@@ -186,7 +186,7 @@ func TestSearchSettingsOperationsContract(t *testing.T) {
 	now = sharedMCPClock
 	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("search-config")))
 	must(err)
-	oauth := issueAnalyticsOAuth(t, ctx, s, admin, config, "admin:read admin:write", "getSearchSettings", "setSearchSettings")
+	oauth := issueAnalyticsOAuth(t, ctx, s, admin, config, "getSearchSettings", "setSearchSettings")
 	a, err := s.LookupRemoteMCPOperation(ctx, oauth.authority, "setSearchSettings")
 	must(err)
 	changed, err := s.WriteOperationSearchSettings(ctx, a, host, 1, SearchSettings{Mode: "keyword"}, profile)
@@ -209,7 +209,7 @@ func TestSearchSettingsOperationsContract(t *testing.T) {
 	if current.Version != 2 || current.Mode != "keyword" {
 		t.Fatal("expired authority committed Search")
 	}
-	must(s.RevokeRemoteMCP(ctx, contractSite, admin.ActorID, oauth.id, admin.SessionDigest))
+	must(s.RevokeAgentConnection(ctx, admin, oauth.id))
 	denied(s.FenceOperationRelease(ctx, changed.Release))
 	key.Operation = "getSearchSettings"
 	release, err := s.PrepareSiteOperation(ctx, key, key.Operation)

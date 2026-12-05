@@ -85,8 +85,8 @@ func parseSEOReadInput(op string, raw []byte) (uuid.UUID, string, error) {
 	}
 	return target, q.Encode(), nil
 }
-func (s *Server) seoReadTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+func (s *Server) seoReadTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("The SEO operation is unavailable."), nil
 	}

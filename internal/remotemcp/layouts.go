@@ -5,11 +5,10 @@ import (
 	jsonv2 "encoding/json/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"pressprout/internal/layoutservice"
-	"pressprout/internal/storage"
 )
 
-func (s *Server) layoutsTool(ctx context.Context, remote storage.RemoteMCPAuthority, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, "listLayouts")
+func (s *Server) layoutsTool(ctx context.Context, remote caller, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, "listLayouts")
 	if err != nil {
 		return toolFailure("Layout discovery is unavailable."), nil
 	}

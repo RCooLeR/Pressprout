@@ -287,7 +287,7 @@ func TestOperationCatalogPreconditionDeclarations(t *testing.T) {
 	}
 }
 
-// Article consent stays opt-in; site consent grants only selected exact operations.
+// Article consent stays opt-in; agent consent grants only selected capability scopes.
 func TestRemoteMCPConsentOpenAPIContract(t *testing.T) {
 	type consentSchema struct {
 		Type                 string
@@ -363,7 +363,7 @@ func TestRemoteMCPConsentOpenAPIContract(t *testing.T) {
 			}
 		}
 	}
-	articleApproval, siteApproval := variants(approval.RequestBody.Content["application/json"].Schema, "operations")
+	articleApproval, agentApproval := variants(approval.RequestBody.Content["application/json"].Schema, "scopes")
 	require(articleApproval, "pending_id", "review_context", "content_id", "version", "revision", "text", "seo", "media")
 	for _, name := range []string{"full_read", "save", "history"} {
 		prop, ok := articleApproval.Properties[name]
@@ -371,46 +371,26 @@ func TestRemoteMCPConsentOpenAPIContract(t *testing.T) {
 			t.Fatal("native consent no longer explicit optional false", name)
 		}
 	}
-	exclude(articleApproval, "operations", "kind")
-	require(siteApproval, "pending_id", "review_context", "operations")
-	exclude(siteApproval, "content_id", "version", "revision", "text", "seo", "media", "full_read", "save", "history")
-	operations := siteApproval.Properties["operations"]
-	if operations.Type != "array" || operations.MinItems != 1 || operations.MaxItems != machineops.MaxOperations || !operations.UniqueItems || operations.Items == nil || operations.Items.Type != "string" {
-		t.Fatal("site consent must select bounded unique exact operations")
-	}
-	wanted := []string{}
-	for _, route := range machineops.PerCallRoutes() {
-		wanted = append(wanted, route.ID)
-	}
-	slices.Sort(wanted)
-	defined := []string{}
-	for _, definition := range machineops.Definitions() {
-		if definition.BindingKind == "per_call" {
-			defined = append(defined, definition.ID)
-		}
-	}
-	slices.Sort(defined)
-	if !slices.Equal(wanted, defined) {
-		t.Fatal("per-call operation definitions and routes differ")
-	}
-	actual := slices.Clone(operations.Items.Enum)
-	slices.Sort(actual)
-	if !slices.Equal(actual, wanted) {
-		t.Fatal("site approval exact operation inventory changed")
-	}
-	exactInventory := func(entries consentSchema) {
+	exclude(articleApproval, "scopes", "kind")
+	require(agentApproval, "pending_id", "review_context", "scopes")
+	exclude(agentApproval, "content_id", "version", "revision", "text", "seo", "media", "full_read", "save", "history", "operations")
+	wanted := storage.AgentScopeNames()
+	exactScopes := func(prop consentSchema, minItems int, maxItems int) {
 		t.Helper()
-		if entries.Items == nil {
-			t.Fatal("missing exact operation entries")
+		if prop.Type != "array" || prop.MinItems != minItems || prop.MaxItems != maxItems || !prop.UniqueItems || prop.Items == nil || prop.Items.Type != "string" {
+			t.Fatal("agent consent must select bounded unique capability scopes")
 		}
-		actual := slices.Clone(entries.Items.Properties["id"].Enum)
+		actual := slices.Clone(prop.Items.Enum)
 		slices.Sort(actual)
-		if !slices.Equal(actual, wanted) {
-			t.Fatal("site exact operation entry inventory changed")
+		expected := slices.Clone(wanted)
+		slices.Sort(expected)
+		if !slices.Equal(actual, expected) {
+			t.Fatal("agent scope inventory changed")
 		}
 	}
-	articlePending, sitePending := variants(component("RemoteMCPPending"), "requested_operations")
-	for _, pending := range []consentSchema{articlePending, sitePending} {
+	exactScopes(agentApproval.Properties["scopes"], 1, len(wanted))
+	articlePending, agentPending := variants(component("RemoteMCPPending"), "kind")
+	for _, pending := range []consentSchema{articlePending, agentPending} {
 		require(pending, "account", "review_context", "pending_id", "client_name", "client_id", "redirect_uri", "resource", "requested_scopes", "expires_at")
 	}
 	for _, name := range []string{"can_share_legacy", "can_full_read", "can_save", "can_history"} {
@@ -419,45 +399,24 @@ func TestRemoteMCPConsentOpenAPIContract(t *testing.T) {
 			t.Fatal("missing live eligibility contract", name)
 		}
 	}
-	exclude(articlePending, "kind", "requested_operations", "eligible_operations")
-	require(sitePending, "kind", "requested_operations", "eligible_operations")
-	if string(sitePending.Properties["kind"].Const) != `"site_operations"` {
-		t.Fatal("missing site consent discriminator")
+	exclude(articlePending, "kind", "eligible_scopes", "can_connect")
+	require(agentPending, "kind", "eligible_scopes", "can_connect", "connections_enabled", "lifetime_hours", "native", "metadata_document")
+	if string(agentPending.Properties["kind"].Const) != `"agent"` {
+		t.Fatal("missing agent consent discriminator")
 	}
-	exclude(sitePending, "content_id", "version", "revision", "text", "seo", "media", "full_read", "save", "history", "can_share_legacy", "can_full_read", "can_save", "can_history")
-	for _, name := range []string{"requested_operations", "eligible_operations"} {
-		prop := sitePending.Properties[name]
-		if prop.Type != "array" || prop.MaxItems != machineops.MaxOperations || prop.Items == nil {
-			t.Fatal("missing bounded exact operation entries", name)
-		}
-		require(*prop.Items, "id", "semantic_version")
-		exactInventory(prop)
-		if prop.Items.Type != "object" || prop.Items.AdditionalProperties == nil || *prop.Items.AdditionalProperties || prop.Items.Properties["id"].Type != "string" || prop.Items.Properties["semantic_version"].Type != "integer" {
-			t.Fatal("invalid exact operation entry", name)
-		}
-	}
-	if sitePending.Properties["requested_operations"].MinItems != 1 || sitePending.Properties["eligible_operations"].MinItems != 0 {
-		t.Fatal("site request must permit an empty eligible selection")
-	}
-	articleConnection, siteConnection := variants(component("RemoteMCPConnection"), "operations")
-	for _, connection := range []consentSchema{articleConnection, siteConnection} {
-		require(connection, "id", "client_id", "approved_at", "expires_at", "revoked")
-	}
-	require(articleConnection, "content_id", "scope")
-	exclude(articleConnection, "kind", "operations")
-	require(siteConnection, "kind", "operations")
-	exclude(siteConnection, "content_id", "scope")
-	if string(siteConnection.Properties["kind"].Const) != `"site_operations"` {
-		t.Fatal("missing site connection discriminator")
-	}
-	connectionOps := siteConnection.Properties["operations"]
-	if connectionOps.Type != "array" || connectionOps.MinItems != 1 || connectionOps.MaxItems != machineops.MaxOperations {
-		t.Fatal("invalid site connection operation bounds")
-	}
-	exactInventory(connectionOps)
+	exclude(agentPending, "content_id", "version", "revision", "text", "seo", "media", "full_read", "save", "history", "can_share_legacy", "can_full_read", "can_save", "can_history", "requested_operations", "eligible_operations")
+	exactScopes(agentPending.Properties["requested_scopes"], 1, len(wanted))
+	exactScopes(agentPending.Properties["eligible_scopes"], 0, len(wanted))
+	// Connections listed here are shared-article grants only; agent connections have their own routes.
+	connection := component("RemoteMCPConnection")
+	require(connection, "id", "client_id", "approved_at", "expires_at", "revoked", "content_id", "scope")
+	exclude(connection, "kind", "operations")
 	for _, name := range []string{"share_full_read", "share_save", "share_history"} {
 		if _, ok := component("ExternalEditorialScope").Properties[name]; ok {
 			t.Fatal("legacy external bearer schema gained native grants", name)
 		}
 	}
+	agent := component("AgentConnection")
+	require(agent, "id", "client_id", "client_name", "scopes", "direct_publication", "status", "approved_at", "expires_at")
+	exactScopes(agent.Properties["scopes"], 0, 13)
 }

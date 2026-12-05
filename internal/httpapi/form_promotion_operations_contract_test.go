@@ -44,7 +44,7 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 	all := []string{"createDraftFromFormSubmission"}
 	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
-	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
+	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: storage.AgentScopeNames(), RefreshTokens: true, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
 	config, err := s.ConfigureRemoteMCP(ctx, site, 0, true, protocol.Fingerprint())
 	must(err)
@@ -54,11 +54,11 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 	verifier := strings.Repeat("A", 43)
 	challenge, err := oauthserver.PKCEChallenge(verifier)
 	must(err)
-	pending, err := s.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: "admin:read admin:write"})
+	pending, err := s.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: strings.Join(storage.AgentScopeNames(), " ")})
 	must(err)
 	code, codeDigest, err := oauthserver.NewSecret(nil)
 	must(err)
-	_, err = s.ApproveRemoteMCP(ctx, storage.RemoteMCPApproval{SiteID: site, PendingID: pending.ID, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: codeDigest, Operations: all})
+	_, err = approveAgentScopes(ctx, s, authority, storage.AgentApproval{SiteID: site, PendingID: pending.ID, ActorID: actor, SessionDigest: digest, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: codeDigest, ClientName: "Test client"}, append(keyCapabilities(all), "content"))
 	must(err)
 	form := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "client_id": {"client"}, "redirect_uri": {"https://client.example/cb"}, "resource": {"https://desk.example/mcp"}, "code_verifier": {verifier}}
 	request := httptest.NewRequest("POST", "https://desk.example/oauth/token", strings.NewReader(form.Encode()))
@@ -131,7 +131,7 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 			must(json.Unmarshal(result["isError"], &failed))
 		}
 		if failed != wantError {
-			t.Fatal("MCP tool outcome changed", name)
+			t.Fatal("MCP tool outcome changed", name, string(result["content"]))
 		}
 		var content []struct{ Text string }
 		must(json.Unmarshal(result["content"], &content))
@@ -145,9 +145,11 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 	listed := rpc("tools/list", map[string]any{})
 	var tools []struct{ Name string }
 	must(json.Unmarshal(listed["tools"], &tools))
-	if len(tools) != 1 || tools[0].Name != "createDraftFromFormSubmission" {
-		t.Fatal("promotion exact consent widened")
+	toolNames := []string{}
+	for _, tool := range tools {
+		toolNames = append(toolNames, tool.Name)
 	}
+	assertAgentTools(t, toolNames, all, "content")
 	typ, field, protectedType, secret := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	definition := storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "forms", Key: "promotion", Label: "Promotion", Fields: []storage.FieldDefinition{{ID: field, Key: "count", Label: "Count", Kind: "integer", Required: true}}}
 	must(s.ProvisionType(ctx, definition))
@@ -347,11 +349,11 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 	}
 	// Obtain an independent fresh OAuth credential for the second transport fence.
 	newBrowser := sha256.Sum256([]byte(uuid.NewString()))
-	newPending, e := s.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: newBrowser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: "admin:write"})
+	newPending, e := s.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: newBrowser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: strings.Join(storage.AgentScopeNames(), " ")})
 	must(e)
 	newCode, newCodeDigest, e := oauthserver.NewSecret(nil)
 	must(e)
-	newGrant, e := s.ApproveRemoteMCP(ctx, storage.RemoteMCPApproval{SiteID: site, PendingID: newPending.ID, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch, BrowserDigest: newBrowser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: newCodeDigest, Operations: all})
+	newGrant, e := approveAgentScopes(ctx, s, authority, storage.AgentApproval{SiteID: site, PendingID: newPending.ID, ActorID: actor, SessionDigest: digest, BrowserDigest: newBrowser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: newCodeDigest, ClientName: "Test client"}, append(keyCapabilities(all), "content"))
 	must(e)
 	newForm := url.Values{"grant_type": {"authorization_code"}, "code": {newCode}, "client_id": {"client"}, "redirect_uri": {"https://client.example/cb"}, "resource": {"https://desk.example/mcp"}, "code_verifier": {verifier}}
 	tokenRequest := httptest.NewRequest("POST", origin.String()+"/oauth/token", strings.NewReader(newForm.Encode()))
@@ -363,7 +365,7 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 	}
 	must(json.Unmarshal(tokenReply.Body.Bytes(), &exchanged))
 	oauthID := submit("transport-oauth", "en", typ)
-	afterCommit = func() error { return s.RevokeRemoteMCP(ctx, site, actor, newGrant, digest) }
+	afterCommit = func() error { return s.RevokeAgentConnection(ctx, authority, newGrant) }
 	unknownMCP := call("createDraftFromFormSubmission", map[string]any{"form_key": "transport-oauth", "submission_id": oauthID.String(), "title": "After commit OAuth", "slug": "after-commit-oauth"}, true)
 	durableOAuth := assertDurableOne("transport-oauth", oauthID, "After commit OAuth")
 	var outcome map[string]json.RawMessage

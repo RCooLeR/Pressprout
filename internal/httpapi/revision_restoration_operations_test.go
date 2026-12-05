@@ -52,7 +52,7 @@ func TestRevisionRestorationHTTPMCPContract(t *testing.T) {
 	all := []string{"restoreRevision"}
 	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
-	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write", "article:full-read"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
+	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: append(storage.AgentScopeNames(), "article:full-read"), RefreshTokens: true, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
 	config, err := s.ConfigureRemoteMCP(ctx, site, 0, true, protocol.Fingerprint())
 	must(err)
@@ -62,11 +62,11 @@ func TestRevisionRestorationHTTPMCPContract(t *testing.T) {
 	verifier := strings.Repeat("A", 43)
 	challenge, err := oauthserver.PKCEChallenge(verifier)
 	must(err)
-	pending, err := s.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: "admin:read admin:write"})
+	pending, err := s.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: strings.Join(storage.AgentScopeNames(), " ")})
 	must(err)
 	code, codeDigest, err := oauthserver.NewSecret(nil)
 	must(err)
-	grant, err := s.ApproveRemoteMCP(ctx, storage.RemoteMCPApproval{SiteID: site, PendingID: pending.ID, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: codeDigest, Operations: all})
+	grant, err := approveAgent(ctx, s, authority, storage.AgentApproval{SiteID: site, PendingID: pending.ID, ActorID: actor, SessionDigest: digest, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: codeDigest, ClientName: "Test client"}, all)
 	must(err)
 	form := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "client_id": {"client"}, "redirect_uri": {"https://client.example/cb"}, "resource": {"https://desk.example/mcp"}, "code_verifier": {verifier}}
 	request := httptest.NewRequest("POST", "https://desk.example/oauth/token", strings.NewReader(form.Encode()))
@@ -153,9 +153,11 @@ func TestRevisionRestorationHTTPMCPContract(t *testing.T) {
 	listed := rpc("tools/list", map[string]any{})
 	var tools []struct{ Name string }
 	must(json.Unmarshal(listed["tools"], &tools))
-	if len(tools) != 1 || tools[0].Name != "restoreRevision" {
-		t.Fatal("restore consent exposed other tools")
+	toolNames := []string{}
+	for _, tool := range tools {
+		toolNames = append(toolNames, tool.Name)
 	}
+	assertAgentTools(t, toolNames, all)
 	latest, err := s.SaveDraft(ctx, storage.SaveDraftInput{ContentID: source.ContentID, TypeID: typ, EditorID: actor, ExpectedVersion: source.Version, Title: "Later title", Body: []byte(`[]`), FeaturedImageVersionID: &uuid.Nil})
 	must(err)
 	path := "/api/v1/content/" + source.ContentID.String() + "/revisions/1/restore"
@@ -262,7 +264,7 @@ func TestRevisionRestorationHTTPMCPContract(t *testing.T) {
 		t.Fatal("invalid input beat revocation", err)
 	}
 	key("POST", path, versionTag(prior.Status.Version), nil, 401)
-	must(s.RevokeRemoteMCP(ctx, site, actor, grant, digest))
+	must(s.RevokeAgentConnection(ctx, authority, grant))
 	if _, err = service.EncodeRestorationAndFence(ctx, restored); err == nil {
 		t.Fatal("revoked OAuth released restoration receipt")
 	}

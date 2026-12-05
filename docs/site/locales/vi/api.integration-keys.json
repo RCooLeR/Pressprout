@@ -1,543 +1,589 @@
 {
-  "status": "draft",
-  "locale": "vi",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "vi",
+ "title": "Cấp cho tích hợp máy chủ một phần quyền năng của bạn",
+ "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "158f2abd-31d2-5121-b1d8-b0762f1e7557",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Quyền truy cập bài viết có giới hạn"
-        }
-      },
-      {
-        "id": "79d94648-07ca-509b-a1c8-8863752d4c88",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Khóa dùng cho công việc bài viết hoặc báo cáo site. Bộ lọc ngôn ngữ, loại và bài viết có thể giới hạn thao tác bài viết và quyền bình luận theo từng nội dung. Tuy nhiên mọi quyền analytics, kể cả getAnalyticsArticle, áp dụng toàn site và không thể kết hợp với bộ lọc bài viết, ngay cả khi khóa cũng có quyền bài viết hoặc bình luận."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "23ef8fb9-5df7-5ba0-b790-ccaa1f6854a4",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Quyền hiện tại của chủ sở hữu vẫn được áp dụng"
-        }
-      },
-      {
-        "id": "9399ba79-6499-5963-9b8b-4d975e6bb67b",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Để đọc bài viết hiện tại hoặc các phiên bản được giữ lại, quyền đọc của khóa có thể gồm article, history hoặc cả hai. Chúng chỉ áp dụng cho nội dung khớp với bộ lọc đã đặt."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Gọi danh sách bằng GET hoặc HEAD tại /api/v1/content/{id}/revisions và gọi chi tiết bằng GET hoặc HEAD tại /api/v1/content/{id}/revisions/{revision}. before là tùy chọn nhưng phải dương; limit từ 1 đến 100, mặc định 20. Tóm tắt được sắp xếp mới nhất trước với con trỏ tiếp theo loại trừ mục hiện tại; revision phải dương. Máy chủ trả phiên bản được lưu theo lược đồ gắn với chính phiên bản đó và quyền xem trường hiện tại của người gọi. Phản hồi ở chế độ riêng tư, không lưu cache, không có ETag của bản nháp hiện tại; HEAD không trả phần thân. Khóa không thể khôi phục hay xuất bản phiên bản, đọc media riêng tư hoặc đọc bài viết được tham chiếu.",
-                    "type": "text"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "8bb9e739-0f82-5f78-8e77-57c06d23e844",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Các giới hạn được kết hợp"
-        }
-      },
-      {
-        "id": "680972b1-8895-50c9-a8bf-b63328321450",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Có thể giới hạn theo ngôn ngữ, loại nội dung và bài viết. Mọi giới hạn đã đặt đều phải khớp, đồng thời vẫn nằm trong quyền hiện tại của chủ sở hữu. Để trống không mở rộng quyền. Giới hạn loại cũng áp dụng cho tham chiếu bài viết mới và ngăn thêm mục có thể tái sử dụng thuộc loại khác."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "0cb79088-14c3-5f03-8932-04db3f39a69f",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Không cấp quyền với phương tiện riêng tư"
-        }
-      },
-      {
-        "id": "e360e6b7-7724-583c-8748-9d7fa55f19ad",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Khóa không thể chọn phiên bản phương tiện riêng tư mới, kể cả khi chủ sở hữu quản lý trang web; khóa cũng không cho quyền đọc hoặc chọn phương tiện riêng tư. Tham chiếu cũ không thay đổi vẫn theo quy tắc bản nháp thông thường. Tham chiếu mới phải thỏa các giới hạn. Việc lưu dùng JSON bài viết hiện có cùng các kiểm tra trường, bố cục và phiên bản chuẩn."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "779f0cff-9127-5b73-9888-9772f26b69d5",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Chủ sở hữu quản lý khóa trong Desk"
-        }
-      },
-      {
-        "id": "bd444cea-8077-54da-b626-1acc27631835",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Mở mục khóa tích hợp trong hồ sơ Desk để xem hoặc tạo khóa của bạn. Chỉ chủ sở hữu được tạo, xoay vòng hoặc thu hẹp quyền khóa. Người vận hành có thể xem siêu dữ liệu giới hạn trên trang người dùng và thu hồi khóa, nhưng không thể cấp, xoay vòng hay thu hẹp khóa thay chủ sở hữu. Thao tác quản lý cần phiên Desk và bảo vệ CSRF."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "fc7056ca-9995-5364-8f53-95b891f81fea",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Các đường dẫn quản lý"
-        }
-      },
-      {
-        "id": "16d41b3b-6caa-57df-b339-f357c8642d31",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Chủ sở hữu dùng phiên Desk với GET và POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", PUT "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/policy",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/rotate",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " và DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Người vận hành có GET "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " và DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Các đường dẫn này không nhận khóa tích hợp làm thông tin xác thực."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "d43718fb-a8d4-5dd8-8a25-1dff63e7de82",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Bí mật chỉ hiển thị một lần"
-        }
-      },
-      {
-        "id": "d4b14cc9-acfd-5f8d-8475-5ba7a3b14e9b",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Sau khi tạo hoặc xoay vòng thành công, bí mật Bearer chỉ hiển thị một lần. Danh sách không trả lại bí mật hay giá trị xác minh. Định dạng là "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ppk1_<UUID>_<43-character base64url secret>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Hãy lưu trực tiếp vào trình quản lý bí mật của dịch vụ chạy trên máy chủ. Không đặt trong mã trình duyệt, URL, quản lý mã nguồn, ảnh chụp màn hình hoặc nhật ký. Bí mật đã mất không thể xem lại."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "3b307cae-78ab-596d-9043-5e81d1ebc161",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Gửi an toàn và thay đổi có kiểm soát"
-        }
-      },
-      {
-        "id": "ba3a8944-e03c-5014-b5b9-494ca1f5a71d",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Từ máy chủ, gửi một tiêu đề Authorization: Bearer <credential>, không kèm "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " hoặc cookie phiên Desk. Yêu cầu có "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " và yêu cầu trộn cookie với khóa một cách không rõ ràng đều bị từ chối. Nguồn quản trị đã cấu hình phải dùng HTTPS; HTTP chỉ là ngoại lệ phát triển được cho phép rõ ràng trên localhost hoặc loopback. Xoay vòng thay bí mật ngay lập tức, không có thời gian chồng lấn, và giữ nguyên phạm vi cùng hạn dùng. Thu hẹp không thể mở rộng quyền. Sau 412, tải lại và kiểm tra quyền. Nếu mất phản hồi, tải lại khóa trước khi thay đổi tiếp. Thay đổi khóa hiện có gửi "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " mạnh cùng phiên bản trong danh sách; thao tác tạo mới chưa có phiên bản trước đó. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " lưu bản nháp gửi "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " cùng "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " mạnh hoặc phiên bản nội dung bài viết hiện tại, không dùng ID bản sửa đổi. Sau 412, tải lại thông tin khóa trước khi sửa khóa, hoặc tải lại trạng thái bài viết mới nhất và "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " trước khi chủ động thử lưu lại."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "c5a8599c-6865-5c6b-840a-cab21b43b1d3",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Thời hạn, hạn mức và khôi phục"
-        }
-      },
-      {
-        "id": "8baeae6f-0907-5540-8b36-15e2a6d5a503",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Đặt thời hạn rõ ràng không quá 90 ngày. Giới hạn tiếp nhận là 25 hàng khóa chưa bị thu hồi mỗi chủ sở hữu và 1.000 mỗi trang. Hàng đã hết hạn hoặc mất hiệu lực do thay đổi thế hệ của chủ sở hữu vẫn được tính cho đến khi bảo trì giới hạn đưa chúng ra khỏi diện sử dụng; hết hạn không giải phóng sức chứa tiếp nhận ngay lập tức. Việc đưa ra khỏi diện sử dụng chỉ giải phóng giới hạn tiếp nhận, không giải phóng sức chứa hàng lưu trữ: giới hạn là 250 hàng mỗi chủ sở hữu và 10.000 mỗi trang cho đến khi bảo trì xóa hàng cũ. Hàng bị thu hồi đủ điều kiện xóa sau 90 ngày kể từ khi thu hồi; việc dọn dẹp diễn ra từng bước và không đảm bảo ngày xóa chính xác. Đăng xuất Desk không thu hồi khóa. Thay đổi quyền, hết hạn hoặc khôi phục có thể làm khóa mất hiệu lực; sau khi xác minh khôi phục, hãy cấp khóa mới. Nhật ký kiểm toán không chứa bí mật hoặc nội dung bài viết, có thể mất sự kiện sớm khi thiếu dung lượng và không có trang xem trong Desk. Thời điểm dùng gần nhất không kéo dài hạn khóa."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Đặt thời hạn hết hạn rõ ràng, không quá 90 ngày. Mỗi chủ sở hữu có tối đa 25 key chưa thu hồi và mỗi site tối đa 1.000. Giới hạn bản ghi lưu giữ riêng biệt: 250 mỗi chủ sở hữu và 10.000 mỗi site. Hết hạn hoặc đổi generation không giải phóng ngay khả năng cấp mới; bảo trì có giới hạn sẽ dọn dần. Bản ghi đã thu hồi đủ điều kiện xóa sau 90 ngày, nhưng không đảm bảo xóa đúng ngày đó. Danh sách không hiển thị secret hay digest; thời điểm dùng gần nhất chỉ để quan sát và không gia hạn key."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "9c997ab9-8783-4c5e-9908-7d6c3a338139",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Quyền analytics trên toàn site"
-        }
-      },
-      {
-        "id": "7c46b954-a3a7-4e67-82c4-6a785936375c",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Chỉ chọn 11 thao tác cần thiết: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings, exportAnalytics. Chủ sở hữu phải là operator/editor/publisher toàn site hoặc có vai trò cho phép đọc bản nháp và sửa hay xuất bản. ID và phiên bản được cố định trong khóa."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Khóa có bất kỳ quyền analytics nào không thể dùng bộ chọn bài viết, kể cả khi cũng có quyền bài viết. ID thao tác và phiên bản chính xác được lưu trong operation_versions."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "0b78883f-e71c-49de-bb3b-ad9d5f5c203d",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Cả đọc lẫn thay đổi cài đặt analytics đều yêu cầu chủ sở hữu là operator toàn site. getAnalyticsSettings và setAnalyticsSettings là hai quyền riêng: quyền đầu để đọc, quyền sau để thay đổi. Gửi enabled và not_found_monitor thành hai giá trị boolean trong JSON body của PUT tới /api/v1/analytics/settings; chỉ gửi ETag mạnh có dấu ngoặc kép trong If-Match. HTTP 409 nghĩa là cài đặt đã đổi; đọc lại và xem xét trước khi gửi lại. CSV cần exportAnalytics riêng. Giới hạn 100.000 hàng và 16 MiB; JSON báo cáo tối đa 32 MiB. Quyền xuất CSV theo điều kiện đọc báo cáo analytics nêu trên, không theo quyền cài đặt."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "Khóa dịch vụ nêu rõ quyền bài viết hoặc analytics",
-  "topic_id": "api.integration-keys"
+    "attrs": {
+     "level": 2,
+     "text": "Chọn những gì khóa được phép làm"
+    }
+   },
+   {
+    "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Khóa cá nhân giữ một tập con các quyền năng của bạn: cùng các quyền năng theo khu vực như vai trò, chẳng hạn content, seo, publish, media, analytics hoặc settings. Chỉ chọn những khu vực mà dịch vụ cần. Mỗi yêu cầu còn cần quyền hiện tại của bạn, nên khóa không bao giờ làm được nhiều hơn những gì tài khoản của bạn làm được vào lúc đó."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Mỗi thao tác cần một quyền năng. Đọc và xem trước bản nháp, kể cả lịch sử bản sửa, đi kèm content, SEO hoặc xuất bản; lưu nội dung bài viết cần content. Khóa chỉ có SEO đọc được bản nháp và lưu các trường SEO, nhưng không thể lưu nội dung bài viết. Chọn ảnh khi viết cần media hoặc quyền đọc bản nháp. Khóa cũng có thể phục vụ một ứng dụng khách MCP không dùng được OAuth; xem phần “Dùng khóa với ứng dụng khách MCP”."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Giới hạn khóa trong một ngôn ngữ"
+    }
+   },
+   {
+    "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Khóa có thể được giới hạn trong một ngôn ngữ. Khi đó nó chỉ giữ các quyền năng dùng trong một ngôn ngữ: nội dung, SEO, xuất bản, thảo luận và biểu mẫu. Nếu quyền của chính bạn có ngôn ngữ, ngôn ngữ của khóa phải khớp với nó."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Các thao tác toàn trang, như cài đặt, phân tích, menu và siêu dữ liệu phương tiện, từ chối khóa có ngôn ngữ; với công việc toàn trang, hãy dùng một khóa riêng không có ngôn ngữ. Tạo bản dịch là ghi sang ngôn ngữ khác, nên cần một tài khoản và một khóa không có ngôn ngữ."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Cấp khóa từ phiên Desk của chủ sở hữu"
+    }
+   },
+   {
+    "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Chọn tên dịch vụ dễ nhận biết, các quyền năng, ngôn ngữ (tùy chọn) và ngày hết hạn rõ ràng trong vòng tối đa 90 ngày. Việc cấp khóa từ chối quyền năng mà bạn không có. Tạo khóa và chuyển thông tin xác thực hiển thị một lần thẳng vào trình quản lý bí mật phía máy chủ của dịch vụ. Chỉ chủ sở hữu mới tạo, thu hẹp hoặc xoay vòng được khóa. Người vận hành trang có thể xem siêu dữ liệu có giới hạn và thu hồi khóa của người khác từ màn hình chi tiết của người dùng đó."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Đọc bài viết đã lưu và giữ phiên bản của nó"
+    }
+   },
+   {
+    "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Hãy để dịch vụ gửi một tiêu đề "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " duy nhất trong yêu cầu GET tới "
+         },
+         {
+          "type": "text",
+          "text": "/api/v1/content/{id}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " trên origin của Desk. Phản hồi thành công gồm bài viết hiện tại, dữ liệu có thể chỉnh sửa đã được chiếu và tiêu đề "
+         },
+         {
+          "type": "text",
+          "text": "ETag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " mạnh nằm trong dấu ngoặc kép. Giữ bài viết và thẻ của nó từ cùng một phản hồi. HEAD hữu ích để kiểm tra phiên bản mà không nhận phần thân."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Xử lý phản hồi như nội dung bản nháp riêng tư. Giữ bí mật ngoài URL, mã trình duyệt, nhật ký và bản ghi yêu cầu đã lưu. Máy chủ chỉ giữ một bộ xác minh. Sau khi lần hiển thị duy nhất đóng lại, danh sách khóa chỉ hiển thị siêu dữ liệu và không thể khôi phục thông tin xác thực."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "988508db-e240-4802-88b0-3b30c1a3e1ac",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Lưu một thay đổi bản nháp"
+    }
+   },
+   {
+    "id": "6153db98-8f95-423f-abf8-81aa31066b2a",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Gửi JSON bài viết đã chỉnh sửa trong yêu cầu PUT với ETag mạnh hiện tại của bài viết trong If-Match, không phải ID bản sửa. Việc lưu dùng cơ chế so sánh-và-thay thế gốc, kiểm tra trường và bố cục hiện hành, và thẩm quyền hiện tại của bạn. Phản hồi thành công nêu bản sửa đã được ghi; một lần lưu lỗi thời trả về 412 kèm phiên bản hiện tại. Thông tin xác thực không hợp lệ không nhận được phần thân bản nháp hay ETag hiện tại, kể cả với HEAD hoặc khi có lỗi."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Giữ nguyên tham chiếu và xem các bản sửa trước đó"
+    }
+   },
+   {
+    "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Bản nháp đã lưu có thể giữ các tham chiếu hợp lệ không thay đổi. Khóa không thể chọn phiên bản mới của phương tiện riêng tư, kể cả khi chủ sở hữu là người vận hành trang. Việc kiểm tra trường và bố cục gốc vẫn áp dụng. Với quyền media, listMedia và listMediaVersions hiển thị siêu dữ liệu phương tiện riêng tư, không phải byte tệp, bản xem trước hay lượt tải xuống."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Yêu cầu /api/v1/content/{id}/revisions?limit=10 để nhận bản tóm tắt từ mới nhất. Ở lệnh gọi tiếp theo, truyền giá trị next trả về làm before. Trang mặc định là 20 và giới hạn cho phép là 1–100. Đọc một bản sửa dương đã liệt kê tại /api/v1/content/{id}/revisions/{revision}. Chi tiết là riêng tư và không mang ETag của bản nháp hiện tại. Lịch sử không cấp quyền khôi phục hay truy cập các phương tiện hoặc bài viết được tham chiếu."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "983fd9fc-c5ea-4737-b0b7-6c27449bba2c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Đọc báo cáo và dữ liệu xuất phân tích"
+    }
+   },
+   {
+    "id": "d10da1f0-59b8-4bbe-83f6-675b042240bd",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Khóa có quyền analytics đọc báo cáo, đọc và thay đổi cài đặt phân tích và xuất CSV. Báo cáo là riêng tư, không lưu bộ nhớ đệm, dùng ngày theo lịch của trang và bộ đếm trực tiếp. Thay đổi cài đặt cần ETag chính xác trong If-Match; một lần ghi được ủy quyền nhưng lỗi thời trả về 409 kèm ETag hiện tại. Dữ liệu xuất giữ thứ tự gốc và cách thoát ký tự cho bảng tính, và bị giới hạn ở 100.000 hàng và 16 MiB; hãy thu hẹp phạm vi nếu vượt trần."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Dùng khóa với ứng dụng khách MCP"
+    }
+   },
+   {
+    "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Một số tác tử không dùng được OAuth và chỉ gửi tiêu đề cố định, chẳng hạn tác tử đám mây GitHub Copilot. Ứng dụng khách như vậy có thể gọi địa chỉ MCP từ xa của trang, tức địa chỉ desk của bạn kèm "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", với "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer <key>",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " khi MCP từ xa đã được cấu hình. Qua MCP, khóa chỉ đọc và thực hiện các thay đổi dạng bản nháp: tạo và lưu bản nháp, tạo bản dịch, khôi phục một bản sửa thành bản nháp, SEO bản nháp và trọng tâm riêng tư, yêu cầu xem xét và bình luận, bản nháp từ biểu mẫu đã gửi, cùng các lần tải lên, nhập và tạo ảnh phương tiện riêng tư khi khóa có "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " không kèm ngôn ngữ."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Khóa không bao giờ xuất bản, hủy xuất bản, lên lịch hay chuyển vào thùng rác, không bao giờ thay đổi cài đặt, menu, phân loại, thảo luận hay vai trò, và không thể yêu cầu phê duyệt xuất bản. Tạo khóa với ngày hết hạn không quá 30 ngày sau khi tạo. Khóa dài hơn vẫn hoạt động qua HTTP nhưng bị từ chối qua MCP. Vai trò hiện tại của bạn vẫn giới hạn mọi lệnh gọi, và khóa không bao giờ có quyền “Kết nối tác tử AI”. Với tác tử hỗ trợ OAuth, hãy ưu tiên kết nối tác tử."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Xoay vòng, thu hẹp hoặc thu hồi"
+    }
+   },
+   {
+    "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Xoay vòng thay thông tin xác thực ngay lập tức dưới cùng danh tính khóa. Hãy phối hợp cập nhật trình quản lý bí mật vì giá trị cũ ngừng hoạt động ngay khi xoay vòng được ghi nhận. Quyền năng, ngôn ngữ và ngày hết hạn giữ nguyên. Thu hẹp có thể bỏ quyền năng, thêm ngôn ngữ cho khóa chưa có ngôn ngữ hoặc rút ngắn thời hạn; không thể mở rộng khóa. Hãy cấp khóa mới nếu cần thêm quyền truy cập."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Desk dùng phiên bản đã liệt kê của khóa cho các thay đổi vòng đời. Lỗi 412 khi đổi khóa nghĩa là cần tải lại danh sách khóa. Lỗi 412 khi lưu bản nháp nghĩa là cần đọc lại bài viết. Nếu phản hồi tạo hoặc xoay vòng bị mất, hãy xem danh sách khóa trước, rồi xoay vòng hoặc thu hồi khóa bị ảnh hưởng nếu cần."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Chẩn đoán yêu cầu bị từ chối hoặc giới hạn cấp khóa"
+    }
+   },
+   {
+    "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Dùng origin quản trị HTTPS đã cấu hình và một ứng dụng khách HTTP phía máy chủ. Bỏ tiêu đề Origin của trình duyệt và cookie phiên Desk. Yêu cầu có Origin hoặc thông tin xác thực mơ hồ sẽ bị từ chối. Proxy ngược phải công bố đúng origin quản trị dự định. HTTP tường minh trên localhost hoặc loopback là ngoại lệ cho phát triển."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Hãy kiểm tra hạn dùng, việc thu hồi, chủ sở hữu hiện tại, các quyền năng của khóa và ngôn ngữ của nó trước khi cho rằng UUID sai. Với việc cấp khóa, giới hạn là 25 khóa chưa thu hồi cho mỗi chủ sở hữu và 1.000 cho mỗi trang. Các hàng hết hạn hoặc không hợp lệ vẫn có thể được tính cho đến khi bị loại bỏ. Giới hạn riêng cho các hàng được giữ lại là 250 mỗi chủ sở hữu và 10.000 mỗi trang. Các hàng đã thu hồi đủ điều kiện để xóa sau 90 ngày, với việc dọn dẹp dần dần. Giới hạn tốc độ yêu cầu áp dụng riêng cho từng tiến trình phục vụ."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Xử lý rò rỉ, đăng xuất và khôi phục"
+    }
+   },
+   {
+    "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Thu hồi trực tiếp khóa bị lộ. Đăng xuất chủ sở hữu khỏi Desk không làm khóa độc lập ngừng hoạt động. Khôi phục gốc xóa các bộ xác minh đã sao chép và đổi kỷ nguyên khôi phục. Sau khi xác minh việc khôi phục, hãy đăng nhập bằng phiên Desk mới và cấp khóa mới cho công việc."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Thời điểm dùng gần nhất chỉ mang tính quan sát và không bao giờ kéo dài hạn dùng. Dịch vụ ghi siêu dữ liệu vận hành có giới hạn vào các nhóm sự kiện vòng đời và yêu cầu riêng biệt. Hoạt động cao có thể đẩy sự kiện ra trước đợt dọn dẹp dần dần 90 ngày. Danh sách khóa trong Desk cung cấp siêu dữ liệu hiện tại, không có trình xem lịch sử sự kiện."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Nâng cấp trang đã có khóa"
+    }
+   },
+   {
+    "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Bản nâng cấp đưa vào khóa dựa trên quyền năng từ chối chạy khi vẫn còn khóa đang hoạt động. Hãy thu hồi các khóa đang hoạt động trước khi nâng cấp, rồi cấp khóa mới cho từng công việc. Khóa đã ngừng dùng giữ lại siêu dữ liệu nhưng không còn quyền năng."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Dùng các ví dụ có thể chạy"
+    }
+   },
+   {
+    "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Các ví dụ đi kèm minh họa việc khám phá, tạo bản nháp, xem xét, thay đổi SEO, xuất bản có điều kiện, lịch biểu và thay đổi menu. Giữ thông tin xác thực mẫu trong biến môi trường của máy chủ và thay ID dữ liệu mẫu bằng giá trị đã được xem xét. Phần hướng dẫn phân tích có ảnh chụp màn hình Desk tổng hợp và mã báo cáo."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Nguồn trong kho lõi: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/editorial-api.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Nguồn trong kho lõi: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/integrations.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "api.integration-keys"
 }

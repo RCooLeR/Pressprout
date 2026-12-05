@@ -64,8 +64,13 @@ func (s *Store) userAdministrator(ctx context.Context, tx *sql.Tx, siteID, actor
 // manages reports whether an actor holding the users capability may hand out,
 // change or take away a role: an administrator manages every role; anyone
 // else only roles within their own capabilities, never the administrator role.
+// An agent acting for an administrator is held to its granted scopes, which
+// never include agents.
 func manages(actor UserGrant, role string, bits RoleCapabilities) bool {
-	return actor.Role == "admin" || role != "admin" && bits&^actor.Held() == 0
+	if actor.Role == "admin" && actor.scope == 0 {
+		return true
+	}
+	return role != "admin" && bits&^actor.Held() == 0
 }
 
 // requireManagedRole refuses a built-in or custom role the actor may not manage.

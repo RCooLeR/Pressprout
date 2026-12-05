@@ -74,8 +74,8 @@ func parseRoleWrite(raw []byte, operation string) (roleWriteInput, int64, error)
 func roleWriteUnknown() *mcp.CallToolResult {
 	return toolFailure(`{"outcome":"unknown","message":"The role change may have completed. Read the current role before retrying."}`)
 }
-func (s *Server) roleWriteTool(ctx context.Context, remote storage.RemoteMCPAuthority, operation string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, operation)
+func (s *Server) roleWriteTool(ctx context.Context, remote caller, operation string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, operation)
 	if err != nil {
 		return toolFailure("Role changes are unavailable."), nil
 	}

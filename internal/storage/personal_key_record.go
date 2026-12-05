@@ -79,7 +79,7 @@ func (r personalKeyRecord) validStored() error {
 	bits := r.policy.capabilities
 	// A retired key from before schema 316 has no capabilities.
 	if m.ID == uuid.Nil || m.OwnerID == uuid.Nil || m.Version < 1 || m.Version > PersonalKeyMaxVersion || r.credentialVersion < 1 || r.policyVersion != PersonalKeyPolicyVersion ||
-		bits < 0 || bits&^allCapabilities != 0 || bits == 0 && m.RevokedAt == nil {
+		bits < 0 || bits&^areaCapabilities != 0 || bits == 0 && m.RevokedAt == nil {
 		return ErrInvalid
 	}
 	if m.CreatedAt.IsZero() || m.UpdatedAt.Before(m.CreatedAt) || !r.policy.expires.After(m.CreatedAt) || r.policy.expires.After(m.CreatedAt.Add(PersonalKeyMaxLifetime)) {

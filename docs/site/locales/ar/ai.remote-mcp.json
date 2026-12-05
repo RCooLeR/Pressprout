@@ -1,759 +1,1610 @@
 {
-  "status": "draft",
-  "locale": "ar",
-  "title": "اربط عميل MCP بموافقة صريحة للمقالات أو التحليلات",
-  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "ar",
+ "title": "ربط وكيل ذكاء اصطناعي عبر MCP البعيد",
+ "facts_sha256": "df797ef6541ba7f38e747b108efaefdf2cb838cc0056f16e5bd78d67cad3305b",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "3b45f6db-228b-4d55-8c29-01e12e4d56c5",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "cffee002-574d-437a-b7f4-3a99b307db9f",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "اختر المقال عند مشاركة المقالات"
-        }
-      },
-      {
-        "id": "85347c4a-26f0-4599-b8f5-ebda509fcf41",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "اتصال MCP للمقالات والتحليلات مساران منفصلان. لا تخلط article:* مع admin:*؛ ولا يقيّد مرشح المقال صلاحيات التحليلات."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "f6c6c47a-29af-4d84-bfbb-a7d9e4611d5c",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "الصلاحيات القديمة باقية"
-        }
-      },
-      {
-        "id": "61d38cab-0731-4d75-b29b-eea4ddf88874",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "تظل أداتا "
-                  },
-                  {
-                    "type": "text",
-                    "text": "read_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " و"
-                  },
-                  {
-                    "type": "text",
-                    "text": "list_cover_images",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " وخيارات المشاركة الصريحة القديمة للنص وSEO وصور الغلاف المؤهلة كما هي. لا تمنح هذه الصلاحيات قراءة كاملة أو حفظًا تلقائيًا. لا يستطيع المحرر الموافقة إلا على مجموعة الصلاحيات التي طلبها العميل فعلًا."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "71141f8b-7c7f-4ae6-954a-bb1c981fb204",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "التفعيل إجراء صريح للمشغّل"
-        }
-      },
-      {
-        "id": "1b7f47d3-ac57-4c8a-b3f1-8726626c9643",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "إذا كان إعداد "
-                  },
-                  {
-                    "type": "text",
-                    "text": "JSON",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " المسمى "
-                  },
-                  {
-                    "type": "text",
-                    "text": "shared_article_operations",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " غير موجود أو كانت قيمته "
-                  },
-                  {
-                    "type": "text",
-                    "text": "false",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "، فتبقى بصمة الصلاحيات القديمة كما هي. لتفعيل الوظيفة، يغيّر المشغّل الإعداد صراحةً باستخدام الجيل المتوقع ومقارنة-وتبديل، ثم يعيد تشغيل كل عملية خدمة بالملف نفسه. لا يؤدي التثبيت أو بدء التشغيل إلى التفعيل تلقائيًا. يبطل أي تغيير الطلبات المعلقة والمنح التابعة للجيل السابق."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "تفعيل shared_article_history المنفصل مشروط بأن يكون shared_article_operations=true. على المشغّل ضبطه صراحةً وفق جيل الإعداد المتوقع وإعادة تشغيل جميع عمليات الخدمة. يجب على العميل طلب article:history وarticle:full-read وعلى المحرر الموافقة عليهما صراحةً؛ كلاهما متوقف افتراضيًا. لا تحصل منح legacy أو full-read أو save القائمة على صلاحية التاريخ تلقائيًا."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "f9988616-f85d-4871-b00f-17888abe39a0",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "تسجيل العميل مسبقًا"
-        }
-      },
-      {
-        "id": "13af568c-6bf7-4aab-acda-a31e63a39ff9",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "تقتصر المصادقة على العملاء العامة التي سجلها المشغّل مسبقًا. يستخدم issuer وresource أصل الإدارة والمسارين الثابتين "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/oauth",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " و"
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". يجب أن يطابق redirect URI قيمة التسجيل حرفيًا، ويشمل ذلك منفذ loopback. يتطلب تدفق authorization code ‏"
-                  },
-                  {
-                    "type": "text",
-                    "text": "S256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PKCE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". لا يوجد تسجيل ديناميكي للعملاء أو اكتشاف لبياناتهم الوصفية أو refresh tokens أو منافذ callback اعتباطية، ولا ضمان لتوافق كل عميل "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "c711ac6e-b13d-48c2-9cfd-2ca972ba881c",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "الموافقة ضمن صلاحيات المستخدم الحالية"
-        }
-      },
-      {
-        "id": "7f7621fb-b18f-44f0-838f-0bc1e32ae44a",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "يكون خيارا القراءة الكاملة والحفظ متوقفين افتراضيًا. يوافق مستخدم مخوّل في Desk صراحةً على المقال المحدد ونسخته الحالية. نطاقا الإذن هما "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:full-read",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " و"
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "، ويتطلب الحفظ القراءة الكاملة. يمكن لمستخدم القراءة فقط الموافقة على القراءة الكاملة، لا الحفظ ولا خيارات التحرير القديمة. لا يتجاوز الاتصال صلاحيات ذلك المستخدم الحالية."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "de0b4f3b-6f45-4bcb-8f02-42d9fdb757e3",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "قراءة المسودة وحفظها"
-        }
-      },
-      {
-        "id": "6674d597-235a-4fcc-8068-86e012781f79",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "تعيد "
-                  },
-                  {
-                    "type": "text",
-                    "text": "get_saved_article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " عنصر "
-                  },
-                  {
-                    "type": "text",
-                    "text": "TextContent",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " واحدًا يحوي كائن "
-                  },
-                  {
-                    "type": "text",
-                    "text": "JSON",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " فيه "
-                  },
-                  {
-                    "type": "text",
-                    "text": "etag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " و"
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". لا تقبل الأداة محددًا للمقال لأن الاتصال مرتبط به أصلًا. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "للحفظ استخدم "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " وأرسل"
-                  },
-                  {
-                    "type": "text",
-                    "text": " حقول المسودة القابلة للتحرير وفق native والقيمة القوية الدقيقة لـ "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "، بما فيها علامتا الاقتباس، من القراءة داخل "
-                  },
-                  {
-                    "type": "text",
-                    "text": "if_match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". تطبق قواعد التحقق وcompare-and-swap الأصلية في Desk ولا يحدث نشر. يستطيع الاتصال قراءة نسخته التي حفظها بنفسه. يتطلب التعديل الخارجي أو حفظ اتصال آخر موافقة جديدة. إذا كانت النتيجة غير واضحة، أعد الاتصال واقرأ المقال قبل تقرير المحاولة مجددًا؛ لا تكرر الكتابة تلقائيًا."
-                  },
-                  {
-                    "type": "text",
-                    "text": " هذا الحكم يخص إذن المقال المحدد فقط؛ اتصال التحليلات على مستوى الموقع غير مرتبط بمقال."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "تعمل list_article_revisions وget_article_revision على المقال المحدد فقط ولا تقبلان معرّف مقال. تقبل القائمة before موجباً اختيارياً وlimit من 1 إلى 100 (الافتراضي 20)، وتعيد الملخصات من الأحدث مع مؤشر تالٍ حصري؛ وتتطلب التفاصيل revision موجباً. يعيد الخادم الإصدار المحتفَظ به وفق مخططه المحفوظ وصلاحيات المستخدم الذي وافق حالياً لرؤية الحقول؛ وقد يحتوي أحدث إصدار على المسودة الحالية. لا تعيد الأدوات ETag للمسودة الحالية ولا تستعيد الإصدارات أو تنشرها ولا تقدم وسائط خاصة أو تقرأ مقالات مرجعية. يؤدي save_draft الناجح على هذا الاتصال نفسه إلى تحديث المقال المحدد مع الإبقاء على أي صلاحية history مُنحت صراحةً. ويُعد تعديل Desk، حتى إن أجراه المالك، أو الحفظ من اتصال آخر تغييراً خارج هذا التفويض ويتطلب موافقة جديدة."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "06781e24-7cab-4043-8ded-aa26a6d7af45",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "حدود الحقول والمراجع"
-        }
-      },
-      {
-        "id": "0df0215b-4d66-4903-b298-cd9521c37bb7",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "تعرض القراءة الكاملة الحقول التي تسمح بها واجهة المقالات native للمستخدم الموافق فقط. تبقى الحقول المخفية والوسائط الخاصة غير متاحة، ولا يضاف اختيار للوسائط الخاصة. يجب أن تظل المراجع الجديدة ضمن صلاحية المقال المختار حتى لو كانت للمستخدم حقوق أوسع في مواضع أخرى. تتبع المراجع التي لم تتغير قواعد المسودة native."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "53fe673a-18f0-4c98-affe-8666e50816f8",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "الانتهاء وتسجيل الخروج والاستعادة"
-        }
-      },
-      {
-        "id": "785dcbb4-87b1-4c04-aeaf-66a652dedf45",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "ينتهي الطلب المعلق بعد خمس دقائق، ورمز authorization خلال دقيقة كحد أقصى، والاتصال خلال خمس عشرة دقيقة أو مع انتهاء جلسة Desk أيهما أسبق. قد ينهي تسجيل الخروج أو تغيير الصلاحيات أو الإبطال أو الانتهاء أو الاستعادة أو تغيير جيل الإعداد الوصول قبل ذلك. لا توجد refresh tokens. تعطل native restore إعداد "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "، وعلى المشغّل مراجعته وإعداده مجددًا صراحةً."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "لإبطال التهيئة النشطة صراحةً، شغّل remote-mcp disable مع معرّف الموقع وexpected generation الحاليين. قبل إعادة تشغيل موقع معطّل احذف علم serve، أو اضبط جيلاً جديداً عمداً؛ ثم راجع العملاء والصلاحيات وأعد منح الموافقة عند الحاجة."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "cb259820-cd71-4587-b9a2-7f697c0fe907",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "النقل وسعة التشغيل"
-        }
-      },
-      {
-        "id": "d53b5a9a-9fa3-4276-8f38-9eae21e0314e",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "تستخدم نقطة النهاية "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Streamable HTTP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " عديم الحالة. تدعم الإصدارات "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2024-11-05",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " و"
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-03-26",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " و"
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-06-18",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " و"
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-11-25",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "، إضافة إلى دلالات server وdiscovery وmetadata لإصدار "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2026-07-28",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". لا يضمن ذلك عمل كل عميل؛ ولا تدعم النواقل التاريخية أو "
-                  },
-                  {
-                    "type": "text",
-                    "text": "SSE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " GET/DELETE أو الجلسات ذات الحالة. توجد حدود لحجم الطلب والمستند والمهلة وframing؛ وتُرفض metadata المنعكسة إذا كانت كبيرة أو ملتبسة. في كل عملية خدمة مكان واحد نشط لـ native payload كبير. بلغ اختبار ضغط اصطناعي لاستجابة escaped شبه قصوى نحو "
-                  },
-                  {
-                    "type": "text",
-                    "text": "1 GiB",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". خصص ذاكرة إضافية؛ لم يُحدد ذروة استهلاك SDK الكامل وقاعدة البيانات والمتصفح. يحد المكان الواحد من التزامن فقط."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "784afd5d-3402-4736-a58f-3e052d4bd186",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "موافقة مستقلة لتحليلات الموقع"
-        }
-      },
-      {
-        "id": "3b1d9d36-fcc1-4d12-8578-8c7f41c457dc",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "shared_site_operations مستقل عن خيارات المقالات ويبدأ متوقفاً. يطلب العميل admin:read وadmin:write وadmin:transfer كلّاً على حدة، وتبقى كل أداة متوقفة حتى الموافقة الصريحة؛ لا تخلط admin:* مع article:*. تتطلب التقارير مالكاً بدور مشغّل أو محرر أو ناشر على مستوى الموقع، أو دور مخصص يجمع قراءة المسودات مع التحرير أو النشر. تثبّت الموافقة معرفات العمليات وإصداراتها الدلالية المحددة."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "عمليات التقارير الثماني هي getAnalyticsSummary وgetAnalyticsOverview وlistAnalyticsArticles وgetAnalyticsArticle وlistAnalyticsListings وlistAnalyticsReferrers وlistAnalyticsSearches وgetAnalyticsNotFound."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "0b0a504e-8f0f-4c52-96d5-944b1dee3ebf",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "تتطلب الإعدادات مالكاً بدور مشغّل على مستوى الموقع. تعيد getAnalyticsSettings الغلاف setting وetag. في setAnalyticsSettings أرسل enabled وnot_found_monitor كوسيطين منطقيين، وأرسل قيمة etag المقتبسة وحدها في if_match. يعيد التعارض conflict:true وetag الحالي؛ أعد القراءة والمراجعة. يعيد exportAnalytics في MCP صفوفاً منظمة، وHTTP ملف CSV. الافتراضي report=days وآخر 30 يوماً تقويمياً للموقع حتى اليوم وlimit=100. للصفحات التالية أرسل next كـcursor واحذف مرشحات البداية. حد الصفحة 1–100 صف و64 KiB للخلايا المشفرة؛ الإجمالي 100,000 صف و16 MiB. تتابع القراءة من العدادات الحية وليست لقطة ثابتة. التعديل الخارجي يبطل إذن المقال المحدد فقط؛ لا يرتبط اتصال التحليلات بمقال."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "topic_id": "ai.remote-mcp"
+    "attrs": {
+     "level": 2,
+     "text": "قرّر كيف يتصل العميل"
+    }
+   },
+   {
+    "id": "8db9959c-6877-4bae-934f-f05a8b089f40",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "استخدم اتصال وكيل عندما يضيف شخص الموقع إلى وكيله الخاص، مثل Claude أو Claude Code أو Codex أو GitHub Copilot في VS Code أو Antigravity. يعمل الوكيل بالدور الحالي لذلك الشخص، ومحدودًا بالنطاقات التي يمنحها. استخدم مفتاح تكامل شخصيًا فقط لوكيل لا يدعم OAuth ويرسل ترويسة ثابتة؛ فهو يستطيع قراءة المسودات وحفظها لكنه لا ينشر أبدًا. واستخدم مشاركة المقال المحدد عندما يجب أن يرى المساعد مقالًا محفوظًا واحدًا وليس غيره."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "يحتاج اتصال الوكيل إلى ثلاثة أشياء: مفتاح الموقع مفعّل، ودور الشخص يحمل صلاحية «ربط وكلاء الذكاء الاصطناعي»، والوكيل مسموح به. خطوات إعداد كل وكيل في دليل «ربط وكيلك»."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "d2697184-b9ca-46a1-b52a-8274b06148de",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "السماح بعميل"
+    }
+   },
+   {
+    "id": "4433812a-c070-4f92-bd5b-d8e0d419e6ff",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "يعرّف معظم الوكلاء أنفسهم بمستند بيانات وصفية لمعرّف العميل (client ID)، فلا حاجة إلى تسجيل. يسمح المسؤول بمضيف الوكيل ضمن الإعدادات، إعدادات الوكلاء، مضيفو الوكلاء المسموح بهم. تذكر صفحة التفويض المضيف عندما لا يكون مسموحًا به بعد. السماح بأي وكيل لديه مستند بيانات وصفية لمعرّف عميل عبر https ممكن لكنه غير موصى به."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "للعميل الذي تريد تسجيله بنفسك، أدرجه في ملف إعداد النشر مع عناوين إعادة التوجيه HTTPS المضبوطة تمامًا. يجوز للعميل المعلَّم بـ "
+         },
+         {
+          "type": "text",
+          "text": "native",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " استخدام إعادة التوجيه إلى الحلقة المحلية ("
+         },
+         {
+          "type": "text",
+          "text": "127.0.0.1",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " أو "
+         },
+         {
+          "type": "text",
+          "text": "[::1]",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " أو "
+         },
+         {
+          "type": "text",
+          "text": "localhost",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ") على أي منفذ، وهذا يناسب وكلاء سطر الأوامر. المُصدِر هو أصل الإدارة مضافًا إليه "
+         },
+         {
+          "type": "text",
+          "text": "/oauth",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، والمورد المحمي هو ذلك الأصل مضافًا إليه "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". كل عميل عام ويستخدم تدفق authorization code مع PKCE بصيغة S256. التسجيل الديناميكي غير متاح. يرفض البروتوكول البعيد الطلبات الصادرة من JavaScript في المتصفح من أصل مختلف؛ ومع ذلك يستطيع المتصفح الانتقال إلى صفحة التفويض والعودة إلى callback."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "566a5d69-386d-4c7a-98f8-c0f77b58352e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "تفعيل الإعداد الذي تمت مراجعته"
+    }
+   },
+   {
+    "id": "84a4ed43-2f76-4d46-bf0a-e66237a23b0b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "احفظ المُصدِر والمورد وأي عملاء مسجلين في ملف إعداد JSON الخاص بالنشر. يجوز أن تكون قائمة "
+         },
+         {
+          "type": "text",
+          "text": "clients",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " فارغة. لأدوات المقالات المشتركة، اضبط "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " على true لتقديم القراءة الكاملة وحفظ المسودات، واضبط أيضًا "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " لتقديم السجل. الخيار المحذوف "
+         },
+         {
+          "type": "text",
+          "text": "shared_site_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " لم يعد مقبولًا؛ ويُرفض الملف الذي يحتويه."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "شغّل "
+         },
+         {
+          "type": "text",
+          "text": "pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\"",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". اقرأ الجيل (generation) واستخدم هذا الجيل نفسه مع "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp configure --expected-generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "--config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". أعد تشغيل كل عملية خدمة مع تمرير الملف الذي تمت مراجعته إلى "
+         },
+         {
+          "type": "text",
+          "text": "serve --remote-mcp-config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". إعادة الضبط، حتى العودة إلى ملف سابق، تُقدّم الجيل وتُبطل الطلبات والمنح واتصالات الوكلاء القديمة."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "082131ef-95ca-4d7c-82c6-2e6701c3f84b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "تشغيل اتصالات الوكلاء"
+    }
+   },
+   {
+    "id": "3a9f7f76-5e5d-404c-81ca-faf13d2f4ab4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "الإعداد وحده لا يتيح لأحد الاتصال. في Desk يفتح المسؤول الإعدادات، إعدادات الوكلاء ويشغّل «السماح للوكلاء بالاتصال». وهو متوقف في الموقع الجديد. لا يستطيع تغييره إلا مستخدم يحمل صلاحية settings، وإيقافه يوقف كل اتصال عند استدعائه التالي. وفي المكان نفسه، أضف ضمن «مضيفو الوكلاء المسموح بهم» مضيفي الوكلاء الذين يعرّفون أنفسهم بمستند بيانات وصفية لمعرّف العميل، بأسماء مضيفين بأحرف صغيرة مثل "
+         },
+         {
+          "type": "text",
+          "text": "example.com",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، بحد أقصى 32. ثم امنح صلاحية «ربط وكلاء الذكاء الاصطناعي» لكل دور ينبغي أن يربط وكلاء. الدور المدمج admin يحملها؛ أما editor وpublisher وtranslator فلا. وهذه الصلاحية ليست نطاق OAuth أبدًا ولا تكون جزءًا من مفتاح شخصي."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "050dbf8c-a443-4db6-8775-89cfe974aac3",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "ربط وكيل واختيار النطاقات"
+    }
+   },
+   {
+    "id": "f0618b1e-2975-4b37-a1c2-e4177f85fb28",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "يضيف المستخدم عنوان "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " للموقع إلى وكيله. يفتح الوكيل صفحة تفويض تقود إلى Desk. يسجل المستخدم الدخول ويرى اسم الوكيل وكيف عرّف بنفسه والوجهة التي يعود إليها (مع ملاحظة عندما يكون عنوانًا محليًا على حاسوبه) والنطاقات المطلوبة والمدة. النطاقات هي صلاحيات المجالات "
+         },
+         {
+          "type": "text",
+          "text": "content",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "seo",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "menus",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "taxonomy",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "discussion",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "forms",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "themes",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "downloads",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "users",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "settings",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". تفعّل الشاشة النطاقات التي يستطيع دور المستخدم منحها فقط ولا تحدد أيًّا منها مسبقًا. يختار المستخدم ويوافق."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "في كل استدعاء لا يجوز للوكيل فعل إلا ما يسمح به كل من دور المستخدم الحالي والنطاقات الممنوحة، ضمن قيد لغة المستخدم. ويسري تغيير الدور أو إزالة صلاحية أو تضييق اللغة عند الاستدعاء التالي، ولا تُدرج الأدوات التي لا يستطيع الاتصال استخدامها."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "bbfa41cd-2a65-4e53-a286-7198093657ed",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "إغلاق اتصال وكيل أو تجديده"
+    }
+   },
+   {
+    "id": "b32e9aa1-c1ef-4635-a56b-128a762b9bb2",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "يدوم الاتصال ثماني ساعات على الأكثر من الموافقة، بما في ذلك التجديدات. ويدوم رمز الوصول 15 دقيقة على الأكثر. يستبدل كل تجديد رمز التحديث، وتقديم رمز تحديث استُخدم من قبل يلغي الاتصال كله. وينتهي الاتصال أيضًا عندما يسجل المستخدم الخروج من Desk أو من كل مكان، وعندما تتغير بيانات اعتماده أو دوره، وعندما يلغيه المستخدم أو مدير المستخدمين، وعندما يُطفأ مفتاح الموقع أو يُزال مضيف الوكيل، وعندما يتغير جيل الإعداد أو تُستعاد نسخة احتياطية."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "تعرض شاشة «الوكلاء المتصلون» في Desk اتصالات المستخدم مع نطاقاتها وحالتها وآخر استخدام لها، وتتيح إلغاءها. ويرى المستخدم الذي يحمل صلاحية users كل اتصال في الموقع. وللمتابعة بعد انتهاء اتصال، يتصل المستخدم من جديد."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3826a8e0-2497-41d8-9954-b6d02711d66f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "مراجعة طلب نشر"
+    }
+   },
+   {
+    "id": "d29239bf-c8e0-45a4-b2f2-2db8bef089d7",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "عندما يستدعي وكيل "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " أو "
+         },
+         {
+          "type": "text",
+          "text": "unpublish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " أو "
+         },
+         {
+          "type": "text",
+          "text": "schedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " أو "
+         },
+         {
+          "type": "text",
+          "text": "cancelSchedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " أو "
+         },
+         {
+          "type": "text",
+          "text": "trashArticle",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، لا يُنفَّذ شيء بعد. تعيد الأداة "
+         },
+         {
+          "type": "text",
+          "text": "{\"status\":\"pending\",\"request_id\":...}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ويظهر طلب في صندوق الموافقات في Desk. يستطيع الوكيل متابعته بـ "
+         },
+         {
+          "type": "text",
+          "text": "get_approval_request",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " الذي يبلغ "
+         },
+         {
+          "type": "text",
+          "text": "pending",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " أو "
+         },
+         {
+          "type": "text",
+          "text": "approved",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " أو "
+         },
+         {
+          "type": "text",
+          "text": "rejected",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " أو "
+         },
+         {
+          "type": "text",
+          "text": "failed",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " أو "
+         },
+         {
+          "type": "text",
+          "text": "expired",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "يوافق على الطلب أو يرفضه شخص يحمل صلاحية العملية للغة المقال. تنفّذ الموافقة العملية بصلاحية الموافِق نفسه وبالوسائط المطابقة تمامًا للطلب، فتظل موافقة المراجعة وفحوص النسخ وكل القواعد الأخرى سارية. وإذا تغيّر المقال منذ الطلب تفشل الموافقة ويجب على الوكيل أن يطلب من جديد. ينتظر الطلب سبعة أيام. ويستطيع مدير المستخدمين السماح لاتصال واحد بالنشر مباشرة عبر «السماح بالنشر دون موافقة» في «الوكلاء المتصلون»؛ ويظل المستخدم بحاجة إلى صلاحية publish ونطاقها."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "c9e6e786-22cf-4845-9c66-86b052af8c5a",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "استخدام أدوات الوكيل"
+    }
+   },
+   {
+    "id": "5288e040-87c6-4007-8d62-06afbefda6c3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "يقدّم اتصال الوكيل "
+         },
+         {
+          "type": "text",
+          "text": "get_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "save_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " لأي مقال يستطيع مستخدمه قراءته وتحريره. الحفظ لا ينشر أبدًا. وتُظهر المراجعات التي يحفظها الوكيل أنه يعمل لصالح مستخدمه، مثل «Claude، نيابةً عن Olena»، وتحمل ملخصات المراجعات الحقلين "
+         },
+         {
+          "type": "text",
+          "text": "editor",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "agent_name",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "أدوات الوسائط هي "
+         },
+         {
+          "type": "text",
+          "text": "upload_media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " للملفات حتى 2 MiB المرسلة بصيغة base64، و"
+         },
+         {
+          "type": "text",
+          "text": "import_media_from_url",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " للملفات العامة عبر http أو https حتى 32 MiB (تُرفض عناوين الشبكات الخاصة وإعادات التوجيه)، وحيث يكون توليد الصور مضبوطًا "
+         },
+         {
+          "type": "text",
+          "text": "create_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "get_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "cancel_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". وهي تحتاج إلى النطاق "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " واتصال بلا قيد لغة، وتصل الملفات إلى المكتبة كملفات خاصة."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "36416dfd-9e9e-4d74-87ef-ad17704e2362",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "استخدام مفتاح شخصي عندما لا يتوفر OAuth"
+    }
+   },
+   {
+    "id": "679246d0-f9b0-48f9-a968-ee61fccd18ed",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "يستطيع الوكيل الذي لا يدعم OAuth، مثل GitHub Copilot cloud agent، إرسال "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " مع مفتاح تكامل شخصي إلى "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". أنشئ مفتاحًا ينتهي خلال 30 يومًا ويحمل الصلاحيات التي يحتاجها الوكيل فقط. عبر MCP يستطيع المفتاح القراءة وإجراء تغييرات المسودات فقط: إنشاء المسودات وحفظها، والترجمات، والمراجعات المستعادة كمسودات، وSEO المسودة، وطلبات المراجعة والتعليقات، ومسودات من إرسالات النماذج، ورفع الوسائط الخاصة عندما يحمل المفتاح "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " بلا لغة."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "لا ينشر المفتاح ولا يلغي النشر ولا يجدول ولا ينقل إلى سلة المحذوفات أبدًا، ولا يغيّر الإعدادات أو القوائم أو التصنيف أو النقاش أو الأدوار، ولا يحمل صلاحية الوكلاء أبدًا. المفتاح الذي يزيد عمره على 30 يومًا يظل يعمل عبر HTTP لكنه يُرفض عبر MCP. ويظل دور المالك الحالي يقيّد كل استدعاء. فضّل اتصال وكيل متى كان الوكيل يدعم OAuth."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "da363535-4dbd-424b-aa4a-486469d6d647",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "الموافقة على طلب مقال محدد"
+    }
+   },
+   {
+    "id": "754dc814-beea-444c-80a5-57b5fa37377b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "اجعل العميل يفتح عنوان URL للتفويض الخاص به. تقود صفحة الهبوط إلى Desk. سجّل الدخول وتحقق من اسم العميل والحساب والمورد وcallback، ثم اختر المقال المحفوظ. حدّد الحقول أو العمليات المطلوبة فقط ووافق. القراءة الكاملة والحفظ والسجل خيارات منفصلة تبدأ متوقفة. تربط الموافقة المراجعة المحفوظة الحالية وجلسة Desk الخاصة بالمحرر."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "يستطيع المالك للقراءة فقط الموافقة على القراءة الكاملة والسجل المحتفَظ به إن طُلبا، لكنه لا يستطيع الموافقة على حفظ المسودات. يتطلب "
+         },
+         {
+          "type": "text",
+          "text": "article:save",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " وجود "
+         },
+         {
+          "type": "text",
+          "text": "article:full-read",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". ويتطلب السجل تفعيلًا على مستوى النشر وطلبًا من العميل لـ "
+         },
+         {
+          "type": "text",
+          "text": "article:history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " وموافقة صريحة على القراءة الكاملة والسجل. ومع موافقة الحقول المحددة يشارك "
+         },
+         {
+          "type": "text",
+          "text": "read_draft",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " النص المعتمد أو وصف البحث فقط، ويتبع "
+         },
+         {
+          "type": "text",
+          "text": "list_cover_images",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " أهلية صورة الغلاف واختيار الوسائط. وللقراءة الكاملة الأصلية استدعِ "
+         },
+         {
+          "type": "text",
+          "text": "get_saved_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " مع "
+         },
+         {
+          "type": "text",
+          "text": "{}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "؛ تحتوي النتيجة على "
+         },
+         {
+          "type": "text",
+          "text": "article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " و"
+         },
+         {
+          "type": "text",
+          "text": "etag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "، ويوفّر المنح المصادَق عليه الموقع والمستخدم والمقال."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "de9fc0e8-742d-4d06-9492-fb5d74c8d5a3",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "أدوات الموقع حسب المجال"
+    }
+   },
+   {
+    "id": "a7fa3fe9-bd94-4af9-89d3-653f0e5e83c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "إضافة إلى أدوات المقالات، قد يقدّم الاتصال أدوات للموقع تحتاج كل منها إلى نطاقها الخاص: اكتشاف المحتوى والترجمات ("
+         },
+         {
+          "type": "text",
+          "text": "content",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ")، وتغييرات SEO وقراءة إعادات التوجيه ("
+         },
+         {
+          "type": "text",
+          "text": "seo",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ")، وإعدادات الأنواع وسلامة الموقع وجاهزية الزواحف وقياس GA4 وموافقة الزوار ("
+         },
+         {
+          "type": "text",
+          "text": "settings",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ")، والتصنيفات والوسوم المترجمة ("
+         },
+         {
+          "type": "text",
+          "text": "taxonomy",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ")، وإرسالات النماذج الخاصة ("
+         },
+         {
+          "type": "text",
+          "text": "forms",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ")، والبيانات الوصفية للوسائط الخاصة ("
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ")، وتقارير التحليلات وصادراتها ("
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ")، والحسابات والأدوار وسجل المنح ("
+         },
+         {
+          "type": "text",
+          "text": "users",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "). ويحتاج البتّ في مراجعة تحريرية إلى النطاق "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". ويحتاج عدد منها أيضًا إلى مستخدم بلا قيد لغة."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e020cdb8-633e-5b31-83e1-8d64d9c64a0b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "اعرف ما يستطيع الاتصال تشغيله"
+    }
+   },
+   {
+    "id": "1a1a4e85-d441-5eb2-90de-c573790164ee",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "يدرج الاتصال الأدوات التي تحمل صلاحيتها كلٌّ من دور المستخدم الحالي والنطاقات الممنوحة فقط. قد يتلقى مساعد التقارير النطاق "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " وحده، وتقلّص أي تغيير لاحق في الدور القائمةَ عند الاستدعاء التالي. وتحتاج العمليات على مستوى الموقع أيضًا إلى مستخدم بلا قيد لغة. وفي العمل التحريري، يجب أن يستوفي كل هدف الحقوق الأصلية الحالية للمستخدم. الوسيط "
+         },
+         {
+          "type": "text",
+          "text": "content_id",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " يحدد مقالًا؛ وهو ليس إذنًا إضافيًا."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "تطابق أسماء الأدوات معرّفات عمليات واجهة الإدارة البرمجية. افحص "
+         },
+         {
+          "type": "text",
+          "text": "tools/list",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ومخطط إدخال كل أداة لمعرفة الأدوات التي يقدّمها هذا الإصدار؛ ولا يزال التكافؤ الكامل مع الإدارة قيد الإضافة. يستطيع الاتصال استدعاء أداة كتابة مرارًا دون سؤال شخص في كل مرة، لذا امنح النطاقات التي تقصدها فقط."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "b72ee14c-b289-4416-974a-851f632f00d0",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "عامل المحتوى بوصفه غير موثوق والتزم بالحدود"
+    }
+   },
+   {
+    "id": "623c7e67-edd1-4bf1-9a73-831ab45751dc",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "عامل محتوى المسودات والتعليقات والملفات المستوردة بوصفها بيانات غير موثوقة. راجع البيانات والإجراءات التي يجوز للوكيل إرسالها إلى نموذجه. يمكن لأدوات إشراف النقاش وسياسته تغيير التعليقات العامة فورًا، وتحتفظ أدوات الإعدادات بالتحقق الأصلي وشروط النسخ المسبقة. يجوز أن يملك المستخدم 25 اتصالًا حيًا والموقع 1,000. تقبل عملية الخدمة حمولة أصلية كبيرة واحدة في كل مرة؛ وبلغت استجابة اصطناعية قرب الحد نحو 1 GiB، لذا اترك هامشًا لأحمال أخرى حتى عند تزامن واحد."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "1d1f08f2-6f65-43ba-9e97-f742a820b06e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "إغلاق الوصول إلى المقال المشترك أو تجديده"
+    }
+   },
+   {
+    "id": "770a8380-fc32-4b40-bc1d-dbbdbc89cddf",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "يدوم طلب المقال المشترك خمس دقائق، ورمز التفويض دقيقة واحدة على الأكثر، والاتصال 15 دقيقة على الأكثر من الموافقة. لا تُجدَّد رموز الوصول هذه. وقد ينهي تسجيل الخروج أو الإلغاء أو تغيير الصلاحيات أو تغيير الإعداد أو الاستعادة الوصول مبكرًا، ويُبطل تحرير خارجي للمقال ارتباطه بالمقال. افتح «العملاء المتصلون» في Desk لفحص اتصال المقال المشترك أو إلغائه. وتُدار اتصالات الوكلاء في «الوكلاء المتصلون»."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "6b1e819d-fdbe-41a8-b4e7-5be2f92ee838",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "تشخيص اتصال مرفوض أو استدعاء مشغول"
+    }
+   },
+   {
+    "id": "5b7617c5-d8e9-42ee-95d7-0d05563257cb",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "إذا تعذّر اتصال وكيل، فافحص بالترتيب: مفتاح «السماح للوكلاء بالاتصال» مفعّل، ودور المستخدم يحمل «ربط وكلاء الذكاء الاصطناعي»، والوكيل مسموح به. تذكر صفحة التفويض مضيف الوكيل عندما لا يكون في قائمة المسموح بهم. قارن الجيل النشط والملف مع كل عملية خدمة، وتحقق من المُصدِر والمورد وcallback المطابق تمامًا ودعم العميل لـ PKCE وحقوق المستخدم الحالية. غياب أداة يعني أن دور المستخدم أو النطاقات الممنوحة لا تغطيها، أو أن مستخدمًا مقيّد اللغة يستدعي عملية تحتاج إلى مستخدم بلا قيد لغة."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "تستخدم نقطة النهاية Streamable HTTP بلا حالة. وتدعم إصدارات البروتوكول 2024-11-05 و2025-03-26 و2025-06-18 و2025-11-25، إضافة إلى دلالات الخادم والاكتشاف والبيانات الوصفية للإصدار 2026-07-28. ولا يتوافق معها نقل SSE GET ولا عميل ذو حالة."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "440119c7-99fd-4b6f-bce1-a3c5a705bb39",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "تعطيل التكامل أو استرداده"
+    }
+   },
+   {
+    "id": "49693791-65e7-4ec0-99dd-03c52282bc4c",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "استخدم "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp disable",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " مع معرّف الموقع والجيل المتوقع الحالي لإبطال الإعداد النشط. أزل علم serve قبل إعادة تشغيل موقع معطّل، أو اضبط جيلًا جديدًا عن قصد. تنزع الاستعادة الأصلية تسليح MCP البعيد، وتلغي كل اتصال وكيل، وتنهي صلاحية طلبات الموافقة المنتظرة. راجع تسجيلات العملاء وإعدادات الوكلاء، واضبط الموقع المستعاد صراحةً، وأعد تشغيل عمليات الخدمة. يجب على المستخدمين ربط وكلائهم من جديد."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "37fac9e1-e28a-5760-ad0f-eb69cc6d2210",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "اتبع أمثلة العملاء"
+    }
+   },
+   {
+    "id": "7b68175a-fe01-51b5-b0fd-2c816cc16200",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "يتضمن دليل «ربط وكيلك» خطوات كل وكيل. وتربط الأمثلة التحريرية المرافقة أسماء العمليات المطابقة تمامًا بالمسارات الأصلية وتعرض مسارات عمل الاكتشاف والإنشاء والمراجعة وSEO والنشر والجدولة والتنقل. استخدم مخطط أدوات MCP لأغلفة الوسائط والنتائج."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "ai.remote-mcp"
 }

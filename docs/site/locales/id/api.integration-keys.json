@@ -1,569 +1,589 @@
 {
-  "status": "draft",
-  "locale": "id",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "id",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "14013192-4ac7-57dd-9d4f-0bae0d66d8d9",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Akses artikel terbatas"
-        }
-      },
-      {
-        "id": "3cafad9f-eca8-5516-b29a-12a0786842bf",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Kunci dipakai untuk pekerjaan artikel atau laporan situs. Filter bahasa, jenis, dan artikel dapat membatasi operasi artikel serta izin komentar per konten. Namun setiap izin analitik, termasuk getAnalyticsArticle, berlaku untuk seluruh situs dan tidak dapat digabungkan dengan selector artikel, termasuk saat izin artikel atau komentar juga dipilih."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "c071d9db-448d-5513-9341-eb3726373ef9",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Izin pemilik saat ini tetap berlaku"
-        }
-      },
-      {
-        "id": "2d3585da-dd2e-5f8b-8eaa-480d9b681544",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Untuk membaca artikel saat ini atau revisi yang disimpan, izin baca kunci dapat mencakup article, history, atau keduanya. Izin tersebut hanya berlaku pada konten yang cocok dengan selector yang ditetapkan."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "Gunakan GET atau HEAD pada /api/v1/content/{id}/revisions untuk daftar dan GET atau HEAD pada /api/v1/content/{id}/revisions/{revision} untuk detail. before bersifat opsional tetapi harus positif; limit 1–100, dengan nilai bawaan 20. Ringkasan ditampilkan dari yang terbaru, dan kursor berikutnya tidak mencakup item terakhir; revision harus positif. Server mengembalikan revisi tersimpan dengan skema yang tersimpan serta izin pemanggil saat ini untuk melihat bidang. Respons bersifat pribadi dan tidak disimpan di cache, tidak menyertakan ETag draf saat ini, dan HEAD tidak memiliki isi. Kunci ini tidak dapat memulihkan atau menerbitkan revisi, membaca media privat, atau membaca artikel rujukan.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "fe677fd3-7ebf-5400-b2fc-45d9a2898cbc",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Batasan diterapkan bersama"
-        }
-      },
-      {
-        "id": "8e720702-fb04-50dc-8cab-453e51a360ef",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Anda dapat membatasi bahasa, jenis konten, dan artikel. Semua batasan yang diisi harus cocok, selain tetap berada dalam izin pemilik saat ini. Batasan kosong tidak memperluas akses. Batasan jenis juga berlaku pada referensi artikel baru dan mencegah penambahan bagian pakai ulang dari jenis lain."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "602e3d53-9ae9-53af-b35b-e9b127e9a1d4",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Media privat tetap di luar cakupan"
-        }
-      },
-      {
-        "id": "26d14aac-ad6b-5db4-ab3d-ad7e8a3b4785",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Kunci tidak dapat memilih versi media privat baru, bahkan jika pemiliknya operator situs, dan tidak mendapat izin untuk membaca atau memilih media privat. Referensi lama yang tidak berubah mengikuti aturan draf biasa. Referensi baru harus memenuhi batasan. Penyimpanan menggunakan JSON artikel, validasi bidang dan tata letak, serta pemeriksaan versi yang sudah ada."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "564bcbf4-ab96-5502-91b8-373f016f74d8",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Pemilik mengelola kunci di Desk"
-        }
-      },
-      {
-        "id": "b90e732f-e742-57f4-807c-a5cde53dd911",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Buka bagian kunci integrasi pada profil Desk Anda untuk melihat atau membuat kunci sendiri. Hanya pemilik yang dapat membuat, merotasi, atau membatasi kunci. Operator dapat melihat metadata terbatas di halaman pengguna dan mencabut kuncinya, tetapi tidak dapat menerbitkan, merotasi, atau membatasinya. Pengelolaan memerlukan sesi Desk dan perlindungan CSRF."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "a431be90-7f13-5f0f-b86c-113e99969924",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Rute pengelolaan"
-        }
-      },
-      {
-        "id": "c5db82a9-527b-5af9-9384-e991eb42031e",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Pemilik memakai GET dan POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", PUT "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/policy",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/rotate",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", serta DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Operator memiliki GET "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " dan DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Semua rute memakai sesi Desk dan tidak menerima kunci integrasi."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "80bcd182-e502-5f51-ad51-2c2dbeff9f0c",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Rahasia hanya ditampilkan sekali"
-        }
-      },
-      {
-        "id": "400e8066-ed18-5ef5-a2ed-2f19cd9a7f3e",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Setelah pembuatan atau rotasi berhasil, rahasia Bearer ditampilkan sekali. Daftar kunci tidak mengembalikan rahasia maupun nilai verifikasinya. Formatnya "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ppk1_<UUID>_<43-character base64url secret>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Simpan langsung di pengelola rahasia layanan sisi server. Jangan letakkan di kode browser, URL, kontrol sumber, tangkapan layar, atau log. Rahasia yang hilang tidak dapat ditampilkan lagi."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "78c9a6e6-3fc2-5126-a2ef-5e9e0aff8833",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Kirim dari server dan ubah dengan hati-hati"
-        }
-      },
-      {
-        "id": "77fe0deb-85fa-5f9d-b15c-0c6fa9a14603",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Kirim satu "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Authorization: Bearer <credential>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " dari server tanpa "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " dan tanpa cookie sesi Desk. Permintaan ber-"
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " serta campuran cookie dan kunci yang ambigu ditolak. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " admin yang dikonfigurasi harus memakai HTTPS; HTTP hanya untuk pengembangan localhost atau loopback yang secara eksplisit diizinkan. Rotasi segera mengganti rahasia tanpa masa tumpang tindih dan mempertahankan cakupan serta masa berlaku. Pembatasan tidak dapat memperluas akses. Setelah 412, muat ulang dan periksa izin. Respons hilang bisa berarti perubahan sudah terjadi; muat ulang sebelum tindakan berikutnya. Perubahan kunci yang ada mengirim "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " kuat dengan versi yang tercantum; pembuatan belum memiliki versi sebelumnya. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " untuk menyimpan draf mengirim "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " dengan "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " kuat atau versi konten artikel saat ini, bukan ID revisi. Setelah 412, muat ulang metadata kunci sebelum mengubahnya, atau keadaan artikel terbaru dan "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " sebelum sengaja mencoba menyimpan lagi."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "6b76c7c9-9eea-5edb-9929-566b02d79bd8",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Masa berlaku, kuota, dan pemulihan"
-        }
-      },
-      {
-        "id": "81d5e166-1c02-5bde-a6a4-903807080ae8",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Tetapkan masa berlaku paling lama 90 hari. Batas penerimaan adalah 25 baris kunci yang belum dicabut per pemilik dan 1.000 per situs. Baris yang kedaluwarsa atau tidak valid akibat perubahan generasi pemilik tetap dihitung sampai dipensiunkan melalui pemeliharaan terbatas; kedaluwarsa saja tidak langsung membebaskan kapasitas penerimaan. Pensiun hanya membebaskan kapasitas penerimaan, bukan kapasitas baris tersimpan: batasnya 250 per pemilik dan 10.000 per situs sampai pemeliharaan menghapus baris yang sudah lama. Baris yang dicabut dapat dihapus 90 hari setelah pencabutan; pembersihan berlangsung bertahap dan tanggal tepat tidak dijamin. Keluar dari Desk tidak mencabut kunci. Perubahan izin, kedaluwarsa, atau pemulihan dapat membatalkannya; buat kunci baru setelah verifikasi pemulihan. Audit tidak berisi rahasia atau isi artikel, dapat kehilangan peristiwa lebih awal saat kapasitas penuh, dan tidak memiliki tampilan Desk. Waktu penggunaan terakhir tidak memperpanjang kunci."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Tetapkan waktu kedaluwarsa eksplisit paling lama 90 hari. Setiap pemilik dibatasi 25 kunci yang belum dicabut dan setiap situs 1.000. Batas baris tersimpan terpisah: 250 per pemilik dan 10.000 per situs. Kedaluwarsa atau perubahan generation tidak langsung membebaskan kapasitas penerimaan; pemeliharaan terbatas menghapus baris secara bertahap. Baris yang dicabut memenuhi syarat dihapus 90 hari kemudian, tetapi penghapusan tepat pada hari itu tidak dijamin. Daftar tidak menampilkan secret atau digest; waktu penggunaan terakhir hanya informasi observasional dan tidak memperpanjang masa kunci."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "056ba321-d8d5-4fa7-aeff-ccb1f4e4904c",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Akses analitik seluruh situs"
-        }
-      },
-      {
-        "id": "d7abfe8f-89c9-496b-8176-77c7a9de572b",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Analitik situs: pilih hanya operasi yang diperlukan dari getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings, dan exportAnalytics. getAnalyticsArticle juga memerlukan kewenangan seluruh situs. Pemilik harus operator, editor, publisher seluruh situs, atau memiliki peran khusus dengan baca draf dan edit atau publish. ID dan versi operasi yang dipilih dikunci pada kunci."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Kunci dengan izin analitik apa pun tidak dapat memakai selector artikel, termasuk bila juga memiliki izin artikel. ID operasi dan versi tepat disimpan dalam operation_versions."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "ddd58708-4f7b-4a7b-bcd5-3537ec1e9ad9",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Baik membaca maupun mengubah pengaturan analitik memerlukan pemilik yang merupakan operator seluruh situs. getAnalyticsSettings dan setAnalyticsSettings adalah izin terpisah: yang pertama untuk membaca, yang kedua untuk mengubah. Kirim enabled dan not_found_monitor sebagai dua boolean dalam body JSON PUT ke /api/v1/analytics/settings; kirim hanya ETag kuat yang dikutip pada If-Match. HTTP 409 berarti pengaturan berubah; baca dan tinjau ulang sebelum mengirim lagi. CSV memerlukan exportAnalytics tersendiri. Batasnya 100.000 baris dan 16 MiB; JSON laporan maksimal 32 MiB. Izin ekspor CSV mengikuti kelayakan baca laporan analitik di atas, bukan izin pengaturan."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "Kunci layanan dengan akses artikel atau analitik yang eksplisit",
-  "topic_id": "api.integration-keys"
+    "attrs": {
+     "level": 2,
+     "text": "Pilih apa yang boleh dilakukan kunci"
+    }
+   },
+   {
+    "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Kunci pribadi memegang sebagian kapabilitas Anda: kapabilitas area yang sama dengan peran, seperti content, seo, publish, media, analytics atau settings. Pilih hanya area yang dibutuhkan layanan. Setiap permintaan juga memerlukan izin Anda saat ini, sehingga kunci tidak pernah dapat berbuat lebih banyak daripada akun Anda pada saat itu."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Setiap operasi memerlukan satu kapabilitas. Membaca dan melihat pratinjau draf, termasuk riwayat revisi, termasuk dalam content, SEO atau publikasi; menyimpan isi artikel memerlukan content. Kunci yang hanya memiliki SEO dapat membaca draf dan menyimpan kolom SEO, tetapi tidak dapat menyimpan isi artikel. Memilih gambar saat menulis memerlukan media atau pembacaan draf. Kunci juga dapat melayani klien MCP yang tidak dapat memakai OAuth; lihat Gunakan kunci dengan klien MCP."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Batasi kunci pada satu bahasa"
+    }
+   },
+   {
+    "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Kunci dapat dibatasi pada satu bahasa. Kunci itu kemudian hanya memegang kapabilitas yang digunakan di dalam satu bahasa: konten, SEO, publikasi, diskusi, dan formulir. Jika izin Anda sendiri memiliki bahasa, bahasa kunci harus cocok dengannya."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Operasi tingkat situs, seperti pengaturan, analitik, menu, dan metadata media, menolak kunci yang memiliki bahasa; gunakan kunci terpisah tanpa bahasa untuk pekerjaan tingkat situs. Membuat terjemahan menulis ke bahasa lain, sehingga memerlukan akun dan kunci tanpa bahasa."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Terbitkan kunci dari sesi Desk pemilik"
+    }
+   },
+   {
+    "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Pilih nama layanan yang mudah dikenali, kapabilitas, bahasa opsional, dan masa berlaku eksplisit hingga 90 hari ke depan. Penerbitan menolak kapabilitas yang tidak Anda miliki. Buat kunci lalu pindahkan kredensial sekali tampil langsung ke pengelola rahasia sisi server milik layanan. Hanya pemilik yang dapat membuat, mengurangi, atau merotasinya. Operator situs dapat melihat metadata terbatas dan mencabut kunci milik orang lain dari layar detail pengguna tersebut."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Baca artikel tersimpan dan simpan versinya"
+    }
+   },
+   {
+    "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Minta layanan mengirim satu header "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " dalam GET ke "
+         },
+         {
+          "type": "text",
+          "text": "/api/v1/content/{id}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " pada origin Desk. Respons yang berhasil menyertakan artikel saat ini, data yang dapat disunting hasil proyeksi, dan header "
+         },
+         {
+          "type": "text",
+          "text": "ETag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " kuat dalam tanda kutip. Simpan artikel dan tag-nya dari respons yang sama. HEAD berguna untuk memeriksa versi tanpa menerima isi."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Perlakukan respons sebagai konten draf pribadi. Jauhkan rahasia dari URL, kode browser, log, dan tangkapan permintaan yang disimpan. Server hanya menyimpan verifier. Setelah tampilan sekali pakai ditutup, daftar kunci menampilkan metadata dan tidak dapat memulihkan kredensial."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "988508db-e240-4802-88b0-3b30c1a3e1ac",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Simpan perubahan draf"
+    }
+   },
+   {
+    "id": "6153db98-8f95-423f-abf8-81aa31066b2a",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Kirim JSON artikel yang telah disunting dalam PUT dengan ETag kuat artikel saat ini di If-Match, bukan ID revisi. Penyimpanan memakai compare-and-swap asli, validasi kolom dan tata letak saat ini, serta otoritas Anda saat ini. Respons yang berhasil mengidentifikasi revisi yang di-commit; penyimpanan usang mengembalikan 412 dengan versi saat ini. Kredensial yang tidak valid tidak menerima isi draf atau ETag saat ini, bahkan pada HEAD atau galat."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Pertahankan referensi dan periksa revisi sebelumnya"
+    }
+   },
+   {
+    "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Draf yang disimpan dapat mempertahankan referensi yang memenuhi syarat dan tidak berubah. Kunci tidak dapat memilih versi media pribadi baru, termasuk saat pemiliknya operator situs. Validasi kolom dan tata letak asli tetap berlaku. Dengan kapabilitas media, listMedia dan listMediaVersions menampilkan metadata media pribadi, bukan byte berkas, pratinjau, atau unduhan."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Minta /api/v1/content/{id}/revisions?limit=10 untuk ringkasan dari yang terbaru. Berikan next yang dikembalikan pada panggilan berikutnya seperti sebelumnya. Halaman bawaan adalah 20 dan batas yang diizinkan adalah 1–100. Baca revisi positif yang tercantum di /api/v1/content/{id}/revisions/{revision}. Detailnya pribadi dan tidak memuat ETag draf saat ini. Riwayat tidak memberi pemulihan maupun akses ke media atau artikel yang dirujuk."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "983fd9fc-c5ea-4737-b0b7-6c27449bba2c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Baca laporan dan ekspor analitik"
+    }
+   },
+   {
+    "id": "d10da1f0-59b8-4bbe-83f6-675b042240bd",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Kunci dengan kapabilitas analytics membaca laporan, membaca dan mengubah pengaturan analitik, dan mengekspor CSV. Laporan bersifat pribadi, no-store, dan memakai tanggal kalender situs serta penghitung langsung. Perubahan pengaturan memerlukan ETag yang tepat di If-Match; penulisan usang yang diizinkan mengembalikan 409 dengan ETag saat ini. Ekspor mempertahankan urutan asli dan escaping spreadsheet, serta dibatasi hingga 100.000 baris dan 16 MiB; persempit rentang jika batas itu terlampaui."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Gunakan kunci dengan klien MCP"
+    }
+   },
+   {
+    "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Beberapa agen tidak dapat memakai OAuth dan hanya mengirim header tetap, seperti agen cloud GitHub Copilot. Klien seperti itu dapat memanggil alamat MCP jarak jauh situs, yaitu alamat desk Anda diikuti "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", dengan "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer <key>",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ketika MCP jarak jauh dikonfigurasi. Melalui MCP, kunci membaca dan hanya melakukan perubahan khusus draf: membuat dan menyimpan draf, membuat terjemahan, memulihkan revisi sebagai draf, SEO draf dan fokus pribadi, permintaan peninjauan dan komentar, draf dari kiriman formulir, serta unggahan, impor, dan pembuatan gambar media pribadi ketika kunci memegang "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " tanpa bahasa."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Kunci tidak pernah memublikasikan, membatalkan publikasi, menjadwalkan, atau membuang ke tempat sampah, tidak pernah mengubah pengaturan, menu, taksonomi, diskusi, atau peran, dan tidak dapat meminta persetujuan publikasi. Buat kunci dengan masa berlaku tidak lebih dari 30 hari setelah pembuatan. Kunci yang lebih lama tetap berfungsi melalui HTTP tetapi ditolak melalui MCP. Peran Anda saat ini tetap membatasi setiap panggilan, dan kunci tidak pernah memegang kapabilitas Connect AI agents. Utamakan koneksi agen untuk setiap agen yang mendukung OAuth."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Rotasi, kurangi, atau cabut"
+    }
+   },
+   {
+    "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Rotasi langsung mengganti kredensial di bawah identitas kunci yang sama. Koordinasikan pembaruan pengelola rahasia karena nilai lama berhenti berfungsi segera setelah rotasi di-commit. Kapabilitas, bahasa, dan masa berlaku tetap sama. Pengurangan dapat menghapus kapabilitas, menambahkan bahasa ke kunci yang belum memilikinya, atau memperpendek masa pakai; pengurangan tidak dapat memperluas kunci. Terbitkan kunci baru untuk akses lebih banyak."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Desk memakai versi kunci yang tercantum untuk perubahan siklus hidup. Galat 412 pada perubahan kunci mengharuskan daftar kunci dimuat ulang. Galat 412 pada penyimpanan draf mengharuskan artikel dibaca ulang. Jika respons pembuatan atau rotasi hilang, periksa dulu daftar kunci, lalu rotasi atau cabut kunci terkait jika perlu."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Diagnosis permintaan yang ditolak atau batas penerbitan"
+    }
+   },
+   {
+    "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Gunakan origin admin HTTPS yang dikonfigurasi dan klien HTTP sisi server. Hilangkan header Origin browser dan cookie sesi Desk. Permintaan dengan Origin atau kredensial yang ambigu ditolak. Reverse proxy harus mengiklankan origin admin yang dimaksud. HTTP localhost atau loopback eksplisit adalah pengecualian untuk pengembangan."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Periksa masa berlaku, pencabutan, pemilik saat ini, kapabilitas kunci, dan bahasanya sebelum menganggap UUID salah. Untuk penerbitan, batasnya adalah 25 kunci yang belum dicabut per pemilik dan 1.000 per situs. Baris yang kedaluwarsa atau tidak valid mungkin masih dihitung sampai ditarik. Batas baris yang dipertahankan terpisah adalah 250 per pemilik dan 10.000 per situs. Baris yang dicabut memenuhi syarat untuk dihapus setelah 90 hari, dengan pembersihan bertahap. Batas laju permintaan berlaku terpisah per proses yang melayani."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Tangani paparan, logout, dan pemulihan"
+    }
+   },
+   {
+    "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Cabut langsung kunci yang terpapar. Mengeluarkan pemilik dari Desk membiarkan kunci independen tetap aktif. Pemulihan asli menghapus verifier yang tersalin dan mengubah epoch pemulihan. Setelah memverifikasi pemulihan, masuk dengan sesi Desk baru dan terbitkan kunci baru untuk pekerjaan itu."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Waktu terakhir digunakan bersifat observasional dan tidak pernah memperpanjang masa berlaku. Layanan mencatat metadata operasional terbatas dalam kumpulan peristiwa siklus hidup dan permintaan yang terpisah. Aktivitas tinggi dapat menyingkirkan peristiwa sebelum pembersihan bertahap 90 hari. Daftar kunci Desk menyediakan metadata saat ini, tanpa penampil riwayat peristiwa."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Tingkatkan situs yang sudah memiliki kunci"
+    }
+   },
+   {
+    "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Peningkatan yang memperkenalkan kunci berbasis kapabilitas menolak berjalan selama masih ada kunci yang aktif. Cabut kunci aktif sebelum meningkatkan, lalu terbitkan kunci baru untuk setiap pekerjaan. Kunci yang dihentikan mempertahankan metadatanya tetapi tidak memiliki kapabilitas."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Gunakan contoh yang dapat dijalankan"
+    }
+   },
+   {
+    "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Contoh pendamping menunjukkan penemuan, pembuatan draf, peninjauan, perubahan SEO, publikasi bersyarat, jadwal, dan perubahan menu. Simpan kredensial contoh di variabel lingkungan server dan ganti ID fixture dengan nilai yang telah ditinjau. Panduan analitik menyertakan tangkapan layar Desk sintetis dan kode pelaporan."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Sumber repositori inti: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/editorial-api.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Sumber repositori inti: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/integrations.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+ "title": "Beri integrasi server sebagian kapabilitas Anda",
+ "topic_id": "api.integration-keys"
 }

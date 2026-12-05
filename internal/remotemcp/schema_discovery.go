@@ -56,8 +56,8 @@ func parseSchemaInput(op string, raw []byte) (schemaInput, error) {
 	}
 	return *in, nil
 }
-func (s *Server) schemaTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+func (s *Server) schemaTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("Schema discovery is unavailable."), nil
 	}

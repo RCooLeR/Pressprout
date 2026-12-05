@@ -43,7 +43,7 @@ func TestReadingTargetsOperationsHTTPMCPContract(t *testing.T) {
 	all := []string{"listReadingTargets"}
 	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
-	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
+	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: storage.AgentScopeNames(), RefreshTokens: true, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
 	config, err := s.ConfigureRemoteMCP(ctx, site, 0, true, protocol.Fingerprint())
 	must(err)
@@ -53,11 +53,11 @@ func TestReadingTargetsOperationsHTTPMCPContract(t *testing.T) {
 	verifier := strings.Repeat("A", 43)
 	challenge, err := oauthserver.PKCEChallenge(verifier)
 	must(err)
-	pending, err := s.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: "admin:read admin:write"})
+	pending, err := s.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: strings.Join(storage.AgentScopeNames(), " ")})
 	must(err)
 	code, codeDigest, err := oauthserver.NewSecret(nil)
 	must(err)
-	grant, err := s.ApproveRemoteMCP(ctx, storage.RemoteMCPApproval{SiteID: site, PendingID: pending.ID, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: codeDigest, Operations: all})
+	grant, err := approveAgent(ctx, s, authority, storage.AgentApproval{SiteID: site, PendingID: pending.ID, ActorID: actor, SessionDigest: digest, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: codeDigest, ClientName: "Test client"}, all)
 	must(err)
 	form := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "client_id": {"client"}, "redirect_uri": {"https://client.example/cb"}, "resource": {"https://desk.example/mcp"}, "code_verifier": {verifier}}
 	request := httptest.NewRequest("POST", "https://desk.example/oauth/token", strings.NewReader(form.Encode()))
@@ -144,9 +144,11 @@ func TestReadingTargetsOperationsHTTPMCPContract(t *testing.T) {
 	listed := rpc("tools/list", map[string]any{})
 	var tools []struct{ Name string }
 	must(json.Unmarshal(listed["tools"], &tools))
-	if len(tools) != 1 || tools[0].Name != "listReadingTargets" {
-		t.Fatal("target consent gained other Reading tools")
+	toolNames := []string{}
+	for _, tool := range tools {
+		toolNames = append(toolNames, tool.Name)
 	}
+	assertAgentTools(t, toolNames, all)
 	pageType, postType, deskPageType := uuid.New(), uuid.New(), uuid.New()
 	for _, def := range []storage.TypeDefinition{{SiteID: site, TypeID: pageType, Namespace: "core", Key: "page", Label: "Page"}, {SiteID: site, TypeID: postType, Namespace: "core", Key: "post", Label: "Post"}, {SiteID: site, TypeID: deskPageType, Namespace: "desk", Key: "page", Label: "Desk page"}} {
 		must(s.ProvisionType(ctx, def))
@@ -288,7 +290,7 @@ func TestReadingTargetsOperationsHTTPMCPContract(t *testing.T) {
 	key("GET", path+"?locale=en", "", nil, 401)
 	prepared, err = service.Targets(ctx, storage.OperationAuthority(authority), query)
 	must(err)
-	must(s.RevokeRemoteMCP(ctx, site, actor, grant, digest))
+	must(s.RevokeAgentConnection(ctx, authority, grant))
 	backupPassword := uuid.NewString()
 	backup, err := identity.CreateUser(ctx, site, "target-backup", backupPassword, access.Admin, "", false)
 	must(err)

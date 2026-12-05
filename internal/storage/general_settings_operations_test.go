@@ -98,7 +98,7 @@ func TestGeneralSettingsOperationsContract(t *testing.T) {
 	}
 	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("general-config")))
 	must(err)
-	oauth := issueAnalyticsOAuth(t, ctx, s, admin, config, "admin:read admin:write", "getGeneralSettings", "setGeneralSettings")
+	oauth := issueAnalyticsOAuth(t, ctx, s, admin, config, "getGeneralSettings", "setGeneralSettings")
 	a, err := s.LookupRemoteMCPOperation(ctx, oauth.authority, "setGeneralSettings")
 	must(err)
 	changed, err := s.WriteOperationGeneralSettings(ctx, a, 1, settings)
@@ -124,7 +124,7 @@ func TestGeneralSettingsOperationsContract(t *testing.T) {
 	if current.Version != 2 || current.WeekStart != 0 {
 		t.Fatal("expired delegated grant committed General settings")
 	}
-	must(s.RevokeRemoteMCP(ctx, contractSite, admin.ActorID, oauth.id, admin.SessionDigest))
+	must(s.RevokeAgentConnection(ctx, admin, oauth.id))
 	denied(s.FenceOperationRelease(ctx, changed.Release))
 	key.Operation = "getGeneralSettings"
 	release, err := s.PrepareSiteOperation(ctx, key, key.Operation)

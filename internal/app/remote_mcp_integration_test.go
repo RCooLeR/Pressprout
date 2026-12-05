@@ -64,7 +64,7 @@ func TestRemoteMCPConsentContract(t *testing.T) {
 	configFile := filepath.Join(dir, "oauth.json")
 	config := `{"issuer":"https://desk.example/oauth","resource":"https://desk.example/mcp","clients":[{"id":"a","name":"Client A","redirect_uris":["https://a.example/cb"]},{"id":"b","name":"Client B","redirect_uris":["https://b.example/cb"]}]}`
 	must(os.WriteFile(configFile, []byte(config), 0600))
-	protocol, err := loadRemoteMCPFile(configFile, false)
+	protocol, err := loadRemoteMCPFile(configFile, false, nil)
 	must(err)
 	state, err := store.ConfigureRemoteMCP(ctx, identity.SiteID, 0, true, protocol.Fingerprint())
 	must(err)

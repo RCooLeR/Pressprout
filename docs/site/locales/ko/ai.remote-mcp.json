@@ -1,764 +1,1417 @@
 {
-  "status": "draft",
-  "locale": "ko",
-  "title": "기사 또는 분석 동의를 명시해 MCP 클라이언트 연결",
-  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "ko",
+ "title": "원격 MCP로 AI 에이전트 연결하기",
+ "facts_sha256": "df797ef6541ba7f38e747b108efaefdf2cb838cc0056f16e5bd78d67cad3305b",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "3b45f6db-228b-4d55-8c29-01e12e4d56c5",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "08f911fb-5cb5-448f-b430-3ecdd68f552c",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "기사 공유를 선택할 때만 기사를 지정"
-        }
-      },
-      {
-        "id": "3c75012f-26a1-4408-98e3-81c5d42a3d7b",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "기사 MCP와 사이트 분석은 별도의 동의 흐름입니다. article:*와 admin:*를 섞을 수 없고 기사 필터는 분석 권한을 좁히지 않습니다."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "5f710dd4-2267-4034-a54a-9a2f6fda2431",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "기존 공유 권한은 그대로 유지됩니다"
-        }
-      },
-      {
-        "id": "f0e90690-14dc-4dca-92fb-6b95c38a62cd",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "read_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 및 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "list_cover_images",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 도구와 본문 텍스트, SEO 정보, 허용된 대표 이미지에 대한 기존의 명시적 공유 선택은 변경되지 않습니다. 기존 선택만으로 전체 읽기나 저장 권한이 생기지 않습니다. 편집자는 클라이언트가 실제로 요청한 권한만 승인할 수 있습니다."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "dff1bc03-2f31-4969-a06b-48c310372418",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "운영자가 명시적으로 켜야 합니다"
-        }
-      },
-      {
-        "id": "9f6849d7-6b83-412f-8afd-371ee3abfbe3",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "JSON",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 설정의 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "shared_article_operations",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "가 없거나 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "false",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "이면 기존 권한 지문을 유지합니다. 기능을 켜려면 운영자가 예상 generation을 지정해 compare-and-swap으로 설정을 변경하고, 동일한 파일로 모든 서비스 프로세스를 재시작해야 합니다. 설치나 일반 시작만으로 활성화되지 않습니다. 설정 변경은 이전 generation의 대기 요청과 권한을 무효화합니다."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "shared_article_history는 shared_article_operations=true일 때만 사용할 수 있습니다. 기대하는 설정 세대를 지정해 명시적으로 변경하고 MCP를 제공하는 모든 프로세스를 다시 시작해야 합니다. 클라이언트는 article:history와 article:full-read를 모두 요청하고 편집자는 둘 다 승인해야 합니다. 기본값은 둘 다 꺼짐입니다. 기존 legacy, full-read, save 권한으로 기록 접근이 생기지 않습니다.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "0fdc1869-8390-4ac2-a12f-0c963015960d",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "사전 등록된 클라이언트만 허용됩니다"
-        }
-      },
-      {
-        "id": "940a8b26-4ff0-4d0e-bb04-642e2140a701",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "운영자가 미리 등록한 공개 클라이언트에 대해서만 인증합니다. issuer와 resource는 관리자 origin 및 고정 경로 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/oauth",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "를 사용합니다. redirect URI는 정확히 일치해야 하며 loopback 주소는 포트까지 일치해야 합니다. authorization code 흐름은 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "S256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PKCE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "를 요구합니다. 동적 등록, 클라이언트 메타데이터 검색, refresh token, 임의 callback 포트는 없으며 모든 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 클라이언트의 호환성을 보장하지 않습니다."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "a51dbb1f-5513-40f5-b8d7-f4dfe8b6c34f",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "현재 권한에 따라 승인됩니다"
-        }
-      },
-      {
-        "id": "23a8ca54-221d-4779-af1c-2d900d0c7079",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "두 권한은 기본적으로 꺼져 있습니다. Desk에서 해당 권한이 있는 사용자가 선택한 글과 현재 버전을 명시적으로 승인합니다. 요청된 권한 범위는 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:full-read",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 및 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "이며, 저장에는 전체 읽기가 필요합니다. 읽기 전용 사용자는 전체 읽기를 승인할 수 있지만 저장이나 기존 편집 권한은 승인할 수 없습니다. 연결은 현재 권한을 넓히지 않습니다."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "c709930d-9cba-4c51-9d93-c82f9de6ae11",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "초안을 읽고 저장하기"
-        }
-      },
-      {
-        "id": "78107dfd-337a-4843-a216-8a4559a91562",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "get_saved_article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "은 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "etag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "와 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "이 든 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "JSON",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "을 단일 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "TextContent",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "로 반환합니다. 연결이 이미 글에 고정되어 있어 글 선택 인자를 받지 않습니다. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "저장하려면 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "에"
-                  },
-                  {
-                    "type": "text",
-                    "text": " native 초안 편집 필드와 읽기에서 받은 따옴표 포함 strong "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "를 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "if_match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "에 그대로 전달합니다. Desk와 같은 native 검증 및 compare-and-swap이 적용되며 게시하지 않습니다. 자신의 저장 결과는 같은 연결로 읽을 수 있습니다. 외부 수정이나 다른 연결의 저장은 새 승인이 필요합니다. 결과가 불확실하면 다시 연결해 글을 읽은 다음 재시도 여부를 판단하세요. 자동 재시도는 하지 않습니다."
-                  },
-                  {
-                    "type": "text",
-                    "text": " 이 규칙은 선택된 기사 grant에만 적용됩니다. 사이트 분석 연결은 기사에 묶이지 않습니다."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "list_article_revisions와 get_article_revision은 선택한 기사에서만 작동하며 기사 ID를 받지 않습니다. 목록은 선택적 양수 before와 limit 1~100(기본값 20)을 받고 최신순 요약과 배타적인 다음 커서를 반환합니다. 상세에는 양수 revision이 필요합니다. 서버는 저장된 스키마와 승인 사용자의 현재 필드 표시 권한에 따라 보관된 개정본을 반환합니다. 최신 개정본에 현재 초안이 포함될 수도 있습니다. 이 도구는 현재 초안의 ETag를 반환하지 않고 개정본을 복원하거나 게시하지 않으며 비공개 미디어를 제공하거나 참조된 기사를 읽지 않습니다. 같은 연결에서 save_draft가 성공하면 선택한 개정본이 갱신되고 명시적으로 부여된 history 권한은 유지됩니다. 소유자가 Desk에서 편집한 경우도, 다른 연결에서 저장한 경우도 이 권한에 대한 외부 변경이므로 다시 승인해야 합니다.",
-                    "type": "text"
-                  },
-                  {
-                    "type": "text",
-                    "text": " 이 규칙은 선택된 기사 grant에만 적용됩니다. 사이트 분석 연결은 기사에 묶이지 않습니다."
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "fb0d8cf6-b3b9-4948-9c4f-671b8bc55ac8",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "필드와 참조 범위"
-        }
-      },
-      {
-        "id": "cc18c907-f98e-47e7-a91f-784f588c7980",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "전체 읽기는 승인 사용자가 native 글 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "API",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "에서 볼 수 있는 필드만 반환합니다. 숨김 필드와 비공개 미디어는 계속 제외되며 비공개 미디어 선택 기능도 추가되지 않습니다. 새 참조는 승인 사용자가 다른 곳에서 더 넓은 권한을 가졌더라도 선택한 글의 범위 안에 있어야 합니다. 바뀌지 않은 참조에는 native 초안 규칙이 적용됩니다."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "dec9f4b2-df28-4176-b010-19e3c4b7fb20",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "만료, 로그아웃, 복원"
-        }
-      },
-      {
-        "id": "056ac8b1-d32e-450d-92f0-e2ba58d6fd64",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "승인 대기 요청은 5분, authorization code는 최대 1분, 연결은 최대 15분 동안 유효하며 Desk 승인 세션보다 오래가지 않습니다. 로그아웃, 권한 변경, 취소, 만료, 복원 또는 설정 generation 변경으로 더 일찍 중단될 수 있습니다. refresh token은 없습니다. native restore는 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 설정을 끄며 운영자가 검토 후 명시적으로 다시 설정해야 합니다."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "활성 구성을 명시적으로 무효화하려면 site ID와 현재 expected generation을 지정해 remote-mcp disable을 실행하세요. 비활성 사이트를 다시 시작하기 전에 serve 플래그를 제거하거나 새 generation을 설정하고, client와 권한을 검토해 필요하면 다시 승인받으세요."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "eec45dac-4db5-4fd4-8723-e7be21431bb1",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "전송 방식과 용량"
-        }
-      },
-      {
-        "id": "2478adb1-8ecb-41ca-9127-bea062fbf3a0",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "엔드포인트는 상태 비저장 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Streamable HTTP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "를 사용합니다. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2024-11-05",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-03-26",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-06-18",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-11-25",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "와 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2026-07-28",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "의 server·discovery·metadata 의미를 지원합니다. 모든 클라이언트 호환성을 보장하는 것은 아니며 과거 transport, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "SSE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " GET/DELETE, 상태 유지 session은 지원하지 않습니다. 요청·문서 크기, 처리 시간, framing에는 제한이 있고 지나치게 크거나 모호하게 반영되는 metadata는 거부됩니다. 프로세스당 큰 native payload는 한 번에 하나만 처리합니다. 거의 최대 크기의 escaped 응답 합성 스트레스 테스트에서 약 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "1 GiB",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "의 피크가 관찰됐습니다. 추가 메모리를 확보하세요. 전체 SDK, DB, 브라우저 부하의 피크는 확인되지 않았으며 단일 슬롯은 동시성만 제한합니다."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "cf02e392-9028-469c-8f14-323a82508474",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "분석 도구 별도 승인"
-        }
-      },
-      {
-        "id": "a47489f5-74c4-4bfe-ac0b-4d6c445ac924",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "shared_site_operations는 기사 공유와 별개이며 기본적으로 꺼져 있습니다. 클라이언트가 admin:read, admin:write, admin:transfer를 각각 요청하고 소유자가 명시 승인하기 전까지 도구는 꺼져 있습니다. admin:*와 article:*는 함께 사용할 수 없습니다. 보고서는 사이트 전체 operator/editor/publisher 또는 초안 읽기와 편집/게시 권한이 있는 사용자 지정 역할이 필요합니다. 승인은 작업 ID와 의미 버전을 고정합니다."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "보고 작업 8개는 getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound입니다."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "7ba3f068-ca2b-4ae7-9e7e-07efe644db7b",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "설정을 읽거나 바꾸려면 소유자가 사이트 전체 operator여야 합니다. getAnalyticsSettings는 setting/etag envelope를 반환합니다. setAnalyticsSettings에는 enabled와 not_found_monitor를 각각 불리언 인자로 전달하고 if_match에는 인용된 etag만 전달하세요. 충돌은 conflict:true와 현재 etag를 반환하므로 다시 읽습니다. MCP exportAnalytics는 구조화된 행, HTTP는 CSV 파일을 제공합니다. 기본 report=days, 최근 30일과 오늘까지, limit=100입니다. 다음 페이지는 next를 cursor로 보내고 최초 필터를 생략하세요. 페이지 1–100행·64 KiB, 전체 100,000행·16 MiB입니다. 이어 읽기는 실시간 카운터를 다시 읽으므로 고정 스냅샷이 아닙니다. 외부 편집은 선택 기사 grant만 무효화하며 분석 연결은 기사에 묶이지 않습니다."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "topic_id": "ai.remote-mcp"
+    "attrs": {
+     "level": 2,
+     "text": "클라이언트 연결 방식 정하기"
+    }
+   },
+   {
+    "id": "8db9959c-6877-4bae-934f-f05a8b089f40",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "사용자가 자신의 에이전트(Claude, Claude Code, Codex, VS Code의 GitHub Copilot, Antigravity 등)에 사이트를 추가할 때는 에이전트 연결을 사용합니다. 에이전트는 그 사람의 현재 역할로 동작하며 부여된 범위로 제한됩니다. 개인 통합 키는 OAuth를 사용할 수 없고 고정 헤더를 보내는 에이전트에만 사용하십시오. 초안을 읽고 저장할 수 있지만 발행은 절대 할 수 없습니다. 어시스턴트가 저장된 기사 하나만 보아야 할 때는 선택한 기사 공유를 사용합니다."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "에이전트 연결에는 세 가지 조건이 필요합니다. 사이트 스위치가 켜져 있고, 그 사람의 역할에 AI 에이전트 연결 권한이 있으며, 에이전트가 허용되어 있어야 합니다. 에이전트별 설정 단계는 Connect your agent 안내에 있습니다."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "d2697184-b9ca-46a1-b52a-8274b06148de",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "클라이언트 허용"
+    }
+   },
+   {
+    "id": "4433812a-c070-4f92-bd5b-d8e0d419e6ff",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "대부분의 에이전트는 클라이언트 ID 메타데이터 문서로 자신을 식별하므로 등록이 필요하지 않습니다. 관리자는 설정, 에이전트 설정, 허용된 에이전트 호스트에서 에이전트의 호스트를 허용합니다. 아직 허용되지 않은 경우 인증 페이지에 호스트 이름이 표시됩니다. https 클라이언트 ID 메타데이터 문서를 가진 모든 에이전트를 허용할 수도 있지만 권장하지 않습니다."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "직접 등록하려는 클라이언트는 배포의 구성 파일에 정확한 HTTPS 리디렉션 URI와 함께 나열합니다. "
+         },
+         {
+          "type": "text",
+          "text": "native",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "로 표시된 클라이언트는 포트에 관계없이 루프백 리디렉션("
+         },
+         {
+          "type": "text",
+          "text": "127.0.0.1",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "[::1]",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 또는 "
+         },
+         {
+          "type": "text",
+          "text": "localhost",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ")을 쓸 수 있어 명령줄 에이전트에 적합합니다. issuer는 관리자 오리진에 "
+         },
+         {
+          "type": "text",
+          "text": "/oauth",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "를 붙인 것이고, 보호된 리소스는 그 오리진에 "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "를 붙인 것입니다. 모든 클라이언트는 공개 클라이언트이며 S256 PKCE를 사용하는 authorization-code 흐름을 사용합니다. 동적 등록은 제공되지 않습니다."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "566a5d69-386d-4c7a-98f8-c0f77b58352e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "검토한 구성 활성화"
+    }
+   },
+   {
+    "id": "84a4ed43-2f76-4d46-bf0a-e66237a23b0b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "issuer, 리소스, 등록된 클라이언트를 배포의 JSON 구성 파일에 저장합니다. 에이전트 범위, 리프레시 토큰, 클라이언트 ID 메타데이터 문서는 항상 제공됩니다. 공유 기사 도구에서는 "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "를 true로 설정하면 전체 읽기와 초안 저장이 제공되고, "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "도 설정하면 이력이 제공됩니다. 제거된 "
+         },
+         {
+          "type": "text",
+          "text": "shared_site_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 옵션은 더 이상 허용되지 않으며, 이를 포함한 파일은 거부됩니다."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\"",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "를 실행해 세대를 확인한 뒤, 그 세대를 그대로 "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp configure --expected-generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 및 "
+         },
+         {
+          "type": "text",
+          "text": "--config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "에 사용합니다. 검토한 파일을 "
+         },
+         {
+          "type": "text",
+          "text": "serve --remote-mcp-config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "에 전달하여 모든 서비스 프로세스를 다시 시작하십시오. 다시 구성하면 세대가 올라가고 이전 요청, 부여, 에이전트 연결이 무효화됩니다."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "082131ef-95ca-4d7c-82c6-2e6701c3f84b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "에이전트 연결 켜기"
+    }
+   },
+   {
+    "id": "3a9f7f76-5e5d-404c-81ca-faf13d2f4ab4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "구성만으로는 아무도 연결할 수 없습니다. Desk에서 관리자가 설정, 에이전트 설정을 열고 에이전트 연결 허용을 켭니다. 새 사이트에서는 꺼져 있습니다. 이를 변경할 수 있는 사람은 settings 권한이 있는 사용자뿐이며, 끄면 모든 연결이 다음 호출에서 중지됩니다."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "같은 화면의 허용된 에이전트 호스트에, 클라이언트 ID 메타데이터 문서로 자신을 식별하는 에이전트의 호스트를 추가합니다("
+         },
+         {
+          "type": "text",
+          "text": "example.com",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 같은 소문자 호스트 이름, 최대 32개). 그런 다음 에이전트를 연결해야 하는 역할마다 AI 에이전트 연결 권한을 부여합니다. 기본 제공 admin 역할에는 있으며 editor, publisher, translator에는 없습니다. 이 권한은 OAuth 범위가 되지 않으며 개인 키에도 포함되지 않습니다."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "050dbf8c-a443-4db6-8775-89cfe974aac3",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "에이전트 연결 및 범위 선택"
+    }
+   },
+   {
+    "id": "f0618b1e-2975-4b37-a1c2-e4177f85fb28",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "사용자가 사이트의 "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 주소를 자신의 에이전트에 추가합니다. 에이전트가 인증 페이지를 열고 Desk로 이동합니다. 사용자는 로그인하여 에이전트의 이름, 에이전트가 자신을 식별한 방식, 돌아갈 위치, 요청된 범위, 유효 기간을 확인합니다. 범위는 영역별 권한인 "
+         },
+         {
+          "type": "text",
+          "text": "content",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "seo",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "menus",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "taxonomy",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "discussion",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "forms",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "themes",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "downloads",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "users",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "settings",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "입니다. 화면에서는 사용자의 역할이 줄 수 있는 범위만 활성화되고 처음에는 아무것도 선택되어 있지 않습니다. 사용자가 선택하고 승인합니다. 대기 중인 요청은 5분 후, 인증 코드는 1분 후에 만료됩니다."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "에이전트는 호출할 때마다 사용자의 현재 역할과 부여된 범위가 모두 허용하는 일만, 사용자의 언어 제한 안에서 할 수 있습니다. 역할 변경, 제거된 권한, 좁혀진 언어는 다음 호출부터 적용되며, 연결이 사용할 수 없는 도구는 목록에 나타나지 않습니다. 리프레시에서 더 적은 범위를 지정하면 연결이 영구적으로 좁혀집니다."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "bbfa41cd-2a65-4e53-a286-7198093657ed",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "에이전트 연결 종료 또는 갱신"
+    }
+   },
+   {
+    "id": "b32e9aa1-c1ef-4635-a56b-128a762b9bb2",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "연결은 리프레시를 포함해 승인 후 최대 8시간 지속됩니다. 액세스 토큰은 최대 15분 지속됩니다. 리프레시할 때마다 리프레시 토큰이 교체되며, 이미 사용한 리프레시 토큰을 제시하면 연결 전체가 폐기됩니다. 연결은 사용자가 Desk에서 로그아웃하거나 모든 곳에서 로그아웃할 때, 사용자의 자격 증명이나 역할이 바뀔 때, 사용자 또는 사용자 관리자가 폐기할 때, 사이트 스위치가 꺼지거나 에이전트의 호스트가 제거될 때, 구성 세대가 바뀌거나 백업이 복원될 때도 종료됩니다."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Desk의 연결된 에이전트 화면에는 사용자의 연결이 범위, 상태, 마지막 사용과 함께 나열되며 폐기할 수 있습니다. users 권한이 있는 사용자는 사이트의 모든 연결을 볼 수 있습니다. 사용자 한 명은 활성 연결 25개, 사이트는 1,000개까지 가질 수 있습니다. 연결이 종료된 뒤 계속하려면 사용자가 다시 연결합니다."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3826a8e0-2497-41d8-9954-b6d02711d66f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "발행 요청 검토"
+    }
+   },
+   {
+    "id": "d29239bf-c8e0-45a4-b2f2-2db8bef089d7",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "에이전트가 "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "unpublish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "schedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "cancelSchedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "trashArticle",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "을 호출해도 아직 아무것도 실행되지 않습니다. 도구는 "
+         },
+         {
+          "type": "text",
+          "text": "{\"status\":\"pending\",\"request_id\":...}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "를 반환하고, Desk의 승인 수신함에 요청이 나타납니다. 에이전트는 "
+         },
+         {
+          "type": "text",
+          "text": "get_approval_request",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "로 확인할 수 있으며 "
+         },
+         {
+          "type": "text",
+          "text": "pending",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "approved",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "rejected",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "failed",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "expired",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 중 하나가 보고됩니다."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "기사 언어에 대해 해당 작업의 권한을 가진 사람이 승인하거나 거부합니다. 승인하면 승인자 자신의 권한과 요청의 정확한 인수로 작업이 실행되므로, 검토 승인, 버전 확인, 그 밖의 모든 규칙이 계속 적용됩니다. 요청 이후 기사가 변경되었다면 승인은 실패하며 에이전트가 다시 요청해야 합니다. 요청은 7일 동안 대기합니다. 사용자 관리자는 연결된 에이전트의 승인 없이 발행 허용으로 연결 하나가 직접 발행하도록 할 수 있으며, 이 경우에도 사용자에게 publish 권한과 범위가 필요합니다."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "c9e6e786-22cf-4845-9c66-86b052af8c5a",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "에이전트 도구 사용"
+    }
+   },
+   {
+    "id": "5288e040-87c6-4007-8d62-06afbefda6c3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "에이전트 연결은 사용자가 읽고 편집할 수 있는 모든 기사에 대해 "
+         },
+         {
+          "type": "text",
+          "text": "get_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "과 "
+         },
+         {
+          "type": "text",
+          "text": "save_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "을 제공합니다. 저장해도 발행되지 않습니다. 에이전트가 저장한 수정 이력에는 에이전트가 사용자를 대신해 동작했음이 표시되며(예: Claude, Olena 대리), 수정 이력 요약에는 "
+         },
+         {
+          "type": "text",
+          "text": "editor",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "와 "
+         },
+         {
+          "type": "text",
+          "text": "agent_name",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 필드가 포함됩니다."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "미디어 도구는 base64로 보내는 최대 2 MiB 파일용 "
+         },
+         {
+          "type": "text",
+          "text": "upload_media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", 공개 http 또는 https 파일 최대 32 MiB용 "
+         },
+         {
+          "type": "text",
+          "text": "import_media_from_url",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "(사설 네트워크 주소와 리디렉션은 거부됨), 그리고 이미지 생성이 구성된 경우 "
+         },
+         {
+          "type": "text",
+          "text": "create_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "get_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "cancel_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "입니다. 이 도구에는 "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 범위와 언어 제한이 없는 연결이 필요하며, 파일은 비공개 파일로 라이브러리에 저장됩니다. 초안 내용, 댓글, 가져온 파일은 신뢰할 수 없는 데이터로 취급하십시오."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "36416dfd-9e9e-4d74-87ef-ad17704e2362",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "OAuth를 사용할 수 없을 때 개인 키 사용"
+    }
+   },
+   {
+    "id": "679246d0-f9b0-48f9-a968-ee61fccd18ed",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "GitHub Copilot 클라우드 에이전트처럼 OAuth를 사용할 수 없는 에이전트는 개인 통합 키와 함께 "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "를 "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "로 보낼 수 있습니다. 30일 이내에 만료되고 에이전트에 필요한 권한만 가진 키를 만드십시오. MCP에서 키는 읽기와 초안 전용 변경을 할 수 있습니다. 초안 생성과 저장, 번역, 초안으로 복원한 수정 이력, 초안 SEO, 검토 요청과 댓글, 양식 제출로 만든 초안, 그리고 키가 언어 없이 "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "를 가진 경우의 비공개 미디어 업로드입니다."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "키는 발행, 발행 취소, 예약, 휴지통 이동을 하지 못하며, 설정, 메뉴, 분류, 토론, 역할을 변경하지 못하고, 에이전트 권한을 가질 수 없습니다. 30일을 넘게 유효한 키는 HTTP에서는 계속 작동하지만 MCP에서는 거부됩니다. 소유자의 현재 역할이 모든 호출을 계속 제한합니다. 에이전트가 OAuth를 지원한다면 에이전트 연결을 우선 사용하십시오."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "da363535-4dbd-424b-aa4a-486469d6d647",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "선택한 기사 요청 승인"
+    }
+   },
+   {
+    "id": "754dc814-beea-444c-80a5-57b5fa37377b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "클라이언트가 인증 URL을 열게 합니다. 랜딩 페이지가 Desk로 연결됩니다. 로그인하여 클라이언트 이름, 계정, 리소스, 콜백을 확인한 다음 저장된 기사를 선택합니다. 요청된 필드만 선택하고 승인합니다. 전체 읽기, 저장, 이력은 별도의 선택이며 처음에는 꺼져 있습니다. 승인은 현재 저장된 수정 이력과 편집자의 Desk 세션에 묶입니다."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "article:save",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "에는 "
+         },
+         {
+          "type": "text",
+          "text": "article:full-read",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "가 필요합니다. 이력에는 배포 차원의 사용 설정, 클라이언트의 "
+         },
+         {
+          "type": "text",
+          "text": "article:history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 요청, 전체 읽기와 이력에 대한 명시적 동의가 필요합니다."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e020cdb8-633e-5b31-83e1-8d64d9c64a0b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "연결이 실행할 수 있는 작업 이해"
+    }
+   },
+   {
+    "id": "1a1a4e85-d441-5eb2-90de-c573790164ee",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "연결은 사용자의 현재 역할과 부여된 범위가 모두 해당 권한을 가진 도구만 나열합니다. 보고용 어시스턴트에는 "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 범위만 줄 수 있으며, 이후 역할이 바뀌면 다음 호출에서 목록이 줄어듭니다. 사이트 전체 작업에는 언어 제한이 없는 사용자도 필요합니다. 편집 작업에서는 각 대상이 사용자의 현재 기본 권한을 충족해야 합니다. "
+         },
+         {
+          "type": "text",
+          "text": "content_id",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 인수는 기사를 선택할 뿐 추가 권한이 아닙니다."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "도구 이름은 관리자 API 작업 ID와 같습니다. 이 빌드가 제공하는 도구는 "
+         },
+         {
+          "type": "text",
+          "text": "tools/list",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "와 각 도구의 입력 스키마로 확인하십시오. 전체 관리 기능과의 동등성은 아직 추가되는 중입니다."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "14c908b7-4b5c-5696-93b5-d6bd3b1e85cb",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "각 도구의 공개 영향 이해"
+    }
+   },
+   {
+    "id": "712a6810-abc3-5fd1-a05e-b5e8ab07b28e",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "토론 조정 및 정책 도구는 공개 댓글을 즉시 바꿀 수 있습니다. 설정 도구는 기본 검증과 버전 사전 조건을 유지합니다. 연결은 사람에게 매번 묻지 않고 쓰기 도구를 반복해서 호출할 수 있으므로, 의도한 범위만 부여하십시오."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "비공개 미디어 도구 "
+         },
+         {
+          "type": "text",
+          "text": "listMedia",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "와 "
+         },
+         {
+          "type": "text",
+          "text": "listMediaVersions",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "는 메타데이터만 제공하며 보호된 바이트나 미리 보기는 제공하지 않습니다."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "1d1f08f2-6f65-43ba-9e97-f742a820b06e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "공유 기사 접근 종료 또는 갱신"
+    }
+   },
+   {
+    "id": "770a8380-fc32-4b40-bc1d-dbbdbc89cddf",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "공유 기사 요청은 5분, 인증 코드는 최대 1분, 연결은 승인 후 최대 15분 지속됩니다. 승인한 Desk 세션이 더 일찍 만료될 수도 있습니다. 로그아웃, 폐기, 권한 변경, 구성 변경, 복원으로 접근이 일찍 끝날 수 있습니다. 이 액세스 토큰은 리프레시되지 않습니다. 기사를 외부에서 편집하면 기사 바인딩이 무효화됩니다."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "공유 기사 연결을 확인하거나 폐기하려면 Desk에서 연결된 앱을 여십시오. 시간이 더 필요하면 새로 동의를 받아야 합니다. 에이전트 연결은 위에서 설명한 대로 연결된 에이전트에서 관리합니다."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "6b1e819d-fdbe-41a8-b4e7-5be2f92ee838",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "거부된 연결 또는 바쁜 호출 진단"
+    }
+   },
+   {
+    "id": "5b7617c5-d8e9-42ee-95d7-0d05563257cb",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "에이전트가 연결되지 않으면 다음 순서로 확인하십시오. 사이트 스위치 에이전트 연결 허용이 켜져 있는지, 사용자의 역할에 AI 에이전트 연결 권한이 있는지, 에이전트가 허용되어 있는지. 허용 목록에 없으면 인증 페이지에 에이전트의 호스트가 표시됩니다. 활성 세대와 파일을 각 서비스 프로세스와 비교하고, issuer, 리소스, 정확한 콜백, 클라이언트의 PKCE 지원, 사용자의 현재 권한을 확인하십시오. 도구가 보이지 않는다면 사용자의 역할이나 부여된 범위가 이를 포함하지 않거나, 언어 제한이 없는 사용자가 필요한 작업을 언어 제한이 있는 사용자가 호출한 것입니다."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "엔드포인트는 상태 비저장 Streamable HTTP를 사용합니다. 프로토콜 버전 2024-11-05, 2025-03-26, 2025-06-18, 2025-11-25와 2026-07-28의 서버, 디스커버리, 메타데이터 의미 체계를 지원합니다. SSE GET 전송이나 상태 저장 클라이언트는 호환되지 않습니다. 서비스 프로세스는 큰 기본 페이로드를 한 번에 하나만 받아들입니다. 동시성이 1이더라도 SDK, 데이터베이스, 다른 워크로드를 위한 여유를 두십시오."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "440119c7-99fd-4b6f-bce1-a3c5a705bb39",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "통합 비활성화 또는 복구"
+    }
+   },
+   {
+    "id": "49693791-65e7-4ec0-99dd-03c52282bc4c",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "사이트 ID와 현재 예상 세대를 지정해 "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp disable",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "을 사용하면 활성 구성이 무효화됩니다. 비활성화된 사이트를 다시 시작하기 전에 serve 플래그를 제거하거나, 새 세대를 의도적으로 구성하십시오. 기본 복원은 원격 MCP를 해제하고, 모든 에이전트 연결을 폐기하며, 대기 중인 승인 요청을 만료시킵니다. 클라이언트 등록과 에이전트 설정을 검토하고, 복원된 사이트를 명시적으로 구성한 뒤 서비스 프로세스를 다시 시작하십시오. 사용자는 에이전트를 다시 연결해야 합니다."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "37fac9e1-e28a-5760-ad0f-eb69cc6d2210",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "클라이언트 예제 따라 하기"
+    }
+   },
+   {
+    "id": "7b68175a-fe01-51b5-b0fd-2c816cc16200",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "에이전트별 단계는 Connect your agent 안내에 있습니다. 함께 제공되는 편집 예제는 정확한 작업 이름을 기본 경로에 대응시키고 탐색, 생성, 검토, SEO, 발행, 예약, 탐색 메뉴 워크플로를 보여 줍니다. 인수와 결과 구조는 MCP 도구 스키마를 사용하십시오."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "ai.remote-mcp"
 }

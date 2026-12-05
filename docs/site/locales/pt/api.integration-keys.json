@@ -1,561 +1,589 @@
 {
-  "status": "draft",
-  "locale": "pt",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "pt",
+ "title": "Dar a uma integração de servidor um subconjunto das suas capacidades",
+ "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "ee70c5d5-aea2-5677-8eb7-7c3ff2869fae",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Acesso limitado a artigos"
-        }
-      },
-      {
-        "id": "60cedbd5-3a28-5e21-9c7d-e966c9024bbe",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Para ler o artigo atual ou as respetivas revisões retidas, a chave funciona como credencial Bearer; o histórico requer a permissão history concedida expressamente. Só pode guardar um rascunho se article e save estiverem autorizados; guardar nunca publica o artigo. A chave não cria rascunhos, não consulta o registo de conteúdo, não lê nem seleciona multimédia privada, não gere chaves pela API e não autoriza MCP. Não é uma credencial geral de administração.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "O acesso a artigos e ao histórico de revisões depende de permissões distintas. Reduzir as permissões não acrescenta history a uma chave antiga de article ou save; emita uma nova chave com history. Uma chave apenas com history não pode ler o artigo atual por GET nem guardar um rascunho por PUT. A revisão mais recente pode conter o rascunho atual, pelo que o seu conteúdo continua privado.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Estes filtros aplicam-se a operações sobre conteúdo específico: ler e guardar artigos, consultar o histórico do artigo e moderar comentários de um item concreto. As permissões de análise abrangem todo o site, não têm filtro de conteúdo e não podem ser combinadas com filtros, nem numa chave mista."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "853ce83e-8909-5efe-98fa-b9557dadd187",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Mantêm-se os direitos atuais do proprietário"
-        }
-      },
-      {
-        "id": "d26a2b64-52c1-519b-b0d1-ae6849b9e804",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "As operações de leitura da chave podem ser article, history ou ambas. save só pode ser acrescentado juntamente com article, porque guardar exige acesso ao artigo. Tem de permanecer ativa pelo menos uma operação. A redução pode retirar operações, mas não acrescentar; para ampliar o acesso, emita outra chave. Cada pedido é verificado com base no papel e nas permissões atuais do proprietário; continuam a aplicar-se o esquema ativo, a visibilidade dos campos, as regras de edição e a validação nativa. Alterações nas permissões do proprietário ou na geração das credenciais podem invalidar chaves existentes."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Peça a lista por GET ou HEAD em /api/v1/content/{id}/revisions e os detalhes por GET ou HEAD em /api/v1/content/{id}/revisions/{revision}. before é opcional, mas tem de ser positivo; limit vai de 1 a 100, com predefinição 20. Os resumos aparecem do mais recente para o mais antigo, com cursor seguinte exclusivo; revision tem de ser positivo. O servidor devolve a revisão retida com o esquema guardado e as permissões atuais de quem fez o pedido para ver campos. As respostas são privadas e não ficam em cache, não incluem o ETag do rascunho atual e HEAD não devolve corpo. A chave não pode restaurar nem publicar revisões, ler multimédia privada ou ler artigos referenciados."
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "227d60c0-3f8f-5c0c-9e83-927914557351",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Filtros para operações sobre conteúdo específico"
-        }
-      },
-      {
-        "id": "fc10b3ba-35eb-58f4-b6e1-1db4b995593e",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Pode limitar por idioma, tipo de conteúdo e artigo. Todos os filtros definidos têm de corresponder, dentro dos direitos atuais do proprietário. Um campo vazio não amplia o acesso. A restrição por tipo também se aplica a novas referências de artigos e impede a adição de uma secção reutilizável de outro tipo."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "bed4ed17-53c5-53a9-97ad-2df6819295b0",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Multimédia privada não está incluída"
-        }
-      },
-      {
-        "id": "c6f0e301-5c0a-5e4d-bdba-68504a7c74fe",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A chave não pode selecionar uma nova versão de multimédia privada, mesmo que o proprietário administre o site, nem pode ler ou selecionar esses recursos. As referências existentes que não mudam seguem as regras normais dos rascunhos. Novas referências têm de cumprir os filtros. O salvamento usa o JSON existente do artigo e os controlos normais de campos, estrutura e versão."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "5312eaf8-4492-57a8-875e-ca7af6563bf6",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "O proprietário gere no Desk"
-        }
-      },
-      {
-        "id": "7d3b662c-7cff-521c-b496-8c095697e0bf",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Abra a secção de chaves de integração no seu perfil Desk para consultar ou criar as suas chaves. Só o proprietário pode criar, rodar ou reduzir uma chave. Os operadores podem consultar metadados limitados na página do utilizador e revogar a sua chave, mas não a podem emitir, rodar ou reduzir. A gestão requer sessão Desk e proteção CSRF."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "7b771855-373b-5f25-a1fb-24e3720b1d60",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Rotas de gestão"
-        }
-      },
-      {
-        "id": "86f6f38f-73c1-5fc2-ae6b-73ec675f426c",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "O proprietário usa GET e POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", PUT "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/policy",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/rotate",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " e DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Os operadores têm GET "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " e DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Estas rotas exigem sessão Desk e não aceitam chaves de integração."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "087e5774-3fcb-5344-a15f-fce3087e26a5",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "O segredo só aparece uma vez"
-        }
-      },
-      {
-        "id": "0970f0a0-8677-5e8d-b6af-e6f4433aff01",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Após criar ou rodar a chave com sucesso, o segredo Bearer é mostrado uma vez. As listas não devolvem o segredo nem o respetivo verificador. Formato: "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ppk1_<UUID>_<43-character base64url secret>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Guarde-o no gestor de segredos do serviço no servidor. Não o coloque em código do navegador, URL, controlo de versões, capturas de ecrã ou registos. Um segredo perdido não pode ser mostrado novamente."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "81aa14ab-5869-59a6-9daf-baebba4befe1",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Transporte seguro e alterações"
-        }
-      },
-      {
-        "id": "015e2b33-86c6-5797-ad24-7e3ef0de1f77",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Envie do servidor um único "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Authorization: Bearer <credential>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " sem "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " e sem cookie de sessão Desk. Pedidos com "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ou mistura ambígua de cookie e chave são recusados. A origem administrativa configurada exige HTTPS; HTTP só é exceção para desenvolvimento explicitamente autorizado em localhost ou loopback. Rodar substitui o segredo imediatamente, sem sobreposição, mantendo âmbito e validade. Reduzir não pode ampliar acesso. Após 412, volte a carregar e reveja as permissões. Uma resposta perdida pode ocorrer após a alteração; recarregue antes de outra ação. A alteração de uma chave existente envia "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " forte com a versão indicada; a criação não tem versão anterior. O "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " do rascunho envia "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " com o "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " forte ou a versão atual do conteúdo do artigo, não um ID de revisão. Após 412, volte a carregar os dados da chave antes de a alterar, ou o estado mais recente do artigo e o "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " antes de tentar guardar o rascunho de novo deliberadamente."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "547ab8d4-4626-448f-b044-3d07d9b30fa0",
-        "type": "core.paragraph",
-        "version": 1,
-        "attrs": {
-          "text": "Para alterar um rascunho, GET /api/v1/content/{id} devolve o artigo atual, os dados editáveis completos e um ETag forte entre aspas. Altere o campo pretendido, preserve os restantes valores editáveis —slug, texto, campos, esquema e referências— e envie o rascunho JSON completo por PUT com esse ETag exato em If-Match. A resposta identifica a revisão guardada; a seleção pública não muda. Se o 412 disser respeito ao artigo, volte a ler o rascunho e compare; se disser respeito à chave, volte a carregar a lista de chaves. Após perder uma resposta, confirme primeiro o estado antes de repetir; uma revisão histórica não é uma precondição de escrita atual."
-        }
-      },
-      {
-        "id": "03aceed9-c099-577e-a1b9-069fb479fb56",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Validade, limites e restauro"
-        }
-      },
-      {
-        "id": "a5065bcf-6927-5c64-a271-a4808f589c27",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Defina uma validade explícita até 90 dias. O limite de admissão é de 25 linhas de chaves não revogadas por proprietário e 1.000 por site. As linhas expiradas ou invalidadas por uma alteração da geração do proprietário continuam a contar até à retirada pela manutenção limitada; a expiração, por si só, não liberta capacidade imediatamente. A retirada liberta apenas capacidade de admissão, não capacidade de retenção: os limites retidos são 250 por proprietário e 10.000 por site até a manutenção eliminar as linhas antigas. Uma linha revogada pode ser eliminada 90 dias após a revogação; a limpeza é gradual e não garante uma data exata. Terminar sessão no Desk não revoga a chave. Alterações de permissões, validade ou restauro podem invalidá-la; emita uma nova após verificar o restauro. A auditoria não guarda segredos nem conteúdo dos artigos, pode perder eventos antes de 90 dias sob pressão de capacidade e não tem vista no Desk. A última utilização não prolonga a chave."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "1d69a342-dbcc-4f43-bf2d-fea9503307aa",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Permissões de análise para todo o site"
-        }
-      },
-      {
-        "id": "774c7cca-f993-4a7c-a308-69a1f4a90856",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Conceda apenas as operações necessárias entre as 11: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings e exportAnalytics. Até getAnalyticsArticle exige direitos para todo o site. O proprietário precisa de direitos de operador, editor ou publisher em todo o site, ou de função personalizada com draft-read e edit ou publish; editor limitado, tradutor e leitor geral de rascunhos não bastam. As definições são separadas: getAnalyticsSettings lê GET /api/v1/analytics/settings e o ETag; setAnalyticsSettings grava enabled e not_found_monitor com o ETag exato em If-Match. HTTP 409 exige nova leitura e revisão. exportAnalytics permite GET /api/v1/analytics/export.csv, até 100 000 linhas e 16 MiB; o CSV mantém ordem e escaping. Relatórios JSON têm limite de 32 MiB."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Para aceder às definições, o proprietário tem de ser operador em todo o site."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "As predefinições são resolvidas, no momento da emissão, para os IDs e versões semânticas exatos então disponíveis; a chave guarda-os em operation_versions. A rotação preserva essas versões. A redução não pode acrescentar permissões nem alargar filtros. Uma expansão posterior da predefinição ou uma nova versão semântica não amplia uma chave existente; emita outra para conceder mais direitos."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "Chaves para artigos e análises",
-  "topic_id": "api.integration-keys"
+    "attrs": {
+     "level": 2,
+     "text": "Escolher o que a chave pode fazer"
+    }
+   },
+   {
+    "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Uma chave pessoal tem um subconjunto das suas capacidades: as mesmas capacidades por área dos perfis, como content, seo, publish, media, analytics ou settings. Escolha apenas as áreas de que o serviço precisa. Cada pedido exige também a sua atribuição atual, pelo que uma chave nunca faz mais do que a sua conta pode fazer nesse momento."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Cada operação exige uma capacidade. A leitura e a pré-visualização de rascunhos, incluindo o histórico de revisões, vêm com content, SEO ou publicação; guardar o conteúdo de um artigo exige content. Uma chave só com SEO lê rascunhos e guarda campos de SEO, mas não pode guardar o conteúdo do artigo. Escolher imagens durante a escrita exige media ou leitura de rascunhos. Uma chave também pode servir um cliente MCP que não suporte OAuth; consulte Usar uma chave com um cliente MCP."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Limitar a chave a um idioma"
+    }
+   },
+   {
+    "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Uma chave pode ser limitada a um idioma. Passa então a ter apenas as capacidades usadas dentro de um idioma: content, SEO, publicação, discussão e formulários. Se a sua própria atribuição tiver um idioma, o idioma da chave tem de coincidir com ele."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "As operações de todo o site, como definições, analytics, menus e metadados de multimédia, recusam uma chave com idioma; use uma chave separada, sem idioma, para uma tarefa de todo o site. Criar uma tradução escreve noutro idioma, por isso exige uma conta e uma chave sem idioma."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Emitir a chave a partir da sessão Desk do proprietário"
+    }
+   },
+   {
+    "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Escolha um nome de serviço reconhecível, as capacidades, um idioma opcional e uma validade explícita até 90 dias. A emissão recusa uma capacidade que não possua. Crie a chave e transfira a credencial de utilização única diretamente para o gestor de segredos do serviço, no lado do servidor. Só o proprietário a pode criar, reduzir ou rodar. Um operador do site pode consultar metadados limitados e revogar a chave de outro utilizador no ecrã de detalhe desse utilizador."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ler o artigo guardado e reter a sua versão"
+    }
+   },
+   {
+    "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Faça o serviço enviar um único cabeçalho "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " num GET para "
+         },
+         {
+          "type": "text",
+          "text": "/api/v1/content/{id}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " na origem do Desk. Uma resposta bem-sucedida inclui o artigo atual, os dados editáveis projetados e um cabeçalho "
+         },
+         {
+          "type": "text",
+          "text": "ETag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " forte entre aspas. Retenha o artigo e a respetiva etiqueta da mesma resposta. HEAD é útil para verificar a versão sem receber o corpo."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Trate a resposta como conteúdo privado de rascunho. Mantenha o segredo fora de URL, código do navegador, registos e capturas de pedidos guardadas. O servidor retém apenas um verificador. Depois de a apresentação única ser fechada, a lista de chaves mostra metadados e não consegue recuperar a credencial."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "988508db-e240-4802-88b0-3b30c1a3e1ac",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Guardar uma alteração ao rascunho"
+    }
+   },
+   {
+    "id": "6153db98-8f95-423f-abf8-81aa31066b2a",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Envie o JSON do artigo editado num PUT com o ETag forte atual do artigo em If-Match, não um ID de revisão. A gravação usa o compare-and-swap nativo, a validação atual de campos e esquema e a sua autoridade atual. Uma resposta bem-sucedida identifica a revisão confirmada; uma gravação desatualizada devolve 412 com a versão atual. As credenciais inválidas não recebem corpo do rascunho nem o ETag atual, mesmo em HEAD ou num erro."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Preservar referências e consultar revisões anteriores"
+    }
+   },
+   {
+    "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Um rascunho guardado pode reter as suas referências elegíveis inalteradas. Uma chave não pode selecionar uma nova versão de multimédia privada, mesmo quando o proprietário é um operador do site. A validação nativa de campos e esquema continua a aplicar-se. Com a capacidade media, listMedia e listMediaVersions expõem metadados de multimédia privada, não bytes de ficheiros, pré-visualizações nem transferências."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Peça /api/v1/content/{id}/revisions?limit=10 para obter resumos do mais recente para o mais antigo. Na chamada seguinte, passe o next devolvido como before. A página predefinida tem 20 itens e o limit permitido é de 1 a 100. Leia uma revisão positiva listada em /api/v1/content/{id}/revisions/{revision}. Os detalhes são privados e não incluem o ETag do rascunho atual. O histórico não concede nem restauro nem acesso aos multimédia ou artigos referenciados."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "983fd9fc-c5ea-4737-b0b7-6c27449bba2c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ler relatórios e exportações de analytics"
+    }
+   },
+   {
+    "id": "d10da1f0-59b8-4bbe-83f6-675b042240bd",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Uma chave com a capacidade analytics lê relatórios, lê e altera as definições de analytics e exporta CSV. Os relatórios são privados, no-store e usam datas do calendário do site e contadores em tempo real. Uma alteração de definições exige o ETag exato em If-Match; uma escrita autorizada mas desatualizada devolve 409 com o ETag atual. As exportações mantêm a ordem nativa e o escape para folhas de cálculo e estão limitadas a 100 000 linhas e 16 MiB; se esse limite for excedido, reduza o intervalo."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Usar uma chave com um cliente MCP"
+    }
+   },
+   {
+    "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Alguns agentes não suportam OAuth e enviam apenas cabeçalhos fixos, como o agente cloud do GitHub Copilot. Um cliente assim pode chamar o endereço MCP remoto do site, o endereço do Desk seguido de "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", com "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer <key>",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " quando o MCP remoto está configurado. Por MCP, uma chave lê e faz apenas alterações a rascunhos: criar e guardar rascunhos, criar traduções, restaurar uma revisão como rascunho, SEO em rascunho e foco privado, pedidos de revisão e comentários, rascunhos a partir de submissões de formulários, e carregamentos, importações e geração de imagens de multimédia privada quando a chave tem "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " sem idioma."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Uma chave nunca publica, anula a publicação, agenda nem move para o lixo, nunca altera definições, menus, taxonomia, discussão ou perfis e não pode pedir aprovação de publicação. Crie a chave com uma validade de, no máximo, 30 dias após a criação. Uma chave com duração superior continua a funcionar por HTTP, mas é recusada por MCP. O seu perfil atual continua a limitar cada chamada e uma chave nunca tem a capacidade Ligar agentes de IA. Prefira uma ligação de agente para qualquer agente que suporte OAuth."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Rodar, reduzir ou revogar"
+    }
+   },
+   {
+    "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A rotação substitui a credencial de imediato, mantendo a mesma identidade da chave. Coordene a atualização do gestor de segredos, porque o valor antigo deixa de funcionar assim que a rotação é confirmada. Capacidades, idioma e validade mantêm-se. A redução pode remover capacidades, acrescentar um idioma a uma chave sem idioma ou encurtar a duração; não pode alargar uma chave. Emita uma nova chave para obter mais acesso."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "O Desk usa a versão listada da chave para as alterações do ciclo de vida. Um 412 numa alteração de chave obriga a recarregar a lista de chaves. Um 412 ao guardar um rascunho obriga a reler o artigo. Se a resposta de uma criação ou rotação se perder, verifique primeiro a lista de chaves e, se necessário, rode ou revogue a chave em causa."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Diagnosticar um pedido recusado ou um limite de emissão"
+    }
+   },
+   {
+    "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Use a origem de administração HTTPS configurada e um cliente HTTP no servidor. Omita o cabeçalho Origin do navegador e os cookies de sessão do Desk. Os pedidos com Origin ou com credenciais ambíguas são recusados. Um proxy inverso tem de anunciar a origem de administração pretendida. HTTP explícito em localhost ou loopback é uma exceção para desenvolvimento."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Verifique a validade, a revogação, o proprietário atual e as capacidades e o idioma da chave antes de assumir que o UUID está errado. Na emissão, os limites são 25 chaves não revogadas por proprietário e 1000 por site. Linhas expiradas ou inválidas podem continuar a contar até serem retiradas. Os limites separados de linhas retidas são 250 por proprietário e 10 000 por site. As linhas revogadas ficam elegíveis para eliminação após 90 dias, com limpeza gradual. Os limites de taxa de pedidos aplicam-se separadamente por processo de serviço."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Lidar com exposição, terminar sessão e restauro"
+    }
+   },
+   {
+    "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Revogue diretamente uma chave exposta. Terminar a sessão do proprietário no Desk deixa uma chave independente ativa. Um restauro nativo apaga os verificadores copiados e altera a época de restauro. Depois de verificar o restauro, inicie sessão com uma nova sessão Desk e emita uma nova chave para a tarefa."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A hora da última utilização é meramente indicativa e nunca prolonga a validade. O serviço regista metadados operacionais limitados em conjuntos de eventos separados para ciclo de vida e pedidos. Uma atividade intensa pode expulsar eventos antes da limpeza gradual aos 90 dias. A lista de chaves do Desk mostra os metadados atuais, sem visualizador do histórico de eventos."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Atualizar um site que já tem chaves"
+    }
+   },
+   {
+    "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A atualização que introduz chaves baseadas em capacidades recusa-se a correr enquanto houver uma chave ativa. Revogue as chaves ativas antes de atualizar e emita depois novas chaves para cada tarefa. As chaves retiradas mantêm os metadados, mas nenhuma capacidade."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Usar os exemplos executáveis"
+    }
+   },
+   {
+    "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Os exemplos que acompanham este guia mostram descoberta, criação de rascunhos, revisões, alterações de SEO, publicação condicional, agendamentos e alterações de menus. Guarde as credenciais de exemplo em variáveis de ambiente do servidor e substitua os IDs de exemplo por valores verificados. O guia de analytics inclui capturas de ecrã sintéticas do Desk e código de relatórios."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Origem no repositório principal: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/editorial-api.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Origem no repositório principal: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/integrations.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "api.integration-keys"
 }

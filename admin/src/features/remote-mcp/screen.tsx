@@ -5,14 +5,19 @@ import {useDeskLanguage, useMessages} from "../../desk-language";
 import {remoteMCPMessages} from "./messages";
 import {articleHistoryMessages} from "../article-history/messages";
 import {overviewMessages} from "../overview/overview-messages";
-import {adminOperationMessages} from "../admin-operations/messages";
-import {operationLabel, selectableAdminOperations, adminOperationSelectionValid, supportedOperation, translationCreationOperation} from "../admin-operations/model";
-import type {OperationCatalog, OperationReference} from "../admin-operations/model";
+import {useCapabilityLabel} from "../users/use-roles";
+import {agentMessages} from "./agent-messages";
 
 type Pending = {
-  kind?: "site_operations";
-  requested_operations?: OperationReference[];
-  eligible_operations?: OperationReference[];
+  kind?: "agent";
+  eligible_scopes?: string[];
+  can_connect?: boolean;
+  connections_enabled?: boolean;
+  native?: boolean;
+  metadata_document?: boolean;
+  redirect_host?: string;
+  locale?: string;
+  lifetime_hours?: number;
   pending_id: string;
   review_context: string;
   account: string;
@@ -29,7 +34,6 @@ type Pending = {
 };
 type Connection = {
   id: string; content_id?: string; client_id: string; expires_at: string; revoked: boolean;
-  kind?: "site_operations"; operations?: OperationReference[];
   scope?: {share_text: boolean; share_seo: boolean; share_media: boolean; share_full_read?: boolean; share_save?: boolean; share_history?: boolean};
 };
 
@@ -37,8 +41,8 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
   const {locale} = useDeskLanguage();
   const t = useMessages(remoteMCPMessages);
   const historyText = useMessages(articleHistoryMessages);
-  const operationText = useMessages(adminOperationMessages);
-  const permissionLabel = (id: string) => { const label = operationLabel(id); return label ? operationText(label) : id; };
+  const agentText = useMessages(agentMessages);
+  const capabilityLabel = useCapabilityLabel();
   const common = useMessages(overviewMessages);
   const consent = rest === "consent";
   const [pending, setPending] = useState<Pending>();
@@ -53,9 +57,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
   const [fullRead, setFullRead] = useState(false);
   const [save, setSave] = useState(false);
   const [history, setHistory] = useState(false);
-  const [operations, setOperations] = useState<string[]>([]);
-  const [catalog, setCatalog] = useState<OperationCatalog>();
-  const [catalogProblem, setCatalogProblem] = useState(false);
+  const [scopes, setScopes] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [connections, setConnections] = useState<Connection[]>([]);
@@ -74,7 +76,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
     setFullRead(false);
     setSave(false);
     setHistory(false);
-    setOperations([]);
+    setScopes([]);
     api<Pending>("/remote-mcp/pending", "GET", undefined, undefined, controller.signal).then(
       result => { if (!controller.signal.aborted) { setPending(result); setPendingLoading(false); } },
       error => { if (!controller.signal.aborted) { setProblem(errorText(error)); setPendingLoading(false); } },
@@ -83,7 +85,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
   }, [consent]);
 
   useEffect(() => {
-    if (!consent || !pending || pending.kind === "site_operations") return;
+    if (!consent || !pending || pending.kind === "agent") return;
     const controller = new AbortController();
     setSelected("");
     setArticles([]);
@@ -93,17 +95,6 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
     );
     return () => controller.abort();
   }, [consent, page, pending]);
-
-  useEffect(() => {
-    if (!consent || pending?.kind !== "site_operations") return;
-    const controller = new AbortController();
-    setCatalog(undefined); setCatalogProblem(false);
-    api<OperationCatalog>("/session/integration-keys/operations", "GET", undefined, undefined, controller.signal).then(value => {
-      if (!Array.isArray(value.operations) || !Array.isArray(value.presets)) throw new Error("Invalid operation catalog");
-      if (!controller.signal.aborted) setCatalog(value);
-    }).catch(() => { if (!controller.signal.aborted) setCatalogProblem(true); });
-    return () => controller.abort();
-  }, [consent, pending]);
 
   useEffect(() => {
     if (consent) return;
@@ -124,9 +115,10 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
   const canFullRead = !!pending?.can_full_read && pending.requested_scopes.includes("article:full-read");
   const canSave = canFullRead && !!pending?.can_save && pending.requested_scopes.includes("article:save");
   const canHistory = canFullRead && !!pending?.can_history && pending.requested_scopes.includes("article:history");
-  const siteRequest = pending?.kind === "site_operations";
-  const selectable = selectableAdminOperations(pending?.requested_operations ?? [], pending?.eligible_operations ?? [], catalog);
-  const hasSelection = siteRequest ? adminOperationSelectionValid(operations, selectable) :
+  const agentRequest = pending?.kind === "agent";
+  const eligible = new Set(pending?.eligible_scopes ?? []);
+  const canConnect = agentRequest && !!pending?.can_connect && !!pending?.connections_enabled;
+  const hasSelection = agentRequest ? canConnect && scopes.length > 0 && scopes.every(scope => eligible.has(scope)) :
     !!chosen && ((canText && text) || (canSEO && seo) || (canMedia && media) || (canFullRead && fullRead));
   const respond = async (approve: boolean) => {
     if (!pending || busy || (approve && !hasSelection)) return;
@@ -134,7 +126,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
     setBusy(true);
     setProblem("");
     try {
-      const body = approve && siteRequest ? {pending_id: reviewed.pending_id, review_context: reviewed.review_context, operations}
+      const body = approve && agentRequest ? {pending_id: reviewed.pending_id, review_context: reviewed.review_context, scopes}
         : approve && chosen
         ? {pending_id: reviewed.pending_id, review_context: reviewed.review_context, content_id: chosen.content_id, version: chosen.version, revision: chosen.draft_revision, text: canText && text, seo: canSEO && seo, media: canMedia && media, full_read: canFullRead && fullRead, save: canSave && fullRead && save,
           ...(reviewed.requested_scopes.includes("article:history") ? {history: canHistory && fullRead && history} : {})}
@@ -155,7 +147,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
       setFullRead(false);
       setSave(false);
       setHistory(false);
-      setOperations([]);
+      setScopes([]);
       setProblem(errorText(error));
       setBusy(false);
     }
@@ -176,7 +168,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
   };
 
   return <main id="main" className="ps-main ps-remote-mcp" lang={locale}>
-    <h1>{t(consent ? "Review client request" : "Connected clients")}</h1>
+    <h1>{consent && agentRequest ? agentText("Connect an AI agent") : t(consent ? "Review client request" : "Connected clients")}</h1>
     {problem && <p role="alert">{problem}</p>}
     {consent && pendingLoading && <p role="status">{common("Loading…")}</p>}
     {consent && !pending && !problem && !pendingLoading && <p role="status">{t("No client request is waiting.")}</p>}
@@ -189,24 +181,24 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
         <dt>{t("Requested access")}</dt><dd>{pending.requested_scopes.join(", ")}</dd>
         <dt>{t("Expires")}</dt><dd>{pending.expires_at}</dd>
       </dl>
-      <p>{t("A granted connection expires within 15 minutes and ends when your desk session ends.")}</p>
-      {siteRequest ? <>
-        <p>{operationText("Choose the individual operations this client may perform. Nothing is selected automatically.")}</p>
-        {catalogProblem && <p role="alert">{operationText("Could not load available permissions. Reload before creating a key or approving site access.")}</p>}
-        <fieldset disabled={busy}>
-          <legend>{operationText("CMS operations")}</legend>
-          {(pending.requested_operations ?? []).map(operation => <div key={operation.id}>
-            <label><input type="checkbox" checked={operations.includes(operation.id)} disabled={!selectable.has(operation.id)}
-              onChange={event => setOperations(selected => event.target.checked ? [...selected, operation.id] : selected.filter(id => id !== operation.id))}/>
-              {permissionLabel(operation.id)}</label>
-            {operation.id === "moderateDiscussion" && <p>{operationText("Approving a comment can make it public. This permission also allows moving comments to pending, spam or trash.")}</p>}
-            {translationCreationOperation(operation.id) && <p>{operationText("Creates an unpublished linked edition and copies eligible source fields. An account limited to one language cannot use it.")}</p>}
-            {!supportedOperation(operation) ? <p>{operationText("This Desk cannot approve this operation. Reload to check for an updated version.")}</p> :
-              catalog && !selectable.has(operation.id) && <p>{operationText("This permission is not available to your current account.")}</p>}
+      {!agentRequest && <p>{t("A granted connection expires within 15 minutes and ends when your desk session ends.")}</p>}
+      {agentRequest ? <>
+        <p>{agentText("This agent asks to act for you with your current role.")}</p>
+        {pending.native && <p>{agentText("This agent runs on your own computer: it receives the result on a local address.")}</p>}
+        {!pending.connections_enabled && <p role="alert">{agentText("Agent connections are turned off on this site. An administrator can turn them on under Agent settings.")}</p>}
+        {pending.connections_enabled && !pending.can_connect && <p role="alert">{agentText("Your account cannot connect agents. An administrator can give your role the Connect AI agents capability.")}</p>}
+        <p>{agentText("Choose what the agent may do. It can never do more than your role allows, and a change to your role applies at once.")}</p>
+        <fieldset disabled={busy || !canConnect}>
+          <legend>{t("Requested access")}</legend>
+          {pending.requested_scopes.map(scope => <div key={scope}>
+            <label><input type="checkbox" checked={scopes.includes(scope)} disabled={!eligible.has(scope)}
+              onChange={event => setScopes(selected => event.target.checked ? [...selected, scope] : selected.filter(item => item !== scope))}/>
+              {capabilityLabel(scope)}</label>
+            {!eligible.has(scope) && <p>{agentText("Your role cannot give this.")}</p>}
           </div>)}
         </fieldset>
-        <p>{operationText("Only the selected operations are granted. Future operations require new consent.")}</p>
-        <p>{operationText("Your current account permissions are checked for each content item.")}</p>
+        {pending.locale && <p>{agentText("Your language limit ({locale}) also applies to the agent.", {locale: pending.locale})}</p>}
+        <p>{agentText("The connection ends after {hours} hours at the latest, when you sign out of the desk, or when you revoke it. Publishing, unpublishing, scheduling and trashing wait for approval in the approval inbox.", {hours: pending.lifetime_hours ?? 8})}</p>
       </> : <>
       <label htmlFor="remote-mcp-article">{t("Choose a saved article")}</label>
       <select id="remote-mcp-article" value={selected} disabled={busy} onChange={event => setSelected(event.target.value)}>
@@ -246,14 +238,13 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
       </fieldset>
       <p>{t("Only this article is shared. Changes made outside this connection require new consent.")}</p>
       </>}
-      <button type="button" disabled={busy || !hasSelection} onClick={() => void respond(true)}>{t("Allow access")}</button>{" "}
-      <button type="button" disabled={busy} onClick={() => void respond(false)}>{t("Deny access")}</button>
+      <button type="button" disabled={busy || !hasSelection} onClick={() => void respond(true)}>{agentRequest ? agentText("Connect") : t("Allow access")}</button>{" "}
+      <button type="button" disabled={busy} onClick={() => void respond(false)}>{agentRequest ? agentText("Do not connect") : t("Deny access")}</button>
     </section>}
     {!consent && <section>
       <h2>{t("Connections")}</h2>
       {connections.length === 0 ? <p>{t("No connections found.")}</p> : <ul>{connections.map(item =>
-        <li key={item.id}><bdi>{item.client_id}</bdi> - {item.kind === "site_operations" ? operationText("CMS operations") : item.content_id} - {t("Expires")}: {item.expires_at}{" "}
-          {item.kind === "site_operations" && <div>{t("Granted access")}: <ul>{item.operations?.map(operation => <li key={operation.id}>{permissionLabel(operation.id)}</li>)}</ul></div>}
+        <li key={item.id}><bdi>{item.client_id}</bdi> - {item.content_id} - {t("Expires")}: {item.expires_at}{" "}
           {item.scope && <div>{t("Granted access")}: <ul>
             {item.scope.share_text && <li>{t("Article text")}</li>}
             {item.scope.share_seo && <li>{t("Search description")}</li>}

@@ -94,7 +94,7 @@ try {
   const consent = async (choices, state) => {
     const verifier = randomBytes(32).toString("base64url");
     const query = new URLSearchParams({response_type:"code",client_id:"analytics-browser",redirect_uri:redirect,resource:base+"/mcp",
-      scope:"admin:read admin:write admin:transfer",code_challenge:createHash("sha256").update(verifier).digest("base64url"),code_challenge_method:"S256",state});
+      scope:"content analytics",code_challenge:createHash("sha256").update(verifier).digest("base64url"),code_challenge_method:"S256",state});
     progress("opening oauth client");
     await page.goto(client.origin);
     await page.locator("#connect").evaluate((element,href) => element.setAttribute("href",href),base+"/oauth/authorize?"+query);
@@ -110,15 +110,15 @@ try {
     }
     assert.equal(authorization.status(),200);
     await page.getByRole("link", {name:"Continue to the desk",exact:true}).click();
-    progress("reviewing requested operations");
-    await page.getByRole("heading", {name:"Review client request",exact:true}).waitFor();
-    await page.getByLabel("Read analytics summary", {exact:true}).waitFor();
+    progress("reviewing requested scopes");
+    await page.getByRole("heading", {name:"Connect an AI agent",exact:true}).waitFor();
+    await page.getByLabel("View analytics", {exact:true}).waitFor();
     assert.equal(await page.getByLabel("Choose a saved article").count(), 0);
     for (const checkbox of await page.getByRole("checkbox").all()) assert.equal(await checkbox.isChecked(), false);
-    assert.equal(await page.getByRole("button", {name:"Allow access",exact:true}).isDisabled(), true);
+    assert.equal(await page.getByRole("button", {name:"Connect",exact:true}).isDisabled(), true);
     for (const name of choices) await page.getByLabel(name, {exact:true}).check();
-    progress("approving selected operations");
-    await Promise.all([page.waitForURL(url => url.origin === client.origin && url.pathname === "/cb"),page.getByRole("button", {name:"Allow access",exact:true}).click()]);
+    progress("approving selected scopes");
+    await Promise.all([page.waitForURL(url => url.origin === client.origin && url.pathname === "/cb"),page.getByRole("button", {name:"Connect",exact:true}).click()]);
     const callback = new URL(page.url());
     assert.equal(callback.searchParams.get("state"), state);
     assert.ok(callback.searchParams.get("code"));
@@ -149,9 +149,9 @@ try {
     return JSON.parse(response.result.content[0].text);
   };
   const revokeConnection = async token => {
-    await page.goto(base+"/admin/remote-mcp");
+    await page.goto(base+"/admin/agents");
     const [revoked] = await Promise.all([
-      page.waitForResponse(response => response.request().method() === "POST" && /^\/api\/v1\/remote-mcp\/connections\/[^/]+\/revoke$/.test(new URL(response.url()).pathname)),
+      page.waitForResponse(response => response.request().method() === "POST" && /^\/api\/v1\/agents\/connections\/[^/]+\/revoke$/.test(new URL(response.url()).pathname)),
       page.getByRole("button", {name:"Revoke",exact:true}).click(),
     ]);
     assert.equal(revoked.status(),204);
@@ -159,21 +159,37 @@ try {
     assert.equal((await request(token,"/mcp",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json, text/event-stream"},body:"{}"})).status,401);
   };
 
-  progress("explicit consent and shared read reports");
-  const readToken = await consent(["Read analytics summary","Read analytics settings","Export analytics"],"analytics-read");
-  progress("initializing approved report tools");
+  progress("turning agent connections on");
+  await page.goto(base+"/admin/settings/agents");
+  await page.getByLabel("Let agents connect", {exact:true}).check();
+  await page.getByRole("button", {name:"Save",exact:true}).click();
+  await page.getByText("Saved.", {exact:true}).waitFor();
+
+  progress("a content scope gives no reports");
+  const contentToken = await consent(["Edit content"],"analytics-content");
+  await initialize(contentToken);
+  const contentList = await rpc(contentToken,"tools/list",{});
+  assert.equal(contentList.error, undefined);
+  assert.equal(contentList.result.tools.some(tool => tool.name.startsWith("getAnalytics") || tool.name === "exportAnalytics"), false);
+  const refused = await rpc(contentToken,"tools/call",{name:"getAnalyticsSummary",arguments:{}});
+  assert.ok(refused.error || refused.result?.isError === true);
+  await revokeConnection(contentToken);
+
+  progress("analytics scope and shared read reports");
+  const readToken = await consent(["View analytics"],"analytics-read");
+  progress("initializing report tools");
   await initialize(readToken);
-  progress("listing approved report tools");
+  progress("listing report tools");
   const list = await rpc(readToken,"tools/list",{});
   assert.equal(list.error, undefined);
-  assert.deepEqual(list.result.tools.map(tool => tool.name).sort(),["exportAnalytics","getAnalyticsSettings","getAnalyticsSummary"]);
+  const names = list.result.tools.map(tool => tool.name);
+  for (const name of ["exportAnalytics","getAnalyticsSettings","getAnalyticsSummary","setAnalyticsSettings"]) assert.ok(names.includes(name), name);
+  assert.equal(names.includes("createDraft"), false);
   progress("comparing approved report values");
   assert.deepEqual(await call(readToken,"getAnalyticsSummary"),summary);
   const settingResult = await call(readToken,"getAnalyticsSettings");
   assert.deepEqual(settingResult.setting,readSetting);
   assert.equal(settingResult.etag,readTag);
-  const refused = await rpc(readToken,"tools/call",{name:"setAnalyticsSettings",arguments:{if_match:readTag,enabled:false,not_found_monitor:false}});
-  assert.ok(refused.error || refused.result?.isError === true);
   progress("csv and structured export parity");
   const csvResponse = await request(key,"/api/v1/analytics/export.csv?report=days");
   assert.equal(csvResponse.status,200);
@@ -192,8 +208,8 @@ try {
   assert.equal([firstExport.columns,...exportRows].map(row=>row.join(",")).join("\r\n")+"\r\n",csv);
   await revokeConnection(readToken);
 
-  progress("explicit settings write and native parity");
-  const writeToken = await consent(["Read analytics settings","Change analytics settings"],"analytics-write");
+  progress("settings write and native parity");
+  const writeToken = await consent(["View analytics"],"analytics-write");
   await initialize(writeToken);
   const before = await call(writeToken,"getAnalyticsSettings");
   const changed = await call(writeToken,"setAnalyticsSettings",{if_match:before.etag,enabled:before.setting.enabled,not_found_monitor:!before.setting.not_found_monitor});

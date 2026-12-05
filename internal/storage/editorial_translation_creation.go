@@ -188,7 +188,7 @@ func (s *Store) CreateEditorialTranslation(ctx context.Context, a OperationAutho
 			actor = release.operation.oauth.grant.actor
 		}
 		// Never consume caller-provided identity, ownership or authorization data.
-		native := TranslationDraftInput{SiteID: a.SiteID, SourceContentID: in.SourceContentID, SourceRevision: in.SourceRevision, ExpectedSourceVersion: in.ExpectedSourceVersion, OwnerID: actor, EditorID: actor, Locale: locale, Title: in.Title, Slug: in.Slug, Body: body.json, Values: in.Values, TermIDs: in.TermIDs, FeaturedImageVersionID: in.FeaturedImageVersionID, ModuleOverrides: in.ModuleOverrides, ReferenceScope: &references}
+		native := TranslationDraftInput{SiteID: a.SiteID, SourceContentID: in.SourceContentID, SourceRevision: in.SourceRevision, ExpectedSourceVersion: in.ExpectedSourceVersion, OwnerID: actor, EditorID: actor, AgentName: release.operation.oauth.grant.client, Locale: locale, Title: in.Title, Slug: in.Slug, Body: body.json, Values: in.Values, TermIDs: in.TermIDs, FeaturedImageVersionID: in.FeaturedImageVersionID, ModuleOverrides: in.ModuleOverrides, ReferenceScope: &references}
 		snap, err := s.createTranslationDraftFrom(ctx, tx, native, body, seed)
 		if err != nil {
 			return err

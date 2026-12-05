@@ -1,4 +1,6 @@
-// Package remotemcp serves one editor-approved saved article to a delegated MCP client.
+// Package remotemcp is the site's remote MCP endpoint: agent connections that
+// act with their user's own role, keys of clients that cannot do OAuth, and
+// the older grants that share one saved article.
 package remotemcp
 
 import (
@@ -19,7 +21,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"pressprout/internal/diagnosticsservice"
 	"pressprout/internal/editorialmcp"
-	"pressprout/internal/machineops"
+	"pressprout/internal/imagegen"
 	"pressprout/internal/rendering"
 	"pressprout/internal/semantic"
 	"pressprout/internal/storage"
@@ -43,9 +45,15 @@ type Server struct {
 	Themes           *themes.Repository
 	CurrentTheme     func(context.Context) (*rendering.Renderer, error)
 	Layouts          func(context.Context) ([]rendering.Layout, error)
-	admissionMu      sync.Mutex
-	nextAdmission    time.Time
-	bodyTimeout      time.Duration
+	// Clients resolves agents named by client ID metadata document URLs.
+	Clients *ClientResolver
+	// PrivateFilesDir and ImageGeneration enable the agent media tools.
+	PrivateFilesDir string
+	ImageGeneration *imagegen.Service
+	outbound        *http.Client
+	admissionMu     sync.Mutex
+	nextAdmission   time.Time
+	bodyTimeout     time.Duration
 }
 
 func New(store *storage.Store, site uuid.UUID, protocol *oauthserver.Server, generation int64, origin string, hostIDs ...uuid.UUID) (*Server, error) {
@@ -62,8 +70,8 @@ func New(store *storage.Store, site uuid.UUID, protocol *oauthserver.Server, gen
 		hostID = hostIDs[0]
 	}
 	for _, scope := range resource.ScopesSupported {
-		if strings.HasPrefix(scope, "admin:") && hostID == uuid.Nil {
-			return nil, errors.New("site operations require a host binding")
+		if !strings.Contains(scope, ":") && hostID == uuid.Nil {
+			return nil, errors.New("agent connections require a host binding")
 		}
 	}
 	if metadata.Issuer != origin+"/oauth" || resource.Resource != origin+"/mcp" {
@@ -73,7 +81,7 @@ func New(store *storage.Store, site uuid.UUID, protocol *oauthserver.Server, gen
 	if u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "localhost" || ip != nil && ip.IsLoopback())) {
 		return nil, errors.New("invalid remote MCP configuration")
 	}
-	return &Server{Store: store, Site: site, HostID: hostID, Protocol: protocol, Generation: generation, Origin: origin, host: u.Host, slots: make(chan struct{}, 16), nativeSlots: make(chan struct{}, 1), bodyTimeout: 15 * time.Second}, nil
+	return &Server{Store: store, Site: site, HostID: hostID, Protocol: protocol, Generation: generation, Origin: origin, host: u.Host, slots: make(chan struct{}, 16), nativeSlots: make(chan struct{}, 1), bodyTimeout: 15 * time.Second, outbound: publicClient(45 * time.Second)}, nil
 }
 
 // allowRequest never consults Forwarded or X-Forwarded-Host.
@@ -95,6 +103,12 @@ func (s *Server) allowRequest(w http.ResponseWriter, r *http.Request) bool {
 // TokenHandler delegates all authorization transitions to the CMS transaction store.
 func (s *Server) TokenHandler() http.Handler {
 	handler := s.Protocol.TokenHandler(func(ctx context.Context, request oauthserver.TokenRequest) (oauthserver.TokenResult, error) {
+		if request.GrantType == "refresh_token" {
+			return s.refreshAgent(ctx, request)
+		}
+		if result, err := s.exchangeAgent(ctx, request); !errors.Is(err, storage.ErrNotFound) {
+			return result, err
+		}
 		code, err := oauthserver.DigestSecret(request.Code)
 		if err != nil {
 			return oauthserver.TokenResult{}, oauthserver.ErrInvalidGrant
@@ -132,21 +146,6 @@ func (s *Server) TokenHandler() http.Handler {
 		}
 		if result.Scope.ShareSave {
 			scopes = append(scopes, "article:save")
-		}
-		if len(result.Operations) > 0 {
-			effects := map[string]bool{}
-			for _, entry := range result.Operations {
-				definition, ok := machineops.Lookup(entry.ID)
-				if !ok || definition.SemanticVersion != entry.SemanticVersion {
-					return oauthserver.TokenResult{}, oauthserver.ErrInvalidGrant
-				}
-				effects[definition.Effect] = true
-			}
-			for _, effect := range []string{"read", "write", "transfer"} {
-				if effects[effect] {
-					scopes = append(scopes, "admin:"+effect)
-				}
-			}
 		}
 		seconds := int64(time.Until(result.ExpiresAt).Seconds())
 		return oauthserver.TokenResult{AccessToken: token, ExpiresIn: seconds, Scopes: scopes}, nil
@@ -206,7 +205,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(s.bodyTimeout))
 		reject := func() {
-			w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer resource_metadata="%s/.well-known/oauth-protected-resource/mcp"`, s.Origin))
+			w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer resource_metadata="%s/.well-known/oauth-protected-resource/mcp", scope="%s"`, s.Origin, strings.Join(storage.AgentScopeNames(), " ")))
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 		}
 		values := r.Header.Values("Authorization")
@@ -214,7 +213,12 @@ func (s *Server) Handler() http.Handler {
 			reject()
 			return
 		}
-		digest, err := oauthserver.DigestSecret(strings.TrimPrefix(values[0], "Bearer "))
+		bearer := strings.TrimPrefix(values[0], "Bearer ")
+		if strings.HasPrefix(bearer, "ppk1_") {
+			s.serveKey(w, r, bearer, reject)
+			return
+		}
+		digest, err := oauthserver.DigestSecret(bearer)
 		if err != nil {
 			reject()
 			return
@@ -231,25 +235,13 @@ func (s *Server) Handler() http.Handler {
 		r = r.WithContext(ctx)
 		_, resource := s.Protocol.Metadata()
 		authority := storage.RemoteMCPAuthority{SiteID: s.Site, TokenDigest: digest, Configuration: s.Protocol.Fingerprint(), Generation: s.Generation, Resource: resource.Resource}
-		operations, siteErr := s.Store.RemoteMCPSitePermissions(ctx, authority)
+		agent, siteErr := s.Store.ReadAgentSession(ctx, authority)
 		if siteErr == nil {
 			if s.HostID == uuid.Nil {
 				reject()
 				return
 			}
-			if operations.Has("createDraft") || operations.Has("createTranslation") || operations.Has("saveNavigationMenu") {
-				select {
-				case s.nativeSlots <- struct{}{}:
-					defer func() { <-s.nativeSlots }()
-				default:
-					http.Error(w, "busy", http.StatusServiceUnavailable)
-					return
-				}
-				if !prepareNativeRequest(w, r, maxSiteRequest(operations)) {
-					return
-				}
-			}
-			s.serveAnalytics(w, r, authority, operations)
+			s.serveCaller(w, r, caller{OAuth: authority}, &agent, nil)
 			return
 		}
 		if !errors.Is(siteErr, storage.ErrNotFound) && !errors.Is(siteErr, storage.ErrForbidden) {
@@ -334,7 +326,7 @@ func (s *Server) Handler() http.Handler {
 				return nil, out, nil
 			})
 		}
-		s.registerNativeTools(server, scopes, authority)
+		s.registerNativeTools(server, scopes, caller{OAuth: authority})
 		mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: requestLimit,
 			// The configured Host and Origin are validated above; this permits a loopback reverse proxy.
 			DisableLocalhostProtection: true}).ServeHTTP(w, r)

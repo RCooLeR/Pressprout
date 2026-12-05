@@ -92,8 +92,8 @@ func parseAccountAudit(op string, raw []byte) (uuid.UUID, string, error) {
 	}
 	return id, query, nil
 }
-func (s *Server) accountAuditTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+func (s *Server) accountAuditTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("Account audit is unavailable."), nil
 	}

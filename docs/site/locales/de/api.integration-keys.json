@@ -1,574 +1,589 @@
 {
-  "status": "draft",
-  "locale": "de",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "de",
+ "title": "Einer Server-Integration eine Teilmenge Ihrer Berechtigungen geben",
+ "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "a9a5b5f7-a711-55cf-9af7-62e97431b97a",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Begrenzte Artikelrechte"
-        }
-      },
-      {
-        "id": "0c8dc06e-8b2d-55a1-838b-2b7efeba7cfe",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Zum Lesen des aktuellen Artikels oder seiner aufbewahrten Revisionen dient der Schlüssel als Bearer-Zugang; der Verlauf erfordert die ausdrückliche Berechtigung history. Einen Entwurf kann er nur speichern, wenn article und save erlaubt sind; dadurch wird nichts veröffentlicht. Der Schlüssel legt keine Entwürfe an, durchsucht nicht das Inhaltsregister, liest oder wählt keine privaten Medien aus, verwaltet keine Schlüssel per API und autorisiert kein MCP. Er ist kein allgemeiner Admin-Zugang.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "history ist ein eigenes Recht neben article und save. Ein bestehender article- oder save-Schlüssel erhält durch eine Einschränkung kein history; stellen Sie dafür einen neuen Schlüssel mit history aus. Ein Schlüssel nur mit history kann den aktuellen Artikel nicht per GET lesen und keinen Entwurf per PUT speichern. Die jüngste aufbewahrte Revision kann den aktuellen Entwurf enthalten; der Verlauf umfasst daher private Inhalte.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Diese Filter gelten für Aktionen zu einem bestimmten Inhalt: Artikel lesen und speichern, Artikelverlauf sowie Moderation von Kommentaren zu einem konkreten Element. Analyseberechtigungen gelten websiteweit, haben keinen Inhaltsfilter und lassen sich auch in einem gemischten Schlüssel nicht mit Filtern kombinieren."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "680295df-95d4-5c5d-bb84-6573d9994c3b",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Die aktuellen Rechte des Eigentümers gelten"
-        }
-      },
-      {
-        "id": "b939d1d2-00c0-54ae-bb09-aa2c44a39ec7",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Als Leseoperationen kann der Schlüssel article, history oder beides enthalten. save darf nur zusammen mit article freigeschaltet werden, da das Speichern Artikelzugriff voraussetzt. Mindestens eine Operation muss aktiv bleiben. Beim Einschränken dürfen Operationen entfernt, aber nie hinzugefügt werden; für zusätzliche Rechte ist ein weiterer Schlüssel auszustellen. Jede Anfrage wird anhand der aktuellen Rolle und Ressourcenrechte des Eigentümers geprüft; aktuelles Schema, Feldsichtbarkeit, Bearbeitungsregeln und native Validierung gelten weiterhin. Änderungen an Eigentümerrechten oder Anmeldegeneration können bestehende Schlüssel ungültig machen."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Rufen Sie die Liste mit GET oder HEAD auf /api/v1/content/{id}/revisions und eine Revision mit GET oder HEAD auf /api/v1/content/{id}/revisions/{revision} ab. before ist optional, muss aber positiv sein; limit beträgt 1–100, standardmäßig 20. Zusammenfassungen erscheinen neueste zuerst mit exklusivem Folgemarker; revision muss positiv sein. Der Server liefert die gespeicherte Revision gemäß ihrem gespeicherten Schema und den aktuellen Feldsichtbarkeitsrechten des Anfragenden. Antworten sind privat und nicht cachebar, enthalten kein ETag des aktuellen Entwurfs, und HEAD liefert keinen Body. Der Schlüssel kann keine Revision wiederherstellen oder veröffentlichen, keine privaten Medien lesen und keine referenzierten Artikel lesen."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "c243490d-b85d-595e-8060-6febd8939f13",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Filter für inhaltsbezogene Aktionen"
-        }
-      },
-      {
-        "id": "27dbd4c3-6c2a-5f8c-ab3a-f8f0d1d3ce20",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Sie können Sprache, Inhaltstyp und Artikel festlegen. Alle gesetzten Filter müssen auf den angefragten Artikel passen; zusätzlich gelten die aktuellen Rechte des Eigentümers. Ein leerer Filter erweitert den Zugriff nicht. Die Typbeschränkung gilt auch für neue Artikelverweise und verhindert Abschnitte aus einem anderen Typ."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "6ddfded5-04e5-5c90-9a8b-eba6fbdf6f90",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Private Medien bleiben ausgeschlossen"
-        }
-      },
-      {
-        "id": "6f174b74-b1d1-5ef9-b9b7-96cd0ee90506",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Der Schlüssel kann keine neue Version privater Medien auswählen und erhält auch sonst keinen Lese- oder Auswahlzugriff, selbst wenn der Eigentümer Websitebetreiber ist. Unveränderte Medienverweise folgen den üblichen Entwurfsregeln. Neue Artikel- und Abschnittsverweise müssen die Filter erfüllen. Gespeichert wird mit dem vorhandenen Artikel-JSON und den üblichen Feld-, Layout- und Versionsprüfungen."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "8362111d-9ef1-55a8-82a4-f5eb68f6eebb",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Verwaltung durch den Eigentümer"
-        }
-      },
-      {
-        "id": "b12c1f2d-6174-51f5-b10b-b21e8aaf06c4",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Öffnen Sie Integrationsschlüssel im eigenen Desk-Profil. Nur der Eigentümer darf eigene Schlüssel erstellen, rotieren oder einschränken. Betreiber können begrenzte Metadaten auf der Benutzerdetailseite einsehen und einen Schlüssel widerrufen, aber nicht für andere ausstellen, rotieren oder einschränken. Verwaltung benötigt Desk-Sitzung und CSRF-Schutz."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "569dc0f6-e0c7-51cc-9446-330e46f0460c",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Routen für die Verwaltung"
-        }
-      },
-      {
-        "id": "aa37edb9-c055-5149-ac79-0f0949c63b29",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Eigentümer nutzen GET und POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", PUT "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/policy",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/rotate",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " und DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Betreiber nutzen GET "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " und DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Diese Routen verwenden Desk-Sitzungen und akzeptieren keine Integrationsschlüssel."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "5c3c7fc6-5496-5b3f-ac98-81a13c4fbeac",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Das Geheimnis sicher speichern"
-        }
-      },
-      {
-        "id": "578bfa48-bffd-5a96-b8f2-4224013ca778",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Nach Erstellung oder Rotation wird das Bearer-Geheimnis einmal angezeigt; Listen liefern weder Geheimnis noch Prüfsumme. Format: "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ppk1_<UUID>_<43-character base64url secret>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Speichern Sie es im serverseitigen Geheimnisspeicher. Nicht in Browsercode, URLs, Quellcodeverwaltung, Screenshots oder Protokolle übernehmen. Ein verlorenes Geheimnis lässt sich nicht erneut anzeigen."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "e3efb586-c533-541c-b044-4441d6b6a2ef",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Transport und sichere Änderungen"
-        }
-      },
-      {
-        "id": "5f35332e-aa21-567b-9558-dd45d36a4042",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Senden Sie "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Authorization: Bearer <credential>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ohne "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " und ohne Desk-Cookie. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "-Anfragen und mehrdeutige Cookie-plus-Schlüssel-Anfragen werden abgewiesen. Die Admin-"
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " muss HTTPS verwenden; HTTP gilt nur als ausdrücklich erlaubte localhost/loopback-Entwicklung. Rotation ersetzt sofort ohne Überschneidung und erhält Umfang und Ablauf. Einschränken kann Zugriffe nur reduzieren. Bei 412 laden Sie neu und prüfen die Rechte. Nach verlorener Antwort erst neu laden, bevor Sie weiter ändern. Eine Änderung eines bestehenden Schlüssels sendet starkes "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " mit der Listen-Version; beim Erstellen gibt es keine vorherige Version. Der Entwurfs-"
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " verwendet "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " mit dem aktuellen starken "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " oder der Inhaltsversion des Artikels, nicht mit einer Revisions-ID. Laden Sie bei 412 vor einer Schlüsseländerung die Schlüsseldaten oder vor einem bewussten erneuten Speichern den aktuellen Artikelstand samt "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " neu."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "7bcb90e7-c0ef-4ba1-a3f0-3fb9c168b361",
-        "type": "core.paragraph",
-        "version": 1,
-        "attrs": {
-          "text": "Beim Entwurfs-Update sollte GET /api/v1/content/{id} den aktuellen Artikel mit vollständigen bearbeitbaren Daten und starkem, zitiertem ETag liefern. Ändere das gewünschte Feld, übernimm alle anderen editierbaren Werte wie Slug, Text, Felder, Layout und Referenzen und sende den vollständigen JSON-Entwurf per PUT mit genau diesem ETag in If-Match. Die Antwort nennt die gespeicherte Revision; die öffentliche Auswahl bleibt unverändert. Bei 412 für den Artikel lies den Entwurf erneut und vergleiche ihn; bei 412 für eine Schlüsseländerung lade die Schlüsselliste neu. Nach verlorener Antwort zuerst den Zustand prüfen; eine Revisionsnummer aus dem Verlauf ist keine aktuelle Schreibvorbedingung."
-        }
-      },
-      {
-        "id": "e2d41964-ed46-53eb-a20f-7d93823108b8",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Ablauf, Wiederherstellung und Audit"
-        }
-      },
-      {
-        "id": "898e7de2-5e53-5c1c-80fc-c69fde814bb9",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Legen Sie einen Ablauf höchstens 90 Tage im Voraus fest. Die Zulassungsgrenze beträgt 25 nicht widerrufene Schlüsselzeilen pro Eigentümer und 1.000 pro Website. Abgelaufene oder durch eine Änderung der Eigentümergeneration ungültige Zeilen zählen bis zur begrenzten Ausmusterung weiter; der Ablauf allein gibt also nicht sofort Kapazität frei. Die Ausmusterung entlastet nur die Zulassungsgrenze, nicht den Bestand: Dafür gelten 250 Zeilen pro Eigentümer und 10.000 pro Website, bis die Wartung gealterte Einträge löscht. Widerrufene Zeilen können 90 Tage nach dem Widerruf gelöscht werden; die Bereinigung erfolgt schrittweise, ein genaues Datum ist nicht garantiert. Desk-Abmeldung widerruft keinen Schlüssel. Rechteänderungen, Ablauf oder Wiederherstellung machen ihn ungültig; nach Wiederherstellungsprüfung erstellen Sie einen neuen. Audit enthält weder Geheimnisse noch Artikeltext; Ereignisse können bei Kapazitätsdruck früher entfallen. In Desk gibt es keine Ereignisansicht, und letzte Nutzung verlängert die Laufzeit nicht."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "9284117f-bd3e-473c-8a44-c5eda6595c0a",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Websiteweite Analyseberechtigungen"
-        }
-      },
-      {
-        "id": "c65d1315-890f-4b56-b910-881654c79ab2",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Geben Sie nur benötigte der 11 Aktionen frei: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings und exportAnalytics. Auch getAnalyticsArticle verlangt websiteweite Rechte. Der Eigentümer muss websiteweiter Operator, Editor oder Publisher sein oder eine benutzerdefinierte Rolle mit draft-read und edit oder publish haben; eingeschränkte Editoren, Übersetzer und allgemeine Entwurfsleser reichen nicht. Einstellungen sind getrennt: getAnalyticsSettings liest GET /api/v1/analytics/settings und ETag; setAnalyticsSettings schreibt enabled und not_found_monitor mit dem exakten ETag in If-Match. HTTP 409 erfordert erneutes Laden und Prüfen. exportAnalytics erlaubt GET /api/v1/analytics/export.csv, maximal 100.000 Zeilen und 16 MiB; CSV behält Reihenfolge und Escaping bei. JSON-Berichte sind auf 32 MiB begrenzt."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Für den Zugriff auf Einstellungen muss der Eigentümer websiteweiter Operator sein."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Voreinstellungen werden beim Ausstellen in die exakt aktuellen Operations-IDs und semantischen Versionen aufgelöst; der Schlüssel speichert sie in operation_versions. Eine Rotation behält diese Versionen bei. Eine Einschränkung kann weder Rechte ergänzen noch Filter erweitern. Eine spätere Erweiterung einer Voreinstellung oder eine neue semantische Version erweitert keinen bestehenden Schlüssel; stellen Sie für zusätzliche Rechte einen neuen aus."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "Schlüssel für Artikel und Analysen",
-  "topic_id": "api.integration-keys"
+    "attrs": {
+     "level": 2,
+     "text": "Festlegen, was der Schlüssel darf"
+    }
+   },
+   {
+    "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ein persönlicher Schlüssel enthält eine Teilmenge Ihrer Berechtigungen: dieselben Bereichsberechtigungen wie bei Rollen, etwa content, seo, publish, media, analytics oder settings. Wählen Sie nur die Bereiche, die der Dienst braucht. Jede Anfrage benötigt außerdem Ihre aktuelle Zuweisung, sodass ein Schlüssel nie mehr kann, als Ihr Konto in diesem Moment darf."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Jede Operation benötigt eine Berechtigung. Das Lesen und die Vorschau von Entwürfen, einschließlich des Revisionsverlaufs, gehören zu content, SEO oder Veröffentlichen; das Speichern von Artikelinhalt erfordert content. Ein Schlüssel nur mit SEO liest Entwürfe und speichert SEO-Felder, kann aber keinen Artikelinhalt speichern. Für die Bildauswahl beim Schreiben ist media oder das Lesen von Entwürfen nötig. Ein Schlüssel kann auch einen MCP-Client bedienen, der kein OAuth beherrscht; siehe „Einen Schlüssel mit einem MCP-Client verwenden“."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Den Schlüssel auf eine Sprache beschränken"
+    }
+   },
+   {
+    "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ein Schlüssel lässt sich auf eine Sprache beschränken. Er enthält dann nur die Berechtigungen, die innerhalb einer Sprache gelten: Inhalt, SEO, Veröffentlichung, Diskussion und Formulare. Hat Ihre eigene Zuweisung eine Sprache, muss die Sprache des Schlüssels dazu passen."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Websiteweite Operationen wie Einstellungen, Analysen, Menüs und Medienmetadaten weisen einen Schlüssel mit Sprache ab; verwenden Sie für eine websiteweite Aufgabe einen separaten Schlüssel ohne Sprache. Das Anlegen einer Übersetzung schreibt in eine weitere Sprache und erfordert daher ein Konto und einen Schlüssel ohne Sprache."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Den Schlüssel in der Desk-Sitzung des Eigentümers ausstellen"
+    }
+   },
+   {
+    "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Wählen Sie einen erkennbaren Dienstnamen, die Berechtigungen, optional eine Sprache und ein ausdrückliches Ablaufdatum, höchstens 90 Tage in der Zukunft. Die Ausstellung lehnt eine Berechtigung ab, die Sie nicht besitzen. Erstellen Sie den Schlüssel und übertragen Sie die einmalig angezeigten Zugangsdaten direkt in den serverseitigen Secret-Manager des Dienstes. Nur der Eigentümer kann ihn erstellen, einschränken oder rotieren. Ein Betreiber der Website kann begrenzte Metadaten einsehen und den Schlüssel einer anderen Person auf deren Detailseite widerrufen."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Den gespeicherten Artikel lesen und seine Version merken"
+    }
+   },
+   {
+    "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Lassen Sie den Dienst in einer GET-Anfrage an "
+         },
+         {
+          "type": "text",
+          "text": "/api/v1/content/{id}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " auf dem Desk-Ursprung genau einen Header "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " senden. Eine erfolgreiche Antwort enthält den aktuellen Artikel, die projizierten bearbeitbaren Daten und einen in Anführungszeichen stehenden starken "
+         },
+         {
+          "type": "text",
+          "text": "ETag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "-Header. Behalten Sie den Artikel und sein Tag aus derselben Antwort. HEAD eignet sich, um die Version zu prüfen, ohne den Inhalt zu erhalten."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Behandeln Sie die Antwort als privaten Entwurfsinhalt. Halten Sie das Geheimnis aus URLs, Browsercode, Logs und gespeicherten Anfrage-Mitschnitten heraus. Der Server speichert nur einen Prüfwert (Verifier). Sobald die einmalige Anzeige geschlossen ist, zeigt die Schlüsselliste nur Metadaten und kann die Zugangsdaten nicht wiederherstellen."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "988508db-e240-4802-88b0-3b30c1a3e1ac",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Eine Entwurfsänderung speichern"
+    }
+   },
+   {
+    "id": "6153db98-8f95-423f-abf8-81aa31066b2a",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Senden Sie das bearbeitete Artikel-JSON in einem PUT, mit dem aktuellen starken ETag des Artikels in If-Match, nicht mit einer Revisions-ID. Das Speichern nutzt den nativen Compare-and-Swap, die aktuelle Feld- und Layoutprüfung und Ihre aktuelle Berechtigung. Eine erfolgreiche Antwort nennt die festgeschriebene Revision; ein veraltetes Speichern liefert 412 mit der aktuellen Version. Ungültige Zugangsdaten erhalten weder einen Entwurfsinhalt noch einen aktuellen ETag, auch nicht bei HEAD oder in einer Fehlerantwort."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Referenzen erhalten und frühere Revisionen ansehen"
+    }
+   },
+   {
+    "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ein gespeicherter Entwurf kann seine unveränderten, zulässigen Referenzen behalten. Ein Schlüssel kann keine neue Version privater Medien auswählen, auch dann nicht, wenn der Eigentümer Website-Betreiber ist. Die native Feld- und Layoutprüfung gilt weiterhin. Mit der Berechtigung media zeigen listMedia und listMediaVersions Metadaten privater Medien, keine Dateiinhalte, Vorschauen oder Downloads."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Fordern Sie /api/v1/content/{id}/revisions?limit=10 an, um Zusammenfassungen mit den neuesten zuerst zu erhalten. Übergeben Sie das zurückgegebene next beim nächsten Aufruf wie zuvor. Die Standardseite hat 20 Einträge, das zulässige Limit liegt bei 1–100. Eine aufgeführte positive Revision lesen Sie unter /api/v1/content/{id}/revisions/{revision}. Die Details sind privat und tragen kein ETag des aktuellen Entwurfs. Der Verlauf gewährt weder Wiederherstellung noch Zugriff auf die referenzierten Medien oder Artikel."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "983fd9fc-c5ea-4737-b0b7-6c27449bba2c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Analyseberichte und Exporte lesen"
+    }
+   },
+   {
+    "id": "d10da1f0-59b8-4bbe-83f6-675b042240bd",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ein Schlüssel mit der Berechtigung analytics liest Berichte, liest und ändert Analyseeinstellungen und exportiert CSV. Berichte sind privat, no-store und verwenden Datumsangaben des Website-Kalenders sowie Live-Zähler. Eine Änderung der Einstellungen braucht das exakte ETag in If-Match; ein berechtigter, aber veralteter Schreibzugriff liefert 409 mit dem aktuellen ETag. Exporte behalten die native Reihenfolge und das Tabellen-Escaping und sind auf 100.000 Zeilen und 16 MiB begrenzt; schränken Sie den Zeitraum ein, wenn diese Grenze überschritten wird."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Einen Schlüssel mit einem MCP-Client verwenden"
+    }
+   },
+   {
+    "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Manche Agenten beherrschen kein OAuth und senden nur feste Header, etwa der GitHub Copilot cloud agent. Ein solcher Client kann die Remote-MCP-Adresse der Website aufrufen, also Ihre Desk-Adresse gefolgt von "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", mit "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer <key>",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", sofern Remote MCP konfiguriert ist. Über MCP liest ein Schlüssel und nimmt nur Entwurfsänderungen vor: Entwürfe anlegen und speichern, Übersetzungen anlegen, eine Revision als Entwurf wiederherstellen, Entwurfs-SEO und privaten Fokus, Prüfanfragen und Kommentare, Entwürfe aus Formulareinsendungen sowie private Medien-Uploads, -Importe und Bildgenerierung, wenn der Schlüssel "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ohne Sprache besitzt."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ein Schlüssel veröffentlicht nie, hebt nie eine Veröffentlichung auf, plant nie und verschiebt nie in den Papierkorb, ändert nie Einstellungen, Menüs, Taxonomie, Diskussion oder Rollen und kann keine Veröffentlichungsfreigabe anfordern. Erstellen Sie den Schlüssel mit einem Ablauf von höchstens 30 Tagen nach der Erstellung. Ein länger gültiger Schlüssel funktioniert weiter über HTTP, wird über MCP aber abgelehnt. Ihre aktuelle Rolle begrenzt weiterhin jeden Aufruf, und ein Schlüssel besitzt nie die Berechtigung „KI-Agenten verbinden“. Bevorzugen Sie eine Agent-Verbindung für jeden Agenten, der OAuth unterstützt."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Rotieren, einschränken oder widerrufen"
+    }
+   },
+   {
+    "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Die Rotation ersetzt die Zugangsdaten sofort unter derselben Schlüsselidentität. Koordinieren Sie die Aktualisierung im Secret-Manager, denn der alte Wert funktioniert nicht mehr, sobald die Rotation festgeschrieben ist. Berechtigungen, Sprache und Ablauf bleiben gleich. Eine Einschränkung kann Berechtigungen entfernen, einem Schlüssel ohne Sprache eine Sprache hinzufügen oder die Laufzeit verkürzen; sie kann einen Schlüssel nie erweitern. Für mehr Zugriff stellen Sie einen neuen Schlüssel aus."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Desk verwendet die aufgeführte Version des Schlüssels für Änderungen am Lebenszyklus. Ein 412 bei einer Schlüsseländerung verlangt, die Schlüsselliste neu zu laden. Ein 412 beim Speichern eines Entwurfs verlangt, den Artikel erneut zu lesen. Geht die Antwort auf eine Erstellung oder Rotation verloren, prüfen Sie zuerst die Schlüsselliste und rotieren oder widerrufen Sie den betroffenen Schlüssel gegebenenfalls."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Abgelehnte Anfragen und Ausstellungslimits diagnostizieren"
+    }
+   },
+   {
+    "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Verwenden Sie den konfigurierten HTTPS-Admin-Ursprung und einen serverseitigen HTTP-Client. Lassen Sie den Browser-Header Origin und Desk-Sitzungscookies weg. Anfragen mit einem Origin oder mit mehrdeutigen Zugangsdaten werden abgelehnt. Ein Reverse-Proxy muss den vorgesehenen Admin-Ursprung ausweisen. Explizites HTTP über localhost oder Loopback ist eine Ausnahme für die Entwicklung."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Prüfen Sie Ablauf, Widerruf, den aktuellen Eigentümer, die Berechtigungen und die Sprache des Schlüssels, bevor Sie die UUID für falsch halten. Für die Ausstellung gelten diese Limits: 25 nicht widerrufene Schlüssel pro Eigentümer und 1.000 pro Website. Abgelaufene oder ungültige Zeilen können mitzählen, bis sie entfernt werden. Getrennte Limits für aufbewahrte Zeilen liegen bei 250 pro Eigentümer und 10.000 pro Website. Widerrufene Zeilen können nach 90 Tagen gelöscht werden, die Bereinigung erfolgt schrittweise. Limits für die Anfragerate gelten separat pro bedienendem Prozess."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Offenlegung, Abmeldung und Wiederherstellung behandeln"
+    }
+   },
+   {
+    "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Widerrufen Sie einen offengelegten Schlüssel direkt. Wird der Eigentümer aus Desk abgemeldet, bleibt ein unabhängiger Schlüssel aktiv. Eine native Wiederherstellung löscht kopierte Verifier und ändert die Restore-Epoche. Melden Sie sich nach der Prüfung der Wiederherstellung mit einer frischen Desk-Sitzung an und stellen Sie einen neuen Schlüssel für die Aufgabe aus."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Die Zeit der letzten Nutzung ist rein beobachtend und verlängert nie den Ablauf. Der Dienst erfasst begrenzte Betriebsmetadaten in getrennten Ereignispools für Lebenszyklus und Anfragen. Bei hoher Aktivität können Ereignisse vor der schrittweisen 90-Tage-Bereinigung verdrängt werden. Die Schlüsselliste in Desk zeigt aktuelle Metadaten, bietet aber keine Ansicht des Ereignisverlaufs."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Eine Website aktualisieren, die bereits Schlüssel hat"
+    }
+   },
+   {
+    "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Das Upgrade, das berechtigungsbasierte Schlüssel einführt, läuft nicht, solange noch ein Schlüssel aktiv ist. Widerrufen Sie aktive Schlüssel vor dem Upgrade und stellen Sie danach für jede Aufgabe neue Schlüssel aus. Stillgelegte Schlüssel behalten ihre Metadaten, aber keine Berechtigungen."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Die ausführbaren Beispiele nutzen"
+    }
+   },
+   {
+    "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Die begleitenden Beispiele zeigen Erkennung, Entwurfserstellung, Prüfungen, SEO-Änderungen, bedingte Veröffentlichung, Zeitpläne und Menüänderungen. Bewahren Sie Beispiel-Zugangsdaten in Umgebungsvariablen des Servers auf und ersetzen Sie Fixture-IDs durch geprüfte Werte. Die Analyse-Anleitung enthält synthetische Desk-Screenshots und Berichtscode."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Quelle im Core-Repository: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/editorial-api.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Quelle im Core-Repository: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/integrations.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "api.integration-keys"
 }

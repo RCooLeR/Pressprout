@@ -43,7 +43,7 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	all := []string{"getMediaTexts", "listMediaSelections", "mediaSelectionSummaries"}
 	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
-	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
+	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: storage.AgentScopeNames(), RefreshTokens: true, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
 	config, err := s.ConfigureRemoteMCP(ctx, site, 0, true, protocol.Fingerprint())
 	must(err)
@@ -53,11 +53,11 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	verifier := strings.Repeat("A", 43)
 	challenge, err := oauthserver.PKCEChallenge(verifier)
 	must(err)
-	pending, err := s.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: "admin:read admin:write"})
+	pending, err := s.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: strings.Join(storage.AgentScopeNames(), " ")})
 	must(err)
 	code, codeDigest, err := oauthserver.NewSecret(nil)
 	must(err)
-	_, err = s.ApproveRemoteMCP(ctx, storage.RemoteMCPApproval{SiteID: site, PendingID: pending.ID, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: codeDigest, Operations: all})
+	_, err = approveAgent(ctx, s, authority, storage.AgentApproval{SiteID: site, PendingID: pending.ID, ActorID: actor, SessionDigest: digest, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: codeDigest, ClientName: "Test client"}, all)
 	must(err)
 	form := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "client_id": {"client"}, "redirect_uri": {"https://client.example/cb"}, "resource": {"https://desk.example/mcp"}, "code_verifier": {verifier}}
 	request := httptest.NewRequest("POST", "https://desk.example/oauth/token", strings.NewReader(form.Encode()))
@@ -257,7 +257,10 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	}
 	must(json.Unmarshal(raw, &maxTool))
 	operatorSession := session
-	reader, e := identity.CreateUser(ctx, site, "scoped-text-reader", password, access.Editor, "en", false)
+	// An editor who may also connect agents; the language limit keeps media out of an agent's reach.
+	_, e = s.SetSiteRole(ctx, site, "custom:scoped-text-reader", "Scoped text reader", append(storage.BuiltInRoleCapabilities("editor"), "agents"), 0)
+	must(e)
+	reader, e := identity.CreateUser(ctx, site, "scoped-text-reader", password, access.Role("custom:scoped-text-reader"), "en", false)
 	must(e)
 	typ := uuid.New()
 	must(s.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "fixture", Key: "media-reader", Label: "Reader anchor"}))
@@ -272,11 +275,11 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	issued, e = s.CreatePersonalKey(ctx, readerAuthority, "Shared global text", storage.PersonalKeyPolicy{Capabilities: []string{"content"}, ExpiresAt: time.Now().Add(time.Hour)})
 	must(e)
 	newBrowser := sha256.Sum256([]byte(uuid.NewString()))
-	pending, e = s.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: newBrowser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: "admin:read"})
+	pending, e = s.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: newBrowser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: strings.Join(storage.AgentScopeNames(), " ")})
 	must(e)
 	code, codeDigest, e = oauthserver.NewSecret(nil)
 	must(e)
-	_, e = s.ApproveRemoteMCP(ctx, storage.RemoteMCPApproval{SiteID: site, PendingID: pending.ID, ActorID: reader, SessionDigest: readerDigest, ExpectedEpoch: epoch, BrowserDigest: newBrowser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: codeDigest, Operations: all})
+	_, e = approveAgentScopes(ctx, s, authority, storage.AgentApproval{SiteID: site, PendingID: pending.ID, ActorID: reader, SessionDigest: readerDigest, BrowserDigest: newBrowser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: codeDigest, ClientName: "Test client"}, []string{"content", "seo"})
 	must(e)
 	form.Set("code", code)
 	request = httptest.NewRequest("POST", origin.String()+"/oauth/token", strings.NewReader(form.Encode()))

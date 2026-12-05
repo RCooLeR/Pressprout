@@ -37,6 +37,9 @@ type Snapshot struct {
 	TermIDs         []uuid.UUID
 	CreatedAt       time.Time
 	Attribution     WordPressAttribution
+	// AgentName names the agent that saved the revision for EditorID, as in
+	// "Claude, on behalf of Olena". It is empty for a revision a person saved.
+	AgentName string `json:"agent_name,omitempty"`
 	// DroppedTermIDs lists terms a restored revision named that no longer
 	// have a localization in the article's language; the restore leaves
 	// them out instead of failing.
@@ -60,7 +63,9 @@ type CreateDraftInput struct {
 	ModuleOverrides        map[string]*int64 `json:"module_overrides,omitempty"`
 	ReferenceScope         *EditorialScope   `json:"-"`
 	CanSelectPrivateMedia  bool              `json:"-"`
-	attribution            WordPressAttribution
+	// AgentName is set only by agent authority, never from request JSON.
+	AgentName   string `json:"-"`
+	attribution WordPressAttribution
 }
 type SaveDraftInput struct {
 	ContentID       uuid.UUID `json:"content_id"`
@@ -79,6 +84,8 @@ type SaveDraftInput struct {
 	TermIDs               []uuid.UUID     `json:"term_ids"`
 	ReferenceScope        *EditorialScope `json:"-"`
 	CanSelectPrivateMedia bool            `json:"-"`
+	// AgentName is set only by agent authority, never from request JSON.
+	AgentName string `json:"-"`
 	// Missing keys preserve the current draft override. Null values clear individual keys.
 	ModuleOverrides         map[string]*int64 `json:"module_overrides,omitempty"`
 	restoredModuleOverrides map[string]int64
@@ -344,7 +351,7 @@ func (s *Store) createDraftFrom(ctx context.Context, tx *sql.Tx, in CreateDraftI
 	if err != nil {
 		return Snapshot{}, err
 	}
-	snap := Snapshot{ContentID: in.ContentID, TypeID: in.TypeID, EditorID: in.EditorID, TranslationGroupID: in.TranslationGroupID, Revision: 1, Version: 1, SchemaVersion: version, Title: in.Title, Slug: in.Slug, LayoutKey: in.LayoutKey, Body: body.json, Values: in.Values, CreatedAt: s.now().UTC().Truncate(time.Microsecond)}
+	snap := Snapshot{ContentID: in.ContentID, TypeID: in.TypeID, EditorID: in.EditorID, TranslationGroupID: in.TranslationGroupID, Revision: 1, Version: 1, SchemaVersion: version, Title: in.Title, Slug: in.Slug, LayoutKey: in.LayoutKey, Body: body.json, Values: in.Values, CreatedAt: s.now().UTC().Truncate(time.Microsecond), AgentName: in.AgentName}
 	snap.Attribution = in.attribution
 	snap.ModuleOverrides = overrides
 	if in.FeaturedImageVersionID != nil && *in.FeaturedImageVersionID != uuid.Nil {
@@ -454,7 +461,7 @@ func (s *Store) saveDraftWithEdition(ctx context.Context, tx *sql.Tx, in SaveDra
 	if in.LayoutKey != nil {
 		layout = *in.LayoutKey
 	}
-	snap := Snapshot{ContentID: in.ContentID, TypeID: in.TypeID, EditorID: in.EditorID, TranslationGroupID: target.groupID, Revision: revision + 1, Version: current + 1, SchemaVersion: version, Title: in.Title, Slug: in.Slug, LayoutKey: layout, Body: body.json, Values: in.Values, CreatedAt: s.now().UTC().Truncate(time.Microsecond)}
+	snap := Snapshot{ContentID: in.ContentID, TypeID: in.TypeID, EditorID: in.EditorID, TranslationGroupID: target.groupID, Revision: revision + 1, Version: current + 1, SchemaVersion: version, Title: in.Title, Slug: in.Slug, LayoutKey: layout, Body: body.json, Values: in.Values, CreatedAt: s.now().UTC().Truncate(time.Microsecond), AgentName: in.AgentName}
 	snap.Attribution = storedWordPressAttribution(priorAuthor, priorPublished)
 	if restore {
 		snap.ModuleOverrides = in.restoredModuleOverrides
@@ -564,9 +571,9 @@ func (s *Store) insertSnapshot(ctx context.Context, tx *sql.Tx, site uuid.UUID, 
 	}
 	snap.Values = values
 	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO article_revisions
-		(content_id,revision,type_id,schema_version,title,slug,layout_key,body,fields,editor_id,created_at,featured_image_version_id,has_public_article_links,module_overrides)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`), s.id(snap.ContentID), snap.Revision, s.id(snap.TypeID), snap.SchemaVersion, snap.Title, snap.Slug, snap.LayoutKey,
-		string(snap.Body), string(encodedFields), s.id(snap.EditorID), snap.CreatedAt, s.nullID(snap.FeaturedImageVersionID), hasPublicArticleLinks(fields, values), nullableJSON(encodedOverrides))
+		(content_id,revision,type_id,schema_version,title,slug,layout_key,body,fields,editor_id,created_at,featured_image_version_id,has_public_article_links,module_overrides,agent_name)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`), s.id(snap.ContentID), snap.Revision, s.id(snap.TypeID), snap.SchemaVersion, snap.Title, snap.Slug, snap.LayoutKey,
+		string(snap.Body), string(encodedFields), s.id(snap.EditorID), snap.CreatedAt, s.nullID(snap.FeaturedImageVersionID), hasPublicArticleLinks(fields, values), nullableJSON(encodedOverrides), nullableText(snap.AgentName))
 	if err != nil {
 		return err
 	}

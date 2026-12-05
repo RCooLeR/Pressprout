@@ -53,8 +53,8 @@ func parseRoleDiscovery(op string, raw []byte) (string, error) {
 	}
 	return encoded, nil
 }
-func (s *Server) roleDiscoveryTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+func (s *Server) roleDiscoveryTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("Role discovery is unavailable."), nil
 	}

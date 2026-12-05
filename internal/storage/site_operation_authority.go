@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// OperationAuthority is server-prepared issuing credential identity. Format4
-// carries exact operations; a service still resolves each operation's targets.
+// OperationAuthority is server-prepared issuing credential identity. An agent
+// connection carries capabilities; a service still resolves each operation's targets.
 // Each application service resolves the operation's real target.
 type OperationAuthority EditorialAuthority
 
@@ -52,13 +52,16 @@ func (s *Store) lockOperationCredential(ctx context.Context, tx *sql.Tx, a Opera
 	case EditorialPersonalKey:
 		grant, expiry, key, err = s.lockPersonalKeyAuthority(ctx, tx, EditorialAuthority(a))
 	case EditorialOAuth:
-		var g remoteMCPSiteGrant
-		grant, expiry, g, err = s.lockRemoteMCPSiteState(ctx, tx, a.OAuth)
-		if err == nil {
-			expiry = minRemoteDeadline(expiry, g.expires)
-		}
-		if err == nil && (!g.operations.Has(operation) || g.epoch != a.ExpectedEpoch) {
+		var g agentGrant
+		grant, expiry, g, err = s.lockAgentConnection(ctx, tx, a.OAuth)
+		definition, _ := machineops.Lookup(operation)
+		if err == nil && (!holdsOperation(grant.Held(), definition) || g.epoch != a.ExpectedEpoch) {
 			err = ErrEditorialCredentials
+		}
+		// Publication by an agent waits for a person unless an operator let
+		// this connection run it directly (D4).
+		if err == nil && agentApprovalOperations[operation] && !g.direct {
+			err = ErrForbidden
 		}
 		oauth = remoteMCPSiteProof{g}
 	}

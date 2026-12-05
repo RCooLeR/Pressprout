@@ -146,7 +146,7 @@ func (s *Store) RestoreEditorialRevision(ctx context.Context, a OperationAuthori
 		if proof.oauth.grant.id != uuid.Nil {
 			actor = proof.oauth.grant.actor
 		}
-		snap, err := s.restoreRevisionFrom(ctx, tx, RestoreRevisionInput{Scope: references, ContentID: id, EditorID: actor, Revision: revision, ExpectedVersion: expected}, current.Status.TypeID, expected)
+		snap, err := s.restoreRevisionFrom(ctx, tx, RestoreRevisionInput{Scope: references, ContentID: id, EditorID: actor, AgentName: proof.oauth.grant.client, Revision: revision, ExpectedVersion: expected}, current.Status.TypeID, expected)
 		if err != nil {
 			return err
 		}

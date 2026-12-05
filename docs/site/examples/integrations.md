@@ -63,34 +63,31 @@ An HTTP 409 means the setting changed: reread it and review the intended update.
 A lost response can follow a committed change, so inspect current settings
 before retrying. Article draft saves retain their separate HTTP 412 contract.
 
-## Review the client's exact MCP request
+## Review the agent's consent screen
 
-![MCP consent screen showing an example reporting client, its callback and resource, and eleven analytics operations with every checkbox initially clear and Allow access disabled.](../assets/images/analytics-consent-english.png)
-
-The operator first enables `shared_site_operations` through an explicit remote
-MCP configuration generation and restarts serving processes. Follow the
+An administrator first turns on **Settings, Agent settings, Let agents connect**
+in Desk and allows the agent's host. Follow the
 [registration example](operations.md#register-a-remote-mcp-client-and-inspect-its-tools)
-for the existing client and PKCE setup. The flag is independent of the article
-full-read and history options.
+for the remote MCP configuration file, and the
+[Connect your agent](../locales/en/ai.connect-agent.json) guide for each agent.
+The user's role must hold the **Connect AI agents** capability.
 
-The screenshot uses invented account/client data and a sample expiry. It shows
-a client requesting all three presets: `admin:read`, `admin:write` and
-`admin:transfer`. A reporting assistant usually needs a smaller request. Review
-the displayed identities, then select only the individual operations it needs.
-Every choice starts off. Presets freeze the current exact operation IDs and
-versions; later operations do not enter an already approved connection.
+When the agent opens its authorization page, Desk shows the agent's name, how it
+identified itself, where it returns, the requested scopes and the lifetime. The
+scopes are area capabilities such as `analytics`, and none is selected for you.
+Only the scopes your role can give are enabled. For a reporting assistant, select
+only `analytics` and leave the rest off.
 
-For a reporting-only connection, select **Read analytics overview** and leave
-settings changes and export off. The connection remains subject to the approving
-account's current rights, Desk session, expiry and revocation. An account
-limited to one language cannot approve whole-site reports.
+The connection is subject to your current role, language limit and the granted
+scopes on every call. An account limited to one language cannot give the
+`analytics` scope. A connection lasts at most eight hours and ends when you sign
+out of Desk. Review or revoke it on **Connected agents**.
 
-## Call approved tools
+## Call the connection's tools
 
 These are JSON-RPC request bodies for an already initialized, OAuth-authorized
-MCP client. Let the client handle the negotiated protocol and authentication;
-a personal integration key is not an MCP credential. Discover the approved
-tools and their schemas first.
+MCP client. Let the client handle the negotiated protocol and authentication.
+Discover the tools the connection offers and their schemas first.
 
 ```json
 {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}
@@ -100,8 +97,7 @@ tools and their schemas first.
 {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"getAnalyticsOverview","arguments":{}}}
 ```
 
-The report's JSON projection matches the HTTP report. For separately approved
-settings access, `getAnalyticsSettings` returns JSON containing `setting` and
+The report's JSON projection matches the HTTP report. For settings access, `getAnalyticsSettings` returns JSON containing `setting` and
 `etag`. Pass that exact quoted tag as `if_match` along with both booleans to
 `setAnalyticsSettings`. This illustrative request uses a placeholder tag; obtain
 the actual value from your own read:

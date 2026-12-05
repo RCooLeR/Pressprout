@@ -21,7 +21,8 @@ languages available to readers or Desk users.
 - **Connect a reader or agent.** Use the [public content API](../public-content-api.md)
   for published pages and [agent discovery](../agent-discovery.md) for the
   public index. For private work, choose a [server-side API key](examples/editorial-api.md)
-  or [remote MCP consent](examples/integrations.md#review-the-clients-exact-mcp-request).
+  or have a user [connect their own agent](locales/en/ai.connect-agent.json) and review its
+  [consent screen](examples/integrations.md#review-the-agents-consent-screen).
   Check the live operation catalog before proposing a change.
 - **Operate a site.** [Deploy the server and worker](examples/installation.md#deploy-behind-an-https-proxy),
   [rehearse an import](examples/installation.md#rehearse-a-wordpress-import)
@@ -42,7 +43,8 @@ languages available to readers or Desk users.
 | Configure local vector search | [Local search](locales/en/search.local.json) | [Indexing and reader judgments](examples/operations.md#index-and-evaluate-local-reader-search) |
 | Enable consent-gated GA4 | [Measurement](locales/en/measurement.ga4.json) | [Theme slot and browser checks](examples/operations.md#place-and-check-the-ga4-slot) |
 | Connect a server job | [Personal integration keys](locales/en/api.integration-keys.json) | [Editorial API workflows](examples/editorial-api.md), [article saves](examples/operations.md#fetch-a-private-draft-then-save-one-change) and [analytics requests](examples/integrations.md#read-a-report-from-a-server-process) |
-| Connect an AI client | [Remote MCP](locales/en/ai.remote-mcp.json) | [Registration](examples/operations.md#register-a-remote-mcp-client-and-inspect-its-tools) and [illustrated analytics consent](examples/integrations.md#review-the-clients-exact-mcp-request) |
+| Connect your agent | [Connect your agent](locales/en/ai.connect-agent.json) | [Agent consent walkthrough](examples/integrations.md#review-the-agents-consent-screen) |
+| Connect an AI client | [Remote MCP](locales/en/ai.remote-mcp.json) | [Registration](examples/operations.md#register-a-remote-mcp-client-and-inspect-its-tools) and [agent consent walkthrough](examples/integrations.md#review-the-agents-consent-screen) |
 | Author release documentation | [Documentation workflow](locales/en/documentation.authoring.json) | [Ordinary content-package import](examples/documentation.md) |
 
 The JSON files are the authored article sources used by the importer. The

@@ -37,8 +37,8 @@ func parseMediaTextsRead(raw []byte) (uuid.UUID, string, error) {
 	return version, input.Locale, nil
 }
 
-func (s *Server) mediaTextsReadTool(ctx context.Context, remote storage.RemoteMCPAuthority, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, "getMediaTexts")
+func (s *Server) mediaTextsReadTool(ctx context.Context, remote caller, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, "getMediaTexts")
 	if err != nil {
 		return toolFailure("The media text operation is unavailable."), nil
 	}

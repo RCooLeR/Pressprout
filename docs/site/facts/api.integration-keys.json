@@ -5,7 +5,7 @@
   "facts": [
     {
       "id": "capability-policy",
-      "statement": "A personal key holds a subset of its owner's area capabilities (content, seo, publish, media, menus, taxonomy, discussion, forms, themes, analytics, downloads, users, settings), may be narrowed to one language, and expires within 90 days. Every request also needs the owner's current grant, so a key never does more than its owner can do at that moment. Keys do not authorize MCP tools.",
+      "statement": "A personal key holds a subset of its owner's area capabilities (content, seo, publish, media, menus, taxonomy, discussion, forms, themes, analytics, downloads, users, settings), may be narrowed to one language, and expires within 90 days. Every request also needs the owner's current grant, so a key never does more than its owner can do at that moment. A key may also authorize an MCP client that cannot do OAuth, under the MCP rule below, and never holds the agents capability.",
       "evidence": [
         {
           "path": "docs/personal-integration-keys.md",
@@ -226,6 +226,28 @@
         {
           "path": "internal/storage/migrations/postgres/000316_drop_personal_key_operations.up.sql",
           "locator": "active key guard"
+        }
+      ]
+    },
+    {
+      "id": "mcp-use",
+      "statement": "A client that cannot do OAuth and sends only static headers may call the site's remote MCP endpoint /mcp with Authorization: Bearer and a personal key. Over MCP a key gets only reads and draft-only writes (createDraft, createTranslation, restoreRevision, saveEditorialSEO, setArticleSEOFocus, requestEditorialReview, appendEditorialReviewComment and createDraftFromFormSubmission), plus private media uploads, imports and image generation when the key holds media without a language. It never publishes, unpublishes, schedules or trashes, never changes settings, menus, taxonomy, discussion or roles, and cannot ask for publication approval. The key must live at most 30 days in total, from creation to expiry; a longer key keeps working over HTTP but is refused over MCP. The owner's current grant and the key's capabilities and language still apply on every call. The agents capability, which connects an agent with OAuth, is never part of a key.",
+      "evidence": [
+        {
+          "path": "internal/storage/agent_keys.go",
+          "locator": "ReadPersonalKeyMCPSession and PersonalKeyMCPMaxLifetime"
+        },
+        {
+          "path": "internal/remotemcp/agents.go",
+          "locator": "keyMCPOperation and keyDraftWrites"
+        },
+        {
+          "path": "internal/remotemcp/serve_caller.go",
+          "locator": "serveKey"
+        },
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Use a key with an MCP client"
         }
       ]
     }

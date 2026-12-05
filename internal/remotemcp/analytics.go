@@ -131,8 +131,8 @@ type analyticsSettingsEnvelope struct {
 	ETag    string                   `json:"etag"`
 }
 
-func (s *Server) analyticsTool(ctx context.Context, remote storage.RemoteMCPAuthority, operation string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	a, err := s.Store.LookupRemoteMCPOperation(ctx, remote, operation)
+func (s *Server) analyticsTool(ctx context.Context, remote caller, operation string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	a, err := s.operation(ctx, remote, operation)
 	if err != nil {
 		return toolFailure("The analytics operation is unavailable."), nil
 	}
@@ -210,15 +210,18 @@ func (s *Server) analyticsTool(ctx context.Context, remote storage.RemoteMCPAuth
 	return toolFailure("Unsupported analytics operation."), nil
 }
 
-func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote storage.RemoteMCPAuthority, operations machineops.Set) {
-	server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Instructions: "Use only the exact approved CMS operations. Analytics reports read live counters; export continuation is not an immutable snapshot.", PageSize: 100})
+// serveAnalytics serves the site tools of an agent connection or a personal
+// key. Tools follow the caller's current capabilities; an agent without
+// direct execution asks for approval instead of publishing.
+func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote caller, operations machineops.Set, direct bool, instructions string, mediaAllowed bool, limit int64) {
+	server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Instructions: instructions, PageSize: 100})
 	server.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
 			result, err := next(ctx, method, request)
 			if method != "tools/list" || err != nil {
 				return result, err
 			}
-			current, err := s.Store.RemoteMCPSitePermissions(ctx, remote)
+			current, err := s.callerOperations(ctx, remote)
 			if err != nil || current != operations {
 				return nil, &jsonrpc.Error{Code: jsonrpc.CodeInternalError, Message: "the approved operations are unavailable"}
 			}
@@ -404,6 +407,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 		if len(required) > 0 {
 			schema["required"] = required
 		}
+		if storage.AgentNeedsApproval(route.ID) && !direct {
+			description = "Ask for " + route.ID + ": this creates a request in the desk approval inbox with these exact arguments, and a person who holds the needed capability decides. Returns a pending request_id; check it with get_approval_request. " + description
+		}
 		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(route.ID == "deleteTaxonomyTerm" || route.ID == "trashArticle" || route.ID == "publish" || route.ID == "unpublish" || route.ID == "schedule" || route.ID == "cancelSchedule" || route.ID == "setSiteSEOSettings")}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			if route.ID == "restoreRevision" {
 				return s.restoreRevisionTool(ctx, remote, req)
@@ -428,6 +434,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 					return s.seoWriteTool(ctx, remote, route.ID, req)
 				}
 				return s.seoReadTool(ctx, remote, route.ID, req)
+			}
+			if storage.AgentNeedsApproval(route.ID) && !direct {
+				return s.requestApproval(ctx, remote, route.ID, req.Params.Arguments)
 			}
 			if route.ID == "getSchedule" || route.ID == "schedule" || route.ID == "cancelSchedule" {
 				return s.scheduleTool(ctx, remote, route.ID, req)
@@ -519,7 +528,8 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote s
 			return s.analyticsTool(ctx, remote, route.ID, req)
 		})
 	}
-	mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: maxSiteRequest(operations), DisableLocalhostProtection: true}).ServeHTTP(w, r)
+	s.registerAgentTools(server, remote, operations, mediaAllowed)
+	mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: limit, DisableLocalhostProtection: true}).ServeHTTP(w, r)
 }
 
 func maxSiteRequest(operations machineops.Set) int64 {

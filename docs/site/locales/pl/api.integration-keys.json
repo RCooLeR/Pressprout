@@ -1,561 +1,589 @@
 {
-  "status": "draft",
-  "locale": "pl",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "pl",
+ "title": "Nadaj integracji serwerowej część swoich uprawnień",
+ "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "c4261cb4-c734-5940-8725-cd8e17895382",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Ograniczony dostęp do artykułów"
-        }
-      },
-      {
-        "id": "e4c6a4f3-f009-5b7f-923e-9ea3d11a18d9",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Do odczytu bieżącego artykułu lub zachowanych wersji klucz służy jako poświadczenie Bearer; historia wymaga jawnego uprawnienia history. Szkic może zapisać tylko wtedy, gdy ma uprawnienia article i save; zapis nigdy nie publikuje artykułu. Klucz nie tworzy szkiców, nie przegląda rejestru treści, nie odczytuje ani nie wybiera prywatnych mediów, nie zarządza kluczami przez API i nie daje uprawnień MCP. Nie jest ogólnym dostępem administratora.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "Uprawnienia do artykułu i historii wersji są odrębne. Ograniczenie uprawnień nie nadaje history staremu kluczowi article ani save; trzeba wystawić nowy klucz z history. Klucz z samym history nie może odczytać bieżącego artykułu przez GET ani zapisać szkicu przez PUT. Najnowsza zachowana wersja może zawierać bieżący szkic, więc jej treść pozostaje prywatna.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Te filtry dotyczą operacji na konkretnych treściach: odczytu i zapisu artykułu, historii artykułu oraz moderowania komentarzy do określonego elementu. Uprawnienia analityczne obejmują całą witrynę, nie mają filtra treści i nie łączą się z filtrami, również w kluczu mieszanym."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "690c473f-bf5c-5e0d-b6d2-08f25ea760cb",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Obowiązują bieżące uprawnienia właściciela"
-        }
-      },
-      {
-        "id": "65c67e4a-353d-5e34-8447-6dae30ec0ece",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Operacje odczytu klucza mogą obejmować article, history albo oba zakresy. save można dodać wyłącznie razem z article, ponieważ zapis wymaga dostępu do artykułu. Co najmniej jedna operacja musi pozostać aktywna. Ograniczenie może usuwać operacje, ale nie może ich dodawać; szerszy dostęp wymaga osobnego klucza. Każde żądanie jest sprawdzane według aktualnej roli właściciela i jego uprawnień do zasobów; nadal obowiązują aktywny schemat, widoczność pól, reguły edycji i natywna walidacja. Zmiany uprawnień właściciela lub generacji poświadczeń mogą unieważnić istniejące klucze."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Listę pobierzesz metodą GET lub HEAD pod adresem /api/v1/content/{id}/revisions, a szczegóły metodą GET lub HEAD pod /api/v1/content/{id}/revisions/{revision}. before jest opcjonalne, ale musi być dodatnie; limit wynosi 1–100, domyślnie 20. Podsumowania są od najnowszych, a kolejny kursor jest wyłączny; revision musi być dodatnie. Serwer zwraca zachowaną wersję według zapisanej z nią struktury i aktualnych uprawnień zgłaszającego do wyświetlania pól. Odpowiedzi są prywatne i bez cache, nie zawierają ETag bieżącego szkicu, a HEAD nie zwraca treści. Klucz nie może przywracać ani publikować wersji, odczytywać prywatnych mediów ani artykułów wskazanych jako odnośniki."
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "57c64b41-5c76-5593-bb4a-4a724073252f",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Filtry dla operacji na konkretnych treściach"
-        }
-      },
-      {
-        "id": "65f17cfe-ea71-5345-9258-9e998f4a48a8",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Możesz zawęzić dostęp według języka, typu treści i artykułu. Każde podane ograniczenie musi pasować, a dostęp pozostaje w granicach aktualnych uprawnień właściciela. Puste pole nie rozszerza dostępu. Ograniczenie typu obejmuje też nowe odwołania do artykułów i blokuje dodanie sekcji wielokrotnego użytku innego typu."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "f4c16c32-701a-52c4-825a-f8f4f01a3f89",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Prywatne media są poza zakresem"
-        }
-      },
-      {
-        "id": "e85e3aea-da7b-5380-8379-7662fe37b66b",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Klucz nie może wybrać nowej wersji prywatnego medium ani go odczytać, nawet gdy właściciel zarządza witryną. Niezmienione istniejące odwołania podlegają zwykłym regułom szkicu. Nowe odwołania muszą spełnić filtry. Zapis używa istniejącego JSON-u artykułu oraz natywnych kontroli pól, układu i wersji."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "682618dc-03ca-4544-a7d7-3edac840692f",
-        "type": "core.paragraph",
-        "version": 1,
-        "attrs": {
-          "text": "Aby odczytać bieżący zapisany artykuł, wyślij GET /api/v1/content/{id}; HEAD pozwala sprawdzić wersję bez pobierania treści. Odpowiedź zawiera artykuł i silny ETag w cudzysłowie. Zapisz przez PUT na tym samym adresie i przekaż ten ETag bez zmian w If-Match. Wyślij pełny zestaw edytowalnych danych: zmień zamierzone pole, ale zachowaj niezmienione slug, body, field values, terms, layout, featured image i module overrides. Numer revision z historii nie jest warunkiem zapisu. Po 412 odczytaj najnowszy szkic i porównaj zmiany; jeśli odpowiedź zaginęła, najpierw sprawdź wynik, bo zapis mógł się udać."
-        }
-      },
-      {
-        "id": "a51aa3ea-adab-506f-ad32-137c59372b1e",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Właściciel zarządza kluczem w Desk"
-        }
-      },
-      {
-        "id": "c9ed7cfe-62bc-55c3-9d2c-9162643bdaae",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Otwórz sekcję kluczy integracyjnych w swoim profilu Desk. Tylko właściciel może utworzyć, obrócić lub ograniczyć własny klucz. Operatorzy mogą zobaczyć ograniczone metadane na stronie użytkownika i unieważnić jego klucz, ale nie mogą wystawić, obrócić ani ograniczyć go za właściciela. Zarządzanie wymaga sesji Desk i ochrony CSRF."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "857b1128-a5dc-52b2-b342-638fd8f6c42b",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Ścieżki zarządzania"
-        }
-      },
-      {
-        "id": "2d601c32-2cca-5380-80a2-8a35bf8cbff8",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Właściciel używa GET i POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", PUT "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/policy",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/rotate",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " oraz DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Operatorzy mają GET "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " i DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Ścieżki wymagają sesji Desk i nie przyjmują klucza integracyjnego."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "36513996-c657-558c-8105-f17496d1fcdf",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Sekret jest wyświetlany tylko raz"
-        }
-      },
-      {
-        "id": "46d0790e-e74a-5c24-889b-ce6502be9b21",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Po pomyślnym utworzeniu lub obróceniu sekret Bearer pojawia się tylko raz. Lista nie zwraca sekretu ani jego weryfikatora. Format: "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ppk1_<UUID>_<43-character base64url secret>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Zapisz go w serwerowym menedżerze sekretów. Nie umieszczaj go w kodzie przeglądarki, URL-ach, kontroli źródeł, zrzutach ekranu ani logach. Utraconego sekretu nie można ponownie wyświetlić."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "3aac53f6-da6d-56ea-bf9d-44d8ee88c8a9",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Bezpieczny transport i zmiany"
-        }
-      },
-      {
-        "id": "d10ec06b-f407-5a0a-86a5-826c6da6e3ff",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Z serwera wysyłaj jeden nagłówek "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Authorization: Bearer <credential>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " bez "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " i bez cookie Desk. Żądania z "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " lub niejednoznacznym połączeniem cookie i klucza są odrzucane. Skonfigurowane źródło administracyjne wymaga HTTPS; HTTP jest dopuszczone tylko w jawnie dozwolonym lokalnym trybie localhost/loopback. Obrócenie natychmiast zastępuje sekret bez okresu nakładania i zachowuje zakres oraz wygaśnięcie. Ograniczenie nie może poszerzyć dostępu. Po 412 odśwież stan i sprawdź uprawnienia. Po utracie odpowiedzi załaduj klucze przed kolejną czynnością. Zmiana istniejącego klucza wysyła silne "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " z wersją z listy; tworzenie nie ma wcześniejszej wersji. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " zapisujący szkic wysyła "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " z bieżącym silnym "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " w cudzysłowie z odpowiedzi GET; numer revision nie jest warunkiem If-Match. Po 412 wczytaj ponownie dane klucza przed jego zmianą albo najnowszy stan artykułu i "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " przed świadomą ponowną próbą zapisu szkicu."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "5814bbc9-187a-539a-9a70-8e32d98e0563",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Wygaśnięcie, limity i przywracanie"
-        }
-      },
-      {
-        "id": "8e0e78f8-5560-5556-9314-20ef5eb5029b",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Ustaw jawne wygaśnięcie nie później niż za 90 dni. Limit przyjmowania to 25 nieunieważnionych wierszy kluczy na właściciela i 1 000 na witrynę. Wygasłe wiersze oraz unieważnione zmianą generacji właściciela nadal się liczą do czasu ograniczonego wycofania; samo wygaśnięcie nie zwalnia od razu miejsca w tym limicie. Wycofanie zwalnia tylko limit przyjmowania, nie limit przechowywanych rekordów: wynosi on 250 na właściciela i 10 000 na witrynę, dopóki konserwacja nie usunie starych wierszy. Unieważniony rekord można usunąć 90 dni po unieważnieniu; czyszczenie jest stopniowe i dokładny dzień nie jest gwarantowany. Wylogowanie z Desk nie unieważnia klucza. Zmiany uprawnień, wygaśnięcie lub przywrócenie mogą go unieważnić; po weryfikacji przywrócenia wystaw nowy. Audyt nie przechowuje sekretów ani treści artykułów; przy braku miejsca zdarzenia mogą zniknąć wcześniej. Desk nie ma widoku historii, a ostatnie użycie nie przedłuża klucza."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "336a7429-3c72-4e46-8581-904a54d8ca69",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Uprawnienia analityczne dla całej witryny"
-        }
-      },
-      {
-        "id": "30a6438b-34c0-4061-90d8-e21e0999b9fb",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Przyznaj tylko potrzebne z 11 operacji: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings i exportAnalytics. Nawet getAnalyticsArticle wymaga uprawnień do całej witryny. Właściciel musi być operatorem, redaktorem lub wydawcą w całej witrynie albo mieć rolę niestandardową z draft-read oraz edit lub publish; ograniczony redaktor, tłumacz i ogólny czytelnik szkiców nie wystarczą. Ustawienia są osobne: getAnalyticsSettings odczytuje GET /api/v1/analytics/settings i ETag; setAnalyticsSettings zapisuje enabled i not_found_monitor z dokładnym ETag w If-Match. HTTP 409 wymaga ponownego odczytu i sprawdzenia. exportAnalytics udostępnia GET /api/v1/analytics/export.csv, maksymalnie 100 000 wierszy i 16 MiB; CSV zachowuje kolejność i escapowanie. Raporty JSON mają limit 32 MiB."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Dostęp do ustawień wymaga, by właściciel był operatorem całej witryny."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Zestawy operacji są przy wystawieniu rozwijane do dokładnych bieżących identyfikatorów i wersji semantycznych; klucz zapisuje je w operation_versions. Rotacja zachowuje te wersje. Ograniczenie uprawnień nie może ich dodawać ani rozszerzać filtrów. Późniejsze rozszerzenie zestawu lub nowa wersja semantyczna nie rozszerza istniejącego klucza; dodatkowe prawa wymagają nowego klucza."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "Klucze do artykułów i analityki",
-  "topic_id": "api.integration-keys"
+    "attrs": {
+     "level": 2,
+     "text": "Wybierz, co może robić klucz"
+    }
+   },
+   {
+    "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Klucz osobisty zawiera podzbiór Twoich uprawnień: te same uprawnienia obszarowe co role, takie jak content, seo, publish, media, analytics lub settings. Wybierz tylko te obszary, których potrzebuje usługa. Każde żądanie wymaga też Twojego bieżącego nadania, więc klucz nigdy nie może zrobić więcej, niż w danej chwili może Twoje konto."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Każda operacja wymaga jednego uprawnienia. Odczyt i podgląd szkiców, w tym historii wersji, wchodzą w skład content, SEO lub publikowania; zapis treści artykułu wymaga content. Klucz tylko z SEO odczytuje szkice i zapisuje pola SEO, ale nie może zapisać treści artykułu. Wybór obrazów podczas pisania wymaga media lub odczytu szkiców. Klucz może też obsługiwać klienta MCP, który nie obsługuje OAuth; zobacz Używanie klucza z klientem MCP."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Zawęź klucz do jednego języka"
+    }
+   },
+   {
+    "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Klucz można zawęzić do jednego języka. Ma wtedy tylko uprawnienia używane w obrębie języka: content, SEO, publikowanie, dyskusję i formularze. Jeśli Twoje własne nadanie ma język, język klucza musi być z nim zgodny."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Operacje dotyczące całej witryny, takie jak ustawienia, analytics, menu i metadane multimediów, odrzucają klucz z językiem; do zadań dla całej witryny użyj osobnego klucza bez języka. Utworzenie tłumaczenia zapisuje inny język, więc wymaga konta i klucza bez języka."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Wystaw klucz z sesji Desk właściciela"
+    }
+   },
+   {
+    "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Wybierz rozpoznawalną nazwę usługi, uprawnienia, opcjonalny język i jawny termin ważności do 90 dni naprzód. Wystawienie odrzuca uprawnienie, którego nie masz. Utwórz klucz i przekaż jednorazowo wyświetlone poświadczenie bezpośrednio do menedżera sekretów po stronie serwera usługi. Tylko właściciel może go utworzyć, ograniczyć lub zrotować. Operator witryny może przeglądać ograniczone metadane i unieważnić cudzy klucz na ekranie szczegółów tego użytkownika."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Odczytaj zapisany artykuł i zachowaj jego wersję"
+    }
+   },
+   {
+    "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Niech usługa wyśle pojedynczy nagłówek "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " w żądaniu GET do "
+         },
+         {
+          "type": "text",
+          "text": "/api/v1/content/{id}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " na origin Desk. Udana odpowiedź zawiera bieżący artykuł, rzutowane dane do edycji oraz silny nagłówek "
+         },
+         {
+          "type": "text",
+          "text": "ETag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " w cudzysłowie. Zachowaj artykuł i jego znacznik z tej samej odpowiedzi. HEAD przydaje się do sprawdzenia wersji bez pobierania treści."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Traktuj odpowiedź jako prywatną treść szkicu. Nie umieszczaj sekretu w adresach URL, kodzie przeglądarki, logach ani zapisanych zrzutach żądań. Serwer przechowuje tylko weryfikator. Po zamknięciu jednorazowego wyświetlenia lista kluczy pokazuje metadane i nie pozwala odzyskać poświadczenia."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "988508db-e240-4802-88b0-3b30c1a3e1ac",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Zapisz zmianę szkicu"
+    }
+   },
+   {
+    "id": "6153db98-8f95-423f-abf8-81aa31066b2a",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Wyślij edytowany JSON artykułu w żądaniu PUT, podając w If-Match bieżący silny ETag artykułu, a nie identyfikator wersji. Zapis korzysta z wbudowanego compare-and-swap, bieżącej walidacji pól i układu oraz Twoich bieżących uprawnień. Udana odpowiedź wskazuje zatwierdzoną wersję; nieaktualny zapis zwraca 412 z bieżącą wersją. Nieprawidłowe poświadczenia nie otrzymują treści szkicu ani bieżącego ETag, nawet przy HEAD lub błędzie."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Zachowaj odwołania i przeglądaj wcześniejsze wersje"
+    }
+   },
+   {
+    "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Zapisany szkic może zachować swoje niezmienione, kwalifikujące się odwołania. Klucz nie może wybrać nowej wersji prywatnego pliku multimedialnego, także gdy właścicielem jest operator witryny. Wbudowana walidacja pól i układu nadal obowiązuje. Z uprawnieniem media listMedia i listMediaVersions ujawniają metadane prywatnych multimediów, ale nie bajty plików, podglądy ani pobrania."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Zażądaj /api/v1/content/{id}/revisions?limit=10, aby uzyskać podsumowania od najnowszych. W następnym wywołaniu przekaż zwróconą wartość next jako before. Domyślna strona ma 20 pozycji, a dozwolony limit to 1–100. Wymienioną dodatnią wersję odczytasz pod /api/v1/content/{id}/revisions/{revision}. Szczegóły są prywatne i nie zawierają ETag bieżącego szkicu. Historia nie daje ani przywracania, ani dostępu do przywoływanych multimediów lub artykułów."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "983fd9fc-c5ea-4737-b0b7-6c27449bba2c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Odczytuj raporty i eksporty analytics"
+    }
+   },
+   {
+    "id": "d10da1f0-59b8-4bbe-83f6-675b042240bd",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Klucz z uprawnieniem analytics odczytuje raporty, odczytuje i zmienia ustawienia analytics oraz eksportuje CSV. Raporty są prywatne, no-store i używają dat z kalendarza witryny oraz liczników na żywo. Zmiana ustawień wymaga dokładnego ETag w If-Match; autoryzowany, ale nieaktualny zapis zwraca 409 z bieżącym ETag. Eksporty zachowują wbudowaną kolejność i znakowanie dla arkuszy kalkulacyjnych oraz są ograniczone do 100 000 wierszy i 16 MiB; po przekroczeniu limitu zawęź zakres."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Używanie klucza z klientem MCP"
+    }
+   },
+   {
+    "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Niektóre agenty nie obsługują OAuth i wysyłają tylko stałe nagłówki, jak agent chmurowy GitHub Copilot. Taki klient może wywołać zdalny adres MCP witryny, czyli adres Desk z dopiskiem "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", z "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer <key>",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", gdy zdalny MCP jest skonfigurowany. Przez MCP klucz odczytuje i wprowadza tylko zmiany w szkicach: tworzy i zapisuje szkice, tworzy tłumaczenia, przywraca wersję jako szkic, szkic SEO i prywatny fokus, prośby o recenzję i komentarze, szkice z przesłań formularzy oraz prywatne przesyłanie, importowanie i generowanie obrazów, gdy klucz ma "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " bez języka."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Klucz nigdy nie publikuje, nie cofa publikacji, nie planuje ani nie przenosi do kosza, nigdy nie zmienia ustawień, menu, taksonomii, dyskusji ani ról i nie może prosić o zatwierdzenie publikacji. Utwórz klucz z terminem ważności nie dłuższym niż 30 dni od utworzenia. Dłużej ważny klucz nadal działa przez HTTP, ale jest odrzucany przez MCP. Twoja bieżąca rola nadal ogranicza każde wywołanie, a klucz nigdy nie ma uprawnienia Łączenie agentów AI. Dla każdego agenta obsługującego OAuth preferuj połączenie agenta."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Rotuj, ograniczaj lub unieważniaj"
+    }
+   },
+   {
+    "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Rotacja natychmiast zastępuje poświadczenie pod tą samą tożsamością klucza. Skoordynuj aktualizację w menedżerze sekretów, bo stara wartość przestaje działać, gdy tylko rotacja zostanie zatwierdzona. Uprawnienia, język i termin ważności pozostają bez zmian. Ograniczenie może usunąć uprawnienia, dodać język do klucza bez języka lub skrócić okres ważności; nie może rozszerzyć klucza. Aby uzyskać szerszy dostęp, wystaw nowy klucz."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Desk używa wymienionej wersji klucza przy zmianach cyklu życia. Kod 412 przy zmianie klucza oznacza, że trzeba ponownie wczytać listę kluczy. Kod 412 przy zapisie szkicu oznacza, że trzeba ponownie odczytać artykuł. Jeśli odpowiedź na utworzenie lub rotację zaginie, najpierw sprawdź listę kluczy, a w razie potrzeby zrotuj lub unieważnij dany klucz."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Diagnozuj odrzucone żądanie lub limit wystawiania"
+    }
+   },
+   {
+    "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Użyj skonfigurowanego origin administracyjnego HTTPS i klienta HTTP po stronie serwera. Pomiń nagłówek Origin przeglądarki i pliki cookie sesji Desk. Żądania z nagłówkiem Origin lub z niejednoznacznymi poświadczeniami są odrzucane. Reverse proxy musi ogłaszać zamierzony origin administracyjny. Jawny HTTP na localhost lub loopback to wyjątek na potrzeby programowania."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Zanim uznasz, że UUID jest błędny, sprawdź ważność, unieważnienie, bieżącego właściciela oraz uprawnienia i język klucza. Limity wystawiania to 25 nieunieważnionych kluczy na właściciela i 1000 na witrynę. Wygasłe lub nieprawidłowe wiersze mogą nadal się wliczać do czasu ich wycofania. Osobne limity przechowywanych wierszy to 250 na właściciela i 10 000 na witrynę. Unieważnione wiersze kwalifikują się do usunięcia po 90 dniach, ze stopniowym czyszczeniem. Limity częstotliwości żądań obowiązują osobno dla każdego procesu obsługującego."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Reaguj na ujawnienie, wylogowanie i przywrócenie"
+    }
+   },
+   {
+    "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Unieważnij ujawniony klucz bezpośrednio. Wylogowanie właściciela z Desk pozostawia niezależny klucz aktywnym. Wbudowane przywrócenie usuwa skopiowane weryfikatory i zmienia epokę przywracania. Po sprawdzeniu przywrócenia zaloguj się w nowej sesji Desk i wystaw nowy klucz do zadania."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Czas ostatniego użycia ma charakter informacyjny i nigdy nie wydłuża ważności. Usługa zapisuje ograniczone metadane operacyjne w osobnych pulach zdarzeń cyklu życia i żądań. Duża aktywność może wypchnąć zdarzenia przed stopniowym czyszczeniem po 90 dniach. Lista kluczy w Desk pokazuje bieżące metadane, bez przeglądarki historii zdarzeń."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Zaktualizuj witrynę, która ma już klucze"
+    }
+   },
+   {
+    "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Aktualizacja wprowadzająca klucze oparte na uprawnieniach odmawia uruchomienia, dopóki jakikolwiek klucz jest aktywny. Przed aktualizacją unieważnij aktywne klucze, a potem wystaw nowe klucze do każdego zadania. Wycofane klucze zachowują metadane, ale nie mają żadnych uprawnień."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Skorzystaj z wykonywalnych przykładów"
+    }
+   },
+   {
+    "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Dołączone przykłady pokazują wykrywanie, tworzenie szkiców, recenzje, zmiany SEO, publikację warunkową, harmonogramy i zmiany menu. Przechowuj przykładowe poświadczenia w zmiennych środowiskowych serwera i zastąp identyfikatory z przykładów sprawdzonymi wartościami. Omówienie analytics zawiera syntetyczne zrzuty ekranu Desk i kod raportowania."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Źródło w repozytorium rdzenia: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/editorial-api.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Źródło w repozytorium rdzenia: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/integrations.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "api.integration-keys"
 }

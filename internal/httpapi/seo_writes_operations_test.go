@@ -49,7 +49,7 @@ func TestSEOWritesHTTPMCPContract(t *testing.T) {
 	}
 	issued, err := s.CreatePersonalKey(ctx, authority, "Search protocol", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
-	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Search client", RedirectURIs: []string{"https://client.example/cb"}}}})
+	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: storage.AgentScopeNames(), RefreshTokens: true, Clients: []oauthserver.Client{{ID: "client", Name: "Search client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
 	config, err := s.ConfigureRemoteMCP(ctx, site, 0, true, protocol.Fingerprint())
 	must(err)
@@ -59,11 +59,11 @@ func TestSEOWritesHTTPMCPContract(t *testing.T) {
 	verifier := strings.Repeat("A", 43)
 	challenge, err := oauthserver.PKCEChallenge(verifier)
 	must(err)
-	pending, err := s.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: "admin:read admin:write"})
+	pending, err := s.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: strings.Join(storage.AgentScopeNames(), " ")})
 	must(err)
 	code, codeDigest, err := oauthserver.NewSecret(nil)
 	must(err)
-	grant, err := s.ApproveRemoteMCP(ctx, storage.RemoteMCPApproval{SiteID: site, PendingID: pending.ID, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: codeDigest, Operations: all})
+	grant, err := approveAgent(ctx, s, authority, storage.AgentApproval{SiteID: site, PendingID: pending.ID, ActorID: actor, SessionDigest: digest, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: codeDigest, ClientName: "Test client"}, all)
 	must(err)
 	form := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "client_id": {"client"}, "redirect_uri": {"https://client.example/cb"}, "resource": {"https://desk.example/mcp"}, "code_verifier": {verifier}}
 	request := httptest.NewRequest("POST", "https://desk.example/oauth/token", strings.NewReader(form.Encode()))
@@ -150,9 +150,11 @@ func TestSEOWritesHTTPMCPContract(t *testing.T) {
 	list := rpc("tools/list", map[string]any{})
 	var tools []struct{ Name string }
 	must(json.Unmarshal(list["tools"], &tools))
-	if len(tools) != 7 {
-		t.Fatal("SEO discovery widened")
+	toolNames := []string{}
+	for _, tool := range tools {
+		toolNames = append(toolNames, tool.Name)
 	}
+	assertAgentTools(t, toolNames, all)
 	typ := uuid.New()
 	must(s.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "seo", Key: "post", Label: "SEO"}))
 	original := []byte(`{"format":"pressprout.blocks","version":1,"blocks":[],"seo":{"noarchive":true}}`)
@@ -277,7 +279,7 @@ func TestSEOWritesHTTPMCPContract(t *testing.T) {
 	must(err)
 	result, err = s.WriteSEOOperation(ctx, oauth, "setArticleSEOFocus", item.ContentID, 3, storage.SEOWriteInput{Focus: storage.SEOFocusGroups{Phrases: []string{"OAuth actor"}}})
 	must(err)
-	must(s.RevokeRemoteMCP(ctx, site, actor, grant, digest))
+	must(s.RevokeAgentConnection(ctx, authority, grant))
 	if _, err = seowriteservice.EncodeAndFence(ctx, s, result, "setArticleSEOFocus", result.Data); err == nil {
 		t.Fatal("revoked OAuth released committed SEO receipt")
 	}

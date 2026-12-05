@@ -1,6 +1,6 @@
 # Personal integration keys
 
-Personal integration keys are owner-managed server-to-server credentials. A key holds a subset of its owner's capabilities, may be narrowed to one language, and expires. Every request also needs the owner's current grant, so a key never does more than its owner can do at that moment. Keys do not authorize MCP tools; delegated MCP has its own explicit consent.
+Personal integration keys are owner-managed server-to-server credentials. A key holds a subset of its owner's capabilities, may be narrowed to one language, and expires. Every request also needs the owner's current grant, so a key never does more than its owner can do at that moment. A key may also authorize an MCP client that cannot do OAuth, for reading and draft-only changes; see [Use a key with an MCP client](#use-a-key-with-an-mcp-client). A key never holds the agents capability: connecting an AI agent with OAuth is described in [Remote MCP](remote-mcp.md#agent-connections).
 
 ## Issue and manage
 
@@ -45,6 +45,21 @@ Read, save and buffered response release recheck native authority, the key revis
 History lists use an optional positive before revision and limit from 1 to 100 (default 20). They return native summaries newest first and an exclusive next cursor. Detail decodes the retained schema. Responses remain private, no-store and carry no current-draft ETag; HEAD returns no body. History grants no revision restore, private-media delivery or referenced-article read operation.
 
 Each operation's request and response shape, limits and replay rules are in the OpenAPI document; the delegated MCP equivalents are in [Remote MCP](remote-mcp.md).
+
+## Use a key with an MCP client
+
+Some agents cannot do OAuth and send only fixed headers, such as the GitHub Copilot cloud agent. Such
+a client may call the site's remote MCP endpoint `/mcp` with `Authorization: Bearer <key>` when remote
+MCP is configured. Over MCP a key gets only reads and draft-only writes: creating and saving drafts,
+creating translations, restoring a revision as a draft, draft SEO and private focus, review requests
+and comments, drafts from form submissions, and private media uploads, imports and image generation
+when the key holds media without a language. It never publishes, unpublishes, schedules, trashes, changes settings,
+menus, taxonomy, discussion or roles, and it cannot ask for publication approval. The key must live at
+most 30 days in total (from creation to expiry); a longer key keeps working over HTTP but is refused
+over MCP. The owner's current grant and the key's capabilities and language still apply on every
+call, and history records the owner as the editor. Prefer [agent connections](remote-mcp.md#agent-connections)
+for any agent that supports OAuth: they need the owner's consent per agent, end on sign-out and route
+publication through the approval inbox.
 
 ## Transport and requests
 

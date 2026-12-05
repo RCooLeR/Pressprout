@@ -1,349 +1,589 @@
 {
-  "status": "draft",
-  "locale": "hu",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "hu",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "5dacfcd3-756c-55ee-928a-7429cfc8f18a",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Korlátozott cikkjogosultságok"
-        }
-      },
-      {
-        "id": "3840809b-09e5-5389-8c7a-456d937b46f6",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Az aktuális cikk vagy a megőrzött verziók olvasásához a kulcs Bearer-hitelesítő adatként szolgál; az előzményekhez külön history jogosultság kell. Vázlatot csak akkor menthet, ha az article és a save is engedélyezett; a mentés soha nem teszi közzé a cikket. A kulcs nem hoz létre vázlatokat, nem böngészi a tartalomjegyzéket, nem olvas vagy választ ki privát médiát, nem kezeli API-n keresztül a kulcsokat, és nem ad MCP-hozzáférést. Nem általános rendszergazdai hitelesítő adat.A history jogosultság különáll az article és save jogtól. Egy régi article- vagy save-kulcs szűkítése nem ad hozzá history jogot; ehhez új, history jogosultságot tartalmazó kulcsot kell kiadni. A csak history jogú kulcs nem olvashatja GET-tel az aktuális cikket, és nem menthet piszkozatot PUT-tal. A legutóbb megőrzött verzió az aktuális piszkozatot is tartalmazhatja, ezért az előzmények olvasása privát tartalomhoz ad hozzáférést."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Ezek a szűrők konkrét tartalomhoz kötött műveletekre vonatkoznak: cikk olvasása és mentése, cikkelőzmények, valamint egy adott elemhez tartozó megjegyzések moderálása. Az elemzési jogok a teljes webhelyre szólnak, nincs tartalomszűrőjük, és vegyes kulcsban sem kombinálhatók szűrőkkel."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "41ff3760-fbf3-57ba-b044-8048365cb9a9",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "A tulajdonos jelenlegi jogai érvényesek"
-        }
-      },
-      {
-        "id": "c5a6c327-1a5e-50de-9352-b66af2070725",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A kulcs olvasási műveletei az article, a history vagy mindkettő lehetnek. save csak az article mellett adható hozzá, mert a mentéshez cikkhozzáférés kell. Legalább egy műveletnek aktívnak kell maradnia. A jogosultságok szűkítése eltávolíthat műveleteket, de nem adhat hozzá újakat; szélesebb hozzáféréshez külön kulcsot kell kiadni. Minden kérést a tulajdonos aktuális szerepköre és erőforrás-jogosultságai szerint ellenőriz a rendszer; az aktív séma, a mezők láthatósága, a szerkesztési szabályok és a natív ellenőrzés továbbra is érvényes. A tulajdonos jogainak vagy hitelesítőadat-generációjának változása érvénytelenítheti a meglévő kulcsokat.A listát GET vagy HEAD metódussal kérd le a /api/v1/content/{id}/revisions útvonalon, a részleteket pedig GET vagy HEAD metódussal a /api/v1/content/{id}/revisions/{revision} útvonalon. A before nem kötelező, de pozitív értékű; a limit 1–100, alapértéke 20. Az összefoglalók a legújabbtól indulnak, a következő kurzor kizáró; a revision értékének pozitívnak kell lennie. A szerver a megőrzött verziót a hozzá mentett séma és a kérelmező aktuális mező-megjelenítési jogosultságai szerint adja vissza. A válaszok privátak, nem gyorsítótárazhatók, nem tartalmazzák az aktuális vázlat ETag-jét, a HEAD pedig nem ad törzset. A kulcs nem állíthat vissza vagy tehet közzé verziót, nem olvashat privát médiát vagy hivatkozott cikket."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "0be1b62e-eccd-50d7-9f5c-a0f309c457c9",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Szűrők tartalomspecifikus műveletekhez"
-        }
-      },
-      {
-        "id": "d0996ab5-ebcc-5531-a695-c31a8d418c37",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A kulcsot nyelv, tartalomtípus és cikk szerint is korlátozhatja. Minden megadott feltételnek teljesülnie kell, a tulajdonos aktuális jogain belül. Az üres feltétel nem bővíti a hozzáférést. A típuskorlátozás az új cikkhivatkozásokra is kiterjed, és más típusú újrafelhasználható szakasz hozzáadását is megakadályozza."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "fc16d209-a510-514b-94e9-cad59dfc8b2b",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Privát média nem választható"
-        }
-      },
-      {
-        "id": "7e51f903-c1fb-5f32-a8c4-12402458df9b",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A kulcs nem választhat privát média új verziót, és olvasási vagy kiválasztási jogot sem ad, még akkor sem, ha tulajdonosa a webhely üzemeltetője. A változatlan meglévő médiahivatkozásokra a szokásos piszkozat-szabályok vonatkoznak. Az új hivatkozásoknak meg kell felelniük a kulcs szűrőinek. A mentés a meglévő cikk-JSON-t és a rendes mező-, elrendezés- és verzióellenőrzéseket használja."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "245aa664-e4d9-5495-85f0-9d120524ee40",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "A tulajdonos a Deskben kezelheti"
-        }
-      },
-      {
-        "id": "eea2421e-4d91-5eb7-9075-5fede4a4a4ec",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A saját Desk-profiljában nyissa meg az integrációs kulcsok részt. Kulcsot létrehozni, rotálni vagy szűkíteni csak a tulajdonos tud. Az üzemeltetők a felhasználói adatlapon korlátozott metaadatokat tekinthetnek meg és visszavonhatják a kulcsot, de nem bocsáthatják ki, nem rotálhatják és nem szűkíthetik más helyett. A kezeléshez Desk-munkamenet és CSRF-védelem kell."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "75b5d8fd-34bf-5697-a594-ff701bbd11d9",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Kezelési útvonalak"
-        }
-      },
-      {
-        "id": "cc22e9db-e0c4-5454-a3b6-14bc2c506d7c",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A tulajdonos Desk-munkamenettel használja a GET és POST /api/v1/session/integration-keys, PUT /api/v1/session/integration-keys/{key}/policy, POST /api/v1/session/integration-keys/{key}/rotate és DELETE /api/v1/session/integration-keys/{key} útvonalakat. Az üzemeltető GET /api/v1/users/{id}/integration-keys és DELETE /api/v1/users/{id}/integration-keys/{key} műveletet végezhet. Ezek az útvonalak nem fogadnak integrációs kulcsot."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "785378ec-71b8-5ec8-bdb8-64efe2252ae5",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "A titok csak egyszer látható"
-        }
-      },
-      {
-        "id": "c29a3af4-2d82-5cd5-802b-256892f28f32",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Sikeres létrehozás vagy rotálás után a Bearer-titok egyszer jelenik meg. A listák nem küldik vissza sem a titkot, sem annak ellenőrző értékét. Formátuma: ppk1_<UUID>_<43-character base64url secret>. Mentse a kiszolgálón működő szolgáltatás titokkezelőjébe. Ne tedd böngészőkódba, URL-be, forráskezelésbe, képernyőképbe vagy naplóba. Az elveszett titok nem jeleníthető meg újra."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "2fb44ade-e92c-508d-aaba-590d7aec24ea",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Biztonságos továbbítás és módosítás"
-        }
-      },
-      {
-        "id": "2ef66fd9-0833-59f7-bece-1b8ffb0fe341",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Egy szerveroldali HTTP-kliens használja a beállított HTTPS Desk-originjét. A GET /api/v1/content/{id} kéréshez küldjön egyetlen Authorization: Bearer <credential> fejlécet, Origin fejléc és Desk-munkamenet-süti nélkül; az ilyen vagy kétértelmű hitelesítőadat-kombinációt a szerver elutasítja. A válasz az aktuális, a tulajdonos és a mezőjogok által szűrt cikket, valamint egy idézőjeleket is tartalmazó erős ETag fejlécet ad. A HEAD ugyanazt a verziót ellenőrizheti törzs letöltése nélkül. A választ kezelje privát piszkozatként."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Mentéshez induljon ki ugyanebből a lekért szerkeszthető objektumból, módosítsa a kívánt mezőt, és őrizze meg a többi szerkeszthető bemenetet is: például a cím módosításakor vigye tovább a slugot, törzset, mezőértékeket, taxonómiát, elrendezést, kiemelt képet és modulbeállításokat. Küldje a teljes natív cikk-JSON-t a PUT /api/v1/content/{id} útvonalra, az olvasott ETag pontos értékével az If-Match fejlécben; revíziószám nem megfelelő előfeltétel. A sikeres válasz az elmentett revíziót azonosítja, a nyilvánosan kiválasztott változat pedig nem változik. A 412 azt jelenti, hogy a piszkozat közben módosulhatott: olvassa be az új állapotot, hasonlítsa össze a szándékolt változtatással, és csak tudatos döntés után küldje újra. Elveszett válasz után először olvassa vissza az állapotot, mert a mentés már sikerülhetett. Kulcsjogosultság módosításakor külön a lista aktuális verzióját használja; 412 után töltse újra a kulcslistát. A rotálás azonnal letiltja a régi titkot, nincs átfedési idő."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "dd3dfaeb-fdde-5618-874b-9a8564837bde",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Lejárat, keretek és helyreállítás"
-        }
-      },
-      {
-        "id": "c2d3763f-87cd-5959-a457-0dbf627bc19e",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Állítson be legfeljebb 90 napos lejáratot. A befogadási korlát tulajdonosonként 25 vissza nem vont kulcssor, webhelyenként 1 000. A lejárt vagy a tulajdonosi generáció változása miatt érvénytelen sorok a korlátozott kivezetésig beleszámítanak; a lejárat önmagában nem szabadít fel azonnal befogadási kapacitást. A kivezetés csak a befogadási keretet szabadítja fel, a megőrzött sorokét nem: ezek korlátja tulajdonosonként 250, webhelyenként 10 000, amíg a karbantartás nem törli a régi sorokat. A visszavont sor a visszavonás után 90 nappal törölhető; a takarítás fokozatos, a pontos nap nem garantált. A Deskből kijelentkezés nem von vissza kulcsot. Jogosultságváltozás, lejárat vagy helyreállítás érvénytelenítheti; ellenőrzés után hozzon létre újat. Az audit nem tárol titkot vagy cikket, kapacitáshiánykor korábban törölhet eseményeket, és nincs Desk-nézete. Az utolsó használat nem hosszabbítja meg a kulcsot. A kérések sebességkorlátja külön érvényes, kiszolgálófolyamatonként. A kezelési és kéréses események külön, korlátozott naplókba kerülnek; nagy forgalom esetén egyes események a fokozatos, 90 napos takarítás előtt kieshetnek."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "bbe10ba6-fa87-414a-923f-f6ceca0ff17b",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Teljes webhelyre szóló elemzési jogok"
-        }
-      },
-      {
-        "id": "289e84a5-66fd-4edd-a144-d110a57de725",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Csak a szükséges 11 műveletet engedélyezze: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings és exportAnalytics. A getAnalyticsArticle is teljes webhelyjogot kíván. A tulajdonosnak teljes webhelyre szóló operator/editor/publisher jogosultság vagy draft-read és edit vagy publish jogú egyéni szerepkör kell; a korlátozott szerkesztő, fordító és általános piszkozatolvasó nem elegendő. A beállítások különállnak: getAnalyticsSettings olvassa a GET /api/v1/analytics/settings útvonalat és az ETaget; setAnalyticsSettings az enabled és not_found_monitor értékeket írja a pontos ETaggel az If-Match mezőben. HTTP 409 újraolvasást kíván. exportAnalytics hozzáférést ad a GET /api/v1/analytics/export.csv művelethez, legfeljebb 100 000 sorral és 16 MiB-bal; a CSV megőrzi a sorrendet és az escape-elést. A JSON-jelentések felső határa 32 MiB."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A beállításokhoz a tulajdonosnak teljes webhelyre szóló operátori joga szükséges."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A művelet-előbeállítások a kulcs kiadásakor az akkori pontos műveletazonosítókra és szemantikai verziókra oldódnak fel; a kulcs ezeket az operation_versions mezőben tárolja. A kulcsrotáció megőrzi a verziókat. A jogosultságok szűkítése nem adhat hozzá jogokat és nem bővítheti a szűrőket. Az előbeállítás későbbi bővítése vagy új szemantikai verzió nem terjeszti ki a meglévő kulcsot; további jogokhoz új kulcsot adjon ki."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "Kulcsok cikkekhez és elemzésekhez",
-  "topic_id": "api.integration-keys"
+    "attrs": {
+     "level": 2,
+     "text": "Döntse el, mit tehet a kulcs"
+    }
+   },
+   {
+    "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A személyes kulcs a jogosultságai egy részhalmazát tartalmazza: ugyanazokat a területi jogosultságokat, mint a szerepkörök, például content, seo, publish, media, analytics vagy settings. Csak azokat a területeket válassza, amelyekre a szolgáltatásnak szüksége van. Minden kéréshez a jelenlegi jogosultsága is kell, így a kulcs soha nem tehet többet, mint a fiókja az adott pillanatban."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Minden művelethez egy jogosultság kell. A piszkozatok olvasása és előnézete, a változatelőzményekkel együtt, a content, a SEO vagy a közzététel jogosultsággal jár; a cikktartalom mentéséhez content kell. A csak SEO-jogú kulcs olvassa a piszkozatokat és menti a SEO-mezőket, de a cikktartalmat nem tudja menteni. A képek kiválasztásához írás közben media vagy piszkozatolvasás kell. A kulcs olyan MCP-kliens kiszolgálására is alkalmas, amely nem tud OAuth-ot; lásd: Kulcs használata MCP-klienssel."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Korlátozza a kulcsot egy nyelvre"
+    }
+   },
+   {
+    "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A kulcs egyetlen nyelvre korlátozható. Ekkor csak a nyelven belül használt jogosultságokat tartalmazza: tartalom, SEO, közzététel, vita és űrlapok. Ha az Ön saját jogosultsága nyelvhez kötött, a kulcs nyelvének egyeznie kell vele."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Az egész webhelyre vonatkozó műveletek, például a beállítások, az analitika, a menük és a média metaadatai, elutasítják a nyelvhez kötött kulcsot; egész webhelyes feladathoz használjon külön, nyelv nélküli kulcsot. A fordítás létrehozása másik nyelvre ír, ezért nyelv nélküli fiók és kulcs kell hozzá."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "A kulcs kiállítása a tulajdonos Desk-munkamenetéből"
+    }
+   },
+   {
+    "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Válasszon felismerhető szolgáltatásnevet, jogosultságokat, opcionális nyelvet és egyértelmű lejáratot legfeljebb 90 napra előre. A kiállítás elutasítja azt a jogosultságot, amellyel Ön nem rendelkezik. Hozza létre a kulcsot, és az egyszer megjelenített hitelesítő adatot közvetlenül a szolgáltatás szerveroldali titokkezelőjébe vigye át. Csak a tulajdonos hozhatja létre, szűkítheti vagy forgathatja. A webhely üzemeltetője korlátozott metaadatokat tekinthet meg, és visszavonhatja más kulcsát a felhasználó részletező képernyőjén."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "A mentett cikk olvasása és verziójának megőrzése"
+    }
+   },
+   {
+    "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A szolgáltatás egyetlen "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " fejlécet küldjön egy GET kérésben a "
+         },
+         {
+          "type": "text",
+          "text": "/api/v1/content/{id}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " címre a Desk eredetén. A sikeres válasz tartalmazza az aktuális cikket, a szerkeszthető vetített adatokat és egy idézőjelbe tett erős "
+         },
+         {
+          "type": "text",
+          "text": "ETag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " fejlécet. A cikket és az ETag-et ugyanabból a válaszból tartsa meg. A HEAD hasznos a verzió ellenőrzésére a törzs fogadása nélkül."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A választ privát piszkozattartalomként kezelje. A titkot tartsa távol az URL-ektől, a böngészőkódtól, a naplóktól és a mentett kéréselfogásoktól. A szerver csak ellenőrzőt őriz. Miután az egyszeri megjelenítés bezárult, a kulcslista metaadatokat mutat, a hitelesítő adat nem állítható vissza."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "988508db-e240-4802-88b0-3b30c1a3e1ac",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Piszkozatmódosítás mentése"
+    }
+   },
+   {
+    "id": "6153db98-8f95-423f-abf8-81aa31066b2a",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A szerkesztett cikk JSON-ját PUT kérésben küldje el, az If-Match fejlécben a cikk aktuális erős ETag-ével, nem változatazonosítóval. A mentés a natív compare-and-swap eljárást, az aktuális mező- és elrendezésellenőrzést és az Ön aktuális jogosultságát használja. A sikeres válasz azonosítja a rögzített változatot; az elavult mentés 412-t ad vissza az aktuális verzióval. Érvénytelen hitelesítő adatok nem kapnak piszkozattörzset vagy aktuális ETag-et, még HEAD vagy hiba esetén sem."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Hivatkozások megőrzése és korábbi változatok megtekintése"
+    }
+   },
+   {
+    "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A mentett piszkozat megtarthatja változatlan, jogosult hivatkozásait. A kulcs nem választhat új privát médiaverziót, akkor sem, ha a tulajdonos webhelyüzemeltető. A natív mező- és elrendezésellenőrzés továbbra is érvényes. A media jogosultsággal a listMedia és a listMediaVersions a privát média metaadatait mutatja, nem a fájlbájtokat, az előnézeteket vagy a letöltéseket."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Kérje a /api/v1/content/{id}/revisions?limit=10 címet a legújabbtól induló összefoglalókhoz. A visszaadott next értéket a következő hívásban adja át, mint korábban. Az alapértelmezett oldalméret 20, a megengedett limit 1–100. Egy listázott pozitív változatot a /api/v1/content/{id}/revisions/{revision} címen olvasson. A részletek privátak, és nem tartalmaznak az aktuális piszkozathoz tartozó ETag-et. Az előzmények nem adnak sem visszaállítást, sem hozzáférést a hivatkozott médiához vagy cikkekhez."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "983fd9fc-c5ea-4737-b0b7-6c27449bba2c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Analitikai jelentések és exportok olvasása"
+    }
+   },
+   {
+    "id": "d10da1f0-59b8-4bbe-83f6-675b042240bd",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Az analytics jogosultságú kulcs jelentéseket olvas, analitikai beállításokat olvas és módosít, és CSV-t exportál. A jelentések privátak, no-store jellegűek, és a webhely naptári dátumait és élő számlálókat használnak. A beállítások módosításához a pontos ETag kell az If-Match fejlécben; jogosult, de elavult írás 409-et ad vissza az aktuális ETag-gel. Az exportok megőrzik a natív sorrendet és a táblázatkezelői escape-elést, és legfeljebb 100 000 sorra és 16 MiB-ra korlátozottak; ha ezt túllépi, szűkítse a tartományt."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Kulcs használata MCP-klienssel"
+    }
+   },
+   {
+    "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Egyes ügynökök nem tudnak OAuth-ot, és csak rögzített fejléceket küldenek, például a GitHub Copilot cloud agent. Egy ilyen kliens meghívhatja a webhely távoli MCP-címét, vagyis a desk címét kiegészítve "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "-vel, az "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer <key>",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " fejléccel, ha a távoli MCP be van állítva. MCP-n keresztül a kulcs olvas és csak piszkozatot érintő módosításokat végez: piszkozatok létrehozása és mentése, fordítások létrehozása, változat visszaállítása piszkozatként, piszkozat-SEO és privát fókusz, felülvizsgálati kérések és megjegyzések, piszkozatok űrlapbeküldésekből, valamint privát médiafeltöltések, importok és képgenerálás, ha a kulcs "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " jogosultsággal rendelkezik nyelv nélkül."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A kulcs soha nem tesz közzé, nem von vissza közzétételt, nem ütemez és nem helyez a kukába, nem módosít beállításokat, menüket, taxonómiát, vitát vagy szerepköröket, és nem kérhet közzétételi jóváhagyást. Olyan lejárattal hozza létre a kulcsot, amely legfeljebb 30 nappal a létrehozás után van. A hosszabb élettartamú kulcs HTTP-n továbbra is működik, de MCP-n elutasításra kerül. Az Ön aktuális szerepköre továbbra is korlátoz minden hívást, és a kulcs soha nem rendelkezik a Connect AI agents jogosultsággal. OAuth-ot támogató ügynök esetén inkább ügynökkapcsolatot válasszon."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Forgatás, szűkítés vagy visszavonás"
+    }
+   },
+   {
+    "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A forgatás azonnal lecseréli a hitelesítő adatot ugyanazon kulcsazonosság alatt. Egyeztesse a titokkezelő frissítését, mert a régi érték megszűnik működni, amint a forgatás rögzül. A jogosultságok, a nyelv és a lejárat változatlanok maradnak. A szűkítés eltávolíthat jogosultságokat, nyelvet adhat egy nyelv nélküli kulcshoz, vagy rövidítheti az élettartamot; kulcsot nem bővíthet. Több hozzáféréshez adjon ki új kulcsot."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A Desk a kulcs listázott verzióját használja az életciklus-módosításokhoz. A kulcsmódosításnál kapott 412 a kulcslista újratöltését igényli. A piszkozatmentésnél kapott 412 a cikk újraolvasását igényli. Ha egy létrehozási vagy forgatási válasz elvész, először a kulcslistát vizsgálja meg, majd szükség esetén forgassa vagy vonja vissza az érintett kulcsot."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Elutasított kérés vagy kiállítási korlát diagnosztizálása"
+    }
+   },
+   {
+    "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Használja a beállított HTTPS adminisztrációs eredetet és szerveroldali HTTP-klienst. Hagyja el a böngésző Origin fejlécét és a Desk-munkamenet sütiket. Az Origin fejlécet vagy kétértelmű hitelesítő adatokat tartalmazó kéréseket elutasítjuk. A fordított proxynak a szándékolt adminisztrációs eredetet kell hirdetnie. A kifejezett localhost vagy loopback HTTP fejlesztési kivétel."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ellenőrizze a lejáratot, a visszavonást, az aktuális tulajdonost, a kulcs jogosultságait és nyelvét, mielőtt azt feltételezné, hogy az UUID hibás. A kiállítás korlátai tulajdonosonként 25, webhelyenként 1000 visszavonatlan kulcs. A lejárt vagy érvénytelen sorok a kivonásukig még beleszámíthatnak. Külön megőrzött sorokra vonatkozó korlátok: tulajdonosonként 250, webhelyenként 10 000. A visszavont sorok 90 nap után válnak törölhetővé, fokozatos takarítással. A kérésgyakorisági korlátok külön érvényesek a kiszolgáló folyamatonként."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Kitettség, kijelentkezés és visszaállítás kezelése"
+    }
+   },
+   {
+    "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A kitett kulcsot közvetlenül vonja vissza. A tulajdonos Desk-ből való kijelentkeztetése a független kulcsot aktívan hagyja. A natív visszaállítás törli a másolt ellenőrzőket, és megváltoztatja a visszaállítási korszakot. A visszaállítás ellenőrzése után jelentkezzen be új Desk-munkamenettel, és a feladathoz adjon ki új kulcsot."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Az utolsó használat ideje megfigyelési jellegű, és soha nem hosszabbítja a lejáratot. A szolgáltatás korlátozott működési metaadatokat rögzít külön életciklus- és kéréseseménygyűjtőkben. Nagy aktivitás esetén események kiszorulhatnak a fokozatos 90 napos takarítás előtt. A Desk kulcslistája az aktuális metaadatokat adja, eseménytörténet-megjelenítő nélkül."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Már meglévő kulcsokkal rendelkező webhely frissítése"
+    }
+   },
+   {
+    "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A jogosultságalapú kulcsokat bevezető frissítés nem fut le, amíg bármelyik kulcs aktív. A frissítés előtt vonja vissza az aktív kulcsokat, majd adjon ki új kulcsokat minden feladathoz. A kivont kulcsok megtartják metaadataikat, de jogosultságaik nincsenek."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "A futtatható példák használata"
+    }
+   },
+   {
+    "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A kísérő példák bemutatják a felderítést, a piszkozatok létrehozását, a felülvizsgálatokat, a SEO-módosításokat, a feltételes közzétételt, az ütemezéseket és a menümódosításokat. A mintahitelesítő adatokat szerver környezeti változókban tartsa, és a próbaazonosítókat cserélje felülvizsgált értékekre. Az analitikai bemutató szintetikus Desk-képernyőképeket és jelentéskészítő kódot tartalmaz."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Fő tárolóforrás: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/editorial-api.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Fő tárolóforrás: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/integrations.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+ "title": "Adjon egy szerveroldali integrációnak a jogosultságai egy részét",
+ "topic_id": "api.integration-keys"
 }

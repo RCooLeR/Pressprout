@@ -6,7 +6,6 @@ import (
 	jsonv2 "encoding/json/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"pressprout/internal/diagnosticsservice"
-	"pressprout/internal/storage"
 )
 
 func validDiagnosticArguments(raw []byte) bool {
@@ -16,8 +15,8 @@ func validDiagnosticArguments(raw []byte) bool {
 	var fields map[string]json.RawMessage
 	return len(raw) <= 1024 && jsonv2.Unmarshal(raw, &fields) == nil && fields != nil && len(fields) == 0
 }
-func (s *Server) diagnosticReadTool(ctx context.Context, remote storage.RemoteMCPAuthority, operation string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, operation)
+func (s *Server) diagnosticReadTool(ctx context.Context, remote caller, operation string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, operation)
 	if err != nil {
 		return toolFailure("Operational report is unavailable."), nil
 	}

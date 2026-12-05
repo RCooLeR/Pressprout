@@ -1,458 +1,589 @@
 {
-  "status": "draft",
-  "locale": "fi",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "fi",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "47532e4a-bc35-5923-9f92-4b141ca19625",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Vain rajatut artikkelitoiminnot"
-        }
-      },
-      {
-        "id": "a4614fe6-e141-5dab-979a-21051f65f4bd",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Nykyisen artikkelin tai sen säilytettyjen versioiden lukemiseen käytetään avainta Bearer-tunnisteena; historian luku edellyttää erikseen myönnettyä history-oikeutta. Luonnoksen tallennus onnistuu vain, kun sekä article- että save-oikeus on sallittu; tallennus ei koskaan julkaise artikkelia. Avain ei luo luonnoksia, selaa sisältörekisteriä, lue tai valitse yksityisiä medioita, hallitse avaimia API:n kautta eikä anna MCP-oikeuksia. Se ei ole yleinen ylläpitäjän tunniste.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "history on erillinen oikeus article- ja save-oikeuksista. Vanhan article- tai save-avaimen rajaaminen ei lisää siihen history-oikeutta; myönnä sitä varten uusi avain, jossa history on sallittu. Pelkällä history-oikeudella ei voi lukea nykyistä artikkelia GET-pyynnöllä eikä tallentaa luonnosta PUT-pyynnöllä. Uusin säilytetty versio voi sisältää nykyisen luonnoksen, joten historian lukeminen antaa pääsyn yksityiseen sisältöön.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Nämä suodattimet koskevat sisältökohteeseen rajattuja toimintoja: artikkelin lukua ja tallennusta, artikkelihistoriaa sekä tietyn kohteen kommenttien moderointia. Analytiikkaoikeudet kattavat koko sivuston, niillä ei ole sisältösuodatinta eikä niitä voi yhdistää suodattimiin edes yhdistelmäavaimessa."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "7a85ea80-8ed5-5b7c-96ba-ff82754aafd1",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Omistajan voimassa olevat oikeudet pätevät"
-        }
-      },
-      {
-        "id": "421f98b8-a85d-5290-b37e-b9d521698a51",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Avaintoiminnot voivat olla article, history tai molemmat. save voidaan lisätä vain article-oikeuden kanssa, sillä tallennus edellyttää artikkelin käyttöoikeutta. Vähintään yhden toiminnon on jäätävä voimaan. Oikeuksien rajaaminen voi poistaa toimintoja, ei lisätä niitä; laajempi käyttö vaatii erillisen avaimen. Jokainen pyyntö tarkistetaan omistajan nykyistä roolia ja resurssioikeuksia vasten, ja voimassa oleva rakenne, kenttien näkyvyys, muokkaussäännöt sekä natiivi validointi pätevät edelleen. Omistajan oikeuksien tai tunnistetietojen sukupolven muutos voi mitätöidä avaimia.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "Hae luettelo GET- tai HEAD-pyynnöllä osoitteesta /api/v1/content/{id}/revisions ja versio GET- tai HEAD-pyynnöllä osoitteesta /api/v1/content/{id}/revisions/{revision}. before on valinnainen mutta sen on oltava positiivinen; limit on 1–100, oletus 20. Yhteenvedot ovat uusimmasta alkaen ja seuraava kohdistin on poissulkeva; revision on oltava positiivinen. Palvelin palauttaa säilytetyn version sen tallennetun rakenteen ja pyytäjän nykyisten kenttien katseluoikeuksien mukaisesti. Vastaukset ovat yksityisiä ja välimuistiin tallentamattomia, eivät sisällä nykyisen luonnoksen ETag-arvoa, eikä HEAD palauta runkoa. Avain ei voi palauttaa tai julkaista versiota, lukea yksityistä mediaa eikä lukea viitattuja artikkeleita.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "c1bde8ad-9d2a-5f8c-ae0e-95441b31b106",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Suodattimet sisältökohteisiin rajatuille toiminnoille"
-        }
-      },
-      {
-        "id": "333dff84-750a-55ba-a33b-16d49823734f",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Voit rajata kielen, sisältötyypin ja artikkelin. Kaikki asetetut rajaukset on täytettävä omistajan voimassa olevien oikeuksien lisäksi. Tyhjä rajaus ei laajenna käyttöaluetta. Tyyppirajaus koskee myös uusia artikkeliviittauksia eikä salli toisen tyypin uudelleenkäytettävää osaa."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "b6723d40-0ee9-5a75-8472-4e304b49d6f4",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Yksityiset mediat eivät kuulu mukaan"
-        }
-      },
-      {
-        "id": "10f20960-ea17-582a-8f66-688ed87379d4",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Avain ei voi valita uutta yksityisen median versiota eikä lukea tai valita yksityisiä medioita, vaikka omistaja olisi sivuston ylläpitäjä. Muuttumattomat vanhat viittaukset noudattavat tavallisia luonnossääntöjä. Uusien viittausten on täytettävä avaimen rajaukset. Tallennus käyttää artikkelin nykyistä JSON-muotoa ja tavallisia kenttä-, asettelu- ja versiokontrolleja."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "3dcc3ade-28bd-5068-8700-61b75d9b77f2",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Hallitse Deskissä"
-        }
-      },
-      {
-        "id": "bec1147b-1cd9-549f-b925-579318da4cf0",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Avaa Desk-profiilistasi integraatioavainten näkymä. Vain omistaja voi luoda, kierrättää tai rajata oman avaimensa. Ylläpitäjät voivat nähdä käyttäjän rajatut metatiedot ja mitätöidä hänen avaimensa, mutta eivät luoda, kierrättää tai rajata sitä hänen puolestaan. Hallinta vaatii Desk-istunnon ja CSRF-suojauksen."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "fbeb21b1-3ec8-50d1-840f-32e68a3afb0b",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Hallintareitit"
-        }
-      },
-      {
-        "id": "762785ca-736c-5cc2-ad1a-c426f01cdff8",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Omistaja käyttää Desk-istunnolla GET- ja POST-pyyntöjä osoitteeseen "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", PUT-pyyntöä osoitteeseen "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/policy",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", POST-pyyntöä osoitteeseen "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/rotate",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ja DELETE-pyyntöä osoitteeseen "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Ylläpitäjät voivat käyttää GET "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ja DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Reitit eivät hyväksy integraatioavainta."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "75946973-5668-520b-8ce9-33e275fc49c8",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Tallenna kertaluonteinen salaisuus"
-        }
-      },
-      {
-        "id": "180ea8e4-6afa-5ec7-adf1-13454f231558",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Luonti tai kierrätys näyttää Bearer-salaisuuden vain kerran; listaus ei palauta avainta eikä sen tarkistusarvoa. Muoto on "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ppk1_<UUID>_<43-character base64url secret>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Säilytä se palvelimen salaisuuksien hallinnassa. Älä sijoita sitä selainkoodiin, URL-osoitteisiin, lähdekoodiin, kuvakaappauksiin tai lokiin. Kadonnutta salaisuutta ei voi näyttää uudelleen."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "3170bfae-6166-5e48-adc3-5ed1be755d2a",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Suojattu liikenne ja muutokset"
-        }
-      },
-      {
-        "id": "ffa663d0-8e10-5c08-80be-f093029a2002",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Käytä palvelimen HTTP-asiakasta määritettyyn HTTPS Desk-alkuperään. Lähetä GET /api/v1/content/{id} -pyynnössä yksi Authorization: Bearer <credential> -otsake ilman Origin-otsaketta ja Desk-istuntoevästettä; tällaiset tai epäselvästi yhdistetyt tunnisteet hylätään. Vastaus sisältää omistajan ja kenttäoikeuksien mukaisen nykyisen artikkelin sekä vahvan, lainausmerkit sisältävän ETag-otsakkeen. HEAD tarkistaa saman version ilman runkoa. Käsittele vastausta yksityisenä luonnoksena."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Tallenna muutos lukemastasi muokattavasta objektista: muuta haluttua kenttää ja säilytä muu muokattava sisältö. Kun esimerkiksi vaihdat otsikon, siirrä mukana slug, runko, kenttäarvot, termit, asettelu, featured image ja moduulin ohitukset. Lähetä koko natiivi artikkeli-JSON osoitteeseen PUT /api/v1/content/{id} ja aseta luettu tarkka ETag If-Match-otsakkeeseen; revisionumero ei käy ennakkoehdoksi. Onnistunut vastaus kertoo tallennetun revision; julkiseksi valittu versio ei muutu. 412 tarkoittaa, että luonnos on voinut muuttua: hae uusin tila, vertaa suunniteltua muutosta ja yritä uudelleen vasta harkinnan jälkeen. Jos vastaus katoaa, lue tulos ensin, sillä tallennus on voinut onnistua. Avaimen käyttöoikeuden muutoksessa käytetään erikseen listan nykyistä versiota; 412 edellyttää listan uudelleenlatausta. Kierrätys mitätöi vanhan salaisuuden heti ilman päällekkäistä käyttöaikaa."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "3f7c7655-d741-5497-903f-a983108b168f",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Kiintiöt ja palautuminen"
-        }
-      },
-      {
-        "id": "c1269c82-c800-5c99-8d04-3c45b46bd259",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Aseta vanheneminen enintään 90 päivän päähän. Vastaanottoraja on 25 peruuttamatonta avainriviä omistajaa ja 1 000 sivustoa kohden. Vanhentuneet tai omistajan sukupolven muutoksen mitätöimät rivit lasketaan mukaan rajattuun käytöstä poistamiseen asti, joten vanheneminen ei heti vapauta vastaanottokapasiteettia. Käytöstä poisto vapauttaa vain vastaanottorajan mukaista tilaa, ei säilytettävien rivien kapasiteettia: säilytysrajat ovat 250 omistajaa ja 10 000 sivustoa kohden, kunnes ylläpito poistaa vanhat rivit. Mitätöity rivi voidaan poistaa 90 päivän kuluttua mitätöinnistä; siivous on asteittaista eikä tarkkaa päivää taata. Deskistä uloskirjautuminen ei mitätöi avainta. Oikeusmuutos, vanheneminen tai palautus mitätöi sen; tarkistuksen jälkeen luo uusi. Auditointi ei sisällä salaisuuksia tai artikkeleita, ja kapasiteettipaine voi lyhentää historiaa. Deskissä ei ole tapahtumahistoriaa; viimeisin käyttö ei pidennä avainta. Pyyntöjen nopeusraja on erillinen ja prosessikohtainen. Hallinta- ja pyyntötapahtumia säilytetään erillisissä rajatuissa tapahtumapoolissa; vilkas käyttö voi poistaa tapahtumia jo ennen asteittaista 90 päivän siivousta."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "ffa0d510-01a2-4c3c-91ac-d55ad46e07ce",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Koko sivuston analytiikkaoikeudet"
-        }
-      },
-      {
-        "id": "a8b6f84e-4e93-4d8e-be9b-a782212fc81e",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Myönnä vain tarvittavat 11 toimintoa: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings ja exportAnalytics. Myös getAnalyticsArticle vaatii koko sivuston oikeudet. Omistajalla on oltava koko sivuston operator-, editor- tai publisher-oikeus tai mukautettu rooli, jossa ovat draft-read sekä edit tai publish; rajattu editori, kääntäjä ja yleinen luonnosten lukija eivät riitä. Asetukset ovat erilliset: getAnalyticsSettings lukee GET /api/v1/analytics/settings ja ETagin; setAnalyticsSettings kirjoittaa enabled- ja not_found_monitor-arvot täsmällisellä ETagilla If-Match-otsakkeessa. HTTP 409 vaatii uudelleenluvun. exportAnalytics sallii GET /api/v1/analytics/export.csv, enintään 100 000 riviä ja 16 MiB; CSV:n järjestys ja escaping säilyvät. JSON-raportit ovat enintään 32 MiB."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Asetusten käyttö edellyttää, että omistajalla on operaattorin oikeudet koko sivustoon."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Esiasetukset puretaan avainta myönnettäessä täsmällisiksi senhetkisiksi toimintotunnuksiksi ja semanttisiksi versioiksi; avain tallentaa ne operation_versions-kenttään. Kierto säilyttää versiot. Oikeuksien vähentäminen ei lisää uusia oikeuksia eikä laajenna suodattimia. Esiasetuksen myöhempi laajennus tai uusi semanttinen versio ei laajenna olemassa olevaa avainta; lisäoikeudet vaativat uuden avaimen."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "Avaimet artikkeleille ja analytiikalle",
-  "topic_id": "api.integration-keys"
+    "attrs": {
+     "level": 2,
+     "text": "Valitse, mitä avain saa tehdä"
+    }
+   },
+   {
+    "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Henkilökohtainen avain sisältää osan oikeuksistasi: samat aluekohtaiset oikeudet kuin rooleilla, kuten content, seo, publish, media, analytics tai settings. Valitse vain ne alueet, joita palvelu tarvitsee. Jokainen pyyntö vaatii myös nykyisen valtuutesi, joten avain ei koskaan voi tehdä enempää kuin tilisi sillä hetkellä."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Jokainen toiminto vaatii yhden oikeuden. Luonnosten lukeminen ja esikatselu, versiohistoria mukaan lukien, kuuluvat content-, SEO- tai julkaisuoikeuteen; artikkelin sisällön tallentaminen vaatii oikeuden content. Pelkällä SEO-avaimella voi lukea luonnoksia ja tallentaa SEO-kenttiä, mutta ei artikkelin sisältöä. Kuvien valitseminen kirjoittamisen aikana vaatii oikeuden media tai luonnosten lukuoikeuden. Avaimella voi palvella myös MCP-asiakasta, joka ei osaa OAuthia; katso Käytä avainta MCP-asiakkaan kanssa."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Rajaa avain yhteen kieleen"
+    }
+   },
+   {
+    "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Avaimen voi rajata yhteen kieleen. Silloin se sisältää vain kielen sisällä käytettävät oikeudet: sisältö, SEO, julkaiseminen, keskustelu ja lomakkeet. Jos oman valtuutesi kieli on rajattu, avaimen kielen on vastattava sitä."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Koko sivustoa koskevat toiminnot, kuten asetukset, analytiikka, valikot ja median metatiedot, eivät hyväksy kieleen rajattua avainta; käytä koko sivuston tehtävään erillistä avainta ilman kieltä. Käännöksen luominen kirjoittaa toiseen kieleen, joten se vaatii tilin ja avaimen ilman kielirajausta."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Myönnä avain omistajan Desk-istunnosta"
+    }
+   },
+   {
+    "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Valitse tunnistettava palvelun nimi, oikeudet, valinnainen kieli ja nimenomainen vanhenemisaika enintään 90 päivän päähän. Myöntäminen hylkää oikeuden, jota sinulla ei ole. Luo avain ja siirrä kertanäytettävä tunniste suoraan palvelun palvelinpuolen salaisuuksien hallintaan. Vain omistaja voi luoda, supistaa tai kierrättää avaimen. Sivuston ylläpitäjä voi tarkastella rajattuja metatietoja ja perua toisen käyttäjän avaimen tämän käyttäjän tietonäkymästä."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Lue tallennettu artikkeli ja säilytä sen versio"
+    }
+   },
+   {
+    "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Lähetä palvelusta yksi "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " -otsake GET-pyynnössä osoitteeseen "
+         },
+         {
+          "type": "text",
+          "text": "/api/v1/content/{id}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " Deskin lähteessä. Onnistunut vastaus sisältää nykyisen artikkelin, muokattavan tietoprojektion ja lainausmerkeissä olevan vahvan "
+         },
+         {
+          "type": "text",
+          "text": "ETag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "-otsakkeen. Säilytä artikkeli ja sen tunniste samasta vastauksesta. HEAD sopii version tarkistamiseen ilman vastauksen runkoa."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Käsittele vastausta yksityisenä luonnossisältönä. Pidä salaisuus poissa URL-osoitteista, selainkoodista, lokeista ja tallennetuista pyyntökaappauksista. Palvelin säilyttää vain todentimen. Kun kertanäyttö on suljettu, avainluettelo näyttää metatiedot eikä tunnistetta voi palauttaa."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "988508db-e240-4802-88b0-3b30c1a3e1ac",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Tallenna luonnosmuutos"
+    }
+   },
+   {
+    "id": "6153db98-8f95-423f-abf8-81aa31066b2a",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Lähetä muokattu artikkelin JSON PUT-pyynnössä, ja anna artikkelin nykyinen vahva ETag kentässä If-Match, älä versiotunnusta. Tallennus käyttää natiivia vertaa-ja-vaihda-menettelyä, nykyistä kenttien ja asettelun validointia sekä nykyistä toimivaltaasi. Onnistunut vastaus tunnistaa vahvistetun version; vanhentunut tallennus palauttaa 412:n ja nykyisen version. Virheellisillä tunnisteilla ei saa luonnoksen runkoa eikä nykyistä ETagia, ei edes HEAD-pyynnössä tai virheessä."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Säilytä viittaukset ja tarkastele aiempia versioita"
+    }
+   },
+   {
+    "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Tallennettu luonnos voi säilyttää muuttumattomat kelvolliset viittauksensa. Avain ei voi valita uutta yksityisen median versiota, vaikka omistaja olisi sivuston ylläpitäjä. Natiivi kenttien ja asettelun validointi on edelleen voimassa. Oikeuden media kanssa listMedia ja listMediaVersions näyttävät yksityisen median metatiedot, eivät tiedostojen tavuja, esikatseluja tai latauksia."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Pyydä /api/v1/content/{id}/revisions?limit=10 saadaksesi tiivistelmät uusimmasta alkaen. Anna palautettu next seuraavassa kutsussa kuten aiemmin. Oletussivu on 20 ja sallittu raja on 1–100. Lue listattu positiivinen versio osoitteesta /api/v1/content/{id}/revisions/{revision}. Tiedot ovat yksityisiä eikä niihin liity nykyisen luonnoksen ETagia. Historia ei anna oikeutta palauttaa eikä käyttää viitattua mediaa tai artikkeleita."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "983fd9fc-c5ea-4737-b0b7-6c27449bba2c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Lue analytiikkaraportteja ja vientejä"
+    }
+   },
+   {
+    "id": "d10da1f0-59b8-4bbe-83f6-675b042240bd",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Avain, jolla on analytics-oikeus, lukee raportteja, lukee ja muuttaa analytiikka-asetuksia ja vie CSV:n. Raportit ovat yksityisiä, no-store ja käyttävät sivuston kalenteripäiviä ja reaaliaikaisia laskureita. Asetusmuutos vaatii tarkan ETagin kentässä If-Match; valtuutettu mutta vanhentunut kirjoitus palauttaa 409:n ja nykyisen ETagin. Viennit säilyttävät natiivin järjestyksen ja taulukkolaskennan escape-käsittelyn, ja niiden rajat ovat 100 000 riviä ja 16 MiB; supista aikaväliä, jos raja ylittyy."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Käytä avainta MCP-asiakkaan kanssa"
+    }
+   },
+   {
+    "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Jotkin agentit eivät osaa OAuthia ja lähettävät vain kiinteitä otsakkeita, kuten GitHub Copilot cloud agent. Tällainen asiakas voi kutsua sivuston etä-MCP-osoitetta, eli desk-osoitettasi jatkettuna "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", otsakkeella "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer <key>",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", kun etä-MCP on määritetty. MCP:n kautta avain lukee ja tekee vain luonnosmuutoksia: luonnosten luominen ja tallentaminen, käännösten luominen, version palauttaminen luonnokseksi, luonnoksen SEO ja yksityinen painopiste, tarkistuspyynnöt ja kommentit, luonnokset lomakelähetyksistä sekä yksityiset mediasiirrot, tuonnit ja kuvanluonti, kun avaimella on "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ilman kieltä."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Avain ei koskaan julkaise, peru julkaisua, ajasta tai siirrä roskakoriin, ei muuta asetuksia, valikoita, luokittelua, keskustelua tai rooleja, eikä voi pyytää julkaisun hyväksyntää. Luo avain vanhenemisajalla, joka on enintään 30 päivää luomisesta. Pidempi avain toimii edelleen HTTP:n kautta, mutta MCP hylkää sen. Nykyinen roolisi rajoittaa edelleen jokaista kutsua, eikä avaimella ole koskaan Connect AI agents -oikeutta. Suosi agenttiyhteyttä jokaisen OAuthia tukevan agentin kohdalla."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Kierrätä, supista tai peru"
+    }
+   },
+   {
+    "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Kierrätys korvaa tunnisteen välittömästi saman avaimen identiteetin alla. Sovita salaisuuksien hallinnan päivitys, sillä vanha arvo lakkaa toimimasta heti kun kierrätys vahvistuu. Oikeudet, kieli ja vanheneminen säilyvät samoina. Supistus voi poistaa oikeuksia, lisätä kielen avaimelle, jolla sitä ei ole, tai lyhentää elinikää; se ei voi laajentaa avainta. Myönnä uusi avain, jos tarvitaan enemmän käyttöoikeuksia."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Desk käyttää avaimen listattua versiota elinkaarimuutoksiin. 412 avainmuutoksessa edellyttää avainluettelon lataamista uudelleen. 412 luonnoksen tallennuksessa edellyttää artikkelin lukemista uudelleen. Jos luonti- tai kierrätysvastaus katoaa, tarkista ensin avainluettelo ja kierrätä tai peru tarvittaessa kyseinen avain."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Selvitä hylätty pyyntö tai myöntämisraja"
+    }
+   },
+   {
+    "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Käytä määritettyä HTTPS-hallintalähdettä ja palvelimen HTTP-asiakasta. Jätä pois selaimen Origin-otsake ja Desk-istuntoevästeet. Pyynnöt, joissa on Origin tai epäselvät tunnisteet, hylätään. Käänteisen välityspalvelimen on ilmoitettava aiottu hallintalähde. Nimenomainen localhost- tai loopback-HTTP on kehityspoikkeus."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Tarkista vanheneminen, peruutus, nykyinen omistaja, avaimen oikeudet ja kieli, ennen kuin oletat UUID:n olevan väärä. Myöntämisen rajat ovat 25 perumatonta avainta omistajaa kohti ja 1 000 sivustoa kohti. Vanhentuneet tai virheelliset rivit voivat yhä sisältyä laskentaan, kunnes ne poistetaan. Erilliset säilytettyjen rivien rajat ovat 250 omistajaa kohti ja 10 000 sivustoa kohti. Perutut rivit tulevat poistokelpoisiksi 90 päivän kuluttua, ja siivous tapahtuu vähitellen. Pyyntönopeusrajat koskevat erikseen kutakin palveluprosessia."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Hoida vuoto, uloskirjautuminen ja palautus"
+    }
+   },
+   {
+    "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Peru vuotanut avain suoraan. Omistajan uloskirjaaminen Deskistä jättää itsenäisen avaimen voimaan. Natiivi palautus tyhjentää kopioidut todentimet ja muuttaa palautuskautta. Kun olet varmistanut palautuksen, kirjaudu sisään uudella Desk-istunnolla ja myönnä tehtävää varten uusi avain."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Viimeisin käyttöaika on havainnoiva eikä koskaan pidennä vanhenemista. Palvelu tallentaa rajattuja toiminnallisia metatietoja erillisiin elinkaari- ja pyyntötapahtumavarastoihin. Suuri aktiivisuus voi poistaa tapahtumia ennen vähittäistä 90 päivän siivousta. Deskin avainluettelo näyttää nykyiset metatiedot, ilman tapahtumahistorian katselinta."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Päivitä sivusto, jolla on jo avaimia"
+    }
+   },
+   {
+    "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Päivitys, joka tuo oikeuksiin perustuvat avaimet, ei suostu käynnistymään, jos jokin avain on edelleen aktiivinen. Peru aktiiviset avaimet ennen päivitystä ja myönnä sitten uudet avaimet kutakin tehtävää varten. Käytöstä poistetut avaimet säilyttävät metatietonsa mutta eivät oikeuksia."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Käytä suoritettavia esimerkkejä"
+    }
+   },
+   {
+    "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Oheisesimerkit näyttävät löytämisen, luonnosten luonnin, tarkistukset, SEO-muutokset, ehdollisen julkaisun, ajastukset ja valikkomuutokset. Pidä esimerkkitunnisteet palvelimen ympäristömuuttujissa ja korvaa testitunnukset tarkistetuilla arvoilla. Analytiikkaesimerkki sisältää synteettisiä Desk-kuvakaappauksia ja raportointikoodia."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ydinarkiston lähde: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/editorial-api.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ydinarkiston lähde: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/integrations.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+ "title": "Anna palvelinintegraatiolle osa oikeuksistasi",
+ "topic_id": "api.integration-keys"
 }

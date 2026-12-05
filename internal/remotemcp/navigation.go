@@ -120,8 +120,8 @@ func parseNavigationInput(op string, raw []byte) (navigationInput, error) {
 	}
 	return *input, nil
 }
-func (s *Server) navigationTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+func (s *Server) navigationTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("The navigation operation is unavailable."), nil
 	}

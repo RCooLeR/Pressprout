@@ -1,0 +1,997 @@
+{
+  "status": "technically-checked",
+  "locale": "en",
+  "title": "Connect your agent",
+  "facts_sha256": "bf9516d5b24dfd8cd1fabfba6516f790de2dea623c3478769a3e05eae0ff3847",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "4a1da4c7-f4c3-4ba5-9672-0bbad1f3a059",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Before you start"
+        }
+      },
+      {
+        "id": "3db3ed93-3ff7-4648-9c1e-9366b9afd437",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "An administrator prepares the site once. In Desk, open Settings, Agent settings and turn on Let agents connect. It is off on a new site, and only a user with the settings capability can change it. Under Allowed agent hosts, add the hosts of the agents your team will use, as lowercase names such as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "example.com",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The authorization page names the host when an agent is not yet allowed, so you can also add it when that happens."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Then make sure each person who should connect an agent has a role with the Connect AI agents capability. The admin role has it; editor, publisher and translator do not. Add it to a custom role where wanted. The capability is not a scope and is never part of a personal key."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "147eb526-1299-4b45-acd4-b29f709671b7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Add the site to your agent"
+        }
+      },
+      {
+        "id": "3079f7c1-e3e3-4ff0-a4e6-03ee63767b55",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "1. Copy the site's MCP address: your desk address followed by "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", for example "
+                  },
+                  {
+                    "type": "text",
+                    "text": "https://<desk-origin>/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "2. Add it to your agent as a remote MCP server of type HTTP. The section for your agent below shows how."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "3. Let the agent start the sign-in. It opens a page in your browser that leads to Desk."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "4. Sign in to Desk if asked. Check the agent's name, where it returns and the requested scopes."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "5. Choose the scopes to give. None is selected for you, and only the scopes your role can give are enabled. Approve."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "6. Return to the agent. Its tools now appear, limited to what your role and the chosen scopes allow."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3a5f28cc-e68f-48eb-84b0-dcb24c89a06e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The scopes are the area capabilities "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "seo",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "publish",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "media",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "menus",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "taxonomy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "discussion",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "forms",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "analytics",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "downloads",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "users",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "settings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Give the fewest your task needs. On every call the agent can do only what your current role and the granted scopes both allow, inside your language limit. If your role changes, the next call follows it."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "87d7f505-cf3e-4bb7-8abe-002f91200aa8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Keep control of what the agent does"
+        }
+      },
+      {
+        "id": "bfba5708-e9a1-45a5-8705-8fbc2a6670b7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A connection lasts at most eight hours and ends sooner when you sign out of Desk or sign out everywhere. Open Connected agents in Desk to see your connections, their scopes and last use, and to revoke one. A user with the users capability sees every connection on the site."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "When an agent publishes, unpublishes, schedules, cancels a schedule or trashes an article, the action waits in the Approval inbox. A person who holds the needed capability approves or rejects it, and approval runs with the approver's own authority. An agent can ask only for the current draft revision, and revoking a connection expires its waiting requests. A request waits seven days. A user who holds the users and publish capabilities site-wide can let one connection publish directly. Drafts the agent saves show the agent acting on your behalf in the article history."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "caf75d1a-6080-4260-9d01-3a448ff09568",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Claude on claude.ai, Desktop and mobile"
+        }
+      },
+      {
+        "id": "2f309bdb-c828-43f4-9c26-185b97c104f8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Claude adds sites as custom connectors by address. In Claude, open Connectors, add a custom connector and enter "
+                  },
+                  {
+                    "type": "text",
+                    "text": "https://<desk-origin>/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". On Team and Enterprise plans an organization Owner adds it for everyone. When the connector shows Connect, choose it and finish the sign-in in Desk as described above. Once connected, turn the connector on in a chat and approve each tool call when Claude asks. The same connector is available on the web, in Claude Desktop and in the mobile apps."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "If the authorization page says the agent is not allowed, read the host it shows and ask an administrator to add it under Allowed agent hosts."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6f77493b-9a1f-4d6d-978b-fabc4fc91720",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Claude Code"
+        }
+      },
+      {
+        "id": "211ad14c-a528-4f86-b095-325670ff6784",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Add the site as an HTTP server:"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "claude mcp add --transport http pressprout https://<desk-origin>/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Then start Claude Code, run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", select the server and complete the sign-in in your browser. You can also sign in from a shell with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "claude mcp login pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Do not set an "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " header for this server: Claude Code uses a header you set instead of starting the sign-in. Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "claude mcp list",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to check that the server is connected. Claude Code returns to a local address on your computer after sign-in, which the consent screen notes."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "599f1d69-156a-4e84-aa53-cdfcb1d7812d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Codex"
+        }
+      },
+      {
+        "id": "eed6ef1a-3d7c-4f59-8543-1a7ee9cc201f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Add the site with its address:"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "codex mcp add pressprout --url https://<desk-origin>/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Then sign in with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "codex mcp login pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". In a terminal without a browser, add "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--no-browser",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", open the printed address, sign in and paste the full redirect address back. The same server can be set in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "~/.codex/config.toml",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as a table "
+                  },
+                  {
+                    "type": "text",
+                    "text": "[mcp_servers.pressprout]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "url = \"https://<desk-origin>/mcp\"",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "If your administrator registered a client for Codex in the site's remote MCP configuration, add "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--oauth-client-id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with that client ID to the first command."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "782619fa-0961-442b-925e-e2a59a698469",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "GitHub Copilot in VS Code"
+        }
+      },
+      {
+        "id": "22bc6931-9f86-4da4-90a0-fc45679ad6b9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "In VS Code, run Chat: Open Customizations, choose MCP Servers and select Add Server. Choose HTTP, enter "
+                  },
+                  {
+                    "type": "text",
+                    "text": "https://<desk-origin>/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as the endpoint and give the server a short ID. Choose where to save it, for example your user settings. You can also run MCP: Add Server from the Command Palette for the same guided steps. If VS Code opens a browser to authorize the server, sign in to Desk and choose the scopes as described above."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e4bb3595-b0d2-47f5-bb90-beacf425c7e8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Antigravity"
+        }
+      },
+      {
+        "id": "71003b28-a3b3-40f9-afe1-132349b4c4e2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "In the Antigravity editor, open the menu at the top of the agent side panel, choose MCP Servers, then Manage MCP Servers and View raw config. Add the site to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "mcp_config.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ":"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "{\"mcpServers\":{\"pressprout\":{\"serverUrl\":\"https://<desk-origin>/mcp\"}}}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Antigravity uses the Streamable HTTP transport and starts the OAuth sign-in for servers that support it. To sign in, open Customizations, Installed, MCP Servers and choose Authenticate. In the command-line version, run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", select the server marked as needing authentication and choose Authenticate."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "aa7c8d71-5745-4499-826c-f3a0f0543376",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "GitHub Copilot cloud agent"
+        }
+      },
+      {
+        "id": "97bc1848-ed26-46bd-8bee-23dda93f793d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The Copilot cloud agent does not support remote servers that use OAuth, so it cannot use an agent connection. Use a personal integration key instead. In Desk, open your profile's integration keys and create a key that expires within 30 days, with only the capabilities the agent needs. Over MCP a key reads and makes draft-only changes and never publishes. Prefer a key with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and, if images matter, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "media",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "In the repository, open Settings, then Copilot, MCP servers. Store the value "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Bearer <key>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " as an agent secret whose name starts with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "COPILOT_MCP_",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", for example "
+                  },
+                  {
+                    "type": "text",
+                    "text": "COPILOT_MCP_PRESSPROUT_AUTH",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Then paste a configuration like this into the MCP configuration box and save it:"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "{\"mcpServers\":{\"pressprout\":{\"type\":\"http\",\"url\":\"https://<desk-origin>/mcp\",\"tools\":[\"*\"],\"headers\":{\"Authorization\":\"$COPILOT_MCP_PRESSPROUT_AUTH\"}}}}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The "
+                  },
+                  {
+                    "type": "text",
+                    "text": "tools",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " list is required. Replace "
+                  },
+                  {
+                    "type": "text",
+                    "text": "*",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with the tool names you want to allow, because the agent can use enabled tools without asking. A key older than 30 days from creation to expiry is refused over MCP. Replace the secret before it expires."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "164e9504-e208-4949-a68a-8c1166de06b5",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "If the agent cannot connect"
+        }
+      },
+      {
+        "id": "8a051251-6984-4859-86cd-a7f15a00a4e9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Check these in order. Let agents connect is on. Your role holds Connect AI agents. The agent's host is on Allowed agent hosts when it names itself with a client ID metadata document. The authorization page names the host and says why when it refuses an agent. A tool you expected is missing when your role or the granted scopes do not cover it, or when it changes the whole site and your account is limited to one language. After a connection ends, add the site again or reconnect from the agent. Steps for each agent follow the products' own documentation and may change; consult it if a menu or command differs."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.connect-agent"
+}

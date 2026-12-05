@@ -109,8 +109,8 @@ func reviewQueueCommentQuery(in reviewQueueCommentInput) string {
 	}
 	return q.Encode()
 }
-func (s *Server) reviewQueueCommentTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	a, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+func (s *Server) reviewQueueCommentTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	a, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("Editorial review is unavailable."), nil
 	}

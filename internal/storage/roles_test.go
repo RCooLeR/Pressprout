@@ -93,7 +93,7 @@ func TestFormReviewCapabilityScope(t *testing.T) {
 
 func TestBuiltInRoleCapabilities(t *testing.T) {
 	for role, want := range map[string]string{
-		"admin":      "content seo publish media menus taxonomy discussion forms themes analytics downloads users settings",
+		"admin":      "content seo publish media menus taxonomy discussion forms themes analytics downloads users settings agents",
 		"editor":     "content seo media taxonomy discussion forms",
 		"publisher":  "publish",
 		"translator": "content seo",

@@ -40,8 +40,8 @@ func parseTranslationInput(raw []byte) (translationInput, error) {
 	}
 	return *input, nil
 }
-func (s *Server) translationTool(ctx context.Context, remote storage.RemoteMCPAuthority, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, "listTranslations")
+func (s *Server) translationTool(ctx context.Context, remote caller, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, "listTranslations")
 	if err != nil {
 		return toolFailure("Translation discovery is unavailable."), nil
 	}

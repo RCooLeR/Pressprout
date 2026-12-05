@@ -32,8 +32,8 @@ func parseDraftCreation(raw []byte) (editorialservice.CreateDraft, error) {
 	return *in, nil
 }
 
-func (s *Server) createDraftTool(ctx context.Context, remote storage.RemoteMCPAuthority, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, "createDraft")
+func (s *Server) createDraftTool(ctx context.Context, remote caller, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, "createDraft")
 	if err != nil {
 		return toolFailure("Draft creation is unavailable."), nil
 	}

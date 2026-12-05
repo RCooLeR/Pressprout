@@ -1,0 +1,181 @@
+{
+  "format": "pressprout.documentation-facts",
+  "version": 1,
+  "topic_id": "ai.connect-agent",
+  "facts": [
+    {
+      "id": "prerequisites",
+      "statement": "Before anyone connects an agent, an administrator turns on Settings, Agent settings, Let agents connect, which is off on a new site and which only a user with the settings capability changes. Agents that identify themselves with a client ID metadata document can connect only from a host on Allowed agent hosts (lowercase host names, at most 32) unless the operator allowed any such agent, which is not recommended. A user connects an agent only when their role holds the Connect AI agents capability: the admin role does, editor, publisher and translator do not, and a custom role may include it.",
+      "evidence": [
+        {
+          "path": "internal/storage/agent_settings.go",
+          "locator": "SetAgentSettings, allowsClient and CanonicalAgentDomain"
+        },
+        {
+          "path": "internal/storage/roles.go",
+          "locator": "capAgents"
+        },
+        {
+          "path": "internal/storage/agent_connections.go",
+          "locator": "ReadAgentSession and lockAgentConnection"
+        },
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Agent connections: Who may connect"
+        }
+      ]
+    },
+    {
+      "id": "mcp-address",
+      "statement": "A site's remote MCP address is its desk origin followed by /mcp, which is the configured protected resource. The issuer is the same origin plus /oauth. An unauthenticated request to the address answers 401 with the resource metadata that lets an agent find the authorization server.",
+      "evidence": [
+        {
+          "path": "internal/app/remote_mcp_config.go",
+          "locator": "loadRemoteMCPFile: issuer and resource"
+        },
+        {
+          "path": "internal/remotemcp/server.go",
+          "locator": "WWW-Authenticate challenge with resource_metadata"
+        },
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Configure remote MCP"
+        }
+      ]
+    },
+    {
+      "id": "sign-in-and-scopes",
+      "statement": "When an agent opens the authorization URL, the landing page leads to the desk, where the user signs in if needed and sees the agent's name, how it identified itself, where it returns (with a note when that is a local address on their own computer), the requested scopes and the lifetime. The scopes are the thirteen area capabilities. The screen enables only the scopes the user's role can give, selects none, and the user chooses before approving. A pending request expires after five minutes and an authorization code after one minute.",
+      "evidence": [
+        {
+          "path": "internal/remotemcp/flow.go",
+          "locator": "AuthorizationHandler"
+        },
+        {
+          "path": "internal/httpapi/agents.go",
+          "locator": "agentConsent"
+        },
+        {
+          "path": "internal/storage/agent_connections.go",
+          "locator": "ApproveAgentConnection and ExchangeAgentCode"
+        },
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Agent connections: Consent"
+        }
+      ]
+    },
+    {
+      "id": "limits-per-call",
+      "statement": "On every call an agent may do only what both the user's current role and the granted scopes allow, inside the user's language limit, so a role change or removed capability applies to the next call. A connection lasts at most eight hours and an access token at most 15 minutes; refresh tokens rotate, and reusing one revokes the connection. Desk sign-out and sign-out everywhere revoke the user's connections.",
+      "evidence": [
+        {
+          "path": "internal/storage/agent_connections.go",
+          "locator": "RefreshAgentConnection, lockAgentConnection and revokeUserAgentConnections"
+        },
+        {
+          "path": "internal/storage/roles.go",
+          "locator": "AgentScopeNames"
+        },
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Agent connections: Lifetime"
+        }
+      ]
+    },
+    {
+      "id": "connected-agents-and-revocation",
+      "statement": "The desk Connected agents screen lists the user's connections with their scopes, status and last use and revokes them. A user with the users capability sees every connection on the site and may revoke any. A user may hold 25 live connections.",
+      "evidence": [
+        {
+          "path": "internal/httpapi/agents.go",
+          "locator": "registerAgents: connections and revoke routes"
+        },
+        {
+          "path": "internal/storage/agent_connections.go",
+          "locator": "AgentConnection and AgentUserConnectionLimit"
+        },
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Agent connections: Connected agents"
+        }
+      ]
+    },
+    {
+      "id": "approval-inbox",
+      "statement": "An agent's publish, unpublish, schedule, cancelSchedule and trashArticle calls wait as requests in the desk Approval inbox. A person who holds the operation's capability for the article's language approves or rejects each; approval runs the operation with the approver's own authority and the request's exact arguments and fails if the article changed since the request. An agent may ask only for the current draft revision, and revoking a connection expires its waiting requests. A request waits seven days. A user who holds the users and publish capabilities site-wide may allow one connection to publish directly.",
+      "evidence": [
+        {
+          "path": "internal/storage/agent_connections.go",
+          "locator": "AgentNeedsApproval"
+        },
+        {
+          "path": "internal/storage/agent_requests.go",
+          "locator": "CreateAgentRequest, ReadAgentRequestDecision and DecideAgentRequest"
+        },
+        {
+          "path": "internal/httpapi/agents.go",
+          "locator": "approveAgentRequest"
+        },
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Agent connections: Publication waits for a person"
+        }
+      ]
+    },
+    {
+      "id": "host-not-allowed",
+      "statement": "When an agent identifies itself with a client ID metadata document whose host is not allowed, the authorization page refuses it and names the agent host, so an administrator can add that host under Allowed agent hosts. When agent connections are off, the page says an administrator can turn them on.",
+      "evidence": [
+        {
+          "path": "internal/remotemcp/flow.go",
+          "locator": "refuseAgent and AuthorizationHandler"
+        },
+        {
+          "path": "internal/remotemcp/agents.go",
+          "locator": "ClientResolver.Resolve"
+        },
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Agents that identify themselves"
+        }
+      ]
+    },
+    {
+      "id": "registered-and-native-clients",
+      "statement": "An operator can register a client in the remote MCP configuration file with exact redirect URIs. A client marked native may also use loopback redirects on any port, as command-line agents do. Dynamic client registration is not offered.",
+      "evidence": [
+        {
+          "path": "internal/app/remote_mcp_config.go",
+          "locator": "loadRemoteMCPFile: clients and the native flag"
+        },
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Configure remote MCP"
+        }
+      ]
+    },
+    {
+      "id": "personal-key-agents",
+      "statement": "An agent that cannot do OAuth and sends only a static header can call /mcp with Authorization: Bearer and a personal integration key. Over MCP the key reads and makes draft-only changes and never publishes. The key must live at most 30 days in total from creation to expiry; a longer key is refused over MCP. A key never holds the agents capability, and the owner's current grant applies on every call.",
+      "evidence": [
+        {
+          "path": "internal/storage/agent_keys.go",
+          "locator": "ReadPersonalKeyMCPSession and PersonalKeyMCPMaxLifetime"
+        },
+        {
+          "path": "internal/remotemcp/agents.go",
+          "locator": "keyMCPOperation and keyDraftWrites"
+        },
+        {
+          "path": "internal/remotemcp/serve_caller.go",
+          "locator": "serveKey"
+        },
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Use a key with an MCP client"
+        }
+      ]
+    }
+  ]
+}

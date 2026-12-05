@@ -68,18 +68,26 @@ func prepareAnalyticsOperationsBackup(t *testing.T, ctx context.Context, source 
 				config, err = current.ConfigureRemoteMCP(ctx, o.site, config.Generation, true, sha256.Sum256([]byte("analytics backup config")))
 				must(err)
 			}
-			browser, code, token := sha256.Sum256([]byte(uuid.NewString())), sha256.Sum256([]byte(uuid.NewString())), sha256.Sum256([]byte(uuid.NewString()))
-			p, err := current.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: o.site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "analytics-backup-client", RedirectURI: "https://client.example/callback", Resource: "https://desk.example/mcp", Challenge: strings.Repeat("A", 43), RequestedScopes: "admin:read admin:write admin:transfer"})
+			settings, err := current.AgentSettings(ctx, o.site)
 			must(err)
-			id, err := current.ApproveRemoteMCP(ctx, storage.RemoteMCPApproval{SiteID: o.site, PendingID: p.ID, ActorID: o.actor, SessionDigest: session, ExpectedEpoch: epoch, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: code, Operations: []string{"getAnalyticsSummary", "setAnalyticsSettings", "exportAnalytics"}})
+			if !settings.ConnectionsEnabled {
+				_, err = current.SetAgentSettings(ctx, a, settings.Version, storage.AgentSettings{ConnectionsEnabled: true})
+				must(err)
+			}
+			browser, code := sha256.Sum256([]byte(uuid.NewString())), sha256.Sum256([]byte(uuid.NewString()))
+			access, refresh := sha256.Sum256([]byte(uuid.NewString())), sha256.Sum256([]byte(uuid.NewString()))
+			challenge := strings.Repeat("A", 43)
+			p, err := current.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: o.site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "analytics-backup-client", RedirectURI: "https://client.example/callback", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: strings.Join(storage.AgentScopeNames(), " ")})
 			must(err)
-			_, err = current.ExchangeRemoteMCP(ctx, storage.RemoteMCPExchange{SiteID: o.site, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: code, TokenDigest: token, ClientID: p.ClientID, RedirectURI: p.RedirectURI, Resource: p.Resource, Challenge: p.Challenge})
+			id, err := current.ApproveAgentConnection(ctx, storage.AgentApproval{SiteID: o.site, PendingID: p.ID, ActorID: o.actor, SessionDigest: session, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: code, ClientName: "Analytics backup client", Scopes: []string{"analytics"}})
 			must(err)
-			oauth := storage.RemoteMCPAuthority{SiteID: o.site, Generation: config.Generation, Configuration: config.Fingerprint, TokenDigest: token, Resource: p.Resource}
+			_, err = current.ExchangeAgentCode(ctx, storage.AgentExchange{SiteID: o.site, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: code, AccessDigest: access, RefreshHash: refresh, ClientID: p.ClientID, RedirectURI: p.RedirectURI, Resource: p.Resource, Challenge: p.Challenge})
+			must(err)
+			oauth := storage.RemoteMCPAuthority{SiteID: o.site, Generation: config.Generation, Configuration: config.Fingerprint, TokenDigest: access, Resource: p.Resource}
 			permissions, err := current.RemoteMCPSitePermissions(ctx, oauth)
 			must(err)
-			if len(permissions.IDs()) != 3 {
-				t.Fatal("backup OAuth exact subset changed")
+			if !permissions.Has("getAnalyticsSummary") || !permissions.Has("setAnalyticsSettings") || !permissions.Has("exportAnalytics") {
+				t.Fatal("backup agent connection lost its analytics operations")
 			}
 			held = append(held, retained{o, key, oauth, id, config.Generation})
 		}
@@ -94,12 +102,12 @@ func prepareAnalyticsOperationsBackup(t *testing.T, ctx context.Context, source 
 					t.Fatal("command restore revived a site key")
 				}
 				if _, err := restored.RemoteMCPSitePermissions(ctx, copy.oauth); err == nil {
-					t.Fatal("command restore revived a site OAuth token")
+					t.Fatal("command restore revived a agent token")
 				}
 				config, err := restored.ReadRemoteMCPConfig(ctx, copy.owner.site)
 				must(err)
 				if config.Enabled || config.Generation <= copy.generation {
-					t.Fatal("command restore retained site OAuth admission")
+					t.Fatal("command restore retained OAuth admission")
 				}
 				credential, err := restored.SiteUserCredential(ctx, copy.owner.site, copy.owner.name)
 				must(err)
@@ -122,24 +130,19 @@ func prepareAnalyticsOperationsBackup(t *testing.T, ctx context.Context, source 
 				if !found {
 					t.Fatal("command restore lost generic key tombstone")
 				}
-				connections, _, err := restored.ListRemoteMCPConnections(ctx, copy.owner.site, copy.owner.actor, fresh, uuid.Nil, 50)
+				connections, _, err := restored.ListAgentConnections(ctx, a, false, uuid.Nil, 50)
 				must(err)
 				found = false
 				for _, connection := range connections {
 					if connection.ID == copy.id {
 						found = true
-						if connection.Kind != "site_operations" || connection.ContentID != uuid.Nil || len(connection.Operations) != 3 {
-							t.Fatal("command restore changed general grant shape")
-						}
-						for _, entry := range connection.Operations {
-							if entry.SemanticVersion != 1 || entry.ID != "getAnalyticsSummary" && entry.ID != "setAnalyticsSettings" && entry.ID != "exportAnalytics" {
-								t.Fatal("command restore expanded frozen operations")
-							}
+						if connection.Status != "revoked" || connection.RevokedReason != storage.AgentRevokedRestore || !slices.Equal(connection.Scopes, []string{"analytics"}) {
+							t.Fatal("command restore left an agent connection usable")
 						}
 					}
 				}
 				if !found {
-					t.Fatal("command restore lost format4 grant")
+					t.Fatal("command restore lost the agent connection record")
 				}
 				must(restored.RevokeUserSession(ctx, copy.owner.site, fresh))
 			}

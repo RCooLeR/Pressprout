@@ -85,8 +85,8 @@ func parseMediaMetadata(op string, raw []byte) (mediaservice.MetadataQuery, erro
 	return q, nil
 }
 
-func (s *Server) mediaMetadataTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+func (s *Server) mediaMetadataTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("The media metadata operation is unavailable."), nil
 	}

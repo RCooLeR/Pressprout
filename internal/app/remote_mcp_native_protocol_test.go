@@ -56,7 +56,7 @@ func runNativeProtocolContract(t *testing.T, history bool) {
 		config = strings.Replace(config, `"shared_article_operations":true`, `"shared_article_operations":true,"shared_article_history":true`, 1)
 	}
 	must(os.WriteFile(configFile, []byte(config), 0600))
-	protocol, err := loadRemoteMCPFile(configFile, false)
+	protocol, err := loadRemoteMCPFile(configFile, false, nil)
 	must(err)
 	state, err := store.ConfigureRemoteMCP(ctx, identity.SiteID, 0, true, protocol.Fingerprint())
 	must(err)
