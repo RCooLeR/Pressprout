@@ -110,24 +110,6 @@ export async function checkExport(files: ImportFiles, onUpload: (fraction: numbe
   return result;
 }
 
-/** Runs the import and reports each line; resolves with the last (report or error) line. */
-export async function applyImport(files: ImportFiles & {mapping: File}, onUpload: (fraction: number) => void,
-  onLine: (line: ImportLine) => void, signal: AbortSignal): Promise<ImportLine> {
-  let offset = 0;
-  let last: ImportLine | undefined;
-  const read = (text: string) => {
-    const result = readImportLines(text, offset);
-    offset = result.offset;
-    for (const line of result.lines) {
-      last = line;
-      onLine(line);
-    }
-  };
-  await send("/api/v1/import/wordpress/apply", form({publish: false, ...files}), {onUpload, onText: read, signal});
-  if (!last || last.type === "progress") throw new Error("The import ended without a report. Run it again to resume.");
-  return last;
-}
-
 // Background import jobs: the upload creates a job that the server's import worker runs apart
 // from the request, so the desk can leave and come back; GET /import/jobs lists recent jobs.
 

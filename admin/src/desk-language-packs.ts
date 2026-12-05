@@ -174,14 +174,6 @@ export function formatDeskNumber(locale: DeskLocale, value: number) {
   return format.format(value);
 }
 
-/** Formats a date for the desk language; formatters are cached per locale and options. */
-export function formatDeskDate(locale: DeskLocale, value: Date | number, options: Intl.DateTimeFormatOptions = {dateStyle: "medium"}) {
-  const id = locale + "\0" + JSON.stringify(options);
-  let format = dateFormats.get(id);
-  if (!format) {format = new Intl.DateTimeFormat(locale, options); dateFormats.set(id,format);}
-  return format.format(value);
-}
-
 export function deskPlural(locale: DeskLocale, message: PluralCatalog, count: number, values?: MessageValues) {
   let forms: PluralForms = message.en;
   let formsLocale = sourceLocale;

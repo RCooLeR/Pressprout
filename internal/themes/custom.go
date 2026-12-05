@@ -35,9 +35,6 @@ func generatedThemeID(id string) bool {
 	return visualThemeIDPattern.MatchString(id) || customThemeIDPattern.MatchString(id)
 }
 
-// IsCustomized reports whether id names a site's customized release.
-func IsCustomized(id string) bool { return customThemeIDPattern.MatchString(id) }
-
 // validCustomManifest keeps a customized release to what the host writes: a
 // parent, token values and the generated stylesheet, nothing else.
 func validCustomManifest(m manifest, files map[string][]byte) bool {

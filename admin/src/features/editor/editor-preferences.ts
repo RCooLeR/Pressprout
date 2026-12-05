@@ -200,12 +200,6 @@ async function flush() {
   try { await saving; } finally { saving = undefined; }
 }
 
-/** Saves queued changes now, for tests and before leaving. */
-export function flushEditorPreferences() {
-  window.clearTimeout(timer);
-  return flush();
-}
-
 /** The editor this account last chose for an article, once the preferences are loaded. */
 export function rememberedEditor(preferences: EditorPreferences, articleID: string): EditorChoice | undefined {
   const id = articleID.toLowerCase();

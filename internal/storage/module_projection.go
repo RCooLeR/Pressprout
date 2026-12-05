@@ -34,12 +34,6 @@ type ModuleProjection struct {
 
 const modulePublicEligibility = `p.site_id=? AND p.content_id=? AND p.visibility='public' AND t.api_key=?`
 
-// ModulePublicationEvent reads the immutable transition. The consumer sees
-// article bytes only if that exact transition still owns the public route.
-func (s *Store) ModulePublicationEvent(ctx context.Context, claim OutboxDelivery, contentType string) (ModulePublication, error) {
-	return s.modulePublicationEvent(ctx, s.db, claim, contentType)
-}
-
 // OwnedModulePublicationEvent reads article bytes under the claim's active phase.
 func (s *Store) OwnedModulePublicationEvent(ctx context.Context, owner string, claim OutboxDelivery, contentType string) (ModulePublication, error) {
 	if !validInstalledModuleID(owner) || claim.activation.owner != owner {
@@ -88,12 +82,6 @@ func validModuleProjection(consumer string, version int64, data json.RawMessage)
 	}
 	body := bytes.TrimSpace(data)
 	return len(data) == 0 || (len(body) > 0 && body[0] == '{' && json.Valid(body))
-}
-
-// CompleteModuleProjection advances the projection and marks the durable
-// delivery completed in one transaction. Duplicate event attempts get no write.
-func (s *Store) CompleteModuleProjection(ctx context.Context, claim OutboxDelivery, event ModulePublication, contentType string, version int64, data json.RawMessage) (OutboxDelivery, error) {
-	return s.completeModuleProjection(ctx, "", false, claim, event, contentType, version, data)
 }
 
 // CompleteOwnedModuleProjection fences completion against a later activation.
@@ -228,12 +216,6 @@ func (s *Store) readModuleProjection(ctx context.Context, db rowQueryer, table s
 	return record, nil
 }
 
-// ModuleProjectionCandidates returns only IDs, keeping article body memory
-// bounded independently of the rebuild page size.
-func (s *Store) ModuleProjectionCandidates(ctx context.Context, siteID, after uuid.UUID, contentType string, limit int) ([]uuid.UUID, error) {
-	return s.moduleProjectionCandidates(ctx, s.db, siteID, after, contentType, limit)
-}
-
 // OwnedModuleProjectionCandidates starts a rebuild page for an active owner.
 func (s *Store) OwnedModuleProjectionCandidates(ctx context.Context, owner string, siteID, after uuid.UUID, contentType string, limit int) ([]uuid.UUID, error) {
 	return withModuleAuthority(ctx, s, owner, moduleActivation{}, func(tx *sql.Tx, _ moduleActivation) ([]uuid.UUID, error) {
@@ -266,10 +248,6 @@ func (s *Store) moduleProjectionCandidates(ctx context.Context, db interface {
 	return ids, rows.Err()
 }
 
-func (s *Store) CurrentModulePublication(ctx context.Context, siteID, contentID uuid.UUID, contentType string) (ModulePublication, error) {
-	return s.currentModulePublication(ctx, s.db, siteID, contentID, contentType)
-}
-
 // CurrentOwnedModulePublication returns input tied to a specific activation.
 func (s *Store) CurrentOwnedModulePublication(ctx context.Context, owner string, siteID, contentID uuid.UUID, contentType string) (ModulePublication, error) {
 	return withModuleAuthority(ctx, s, owner, moduleActivation{}, func(tx *sql.Tx, actual moduleActivation) (ModulePublication, error) {
@@ -291,10 +269,6 @@ func (s *Store) currentModulePublication(ctx context.Context, db rowQueryer, sit
 	}
 	event.Body = body
 	return event, err
-}
-
-func (s *Store) RebuildModuleProjection(ctx context.Context, consumer, contentType string, version int64, event ModulePublication, data json.RawMessage) error {
-	return s.rebuildModuleProjection(ctx, "", false, consumer, contentType, version, event, data)
 }
 
 // RebuildOwnedModuleProjection accepts data only in the phase that read its input.

@@ -217,6 +217,3 @@ export function exactVersion(value: unknown) {
   if (!/^(0|[1-9]\d{0,18})$/.test(text) || BigInt(text) > (1n << 63n) - 1n) throw new ExtensionProblem("invalid");
   return text;
 }
-export function draftFingerprint(value: unknown) {
-  return canonicalJSON(value);
-}

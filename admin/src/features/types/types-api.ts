@@ -104,10 +104,6 @@ export async function listPrivateGroups(signal?: AbortSignal): Promise<FieldGrou
   return [...summaries("options", options), ...summaries("category", categories), ...summaries("tag", tags), ...summaries("users", users)];
 }
 
-export function registerType(identity: {type_id: string; label: string; namespace: string; key: string}) {
-  return api<TypeSchema>("/types", "POST", {...identity, fields: []});
-}
-
 /** The address of a field group's builder. */
 export function groupPath(ref: GroupRef) {
   return `types/fields/${ref.location}/${encodeURIComponent(ref.key)}`;
