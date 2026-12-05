@@ -353,7 +353,13 @@ async function authorSchemaDefaults(page, workspace, admin, slug) {
   const group = (within, name) => within.getByRole("group", {name, exact: true});
   const editSchema = async within => {
     await openTypeFields(within, "ACF field report");
+    // Rows start closed; open them all to reach the nested fields. The choice
+    // is remembered, so a second page of the same session may already show them.
+    await within.getByRole("button", {name: /^(Expand|Collapse) all fields$/}).waitFor();
+    if (await button(within, "Expand all fields").count()) await button(within, "Expand all fields").click();
   };
+  // Settings sit in tabs; the first tab list in a row is the row's own.
+  const tab = (row, name) => row.getByRole("tab", {name, exact: true}).first().click();
   const saved = within => visible(within.getByText("Schema updated.", {exact: true}));
   const second = await workspace.newPage();
   try {
@@ -361,11 +367,10 @@ async function authorSchemaDefaults(page, workspace, admin, slug) {
     await editSchema(page);
     await editSchema(second);
     const caption = group(page, "caption");
-    const existingParent = field(caption, "Parent");
-    assert.equal(await existingParent.isDisabled(), true);
-    assert.deepEqual(await existingParent.locator("option").allTextContents(), ["feature"]);
+    // An existing field keeps its parent and its storage kind.
+    assert.equal(await field(caption, "Parent").count(), 0);
     assert.deepEqual(await field(caption, "Kind").locator("option").allTextContents(), ["text"]);
-    assert.deepEqual(await field(group(page, "sections"), "Parent").locator("option").allTextContents(), ["Top level"]);
+    assert.equal(await field(group(page, "sections"), "Parent").count(), 0);
     await field(caption, "Use editor default").uncheck();
     assert.equal(await field(caption, "Default value").count(), 0);
     const visibility = group(page, "visible");
@@ -376,17 +381,21 @@ async function authorSchemaDefaults(page, workspace, admin, slug) {
     assert.equal(await field(tags, "Default item 1").locator("option:checked").textContent(), "Weather");
     assert.equal(await field(tags, "Default item 2").locator("option:checked").textContent(), "Trail");
 
-    await button(page, "Add field").click();
-    await field(group(page, "New field"), "Key").fill("default_probe");
+    await button(page, "Add field").first().click();
+    await field(group(page, "New field"), "Field name").fill("default_probe");
     const probe = group(page, "default_probe");
     const newParent = field(probe, "Parent");
     assert.equal(await newParent.isEnabled(), true);
     assert.ok((await newParent.locator("option").allTextContents()).includes("sections"));
     assert.ok((await field(probe, "Kind").locator("option").allTextContents()).includes("integer"));
+    await tab(probe, "Validation");
     await field(probe, "Max length").fill("1");
+    await tab(probe, "General");
     await field(probe, "Use editor default").check();
     await field(probe, "Default value").fill("too long");
     assert.equal(await field(probe, "Default value").evaluate(input => input.validity.valid), false);
+    // The storage kind sits under Advanced.
+    await probe.getByText("Stored as", {exact: true}).click();
     await field(probe, "Kind").selectOption("integer");
     assert.equal(await field(probe, "Use editor default").count(), 0);
     await field(probe, "Kind").selectOption("text");
@@ -394,6 +403,7 @@ async function authorSchemaDefaults(page, workspace, admin, slug) {
     await field(probe, "Use editor default").check();
     assert.equal(await field(probe, "Default value").inputValue(), "");
 
+    await tab(group(second, "caption"), "Presentation");
     await field(group(second, "caption"), "Filterable").check();
     await field(group(second, "tone"), "Default value").selectOption({label: "Warning"});
     await button(second, "Save schema").click();
@@ -738,32 +748,50 @@ async function authorPagedSchema(page, slug) {
   await openTypeFields(page, label);
   const pages = page.getByRole("navigation", {name: "Schema field pages"});
   const group = name => page.getByRole("group", {name, exact: true});
+  // Rows start closed unless all were expanded earlier in this session.
+  const open = async name => {
+    const toggle = group(name).locator(".ps-fg-toggle").first();
+    if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+  };
+  const tab = (name, label) => group(name).getByRole("tab", {name: label, exact: true}).first().click();
   await visible(pages.getByText("Fields 1–50 of 52", {exact: true}));
   assert.equal(await group("Field 51").count(), 0);
-  await button(group("Field 50"), "Move field_50 down").click();
+  // Move sits under the label and offers the moves in a popover.
+  await button(group("Field 50"), "Move").click();
+  await button(page, "Move field_50 down").click();
   await visible(pages.getByText("Fields 51–52 of 52", {exact: true}));
-  assert.equal(await group("Field 50").evaluate(row => document.activeElement === row), true);
+  // Focus follows the moved field onto its new page.
+  assert.equal(await group("Field 50").evaluate(row => row.contains(document.activeElement)), true);
 
+  await open("Field 50");
+  await tab("Field 50", "General");
   await field(group("Field 50"), "Use editor default").check();
   await field(group("Field 50"), "Default value").fill("too long");
   await button(pages, "First page").click();
-  await field(group("Field 1"), "Label").fill("Parent on the first page");
+  await open("Field 1");
+  await field(group("Field 1"), "Field label").fill("Parent on the first page");
   await button(page, "Save schema").click();
   await visible(page.getByRole("alert").filter({hasText: /Field 50: Use at most/}));
-  assert.equal(await group("Field 50").evaluate(row => document.activeElement === row), true);
+  assert.equal(await group("Field 50").evaluate(row => row.contains(document.activeElement)), true);
   await field(group("Field 50"), "Default value").fill("x");
 
   const lookup = field(page, "Find fields by label or key");
   await lookup.fill("FIELD_50");
-  await visible(pages.getByText("Fields 1–1 of 1", {exact: true}));
-  await field(group("Field 50"), "Key").fill("moved_field");
+  // Search shows only the matches, without pages, and rows cannot move meanwhile.
+  await visible(page.getByRole("status").filter({hasText: "Clear search to reorder fields."}));
+  assert.equal(await group("Field 51").count(), 0);
+  await field(group("Field 50"), "Field name").fill("moved_field");
   assert.equal(await field(group("Field 50"), "Default value").inputValue(), "x");
   await button(page, "Clear search").click();
+  // Clearing the search keeps the current page.
+  await button(pages, "First page").click();
   await visible(group("Parent on the first page"));
   await visible(group("Field 51"));
   await button(pages, "Last page").click();
-  await button(page, "Add field").click();
-  await field(group("New field"), "Key").fill("paged_child");
+  await button(page, "Add field").first().click();
+  await field(group("New field"), "Field name").fill("paged_child");
+  // The parent is chosen under Presentation.
+  await tab("paged_child", "Presentation");
   await field(group("paged_child"), "Parent").selectOption({value: fields[0].id});
   const saving = page.waitForResponse(response => response.request().method() === "PUT" && response.url().includes("/api/v1/types/"));
   await button(page, "Save schema").click();
@@ -6180,15 +6208,18 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     }
 
     await openTypeFields(page, "Book");
-    await button(page, "Add field").click();
+    await button(page, "Add field").first().click();
     const added = page.getByRole("group", {name: "New field"});
-    await field(added, "Key").fill("browser_notes");
-    await field(page.getByRole("group", {name: "browser_notes"}), "Public in themes").check();
+    await field(added, "Field name").fill("browser_notes");
+    const notes = page.getByRole("group", {name: "browser_notes"});
+    await notes.getByRole("tab", {name: "Presentation", exact: true}).click();
+    await field(notes, "Public in themes").check();
+    // Move sits under the label and offers the moves in a popover.
+    await button(notes, "Move").click();
     await button(page, "Move browser_notes up").click();
     await button(page, "Save schema").click();
     await visible(page.getByText("Schema updated.", {exact: true}));
-    const groups = await page.locator("fieldset").all();
-    assert.equal(await groups[0].locator("legend").textContent(), "browser_notes");
+    assert.equal(await page.locator(".ps-fg-key").first().textContent(), "browser_notes");
 
     await openMenuEntry(page, "Import and export");
     await field(page, "Content type").selectOption({label: "Book"});
@@ -6247,14 +6278,18 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     await openTypeFields(page, "Copied book");
 
     await openTypeFields(page, "Book");
-    await button(page, "Add field").click();
-    await field(page.getByRole("group", {name: "New field"}), "Key").fill("observations");
+    await button(page, "Add field").first().click();
+    await field(page.getByRole("group", {name: "New field"}), "Field name").fill("observations");
     const container = page.getByRole("group", {name: "observations", exact: true});
+    // The storage kind and container layout sit under Advanced; the parent under Presentation.
+    await container.getByText("Stored as", {exact: true}).click();
     await field(container, "Kind").selectOption("container");
     await field(container, "Layout").fill("repeater");
-    await button(page, "Add field").click();
-    await field(page.getByRole("group", {name: "New field"}), "Key").fill("entry");
-    await field(page.getByRole("group", {name: "entry", exact: true}), "Parent").selectOption({label: "observations"});
+    await button(page, "Add field").first().click();
+    await field(page.getByRole("group", {name: "New field"}), "Field name").fill("entry");
+    const entry = page.getByRole("group", {name: "entry", exact: true});
+    await entry.getByRole("tab", {name: "Presentation", exact: true}).click();
+    await field(entry, "Parent").selectOption({label: "observations"});
     await button(page, "Save schema").click();
     await visible(page.getByText("Schema updated.", {exact: true}));
 
@@ -6278,11 +6313,16 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
       await button(row(i+1), "Add entry").click();
       await field(row(i+1), "entry").fill(value);
     }
-    await button(row(2), "Move row up").click();
+    // Rows sort with their handle and Alt+Arrow keys.
+    await button(editor, "Move observations · Row 2").focus();
+    await editor.keyboard.press("Alt+ArrowUp");
     await button(editor, "Save draft").click();
     await visible(editor.getByText("Draft saved.", {exact: true}));
     await editor.reload();
     await chooseArticle(editor, `${title} revised`);
+    // Saved rows may start closed; an empty repeater's Expand all stays disabled.
+    const expand = editor.getByRole("button", {name: "Expand all", exact: true, disabled: false});
+    if (await expand.count()) await expand.first().click();
     await visible(field(row(1), "entry"));
     assert.equal(await field(row(1), "entry").inputValue(), "South trail");
     assert.equal(await field(row(2), "entry").inputValue(), "North trail");
