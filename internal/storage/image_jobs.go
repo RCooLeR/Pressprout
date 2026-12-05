@@ -127,7 +127,7 @@ func (s *Store) imageJobOperator(ctx context.Context, tx *sql.Tx, site, actor uu
 	if err != nil {
 		return err
 	}
-	if !grant.Allows("media", "", uuid.Nil) {
+	if !grant.Allows("media", "") {
 		return ErrImageJobForbidden
 	}
 	return nil

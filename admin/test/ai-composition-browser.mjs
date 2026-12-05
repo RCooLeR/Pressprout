@@ -114,7 +114,7 @@ test("new-form composition requires explicit review and preserves local edits ac
 
     for (const revoked of [{status:401,session}, {status:200,session:{...session,user_id:id(9)}},
       {status:200,session:{...session,role:"reader"}}, {status:200,session:{...session,ai_composition:false}},
-      {status:200,session:{...session,locale:"uk"}}, {status:200,session:{...session,content_id:id(9)}}]) {
+      {status:200,session:{...session,locale:"uk"}}]) {
       await open();await propose();await check("Use proposed title").check();
       currentSession=revoked.session;sessionStatus=revoked.status;
       await accept().click();await page.getByRole("alert").waitFor();

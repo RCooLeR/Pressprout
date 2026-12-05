@@ -28,7 +28,7 @@ func prepareImageJobsBackup(t *testing.T, ctx context.Context, source *storage.S
 			t.Fatal(err)
 		}
 	}
-	operator, err := access.New(source).CreateUser(ctx, site, "backup-image-operator", uuid.NewString(), access.Admin, "", uuid.Nil, false)
+	operator, err := access.New(source).CreateUser(ctx, site, "backup-image-operator", uuid.NewString(), access.Admin, "", false)
 	must(err)
 	provider := strings.Repeat("a", 64)
 	create := func() storage.ImageJob {

@@ -29,7 +29,7 @@ func TestTaxonomyDeleteHTTPMCPContract(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	identity := access.New(s)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "target-protocol", password)
 	must(err)

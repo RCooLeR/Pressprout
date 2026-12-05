@@ -15,7 +15,7 @@ func TestMeasurementHTTPContract(t *testing.T) {
 	login := func(name string, role access.Role) string {
 		t.Helper()
 		password := uuid.NewString()
-		if _, err := identity.CreateUser(ctx, site, name, password, role, "", uuid.Nil, role == access.Admin); err != nil {
+		if _, err := identity.CreateUser(ctx, site, name, password, role, "", role == access.Admin); err != nil {
 			t.Fatal(err)
 		}
 		session, err := identity.SignIn(ctx, site, name, password)

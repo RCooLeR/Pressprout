@@ -32,7 +32,7 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	identity := access.New(s)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "target-protocol", password)
 	must(err)
@@ -239,7 +239,7 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 	issued = full
 	_, err = s.SetSiteRole(ctx, site, "custom:promotion-reviewer", "Review only", []string{"forms"}, 0)
 	must(err)
-	reviewer, e := identity.CreateUser(ctx, site, "promotion-reviewer", password, "custom:promotion-reviewer", "en", uuid.Nil, false)
+	reviewer, e := identity.CreateUser(ctx, site, "promotion-reviewer", password, "custom:promotion-reviewer", "en", false)
 	must(e)
 	reviewerSession, e := identity.SignIn(ctx, site, "promotion-reviewer", password)
 	must(e)
@@ -253,7 +253,7 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 	}
 	_, err = s.SetSiteRole(ctx, site, "custom:promotion-editor", "Receipt editor", []string{"content", "forms"}, 0)
 	must(err)
-	editor, e := identity.CreateUser(ctx, site, "promotion-editor", password, "custom:promotion-editor", "en", uuid.Nil, false)
+	editor, e := identity.CreateUser(ctx, site, "promotion-editor", password, "custom:promotion-editor", "en", false)
 	must(e)
 	editorSession, e := identity.SignIn(ctx, site, "promotion-editor", password)
 	must(e)

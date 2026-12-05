@@ -42,7 +42,7 @@ func seedPreviousReleaseGrant(t *testing.T, engine storage.Engine, dsn, dsnFile,
 	}
 	operator := create("upgrade-grant-operator", "admin")
 	const login = "upgrade-grant-translator"
-	subject := create(login, "translator", "--locale", "uk", "--content-id", articleID.String())
+	subject := create(login, "translator", "--locale", "uk")
 	priorStore, err := storage.Open(ctx, engine, dsn)
 	if err != nil {
 		t.Fatal(err)
@@ -70,7 +70,7 @@ func seedPreviousReleaseGrant(t *testing.T, engine storage.Engine, dsn, dsnFile,
 	return func(current *storage.Store, to int64) {
 		t.Helper()
 		actual, err := access.New(current).Authenticate(ctx, site, session.Token)
-		if err != nil || actual.UserID != subject || actual.Role != access.Translator || actual.Locale != "uk" || actual.ContentID != articleID {
+		if err != nil || actual.UserID != subject || actual.Role != access.Translator || actual.Locale != "uk" {
 			t.Fatal("upgrading changed the translator's existing session or grant")
 		}
 		accounts, err := current.ListManagedSiteUsers(ctx, site, operator, "", login, 2)

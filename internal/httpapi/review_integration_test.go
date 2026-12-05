@@ -66,11 +66,11 @@ func TestEditorialReviewHTTPContract(t *testing.T) {
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "qa", Key: "review", Label: "Review"}))
 	identity := access.New(store)
 	password := uuid.NewString()
-	_, err = identity.CreateUser(ctx, site, "review-admin", password, access.Admin, "", uuid.Nil, true)
+	_, err = identity.CreateUser(ctx, site, "review-admin", password, access.Admin, "", true)
 	must(err)
 	create := func(username string, role access.Role, locale string) (uuid.UUID, string) {
 		t.Helper()
-		id, err := identity.CreateUser(ctx, site, username, password, role, locale, uuid.Nil, false)
+		id, err := identity.CreateUser(ctx, site, username, password, role, locale, false)
 		must(err)
 		session, err := identity.SignIn(ctx, site, username, password)
 		must(err)

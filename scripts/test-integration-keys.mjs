@@ -111,7 +111,7 @@ try {
   assert.equal((await request(key, articlePath)).status, 401);
   progress("scoped writer and ordinary logout");
   const writer = await signIn(fixture.writer_username, fixture.writer_password);
-  const writerKey = await create(writer.page, "Native writer key", false);
+  const writerKey = await create(writer.page, "Native writer key", true);
   assert.equal((await request(writerKey, articlePath)).status, 200);
   assert.ok([403,404].includes((await request(writerKey, otherPath)).status));
   assert.ok((await writer.context.request.delete(base+"/api/v1/session", {headers:{Origin:base}})).ok());

@@ -63,8 +63,8 @@ func prepareContributionBackup(t *testing.T, source *storage.Store, site, host, 
 	}
 	const translator = "restore-observation-translator"
 	password := uuid.NewString()
-	translatedBy, err := access.New(source).CreateUser(ctx, site, translator, password, access.Translator, form.Locale, id, false)
-	check("create translator scoped to the contribution", err)
+	translatedBy, err := access.New(source).CreateUser(ctx, site, translator, password, access.Translator, form.Locale, false)
+	check("create translator for the contribution language", err)
 	originalSession, err := access.New(source).SignIn(ctx, site, translator, password)
 	check("sign in prior to the backup", err)
 	first, err := source.GetRevision(ctx, id, typ.TypeID, 1)
@@ -162,9 +162,8 @@ func prepareContributionBackup(t *testing.T, source *storage.Store, site, host, 
 		principal, err := accounts.Authenticate(ctx, site, fresh.Token)
 		check("read the restored translator grant", err)
 		if principal.UserID != translatedBy || principal.Role != access.Translator || principal.Locale != form.Locale ||
-			principal.ContentID != id || !principal.Allows(access.Content, latest.Locale, id) ||
-			principal.Allows(access.Content, latest.Locale, uuid.New()) || principal.Allows(access.Content, "en", id) {
-			t.Fatal("restore changed the translator's article or locale scope")
+			!principal.Allows(access.Content, latest.Locale) || principal.Allows(access.Content, "en") {
+			t.Fatal("restore changed the translator's locale scope")
 		}
 		before := append(slices.Clone(first.Values), layoutValues...)
 		assertFieldPolicyValues(t, before, saved.Values)

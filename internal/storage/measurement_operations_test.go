@@ -27,7 +27,7 @@ func TestMeasurementOperationsAuthorityAndCAS(t *testing.T) {
 		proof, err := s.PrepareSiteOperation(ctx, OperationAuthority(owner), op)
 		must(err)
 		must(s.FenceOperationRelease(ctx, proof))
-		for _, g := range []UserGrant{{Role: "admin", Locale: "en"}, {Role: "admin", ObjectID: uuid.New()}} {
+		for _, g := range []UserGrant{{Role: "admin", Locale: "en"}} {
 			if AllowsSiteOperation(g, op) || AllowsPerCallOperation(g, op) {
 				t.Fatal("scoped account gained site settings")
 			}

@@ -35,24 +35,21 @@ func (s *Store) PublishedInlineRendition(ctx context.Context, site, host, articl
 // pinned revision of a live preview grant.
 func (s *Store) PreviewInlineRendition(ctx context.Context, site uuid.UUID, digest [32]byte, version uuid.UUID, now time.Time) (PreviewFeaturedAsset, error) {
 	result := PreviewFeaturedAsset{User: SiteUser{SiteID: site}}
-	var object uuid.NullUUID
 	var direct bool
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,u.user_id,u.locale,u.object_id,`+effectiveRole+`,
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,u.user_id,u.locale,`+effectiveRole+`,
 		f.checksum,f.byte_length,f.width,f.height,im.direct_reference `+previewGrantFrom+`
 		JOIN revision_inline_images im ON im.content_id=p.content_id AND im.revision=p.revision AND im.site_id=p.site_id
 		JOIN public_inline_media f ON f.site_id=p.site_id AND f.version_id=im.version_id
 		`+previewGrantScope+` AND p.flexible_row_id IS NULL AND im.version_id=?`),
 		s.id(site), digest[:], now.UTC(), now.UTC(), s.id(version)).
-		Scan(&result.ContentID, &result.Locale, &result.User.UserID, &result.User.Locale, &object,
+		Scan(&result.ContentID, &result.Locale, &result.User.UserID, &result.User.Locale,
 			&result.User.Role, &result.User.Capabilities,
 			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height, &direct)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewFeaturedAsset{}, ErrNotFound
 	}
-	result.User.ObjectID = object.UUID
-	// All nested sections use the article's locale. A content grant confined
-	// to this article can use its direct image but cannot fetch section bytes.
-	if err == nil && !direct && (object.Valid || !result.User.Allows("content.read_draft", result.Locale, result.ContentID)) {
+	// All nested sections use the article's locale.
+	if err == nil && !direct && !result.User.Allows("content.read_draft", result.Locale) {
 		return PreviewFeaturedAsset{}, ErrNotFound
 	}
 	return result, err

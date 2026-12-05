@@ -3,7 +3,7 @@ import {api, APIError} from "../../api";
 // The users and account endpoints the feature calls. Every capability check stays on the server:
 // these screens only hide what the session says the reader cannot do.
 
-export interface Grant {role: string; locale?: string; content_id?: string;}
+export interface Grant {role: string; locale?: string;}
 export interface ManagedUser extends Grant {
   user_id: string; username: string; version: number;
   authenticator?: boolean; linked_sign_in?: boolean;

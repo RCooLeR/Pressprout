@@ -697,26 +697,23 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		failure(w, err)
 		return
 	}
-	settings := p.Allows(access.Settings, "", uuid.Nil)
+	settings := p.Allows(access.Settings, "")
 	info := map[string]any{"username": p.Username, "site_id": a.siteID, "user_id": p.UserID, "role": p.Role, "locale": p.Locale, "public_origin": a.publicOrigin.String(),
 		"capabilities": sessionCapabilities(p),
-		"can_preview":  a.preview != nil && p.Allows(access.Preview, p.Locale, p.ContentID),
-		"aegrail_gate": a.securityAdmin != nil && p.Allows(access.Users, "", uuid.Nil), "ai_writing_guides": settings || a.canUseAssistant(p)}
+		"can_preview":  a.preview != nil && p.Allows(access.Preview, p.Locale),
+		"aegrail_gate": a.securityAdmin != nil && p.Allows(access.Users, ""), "ai_writing_guides": settings || a.canUseAssistant(p)}
 	info["site_dates"] = a.siteDatesInfo(r)
 	info["site_languages"] = a.siteLanguagesInfo(r)
-	if p.ContentID != uuid.Nil {
-		info["content_id"] = p.ContentID
-	}
 	if network {
 		info["can_manage_network"] = true
 	}
 	if a.themes != nil {
-		info["can_list_theme_releases"] = p.Allows(access.Themes, "", uuid.Nil) || p.Allows(access.Preview, p.Locale, p.ContentID)
+		info["can_list_theme_releases"] = p.Allows(access.Themes, "") || p.Allows(access.Preview, p.Locale)
 	}
 	if a.remoteMCP != nil {
 		info["remote_mcp"] = true
 	}
-	if a.externalEditorial && p.Allows(access.Content, p.Locale, p.ContentID) {
+	if a.externalEditorial && p.Allows(access.Content, p.Locale) {
 		info["external_editorial"] = true
 	}
 	if a.canUseAssistant(p) {
@@ -731,7 +728,7 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 	if a.canCompose(p, p.Locale) {
 		info["ai_composition"] = true
 	}
-	if a.imageGeneration != nil && p.Allows(access.Media, "", uuid.Nil) {
+	if a.imageGeneration != nil && p.Allows(access.Media, "") {
 		info["ai_image_generation"] = true
 	}
 	writeJSON(w, 200, info)
@@ -746,9 +743,9 @@ func sessionCapabilities(p access.Principal) []string {
 	for _, name := range storage.CapabilityNames() {
 		capability := access.Capability(name)
 		switch {
-		case editorial[capability] && p.Allows(capability, p.Locale, p.ContentID):
-		case capability == access.Forms && p.Allows(capability, p.Locale, uuid.Nil):
-		case !editorial[capability] && capability != access.Forms && p.Allows(capability, "", uuid.Nil):
+		case editorial[capability] && p.Allows(capability, p.Locale):
+		case capability == access.Forms && p.Allows(capability, p.Locale):
+		case !editorial[capability] && capability != access.Forms && p.Allows(capability, ""):
 		default:
 			continue
 		}
@@ -829,11 +826,11 @@ func (a *API) signOut(w http.ResponseWriter, r *http.Request, _ access.Principal
 }
 
 func scope(p access.Principal) storage.EditorialScope {
-	return storage.EditorialScope{SiteID: p.SiteID, Locale: p.Locale, ContentID: p.ContentID}
+	return storage.EditorialScope{SiteID: p.SiteID, Locale: p.Locale}
 }
 
 func (a *API) diagnostics(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "", uuid.Nil) {
+	if !p.Allows(access.Settings, "") {
 		problem(w, 403, "forbidden", "Request traces require the settings capability.")
 		return
 	}
@@ -900,7 +897,7 @@ func pageParams(w http.ResponseWriter, query url.Values) (uuid.UUID, int, bool) 
 }
 
 func (a *API) list(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+	if !p.Allows(access.ReadDraft, p.Locale) {
 		problem(w, 403, "forbidden", "This account cannot read drafts.")
 		return
 	}
@@ -908,7 +905,7 @@ func (a *API) list(w http.ResponseWriter, r *http.Request, p access.Principal) {
 }
 
 func (a *API) types(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+	if !p.Allows(access.ReadDraft, p.Locale) {
 		problem(w, 403, "forbidden", "This account cannot read types.")
 		return
 	}

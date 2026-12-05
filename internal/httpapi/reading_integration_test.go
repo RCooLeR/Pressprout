@@ -33,7 +33,7 @@ func TestReadingSettingsHTTPContract(t *testing.T) {
 	login := func(name string, role access.Role, locale string) (uuid.UUID, string) {
 		t.Helper()
 		password := uuid.NewString()
-		id, err := identity.CreateUser(ctx, site, name, password, role, locale, uuid.Nil, role == access.Admin)
+		id, err := identity.CreateUser(ctx, site, name, password, role, locale, role == access.Admin)
 		must(err)
 		session, err := identity.SignIn(ctx, site, name, password)
 		must(err)
@@ -284,7 +284,7 @@ func TestReadingSiteProfileHTTPContract(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	identity := access.New(store)
 	password := uuid.NewString()
-	if _, err := identity.CreateUser(ctx, site, "profile-admin", password, access.Admin, "", uuid.Nil, true); err != nil {
+	if _, err := identity.CreateUser(ctx, site, "profile-admin", password, access.Admin, "", true); err != nil {
 		t.Fatal(err)
 	}
 	session, err := identity.SignIn(ctx, site, "profile-admin", password)

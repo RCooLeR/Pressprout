@@ -51,7 +51,7 @@ function PlacementPicker({position, choose, getChoices, disabled, approvedPlacem
 export function ArticleImageGeneration(props: EditorProps) {
   const {session, article} = props;
   if (!can(session, "content") || !can(session, "media") || !session.ai_image_generation || !recoveryAccount(session)) return null;
-  return <ArticleIllustration key={JSON.stringify([article.content_id, recoveryAccount(session), session.role, session.locale, session.content_id])} {...props}/>;
+  return <ArticleIllustration key={JSON.stringify([article.content_id, recoveryAccount(session), session.role, session.locale])} {...props}/>;
 }
 
 function ArticleIllustration(props: EditorProps) {
@@ -174,8 +174,7 @@ function PlacementReview(props: ReviewProps) {
       if (!currentTarget()) return;
       if (recoveryAccount(account) !== recoveryAccount(session) || account.role !== session.role ||
           !can(account, "media") || !can(account, "content") || !account.ai_image_generation ||
-          (account.locale && account.locale !== article.locale) ||
-          (account.content_id && account.content_id !== "00000000-0000-0000-0000-000000000000" && account.content_id !== article.content_id)) {
+          (account.locale && account.locale !== article.locale)) {
         throw new Error("Your editing session changed. Reopen the article with operator access.");
       }
       if (saved.content_id !== article.content_id || saved.trashed || saved.locale !== article.locale ||

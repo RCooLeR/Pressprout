@@ -39,12 +39,12 @@ func TestAnalyticsOperationDeskContract(t *testing.T) {
 	site, host, typ := uuid.New(), uuid.New(), uuid.New()
 	identity := access.New(store)
 	ownerPassword, writerPassword := uuid.NewString(), uuid.NewString()
-	owner, err := identity.CreateUser(ctx, site, "analytics-desk-owner", ownerPassword, access.Admin, "", uuid.Nil, true)
+	owner, err := identity.CreateUser(ctx, site, "analytics-desk-owner", ownerPassword, access.Admin, "", true)
 	must(err)
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "reports", Key: "article", Label: "Article"}))
 	article, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: owner, EditorID: owner, Locale: "en", Title: "Analytics fixture article", Body: []byte("[]")})
 	must(err)
-	_, err = identity.CreateUser(ctx, site, "analytics-desk-writer", writerPassword, access.Editor, "en", article.ContentID, false)
+	_, err = identity.CreateUser(ctx, site, "analytics-desk-writer", writerPassword, access.Editor, "en", false)
 	must(err)
 	must(store.RecordAnalyticsDay(ctx, site, host, storage.AnalyticsDayBatch{
 		At: time.Now(), Totals: storage.AnalyticsTotals{Views: 7, DirectViews: 7},

@@ -82,20 +82,18 @@ func TestArticleRedirectMutationValidation(t *testing.T) {
 }
 
 func TestArticleRedirectScopeAndOrigin(t *testing.T) {
-	site, user, item := uuid.New(), uuid.New(), uuid.New()
+	site, user := uuid.New(), uuid.New()
 	for _, tc := range []struct {
 		role   access.Role
 		locale string
-		object uuid.UUID
 		want   string
 	}{
-		{access.Admin, "", uuid.Nil, ""},
-		{access.Admin, "en", uuid.Nil, "en"},
-		{access.Admin, "", item, "en"},
-		{access.Publisher, "", uuid.Nil, "en"},
-		{access.Publisher, "en", item, "en"},
+		{access.Admin, "", ""},
+		{access.Admin, "en", "en"},
+		{access.Publisher, "", "en"},
+		{access.Publisher, "en", "en"},
 	} {
-		p := access.Principal{SiteID: site, UserID: user, Role: tc.role, Locale: tc.locale, ContentID: tc.object}
+		p := access.Principal{SiteID: site, UserID: user, Role: tc.role, Locale: tc.locale}
 		if locale := articleRedirectLocale(p, "en"); locale != tc.want {
 			t.Errorf("grant %+v received locale restriction %q, want %q", p, locale, tc.want)
 		}
@@ -106,7 +104,7 @@ func TestArticleRedirectScopeAndOrigin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := "/api/v1/content/" + item.String() + "/redirects"
+	path := "/api/v1/content/" + uuid.NewString() + "/redirects"
 	for _, tc := range []struct {
 		method, base, origin string
 		code                 int

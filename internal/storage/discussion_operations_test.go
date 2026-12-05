@@ -39,8 +39,8 @@ func TestDiscussionOperationsContract(t *testing.T) {
 	_, err = s.ImportDiscussion(ctx, DiscussionSnapshot{SiteID: contractSite, SourceKey: input.SourceKey, ExternalID: 1, Comments: []DiscussionSourceComment{parent, child}})
 	must(err)
 	comment := discussionCommentID(article.ContentID, 11)
-	moderator := analyticsOperationSession(t, s, contractSite, "discussion-moderator", UserGrant{Role: "editor", Locale: "en", ObjectID: article.ContentID}, false)
-	translator := analyticsOperationSession(t, s, contractSite, "discussion-reader", UserGrant{Role: "translator", Locale: "en", ObjectID: article.ContentID}, false)
+	moderator := analyticsOperationSession(t, s, contractSite, "discussion-moderator", UserGrant{Role: "editor", Locale: "en"}, false)
+	translator := analyticsOperationSession(t, s, contractSite, "discussion-reader", UserGrant{Role: "translator", Locale: "en"}, false)
 	for _, op := range []string{"listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion"} {
 		release, err := s.PrepareDiscussionOperation(ctx, OperationAuthority(moderator), op, article.ContentID)
 		must(err)
@@ -227,7 +227,7 @@ func TestDiscussionOperationsContract(t *testing.T) {
 	denied(s.FenceOperationRelease(ctx, release))
 	release, err = s.PrepareDiscussionOperation(ctx, OperationAuthority(moderator), "listDiscussion", article.ContentID)
 	must(err)
-	_, err = s.SetManagedSiteUserGrant(ctx, contractSite, admin.ActorID, moderator.ActorID, 1, UserGrant{Role: "translator", Locale: "en", ObjectID: article.ContentID})
+	_, err = s.SetManagedSiteUserGrant(ctx, contractSite, admin.ActorID, moderator.ActorID, 1, UserGrant{Role: "translator", Locale: "en"})
 	must(err)
 	denied(s.FenceOperationRelease(ctx, release))
 	// A general operator token also loses access when its real parent is trashed.

@@ -69,7 +69,7 @@ func TestRevisionRestorationAuthorityParityAndConcurrency(t *testing.T) {
 	must(err)
 	schedule, err := s.SchedulePublication(ctx, ScheduleInput{PublishInput: PublishInput{PublicationChange: PublicationChange{SiteID: contractSite, ContentID: initial.ContentID, ActorID: owner.ActorID, ExpectedVersion: latest.Version}, HostID: contractHost, Revision: latest.Revision, Path: "/en/retained", Visibility: "public"}, DueAt: time.Now().Add(time.Hour), Timezone: "UTC"})
 	must(err)
-	writer := analyticsOperationSession(t, s, contractSite, "restore-scoped", UserGrant{Role: "editor", Locale: "en", ObjectID: initial.ContentID}, false)
+	writer := analyticsOperationSession(t, s, contractSite, "restore-scoped", UserGrant{Role: "editor", Locale: "en"}, false)
 	policy := PersonalKeyPolicy{Operations: []string{"restoreRevision"}, Scope: PersonalKeyScope{Locale: "en", TypeID: &contractType, ContentID: &initial.ContentID}, ExpiresAt: time.Now().Add(time.Hour)}
 	issued, err := s.CreatePersonalKey(ctx, writer, "Restore one item", policy)
 	must(err)

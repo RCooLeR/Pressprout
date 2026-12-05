@@ -61,7 +61,7 @@ func (a *API) scopedStatus(w http.ResponseWriter, r *http.Request, p access.Prin
 		failure(w, err)
 		return status, false
 	}
-	if !p.Allows(access.ReadDraft, status.Locale, id) {
+	if !p.Allows(access.ReadDraft, status.Locale) {
 		failure(w, storage.ErrNotFound)
 		return status, false
 	}
@@ -108,28 +108,17 @@ func (a *API) scopedTypeID(w http.ResponseWriter, r *http.Request, p access.Prin
 	if !ok {
 		return uuid.Nil, false
 	}
-	if !p.Allows(access.Settings, "", uuid.Nil) {
-		if r.Method == http.MethodPut || !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+	if !p.Allows(access.Settings, "") {
+		if r.Method == http.MethodPut || !p.Allows(access.ReadDraft, p.Locale) {
 			problem(w, 403, "forbidden", "Schema changes require an administrator.")
 			return uuid.Nil, false
-		}
-		if p.ContentID != uuid.Nil {
-			item, err := a.store.ContentStatus(r.Context(), a.siteID, p.ContentID)
-			if err != nil {
-				failure(w, err)
-				return uuid.Nil, false
-			}
-			if item.Trashed || item.TypeID != id || !p.Allows(access.ReadDraft, item.Locale, item.ContentID) {
-				failure(w, storage.ErrNotFound)
-				return uuid.Nil, false
-			}
 		}
 	}
 	return id, true
 }
 
 func (a *API) moduleFields(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Content, p.Locale, p.ContentID) {
+	if !p.Allows(access.Content, p.Locale) {
 		problem(w, 403, "forbidden", "This account cannot edit articles.")
 		return
 	}

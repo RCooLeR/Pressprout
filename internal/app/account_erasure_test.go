@@ -47,9 +47,9 @@ func TestAccountErasureCLIContract(t *testing.T) {
 	const login = "retiring-editor"
 	identity := access.New(store)
 	password := uuid.NewString()
-	admin, err := identity.CreateUser(ctx, site, "privacy-operator", password, access.Admin, "", uuid.Nil, true)
+	admin, err := identity.CreateUser(ctx, site, "privacy-operator", password, access.Admin, "", true)
 	check(err)
-	author, err := identity.CreateUser(ctx, site, login, password, access.Editor, "", uuid.Nil, false)
+	author, err := identity.CreateUser(ctx, site, login, password, access.Editor, "", false)
 	check(err)
 	raw, err := run("lookup", "--username", strings.ToUpper(login))
 	check(err)
@@ -139,7 +139,7 @@ func TestAccountErasureCLIContract(t *testing.T) {
 	}
 	// A repeated request targets the old immutable ID even after another
 	// person has legitimately obtained the released login.
-	newUser, err := identity.CreateUser(ctx, site, login, password, access.Translator, "uk", uuid.Nil, false)
+	newUser, err := identity.CreateUser(ctx, site, login, password, access.Translator, "uk", false)
 	check(err)
 	if newUser == author || erase() != receipt {
 		t.Fatal("repeating erasure changed its subject or original receipt")

@@ -34,7 +34,7 @@ func TestLayoutDiscoveryHTTPMCPContract(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	identity := access.New(s)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "discovery-protocol", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "discovery-protocol", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "discovery-protocol", password)
 	must(err)
@@ -220,7 +220,7 @@ func TestLayoutDiscoveryHTTPMCPContract(t *testing.T) {
 		t.Fatal("revoked key released layouts", err)
 	}
 	readerPass := uuid.NewString()
-	reader, err := identity.CreateUser(ctx, site, "layout-reader", readerPass, access.Translator, "en", uuid.Nil, false)
+	reader, err := identity.CreateUser(ctx, site, "layout-reader", readerPass, access.Translator, "en", false)
 	must(err)
 	readerSession, err := identity.SignIn(ctx, site, "layout-reader", readerPass)
 	must(err)

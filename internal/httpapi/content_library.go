@@ -12,7 +12,7 @@ import (
 )
 
 func (a *API) contentLibraryFilters(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+	if !p.Allows(access.ReadDraft, p.Locale) {
 		problem(w, 403, "forbidden", "This account cannot read drafts.")
 		return
 	}

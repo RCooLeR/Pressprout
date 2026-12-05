@@ -39,7 +39,7 @@ func (s *Store) lockReviewQueue(ctx context.Context, tx *sql.Tx, a OperationAuth
 	if !AllowsPerCallOperation(grant, "listEditorialReviews") || in.Locale != "" && grant.Locale != "" && in.Locale != grant.Locale {
 		return ReviewQueueAccess{}, expiry, ErrReviewForbidden
 	}
-	result := ReviewQueueAccess{scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale, ContentID: grant.ObjectID}, actor: a.ActorID, query: in}
+	result := ReviewQueueAccess{scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale}, actor: a.ActorID, query: in}
 	if a.Kind == EditorialOAuth {
 		result.actor = oauth.grant.actor
 	}
@@ -196,7 +196,7 @@ func (s *Store) checkReviewQueueTargets(ctx context.Context, tx *sql.Tx, a Revie
 		if err != nil {
 			return err
 		}
-		if status.Trashed || status.TypeID != p.typ || status.Locale != p.review.Locale || !a.Release.grant.Allows("content.read_draft", status.Locale, status.ContentID) || a.Release.key.id != uuid.Nil && !a.Release.key.policy.covers(status) {
+		if status.Trashed || status.TypeID != p.typ || status.Locale != p.review.Locale || !a.Release.grant.Allows("content.read_draft", status.Locale) || a.Release.key.id != uuid.Nil && !a.Release.key.policy.covers(status) {
 			return ErrEditorialCredentials
 		}
 		current, err := s.editorialReview(ctx, tx, a.scope.SiteID, p.review.ContentID, p.review.Revision)

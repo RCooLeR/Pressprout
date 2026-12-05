@@ -42,7 +42,7 @@ func TestPublicSiteSEOContract(t *testing.T) {
 	site, host, guide, note := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	check(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: guide, Namespace: "library", Key: "guide", Label: "Guides"}))
 	check(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: note, Namespace: "library", Key: "note", Label: "Notes"}))
-	actor, err := access.New(store).CreateUser(ctx, site, "seo-section-admin", uuid.NewString(), access.Admin, "", uuid.Nil, true)
+	actor, err := access.New(store).CreateUser(ctx, site, "seo-section-admin", uuid.NewString(), access.Admin, "", true)
 	check(err)
 
 	files := t.TempDir()

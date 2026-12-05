@@ -30,7 +30,7 @@ func (s *Store) lockTranslationRead(ctx context.Context, tx *sql.Tx, a Operation
 	if err != nil {
 		return TranslationReadAccess{}, time.Time{}, err
 	}
-	if initial.Trashed || !grant.Allows("content.read_draft", initial.Locale, source) || key.id != uuid.Nil && !key.policy.covers(initial) {
+	if initial.Trashed || !grant.Allows("content.read_draft", initial.Locale) || key.id != uuid.Nil && !key.policy.covers(initial) {
 		return TranslationReadAccess{}, time.Time{}, ErrNotFound
 	}
 	if err = s.lockEditorialItem(ctx, tx, a.SiteID, source); err != nil {
@@ -43,7 +43,7 @@ func (s *Store) lockTranslationRead(ctx context.Context, tx *sql.Tx, a Operation
 	if current.Trashed || current.TypeID != initial.TypeID || current.Locale != initial.Locale {
 		return TranslationReadAccess{}, time.Time{}, ErrNotFound
 	}
-	scope := EditorialScope{SiteID: a.SiteID, Locale: grant.Locale, ContentID: grant.ObjectID}
+	scope := EditorialScope{SiteID: a.SiteID, Locale: grant.Locale}
 	if key.id != uuid.Nil {
 		if key.policy.locale != "" {
 			scope.Locale = key.policy.locale

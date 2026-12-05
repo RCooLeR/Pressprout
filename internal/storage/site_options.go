@@ -251,7 +251,7 @@ func (s *Store) SaveOptionEdition(ctx context.Context, site, actor uuid.UUID, di
 	edition := OptionPageEdition{Locale: locale, Version: expected + 1}
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
 		grant, _, err := s.lockSessionGrant(ctx, tx, site, actor, digest)
-		if errors.Is(err, ErrNotFound) || (err == nil && !grant.Allows("settings", "", uuid.Nil)) {
+		if errors.Is(err, ErrNotFound) || (err == nil && !grant.Allows("settings", "")) {
 			return ErrForbidden
 		}
 		if err != nil {

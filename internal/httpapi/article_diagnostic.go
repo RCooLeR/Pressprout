@@ -11,7 +11,7 @@ import (
 )
 
 func (a *API) articleDiagnostic(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "", uuid.Nil) {
+	if !p.Allows(access.Settings, "") {
 		problem(w, http.StatusForbidden, "forbidden", "Public article traces require a site-wide operator grant.")
 		return
 	}

@@ -36,16 +36,16 @@ func TestSelfAccountExportHTTPContract(t *testing.T) {
 	check(err)
 	t.Cleanup(func() { store.Close() })
 	identity := access.New(store)
-	site, otherSite, article := uuid.New(), uuid.New(), uuid.New()
+	site, otherSite := uuid.New(), uuid.New()
 	password := uuid.NewString()
-	_, err = identity.CreateUser(ctx, site, "operator", password, access.Admin, "", uuid.Nil, true)
+	_, err = identity.CreateUser(ctx, site, "operator", password, access.Admin, "", true)
 	check(err)
 	_, err = store.SetSiteRole(ctx, site, "custom:reviewer", "Reviewer", []string{"seo", "publish"}, 0)
 	check(err)
 	const username = "field-reviewer"
-	user, err := identity.CreateUser(ctx, site, username, password, "custom:reviewer", "uk", article, false)
+	user, err := identity.CreateUser(ctx, site, username, password, "custom:reviewer", "uk", false)
 	check(err)
-	_, err = identity.CreateUser(ctx, otherSite, username, password, access.Admin, "", uuid.Nil, true)
+	_, err = identity.CreateUser(ctx, otherSite, username, password, access.Admin, "", true)
 	check(err)
 	signIn := func(siteID uuid.UUID, name string) access.Session {
 		t.Helper()
@@ -97,7 +97,7 @@ func TestSelfAccountExportHTTPContract(t *testing.T) {
 		var wire map[string]json.RawMessage
 		check(json.Unmarshal(w.Body.Bytes(), &wire))
 		for key := range wire {
-			if !slices.Contains([]string{"format_version", "exported_at", "user_id", "site_id", "username", "role", "locale", "content_id", "capabilities", "active_sessions"}, key) {
+			if !slices.Contains([]string{"format_version", "exported_at", "user_id", "site_id", "username", "role", "locale", "capabilities", "active_sessions"}, key) {
 				t.Fatalf("unexpected field in private export: %q", key)
 			}
 		}
@@ -112,7 +112,7 @@ func TestSelfAccountExportHTTPContract(t *testing.T) {
 	}
 	got := get(first.Token)
 	if got.FormatVersion != 1 || got.ExportedAt.IsZero() || got.SiteID != site || got.UserID != user ||
-		got.Username != username || got.Role != "custom:reviewer" || got.Locale != "uk" || got.ContentID != article ||
+		got.Username != username || got.Role != "custom:reviewer" || got.Locale != "uk" ||
 		!slices.Equal(got.Capabilities, []string{"seo", "publish"}) ||
 		got.ActiveSessions.Count != 2 || !got.ActiveSessions.FirstExpiresAt.Equal(first.ExpiresAt) || !got.ActiveSessions.LastExpiresAt.Equal(second.ExpiresAt) {
 		t.Fatal("export did not match the signed-in user's scoped role and live sessions")
@@ -154,6 +154,6 @@ func TestSelfAccountExportHTTPContract(t *testing.T) {
 	if len(get(operator.Token).DownloadQuotas) != 0 {
 		t.Fatal("an unrelated account exported another member's quotas")
 	}
-	check(identity.ChangeGrant(ctx, site, username, access.Editor, "", uuid.Nil))
+	check(identity.ChangeGrant(ctx, site, username, access.Editor, ""))
 	call(http.MethodGet, path, second.Token, http.StatusUnauthorized)
 }

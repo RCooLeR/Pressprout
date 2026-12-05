@@ -32,7 +32,7 @@ func TestSchemaDiscoveryHTTPMCPContract(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	identity := access.New(s)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "discovery-protocol", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "discovery-protocol", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "discovery-protocol", password)
 	must(err)
@@ -208,7 +208,7 @@ func TestSchemaDiscoveryHTTPMCPContract(t *testing.T) {
 	key("GET", "/api/v1/types/"+typeB.String(), "", nil, 404)
 	issued = old
 	readerPassword := uuid.NewString()
-	reader, err := identity.CreateUser(ctx, site, "schema-reader", readerPassword, access.Translator, "en", uuid.Nil, false)
+	reader, err := identity.CreateUser(ctx, site, "schema-reader", readerPassword, access.Translator, "en", false)
 	must(err)
 	readerSession, err := identity.SignIn(ctx, site, "schema-reader", readerPassword)
 	must(err)
@@ -259,7 +259,7 @@ func TestSchemaDiscoveryHTTPMCPContract(t *testing.T) {
 	issued = old
 	// Read-only publishers retain schema access but cannot discover module fields.
 	publisherPassword := uuid.NewString()
-	publisher, err := identity.CreateUser(ctx, site, "schema-publisher", publisherPassword, access.Publisher, "", uuid.Nil, false)
+	publisher, err := identity.CreateUser(ctx, site, "schema-publisher", publisherPassword, access.Publisher, "", false)
 	must(err)
 	publisherSession, err := identity.SignIn(ctx, site, "schema-publisher", publisherPassword)
 	must(err)

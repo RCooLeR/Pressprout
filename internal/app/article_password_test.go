@@ -79,7 +79,7 @@ func TestArticlePasswordPublicContract(t *testing.T) {
 		return h
 	}
 	first, second := node(left, host), node(right, host)
-	publisher, err := access.New(left).CreateUser(ctx, site, "edition-publisher", uuid.NewString(), access.Admin, "", uuid.Nil, true)
+	publisher, err := access.New(left).CreateUser(ctx, site, "edition-publisher", uuid.NewString(), access.Admin, "", true)
 	check(err)
 	check(left.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "reader", Key: "resource", Label: "Resource"}))
 	cover := importTestCover(t, ctx, left, dir, site, uuid.Nil, 120, 60)

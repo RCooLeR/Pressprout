@@ -37,7 +37,7 @@ func TestPatternRedirectHTTPAndCLIContract(t *testing.T) {
 	must(err)
 	defer right.Close()
 	site, host, foreign, kind := uuid.New(), uuid.New(), uuid.New(), uuid.New()
-	actor, err := access.New(left).CreateUser(ctx, site, "redirect-operator", uuid.NewString(), access.Admin, "", uuid.Nil, true)
+	actor, err := access.New(left).CreateUser(ctx, site, "redirect-operator", uuid.NewString(), access.Admin, "", true)
 	must(err)
 	must(left.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "pattern", Key: "story", Label: "Stories"}))
 	publish := func(path, visibility, password string) storage.PublicationChange {

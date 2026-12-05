@@ -37,7 +37,7 @@ type importJobDetail struct {
 
 // requireImportJobs checks the operator grant and that this server runs the import worker.
 func (a *API) requireImportJobs(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Allows(access.Settings, "", uuid.Nil) {
+	if !p.Allows(access.Settings, "") {
 		problem(w, http.StatusForbidden, "forbidden", "Importing requires a site-wide operator grant.")
 		return false
 	}

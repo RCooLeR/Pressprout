@@ -46,7 +46,7 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 		failure(w, err)
 		return
 	}
-	if !p.Allows(access.Content, locale, uuid.Nil) {
+	if !p.Allows(access.Content, locale) {
 		problem(w, 403, "forbidden", "This account cannot create an item in the requested locale.")
 		return
 	}
@@ -61,7 +61,7 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 		ExpectedSourceVersion: source.Version, OwnerID: p.UserID, EditorID: p.UserID, Locale: locale,
 		Title: input.Title, Slug: input.Slug, Body: input.Body, Values: input.Values, TermIDs: input.TermIDs,
 		ModuleOverrides:        input.ModuleOverrides,
-		FeaturedImageVersionID: input.FeaturedImage.VersionID, ReferenceScope: &referenceScope, CanSelectPrivateMedia: p.Allows(access.Media, "", uuid.Nil),
+		FeaturedImageVersionID: input.FeaturedImage.VersionID, ReferenceScope: &referenceScope, CanSelectPrivateMedia: p.Allows(access.Media, ""),
 	})
 	if err != nil {
 		a.transitionError(w, r, source, err)
@@ -74,8 +74,8 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 
 func (a *API) sharedEditions(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	// Earlier editions can contain unpublished fields from any locale in
-	// the group. A single-locale or object grant cannot authorize that read.
-	if !p.Allows(access.Content, "", uuid.Nil) {
+	// the group. A single-locale grant cannot authorize that read.
+	if !p.Allows(access.Content, "") {
 		problem(w, 403, "forbidden", "Managing shared field editions requires site-wide editorial access.")
 		return
 	}

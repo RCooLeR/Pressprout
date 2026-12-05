@@ -233,7 +233,7 @@ func (release OperationRelease) ActorID() uuid.UUID {
 
 // CanEditSEOSession reports a desk session that may manage SEO, such as redirects.
 func (release OperationRelease) CanEditSEOSession() bool {
-	return release.store != nil && release.authority.Kind == EditorialSession && release.grant.Allows("seo", "", uuid.Nil)
+	return release.store != nil && release.authority.Kind == EditorialSession && release.grant.Allows("seo", "")
 }
 
 type OperationAnalyticsSettingsResult struct {

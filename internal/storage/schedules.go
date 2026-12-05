@@ -231,7 +231,7 @@ func (s *Store) schedulePublication(ctx context.Context, tx *sql.Tx, in Schedule
 	if err != nil {
 		return scheduled, err
 	}
-	if !grant.AllowsPublication(t.locale, in.ContentID) {
+	if !grant.AllowsPublication(t.locale) {
 		return scheduled, ErrScheduleForbidden
 	}
 	if prior.Generation != in.ExpectedGeneration || t.ExpectedVersion != in.ExpectedVersion || t.trashed {
@@ -299,7 +299,7 @@ func (s *Store) CancelSchedule(ctx context.Context, siteID, contentID, actorID u
 		if err != nil {
 			return err
 		}
-		if !grant.AllowsPublication(p.Locale, p.ContentID) {
+		if !grant.AllowsPublication(p.Locale) {
 			return ErrScheduleForbidden
 		}
 		canceled, err = s.cancelScheduleLocked(ctx, tx, p, expectedGeneration)
@@ -341,10 +341,9 @@ func (s *Store) lockSiteUserGrant(ctx context.Context, tx *sql.Tx, siteID, actor
 		lock = " LOCK IN SHARE MODE"
 	}
 	var grant UserGrant
-	var object uuid.NullUUID
 	var builtIn, custom sql.NullString
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT role,custom_role,locale,object_id FROM site_users WHERE site_id=? AND user_id=? AND username IS NOT NULL`+lock),
-		s.id(siteID), s.id(actorID)).Scan(&builtIn, &custom, &grant.Locale, &object)
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT role,custom_role,locale FROM site_users WHERE site_id=? AND user_id=? AND username IS NOT NULL`+lock),
+		s.id(siteID), s.id(actorID)).Scan(&builtIn, &custom, &grant.Locale)
 	if errors.Is(err, sql.ErrNoRows) {
 		return UserGrant{}, ErrNotFound
 	}
@@ -362,7 +361,6 @@ func (s *Store) lockSiteUserGrant(ctx context.Context, tx *sql.Tx, siteID, actor
 			return UserGrant{}, ErrNotFound
 		}
 	}
-	grant.ObjectID = object.UUID
 	return grant, err
 }
 
@@ -400,7 +398,7 @@ func (s *Store) executeSchedule(ctx context.Context, tx *sql.Tx, p *PublicationS
 	// Hold the current grant through commit so privilege changes and publication
 	// are ordered by the database.
 	grant, err := s.lockScheduleGrant(ctx, tx, p.SiteID, p.ActorID)
-	if errors.Is(err, ErrScheduleForbidden) || (err == nil && !grant.AllowsPublication(p.Locale, p.ContentID)) {
+	if errors.Is(err, ErrScheduleForbidden) || (err == nil && !grant.AllowsPublication(p.Locale)) {
 		p.State, p.FailureReason = "failed", "grant_revoked"
 		return nil
 	}

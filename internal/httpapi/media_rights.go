@@ -59,7 +59,7 @@ func (a *API) expiringMediaRights(w http.ResponseWriter, r *http.Request, p acce
 // Operators can inspect every license record. The editorial report exposes
 // only shared media actually used by editions the account can read.
 func (a *API) editorialMediaExpiry(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+	if !p.Allows(access.ReadDraft, p.Locale) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot review editorial media rights.")
 		return
 	}

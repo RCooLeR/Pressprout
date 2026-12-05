@@ -6,8 +6,8 @@ import type {GrantProblem} from "./roles-model";
 import {useRoleLabel} from "./use-roles";
 import {usersMessages} from "./users-messages";
 
-// Role, language and article rows of a grant, shared by Add user and Edit user. Administrators
-// always hold the whole site, so their scope fields are disabled.
+// Role and language rows of a grant, shared by Add user and Edit user. Administrators always hold
+// the whole site, so their language field is disabled.
 export function GrantFields({grant, onChange, roles, disabled, problem}: {
   grant: Grant; onChange: (grant: Grant) => void; roles: readonly CustomRole[]; disabled: boolean; problem: GrantProblem;
 }) {
@@ -29,12 +29,6 @@ export function GrantFields({grant, onChange, roles, disabled, problem}: {
       {control => <input {...control} className="form-control ps-users-short" autoCapitalize="none" spellCheck={false} maxLength={64}
         required={grant.role === "translator"} disabled={disabled || siteWide} value={siteWide ? "" : grant.locale ?? ""}
         onChange={event => onChange({...grant, locale: event.target.value})}/>}
-    </FormTableRow>
-    <FormTableRow label={t("Article ID")} description={t("Optional. Limits the grant to one article.")}
-      error={problem === "article-invalid" ? t("Enter a valid article UUID or leave the article ID empty.") : undefined}>
-      {control => <input {...control} className="form-control ps-users-id" autoCapitalize="none" spellCheck={false}
-        disabled={disabled || siteWide} value={siteWide ? "" : grant.content_id ?? ""}
-        onChange={event => onChange({...grant, content_id: event.target.value})}/>}
     </FormTableRow>
   </>;
 }

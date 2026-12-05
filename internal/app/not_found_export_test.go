@@ -37,7 +37,7 @@ func TestNotFoundCSVExportContract(t *testing.T) {
 	identity := access.New(store)
 	signIn := func(userSite uuid.UUID, name string, role access.Role, locale string) *http.Cookie {
 		password := uuid.NewString()
-		_, err := identity.CreateUser(ctx, userSite, name, password, role, locale, uuid.Nil, false)
+		_, err := identity.CreateUser(ctx, userSite, name, password, role, locale, false)
 		check(err)
 		session, err := identity.SignIn(ctx, userSite, name, password)
 		check(err)

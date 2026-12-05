@@ -30,7 +30,7 @@ async function readGuide(locale:string, signal:AbortSignal, save?:{text:string; 
 export function useWritingGuide(locale:string, session:Session, disabled:boolean) {
   const t = useMessages(writingGuideMessages);
   const available = !!session.ai_writing_guides && !!locale;
-  const scope = JSON.stringify([locale, recoveryAccount(session), session.role, session.locale, session.content_id, available]);
+  const scope = JSON.stringify([locale, recoveryAccount(session), session.role, session.locale, available]);
   const [review,setReview] = useState<{scope:string; guide?:WritingGuide; selected?:boolean; loading?:boolean; problem?:string}>();
   const request = useRef<AbortController>(undefined);
   useEffect(() => {

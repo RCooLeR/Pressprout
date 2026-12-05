@@ -36,10 +36,10 @@ func TestWordPressClassicReviewContract(t *testing.T) {
 	site, kind, host := uuid.New(), uuid.New(), uuid.New()
 	identity := access.New(store)
 	password := uuid.NewString()
-	admin, err := identity.CreateUser(ctx, site, "classic-admin", password, access.Admin, "", uuid.Nil, true)
+	admin, err := identity.CreateUser(ctx, site, "classic-admin", password, access.Admin, "", true)
 	must(err)
 	editorPassword := uuid.NewString()
-	_, err = identity.CreateUser(ctx, site, "other-locale", editorPassword, access.Editor, "uk", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "other-locale", editorPassword, access.Editor, "uk", false)
 	must(err)
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Key: "article", Namespace: "classic", Label: "Article"}))
 	create := func(title, html string) storage.Snapshot {

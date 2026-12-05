@@ -29,7 +29,7 @@ func TestRecoveryCodesHTTPContract(t *testing.T) {
 		}
 	}
 	identity, password := access.New(store), uuid.NewString()
-	_, err := identity.CreateUser(ctx, site, "desk-recovery", password, access.Editor, "", uuid.Nil, false)
+	_, err := identity.CreateUser(ctx, site, "desk-recovery", password, access.Editor, "", false)
 	must(err)
 	keyBytes := make([]byte, 32)
 	rand.Read(keyBytes)

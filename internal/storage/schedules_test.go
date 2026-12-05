@@ -25,12 +25,12 @@ func TestScheduleContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	publisher, err := store.CreateSiteUser(ctx, contractSite, "schedule-publisher", "fixture-verifier",
-		UserGrant{Role: "publisher", Locale: "en", ObjectID: contractContent}, false)
+		UserGrant{Role: "publisher", Locale: "en"}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	restricted, err := store.CreateSiteUser(ctx, contractSite, "schedule-translator", "fixture-verifier",
-		UserGrant{Role: "translator", Locale: "en", ObjectID: contractContent}, false)
+		UserGrant{Role: "translator", Locale: "en"}, false)
 	if err != nil {
 		t.Fatal(err)
 	}

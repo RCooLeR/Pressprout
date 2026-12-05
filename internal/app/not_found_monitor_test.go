@@ -39,9 +39,9 @@ func TestNotFoundMonitorCLIContract(t *testing.T) {
 	base := []string{"pressprout", "--engine", engine, "--dsn-file", dsnFile}
 	password := uuid.NewString()
 	identity := access.New(store)
-	_, err := identity.CreateUser(ctx, site, "operator", password, access.Admin, "", uuid.Nil, true)
+	_, err := identity.CreateUser(ctx, site, "operator", password, access.Admin, "", true)
 	check(err)
-	_, err = identity.CreateUser(ctx, site, "editor", password, access.Editor, "", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "editor", password, access.Editor, "", false)
 	check(err)
 	operator, err := identity.SignIn(ctx, site, "operator", password)
 	check(err)

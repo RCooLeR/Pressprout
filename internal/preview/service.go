@@ -116,12 +116,12 @@ func hostname(origin *url.URL) string {
 	return host
 }
 
-func authorized(user storage.SiteUser, locale string, object uuid.UUID) bool {
+func authorized(user storage.SiteUser, locale string) bool {
 	principal := access.Principal{
 		SiteID: user.SiteID, UserID: user.UserID, Role: access.Role(user.Role),
-		Locale: user.Locale, ContentID: user.ObjectID, Capabilities: user.Capabilities,
+		Locale: user.Locale, Capabilities: user.Capabilities,
 	}
-	return principal.Allows(access.Preview, locale, object)
+	return principal.Allows(access.Preview, locale)
 }
 
 // Issue validates a live admin session and snapshots the requested presentation.
@@ -137,7 +137,7 @@ func (s *Service) Issue(ctx context.Context, sessionToken string, request Reques
 	if err != nil {
 		return Link{}, err
 	}
-	if !authorized(target.User, target.Locale, request.ContentID) {
+	if !authorized(target.User, target.Locale) {
 		return Link{}, ErrForbidden
 	}
 	theme, generation, err := s.selectTheme(ctx, request.Theme)

@@ -38,7 +38,7 @@ func encodeCalendarCursor(item storage.EditorialCalendarItem) string {
 }
 
 func (a *API) editorialCalendar(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+	if !p.Allows(access.ReadDraft, p.Locale) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot read drafts in the editorial calendar.")
 		return
 	}

@@ -20,7 +20,7 @@ func (a *API) moduleBlockTargets(w http.ResponseWriter, r *http.Request, p acces
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Content, status.Locale, status.ContentID) {
+	if !p.Allows(access.Content, status.Locale) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot edit this source draft.")
 		return
 	}
@@ -87,7 +87,7 @@ func (a *API) moduleBlockTargets(w http.ResponseWriter, r *http.Request, p acces
 	if !ok {
 		return
 	}
-	if fresh.Locale != status.Locale || !current.Allows(access.Content, fresh.Locale, fresh.ContentID) || !current.Allows(access.Settings, "", uuid.Nil) {
+	if fresh.Locale != status.Locale || !current.Allows(access.Content, fresh.Locale) || !current.Allows(access.Settings, "") {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot edit and browse this source draft.")
 		return
 	}

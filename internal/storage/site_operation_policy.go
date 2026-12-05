@@ -1,8 +1,6 @@
 package storage
 
 import (
-	"github.com/google/uuid"
-
 	"pressprout/internal/machineops"
 )
 
@@ -41,64 +39,64 @@ func AllowsSiteOperation(grant UserGrant, id string) bool {
 		return CanReadMediaTexts(grant)
 	}
 	if capability, ok := siteOperationCapabilities[id]; ok {
-		return grant.Allows(capability, "", uuid.Nil)
+		return grant.Allows(capability, "")
 	}
-	return definition.Domain == "analytics" && grant.Allows("analytics", "", uuid.Nil)
+	return definition.Domain == "analytics" && grant.Allows("analytics", "")
 }
 
 // AllowsPerCallOperation is eligibility only. Article operations must also
 // intersect the actual target and credential selectors inside the transaction.
 func AllowsPerCallOperation(grant UserGrant, id string) bool {
 	if id == "listFormSubmissions" || id == "getFormSubmission" || id == "createDraftFromFormSubmission" {
-		return grant.ObjectID == uuid.Nil && grant.Allows("forms", grant.Locale, uuid.Nil) && (id != "createDraftFromFormSubmission" || grant.Allows("content", grant.Locale, uuid.Nil))
+		return grant.Allows("forms", grant.Locale) && (id != "createDraftFromFormSubmission" || grant.Allows("content", grant.Locale))
 	}
 	definition, ok := machineops.Lookup(id)
 	if !ok || definition.BindingKind != "per_call" {
 		return false
 	}
 	if id == "listLayouts" {
-		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID)
+		return grant.Allows("content.read_draft", grant.Locale)
 	}
 	if id == "listTaxonomyTerms" {
-		return grant.ObjectID == uuid.Nil && grant.Allows("content.read_draft", grant.Locale, uuid.Nil)
+		return grant.Allows("content.read_draft", grant.Locale)
 	}
 	if id == "listEditorialReviews" {
-		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID)
+		return grant.Allows("content.read_draft", grant.Locale)
 	}
 	if id == "appendEditorialReviewComment" {
-		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) && (grant.Allows("content", grant.Locale, grant.ObjectID) || grant.AllowsPublication(grant.Locale, grant.ObjectID))
+		return grant.Allows("content.read_draft", grant.Locale) && (grant.Allows("content", grant.Locale) || grant.AllowsPublication(grant.Locale))
 	}
 	if definition.Domain == "reviews" && definition.ScopeKind == "article" {
-		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) &&
-			(id != "listEligibleEditorialReviewers" && id != "requestEditorialReview" || grant.Allows("content", grant.Locale, grant.ObjectID)) &&
-			(id != "decideEditorialReview" || grant.AllowsPublication(grant.Locale, grant.ObjectID))
+		return grant.Allows("content.read_draft", grant.Locale) &&
+			(id != "listEligibleEditorialReviewers" && id != "requestEditorialReview" || grant.Allows("content", grant.Locale)) &&
+			(id != "decideEditorialReview" || grant.AllowsPublication(grant.Locale))
 	}
 	if id == "trashArticle" || id == "restoreTrashedArticle" || id == "publish" || id == "unpublish" || id == "getSchedule" || id == "schedule" || id == "cancelSchedule" {
-		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) && grant.Allows("publish", grant.Locale, grant.ObjectID)
+		return grant.Allows("content.read_draft", grant.Locale) && grant.Allows("publish", grant.Locale)
 	}
 	if id == "restoreRevision" {
-		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) && grant.Allows("content", grant.Locale, grant.ObjectID)
+		return grant.Allows("content.read_draft", grant.Locale) && grant.Allows("content", grant.Locale)
 	}
 	if id == "createTranslation" {
-		return grant.Locale == "" && grant.ObjectID == uuid.Nil && grant.Allows("content.read_draft", "", uuid.Nil) && grant.Allows("content", "", uuid.Nil)
+		return grant.Locale == "" && grant.Allows("content.read_draft", "") && grant.Allows("content", "")
 	}
 	if id == "createDraft" {
-		return grant.ObjectID == uuid.Nil && grant.Allows("content", grant.Locale, uuid.Nil) && grant.Allows("content.read_draft", grant.Locale, uuid.Nil)
+		return grant.Allows("content", grant.Locale) && grant.Allows("content.read_draft", grant.Locale)
 	}
 	if definition.Domain == "seo" && definition.ScopeKind != "site" {
-		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) && (id == "getArticleSEOFocus" || grant.Allows("seo", grant.Locale, grant.ObjectID))
+		return grant.Allows("content.read_draft", grant.Locale) && (id == "getArticleSEOFocus" || grant.Allows("seo", grant.Locale))
 	}
 	if id == "listTranslations" {
-		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID)
+		return grant.Allows("content.read_draft", grant.Locale)
 	}
 	if definition.ScopeKind == "site" {
 		return AllowsSiteOperation(grant, id)
 	}
 	if (definition.Domain == "schemas" || definition.Domain == "modules") && definition.ScopeKind == "editorial" {
-		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) && (id != "listEditorialModuleFields" || grant.Allows("content", grant.Locale, grant.ObjectID))
+		return grant.Allows("content.read_draft", grant.Locale) && (id != "listEditorialModuleFields" || grant.Allows("content", grant.Locale))
 	}
 	if definition.Domain == "content" && definition.ScopeKind == "editorial" {
-		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID)
+		return grant.Allows("content.read_draft", grant.Locale)
 	}
-	return definition.Domain == "discussion" && grant.Allows("discussion", grant.Locale, grant.ObjectID)
+	return definition.Domain == "discussion" && grant.Allows("discussion", grant.Locale)
 }

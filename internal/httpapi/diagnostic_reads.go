@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"context"
-	"github.com/google/uuid"
 	"net/http"
 	"pressprout/internal/access"
 	"pressprout/internal/diagnosticsservice"
@@ -11,7 +10,7 @@ import (
 )
 
 func (a *API) nativeDiagnosticRead(w http.ResponseWriter, r *http.Request, p access.Principal, operation string) {
-	if !p.Allows(access.Settings, "", uuid.Nil) {
+	if !p.Allows(access.Settings, "") {
 		problem(w, 403, "forbidden", "This report requires a site-wide operator grant.")
 		return
 	}

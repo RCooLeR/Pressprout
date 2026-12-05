@@ -40,7 +40,7 @@ func TestMailTemplatesHTTPContract(t *testing.T) {
 		if role == access.Admin {
 			locale = "" // a site-wide operator
 		}
-		_, err := identity.CreateUser(ctx, site, name, password, role, locale, uuid.Nil, first)
+		_, err := identity.CreateUser(ctx, site, name, password, role, locale, first)
 		first = false
 		must(err)
 		session, err := identity.SignIn(ctx, site, name, password)

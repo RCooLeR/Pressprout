@@ -36,7 +36,7 @@ func TestEditorialAuthorityHTTPContract(t *testing.T) {
 	first := true
 	login := func(name string, role access.Role, locale string) (uuid.UUID, string, access.Principal) {
 		t.Helper()
-		id, err := identity.CreateUser(ctx, site, name, password, role, locale, uuid.Nil, first)
+		id, err := identity.CreateUser(ctx, site, name, password, role, locale, first)
 		must(err)
 		first = false
 		session, err := identity.SignIn(ctx, site, name, password)

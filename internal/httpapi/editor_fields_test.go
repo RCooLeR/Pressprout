@@ -52,11 +52,11 @@ func TestEditorFieldsHTTPContract(t *testing.T) {
 		}
 	}
 	identity, password := access.New(store), uuid.NewString()
-	_, err := identity.CreateUser(ctx, site, "fields-operator", password, access.Admin, "", uuid.Nil, true)
+	_, err := identity.CreateUser(ctx, site, "fields-operator", password, access.Admin, "", true)
 	must(err)
-	_, err = identity.CreateUser(ctx, site, "fields-editor", password, access.Editor, "", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "fields-editor", password, access.Editor, "", false)
 	must(err)
-	_, err = identity.CreateUser(ctx, site, "fields-publisher", password, access.Publisher, "", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "fields-publisher", password, access.Publisher, "", false)
 	must(err)
 	notes := uuid.New()
 	book := storage.TypeDefinition{SiteID: site, TypeID: uuid.New(), Namespace: "library", Key: "book", Label: "Book",

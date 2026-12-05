@@ -34,7 +34,7 @@ func TestImageGenerationHTTPContract(t *testing.T) {
 	login := func(name string, role access.Role) string {
 		t.Helper()
 		password := uuid.NewString()
-		_, err := identity.CreateUser(ctx, site, name, password, role, "", uuid.Nil, role == access.Admin)
+		_, err := identity.CreateUser(ctx, site, name, password, role, "", role == access.Admin)
 		must(err)
 		session, err := identity.SignIn(ctx, site, name, password)
 		must(err)

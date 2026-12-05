@@ -46,7 +46,7 @@ func TestMediaContract(t *testing.T) {
 	password := uuid.NewString()
 	login := func(user string, role access.Role) *http.Cookie {
 		t.Helper()
-		if _, err := service.CreateUser(ctx, site, user, password, role, "", uuid.Nil, false); err != nil {
+		if _, err := service.CreateUser(ctx, site, user, password, role, "", false); err != nil {
 			t.Fatal(err)
 		}
 		session, err := service.SignIn(ctx, site, user, password)

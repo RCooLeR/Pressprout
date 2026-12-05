@@ -180,7 +180,7 @@ func TestPreviousReleaseThemeUpgradeAndBackup(t *testing.T) {
 		check(err)
 		p, err := identity.Authenticate(ctx, site, session.Token)
 		check(err)
-		if p.Role != managerRole || !p.Allows(access.Themes, "", uuid.Nil) || p.Allows(access.Settings, "", uuid.Nil) {
+		if p.Role != managerRole || !p.Allows(access.Themes, "") || p.Allows(access.Settings, "") {
 			t.Fatal("authenticated theme manager lost its narrow authority")
 		}
 		return session.Token, p.UserID

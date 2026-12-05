@@ -32,7 +32,7 @@ func TestTranslationDiscoveryHTTPMCPContract(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	identity := access.New(s)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "discovery-protocol", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "discovery-protocol", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "discovery-protocol", password)
 	must(err)
@@ -222,7 +222,7 @@ func TestTranslationDiscoveryHTTPMCPContract(t *testing.T) {
 	key("GET", path, "", nil, 401)
 	issued = old
 	readerPassword := uuid.NewString()
-	reader, err := identity.CreateUser(ctx, site, "translation-reader", readerPassword, access.Translator, "en", uuid.Nil, false)
+	reader, err := identity.CreateUser(ctx, site, "translation-reader", readerPassword, access.Translator, "en", false)
 	must(err)
 	readerSession, err := identity.SignIn(ctx, site, "translation-reader", readerPassword)
 	must(err)

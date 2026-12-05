@@ -14,8 +14,7 @@ import (
 )
 
 // Saved block patterns ("My patterns" in the block editor's inserter). Everyone who edits articles
-// lists and reads them; an editing grant not limited to one article saves new ones; the creator or
-// an operator renames and deletes them. The store checks the live grant again in its transaction.
+// lists and reads them and saves new ones; the creator or an operator renames and deletes them. The store checks the live grant again in its transaction.
 
 type blockPatternResponse struct {
 	ID         uuid.UUID       `json:"id"`
@@ -37,7 +36,7 @@ func (a *API) registerBlockPatterns() {
 }
 
 func principalGrant(p access.Principal) storage.UserGrant {
-	return storage.UserGrant{Role: string(p.Role), Locale: p.Locale, ObjectID: p.ContentID, Capabilities: p.Capabilities}
+	return storage.UserGrant{Role: string(p.Role), Locale: p.Locale, Capabilities: p.Capabilities}
 }
 
 func canSaveBlockPatterns(p access.Principal) bool {
@@ -45,13 +44,13 @@ func canSaveBlockPatterns(p access.Principal) bool {
 }
 
 func (a *API) blockPatternView(p access.Principal, pattern storage.BlockPattern) blockPatternResponse {
-	manage := p.Allows(access.Content, "", uuid.Nil) || pattern.CreatedBy == p.UserID && canSaveBlockPatterns(p)
+	manage := p.Allows(access.Content, "") || pattern.CreatedBy == p.UserID && canSaveBlockPatterns(p)
 	return blockPatternResponse{ID: pattern.ID, Title: pattern.Title, BlockTypes: pattern.BlockTypes, CanManage: manage,
 		CreatedAt: pattern.CreatedAt, UpdatedAt: pattern.UpdatedAt, Version: pattern.Version, Document: pattern.Document}
 }
 
 func (a *API) requirePatternReader(w http.ResponseWriter, p access.Principal) bool {
-	if p.Allows(access.Content, p.Locale, p.ContentID) {
+	if p.Allows(access.Content, p.Locale) {
 		return true
 	}
 	problem(w, http.StatusForbidden, "forbidden", "Saved patterns are available to accounts that edit articles.")
@@ -119,7 +118,7 @@ func (a *API) blockPattern(w http.ResponseWriter, r *http.Request, p access.Prin
 
 func (a *API) createBlockPattern(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !canSaveBlockPatterns(p) {
-		problem(w, http.StatusForbidden, "forbidden", "Saving patterns requires an editing grant that is not limited to one article.")
+		problem(w, http.StatusForbidden, "forbidden", "Saving patterns requires an editing grant.")
 		return
 	}
 	var in struct {

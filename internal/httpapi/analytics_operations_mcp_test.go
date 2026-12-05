@@ -35,7 +35,7 @@ func TestAnalyticsOperationsMCPContract(t *testing.T) {
 	site, host, typ := uuid.New(), uuid.New(), uuid.New()
 	identity := access.New(store)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "analytics-protocol", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "analytics-protocol", password, access.Admin, "", true)
 	must(t, err)
 	session, err := identity.SignIn(ctx, site, "analytics-protocol", password)
 	must(t, err)

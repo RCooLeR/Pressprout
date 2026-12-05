@@ -44,7 +44,7 @@ func TestPublicBreadcrumbs(t *testing.T) {
 	_, err := first.SetSiteSEOSettings(ctx, site, 0, content.SiteSEO{TitlePattern: "{title} | Search headline"})
 	check(err)
 	password := uuid.NewString()
-	actor, err := access.New(first).CreateUser(ctx, site, "breadcrumb-admin", password, access.Admin, "", uuid.Nil, true)
+	actor, err := access.New(first).CreateUser(ctx, site, "breadcrumb-admin", password, access.Admin, "", true)
 	check(err)
 	const public, admin, preview = "https://public.example", "https://desk.example", "https://preview.example"
 	cfg := siteConfig{public: public, admin: admin, preview: preview, themesDir: t.TempDir()}

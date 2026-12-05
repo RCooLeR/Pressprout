@@ -81,7 +81,7 @@ func TestTaxonomyAliasOperatorContract(t *testing.T) {
 	session := func(name string, role access.Role, locale string) *http.Cookie {
 		t.Helper()
 		password := uuid.NewString()
-		_, err := identity.CreateUser(ctx, site, name, password, role, locale, uuid.Nil, false)
+		_, err := identity.CreateUser(ctx, site, name, password, role, locale, false)
 		check(err)
 		loggedIn, err := identity.SignIn(ctx, site, name, password)
 		check(err)

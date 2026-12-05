@@ -7,14 +7,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/google/uuid"
-
 	"pressprout/internal/access"
 	"pressprout/internal/storage"
 )
 
 func canManageFieldGroups(w http.ResponseWriter, p access.Principal) bool {
-	if p.Allows(access.Settings, "", uuid.Nil) {
+	if p.Allows(access.Settings, "") {
 		return true
 	}
 	problem(w, http.StatusForbidden, "forbidden", "Managing these fields requires a site-wide operator grant.")

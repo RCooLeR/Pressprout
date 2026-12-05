@@ -76,9 +76,9 @@ func TestRevisionHistoryContract(t *testing.T) {
 	}
 	service := access.New(store)
 	password := uuid.NewString()
-	login := func(name string, role access.Role, locale string, object uuid.UUID) *http.Cookie {
+	login := func(name string, role access.Role, locale string) *http.Cookie {
 		t.Helper()
-		if _, err := service.CreateUser(ctx, site, name, password, role, locale, object, false); err != nil {
+		if _, err := service.CreateUser(ctx, site, name, password, role, locale, false); err != nil {
 			t.Fatal(err)
 		}
 		token, err := service.SignIn(ctx, site, name, password)
@@ -87,10 +87,9 @@ func TestRevisionHistoryContract(t *testing.T) {
 		}
 		return &http.Cookie{Name: "__Host-pressprout", Value: token.Token}
 	}
-	allowed := login("target", access.Editor, "uk", target)
-	otherLocale := login("other-locale", access.Editor, "en", uuid.Nil)
-	otherObject := login("other-object", access.Editor, "uk", source.ContentID)
-	readOnly := login("publisher", access.Publisher, "uk", target)
+	allowed := login("target", access.Editor, "uk")
+	otherLocale := login("other-locale", access.Editor, "en")
+	readOnly := login("publisher", access.Publisher, "uk")
 	path := "/api/v1/content/" + target.String() + "/revisions"
 	call := func(method, path string, cookie *http.Cookie, version int64, want int) *httptest.ResponseRecorder {
 		t.Helper()
@@ -108,11 +107,9 @@ func TestRevisionHistoryContract(t *testing.T) {
 		return out
 	}
 	const older = "/1"
-	for _, cookie := range []*http.Cookie{otherLocale, otherObject} {
-		call(http.MethodGet, path, cookie, 0, http.StatusNotFound)
-		call(http.MethodGet, path+older, cookie, 0, http.StatusNotFound)
-		call(http.MethodPost, path+older+"/restore", cookie, current.Version, http.StatusNotFound)
-	}
+	call(http.MethodGet, path, otherLocale, 0, http.StatusNotFound)
+	call(http.MethodGet, path+older, otherLocale, 0, http.StatusNotFound)
+	call(http.MethodPost, path+older+"/restore", otherLocale, current.Version, http.StatusNotFound)
 	call(http.MethodPost, path+older+"/restore", readOnly, current.Version, http.StatusForbidden)
 	call(http.MethodPost, path+older+"/restore", allowed, 0, http.StatusPreconditionRequired)
 	call(http.MethodPost, path+older+"/restore", allowed, current.Version-1, http.StatusPreconditionFailed)

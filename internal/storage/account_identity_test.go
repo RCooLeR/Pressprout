@@ -411,6 +411,8 @@ func TestAccountIdentityContract(t *testing.T) {
 			defer script.Close()
 			return driver.Run(script)
 		}
+		// Schema 239 names the history article columns that schema 315 drops.
+		want(run(315, false), nil)
 		// Run each barrier without moving the journal: retained rows refuse it.
 		for _, check := range []struct {
 			version uint
@@ -433,6 +435,7 @@ func TestAccountIdentityContract(t *testing.T) {
 		for _, version := range []uint{237, 238, 239} {
 			want(run(version, true), nil)
 		}
+		want(run(315, true), nil)
 		added, err := store.CreateManagedSiteUser(ctx, site, admin, "returning", "verifier", UserGrant{Role: "editor"})
 		want(err, nil)
 		history, err := store.ManagedUserGrantHistory(ctx, site, admin, added.UserID, 0, 10)

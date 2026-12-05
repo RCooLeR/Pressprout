@@ -149,13 +149,13 @@ func (s *Store) qualityGrant(ctx context.Context, tx *sql.Tx, site, actor uuid.U
 	return grant, err
 }
 
-func canEditQuality(grant UserGrant, locale string, content uuid.UUID) bool {
-	return grant.Allows("content.read_draft", locale, content) && grant.Allows("content", locale, content)
+func canEditQuality(grant UserGrant, locale string) bool {
+	return grant.Allows("content.read_draft", locale) && grant.Allows("content", locale)
 }
 
 // canEditSEO reports whether the grant may change an article's SEO fields.
-func canEditSEO(grant UserGrant, locale string, content uuid.UUID) bool {
-	return grant.Allows("seo", locale, content)
+func canEditSEO(grant UserGrant, locale string) bool {
+	return grant.Allows("seo", locale)
 }
 
 // ReconcileContentQuality records observed failures for the exact saved draft.
@@ -179,7 +179,7 @@ func (s *Store) reconcileContentQuality(ctx context.Context, in QualityCheck, wo
 		if err != nil {
 			return err
 		}
-		if !canEditQuality(grant, item.locale, in.ContentID) {
+		if !canEditQuality(grant, item.locale) {
 			return ErrQualityForbidden
 		}
 		if item.trashed {
@@ -372,7 +372,7 @@ func scanQualityFinding(row interface{ Scan(...any) error }, grant UserGrant) (Q
 		finding.ResolvedAt = &utc
 	}
 	finding.OpenedAt, finding.CheckedAt = finding.OpenedAt.UTC(), finding.CheckedAt.UTC()
-	finding.CanAssign = canEditQuality(grant, finding.Locale, finding.ContentID)
+	finding.CanAssign = canEditQuality(grant, finding.Locale)
 	return finding, err
 }
 
@@ -394,16 +394,12 @@ func (s *Store) ContentQualityFindings(ctx context.Context, in QualityQuery) ([]
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) ||
-			(in.Locale != "" && grant.Locale != "" && in.Locale != grant.Locale) ||
-			(in.ContentID != uuid.Nil && grant.ObjectID != uuid.Nil && in.ContentID != grant.ObjectID) {
+		if !grant.Allows("content.read_draft", grant.Locale) ||
+			(in.Locale != "" && grant.Locale != "" && in.Locale != grant.Locale) {
 			return ErrQualityForbidden
 		}
 		if grant.Locale != "" {
 			in.Locale = grant.Locale
-		}
-		if grant.ObjectID != uuid.Nil {
-			in.ContentID = grant.ObjectID
 		}
 		query, args := s.qualityQuery(in)
 		rows, err := tx.QueryContext(ctx, s.bind(query), args...)
@@ -479,8 +475,8 @@ func (s *Store) SetContentQualityAssignee(ctx context.Context, in QualityAssignm
 		if item.trashed {
 			return ErrNotFound
 		}
-		if !canEditQuality(grant, item.locale, in.ContentID) ||
-			(in.AssigneeID != uuid.Nil && !canEditQuality(assignee, item.locale, in.ContentID)) {
+		if !canEditQuality(grant, item.locale) ||
+			(in.AssigneeID != uuid.Nil && !canEditQuality(assignee, item.locale)) {
 			return ErrQualityForbidden
 		}
 		query := s.bind(qualityFindingSelect + qualityFindingJoins + " WHERE f.site_id=? AND f.content_id=? AND f.finding_id=?")
@@ -536,14 +532,14 @@ func (s *Store) ContentQualityAssignees(ctx context.Context, site, actor, id, af
 		if err != nil {
 			return err
 		}
-		if !canEditQuality(grant, locale, id) {
+		if !canEditQuality(grant, locale) {
 			return ErrQualityForbidden
 		}
 		holds, holdArgs := roleHoldsSQL(capContent)
 		query := "SELECT u.user_id,u.username FROM site_users u" + siteRoleJoin + `
-			WHERE u.site_id=? AND (u.locale='' OR u.locale=?) AND (u.object_id IS NULL OR u.object_id=?)
+			WHERE u.site_id=? AND (u.locale='' OR u.locale=?)
 			AND ` + holds
-		args := append([]any{s.id(site), locale, s.id(id)}, holdArgs...)
+		args := append([]any{s.id(site), locale}, holdArgs...)
 		if after != uuid.Nil {
 			query += " AND u.user_id>?"
 			args = append(args, s.id(after))

@@ -28,7 +28,7 @@ func TestCrawlerReadinessSiteContract(t *testing.T) {
 	}
 	identity := access.New(store)
 	password := uuid.NewString()
-	if _, err := identity.CreateUser(ctx, site, "readiness-operator", password, access.Admin, "", uuid.Nil, true); err != nil {
+	if _, err := identity.CreateUser(ctx, site, "readiness-operator", password, access.Admin, "", true); err != nil {
 		t.Fatal(err)
 	}
 	session, err := identity.SignIn(ctx, site, "readiness-operator", password)

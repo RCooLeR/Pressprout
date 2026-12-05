@@ -14,7 +14,7 @@ import (
 const reviewRequestBytes = 6*storage.MaxEditorialReviewNoteBytes + 1024
 
 func (a *API) reviewQueue(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+	if !p.Allows(access.ReadDraft, p.Locale) {
 		failure(w, storage.ErrReviewForbidden)
 		return
 	}

@@ -44,7 +44,7 @@ func newSavedBlocksFixture(t *testing.T, assistant TextAssistant) *savedBlocksFi
 	}
 	create := func(name string, role access.Role, locale string) (uuid.UUID, string) {
 		t.Helper()
-		id, err := f.identity.CreateUser(ctx, site, name, f.password, role, locale, uuid.Nil, role == access.Admin)
+		id, err := f.identity.CreateUser(ctx, site, name, f.password, role, locale, role == access.Admin)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -127,11 +127,11 @@ func TestSavedAIInsertionHTTPContract(t *testing.T) {
 		t.Fatal("disallowed request reached provider")
 	}
 
-	// An object grant permits proposing more text for this one article even
-	// though it cannot compose an entirely new article.
-	grant := func(id uuid.UUID) string {
+	// A language grant permits proposing more text for an article in that
+	// language and hides articles in other languages.
+	grant := func(locale string) string {
 		t.Helper()
-		if err := f.identity.ChangeGrant(t.Context(), f.config.SiteID, "english-translator", access.Translator, "uk", id); err != nil {
+		if err := f.identity.ChangeGrant(t.Context(), f.config.SiteID, "english-translator", access.Translator, locale); err != nil {
 			t.Fatal(err)
 		}
 		s, err := f.identity.SignIn(t.Context(), f.config.SiteID, "english-translator", f.password)
@@ -140,14 +140,13 @@ func TestSavedAIInsertionHTTPContract(t *testing.T) {
 		}
 		return s.Token
 	}
-	f.call("POST", endpoint, grant(uuid.New()), f.tag, brief, 404)
-	scoped := grant(f.draft.ContentID)
+	f.call("POST", endpoint, grant("en"), f.tag, brief, 404)
+	scoped := grant("uk")
 	var session struct {
 		Insertions bool `json:"ai_insertions"`
-		Compose    bool `json:"ai_composition"`
 	}
-	if err := json.Unmarshal(f.call("GET", "/api/v1/session", scoped, "", nil, 200).Body.Bytes(), &session); err != nil || !session.Insertions || session.Compose {
-		t.Fatal("incorrect object-scoped session capability", err)
+	if err := json.Unmarshal(f.call("GET", "/api/v1/session", scoped, "", nil, 200).Body.Bytes(), &session); err != nil || !session.Insertions {
+		t.Fatal("incorrect language-scoped session capability", err)
 	}
 	before := f.call("GET", f.path, scoped, "", nil, 200)
 	res := f.call("POST", endpoint, scoped, f.tag, brief, 200)

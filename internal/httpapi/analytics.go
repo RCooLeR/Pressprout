@@ -29,7 +29,7 @@ func (a *API) registerAnalytics() {
 
 // canViewAnalytics reports whether a principal may read site statistics.
 func canViewAnalytics(p access.Principal) bool {
-	return p.Allows(access.Analytics, "", uuid.Nil)
+	return p.Allows(access.Analytics, "")
 }
 
 func nonNil[T any](items []T) []T {

@@ -6,8 +6,6 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/google/uuid"
-
 	"pressprout/internal/access"
 	"pressprout/internal/storage"
 )
@@ -17,7 +15,7 @@ func (a *API) articleRedirects(w http.ResponseWriter, r *http.Request, p access.
 	if !ok {
 		return
 	}
-	if !p.Allows(access.SEO, state.Locale, state.ContentID) {
+	if !p.Allows(access.SEO, state.Locale) {
 		problem(w, http.StatusForbidden, "forbidden", "Managing redirects requires the SEO capability.")
 		return
 	}
@@ -74,7 +72,7 @@ func (a *API) articleRedirects(w http.ResponseWriter, r *http.Request, p access.
 }
 
 func articleRedirectLocale(p access.Principal, locale string) string {
-	if p.Allows(access.SEO, "", uuid.Nil) {
+	if p.Allows(access.SEO, "") {
 		return ""
 	}
 	return locale

@@ -23,7 +23,7 @@ func (a *API) previewClassicReview(w http.ResponseWriter, r *http.Request, p acc
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Content, status.Locale, status.ContentID) {
+	if !p.Allows(access.Content, status.Locale) {
 		problem(w, 403, "forbidden", "Previewing WordPress conversion requires draft editing access.")
 		return
 	}
@@ -57,11 +57,11 @@ func (a *API) previewClassicReview(w http.ResponseWriter, r *http.Request, p acc
 		failure(w, err)
 		return
 	}
-	if !p.Allows(access.ReadDraft, status.Locale, status.ContentID) {
+	if !p.Allows(access.ReadDraft, status.Locale) {
 		failure(w, storage.ErrNotFound)
 		return
 	}
-	if !p.Allows(access.Content, status.Locale, status.ContentID) {
+	if !p.Allows(access.Content, status.Locale) {
 		problem(w, 403, "forbidden", "Previewing WordPress conversion requires draft editing access.")
 		return
 	}
@@ -94,7 +94,7 @@ func (a *API) classicReviewImagesAvailable(r *http.Request, p access.Principal, 
 		}
 	}
 	for batch := range slices.Chunk(ids, storage.MaxEditorialSummaryIDs) {
-		items, err := a.store.EditorialMediaSummaries(r.Context(), a.siteID, batch, p.Allows(access.Content, "", uuid.Nil))
+		items, err := a.store.EditorialMediaSummaries(r.Context(), a.siteID, batch, p.Allows(access.Content, ""))
 		if err != nil {
 			return false, err
 		}

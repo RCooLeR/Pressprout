@@ -42,7 +42,7 @@ Select each operation explicitly, with no locale, type or article selector. A se
 | `setAnalyticsSettings` | PUT /api/v1/analytics/settings | Site operator |
 | `exportAnalytics` | GET /api/v1/analytics/export.csv | Site analytics reader |
 
-A site analytics reader is a site-wide operator, editor or publisher, or a site-wide custom role with draft-read plus edit or publish permission. Locale/article scoped accounts, translators and generic draft readers do not qualify. Settings read, settings write and export are independent choices; an operator owner does not implicitly lend those operations to a key. The 404 report's redirect-management hint is available only to an operator Desk session.
+A site analytics reader is a site-wide operator, editor or publisher, or a site-wide custom role with draft-read plus edit or publish permission. Language-scoped accounts, translators and generic draft readers do not qualify. Settings read, settings write and export are independent choices; an operator owner does not implicitly lend those operations to a key. The 404 report's redirect-management hint is available only to an operator Desk session.
 
 Reports keep the native site-day ranges, pagination, search-term threshold and current article descriptions. Reads observe live counters across separate queries, so they are not immutable snapshots. Native authority is checked before reading and again before releasing bounded JSON or a missing-target response. Responses are private, no-store; HEAD returns no body. Settings PUT retains the strong If-Match CAS contract and returns 409 with the current ETag after an authorized stale write. If response authority fails after a committed save, reload before retrying.
 
@@ -133,7 +133,7 @@ These read permissions grant no creation, draft save, publication, scheduling, t
 
 ## Translation discovery
 
-`listTranslations` is an independent version-1 per-call read on `GET /api/v1/content/{id}/translations`. It requires the owner's current draft-read access to the source article, intersected with every key locale, exact type and article restriction. A source outside that scope is unavailable. An article-scoped key or account does not see sibling identities; a locale restriction also limits the returned siblings. Existing `article`, `save`, `history` and selected-article MCP grants do not grant this operation.
+`listTranslations` is an independent version-1 per-call read on `GET /api/v1/content/{id}/translations`. It requires the owner's current draft-read access to the source article, intersected with every key locale, exact type and article restriction. A source outside that scope is unavailable. An article-scoped key does not see sibling identities; a locale restriction also limits the returned siblings. Existing `article`, `save`, `history` and selected-article MCP grants do not grant this operation.
 
 The native UUID cursor and page size rules apply, with at most 100 returned summaries. This read exposes no draft body and grants no translation creation or publication. Private no-store output is bounded and rechecks current credential, owner, source identity, expiry and restore state before release.
 
@@ -343,7 +343,7 @@ const currentETag = response.headers.get("ETag");
 
 ## Private form submission review
 
-`listFormSubmissions` and `getFormSubmission` are independent read operations. The account needs its current `forms` capability; the key does not need an article-read or draft-write grant. Account and key language restrictions intersect before pagination. A key may also restrict the submitted content type. Article-scoped accounts or keys cannot review receipts. Notification addresses and other form configuration are excluded from these responses; `admin_email` is not an operation or an accepted input.
+`listFormSubmissions` and `getFormSubmission` are independent read operations. The account needs its current `forms` capability; the key does not need an article-read or draft-write grant. Account and key language restrictions intersect before pagination. A key may also restrict the submitted content type. Article-scoped keys cannot review receipts. Notification addresses and other form configuration are excluded from these responses; `admin_email` is not an operation or an accepted input.
 
 Use `GET /api/v1/form-submissions?limit=50` and follow `next_cursor` as `after`. Page size is capped at 100. Read one receipt with `GET /api/v1/form-submissions/{form-key}/{submission-id}`; this route takes no query parameters. Detail uses the submitted field labels from the retained schema and applies today's field visibility to values. Integers are strings to preserve their full precision in JavaScript. Both routes support bodyless `HEAD`, use private no-store responses, and recheck the issuing credential, role, recovery epoch and relevant field policy before releasing data. The response ceiling is 4 MiB. A receipt's linked `content_id` grants no access to that draft. Draft promotion has its own write permission.
 
@@ -400,7 +400,7 @@ Both support `limit` (default 50, maximum 100) and the exact returned `next` cur
 
 MCP uses the same operation names and query fields, for example `listSiteRedirects` with `{ "q": "/legacy/", "limit": 20 }`. Results are private and current account, key/OAuth and recovery state are checked before release.
 
-`listManagedUsers`, `countManagedUsers`, and `getManagedUser` are separate read grants for a current unrestricted site operator. Account results contain the native username, account ID, effective role, optional language/article scope, version, and authenticator and linked-sign-in presence flags; they contain no email or credential material. Lists page by username, support prefix and role filters, and return at most 100 accounts. Detail returns the current strong version. Counts include at most 1,024 distinct effective roles; the request fails instead of returning incomplete totals when this bound is exceeded. All credential selectors are refused. Current authority and the existence of each returned account are checked again before release, so an account erased before the final check is not disclosed.
+`listManagedUsers`, `countManagedUsers`, and `getManagedUser` are separate read grants for a current unrestricted site operator. Account results contain the native username, account ID, effective role, optional language, version, and authenticator and linked-sign-in presence flags; they contain no email or credential material. Lists page by username, support prefix and role filters, and return at most 100 accounts. Detail returns the current strong version. Counts include at most 1,024 distinct effective roles; the request fails instead of returning incomplete totals when this bound is exceeded. All credential selectors are refused. Current authority and the existence of each returned account are checked again before release, so an account erased before the final check is not disclosed.
 
 ### Inspect operational readiness
 

@@ -95,9 +95,6 @@ func TestEditorialHistoryContract(t *testing.T) {
 	otherLocale := user("history-uk", UserGrant{Role: "publisher", Locale: "uk"}, false)
 	_, err = store.ReadEditorialRevisions(ctx, otherLocale, draft.ContentID, 0, 20)
 	want(err, ErrNotFound)
-	otherObject := user("history-object", UserGrant{Role: "publisher", ObjectID: uuid.New()}, false)
-	_, err = store.ReadEditorialRevision(ctx, otherObject, draft.ContentID, 1)
-	want(err, ErrNotFound)
 	policy := PersonalKeyPolicy{Operations: []string{PersonalKeyHistory}, Scope: PersonalKeyScope{Locale: "en", TypeID: &contractType, ContentID: &draft.ContentID}, ExpiresAt: sharedMCPClock.Add(time.Hour)}
 	issue := func(p PersonalKeyPolicy) (IssuedPersonalKey, EditorialAuthority) {
 		t.Helper()

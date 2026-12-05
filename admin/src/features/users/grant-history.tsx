@@ -44,7 +44,7 @@ export function GrantHistory({user, roleLabel, deny}: {
     return () => read.current?.abort();
   }, [opened, user.version]);
 
-  const scope = (grant: Grant) => [roleLabel(grant.role), grant.locale || t("All languages"), grant.content_id || t("All articles")].join(" · ");
+  const scope = (grant: Grant) => [roleLabel(grant.role), grant.locale || t("All languages")].join(" · ");
   const time = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"});
   return <details className="ps-panel ps-users-history" onToggle={event => setOpened(event.currentTarget.open)}>
     <summary>{t("Grant history")}</summary>

@@ -214,7 +214,7 @@ func (s *Store) SaveUserFieldEdition(ctx context.Context, site, actor uuid.UUID,
 	edition := UserFieldEdition{UserID: user, Version: expected + 1}
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
 		grant, _, err := s.lockSessionGrant(ctx, tx, site, actor, digest)
-		if errors.Is(err, ErrNotFound) || (err == nil && !grant.Allows("users", "", uuid.Nil)) {
+		if errors.Is(err, ErrNotFound) || (err == nil && !grant.Allows("users", "")) {
 			return ErrForbidden
 		}
 		if err != nil {

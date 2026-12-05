@@ -50,16 +50,16 @@ func TestDeskUsersHTTPContract(t *testing.T) {
 		}
 	}
 	identity, password := access.New(store), uuid.NewString()
-	operator, err := identity.CreateUser(ctx, site, "desk-operator", password, access.Admin, "", uuid.Nil, true)
+	operator, err := identity.CreateUser(ctx, site, "desk-operator", password, access.Admin, "", true)
 	must(err)
-	editor, err := identity.CreateUser(ctx, site, "desk-editor", password, access.Editor, "", uuid.Nil, false)
+	editor, err := identity.CreateUser(ctx, site, "desk-editor", password, access.Editor, "", false)
 	must(err)
-	outsider, err := identity.CreateUser(ctx, outsiderSite, "desk-outsider", password, access.Admin, "", uuid.Nil, true)
+	outsider, err := identity.CreateUser(ctx, outsiderSite, "desk-outsider", password, access.Admin, "", true)
 	must(err)
 	// Each account below spends its own sign-in attempt budget (ten per quarter hour).
-	linked, err := identity.CreateUser(ctx, site, "desk-linked", password, access.Publisher, "", uuid.Nil, false)
+	linked, err := identity.CreateUser(ctx, site, "desk-linked", password, access.Publisher, "", false)
 	must(err)
-	_, err = identity.CreateUser(ctx, site, "desk-factor", password, access.Publisher, "", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "desk-factor", password, access.Publisher, "", false)
 	must(err)
 	keyBytes := make([]byte, 32)
 	rand.Read(keyBytes)

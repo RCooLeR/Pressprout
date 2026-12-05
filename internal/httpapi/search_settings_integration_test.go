@@ -53,7 +53,7 @@ func TestSearchSettingsHTTPContract(t *testing.T) {
 	login := func(name string, role access.Role) (uuid.UUID, string) {
 		t.Helper()
 		password := uuid.NewString()
-		actor, err := identity.CreateUser(ctx, site, name, password, role, "", uuid.Nil, role == access.Admin)
+		actor, err := identity.CreateUser(ctx, site, name, password, role, "", role == access.Admin)
 		must(err)
 		session, err := identity.SignIn(ctx, site, name, password)
 		must(err)

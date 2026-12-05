@@ -62,7 +62,7 @@ func TestMailOperatorContract(t *testing.T) {
 	session := func(siteID uuid.UUID, user string, role access.Role, locale string) (*http.Cookie, uuid.UUID) {
 		t.Helper()
 		password := uuid.NewString()
-		id, err := identity.CreateUser(ctx, siteID, user, password, role, locale, uuid.Nil, false)
+		id, err := identity.CreateUser(ctx, siteID, user, password, role, locale, false)
 		check(err)
 		loggedIn, err := identity.SignIn(ctx, siteID, user, password)
 		check(err)

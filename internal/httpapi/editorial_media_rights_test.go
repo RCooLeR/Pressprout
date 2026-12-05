@@ -29,20 +29,20 @@ func TestEditorialMediaRightsHTTPContract(t *testing.T) {
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "desk", Key: "story", Label: "Story"}))
 	id := access.New(store)
 	password := uuid.NewString()
-	login := func(name string, role access.Role, locale string, article uuid.UUID) (uuid.UUID, string) {
+	login := func(name string, role access.Role, locale string) (uuid.UUID, string) {
 		t.Helper()
-		actor, err := id.CreateUser(ctx, site, name, password, role, locale, article, role == access.Admin)
+		actor, err := id.CreateUser(ctx, site, name, password, role, locale, role == access.Admin)
 		must(err)
 		session, err := id.SignIn(ctx, site, name, password)
 		must(err)
 		return actor, session.Token
 	}
-	owner, admin := login("operator", access.Admin, "", uuid.Nil)
-	_, editor := login("editor", access.Translator, "uk", uuid.Nil)
-	_, otherLocale := login("english", access.Translator, "en", uuid.Nil)
+	owner, admin := login("operator", access.Admin, "")
+	_, editor := login("editor", access.Translator, "uk")
+	_, otherLocale := login("english", access.Translator, "en")
 	_, err := store.SetSiteRole(ctx, site, "custom:reader", "Reader", []string{"seo"}, 0)
 	must(err)
-	_, reader := login("reader", "custom:reader", "uk", uuid.Nil)
+	_, reader := login("reader", "custom:reader", "uk")
 	until := time.Date(2033, 5, 20, 0, 0, 0, 0, time.UTC)
 	media := func(name string, width int, shared bool) uuid.UUID {
 		t.Helper()
@@ -74,8 +74,7 @@ func TestEditorialMediaRightsHTTPContract(t *testing.T) {
 	must(err)
 	current, err := store.SaveDraft(ctx, storage.SaveDraftInput{ContentID: draft.ContentID, TypeID: typ, EditorID: owner, ExpectedVersion: status.Version, Title: "Next city", Slug: "city", Body: body(next, "Current draft alt")})
 	must(err)
-	_, publisher := login("publisher", access.Publisher, "uk", draft.ContentID)
-	_, wrongArticle := login("different", access.Publisher, "uk", uuid.New())
+	_, publisher := login("publisher", access.Publisher, "uk")
 	origin, _ := url.Parse("https://desk.example")
 	public, _ := url.Parse("https://public.example")
 	api, err := New(Config{SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: public})
@@ -95,10 +94,8 @@ func TestEditorialMediaRightsHTTPContract(t *testing.T) {
 	request("GET", report+"public", "", "", nil, 401)
 	request("GET", report+"history", publisher, "", nil, 400)
 	request("GET", strings.Replace(report, "/editorial/media-rights/", "/media/rights/", 1)+"draft", publisher, "", nil, 403)
-	for _, token := range []string{wrongArticle, otherLocale} {
-		if got := request("GET", report+"public", token, "", nil, 200).Body.String(); strings.Contains(got, old.String()) {
-			t.Fatal("out-of-scope media exposed")
-		}
+	if got := request("GET", report+"public", otherLocale, "", nil, 200).Body.String(); strings.Contains(got, old.String()) {
+		t.Fatal("out-of-scope media exposed")
 	}
 	for _, stage := range []string{"draft", "scheduled", "public"} {
 		res := request("GET", report+stage, publisher, "", nil, 200)
@@ -126,7 +123,6 @@ func TestEditorialMediaRightsHTTPContract(t *testing.T) {
 	}
 	request("POST", preview, reader, "", change, 403)
 	request("POST", preview, otherLocale, "", change, 404)
-	request("POST", preview, wrongArticle, "", change, 404)
 	change.Stage = "draft"
 	request("POST", preview, publisher, "", change, 404)
 	change.Stage = "public"

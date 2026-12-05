@@ -11,17 +11,15 @@ import (
 )
 
 func TestNavigationRequiresSiteWideOperator(t *testing.T) {
-	site, user, item := uuid.New(), uuid.New(), uuid.New()
+	site, user := uuid.New(), uuid.New()
 	api := &API{siteID: site, store: &storage.Store{}}
 	for _, test := range []struct {
-		name      string
-		role      access.Role
-		locale    string
-		contentID uuid.UUID
+		name   string
+		role   access.Role
+		locale string
 	}{
 		{name: "editor", role: access.Editor},
 		{name: "locale scoped admin", role: access.Admin, locale: "en"},
-		{name: "object scoped admin", role: access.Admin, contentID: item},
 	} {
 		for _, method := range []string{http.MethodGet, http.MethodPut} {
 			t.Run(test.name+"/"+method, func(t *testing.T) {
@@ -29,8 +27,7 @@ func TestNavigationRequiresSiteWideOperator(t *testing.T) {
 				req.SetPathValue("locale", "en")
 				req.SetPathValue("key", "primary")
 				w := httptest.NewRecorder()
-				api.navigation(w, req, access.Principal{SiteID: site, UserID: user, Role: test.role,
-					Locale: test.locale, ContentID: test.contentID})
+				api.navigation(w, req, access.Principal{SiteID: site, UserID: user, Role: test.role, Locale: test.locale})
 				if w.Code != http.StatusForbidden {
 					t.Fatalf("expected 403, got %d", w.Code)
 				}
@@ -40,8 +37,7 @@ func TestNavigationRequiresSiteWideOperator(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/api/v1/navigation/en", nil)
 			req.SetPathValue("locale", "en")
 			w := httptest.NewRecorder()
-			api.listNavigation(w, req, access.Principal{SiteID: site, UserID: user, Role: test.role,
-				Locale: test.locale, ContentID: test.contentID})
+			api.listNavigation(w, req, access.Principal{SiteID: site, UserID: user, Role: test.role, Locale: test.locale})
 			if w.Code != http.StatusForbidden {
 				t.Fatalf("expected 403, got %d", w.Code)
 			}

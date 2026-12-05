@@ -5,8 +5,6 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/google/uuid"
-
 	"pressprout/internal/access"
 	"pressprout/internal/storage"
 )
@@ -20,11 +18,11 @@ func (a *API) purgeContent(w http.ResponseWriter, r *http.Request, p access.Prin
 	}
 	// Like Trash itself, a trashed article does not exist for accounts that
 	// cannot manage Trash.
-	if status.Trashed && !p.Allows(access.Publish, status.Locale, status.ContentID) {
+	if status.Trashed && !p.Allows(access.Publish, status.Locale) {
 		failure(w, storage.ErrNotFound)
 		return
 	}
-	if !p.Allows(access.Publish, "", uuid.Nil) || !p.Allows(access.Settings, "", uuid.Nil) {
+	if !p.Allows(access.Publish, "") || !p.Allows(access.Settings, "") {
 		problem(w, http.StatusForbidden, "forbidden", "Deleting an article permanently requires the site-wide publish and settings capabilities.")
 		return
 	}

@@ -30,19 +30,18 @@ func TestArticleSEOFocusHTTPContract(t *testing.T) {
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "desk", Key: "article", Label: "Article"}))
 	identity := access.New(store)
 	password := uuid.NewString()
-	login := func(name string, role access.Role, locale string, object uuid.UUID) (uuid.UUID, string) {
+	login := func(name string, role access.Role, locale string) (uuid.UUID, string) {
 		t.Helper()
-		user, err := identity.CreateUser(ctx, site, name, password, role, locale, object, role == access.Admin)
+		user, err := identity.CreateUser(ctx, site, name, password, role, locale, role == access.Admin)
 		must(err)
 		session, err := identity.SignIn(ctx, site, name, password)
 		must(err)
 		return user, session.Token
 	}
-	adminID, admin := login("focus-admin", access.Admin, "", uuid.Nil)
-	author, editor := login("focus-editor", access.Translator, "en", id)
-	_, reader := login("focus-reader", access.Publisher, "", uuid.Nil)
-	_, otherLocale := login("focus-other-locale", access.Translator, "uk", uuid.Nil)
-	_, otherObject := login("focus-other-object", access.Translator, "en", uuid.New())
+	adminID, admin := login("focus-admin", access.Admin, "")
+	author, editor := login("focus-editor", access.Translator, "en")
+	_, reader := login("focus-reader", access.Publisher, "")
+	_, otherLocale := login("focus-other-locale", access.Translator, "uk")
 	makeDraft := func(id, group uuid.UUID, locale string) storage.Snapshot {
 		t.Helper()
 		draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, ContentID: id,
@@ -73,7 +72,6 @@ func TestArticleSEOFocusHTTPContract(t *testing.T) {
 	}
 	request("GET", path, "", "", nil, 401)
 	request("GET", path, otherLocale, "", nil, 404)
-	request("GET", path, otherObject, "", nil, 404)
 	request("GET", siblingPath, editor, "", nil, 404)
 	request("PUT", path, otherLocale, versionTag(0), input, 404)
 	request("PUT", path, reader, versionTag(0), input, 403)

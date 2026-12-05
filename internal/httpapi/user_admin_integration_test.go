@@ -36,7 +36,7 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 	identity, password := access.New(store), uuid.NewString()
 	createUser := func(site uuid.UUID, username string, role access.Role, bootstrap bool) uuid.UUID {
 		t.Helper()
-		id, err := identity.CreateUser(ctx, site, username, password, role, "", uuid.Nil, bootstrap)
+		id, err := identity.CreateUser(ctx, site, username, password, role, "", bootstrap)
 		must(err)
 		return id
 	}
@@ -60,8 +60,7 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 	}
 	english := draftID(site, typ, operator, "en", "english")
 	ukrainian := draftID(site, typ, operator, "uk", "ukrainian")
-	anotherUkrainian := draftID(site, typ, operator, "uk", "ukrainian-private")
-	foreign := draftID(outsiderSite, outsiderType, outsider, "uk", "foreign")
+	_ = draftID(outsiderSite, outsiderType, outsider, "uk", "foreign")
 	origin, _ := url.Parse("https://desk.example")
 	public, _ := url.Parse("https://public.example")
 	api, err := New(Config{SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: public})
@@ -145,14 +144,12 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 		t.Fatal("custom role pagination leaked a role or missed the second local role")
 	}
 
-	target := userGrantFields{Role: access.Translator, Locale: "UK", ContentID: &ukrainian}
+	target := userGrantFields{Role: access.Translator, Locale: "UK"}
 	request("PUT", grantPath, operatorToken, "", target, 428)
 	request("PUT", grantPath, operatorToken, "W/"+versionTag(1), target, 412)
 	for _, invalid := range []userGrantFields{
 		{Role: access.Admin, Locale: "uk"},
 		{Role: access.Translator},
-		{Role: access.Translator, Locale: "uk", ContentID: &english},
-		{Role: access.Translator, Locale: "uk", ContentID: &foreign},
 		{Role: "custom:foreign"},
 	} {
 		request("PUT", grantPath, operatorToken, versionTag(1), invalid, 422)
@@ -175,16 +172,17 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 	}
 	rawGrant(`{"role":"admin","role":"editor"}`, origin.String(), 400)
 	rawGrant(`{"role":"editor","password":"unexpected"}`, origin.String(), 400)
+	rawGrant(`{"role":"translator","locale":"uk","content_id":"`+ukrainian.String()+`"}`, origin.String(), 400)
 	rawGrant(`{"role":"editor"}`, public.String(), 403)
 
 	content := "/api/v1/content/"
 	request("GET", content+english.String(), editorToken, "", nil, 200)
 	changed := request("PUT", grantPath, operatorToken, versionTag(1), target, 200)
-	allowedKeys(changed, "user_id", "username", "role", "locale", "content_id", "version")
+	allowedKeys(changed, "user_id", "username", "role", "locale", "version")
 	var account managedUserResponse
 	must(json.Unmarshal(changed.Body.Bytes(), &account))
 	if account.UserID != editor || account.Role != access.Translator || account.Locale != "uk" ||
-		account.ContentID == nil || *account.ContentID != ukrainian || account.Version != 2 || changed.Header().Get("ETag") != versionTag(2) {
+		account.Version != 2 || changed.Header().Get("ETag") != versionTag(2) {
 		t.Fatal("grant change did not return the canonical scoped grant and its version")
 	}
 	request("GET", "/api/v1/session", editorToken, "", nil, 401)
@@ -194,16 +192,15 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 		Capabilities []string    `json:"capabilities"`
 		Role         access.Role `json:"role"`
 		Locale       string      `json:"locale"`
-		ContentID    uuid.UUID   `json:"content_id"`
+		ContentID    *uuid.UUID  `json:"content_id"`
 	}
 	must(json.Unmarshal(currentSession.Body.Bytes(), &session))
-	if !slices.Equal(session.Capabilities, []string{"content", "seo"}) || session.Role != access.Translator || session.Locale != "uk" || session.ContentID != ukrainian {
+	if !slices.Equal(session.Capabilities, []string{"content", "seo"}) || session.Role != access.Translator || session.Locale != "uk" || session.ContentID != nil {
 		t.Fatal("the new login did not have the updated editorial capabilities")
 	}
 	translatorToken := sessionToken(currentSession)
 	request("GET", content+ukrainian.String(), translatorToken, "", nil, 200)
 	request("GET", content+english.String(), translatorToken, "", nil, 404)
-	request("GET", content+anotherUkrainian.String(), translatorToken, "", nil, 404)
 	request("GET", users, translatorToken, "", nil, 403)
 
 	changed = request("PUT", grantPath, operatorToken, versionTag(2), userGrantFields{Role: "custom:draft-reader"}, 200)

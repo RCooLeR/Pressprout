@@ -80,8 +80,7 @@ const previewTargetFrom = `FROM user_sessions s
 
 const previewTargetScope = ` WHERE s.site_id=? AND s.token_digest=? AND s.expires_at>?
 		AND i.content_id=? AND a.revision=? AND i.trashed=FALSE
-		AND (u.locale='' OR u.locale=i.locale)
-		AND (u.object_id IS NULL OR u.object_id=i.content_id)` + previewCapabilityGate
+		AND (u.locale='' OR u.locale=i.locale)` + previewCapabilityGate
 
 const previewTargetQuery = previewTargetFrom + previewTargetScope
 
@@ -96,20 +95,17 @@ const previewFeaturedJoin = ` LEFT JOIN public_featured_media f ON f.site_id=i.s
 
 const previewGrantScope = `WHERE p.site_id=? AND p.token_digest=? AND p.expires_at>? AND s.expires_at>?
 	AND i.trashed=FALSE
-	AND (u.locale='' OR u.locale=i.locale)
-	AND (u.object_id IS NULL OR u.object_id=i.content_id)` + previewCapabilityGate
+	AND (u.locale='' OR u.locale=i.locale)` + previewCapabilityGate
 
 func (s *Store) PreviewTarget(ctx context.Context, siteID uuid.UUID, session [32]byte, contentID uuid.UUID, revision int64, now time.Time) (PreviewTarget, error) {
 	result := PreviewTarget{User: SiteUser{SiteID: siteID}}
-	var object uuid.NullUUID
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT i.locale,u.user_id,u.username,u.locale,u.object_id,s.expires_at,`+effectiveRole+" "+
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT i.locale,u.user_id,u.username,u.locale,s.expires_at,`+effectiveRole+" "+
 		previewTargetQuery), s.id(siteID), session[:], now.UTC(), s.id(contentID), revision).
 		Scan(&result.Locale, &result.User.UserID, &result.User.Username,
-			&result.User.Locale, &object, &result.SessionExpiry, &result.User.Role, &result.User.Capabilities)
+			&result.User.Locale, &result.SessionExpiry, &result.User.Role, &result.User.Capabilities)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewTarget{}, ErrNotFound
 	}
-	result.User.ObjectID = object.UUID
 	return result, err
 }
 
@@ -192,7 +188,6 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 	}
 	defer tx.Rollback()
 	result := PreviewPage{User: SiteUser{SiteID: siteID}}
-	var object uuid.NullUUID
 	var typeID uuid.UUID
 	var schemaVersion, policyVersion int64
 	var theme ThemeReference
@@ -209,7 +204,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 		CASE WHEN p.flexible_row_id IS NULL THEN a.body END,a.revision,p.flexible_row_id,
 		i.type_id,a.schema_version,t.active_schema_version,a.module_overrides,
 		p.site_title,p.tagline,
-		p.theme_generation,p.theme_id,p.theme_version,p.theme_digest,u.user_id,u.username,u.locale,u.object_id,seo.definition,
+		p.theme_generation,p.theme_id,p.theme_version,p.theme_digest,u.user_id,u.username,u.locale,seo.definition,
 		f.version_id,f.checksum,f.byte_length,f.width,f.height,
 		(SELECT pi.published_at FROM published_items pi WHERE pi.content_id=i.content_id AND pi.site_id=i.site_id),
 		EXISTS (SELECT 1 FROM revision_inline_images im WHERE im.content_id=p.content_id AND im.revision=p.revision AND im.site_id=p.site_id),
@@ -219,7 +214,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 			&typeID, &schemaVersion, &policyVersion, &overrides,
 			&result.SiteTitle, &result.Tagline,
 			&result.ThemeGeneration, &theme.ID, &theme.Version, &theme.Digest,
-			&result.User.UserID, &result.User.Username, &result.User.Locale, &object, &defaults,
+			&result.User.UserID, &result.User.Username, &result.User.Locale, &defaults,
 			&featuredVersion, &checksum, &size, &width, &height, &publishedAt, &hasInline, &result.User.Role, &result.User.Capabilities)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewPage{}, ErrNotFound
@@ -236,7 +231,6 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 	if publishedAt.Valid {
 		result.PublishedAt = publishedAt.Time.UTC()
 	}
-	result.User.ObjectID = object.UUID
 	item := PublishedItem{SiteID: siteID, HostID: hostID, Locale: result.Locale, ContentID: result.ContentID, TypeID: typeID, Revision: result.Revision}
 	if rowID.Valid {
 		// Row grants cannot render the article, its blocks, navigation or
@@ -267,7 +261,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 		return PreviewPage{}, err
 	}
 	result.Body, err = s.expandSections(ctx, tx, sectionRead{site: siteID, locale: result.Locale, includeRetired: true, allow: func(section uuid.UUID) bool {
-		return result.User.Allows("content.read_draft", result.Locale, section)
+		return result.User.Allows("content.read_draft", result.Locale)
 	}}, result.ContentID, json.RawMessage(body.String))
 	if err != nil {
 		return PreviewPage{}, err
@@ -292,17 +286,15 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 // PreviewFeaturedRendition resolves only the image pinned by this grant.
 func (s *Store) PreviewFeaturedRendition(ctx context.Context, siteID uuid.UUID, digest [32]byte, version uuid.UUID, now time.Time) (PreviewFeaturedAsset, error) {
 	result := PreviewFeaturedAsset{User: SiteUser{SiteID: siteID}}
-	var object uuid.NullUUID
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,u.user_id,u.locale,u.object_id,`+effectiveRole+`,
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,u.user_id,u.locale,`+effectiveRole+`,
 		f.checksum,f.byte_length,f.width,f.height `+previewGrantFrom+previewFeaturedJoin+" "+previewGrantScope+` AND p.flexible_row_id IS NULL AND f.version_id=?`),
 		s.id(siteID), digest[:], now.UTC(), now.UTC(), s.id(version)).
-		Scan(&result.ContentID, &result.Locale, &result.User.UserID, &result.User.Locale, &object,
+		Scan(&result.ContentID, &result.Locale, &result.User.UserID, &result.User.Locale,
 			&result.User.Role, &result.User.Capabilities,
 			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewFeaturedAsset{}, ErrNotFound
 	}
-	result.User.ObjectID = object.UUID
 	return result, err
 }
 

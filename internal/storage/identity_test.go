@@ -11,7 +11,7 @@ import (
 
 func TestIdentityContract(t *testing.T) {
 	ctx, store, _, _ := contractStore(t, false)
-	otherSite, object := uuid.New(), uuid.New()
+	otherSite := uuid.New()
 	now := time.Unix(1_800_000_000, 0).UTC()
 	store.now = func() time.Time { return now }
 
@@ -45,7 +45,7 @@ func TestIdentityContract(t *testing.T) {
 		t.Fatalf("session was valid at expiry: %v", err)
 	}
 
-	translator := UserGrant{Role: "translator", Locale: "en", ObjectID: object}
+	translator := UserGrant{Role: "translator", Locale: "en"}
 	if err = store.ChangeSiteUserGrant(ctx, contractSite, "test-account", translator); err != nil {
 		t.Fatal(err)
 	}

@@ -25,7 +25,7 @@ func (a *API) registerOverview() {
 // contentCounts counts the article list's status views for every type at
 // once, with the translations missing per locale for site-wide readers.
 func (a *API) contentCounts(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+	if !p.Allows(access.ReadDraft, p.Locale) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot read drafts.")
 		return
 	}
@@ -33,7 +33,7 @@ func (a *API) contentCounts(w http.ResponseWriter, r *http.Request, p access.Pri
 		problem(w, http.StatusBadRequest, "query", "Content counts take no query parameters.")
 		return
 	}
-	counts, err := a.store.ContentCounts(r.Context(), scope(p), p.UserID, p.Allows(access.Publish, p.Locale, p.ContentID))
+	counts, err := a.store.ContentCounts(r.Context(), scope(p), p.UserID, p.Allows(access.Publish, p.Locale))
 	if err != nil {
 		failure(w, err)
 		return
@@ -43,7 +43,7 @@ func (a *API) contentCounts(w http.ResponseWriter, r *http.Request, p access.Pri
 
 // recentEdits lists the articles whose drafts were saved last.
 func (a *API) recentEdits(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+	if !p.Allows(access.ReadDraft, p.Locale) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot read drafts.")
 		return
 	}

@@ -63,17 +63,15 @@ func TestTaxonomyAliasesRequireSiteWideTaxonomy(t *testing.T) {
 	for _, tc := range []struct {
 		role   access.Role
 		locale string
-		id     uuid.UUID
 	}{
 		{role: access.Publisher},
 		{role: access.Admin, locale: "en"},
-		{role: access.Admin, id: uuid.New()},
 	} {
 		for _, method := range []string{http.MethodGet, http.MethodDelete} {
 			w := httptest.NewRecorder()
 			r := httptest.NewRequest(method, "/?locale=en&slug=historical", nil)
 			r.SetPathValue("id", uuid.NewString())
-			api.taxonomyAliases(w, r, access.Principal{SiteID: site, UserID: uuid.New(), Role: tc.role, Locale: tc.locale, ContentID: tc.id})
+			api.taxonomyAliases(w, r, access.Principal{SiteID: site, UserID: uuid.New(), Role: tc.role, Locale: tc.locale})
 			if w.Code != http.StatusForbidden {
 				t.Fatalf("scoped %s %s returned %d", tc.role, method, w.Code)
 			}
@@ -112,7 +110,6 @@ func TestTaxonomyTermDeletionRequiresSiteWideTaxonomy(t *testing.T) {
 	for _, principal := range []access.Principal{
 		{SiteID: site, UserID: uuid.New(), Role: access.Publisher},
 		{SiteID: site, UserID: uuid.New(), Role: access.Admin, Locale: "en"},
-		{SiteID: site, UserID: uuid.New(), Role: access.Admin, ContentID: uuid.New()},
 	} {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest(http.MethodDelete, "/?locale=en", nil)

@@ -47,7 +47,7 @@ func TestContentPackageCLIContract(t *testing.T) {
 		must(err)
 		t.Cleanup(func() { _ = store.Close() })
 		password := uuid.NewString()
-		actor, err := access.New(store).CreateUser(ctx, site, "package-admin", password, access.Admin, "", uuid.Nil, true)
+		actor, err := access.New(store).CreateUser(ctx, site, "package-admin", password, access.Admin, "", true)
 		must(err)
 		must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Key: "product", Namespace: "package", Label: "Product",
 			Fields: []storage.FieldDefinition{{ID: field, Key: "related", Kind: "reference", ReferenceEditor: "article"}}}))

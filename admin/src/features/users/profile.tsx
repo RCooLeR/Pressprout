@@ -42,7 +42,7 @@ export function Profile({session, linkOutcome, onDirty, onBusy, close}: {
   const busyFor = useMemo(() => Object.fromEntries(sections.map(section =>
     [section, (value: boolean) => setBusy(previous => previous[section] === value ? previous : {...previous, [section]: value})])) as Record<Section, (value: boolean) => void>, []);
   const mayLeave = useCallback(() => !anyDirty || window.confirm(t("Leave this page without saving your changes?")), [anyDirty, t]);
-  const scope = [roleLabel(session.role), session.locale || t("All languages"), session.content_id ? t("one article") : t("All articles")].join(" · ");
+  const scope = [roleLabel(session.role), session.locale || t("All languages")].join(" · ");
 
   return <main className="ps-main ps-users ps-users-profile" id="main">
     <ScreenHeader title={t("Profile")}>

@@ -298,7 +298,7 @@ func (s *Store) preparePromotionReferences(ctx context.Context, tx *sql.Tx, in C
 		return cmp.Compare(a.Revision, b.Revision)
 	})
 	item.Dependencies = slices.Compact(item.Dependencies)
-	scope := EditorialScope{SiteID: in.SiteID, ContentID: grant.ObjectID, Locale: grant.Locale}
+	scope := EditorialScope{SiteID: in.SiteID, Locale: grant.Locale}
 	if len(refs.sectionSources) != 0 && len(item.Conflicts) == 0 {
 		documents := []*ContentPromotionDocument{&work.entry.Document}
 		if !work.linked && source != uuid.Nil && work.entry.Base != nil {
@@ -323,7 +323,7 @@ func (s *Store) preparePromotionReferences(ctx context.Context, tx *sql.Tx, in C
 		item.Conflicts = append(item.Conflicts, "mapped_article_unavailable")
 	}
 	if len(refs.media) != 0 {
-		if err := s.checkDraftMediaTargets(ctx, tx, in.SiteID, grant.Allows("media", "", uuid.Nil), refs.media); err != nil {
+		if err := s.checkDraftMediaTargets(ctx, tx, in.SiteID, grant.Allows("media", ""), refs.media); err != nil {
 			if !errors.Is(err, ErrMediaReferenceUnavailable) {
 				return err
 			}

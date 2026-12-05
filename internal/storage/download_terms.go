@@ -97,7 +97,7 @@ func (s *Store) SetDownloadPackageTerms(ctx context.Context, site, packageID, ac
 	var current DownloadPackageTerms
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
 		grant, err := s.lockSiteUserGrant(ctx, tx, site, actor)
-		if errors.Is(err, ErrNotFound) || (err == nil && !grant.Allows("downloads", "", uuid.Nil)) {
+		if errors.Is(err, ErrNotFound) || (err == nil && !grant.Allows("downloads", "")) {
 			return ErrForbidden
 		}
 		if err != nil {

@@ -47,10 +47,10 @@ func (s *Store) lockSEOWrite(ctx context.Context, tx *sql.Tx, a OperationAuthori
 	if err != nil {
 		return OperationRelease{}, expiry, err
 	}
-	if initial.Trashed || initial.TypeID == SectionTypeID(a.SiteID) || initial.DraftRevision == 0 || !grant.Allows("content.read_draft", initial.Locale, target) || key.id != uuid.Nil && !key.policy.covers(initial) {
+	if initial.Trashed || initial.TypeID == SectionTypeID(a.SiteID) || initial.DraftRevision == 0 || !grant.Allows("content.read_draft", initial.Locale) || key.id != uuid.Nil && !key.policy.covers(initial) {
 		return OperationRelease{}, expiry, ErrNotFound
 	}
-	if !grant.Allows("seo", initial.Locale, target) {
+	if !grant.Allows("seo", initial.Locale) {
 		return OperationRelease{}, expiry, ErrForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, initial.TypeID); err != nil {

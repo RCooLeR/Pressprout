@@ -45,7 +45,7 @@ func (s *Store) readContentPromotionLink(ctx context.Context, tx *sql.Tx, site, 
 	if err != nil {
 		return ContentPromotionLink{}, err
 	}
-	if !grant.Allows("content.read_draft", locale, id) {
+	if !grant.Allows("content.read_draft", locale) {
 		return ContentPromotionLink{}, ErrPromotionForbidden
 	}
 	if source.Kind == "site" {
@@ -55,7 +55,7 @@ func (s *Store) readContentPromotionLink(ctx context.Context, tx *sql.Tx, site, 
 	} else {
 		return ContentPromotionLink{}, ErrInvalid
 	}
-	link.CanDetach = !link.Detached && grant.Allows("content", locale, id)
+	link.CanDetach = !link.Detached && grant.Allows("content", locale)
 	if link.CanDetach {
 		subscribed, err := s.hasSyndicationSubscription(ctx, tx, site, id)
 		if err != nil {
@@ -113,7 +113,7 @@ func (s *Store) DetachContentPromotion(ctx context.Context, in ContentPromotionD
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content", t.locale, in.ContentID) {
+		if !grant.Allows("content", t.locale) {
 			return ErrPromotionForbidden
 		}
 		if subscribed, err := s.hasSyndicationSubscription(ctx, tx, in.SiteID, in.ContentID); err != nil {

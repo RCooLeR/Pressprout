@@ -23,7 +23,7 @@ export function AIComposition(props: CompositionProps) {
   const t = useMessages(aiWritingMessages);
   const [opened, setOpened] = useState(false);
   const {scope, session} = props;
-  const key = JSON.stringify([scope.draft_id, scope.type_id, scope.locale, recoveryAccount(session), session.role, session.locale, session.content_id]);
+  const key = JSON.stringify([scope.draft_id, scope.type_id, scope.locale, recoveryAccount(session), session.role, session.locale]);
   return <details className="ps-ai-suggestions" onToggle={event => setOpened(event.currentTarget.open)}>
     <summary>{t("Compose with AI")}</summary>
     {opened && <CompositionReview key={key} {...props}/>}
@@ -91,7 +91,6 @@ function CompositionReview({scope, session, draft, disabled, apply}: Composition
         AbortSignal.any([operation.controller.signal, AbortSignal.timeout(10_000)]));
       const account = recoveryAccount(session);
       if (!account || recoveryAccount(current) !== account || current.role !== session.role || !can(current, "content") || !current.ai_composition ||
-        (current.content_id && current.content_id !== "00000000-0000-0000-0000-000000000000") ||
         (current.locale && current.locale !== proposal.value.locale)) {
         throw new Error("Your editing session changed. Sign in again and request a new proposal.");
       }

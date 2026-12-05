@@ -33,7 +33,7 @@ func TestDocsContentPackagesNative(t *testing.T) {
 	must(err)
 	defer store.Close()
 	site, typ := uuid.New(), uuid.New()
-	actor, err := access.New(store).CreateUser(ctx, site, "docs-package-owner", "fixture-password", access.Admin, "", uuid.Nil, true)
+	actor, err := access.New(store).CreateUser(ctx, site, "docs-package-owner", "fixture-password", access.Admin, "", true)
 	must(err)
 	dir := t.TempDir()
 	dsnFile := filepath.Join(dir, "database.dsn")

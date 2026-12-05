@@ -11,7 +11,7 @@ import (
 )
 
 func campaignAccess(w http.ResponseWriter, p access.Principal, capability access.Capability) bool {
-	if p.Allows(capability, p.Locale, p.ContentID) {
+	if p.Allows(capability, p.Locale) {
 		return true
 	}
 	problem(w, http.StatusForbidden, "forbidden", "This account lacks permission for this campaign action.")
@@ -102,7 +102,7 @@ func (a *API) campaignArticle(w http.ResponseWriter, r *http.Request, p access.P
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Content, status.Locale, status.ContentID) || status.TypeID == storage.SectionTypeID(p.SiteID) {
+	if !p.Allows(access.Content, status.Locale) || status.TypeID == storage.SectionTypeID(p.SiteID) {
 		failure(w, storage.ErrNotFound)
 		return
 	}
