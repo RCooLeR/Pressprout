@@ -88,6 +88,8 @@ test("field edit roles preserve protected nested values while allowing edits to 
     await openMenuEntry(operator, "Field groups");
     await operator.getByRole("table", {name:"Field groups list", exact:true}).getByRole("link", {name:type.label, exact:true}).click();
     const notes = operator.getByRole("group", {name:"Editor notes", exact:true});
+    await button(operator, "Expand all fields").click();
+    await notes.getByRole("tab", {name:"Permissions", exact:true}).click();
     const roleList = field(notes, "Field edit roles");
     assert.equal(await roleList.inputValue(), "editor, custom:copy-editor");
     await roleList.fill("editor, translator, custom:copy-editor");

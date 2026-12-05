@@ -21,7 +21,8 @@ function store() {
     [id(1), {type:{type_id:id(1), namespace:"core", key:"post", label:"Post"}, version:3, fields:[]}],
     [id(2), {type:{type_id:id(2), namespace:"library", key:"book", label:"Book", settings:{plural_label:"Books"}}, version:7, settingsVersion:1,
       fields:[{id:id(10), key:"isbn", label:"ISBN", kind:"text", max_length:17}]}],
-    [id(3), {type:{type_id:id(3), namespace:"site", key:"event", label:"Event", settings:{hide_from_menu:true}}, version:2, settingsVersion:1, fields:[]}],
+    [id(3), {type:{type_id:id(3), namespace:"site", key:"event", label:"Event", settings:{hide_from_menu:true}}, version:2, settingsVersion:1,
+      fields:[{id:id(30), key:"rating", label:"Rating", kind:"integer", presentation:{control:"range", range_min:"0", range_max:"10", range_step:"1"}}]}],
   ]);
   const groups = new Map([["options/brand", {title:"Brand", version:2, fields:[{id:id(20), key:"tagline", label:"Tagline", kind:"text"}]}]]);
   return {types, groups};
@@ -168,34 +169,46 @@ test("field group builder: types, choices, conditional logic, flexible content, 
     await page.goto(origin + `/admin/types/fields/type/${id(2)}`);
     await page.getByRole("heading", {name:"Book fields", exact:true}).waitFor();
     const isbn = group(page, "ISBN");
+    // Rows start closed, as in ACF; the label opens the field's settings.
+    assert.equal(await field(isbn, "Field name").count(), 0);
+    await isbn.getByRole("button", {name:/^ISBN/}).click();
     assert.equal(await field(isbn, "Field type").isDisabled(), true, "an existing field keeps its type");
+    await isbn.getByRole("tab", {name:"Validation", exact:true}).click();
     assert.equal(await field(isbn, "Required").isDisabled(), true);
+    await isbn.getByRole("button", {name:"Close field", exact:true}).click();
 
-    await button(page, "Add field").click();
+    await button(page, "Add field").first().click();
     let added = group(page, "New field");
     await field(added, "Field type").selectOption({label:"Select"});
-    await field(added, "Key").fill("format");
-    added = group(page, "format");
-    await field(added, "Label").fill("Format");
+    // A new field's name follows its label until the name is edited.
+    await field(added, "Field label").fill("Format");
+    added = group(page, "Format");
+    assert.equal(await field(added, "Field name").inputValue(), "format");
     const format = group(page, "Format");
     await field(format, "Choices").fill("paperback : Paperback\nhardcover : Hardcover\nhardcover");
     await format.getByText("Use distinct choice values.").waitFor();
     await field(format, "Choices").fill("paperback : Paperback\nhardcover : Hardcover");
 
-    await button(page, "Add field").click();
+    await button(page, "Add field").first().click();
     await field(group(page, "New field"), "Field type").selectOption({label:"True / False"});
-    await field(group(page, "New field"), "Key").fill("signed");
+    await field(group(page, "New field"), "Field name").fill("signed");
     const signed = group(page, "signed");
+    await signed.getByRole("tab", {name:"Conditional logic", exact:true}).click();
     await field(signed, "Show this field only when").check();
     await field(group(signed, "Group 1"), "Condition field").selectOption({label:"Format"});
     await field(group(signed, "Group 1"), "Comparison value").fill("hardcover");
 
-    await button(page, "Add field").click();
-    await field(group(page, "New field"), "Field type").selectOption({label:"Flexible content"});
-    await field(group(page, "New field"), "Key").fill("sections");
-    await group(page, "Layout 1").waitFor();
+    // Browse fields: the type picker confirms its choice with Select field.
+    await button(page, "Add field").first().click();
+    await button(group(page, "New field"), "Browse fields").click();
+    const picker = page.getByRole("dialog", {name:"Select field type"});
+    await picker.getByRole("searchbox", {name:"Search field types"}).fill("flexible");
+    await picker.getByRole("button", {name:/Flexible content/}).click();
+    await button(picker, "Select field").click();
+    await field(group(page, "New field"), "Field name").fill("sections");
+    await page.getByRole("region", {name:"Layout 1", exact:true}).waitFor();
     await button(group(page, "sections"), "Add layout").click();
-    await group(page, "Layout 2").waitFor();
+    await page.getByRole("region", {name:"Layout 2", exact:true}).waitFor();
 
     // Clone the Brand options page's tagline into the type.
     await button(page, "Clone fields").click();
@@ -205,12 +218,16 @@ test("field group builder: types, choices, conditional logic, flexible content, 
     await button(clone, "Clone selected fields").click();
     await group(page, "Tagline").waitFor();
 
-    // Collapse and reopen.
-    await button(page, "Collapse all fields").click();
-    assert.equal(await field(group(page, "ISBN"), "Key").isVisible(), false);
-    await group(page, "ISBN").getByRole("button", {name:/^ISBN/}).click();
-    assert.equal(await field(group(page, "ISBN"), "Key").isVisible(), true);
+    // Expand, collapse and reopen.
+    // A reopened field keeps the settings tab it showed last.
+    const settings = name => group(page, name).getByRole("tablist", {name:`Settings of ${name}`});
     await button(page, "Expand all fields").click();
+    assert.equal(await settings("ISBN").isVisible(), true);
+    assert.equal(await group(page, "ISBN").getByRole("tab", {name:"Validation", exact:true}).getAttribute("aria-selected"), "true");
+    await button(page, "Collapse all fields").click();
+    assert.equal(await settings("ISBN").count(), 0);
+    await group(page, "ISBN").getByRole("button", {name:/^ISBN/}).click();
+    assert.equal(await settings("ISBN").isVisible(), true);
 
     // Someone saved a publisher field meanwhile: keep the edits on top of it.
     await button(page, "Save schema").click();
@@ -229,6 +246,60 @@ test("field group builder: types, choices, conditional logic, flexible content, 
     assert.equal(byKey("layout_2").parent_id, byKey("sections").id);
     assert.notEqual(byKey("tagline").id, id(20), "a clone has its own identity");
     assert.equal(writes.filter(write => write.method === "PUT").at(-1).tag, '"8"', "the merged save names the newer version");
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("a saved range can grow but not shrink", {timeout:60_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, data, writes, errors} = await openDesk(browser);
+    await page.goto(origin + `/admin/types/fields/type/${id(3)}`);
+    const rating = group(page, "Rating");
+    await rating.getByRole("button", {name:/^Rating/}).click();
+    await field(rating, "Maximum").fill("5");
+    await button(page, "Save schema").click();
+    await page.getByRole("alert").filter({hasText:"Rating: A saved range can only grow."}).waitFor();
+    assert.equal(writes.filter(write => write.method === "PUT").length, 0);
+    await field(rating, "Maximum").fill("20");
+    await button(page, "Save schema").click();
+    await page.getByRole("status").filter({hasText:"Schema updated."}).waitFor();
+    assert.equal(data.types.get(id(3)).fields[0].presentation.range_max, "20");
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("Tab rows group the fields after them and save as editor tabs", {timeout:60_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, data, errors} = await openDesk(browser);
+    await page.goto(origin + `/admin/types/fields/type/${id(3)}`);
+    await group(page, "Rating").waitFor();
+    // "Add tab" adds a field under a new Tab row at the end.
+    await button(page, "Add tab").click();
+    const newTab = page.getByRole("group", {name:"Tab New tab", exact:true});
+    await field(newTab, "Tab label").fill("Scores");
+    await field(group(page, "New field"), "Field label").fill("Comment");
+    // "Start a tab here" puts the first field under its own tab, in the same tab set.
+    await group(page, "Rating").getByRole("button", {name:"Move", exact:true}).click();
+    await button(page, "Start a tab here").click();
+    const ratingTab = page.getByRole("group", {name:"Tab New tab", exact:true});
+    await field(ratingTab, "Tab label").fill("Rating");
+    await field(page.getByRole("group", {name:"Tab Rating", exact:true}), "Tab placement").selectOption("left");
+    assert.equal(await field(page.getByRole("group", {name:"Tab Scores", exact:true}), "Tab placement").inputValue(), "left");
+    // Removing the first tab leaves its field without one.
+    await page.getByRole("group", {name:"Tab Rating", exact:true}).getByRole("button", {name:"Remove tab", exact:true}).click();
+    assert.equal(await page.getByRole("group", {name:"Tab Rating", exact:true}).count(), 0);
+    await button(page, "Save schema").click();
+    await page.getByRole("status").filter({hasText:"Schema updated."}).waitFor();
+    const [rating, comment] = data.types.get(id(3)).fields;
+    assert.equal(rating.editor_tab, undefined);
+    assert.equal(comment.key, "comment");
+    assert.deepEqual([comment.editor_tab.label, comment.editor_tab.placement], ["Scores", "left"]);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
@@ -257,16 +328,16 @@ test("field groups of options pages, terms and profiles, and import and export",
     await page.getByText("Field group created.", {exact:true}).waitFor();
     assert.equal(await field(page, "Location").inputValue(), "Taxonomy term");
 
-    await button(page, "Add field").click();
+    await button(page, "Add field").first().click();
     const added = group(page, "New field");
     const types = await field(added, "Field type").locator("option").allTextContents();
     assert.ok(types.includes("Repeater") && !types.includes("Image") && !types.includes("Relationship"), types.join());
     assert.equal(await field(added, "Public in themes").count(), 0);
-    await field(added, "Key").fill("clash");
+    await field(added, "Field name").fill("clash");
     await field(page, "Field group title").fill("Seasons");
     await button(page, "Save schema").click();
     await page.getByRole("alert").filter({hasText:"Saved values no longer fit this definition."}).waitFor();
-    await field(group(page, "clash"), "Key").fill("note");
+    await field(group(page, "clash"), "Field name").fill("note");
     await button(page, "Save schema").click();
     await page.getByRole("status").filter({hasText:"Field group saved."}).waitFor();
     assert.deepEqual(data.groups.get("tag/season").title, "Seasons");

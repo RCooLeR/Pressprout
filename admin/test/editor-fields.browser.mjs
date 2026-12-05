@@ -262,9 +262,13 @@ test("the builder edits a content type's field groups and field instructions", {
 
     // Fields show in their group's section; the second field moves to the new group.
     await page.getByRole("region", {name:"Fields in Custom fields", exact:true}).waitFor();
+    await button("Expand all fields").click();
     const isbn = page.locator(`#schema-field-${id(21)}`);
     await isbn.getByLabel("Instructions", {exact:true}).fill("Thirteen digits.");
-    await page.locator(`#schema-field-${id(22)}`).getByLabel("Field group", {exact:true}).selectOption("group-2");
+    // The field's group is chosen under Presentation, beside its parent.
+    const reviewNote = page.locator(`#schema-field-${id(22)}`);
+    await reviewNote.getByRole("tab", {name:"Presentation", exact:true}).click();
+    await reviewNote.getByLabel("Field group", {exact:true}).selectOption("group-2");
     const sidebarSection = page.getByRole("region", {name:"Fields in Sidebar notes", exact:true});
     await sidebarSection.getByText("Review note", {exact:true}).first().waitFor();
     await button("Save schema").click();
@@ -276,7 +280,8 @@ test("the builder edits a content type's field groups and field instructions", {
     assert.equal(written.fields[1].group, "group-2");
     // A saved group keeps its key; moving the field back to the first group drops its group name.
     assert.equal(await second.getByLabel("Group key", {exact:true}).isDisabled(), true);
-    await page.locator(`#schema-field-${id(22)}`).getByLabel("Field group", {exact:true}).selectOption("fields");
+    await reviewNote.getByRole("tab", {name:"Presentation", exact:true}).click();
+    await reviewNote.getByLabel("Field group", {exact:true}).selectOption("fields");
     await button("Save schema").click();
     await waitUntil(page, () => state.schemaWrites.length === 2);
     assert.equal(Object.hasOwn(state.schemaWrites[1].fields[1], "group"), false);

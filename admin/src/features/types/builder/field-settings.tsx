@@ -16,7 +16,8 @@ export function FieldTypeSelect({value, insideFlexible, references, fixed, disab
   const t = useMessages(typesMessages);
   const types = availableFieldTypes({insideFlexible, references});
   const label = t("Field type");
-  return <label>{label}<select aria-label={label} value={value} disabled={disabled || fixed} onChange={event => onChange(event.target.value as FieldTypeID)}>
+  // The builder names the row beside the control, so the label text is for assistive technology.
+  return <label><span className="visually-hidden">{label}</span><select aria-label={label} value={value} disabled={disabled || fixed} onChange={event => onChange(event.target.value as FieldTypeID)}>
     {fixed || !types.some(type => type.id === value)
       ? <option value={value}>{t(labelOf(value))}</option>
       : fieldTypeCategories.map(category => {
@@ -34,6 +35,8 @@ const typeLabels: Record<FieldTypeID, keyof typeof typesMessages> = {
   post_object: "Post object", relationship: "Relationship", date_picker: "Date picker", date_time_picker: "Date and time picker",
   color_picker: "Color picker", group: "Group", repeater: "Repeater", flexible_content: "Flexible content", layout: "Layout",
   json: "JSON", reference_id: "Reference ID", container: "Container",
+  range: "Range", email: "Email", url: "URL", radio: "Radio button", button_group: "Button group", link: "Link",
+  time_picker: "Time picker", message: "Message",
 };
 
 export function labelOf(type: FieldTypeID): keyof typeof typesMessages {
@@ -53,7 +56,7 @@ export function ChoicesEditor({field, disabled, update}: {field: Field; disabled
   const problem = parseChoices(text).problem;
   const id = useId();
   return <div className="ps-fg-wide">
-    <label htmlFor={id}>{t("Choices")}</label>
+    <label htmlFor={id} className="visually-hidden">{t("Choices")}</label>
     <textarea id={id} className="ps-code" rows={Math.min(10, Math.max(3, text.split("\n").length + 1))} value={text} disabled={disabled}
       aria-invalid={problem !== ""} aria-describedby={`${id}-hint`} ref={control => control?.setCustomValidity(problem ? t(problem) : "")}
       onChange={event => {

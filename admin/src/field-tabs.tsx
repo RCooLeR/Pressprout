@@ -62,7 +62,7 @@ export function FieldTabs({tabs}: {tabs: (Tab & {content: ReactNode[]})[]}) {
       {available.map((tab, index) => <button type="button" key={tab.id} id={tabID(tab)} role="tab"
         ref={node => {if (node) buttons.current.set(tab.id, node); else buttons.current.delete(tab.id);}}
         aria-selected={tab.id === active.id} aria-controls={panelID(tab)} tabIndex={tab.id === active.id ? 0 : -1}
-        className={tab.id === active.id ? "ps-primary" : undefined}
+        className={`ps-field-tab${tab.id === active.id ? " is-active" : ""}`}
         onClick={() => setSelected(tab.id)} onKeyDown={event => navigate(event, index)}>{tab.label}</button>)}
     </div>
     <div className="ps-field-tab-panels">

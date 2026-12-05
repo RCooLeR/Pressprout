@@ -1,0 +1,95 @@
+// Custom fields in the article editor after the builder redesign: fields that share a row, real
+// tabs, page modules and repeater rows from @rcooler/react-admin, and the new controls.
+
+// Fields flow in rows; a field with a width shares the row with its neighbours.
+.ps-admin .ps-cf-flow, .ps-admin .ps-field-tab-panels > [role="tabpanel"]:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  > * { flex: 1 1 100%; min-width: 0; }
+  > .ps-cf-cell { flex: 0 1 calc(var(--ps-cf-width) - 1rem); }
+}
+@media (max-width: 40rem) {
+  .ps-admin .ps-cf-flow > .ps-cf-cell { flex-basis: 100%; }
+}
+
+// Field tabs read as tabs: an underlined row, or a column on the left.
+.ps-admin .ps-field-tab-list {
+  margin-bottom: .75rem;
+  border-bottom: 1px solid var(--ps-border);
+  > .ps-field-tab {
+    margin-bottom: -1px;
+    padding: .45rem .8rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--ps-muted);
+    font-weight: 600;
+    cursor: pointer;
+    &.is-active { color: var(--ps-ink); border-bottom-color: var(--ps-green); }
+    &:hover { color: var(--ps-ink); }
+  }
+}
+.ps-admin .ps-field-tabs-left > .ps-field-tab-list {
+  border-bottom: 0;
+  border-inline-end: 1px solid var(--ps-border);
+  > .ps-field-tab {
+    margin: 0 -1px 0 0;
+    border-bottom: 0;
+    border-inline-end: 2px solid transparent;
+    text-align: start;
+    &.is-active { border-inline-end-color: var(--ps-green); background: var(--ps-soft); }
+  }
+}
+
+// Repeater rows and page modules.
+.ps-rows-label { display: block; margin-bottom: .35rem; font-weight: 600; }
+.ps-rows { margin-bottom: .75rem; }
+.ps-row-fields, .ps-row-body { min-width: 0; }
+// A row's first fields start at the top of its body.
+.ps-admin .ps-row-body > .ps-cf-flow > .ps-custom-field:first-child,
+.ps-admin .ps-row-body.is-module > .ps-cf-flow > .ps-custom-field > fieldset > .ps-cf-flow > .ps-custom-field:first-child { margin-top: 0; }
+// The chosen layout's own box would repeat the module header.
+.ps-row-body.is-module > .ps-cf-flow > .ps-custom-field > fieldset.ps-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.ps-row-body.is-labels-left .ps-custom-field > label:not(.ps-checkbox) {
+  display: grid;
+  grid-template-columns: minmax(8rem, 28%) minmax(0, 1fr);
+  gap: .75rem;
+  align-items: center;
+}
+.ps-rows.is-modules .rc-repeater-add {
+  margin-top: .75rem;
+  padding: 1rem;
+  border: 2px dashed var(--ps-control);
+  border-radius: .4rem;
+  text-align: center;
+}
+.ps-rows.is-modules .rc-collapse-marker {
+  background: var(--ps-badge-bg);
+  color: var(--ps-badge-ink);
+}
+.ps-rows-empty { margin: .25rem 0; }
+.ps-module-picker { --rc-admin-popover-width: 36rem; }
+.ps-module-picker .ps-fg-drawing, .ps-module-picker svg { width: 100%; height: 3.5rem; color: var(--ps-control); }
+
+// New controls.
+.ps-field-message {
+  margin-block: .5rem;
+  padding: .65rem .8rem;
+  border-inline-start: 3px solid var(--ps-green);
+  background: var(--ps-rail);
+  p { margin: .2rem 0 0; white-space: pre-line; }
+}
+.ps-field-choice { display: grid; gap: .35rem; justify-items: start; margin-block: .5rem; }
+.ps-field-label { font-weight: 600; }
+.ps-field-range { display: grid; gap: .35rem; margin-block: .5rem; }
+.ps-admin .ps-range-row { display: flex; align-items: center; gap: .75rem; input[type="range"] { flex: 1 1 auto; min-width: 8rem; margin-top: 0; padding: 0; border: 0; } }
+.ps-admin .ps-range-row .ps-range-number { flex: none; width: 6.5rem; margin-top: 0; }
+.ps-range-row > .ps-muted { flex: none; white-space: nowrap; }
+.ps-field-link { display: grid; gap: .5rem; > label:not(.ps-checkbox) { display: grid; gap: .25rem; } }

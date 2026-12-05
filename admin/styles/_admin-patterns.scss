@@ -209,3 +209,106 @@
     width: auto;
   }
 }
+
+// The field widgets (rows, tabs, pickers, switches, segmented controls and input groups) draw
+// their own buttons, labels and inputs. _base.scss styles those elements with more weight than
+// the widgets' single classes, so the widgets' own values are restated here.
+.ps-admin {
+  :is(.rc-icon-button, .rc-sortable-handle, .rc-collapse-toggle, .rc-tab, .rc-link-button, .rc-dialog-close,
+    .rc-repeater-insert-button, .rc-picker-card) {
+    font-weight: inherit;
+  }
+
+  :is(.rc-icon-button, .rc-sortable-handle, .rc-collapse-toggle, .rc-tab, .rc-link-button, .rc-dialog-close),
+  :is(.rc-sortable-handle, .rc-collapse-toggle, .rc-tab, .rc-link-button, .rc-dialog-close):hover:not(:disabled) {
+    border: 0;
+    background: none;
+  }
+
+  :is(.rc-icon-button, .rc-sortable-handle) {
+    padding: 0;
+    border-radius: 4px;
+  }
+
+  .rc-icon-button:hover:not(:disabled) {
+    background: var(--ps-rail);
+  }
+
+  .rc-sortable-handle {
+    cursor: grab;
+  }
+
+  .rc-dialog-close {
+    padding: 0;
+    border-radius: 5px;
+  }
+
+  .rc-collapse-toggle {
+    padding: 0 4px;
+    border-radius: 0;
+  }
+
+  .rc-link-button {
+    padding: 4px 0;
+    border-radius: 0;
+  }
+
+  .rc-tab {
+    padding: 8px 12px;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    font-weight: 550;
+  }
+
+  .rc-tab[aria-selected="true"] {
+    border-bottom-color: var(--ps-green);
+  }
+
+  .rc-repeater-insert-button {
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .rc-repeater-insert-button:hover:not(:disabled) {
+    border-color: var(--ps-green);
+    background: var(--ps-paper);
+  }
+
+  .rc-picker-card {
+    padding: 10px;
+    border: 1px solid var(--ps-border);
+    border-radius: var(--rc-admin-radius);
+    background: var(--ps-paper);
+  }
+
+  .rc-picker-card:hover:not(:disabled) {
+    border-color: var(--ps-green);
+    background: var(--ps-paper);
+  }
+
+  .rc-picker-card[aria-pressed="true"], .rc-picker-card[aria-pressed="true"]:hover:not(:disabled) {
+    border-color: var(--ps-green);
+    background: var(--ps-soft);
+    color: var(--ps-ink);
+  }
+
+  :is(.rc-switch, .rc-segment) {
+    display: inline-flex;
+    font-weight: inherit;
+  }
+
+  .rc-input-group > input {
+    margin-top: 0;
+    border-radius: 0;
+  }
+
+  .rc-input-group > input:first-child {
+    border-start-start-radius: 5px;
+    border-end-start-radius: 5px;
+  }
+
+  .rc-input-group > input:last-child {
+    border-start-end-radius: 5px;
+    border-end-end-radius: 5px;
+  }
+}

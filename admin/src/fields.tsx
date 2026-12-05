@@ -13,6 +13,10 @@ import {InstantField} from "./instant-field";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {fieldCount, fieldMessages, fieldNoun, fillFieldMessage} from "./custom-field-messages";
 import {fieldRoot as root, parseFieldValues, protectedValues} from "./field-permissions";
+import {InputGroup, SegmentedControl, Switch} from "@rcooler/react-admin";
+import {LinkField, RangeField} from "./field-controls";
+import {ContainerRows} from "./field-rows";
+import type {LayoutOption, RowDraft} from "./field-rows";
 import type {FieldValue as Value} from "./field-permissions";
 const maxFieldValues = 10000;
 const maxOrdinal = (1n << 63n) - 1n;
@@ -179,21 +183,12 @@ function Literal({label, value, integer, locale, disabled, update}: {
     : <textarea ref={refreshProblem} lang={locale || undefined} dir="ltr" className="ps-code" value={text} disabled={disabled} onChange={e => change(e.target)} />}</label>;
 }
 
-interface LayoutOption {field: Field; count: number; visible: boolean; editable: boolean;}
-
-function atLayoutMaximum(option: LayoutOption) {
-  return !!option.field.layout_max_rows && option.count >= option.field.layout_max_rows;
-}
-
-function LayoutChoice({field, options, populated, minimum, canAdd, append}: {
-  field: Field; options: LayoutOption[]; populated: number; minimum: number; canAdd: boolean; append: (layout: Field) => void;
+/** The limits of a flexible content field and its layouts, read out and kept from saving while broken. */
+function LayoutIssues({field, options, populated, minimum}: {
+  field: Field; options: readonly LayoutOption[]; populated: number; minimum: number;
 }) {
   const {locale} = useDeskLanguage();
   const t = useMessages(fieldMessages);
-  const [selected, setSelected] = useState("");
-  const guidanceID = useId();
-  const available = options.filter(option => option.visible && option.editable);
-  const choice = available.find(option => option.field.id === selected) ?? available.find(option => !atLayoutMaximum(option)) ?? available[0];
   const label = field.label || field.key;
   const issues: string[] = [];
   const messageCounts = (name: string, count: number) => ({label:name, count:fieldCount(locale, count, "row")});
@@ -215,32 +210,15 @@ function LayoutChoice({field, options, populated, minimum, canAdd, append}: {
         count:fieldCount(locale, layout.layout_max_rows, "row", true)}));
     }
   }
-  if (!available.length && !issues.length) return null;
-  const layoutLabel = fillFieldMessage(t("{label} layout"), {label});
-  return <div>
-    <div className="ps-actions">
-      <label>{layoutLabel}<select aria-label={layoutLabel} value={choice?.field.id ?? ""}
-        aria-describedby={guidanceID} aria-invalid={issues.length > 0}
-        ref={control => control?.setCustomValidity(issues[0] ?? "")}
-        onChange={event => setSelected(event.target.value)}>
-        {!available.length && <option value="">{t("No layouts available")}</option>}
-        {available.map(option => <option key={option.field.id} value={option.field.id} disabled={atLayoutMaximum(option)}>
-          {option.field.label || option.field.key}
-        </option>)}
-      </select></label>
-      <button type="button" disabled={!choice || !canAdd || atLayoutMaximum(choice)} onClick={() => {
-        if (choice) {setSelected(choice.field.id); append(choice.field);}
-      }}>{fillFieldMessage(t("Add {label} row"), {label})}</button>
-    </div>
-    <div id={guidanceID} role="status">
-      {issues.map(issue => <p className="ps-muted" key={issue}>{issue}</p>)}
-      {field.max_rows && populated === field.max_rows &&
-        <p className="ps-muted">{fillFieldMessage(t("Remove a row to add another layout. {label} has reached its maximum of {maximum}."),
-          {label, maximum:String(field.max_rows)})}</p>}
-      {choice && atLayoutMaximum(choice) && choice.count === choice.field.layout_max_rows &&
-        <p className="ps-muted">{fillFieldMessage(t("{label} has reached its maximum of {maximum}."),
-          {label:choice.field.label || choice.field.key, maximum:String(choice.field.layout_max_rows)})}</p>}
-    </div>
+  const full = !!field.max_rows && populated === field.max_rows;
+  if (!issues.length && !full) return null;
+  return <div role="status">
+    {/* Keeps a broken limit from saving; the messages explain why. */}
+    <input className="visually-hidden" tabIndex={-1} aria-hidden="true" value={issues.length ? "" : "ok"} required onChange={() => undefined}
+      ref={control => control?.setCustomValidity(issues[0] ?? "")}/>
+    {issues.map(issue => <p className="ps-muted" key={issue}>{issue}</p>)}
+    {full && <p className="ps-muted">{fillFieldMessage(t("Remove a row to add another layout. {label} has reached its maximum of {maximum}."),
+      {label, maximum:String(field.max_rows)})}</p>}
   </div>;
 }
 
@@ -329,6 +307,23 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
         </label>)}
       </fieldset>;
     }
+    const presentation = f.presentation ?? {};
+    if (!f.choice_list && choices?.length && (presentation.control === "radio" || presentation.control === "button_group")) {
+      const selected = choices.findIndex(choice => choice.value === v[key]);
+      // Indices distinguish an explicit empty token from an unset value, as in the select.
+      const choose = (index: string) => change(choices[Number(index)].value);
+      const unset = <input className="visually-hidden" tabIndex={-1} aria-hidden="true" value={selected < 0 ? "" : "ok"} required onChange={() => undefined}
+        ref={control => control?.setCustomValidity(selected < 0 ? t("Choose an option") : "")}/>;
+      if (presentation.control === "button_group") return <div className="ps-field-choice"><span className="ps-field-label">{label}</span>
+        <SegmentedControl label={label} value={selected < 0 ? undefined : String(selected)} disabled={disabled} onChange={choose}
+          options={choices.map((choice, index) => ({value: String(index), label: choice.label || choice.value || t("(Empty)")}))}/>{unset}</div>;
+      return <fieldset className="ps-field ps-field-radios"><legend>{label}</legend>
+        {choices.map((choice, index) => <label className="ps-checkbox" key={choice.value}>
+          <input type="radio" name={`${f.id}-${v.value_id}`} checked={selected === index} disabled={disabled} onChange={() => choose(String(index))}/>
+          {choice.label || choice.value || t("(Empty)")}
+        </label>)}{unset}
+      </fieldset>;
+    }
     if (!f.choice_list && choices?.length) {
       const selected = choices.findIndex(choice => choice.value === v[key]);
       // DOM indices distinguish an explicit empty token from an unset value.
@@ -338,6 +333,10 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
         {choices.map((choice, index) => <option key={choice.value} value={index}>{choice.label || choice.value || t("(Empty)")}</option>)}
       </select></label>;
     }
+    if ((f.kind === "integer" || f.kind === "decimal") && presentation.control === "range") return <RangeField label={label} presentation={presentation}
+      value={f.kind === "integer" ? String(v.integer_value ?? presentation.range_min ?? "0") : String(v.decimal_value ?? presentation.range_min ?? "0")} disabled={disabled}
+      update={next => f.kind === "integer" ? change(parseJSON(next)) : change(next)}/>;
+    if (f.kind === "json" && presentation.format === "link") return <LinkField label={label} value={v.json_value} disabled={disabled} required={!!f.required} update={change}/>;
     if (f.kind === "json" || f.kind === "integer") return <Literal label={label} value={v[key]} integer={f.kind==="integer"} locale={locale} disabled={disabled} update={change}/>;
     if (f.kind === "text" && f.text_editor === "color") return <ColorField label={label} value={String(v.text_value ?? "")}
       required={!!f.required} disabled={disabled} update={change}/>;
@@ -348,14 +347,95 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
     if (f.kind === "text" && f.text_editor) return <label>{label}
       <textarea lang={locale || undefined} dir={f.text_editor === "textarea" ? "auto" : "ltr"} className={f.text_editor==="textarea" ? undefined : "ps-code"} rows={5} disabled={disabled}
         value={String(v[key] ?? "")} onChange={event=>change(event.target.value)}/></label>;
+    // The field's label sits above the switch, as above every other control; the switch reads its state.
+    if (f.kind === "boolean" && presentation.control === "switch") return <div className="ps-field-choice">
+      <span className="ps-field-label" aria-hidden="true">{label}</span>
+      <Switch checked={v[key] === true} disabled={disabled} aria-label={label}
+        onText={presentation.on_text || t("Yes")} offText={presentation.off_text || t("No")} onChange={checked => change(checked)}/>
+    </div>;
     if (f.kind === "boolean") return <label className="ps-checkbox"><input type="checkbox" checked={v[key]===true} onChange={e=>change(e.target.checked)} disabled={disabled}/>{label}</label>;
     if (f.kind === "instant") return <InstantField label={label} value={String(v[key] ?? "")} disabled={disabled} onChange={change}/>;
-    return <><label>{label}<input dir={f.kind === "text" ? "auto" : undefined} lang={f.kind === "text" ? locale || undefined : undefined} type={f.kind==="date"?"date":"text"} value={String(v[key]??"")} disabled={disabled}
-      required={f.kind!=="text"} onChange={e=>change(e.target.value)} /></label>
+    const format = presentation.format;
+    const input = <input dir={f.kind === "text" && !format ? "auto" : undefined} lang={f.kind === "text" && !format ? locale || undefined : undefined}
+      type={f.kind==="date" ? "date" : format === "email" ? "email" : format === "time" ? "time" : format === "url" ? "url" : "text"}
+      value={String(v[key]??"")} disabled={disabled} placeholder={presentation.placeholder} required={f.kind!=="text" || (!!format && !!f.required)}
+      onChange={e=>change(e.target.value)} />;
+    return <><label>{label}{presentation.prepend || presentation.append
+      ? <InputGroup prepend={presentation.prepend} append={presentation.append}>{input}</InputGroup> : input}</label>
       {f.kind==="price" && <label>{t("Currency")}<input value={String(v.currency??"")} pattern="[A-Z]{3}" maxLength={3} required disabled={disabled}
         onChange={e=>replace(v.value_id,{currency:e.target.value.toUpperCase()})}/></label>}</>;
   };
   const visible = (field: Field, scope: FieldScope) => fieldVisible(field,scope,fieldsByID,children);
+  /** A row's value and everything below it. */
+  const subtree = (id: string, into = new Set<string>()) => {
+    const pending = [id];
+    while (pending.length) {
+      const next = pending.pop()!;
+      if (into.has(next)) continue;
+      into.add(next);
+      for (const child of children.get(next) ?? []) pending.push(child.value_id);
+    }
+    return into;
+  };
+  /** A copy of a row and its values under new identities; the copy takes the given place. */
+  const copyRow = (rootID: string, ordinal: number): Value[] => {
+    const copies: Value[] = [];
+    const visit = (value: Value, parent: string | undefined, top: boolean) => {
+      const id = newID();
+      copies.push({...value, value_id: id, parent_value_id: parent, ...(value.row_id ? {row_id: newID()} : {}), ...(top ? {ordinal} : {})});
+      for (const child of children.get(value.value_id) ?? []) visit(child, id, false);
+    };
+    const root = (values ?? []).find(value => value.value_id === rootID);
+    if (root) visit(root, root.parent_value_id, true);
+    return copies;
+  };
+  /**
+   * Applies the rows of one repeater or flexible field in their new order: kept rows trade their
+   * places, removed rows leave with their values, and new rows (copies, modules, empty rows) take
+   * places after every sibling. Other fields of the same parent keep their places.
+   */
+  const applyRows = (f: Field, scope: FieldScope, siblings: Value[], current: Value[], next: RowDraft[]) => {
+    if (!values) return;
+    const currentIDs = new Set(current.map(row => row.value_id));
+    const kept = new Set(next.filter(row => currentIDs.has(row.value_id)).map(row => row.value_id));
+    const deleted = new Set<string>();
+    for (const row of current) if (!kept.has(row.value_id)) subtree(row.value_id, deleted);
+    const remaining = values.filter(value => !deleted.has(value.value_id));
+    let top = -1n;
+    for (const sibling of siblings) if (!deleted.has(sibling.value_id) && ordinalOf(sibling) > top) top = ordinalOf(sibling);
+    const slots = current.filter(row => kept.has(row.value_id)).map(ordinalOf);
+    for (let index = slots.length; index < next.length; index++) slots.push(++top);
+    if (top > maxOrdinal) return;
+    slots.sort(compareOrdinals);
+    const matched = f.conditional_defaults?.find(rule => fieldConditionsMatch(rule.when, scope, fieldsByID, children));
+    const places = new Map<string, number>();
+    const created: Value[] = [];
+    next.forEach((row, index) => {
+      const ordinal = parseJSON(String(slots[index])) as number;
+      if (currentIDs.has(row.value_id)) places.set(row.value_id, ordinal);
+      else if (row.copyOf) created.push(...copyRow(row.copyOf, ordinal));
+      else {
+        const start = startingValue(f, ordinal, scope.instance, matched?.value ?? f.editor_default);
+        created.push(start);
+        const layout = row.layoutID ? fieldsByID.get(row.layoutID) : undefined;
+        // A flexible row is always born with its chosen layout.
+        if (layout) created.push(startingValue(layout, 0, start.value_id));
+      }
+    });
+    if (remaining.length + created.length > maxFieldValues) return;
+    update(writeJSON([...remaining.map(value => places.has(value.value_id) ? {...value, ordinal: places.get(value.value_id)} : value), ...created], true));
+  };
+  /** The text a closed row shows: its summary sub-field, chosen per repeater or layout. */
+  const rowSummary = (f: Field, row: Value, layout?: Field) => {
+    const titleID = (layout ?? f).presentation?.row_title;
+    if (!titleID) return undefined;
+    const holder = layout ? children.get(row.value_id)?.find(value => value.field_id === layout.id)?.value_id : row.value_id;
+    const value = holder ? children.get(holder)?.find(entry => entry.field_id === titleID) : undefined;
+    if (value?.state !== "scalar") return undefined;
+    const raw = typeof value.text_value === "string" ? value.text_value.replace(/<[^>]*>/g, " ")
+      : value.decimal_value !== undefined ? String(value.decimal_value) : value.integer_value !== undefined ? String(value.integer_value) : undefined;
+    return raw?.replace(/\s+/g, " ").trim().slice(0, 120) || undefined;
+  };
   const referenceList = (field: Field, rows: Value[], siblings: Value[], scope: FieldScope, disabled: boolean) => {
     const label = field.label || field.key;
     const kind = field.reference_editor === "image" ? "image" : "article";
@@ -478,6 +558,10 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
     const rows = siblings.filter(v=>v.field_id===f.id);
     const readOnly = restricted.has(f.id);
     const fieldDisabled = disabled || readOnly;
+    // A message shows text to editors and holds no value.
+    if (f.presentation?.control === "message") return <div className="ps-custom-field ps-field-message" key={f.id}>
+      {f.label && <strong>{label}</strong>}<p>{f.presentation.message}</p>
+    </div>;
     if (selectedLayoutOnly && rows.length === 0) return null;
     if (f.reference_list) return referenceList(f, rows, siblings, scope, fieldDisabled);
     const populated = rows.filter(v => v.state === "container").length;
@@ -516,6 +600,34 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
     const addLabel = fillFieldMessage(t(f.kind === "container" ? "Add {label} row" : "Add {label}"), {label});
     // Instructions (ACF's help text) show under the field and describe the field's group of controls.
     const helpID = f.instructions ? `${helpBase}-${f.id}-${scope.instance ?? "root"}` : undefined;
+    // Repeaters and flexible content: numbered rows that sort, copy, open and close.
+    if (f.kind === "container" && (f.one_layout || f.layout === "repeater") && !selectedLayoutOnly && rows.every(v => v.state === "container")) {
+      const rowContent = (v: Value) => {
+        const chosen = rowLayouts.get(v.value_id);
+        const hideChoice = chosen && !visible(chosen, {field: f.id, instance: v.value_id, outer: scope});
+        return <div className={`ps-row-body${f.one_layout ? " is-module" : ""}${chosen?.presentation?.row_layout === "row" || f.presentation?.row_layout === "row" ? " is-labels-left" : ""}`}>
+          {renderFields({field:f.id, instance:v.value_id, outer:scope, public:publicField}, f.one_layout)}
+          {hideChoice && <p className="ps-muted">{fillFieldMessage(t("{label} layout is hidden by field conditions."), {label:chosen.label || chosen.key})}</p>}
+          {publicField && chosen?.public && v.row_id && renderRowPreview?.(v.row_id)}
+        </div>;
+      };
+      return <div className="ps-custom-field" key={f.id} role="group" aria-label={label} {...(helpID ? {"aria-describedby": helpID} : {})}>
+        <span className="ps-rows-label">{label}</span>
+        {readOnly && <p className="ps-muted">{t("{label} is read-only for your role.", {label})}</p>}
+        <ContainerRows field={f} rows={rows} disabled={fieldDisabled} minimum={f.one_layout ? 0 : minimum}
+          layouts={f.one_layout ? layoutOptions : undefined} layoutOf={row => rowLayouts.get(row.value_id)}
+          summary={row => rowSummary(f, row, rowLayouts.get(row.value_id))} renderRow={rowContent}
+          rowAnchor={row => focusAnchor && scope.field === root && f.one_layout && row.row_id
+            ? `${focusAnchor}-${f.id.toLowerCase()}-${row.row_id.toLowerCase()}` : undefined}
+          locked={row => protectedIDs.has(row.value_id) || restrictedStructure.has(f.id)}
+          apply={next => applyRows(f, scope, siblings, rows, next)}
+          newRow={() => startingValue(f, 0, scope.instance)}/>
+        {f.one_layout ? <LayoutIssues field={f} options={layoutOptions} populated={populated} minimum={minimum}/>
+          : !fieldDisabled && minimum > populated && <p className="ps-muted">
+            {fillFieldMessage(t("{label} needs at least {count}."), {label, count:fieldCount(deskLocale, minimum, "row", true)})}</p>}
+        {helpID && <p className="ps-field-instructions" id={helpID}>{f.instructions}</p>}
+      </div>;
+    }
     return <div className="ps-custom-field" key={f.id} {...(helpID ? {role: "group", "aria-label": label, "aria-describedby": helpID} : {})}>
       {readOnly && <p className="ps-muted">{t("{label} is read-only for your role.", {label})}</p>}
       {rows.map((v,index) => {
@@ -548,18 +660,24 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
       {!fieldDisabled && !selectedLayoutOnly && !f.one_layout && (f.min_rows ?? 0) > populated &&
         <p className="ps-muted">{fillFieldMessage(t("{label} needs at least {count}."), {label, count:fieldCount(deskLocale, f.min_rows ?? 0, "row", true)})}</p>}
       {!fieldDisabled && !selectedLayoutOnly && (f.one_layout
-        ? <LayoutChoice field={f} options={layoutOptions} populated={populated} minimum={minimum} canAdd={canAdd} append={add}/>
+        ? <LayoutIssues field={f} options={layoutOptions} populated={populated} minimum={minimum}/>
         : canAdd && <button type="button" onClick={()=>add()}>{f.required && rows.length === 0 ? fillFieldMessage(t("{action} (required)"), {action:addLabel}) : addLabel}</button>)}
       {helpID && <p className="ps-field-instructions" id={helpID}>{f.instructions}</p>}
     </div>;
   };
+  // A field narrower than the row shares it with its neighbours (ACF's wrapper width).
+  const cell = (field: Field, node: React.ReactNode) => {
+    const width = field.presentation?.width;
+    return node && width && width < 100
+      ? <div className="ps-cf-cell" key={field.id} style={{"--ps-cf-width": `${width}%`} as React.CSSProperties}>{node}</div> : node;
+  };
   const renderFields = (scope: FieldScope, selectedLayoutOnly = false): React.ReactNode =>
-    fieldSections(definitions.get(scope.field) ?? []).map(section => {
-      if ("field" in section) return renderField(section.field, scope, selectedLayoutOnly);
+    <div className="ps-cf-flow">{fieldSections(definitions.get(scope.field) ?? []).map(section => {
+      if ("field" in section) return cell(section.field, renderField(section.field, scope, selectedLayoutOnly));
       return <FieldTabs key={section.tabs[0].fields[0].id} tabs={section.tabs.map(tab => ({
-        ...tab, content: tab.fields.map(field => renderField(field, scope, selectedLayoutOnly)),
+        ...tab, content: tab.fields.map(field => cell(field, renderField(field, scope, selectedLayoutOnly))),
       }))}/>;
-    });
+    })}</div>;
   return <section lang={deskLocale} aria-label={t("Custom fields")} onInvalid={event => {
     const control = event.target;
     if (!isFirstInvalidControl(control) || !control.closest('[role="tabpanel"][hidden]')) return;

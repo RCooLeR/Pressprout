@@ -86,6 +86,8 @@ test("conditional defaults follow schema order and scope only when a new value i
     const group = (target,name)=>target.getByRole("group",{name,exact:true});
     const field = (target,name)=>target.getByLabel(name,{exact:true});
     await page.goto(origin);
+    // Field rows start closed; the builder opens them all at once.
+    await byButton(page,"Expand all fields").click();
     const schemaCaption = group(page,"Caption");
     await schemaCaption.getByText("Conditional editor defaults",{exact:true}).click();
     const rule = number=>group(schemaCaption,"Rule "+number);
@@ -129,6 +131,8 @@ test("conditional defaults follow schema order and scope only when a new value i
     ]);
 
     await byButton(page,"Open working fields").click();
+    // Six rows start closed.
+    await byButton(page,"Expand all").click();
     const row = number=>group(page,"Panels · Row "+number);
     for (const [number,value] of [[1,"Specific mode"],[2,"Any mode"],[4,"Enclosing checkbox"],[6,"Specific mode"]]) {
       await byButton(row(number),"Add Caption").click();
@@ -150,6 +154,7 @@ test("conditional defaults follow schema order and scope only when a new value i
     await byButton(page,"Save working values").click();
     await field(row(3),"Caption").fill("Temporary local edit");
     await byButton(page,"Reopen saved values").click();
+    await byButton(page,"Expand all").click();
     assert.equal(await field(row(1),"Caption").inputValue(),"Manually edited caption");
     assert.equal(await field(row(3),"Caption").inputValue(),"Saved caption");
     assert.equal(await field(row(4),"Caption").inputValue(),"Enclosing checkbox");

@@ -85,6 +85,7 @@ export function rebaseSchema(base: Definition, local: Definition, latest: Defini
         conditions: kept("conditions", old, localField, latestField),
         choices: kept("choices", old, localField, latestField),
         editor_tab: kept("editor_tab", old, localField, latestField),
+        presentation: kept("presentation", old, localField, latestField),
         edit_roles: editRoles,
         hide_when_restricted: editRoles?.length ? hideRestricted : undefined,
       });
@@ -202,4 +203,58 @@ export function assignEditorTab(fields: readonly Field[], field: Field, label: s
     (field.editor_tab?.placement === placement ? field.editor_tab.group_id : newID());
   const keepID = field.editor_tab && field.editor_tab.group_id === group && !scope.some(other => other.editor_tab!.id === field.editor_tab!.id);
   return {group_id: group, id: keepID ? field.editor_tab!.id : newID(), label, placement};
+}
+
+// Tabs in the builder, as ACF shows them: a Tab row starts a run of neighbouring sibling fields that
+// share one editor tab. The schema keeps the tab on each field; these helpers edit whole runs.
+type EditorTab = NonNullable<Field["editor_tab"]>;
+
+/** The tab whose run the sibling at index starts, if it starts one. */
+export function tabStartingAt(siblings: readonly Field[], index: number): EditorTab | undefined {
+  const tab = siblings[index]?.editor_tab;
+  return tab && siblings[index - 1]?.editor_tab?.id !== tab.id ? tab : undefined;
+}
+
+const runAt = (siblings: readonly Field[], index: number) => {
+  const id = siblings[index].editor_tab?.id;
+  let end = index + 1;
+  while (end < siblings.length && siblings[end].editor_tab?.id === id) end++;
+  return siblings.slice(index, end);
+};
+
+const withTabs = (fields: readonly Field[], tabs: ReadonlyMap<string, Field["editor_tab"]>) => fields.map(field => {
+  if (!tabs.has(field.id)) return field;
+  const tab = tabs.get(field.id);
+  const next = {...field, editor_tab: tab};
+  if (!tab) delete next.editor_tab;
+  return next;
+});
+
+/** Renames a tab on every field it holds. */
+export function renameEditorTab(fields: readonly Field[], tabID: string, label: string): Field[] {
+  return fields.map(field => field.editor_tab?.id === tabID ? {...field, editor_tab: {...field.editor_tab, label}} : field);
+}
+
+/** Moves a whole tab set to the top or the left; its tabs share a placement. */
+export function placeEditorTabs(fields: readonly Field[], groupID: string, placement: "top" | "left"): Field[] {
+  return fields.map(field => field.editor_tab?.group_id === groupID ? {...field, editor_tab: {...field.editor_tab, placement}} : field);
+}
+
+/** Removes the tab starting at a sibling: its fields join the tab before it, as in ACF, or no tab. */
+export function removeEditorTab(fields: readonly Field[], siblings: readonly Field[], index: number): Field[] {
+  const previous = siblings[index - 1]?.editor_tab;
+  return withTabs(fields, new Map(runAt(siblings, index).map(field => [field.id, previous ? {...previous} : undefined])));
+}
+
+/**
+ * Starts a tab at a sibling. It covers the sibling and the rest of its run: the fields of the tab it
+ * split, or the following fields without a tab. A tab next to a tab set joins that set.
+ */
+export function startEditorTab(fields: readonly Field[], siblings: readonly Field[], index: number, label: string, newID: () => string): Field[] {
+  const current = siblings[index].editor_tab;
+  const before = siblings[index - 1]?.editor_tab;
+  const after = runAt(siblings, index).length + index < siblings.length ? siblings[runAt(siblings, index).length + index].editor_tab : undefined;
+  const set = current ?? before ?? after;
+  const tab: EditorTab = {group_id: set?.group_id ?? newID(), id: newID(), label, placement: set?.placement ?? "top"};
+  return withTabs(fields, new Map(runAt(siblings, index).map(field => [field.id, tab])));
 }
