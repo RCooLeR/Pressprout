@@ -49,8 +49,8 @@ test("GA4 remains blocked until consent, preserves denial and rechecks policy", 
   assert.equal(remote,0);
   await page.getByRole("button", {name:"Allow analytics"}).click();
   await page.waitForFunction(() => Array.isArray(window.rcoolerMeasurementLayer) && window.rcoolerMeasurementLayer.length === 5);
-  await page.waitForTimeout(50);
-  assert.equal(remote,1);
+  // The measurement layer fills before the tag script request reaches the route.
+  await awaitRemote(1);
   const commands = await page.evaluate(() => window.rcoolerMeasurementLayer.map(x => Array.from(x)));
   assert.deepEqual(commands.map(x => x[0]), ["consent","consent","js","config","event"]);
   assert.equal(commands[0][2].analytics_storage,"denied");
@@ -60,7 +60,7 @@ test("GA4 remains blocked until consent, preserves denial and rechecks policy", 
   assert.equal(commands[4][2].page_location,origin + "/article");
   await page.reload();
   await page.waitForFunction(() => Array.isArray(window.rcoolerMeasurementLayer) && window.rcoolerMeasurementLayer.length === 5);
-  assert.equal(remote,2);
+  await awaitRemote(2);
   await page.getByRole("button", {name:"Analytics preferences", exact:true}).click();
   await page.getByRole("button", {name:"Decline analytics"}).click();
   await page.waitForLoadState("load");

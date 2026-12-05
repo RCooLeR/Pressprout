@@ -117,11 +117,11 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
     assert.equal(await box("Revisions").count(), 0);
     await button("Toggle panel: Tags").click();
 
-    // Language tabs: this edition, the translation and the site languages without one.
-    const languages = page.getByRole("navigation", {name:"Article languages", exact:true});
-    assert.equal(await languages.locator('[aria-current="page"]').innerText(), "English\nEditing · Published");
-    await languages.getByRole("link", {name:/Ukrainian/}).waitFor();
-    await button("+ Polish Add translation", languages).waitFor();
+    // The edition selector: this edition, the translation and the site languages without one.
+    const languages = page.getByRole("combobox", {name:"Article languages", exact:true});
+    assert.equal((await languages.locator("option:checked").textContent()).trim(), "English — Editing · Published");
+    await languages.locator("option", {hasText:/Ukrainian/}).waitFor({state:"attached"});
+    await languages.locator('option[value="new:pl"]').waitFor({state:"attached"});
 
     // Categories: a tree, and a new category under a parent.
     const categories = box("Categories");
@@ -196,8 +196,8 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
     await button("Browse", publish).click();
     assert.equal(await box("Revisions").locator("details").first().evaluate(details => details.open), true);
 
-    // A missing language's tab starts a translation in that language.
-    await button("+ Polish Add translation", languages).click();
+    // Choosing a missing language starts a translation in that language.
+    await languages.selectOption("new:pl");
     await page.getByRole("heading", {name:"New translation", exact:true}).waitFor();
     assert.equal(await page.getByLabel("Locale", {exact:true}).inputValue(), "pl");
 
