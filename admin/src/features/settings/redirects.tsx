@@ -214,7 +214,6 @@ function PrefixRedirects({onBusy}: {onBusy: (busy: boolean) => void}) {
   }
 
   return <>
-    {page && !page.enabled && <Notice tone="info">{t("Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.")}</Notice>}
     <FeedbackNotice feedback={feedback} onDismiss={() => setFeedback(undefined)}/>
     <form className="ps-redirect-form" aria-label={t("Save prefix redirect")} onSubmit={event => {
       event.preventDefault();

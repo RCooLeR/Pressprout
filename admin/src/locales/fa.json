@@ -4021,7 +4021,6 @@
     "307 Temporary, keep method": "307 - زمانه ای، روش نگه داشتن",
     "308 Permanent, keep method": "308 - به طور دائم، روش نگه داشتن",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "اگر یک مقاله را به آدرس جدید منتقل کنید، آدرس قدیمی را به عنوان یک بازگرداندن 308 حفظ می کند. حذف یک مقاله، بازگردانده های آن را حذف می کند.",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "پیشگام ها فقط زمانی که سرور عمومی با --pattern-redirects اجرا می شود اعمال می شوند. حالا می توانید آنها را آماده کنید.",
     "Source prefix": "منبع Prefix",
     "Target prefix": "هدف پیش فرض",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "دو پیشگام در همان زبان، هر یک به /* پایان می دهد، مانند /en/old/* و /en/new/*. مسیر های دقیق و مقاله بازگرداندن برنده است.",

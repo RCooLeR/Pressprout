@@ -8,7 +8,7 @@ export interface SiteRedirect {
 }
 export interface SiteRedirectPage {items: SiteRedirect[]; next?: string}
 export interface PrefixRedirect {source: string; target: string; status: number; version: number}
-export interface PrefixRedirectPage {enabled: boolean; items: PrefixRedirect[]; next?: string}
+export interface PrefixRedirectPage {items: PrefixRedirect[]; next?: string}
 export interface Destination {content_id: string; title: string; locale: string; path?: string}
 
 export const redirectStatuses = [301, 302, 307, 308] as const;

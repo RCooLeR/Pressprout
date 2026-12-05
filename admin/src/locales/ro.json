@@ -4031,7 +4031,6 @@
     "307 Temporary, keep method": "307 Temporary, păstrați metoda",
     "308 Permanent, keep method": "308 Permanent, păstrați metoda",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "Migrarea unui articol la o adresă nouă păstrează vechea adresă ca redirecționare 308. Retragerea unui articol elimină redirecționările sale.",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "Redirecțiile de prefix se aplică numai atunci când serverul public rulează cu --pattern-redirects. Puteți să le pregătiți acum.",
     "Source prefix": "Sursa prefixului",
     "Target prefix": "Prefix țintă",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "Două prefixe în aceeași limbă, fiecare terminând în /*, cum ar fi /en/old/* și /en/new/*. Rute exacte și redirecționări articol câștigă.",

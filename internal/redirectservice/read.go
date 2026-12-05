@@ -25,18 +25,16 @@ type QueryError struct{ Category, Detail string }
 func (e *QueryError) Error() string { return e.Detail }
 
 type Service struct {
-	Store         *storage.Store
-	HostID        uuid.UUID
-	PrefixEnabled bool
+	Store  *storage.Store
+	HostID uuid.UUID
 }
 type Result struct {
 	Data    any
 	Release storage.OperationRelease
 }
 type PrefixPage struct {
-	Enabled bool                      `json:"enabled"`
-	Items   []storage.PatternRedirect `json:"items"`
-	Next    string                    `json:"next,omitempty"`
+	Items []storage.PatternRedirect `json:"items"`
+	Next  string                    `json:"next,omitempty"`
 }
 
 func ParseQuery(operation, raw string) (Query, error) {
@@ -108,7 +106,7 @@ func (s Service) Read(ctx context.Context, a storage.OperationAuthority, operati
 		if items == nil {
 			items = []storage.PatternRedirect{}
 		}
-		page := PrefixPage{Enabled: s.PrefixEnabled, Items: items}
+		page := PrefixPage{Items: items}
 		if len(items) > q.Limit {
 			page.Items = items[:q.Limit]
 			page.Next = page.Items[q.Limit-1].Source

@@ -34,7 +34,7 @@ func (a *API) authorityRedirectRead(w http.ResponseWriter, r *http.Request, auth
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
-	service := redirectservice.Service{Store: a.store, HostID: a.hostID, PrefixEnabled: a.prefixRedirects}
+	service := redirectservice.Service{Store: a.store, HostID: a.hostID}
 	result, err := service.Read(r.Context(), authority, operation, r.URL.RawQuery)
 	if err != nil {
 		redirectReadFailure(w, err)

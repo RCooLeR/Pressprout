@@ -4011,7 +4011,6 @@
     "307 Temporary, keep method": "307 Temporary, tetap metode",
     "308 Permanent, keep method": "308 Permanent, tetap metode",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "Mengalihkan artikel ke alamat baru akan menyimpan yang lama sebagai 308 redirect. Menghapus sebuah artikel akan menghapus pengalihan.",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "Prefix redirects hanya berlaku ketika server publik berjalan dengan --pattern-redirects. Anda bisa mempersiapkan mereka sekarang.",
     "Source prefix": "Sumber Prefix",
     "Target prefix": "Tujuan Prefix",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "Dua prefiks dalam bahasa yang sama, masing-masing berakhir dengan /*, seperti /en/old/* dan /en/new/*. Rute yang tepat dan artikel pengalihan menang.",

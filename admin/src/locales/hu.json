@@ -3984,7 +3984,6 @@
     "307 Temporary, keep method": "307 Időleges, tartsa meg a módszert",
     "308 Permanent, keep method": "308 Állandó, tartsa meg a módszert",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "A cikk új címre való áthelyezése a régi címet 308-as átirányításként tartja meg. A cikk visszavonása eltávolítja az átirányításokat.",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "A prefix átirányítások csak akkor alkalmazhatók, ha a nyilvános szerver --pattern-redirect funkcióval fut. Most már felkészítheted őket.",
     "Source prefix": "Forrás Prefix",
     "Target prefix": "Célpont előzetes",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "Két előtag ugyanazon a nyelven, mindegyik végződik /*, például /en/old/* és /en/new/*. Pontos útvonalak és cikk átirányítások nyer.",

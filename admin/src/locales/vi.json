@@ -4011,7 +4011,6 @@
     "307 Temporary, keep method": "307 Temporary, giữ phương pháp",
     "308 Permanent, keep method": "308 Permanent, giữ phương pháp",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "Di chuyển một bài viết đến một địa chỉ mới sẽ giữ lại địa chỉ cũ như là một 308 redirects. Hủy bỏ một bài viết sẽ loại bỏ các chuyển hướng của nó.",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "Prefix redirects chỉ áp dụng khi máy chủ công cộng chạy với --pattern-redirects. Bạn có thể chuẩn bị chúng ngay bây giờ.",
     "Source prefix": "Nguồn Prefix",
     "Target prefix": "Mục tiêu Prefix",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "Hai tiền tố trong cùng một ngôn ngữ, mỗi người kết thúc bằng /*, chẳng hạn như /en/old/* và /en/new/*. Các tuyến đường chính xác và chuyển hướng bài viết chiến thắng.",

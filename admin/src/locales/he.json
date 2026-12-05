@@ -4031,7 +4031,6 @@
     "307 Temporary, keep method": "307 - תזמון זמני",
     "308 Permanent, keep method": "308 קבוע, שמור על שיטת",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "העברת מאמר לכתובת חדשה שומרת על הכתובת הישנה כפניה 308. ביטול מאמר מסיר את ההפניות שלו.",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "העברת הפריט מתבצעת רק כאשר השרת הציבורי פועל עם --pattern-redirects. אתה יכול להכין אותם עכשיו.",
     "Source prefix": "מקור Prefix",
     "Target prefix": "מטרה Prefix",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "שני מקדמים באותה שפה, כל אחד שמסתיים ב- /*, כגון /en/old/* ו- /en/new/*. המסלולים המדויקים והפניות המאמר מנצחים.",

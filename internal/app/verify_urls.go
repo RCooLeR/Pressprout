@@ -61,7 +61,6 @@ func verifyURLsCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "wordpress-feed-source", Sources: cli.EnvVars("PRESSPROUT_WORDPRESS_FEED_SOURCE")},
 			wordPressEventFeedSourceFlag(), wordPressEventFeedBaseFlag(),
 			newsPublicationFlag(),
-			patternRedirectsFlag(),
 			&cli.StringFlag{Name: "wordpress-feed-base", Sources: cli.EnvVars("PRESSPROUT_WORDPRESS_FEED_BASE")},
 			themesDirFlag(), privateFilesDirFlag(),
 		},
@@ -141,7 +140,7 @@ func verifyURLsCommand(output io.Writer) *cli.Command {
 				themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"), wordpressCommentFeeds: c.Bool("wordpress-comment-feeds"),
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),
-				newsPublicationName: c.String("news-publication-name"), patternRedirects: c.Bool("pattern-redirects")})
+				newsPublicationName: c.String("news-publication-name")})
 			if err != nil {
 				return err
 			}

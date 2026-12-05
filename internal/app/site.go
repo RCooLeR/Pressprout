@@ -77,7 +77,6 @@ type siteConfig struct {
 	backupDir                                                             string
 	importDir                                                             string
 	wordpressCommentFeeds                                                 bool
-	patternRedirects                                                      bool
 	wordpressFeedSource, wordpressFeedBase                                string
 	wordpressEventFeedSource, wordpressEventFeedBase                      string
 	aiModel, aiOrigin                                                     string
@@ -170,8 +169,8 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	pageOptions := httpserver.PublicPageOptions{Measurement: true, TraceStore: traces, TraceEvery: c.traceEvery,
 		SearchFallbackLocale:  c.searchFallbackLocale,
 		ContentFallbackLocale: c.contentFallbackLocale,
-		NewsPublicationName:   c.newsPublicationName, PatternRedirects: c.patternRedirects,
-		WordPressFeedSource: c.wordpressFeedSource, WordPressFeedBase: c.wordpressFeedBase,
+		NewsPublicationName:   c.newsPublicationName,
+		WordPressFeedSource:   c.wordpressFeedSource, WordPressFeedBase: c.wordpressFeedBase,
 		WordPressEventFeedSource: c.wordpressEventFeedSource, WordPressEventFeedBase: c.wordpressEventFeedBase,
 		OmitArticleImages: c.privateFiles == "", NotFoundRecorder: c.notFoundRecorder, Analytics: c.analytics, ModuleBlocks: blocks}
 	if c.hybridSearch != nil {
@@ -466,7 +465,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}
 	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{PublicContentAPI: c.publicContentAPI, LLMSTXT: c.llmsTXT, SelectedPaths: c.llmsPaths}, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, TraceEvery: c.traceEvery, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
-		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, PatternRedirects: c.patternRedirects, PublicHandler: qualityPublic,
+		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, PublicHandler: qualityPublic,
 		TextAssistant: assistant, AssistantRoles: c.aiRoles, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial, RemoteMCP: remote, Search: c.hybridSearch,
 		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String()),
 		IPAccess: c.ipAccess, ImportJobs: imports, SecurityEvents: c.securityEventSink()})

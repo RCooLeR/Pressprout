@@ -4011,7 +4011,6 @@
     "307 Temporary, keep method": "307 Temporary メソッドを保持する",
     "308 Permanent, keep method": "308 永久、保持方法",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "記事を新しいアドレスに移動すると、古いアドレスは308リダイレクトとして保持されます。記事を削除すると、そのリダイレクトが削除されます。",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "プレフィックスリダイレクトは、公共サーバーが --pattern-redirects で実行されている場合にのみ適用されます。あなたは今、それらを準備することができます。",
     "Source prefix": "源泉プレフィックス",
     "Target prefix": "ターゲットプレフィックス",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "同じ言語の2つの前線で、それぞれが /* で終わり、たとえば /en/old/* と /en/new/*.正確なルートと記事のリダイレクトが勝利します。",

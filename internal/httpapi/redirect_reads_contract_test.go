@@ -73,7 +73,7 @@ func TestRedirectDiscoveryHTTPMCPContract(t *testing.T) {
 	}
 	must(json.Unmarshal(reply.Body.Bytes(), &exchanged))
 	origin, _ := url.Parse("https://desk.example")
-	api, err := New(Config{SiteID: site, HostID: host, Store: s, AdminOrigin: origin, PublicOrigin: origin, RemoteMCP: remote, PatternRedirects: true})
+	api, err := New(Config{SiteID: site, HostID: host, Store: s, AdminOrigin: origin, PublicOrigin: origin, RemoteMCP: remote})
 	must(err)
 	desk := editorialAIRequest(t, &api, origin)
 	key := func(method, path, tag string, payload any, status int) *httptest.ResponseRecorder {
@@ -225,7 +225,7 @@ func TestRedirectDiscoveryHTTPMCPContract(t *testing.T) {
 	raw = compare("listPrefixRedirects", "limit=1", map[string]any{"limit": 1})
 	var patterns redirectservice.PrefixPage
 	must(json.Unmarshal(raw, &patterns))
-	if !patterns.Enabled || len(patterns.Items) != 1 || patterns.Next != "/en/a-old/*" {
+	if len(patterns.Items) != 1 || patterns.Next != "/en/a-old/*" {
 		t.Fatal("prefix configuration/page", patterns)
 	}
 	raw = compare("listPrefixRedirects", "after="+url.QueryEscape(patterns.Next), map[string]any{"after": patterns.Next})
@@ -277,7 +277,7 @@ func TestRedirectDiscoveryHTTPMCPContract(t *testing.T) {
 	for _, path := range paths {
 		desk("GET", path, editor.Token, "", nil, 403)
 	}
-	service := redirectservice.Service{Store: s, HostID: host, PrefixEnabled: true}
+	service := redirectservice.Service{Store: s, HostID: host}
 	for _, allowed := range all {
 		single, err := s.CreatePersonalKey(ctx, authority, "single redirect read", storage.PersonalKeyPolicy{Operations: []string{allowed}, ExpiresAt: time.Now().Add(time.Hour)})
 		must(err)

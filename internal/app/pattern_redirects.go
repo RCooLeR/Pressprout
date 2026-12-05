@@ -13,11 +13,6 @@ import (
 	"pressprout/internal/storage"
 )
 
-func patternRedirectsFlag() cli.Flag {
-	return &cli.BoolFlag{Name: "pattern-redirects", Usage: "Apply managed pattern redirects after exact public routes",
-		Sources: cli.EnvVars("PRESSPROUT_PATTERN_REDIRECTS")}
-}
-
 func patternRedirectCommand(output io.Writer) *cli.Command {
 	source := func() cli.Flag {
 		return &cli.StringFlag{Name: "source", Required: true, Usage: "Localized same-host path prefix ending in /* (for example /en/old/*)"}

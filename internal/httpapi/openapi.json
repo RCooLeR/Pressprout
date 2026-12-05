@@ -9427,7 +9427,7 @@
           }
         },
         "summary": "List the host's prefix (wildcard) redirects",
-        "description": "Requires a site-wide operator grant. The same rules as the pattern-redirects command. enabled reports whether this server applies them (--pattern-redirects); rules can be prepared either way. Requires the exact delegated read operation and a current unrestricted operator. Language, type and article selectors are refused. GET and HEAD are private, no-store; current authority is checked before release. These permissions grant no redirect mutation.",
+        "description": "Requires a site-wide operator grant. The same rules as the pattern-redirects command. Requires the exact delegated read operation and a current unrestricted operator. Language, type and article selectors are refused. GET and HEAD are private, no-store; current authority is checked before release. These permissions grant no redirect mutation.",
         "parameters": [
           {
             "name": "after",
@@ -9456,13 +9456,9 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "enabled",
                     "items"
                   ],
                   "properties": {
-                    "enabled": {
-                      "type": "boolean"
-                    },
                     "items": {
                       "type": "array",
                       "items": {

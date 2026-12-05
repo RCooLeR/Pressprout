@@ -71,7 +71,6 @@ type API struct {
 	downloadGrantKey     []byte
 	importRunning        atomic.Bool
 	backupDir            string
-	prefixRedirects      bool
 	importJobs           *importjob.Runner
 	modules              *modules.Service
 	privateFilesDir      string
@@ -124,8 +123,6 @@ type Config struct {
 	Federation                FederatedProvider
 	// BackupDir is the local folder whose backup bundles the desk lists.
 	BackupDir string
-	// PatternRedirects reports whether the public server applies prefix redirects.
-	PatternRedirects bool
 	// IPAccess enforces the site's own IP lists; the security endpoints edit them
 	// and allow-listed clients skip per-address sign-in limits. Nil disables both.
 	IPAccess *ipaccess.Guard
@@ -170,7 +167,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	media, _ := c.TextAssistant.(mediaRecommender)
 	api := &API{siteID: siteID, hostID: hostID, store: store, identity: access.NewWithAuthenticator(store, c.AuthenticatorKey), origin: origin.Clone(), publicOrigin: publicOrigin.Clone(),
 		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantRoles: roles, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
-		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, backupDir: c.BackupDir, prefixRedirects: c.PatternRedirects, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
+		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, backupDir: c.BackupDir, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
 	api.crawlerReadinessInfo, err = prepareCrawlerReadiness(c.CrawlerReadiness, publicOrigin)
 	if err != nil {
 		return nil, err
@@ -194,7 +191,6 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.remoteMCP = c.RemoteMCP
 	if api.remoteMCP != nil {
 		api.remoteMCP.Search = c.Search
-		api.remoteMCP.PrefixRedirects = c.PatternRedirects
 		report := api.crawlerReadinessInfo
 		api.remoteMCP.CrawlerReadiness = &report
 		api.registerRemoteMCP()

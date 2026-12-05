@@ -54,14 +54,8 @@ func TestPublicPatternRedirectFallback(t *testing.T) {
 			}
 		}}
 	current := func(context.Context) (*rendering.Renderer, error) { return theme, nil }
-	unconfigured, err := NewPublicWithThemes(site, host, origin, reader, current, PublicPageOptions{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := publicRequest(unconfigured, "GET", "/uk/obsolete/item", nil); got.Code != 404 || reads != 0 {
-		t.Fatalf("disabled pattern redirect consulted its reader: %d, %d reads", got.Code, reads)
-	}
-	opts := PublicPageOptions{PatternRedirects: true}
+	// Prefix redirects need no switch: a resolver that offers them is consulted after exact routes.
+	opts := PublicPageOptions{}
 	live, err := NewPublicWithThemes(site, host, origin, reader, current, opts)
 	if err != nil {
 		t.Fatal(err)
