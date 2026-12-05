@@ -455,8 +455,38 @@ func (h *publicHandler) checkCanonical(w http.ResponseWriter, r *http.Request, r
 	return "", false
 }
 
+// adLandingParameters are the click identifiers and campaign tags that ad and
+// analytics platforms append to landing addresses. An article address whose
+// query holds only these, once each, keeps its consent and measurement slot,
+// so a visitor who allows the category can be attributed to the ad click.
+// Any other query (a token, a search, a cache buster) keeps the slot off.
+var adLandingParameters = map[string]bool{
+	"gclid": true, "gbraid": true, "wbraid": true, "gad_source": true, "dclid": true,
+	"msclkid": true, "fbclid": true, "ttclid": true, "li_fat_id": true, "twclid": true,
+	"utm_source": true, "utm_medium": true, "utm_campaign": true, "utm_term": true, "utm_content": true, "utm_id": true,
+}
+
+func adLandingQuery(raw string) bool {
+	if raw == "" {
+		return true
+	}
+	if len(raw) > 2048 {
+		return false
+	}
+	values, err := url.ParseQuery(raw)
+	if err != nil || len(values) == 0 {
+		return false
+	}
+	for key, list := range values {
+		if !adLandingParameters[key] || len(list) != 1 {
+			return false
+		}
+	}
+	return true
+}
+
 func measurementEligibleRequest(r *http.Request) bool {
-	if r.URL.RawQuery != "" || r.URL.ForceQuery || len(r.Header.Values("Authorization")) != 0 {
+	if !adLandingQuery(r.URL.RawQuery) || r.URL.ForceQuery || len(r.Header.Values("Authorization")) != 0 {
 		return false
 	}
 	for _, name := range []string{"__Host-pressprout", "pressprout_dev"} {

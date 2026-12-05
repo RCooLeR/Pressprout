@@ -38,9 +38,26 @@ func TestMeasurementPublicSlotAndCache(t *testing.T) {
 	}
 	query := publicRequest(handler, http.MethodGet, item.Path+"?token=private", nil)
 	auth := publicRequest(handler, http.MethodGet, item.Path, http.Header{"Cookie": {"__Host-pressprout=private"}})
-	for _, response := range []*httptest.ResponseRecorder{query, auth} {
+	mixed := publicRequest(handler, http.MethodGet, item.Path+"?gclid=abc&token=private", nil)
+	repeated := publicRequest(handler, http.MethodGet, item.Path+"?utm_source=a&utm_source=b", nil)
+	for _, response := range []*httptest.ResponseRecorder{query, auth, mixed, repeated} {
 		if response.Code != 200 || strings.Contains(response.Body.String(), "/_pressprout/measurement/runtime.js") {
 			t.Fatal("private request received measurement slot")
+		}
+	}
+	// Ad landing addresses keep the slot; they render outside the shared cache.
+	landing := publicRequest(handler, http.MethodGet, item.Path+"?gclid=Cj0K&utm_source=google&utm_medium=cpc", nil)
+	if landing.Code != 200 || landing.Header().Get("Cache-Status") == "Pressprout; hit" ||
+		strings.Count(landing.Body.String(), "/_pressprout/measurement/runtime.js") != 1 {
+		t.Fatal("ad landing address lost the measurement slot")
+	}
+}
+
+func TestAdLandingQuery(t *testing.T) {
+	for raw, want := range map[string]bool{"": true, "gclid=x": true, "msclkid=x&utm_campaign=spring": true, "fbclid=x&ttclid=y&li_fat_id=z": true,
+		"token=x": false, "gclid=x&q=y": false, "gclid=x&gclid=y": false, "%zz": false, "gclid": true, strings.Repeat("a", 3000): false} {
+		if got := adLandingQuery(raw); got != want {
+			t.Errorf("%q: got %v, want %v", raw, got, want)
 		}
 	}
 }
