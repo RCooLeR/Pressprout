@@ -145,7 +145,7 @@ func convertFields(namespace uuid.UUID, item sourceItem, mapping map[string]Fiel
 			if err = acfChoiceList(&v, raw, allowed); err != nil {
 				return nil, unmapped, err
 			}
-		} else if err := scalarACF(&v, raw); err != nil {
+		} else if err := acfValue(&v, field, raw); err != nil {
 			return nil, unmapped, fmt.Errorf("ACF key %q: %w", key, err)
 		}
 		if len(mapped) == storage.MaxFieldValues {

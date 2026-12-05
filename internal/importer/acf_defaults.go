@@ -54,7 +54,7 @@ func (out *ACFCompilation) compileEditorDefault(source ACFField, target *storage
 }
 
 func acfChoiceEditorFallback(raw []byte, source ACFField, target storage.FieldDefinition) storage.FieldDefault {
-	if (source.Type != "button_group" && source.Type != "select") || target.Kind != "text" || target.ChoiceList || source.Multiple ||
+	if (source.Type != "button_group" && source.Type != "radio" && source.Type != "select") || target.Kind != "text" || target.ChoiceList || source.Multiple ||
 		!disabledACFChoiceFlag(source.MultipleValue) || !disabledACFChoiceFlag(source.AllowNull) ||
 		!disabledACFChoiceFlag(source.Ajax) || !disabledACFChoiceFlag(source.CreateOptions) ||
 		!disabledACFChoiceFlag(source.SaveOptions) || !disabledACFChoiceFlag(source.AllowCustom) {
@@ -117,7 +117,7 @@ func acfEditorDefault(raw []byte, sourceType string, target storage.FieldDefinit
 		default:
 			return "", "invalid_default_shape"
 		}
-	case "select", "button_group", "checkbox":
+	case "select", "button_group", "radio", "checkbox":
 		var reason string
 		raw, reason = acfChoiceDefault(raw, target)
 		if reason != "" {

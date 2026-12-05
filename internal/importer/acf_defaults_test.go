@@ -129,12 +129,13 @@ func TestCompileACFChoiceEditorFallback(t *testing.T) {
 			got[field.Key] = field.EditorDefault
 		}
 	}
-	want := map[string]storage.FieldDefault{"button": `"z"`, "select": `"9"`, "array": `"0"`, "custom": `"custom"`, "explicit": `"a"`}
+	// Radio buttons check the first choice like a button group.
+	want := map[string]storage.FieldDefault{"button": `"z"`, "select": `"9"`, "array": `"0"`, "radio": `"0"`, "custom": `"custom"`, "explicit": `"a"`}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("editor defaults = %#v, want %#v", got, want)
 	}
-	if result.Review.EditorDefaultFallbacks != 3 || result.Review.EditorDefaultsRetained != 2 ||
-		result.Review.EditorDefaultReasons["invalid_default_choice"] != 9 {
+	if result.Review.EditorDefaultFallbacks != 4 || result.Review.EditorDefaultsRetained != 2 ||
+		result.Review.EditorDefaultReasons["invalid_default_choice"] != 10 {
 		t.Fatalf("unexpected default review: %+v", result.Review)
 	}
 }

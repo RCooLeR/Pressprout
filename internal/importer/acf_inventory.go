@@ -73,12 +73,25 @@ type ACFField struct {
 	RequiredValue       jsonv1.RawMessage `json:"required"`
 	MultipleValue       jsonv1.RawMessage `json:"multiple"`
 	LayoutValue         jsonv1.RawMessage `json:"layouts"`
-	nested              bool
-	layout              string
-	cloneOrigin         string
-	cloneSite           string
-	cloneWrapper        bool
-	cloneUnprefixed     bool
+	// Presentation settings: the desk draws them, values do not depend on them.
+	Instructions    jsonv1.RawMessage `json:"instructions"`
+	Wrapper         jsonv1.RawMessage `json:"wrapper"`
+	Placeholder     jsonv1.RawMessage `json:"placeholder"`
+	Prepend         jsonv1.RawMessage `json:"prepend"`
+	Append          jsonv1.RawMessage `json:"append"`
+	Step            jsonv1.RawMessage `json:"step"`
+	UIOnText        jsonv1.RawMessage `json:"ui_on_text"`
+	UIOffText       jsonv1.RawMessage `json:"ui_off_text"`
+	Message         jsonv1.RawMessage `json:"message"`
+	ButtonLabel     jsonv1.RawMessage `json:"button_label"`
+	Collapsed       jsonv1.RawMessage `json:"collapsed"`
+	OtherChoice     jsonv1.RawMessage `json:"other_choice"`
+	nested          bool
+	layout          string
+	cloneOrigin     string
+	cloneSite       string
+	cloneWrapper    bool
+	cloneUnprefixed bool
 }
 
 type acfField = ACFField
@@ -92,6 +105,7 @@ type ACFLayout struct {
 	MinRows          jsonv1.RawMessage `json:"min"`
 	MaxRows          jsonv1.RawMessage `json:"max"`
 	ConditionalLogic jsonv1.RawMessage `json:"conditional_logic"`
+	Display          jsonv1.RawMessage `json:"display"`
 }
 
 type ACFInventory struct {
