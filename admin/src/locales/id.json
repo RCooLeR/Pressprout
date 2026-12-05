@@ -121,7 +121,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Tautan undangan ini tidak valid atau sudah kedaluwarsa. Minta administrator situs untuk mengundang Anda lagi.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Selamat datang! Pilih kata sandi untuk akun yang mengundang Anda, lalu masuk dengan nama pengguna dari email.",
     "Saving…": "Menyimpan…",
-    "Save password": "Simpan kata sandi"
+    "Save password": "Simpan kata sandi",
+    "Save your recovery codes": "Simpan kode pemulihan Anda",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Setiap kode memasukkan Anda satu kali saat Anda tidak dapat menggunakan aplikasi autentikator. Simpan di tempat yang aman, terpisah dari perangkat Anda.",
+    "Copy codes": "Salin kode",
+    "Codes copied.": "Kode disalin.",
+    "Download codes": "Unduh kode",
+    "I saved my recovery codes": "Saya sudah menyimpan kode pemulihan saya",
+    "Pressprout recovery codes": "Kode pemulihan Pressprout",
+    "Use a recovery code": "Gunakan kode pemulihan",
+    "Use your authenticator app": "Gunakan aplikasi autentikator Anda",
+    "Recovery code": "Kode pemulihan"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Konversi WordPress ACF teks",
@@ -4912,7 +4922,10 @@
       "other": "{count} akun telah dikeluarkan."
     },
     "Invited {username} by email": "{username} diundang melalui email",
-    "Sent {username} a password reset link": "Tautan atur ulang kata sandi dikirim ke {username}"
+    "Sent {username} a password reset link": "Tautan atur ulang kata sandi dikirim ke {username}",
+    "{username} made new recovery codes": "{username} membuat kode pemulihan baru",
+    "{username} signed in with a recovery code": "{username} masuk dengan kode pemulihan",
+    "Unused recovery codes left: {count}": "Sisa kode pemulihan yang belum dipakai: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "Notifikasi",
@@ -5162,7 +5175,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Server ini tidak mengirim email akun. Tetapkan kata sandi baru dengan pressprout user recover.",
     "Could not send the reset link.": "Tautan atur ulang tidak dapat dikirim.",
     "Sending…": "Mengirim…",
-    "Send password reset link": "Kirim tautan atur ulang kata sandi"
+    "Send password reset link": "Kirim tautan atur ulang kata sandi",
+    "Recovery codes": "Kode pemulihan",
+    "Unused recovery codes: {count}": "Kode pemulihan yang belum dipakai: {count}",
+    "Few recovery codes are left. Make new ones.": "Kode pemulihan tinggal sedikit. Buat yang baru.",
+    "Make new recovery codes": "Buat kode pemulihan baru",
+    "Your current recovery codes stop working when you make new ones.": "Kode pemulihan Anda saat ini tidak berlaku lagi setelah Anda membuat yang baru.",
+    "Could not make new recovery codes.": "Tidak dapat membuat kode pemulihan baru.",
+    "Sign out": "Keluar",
+    "Sign out of this session": "Keluar dari sesi ini",
+    "Signed out of the session.": "Berhasil keluar dari sesi.",
+    "Could not sign out of the session.": "Tidak dapat keluar dari sesi."
   },
   "field-default": {
     "Enter valid text without null characters.": "Masukkan teks yang valid tanpa karakter null.",

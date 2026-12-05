@@ -108,6 +108,9 @@ export const identityMessages = defineMessages("features/users/identity-messages
   "This is already your recovery address.",
   "Your account has no recovery address any more. Reload the page.",
   "Could not change the recovery address.",
+  "{username} made new recovery codes",
+  "{username} signed in with a recovery code",
+  "Unused recovery codes left: {count}",
 ]);
 
 /** "3 accounts hold this role.", before a capability change or a delete. */

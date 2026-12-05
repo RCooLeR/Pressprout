@@ -121,7 +121,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Bu davet bağlantısı geçersiz veya süresi dolmuş. Site yöneticisinden sizi yeniden davet etmesini isteyin.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Hoş geldiniz! Davet edildiğiniz hesap için parolanızı seçin, ardından e-postadaki kullanıcı adıyla oturum açın.",
     "Saving…": "Kaydediliyor…",
-    "Save password": "Parolayı kaydet"
+    "Save password": "Parolayı kaydet",
+    "Save your recovery codes": "Kurtarma kodlarınızı kaydedin",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Kimlik doğrulama uygulamanızı kullanamadığınızda her kod yalnızca bir kez oturum açmanızı sağlar. Bunları cihazınızdan ayrı, güvenli bir yerde saklayın.",
+    "Copy codes": "Kodları kopyala",
+    "Codes copied.": "Kodlar kopyalandı.",
+    "Download codes": "Kodları indir",
+    "I saved my recovery codes": "Kurtarma kodlarımı kaydettim",
+    "Pressprout recovery codes": "Pressprout kurtarma kodları",
+    "Use a recovery code": "Kurtarma kodu kullan",
+    "Use your authenticator app": "Kimlik doğrulama uygulamanızı kullanın",
+    "Recovery code": "Kurtarma kodu"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "WordPress ACF metin dönüştürme",
@@ -4924,7 +4934,10 @@
       "other": "{count} hesabın oturumu kapatıldı."
     },
     "Invited {username} by email": "{username} e-postayla davet edildi",
-    "Sent {username} a password reset link": "{username} kullanıcısına parola sıfırlama bağlantısı gönderildi"
+    "Sent {username} a password reset link": "{username} kullanıcısına parola sıfırlama bağlantısı gönderildi",
+    "{username} made new recovery codes": "{username} yeni kurtarma kodları oluşturdu",
+    "{username} signed in with a recovery code": "{username} bir kurtarma koduyla oturum açtı",
+    "Unused recovery codes left: {count}": "Kalan kullanılmamış kurtarma kodları: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "İletişim",
@@ -5177,7 +5190,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Bu sunucu hesap e-postaları göndermez. pressprout user recover ile yeni bir parola belirleyin.",
     "Could not send the reset link.": "Sıfırlama bağlantısı gönderilemedi.",
     "Sending…": "Gönderiliyor…",
-    "Send password reset link": "Parola sıfırlama bağlantısı gönder"
+    "Send password reset link": "Parola sıfırlama bağlantısı gönder",
+    "Recovery codes": "Kurtarma kodları",
+    "Unused recovery codes: {count}": "Kullanılmamış kurtarma kodları: {count}",
+    "Few recovery codes are left. Make new ones.": "Çok az kurtarma kodu kaldı. Yenilerini oluşturun.",
+    "Make new recovery codes": "Yeni kurtarma kodları oluştur",
+    "Your current recovery codes stop working when you make new ones.": "Yeni kodlar oluşturduğunuzda mevcut kurtarma kodlarınız çalışmayı durdurur.",
+    "Could not make new recovery codes.": "Yeni kurtarma kodları oluşturulamadı.",
+    "Sign out": "Çıkış yap",
+    "Sign out of this session": "Bu oturumdan çıkış yap",
+    "Signed out of the session.": "Oturumdan çıkış yapıldı.",
+    "Could not sign out of the session.": "Oturumdan çıkış yapılamadı."
   },
   "field-default": {
     "Enter valid text without null characters.": "Null karakterleri olmadan geçerli metin girin.",

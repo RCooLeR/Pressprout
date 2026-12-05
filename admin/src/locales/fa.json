@@ -121,7 +121,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "این پیوند دعوت نامعتبر است یا منقضی شده است. از مدیر سایت بخواهید دوباره شما را دعوت کند.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "خوش آمدید! گذرواژهٔ حسابی را که به آن دعوت شده‌اید انتخاب کنید و سپس با نام کاربری ذکرشده در ایمیل وارد شوید.",
     "Saving…": "در حال ذخیره…",
-    "Save password": "ذخیرهٔ گذرواژه"
+    "Save password": "ذخیرهٔ گذرواژه",
+    "Save your recovery codes": "کدهای بازیابی خود را ذخیره کنید",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "هر کد یک بار شما را وارد حساب می‌کند، زمانی که نمی‌توانید از برنامهٔ احراز هویت استفاده کنید. آن‌ها را در جایی امن و جدا از دستگاه خود نگه دارید.",
+    "Copy codes": "کپی کدها",
+    "Codes copied.": "کدها کپی شدند.",
+    "Download codes": "دانلود کدها",
+    "I saved my recovery codes": "کدهای بازیابی خود را ذخیره کردم",
+    "Pressprout recovery codes": "کدهای بازیابی Pressprout",
+    "Use a recovery code": "استفاده از کد بازیابی",
+    "Use your authenticator app": "استفاده از برنامهٔ احراز هویت",
+    "Recovery code": "کد بازیابی"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "تبدیل WordPress ACF متن",
@@ -4924,7 +4934,10 @@
       "other": "نشست‌های {count} حساب بسته شد."
     },
     "Invited {username} by email": "{username} از طریق ایمیل دعوت شد",
-    "Sent {username} a password reset link": "پیوند بازنشانی گذرواژه برای {username} ارسال شد"
+    "Sent {username} a password reset link": "پیوند بازنشانی گذرواژه برای {username} ارسال شد",
+    "{username} made new recovery codes": "{username} کدهای بازیابی جدید ساخت",
+    "{username} signed in with a recovery code": "{username} با کد بازیابی وارد شد",
+    "Unused recovery codes left: {count}": "کدهای بازیابی استفاده‌نشدهٔ باقی‌مانده: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "آگهی ها",
@@ -5177,7 +5190,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "این سرور ایمیل‌های حساب ارسال نمی‌کند. با pressprout user recover گذرواژهٔ جدیدی تعیین کنید.",
     "Could not send the reset link.": "ارسال پیوند بازنشانی ممکن نشد.",
     "Sending…": "در حال ارسال…",
-    "Send password reset link": "ارسال پیوند بازنشانی گذرواژه"
+    "Send password reset link": "ارسال پیوند بازنشانی گذرواژه",
+    "Recovery codes": "کدهای بازیابی",
+    "Unused recovery codes: {count}": "کدهای بازیابی استفاده‌نشده: {count}",
+    "Few recovery codes are left. Make new ones.": "تعداد کمی کد بازیابی باقی مانده است. کدهای جدید بسازید.",
+    "Make new recovery codes": "ساخت کدهای بازیابی جدید",
+    "Your current recovery codes stop working when you make new ones.": "با ساخت کدهای جدید، کدهای بازیابی فعلی شما از کار می‌افتند.",
+    "Could not make new recovery codes.": "ساخت کدهای بازیابی جدید ممکن نشد.",
+    "Sign out": "خروج",
+    "Sign out of this session": "خروج از این نشست",
+    "Signed out of the session.": "از نشست خارج شدید.",
+    "Could not sign out of the session.": "خروج از نشست ممکن نشد."
   },
   "field-default": {
     "Enter valid text without null characters.": "در این مقاله متن بدون حروف null وارد کنید.",

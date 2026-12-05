@@ -214,6 +214,17 @@ export const usersMessages = defineMessages("features/users/users-messages", [
   "The site must keep a site-wide administrator, so these accounts kept their role: {names}",
   "These accounts changed since the list loaded. Review them and try again: {names}",
   "The change stopped.",
+  // Recovery codes and single sessions
+  "Recovery codes",
+  "Unused recovery codes: {count}",
+  "Few recovery codes are left. Make new ones.",
+  "Make new recovery codes",
+  "Your current recovery codes stop working when you make new ones.",
+  "Could not make new recovery codes.",
+  "Sign out",
+  "Sign out of this session",
+  "Signed out of the session.",
+  "Could not sign out of the session.",
 ]);
 
 /** "Role changed for 3 accounts.", after a bulk role change. */

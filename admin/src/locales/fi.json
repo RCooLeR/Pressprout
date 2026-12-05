@@ -84,7 +84,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Tämä kutsulinkki on virheellinen tai vanhentunut. Pyydä sivuston ylläpitäjää kutsumaan sinut uudelleen.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Tervetuloa! Valitse salasana tilille, jolle sinut kutsuttiin, ja kirjaudu sitten sisään sähköpostin käyttäjänimellä.",
     "Saving…": "Tallennetaan…",
-    "Save password": "Tallenna salasana"
+    "Save password": "Tallenna salasana",
+    "Save your recovery codes": "Tallenna palautuskoodisi",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Jokainen koodi kirjaa sinut sisään kerran, kun et voi käyttää todennussovellusta. Säilytä ne turvallisessa paikassa erillään laitteestasi.",
+    "Copy codes": "Kopioi koodit",
+    "Codes copied.": "Koodit kopioitu.",
+    "Download codes": "Lataa koodit",
+    "I saved my recovery codes": "Olen tallentanut palautuskoodini",
+    "Pressprout recovery codes": "Pressproutin palautuskoodit",
+    "Use a recovery code": "Käytä palautuskoodia",
+    "Use your authenticator app": "Käytä todennussovellusta",
+    "Recovery code": "Palautuskoodi"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Muunna WordPress ACF teksti",
@@ -4887,7 +4897,10 @@
       "other": "{count} tiliä on kirjattu ulos."
     },
     "Invited {username} by email": "Käyttäjä {username} kutsuttiin sähköpostilla",
-    "Sent {username} a password reset link": "Käyttäjälle {username} lähetettiin salasanan palautuslinkki"
+    "Sent {username} a password reset link": "Käyttäjälle {username} lähetettiin salasanan palautuslinkki",
+    "{username} made new recovery codes": "{username} loi uudet palautuskoodit",
+    "{username} signed in with a recovery code": "{username} kirjautui sisään palautuskoodilla",
+    "Unused recovery codes left: {count}": "Käyttämättömiä palautuskoodeja jäljellä: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "Ilmoitukset",
@@ -5140,7 +5153,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Tämä palvelin ei lähetä tilin sähköposteja. Aseta uusi salasana komennolla pressprout user recover.",
     "Could not send the reset link.": "Palautuslinkkiä ei voitu lähettää.",
     "Sending…": "Lähetetään…",
-    "Send password reset link": "Lähetä salasanan palautuslinkki"
+    "Send password reset link": "Lähetä salasanan palautuslinkki",
+    "Recovery codes": "Palautuskoodit",
+    "Unused recovery codes: {count}": "Käyttämättömiä palautuskoodeja: {count}",
+    "Few recovery codes are left. Make new ones.": "Palautuskoodeja on jäljellä vähän. Luo uudet.",
+    "Make new recovery codes": "Luo uudet palautuskoodit",
+    "Your current recovery codes stop working when you make new ones.": "Nykyiset palautuskoodisi lakkaavat toimimasta, kun luot uudet.",
+    "Could not make new recovery codes.": "Uusien palautuskoodien luominen epäonnistui.",
+    "Sign out": "Kirjaa ulos",
+    "Sign out of this session": "Kirjaa ulos tästä istunnosta",
+    "Signed out of the session.": "Istunnosta kirjauduttu ulos.",
+    "Could not sign out of the session.": "Istunnosta uloskirjaus epäonnistui."
   },
   "field-default": {
     "Enter valid text without null characters.": "Kirjoita voimassa oleva teksti ilman null-merkkejä.",

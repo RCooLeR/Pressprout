@@ -16,7 +16,7 @@ export interface RoleCounts {total: number; roles: {role: string; count: number}
 export interface GrantChange {version: number; actor_id: string; changed_at: string; before: Grant; after: Grant;}
 export interface AccountSession {id: string; signed_in_at: string; expires_at: string; current: boolean;}
 export interface AccountFederation {enabled: boolean; linked: boolean; social_providers?: string[];}
-export interface AuthenticatorStatus {available: boolean; enabled: boolean;}
+export interface AuthenticatorStatus {available: boolean; enabled: boolean; recovery_codes_remaining?: number;}
 export interface NetworkSite {site_id: string; display_name: string; public_origin: string; desk_origin: string; provision_state?: string;}
 
 const query = (values: Record<string, string | number | undefined>) => {
@@ -49,6 +49,9 @@ export const listNetworkSites = (after: string, signal?: AbortSignal) =>
 
 export const readSessions = (signal?: AbortSignal) => api<Page<AccountSession>>("/session/sessions", "GET", undefined, undefined, signal);
 export const endOtherSessions = () => api<{ended: number}>("/session/sessions", "DELETE");
+export const endSession = (id: string) => api<null>("/session/sessions/" + encodeURIComponent(id), "DELETE");
+export const replaceRecoveryCodes = (password: string, code: string) =>
+  api<{recovery_codes: string[]}>("/session/authenticator/recovery-codes", "POST", {password, code});
 export const changePassword = (current: string, password: string) =>
   api<null>("/session/password", "PUT", {current_password: current, password});
 export const readAuthenticator = (signal?: AbortSignal) => api<AuthenticatorStatus>("/session/authenticator", "GET", undefined, undefined, signal);
@@ -83,7 +86,7 @@ export const deleteRole = (role: CustomRole) => api<null>("/roles/" + encodeURIC
 export interface AccountActivity {
   id: string; action: string; created_at: string;
   actor_id?: string; actor_username?: string; user_id?: string; username?: string; role_id?: string;
-  details: {label?: string; capabilities?: string[]; previous_label?: string; previous_capabilities?: string[]; signed_out?: number; notified?: boolean};
+  details: {label?: string; capabilities?: string[]; previous_label?: string; previous_capabilities?: string[]; signed_out?: number; notified?: boolean; remaining?: number};
 }
 export const listActivity = (filter: {user?: string; kind?: "role" | "account"; before?: string; limit?: number}, signal?: AbortSignal) =>
   api<Page<AccountActivity>>("/users/activity" + query({limit: 25, ...filter}), "GET", undefined, undefined, signal);

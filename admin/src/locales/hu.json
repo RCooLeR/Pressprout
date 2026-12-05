@@ -84,7 +84,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Ez a meghívólink érvénytelen vagy lejárt. Kérje meg a webhely adminisztrátorát, hogy hívja meg újra.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Üdvözöljük! Válasszon jelszót ahhoz a fiókhoz, amelyre meghívták, majd jelentkezzen be az e-mailben szereplő felhasználónévvel.",
     "Saving…": "Mentés…",
-    "Save password": "Jelszó mentése"
+    "Save password": "Jelszó mentése",
+    "Save your recovery codes": "Mentse el a helyreállítási kódjait",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Minden kód egyszer léptet be, ha nem tudja használni a hitelesítő alkalmazását. Tartsa őket biztonságos helyen, az eszközétől külön.",
+    "Copy codes": "Kódok másolása",
+    "Codes copied.": "A kódok kimásolva.",
+    "Download codes": "Kódok letöltése",
+    "I saved my recovery codes": "Elmentettem a helyreállítási kódjaimat",
+    "Pressprout recovery codes": "Pressprout helyreállítási kódok",
+    "Use a recovery code": "Helyreállítási kód használata",
+    "Use your authenticator app": "Hitelesítő alkalmazás használata",
+    "Recovery code": "Helyreállítási kód"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "WordPress ACF szöveg átalakítása",
@@ -4887,7 +4897,10 @@
       "other": "{count} fiók kijelentkeztetve."
     },
     "Invited {username} by email": "{username} meghívva e-mailben",
-    "Sent {username} a password reset link": "Jelszó-visszaállítási hivatkozás elküldve neki: {username}"
+    "Sent {username} a password reset link": "Jelszó-visszaállítási hivatkozás elküldve neki: {username}",
+    "{username} made new recovery codes": "{username} új helyreállítási kódokat készített",
+    "{username} signed in with a recovery code": "{username} helyreállítási kóddal jelentkezett be",
+    "Unused recovery codes left: {count}": "Hátralévő fel nem használt helyreállítási kódok: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "értesítések",
@@ -5140,7 +5153,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Ez a kiszolgáló nem küld fiókokkal kapcsolatos e-maileket. Állítson be új jelszót a pressprout user recover paranccsal.",
     "Could not send the reset link.": "A visszaállítási hivatkozást nem sikerült elküldeni.",
     "Sending…": "Küldés…",
-    "Send password reset link": "Jelszó-visszaállítási hivatkozás küldése"
+    "Send password reset link": "Jelszó-visszaállítási hivatkozás küldése",
+    "Recovery codes": "Helyreállítási kódok",
+    "Unused recovery codes: {count}": "Fel nem használt helyreállítási kódok: {count}",
+    "Few recovery codes are left. Make new ones.": "Kevés helyreállítási kód maradt. Készítsen újakat.",
+    "Make new recovery codes": "Új helyreállítási kódok készítése",
+    "Your current recovery codes stop working when you make new ones.": "A jelenlegi helyreállítási kódok megszűnnek működni, amint újakat készít.",
+    "Could not make new recovery codes.": "Nem sikerült új helyreállítási kódokat készíteni.",
+    "Sign out": "Kijelentkezés",
+    "Sign out of this session": "Kijelentkezés ebből a munkamenetből",
+    "Signed out of the session.": "Kijelentkeztetve a munkamenetből.",
+    "Could not sign out of the session.": "A munkamenet kijelentkeztetése nem sikerült."
   },
   "field-default": {
     "Enter valid text without null characters.": "Írja be a null karakterek nélküli érvényes szöveget.",

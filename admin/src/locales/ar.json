@@ -121,7 +121,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "رابط الدعوة هذا غير صالح أو انتهت صلاحيته. اطلب من مسؤول الموقع أن يدعوك مرة أخرى.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "أهلًا بك! اختر كلمة المرور للحساب الذي دُعيت إليه، ثم سجّل الدخول باسم المستخدم الوارد في البريد الإلكتروني.",
     "Saving…": "جارٍ الحفظ…",
-    "Save password": "حفظ كلمة المرور"
+    "Save password": "حفظ كلمة المرور",
+    "Save your recovery codes": "احفظ رموز الاسترداد الخاصة بك",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "يتيح لك كل رمز تسجيل الدخول مرة واحدة عندما لا تستطيع استخدام تطبيق المصادقة. احتفظ بها في مكان آمن بعيدًا عن جهازك.",
+    "Copy codes": "نسخ الرموز",
+    "Codes copied.": "تم نسخ الرموز.",
+    "Download codes": "تنزيل الرموز",
+    "I saved my recovery codes": "لقد حفظت رموز الاسترداد",
+    "Pressprout recovery codes": "رموز استرداد Pressprout",
+    "Use a recovery code": "استخدام رمز استرداد",
+    "Use your authenticator app": "استخدام تطبيق المصادقة",
+    "Recovery code": "رمز الاسترداد"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "تحويل WordPress ACF النص",
@@ -4972,7 +4982,10 @@
       "other": "الحسابات التي تم تسجيل خروجها: {count}."
     },
     "Invited {username} by email": "تمت دعوة {username} بالبريد الإلكتروني",
-    "Sent {username} a password reset link": "تم إرسال رابط إعادة تعيين كلمة المرور إلى {username}"
+    "Sent {username} a password reset link": "تم إرسال رابط إعادة تعيين كلمة المرور إلى {username}",
+    "{username} made new recovery codes": "أنشأ {username} رموز استرداد جديدة",
+    "{username} signed in with a recovery code": "سجّل {username} الدخول برمز استرداد",
+    "Unused recovery codes left: {count}": "رموز الاسترداد غير المستخدمة المتبقية: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "الإشعارات",
@@ -5237,7 +5250,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "لا يرسل هذا الخادم رسائل الحسابات. عيّن كلمة مرور جديدة باستخدام pressprout user recover.",
     "Could not send the reset link.": "تعذّر إرسال رابط إعادة التعيين.",
     "Sending…": "جارٍ الإرسال…",
-    "Send password reset link": "إرسال رابط إعادة تعيين كلمة المرور"
+    "Send password reset link": "إرسال رابط إعادة تعيين كلمة المرور",
+    "Recovery codes": "رموز الاسترداد",
+    "Unused recovery codes: {count}": "رموز الاسترداد غير المستخدمة: {count}",
+    "Few recovery codes are left. Make new ones.": "بقي عدد قليل من رموز الاسترداد. أنشئ رموزًا جديدة.",
+    "Make new recovery codes": "إنشاء رموز استرداد جديدة",
+    "Your current recovery codes stop working when you make new ones.": "تتوقف رموز الاسترداد الحالية عن العمل عند إنشاء رموز جديدة.",
+    "Could not make new recovery codes.": "تعذّر إنشاء رموز استرداد جديدة.",
+    "Sign out": "تسجيل الخروج",
+    "Sign out of this session": "تسجيل الخروج من هذه الجلسة",
+    "Signed out of the session.": "تم تسجيل الخروج من الجلسة.",
+    "Could not sign out of the session.": "تعذّر تسجيل الخروج من الجلسة."
   },
   "field-default": {
     "Enter valid text without null characters.": "أدخل النص السائد دون علامات صفر.",

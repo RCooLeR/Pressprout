@@ -84,7 +84,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Invitasjonslenken er ugyldig eller utløpt. Be nettstedsadministratoren om å invitere deg på nytt.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Velkommen! Velg passord for kontoen du er invitert til, og logg deretter inn med brukernavnet fra e-posten.",
     "Saving…": "Lagrer…",
-    "Save password": "Lagre passord"
+    "Save password": "Lagre passord",
+    "Save your recovery codes": "Lagre gjenopprettingskodene dine",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Hver kode logger deg på én gang når du ikke kan bruke autentiseringsappen. Oppbevar dem et trygt sted, atskilt fra enheten din.",
+    "Copy codes": "Kopier kodene",
+    "Codes copied.": "Kodene er kopiert.",
+    "Download codes": "Last ned kodene",
+    "I saved my recovery codes": "Jeg har lagret gjenopprettingskodene",
+    "Pressprout recovery codes": "Pressprout gjenopprettingskoder",
+    "Use a recovery code": "Bruk en gjenopprettingskode",
+    "Use your authenticator app": "Bruk autentiseringsappen din",
+    "Recovery code": "Gjenopprettingskode"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Konverter WordPress ACF tekst",
@@ -4887,7 +4897,10 @@
       "other": "{count} kontoer ble logget ut."
     },
     "Invited {username} by email": "{username} ble invitert på e-post",
-    "Sent {username} a password reset link": "Sendte {username} en lenke for å tilbakestille passordet"
+    "Sent {username} a password reset link": "Sendte {username} en lenke for å tilbakestille passordet",
+    "{username} made new recovery codes": "{username} har laget nye gjenopprettingskoder",
+    "{username} signed in with a recovery code": "{username} logget på med en gjenopprettingskode",
+    "Unused recovery codes left: {count}": "Ubrukte gjenopprettingskoder igjen: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "Notifikasjoner",
@@ -5140,7 +5153,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Denne serveren sender ikke e-post om kontoer. Angi et nytt passord med pressprout user recover.",
     "Could not send the reset link.": "Kunne ikke sende tilbakestillingslenken.",
     "Sending…": "Sender…",
-    "Send password reset link": "Send lenke for å tilbakestille passord"
+    "Send password reset link": "Send lenke for å tilbakestille passord",
+    "Recovery codes": "Gjenopprettingskoder",
+    "Unused recovery codes: {count}": "Ubrukte gjenopprettingskoder: {count}",
+    "Few recovery codes are left. Make new ones.": "Det er få gjenopprettingskoder igjen. Lag nye.",
+    "Make new recovery codes": "Lag nye gjenopprettingskoder",
+    "Your current recovery codes stop working when you make new ones.": "De nåværende gjenopprettingskodene slutter å fungere når du lager nye.",
+    "Could not make new recovery codes.": "Kunne ikke lage nye gjenopprettingskoder.",
+    "Sign out": "Logg ut",
+    "Sign out of this session": "Logg ut av denne økten",
+    "Signed out of the session.": "Du er logget ut av økten.",
+    "Could not sign out of the session.": "Kunne ikke logge ut av økten."
   },
   "field-default": {
     "Enter valid text without null characters.": "Skriv inn gyldig tekst uten nulltegn.",

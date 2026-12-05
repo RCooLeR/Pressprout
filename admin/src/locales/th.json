@@ -121,7 +121,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "ลิงก์คำเชิญนี้ไม่ถูกต้องหรือหมดอายุแล้ว โปรดขอให้ผู้ดูแลไซต์เชิญคุณอีกครั้ง",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "ยินดีต้อนรับ! เลือกรหัสผ่านสำหรับบัญชีที่คุณได้รับเชิญ แล้วลงชื่อเข้าใช้ด้วยชื่อผู้ใช้จากอีเมล",
     "Saving…": "กำลังบันทึก…",
-    "Save password": "บันทึกรหัสผ่าน"
+    "Save password": "บันทึกรหัสผ่าน",
+    "Save your recovery codes": "บันทึกรหัสกู้คืนของคุณ",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "รหัสแต่ละรหัสใช้ลงชื่อเข้าใช้ได้หนึ่งครั้งเมื่อคุณใช้แอปยืนยันตัวตนไม่ได้ เก็บไว้ในที่ปลอดภัยแยกจากอุปกรณ์ของคุณ",
+    "Copy codes": "คัดลอกรหัส",
+    "Codes copied.": "คัดลอกรหัสแล้ว",
+    "Download codes": "ดาวน์โหลดรหัส",
+    "I saved my recovery codes": "ฉันบันทึกรหัสกู้คืนแล้ว",
+    "Pressprout recovery codes": "รหัสกู้คืน Pressprout",
+    "Use a recovery code": "ใช้รหัสกู้คืน",
+    "Use your authenticator app": "ใช้แอปยืนยันตัวตนของคุณ",
+    "Recovery code": "รหัสกู้คืน"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "แปลง WordPress ACF ภาษา",
@@ -4912,7 +4922,10 @@
       "other": "ออกจากระบบแล้ว {count} บัญชี"
     },
     "Invited {username} by email": "เชิญ {username} ทางอีเมลแล้ว",
-    "Sent {username} a password reset link": "ส่งลิงก์รีเซ็ตรหัสผ่านให้ {username} แล้ว"
+    "Sent {username} a password reset link": "ส่งลิงก์รีเซ็ตรหัสผ่านให้ {username} แล้ว",
+    "{username} made new recovery codes": "{username} สร้างรหัสกู้คืนใหม่",
+    "{username} signed in with a recovery code": "{username} ลงชื่อเข้าใช้ด้วยรหัสกู้คืน",
+    "Unused recovery codes left: {count}": "รหัสกู้คืนที่ยังไม่ได้ใช้ที่เหลืออยู่: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "การแจ้งเตือน",
@@ -5162,7 +5175,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "เซิร์ฟเวอร์นี้ไม่ส่งอีเมลเกี่ยวกับบัญชี ตั้งรหัสผ่านใหม่ด้วย pressprout user recover",
     "Could not send the reset link.": "ส่งลิงก์รีเซ็ตไม่ได้",
     "Sending…": "กำลังส่ง…",
-    "Send password reset link": "ส่งลิงก์รีเซ็ตรหัสผ่าน"
+    "Send password reset link": "ส่งลิงก์รีเซ็ตรหัสผ่าน",
+    "Recovery codes": "รหัสกู้คืน",
+    "Unused recovery codes: {count}": "รหัสกู้คืนที่ยังไม่ได้ใช้: {count}",
+    "Few recovery codes are left. Make new ones.": "เหลือรหัสกู้คืนไม่มากแล้ว โปรดสร้างรหัสใหม่",
+    "Make new recovery codes": "สร้างรหัสกู้คืนใหม่",
+    "Your current recovery codes stop working when you make new ones.": "รหัสกู้คืนปัจจุบันของคุณจะใช้ไม่ได้อีกเมื่อคุณสร้างรหัสใหม่",
+    "Could not make new recovery codes.": "ไม่สามารถสร้างรหัสกู้คืนใหม่ได้",
+    "Sign out": "ออกจากระบบ",
+    "Sign out of this session": "ออกจากระบบเซสชันนี้",
+    "Signed out of the session.": "ออกจากระบบเซสชันแล้ว",
+    "Could not sign out of the session.": "ไม่สามารถออกจากระบบเซสชันได้"
   },
   "field-default": {
     "Enter valid text without null characters.": "ใส่ข้อความที่ถูกต้องโดยไม่มีตัวอักษร null",

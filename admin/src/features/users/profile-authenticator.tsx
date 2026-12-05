@@ -2,9 +2,9 @@ import {useEffect, useId, useState} from "react";
 import type {FormEvent} from "react";
 import {FormTable, FormTableRow, Notice} from "@rcooler/react-admin";
 import {APIError, errorText} from "../../api";
-import {AuthenticatorDialog} from "../../account-authenticator";
+import {AuthenticatorDialog, RecoveryCodes} from "../../account-authenticator";
 import {useMessages} from "../../desk-language";
-import {accessLost, disableAuthenticator, problemType, readAuthenticator} from "./api";
+import {accessLost, disableAuthenticator, problemType, readAuthenticator, replaceRecoveryCodes} from "./api";
 import type {AuthenticatorStatus} from "./api";
 import {PasswordField} from "./ui/password-field";
 import {StatusBadge} from "./ui/status-badge";
@@ -92,8 +92,71 @@ export function ProfileAuthenticator({mayLeave, onDirty, onBusy, close}: {
           </>}
         </div>}
       </FormTableRow>
+      {status?.available && status.enabled && <FormTableRow label={t("Recovery codes")}>
+        {() => <ProfileRecoveryCodes remaining={status.recovery_codes_remaining ?? 0}
+          replaced={() => setStatus({...status, recovery_codes_remaining: 10})} onBusy={onBusy} close={close}/>}
+      </FormTableRow>}
     </FormTable>
     {enrolling && status && <AuthenticatorDialog enabled={status.enabled} mayLeave={mayLeave}
       onEnabled={() => close("", "Authenticator enabled. Sign in with your password and a new code.")} close={() => setEnrolling(false)}/>}
   </section>;
+}
+
+// Recovery codes: how many are left, and a new set for the password and a fresh code. The old set
+// stops working; the session stays.
+function ProfileRecoveryCodes({remaining, replaced, onBusy, close}: {
+  remaining: number; replaced: () => void; onBusy: (busy: boolean) => void; close: (message?: string) => void;
+}) {
+  const t = useMessages(usersMessages);
+  const id = useId();
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [problem, setProblem] = useState<"" | "check" | "rate">("");
+  const [failure, setFailure] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [codes, setCodes] = useState<string[]>();
+  useEffect(() => { onBusy(saving); }, [saving, onBusy]);
+  const replace = async (event: FormEvent) => {
+    event.preventDefault();
+    if (saving || !password || !/^\d{6}$/.test(code)) return;
+    setSaving(true);
+    setProblem("");
+    setFailure("");
+    try {
+      const {recovery_codes} = await replaceRecoveryCodes(password, code);
+      setPassword("");
+      setCodes(recovery_codes);
+      replaced();
+    } catch (error) {
+      if (accessLost(error)) { close(t("Your session ended. Sign in again.")); return; }
+      const type = problemType(error);
+      if (type === "password-check") setProblem("check");
+      else if (error instanceof APIError && error.status === 429) setProblem("rate");
+      else setFailure(errorText(error));
+    } finally {
+      setCode("");
+      setSaving(false);
+    }
+  };
+  return <div className="ps-users-stack">
+    <p>{t("Unused recovery codes: {count}", {count: String(remaining)})}</p>
+    {remaining <= 2 && !codes && <Notice tone="warning" inline><p>{t("Few recovery codes are left. Make new ones.")}</p></Notice>}
+    {codes && <RecoveryCodes codes={codes}/>}
+    <details className="ps-users-danger-zone">
+      <summary>{t("Make new recovery codes")}</summary>
+      <form onSubmit={event => void replace(event)} noValidate>
+        {problem === "check" && <Notice tone="error" inline><p>{t("Check your password and authenticator code and try again.")}</p></Notice>}
+        {problem === "rate" && <Notice tone="error" inline><p>{t("Too many attempts. Wait a while and try again.")}</p></Notice>}
+        {failure && <Notice tone="error" inline><p>{t("Could not make new recovery codes.")} <span lang="en">{failure}</span></p></Notice>}
+        <label htmlFor={id + "-password"}>{t("Password")}</label>
+        <PasswordField id={id + "-password"} autoComplete="current-password" value={password} disabled={saving}
+          labels={{show: t("Show"), hide: t("Hide")}} onChange={setPassword}/>
+        <label htmlFor={id + "-code"}>{t("Authenticator code")}</label>
+        <input id={id + "-code"} className="form-control ps-users-code" autoComplete="one-time-code" inputMode="numeric"
+          pattern="[0-9]{6}" maxLength={6} value={code} disabled={saving} onChange={event => setCode(event.target.value.replace(/\D/g, ""))}/>
+        <div><button type="submit" className="rc-button" disabled={saving || !password || code.length !== 6}>{t("Make new recovery codes")}</button></div>
+        <p className="ps-muted">{t("Your current recovery codes stop working when you make new ones.")}</p>
+      </form>
+    </details>
+  </div>;
 }

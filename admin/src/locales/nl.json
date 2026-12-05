@@ -84,7 +84,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Deze uitnodigingslink is ongeldig of verlopen. Vraag de sitebeheerder je opnieuw uit te nodigen.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Welkom! Kies het wachtwoord voor het account waarvoor je bent uitgenodigd en meld je daarna aan met de gebruikersnaam uit de e-mail.",
     "Saving…": "Opslaan…",
-    "Save password": "Wachtwoord opslaan"
+    "Save password": "Wachtwoord opslaan",
+    "Save your recovery codes": "Bewaar je herstelcodes",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Elke code logt je één keer in wanneer je je authenticator-app niet kunt gebruiken. Bewaar ze op een veilige plek, los van je apparaat.",
+    "Copy codes": "Codes kopiëren",
+    "Codes copied.": "Codes gekopieerd.",
+    "Download codes": "Codes downloaden",
+    "I saved my recovery codes": "Ik heb mijn herstelcodes bewaard",
+    "Pressprout recovery codes": "Pressprout-herstelcodes",
+    "Use a recovery code": "Een herstelcode gebruiken",
+    "Use your authenticator app": "Je authenticator-app gebruiken",
+    "Recovery code": "Herstelcode"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Converteer WordPress ACF tekst",
@@ -4887,7 +4897,10 @@
       "other": "{count} accounts zijn afgemeld."
     },
     "Invited {username} by email": "{username} per e-mail uitgenodigd",
-    "Sent {username} a password reset link": "Link om het wachtwoord opnieuw in te stellen naar {username} gestuurd"
+    "Sent {username} a password reset link": "Link om het wachtwoord opnieuw in te stellen naar {username} gestuurd",
+    "{username} made new recovery codes": "{username} heeft nieuwe herstelcodes gemaakt",
+    "{username} signed in with a recovery code": "{username} heeft ingelogd met een herstelcode",
+    "Unused recovery codes left: {count}": "Ongebruikte herstelcodes over: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "kennisgevingen",
@@ -5140,7 +5153,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Deze server verstuurt geen accountmails. Stel een nieuw wachtwoord in met pressprout user recover.",
     "Could not send the reset link.": "De resetlink kon niet worden verzonden.",
     "Sending…": "Verzenden…",
-    "Send password reset link": "Link om wachtwoord opnieuw in te stellen sturen"
+    "Send password reset link": "Link om wachtwoord opnieuw in te stellen sturen",
+    "Recovery codes": "Herstelcodes",
+    "Unused recovery codes: {count}": "Ongebruikte herstelcodes: {count}",
+    "Few recovery codes are left. Make new ones.": "Er zijn nog maar weinig herstelcodes over. Maak nieuwe aan.",
+    "Make new recovery codes": "Nieuwe herstelcodes maken",
+    "Your current recovery codes stop working when you make new ones.": "Je huidige herstelcodes werken niet meer zodra je nieuwe maakt.",
+    "Could not make new recovery codes.": "Kon geen nieuwe herstelcodes maken.",
+    "Sign out": "Afmelden",
+    "Sign out of this session": "Afmelden bij deze sessie",
+    "Signed out of the session.": "Afgemeld bij de sessie.",
+    "Could not sign out of the session.": "Kon niet afmelden bij de sessie."
   },
   "field-default": {
     "Enter valid text without null characters.": "Voer een geldige tekst in zonder nultekens.",

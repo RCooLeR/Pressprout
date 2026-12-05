@@ -121,7 +121,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Den här inbjudningslänken är ogiltig eller har gått ut. Be webbplatsens administratör att bjuda in dig igen.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Välkommen! Välj lösenord för kontot du blivit inbjuden till och logga sedan in med användarnamnet från e-postmeddelandet.",
     "Saving…": "Sparar…",
-    "Save password": "Spara lösenord"
+    "Save password": "Spara lösenord",
+    "Save your recovery codes": "Spara dina återställningskoder",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Varje kod loggar in dig en gång när du inte kan använda din autentiseringsapp. Förvara dem på ett säkert ställe, skilt från din enhet.",
+    "Copy codes": "Kopiera koder",
+    "Codes copied.": "Koderna har kopierats.",
+    "Download codes": "Ladda ned koder",
+    "I saved my recovery codes": "Jag har sparat mina återställningskoder",
+    "Pressprout recovery codes": "Pressprout återställningskoder",
+    "Use a recovery code": "Använd en återställningskod",
+    "Use your authenticator app": "Använd din autentiseringsapp",
+    "Recovery code": "Återställningskod"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Konvertera WordPress ACF text",
@@ -4924,7 +4934,10 @@
       "other": "{count} konton har loggats ut."
     },
     "Invited {username} by email": "{username} bjöds in via e-post",
-    "Sent {username} a password reset link": "Skickade en länk för att återställa lösenordet till {username}"
+    "Sent {username} a password reset link": "Skickade en länk för att återställa lösenordet till {username}",
+    "{username} made new recovery codes": "{username} skapade nya återställningskoder",
+    "{username} signed in with a recovery code": "{username} loggade in med en återställningskod",
+    "Unused recovery codes left: {count}": "Oanvända återställningskoder kvar: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "Anmälningar",
@@ -5177,7 +5190,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Den här servern skickar inga kontomejl. Ange ett nytt lösenord med pressprout user recover.",
     "Could not send the reset link.": "Det gick inte att skicka återställningslänken.",
     "Sending…": "Skickar…",
-    "Send password reset link": "Skicka länk för att återställa lösenord"
+    "Send password reset link": "Skicka länk för att återställa lösenord",
+    "Recovery codes": "Återställningskoder",
+    "Unused recovery codes: {count}": "Oanvända återställningskoder: {count}",
+    "Few recovery codes are left. Make new ones.": "Det finns få återställningskoder kvar. Skapa nya.",
+    "Make new recovery codes": "Skapa nya återställningskoder",
+    "Your current recovery codes stop working when you make new ones.": "Dina nuvarande återställningskoder slutar fungera när du skapar nya.",
+    "Could not make new recovery codes.": "Det gick inte att skapa nya återställningskoder.",
+    "Sign out": "Logga ut",
+    "Sign out of this session": "Logga ut från den här sessionen",
+    "Signed out of the session.": "Utloggad från sessionen.",
+    "Could not sign out of the session.": "Det gick inte att logga ut från sessionen."
   },
   "field-default": {
     "Enter valid text without null characters.": "Skriv in giltig text utan nulltecken.",

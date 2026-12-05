@@ -119,7 +119,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Це посилання-запрошення недійсне або втратило чинність. Попросіть адміністратора сайту запросити вас ще раз.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Ласкаво просимо! Виберіть пароль для облікового запису, до якого вас запросили, а потім увійдіть, використовуючи ім'я користувача з листа.",
     "Saving…": "Збереження…",
-    "Save password": "Зберегти пароль"
+    "Save password": "Зберегти пароль",
+    "Save your recovery codes": "Збережіть свої коди відновлення",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Кожен код дає змогу один раз увійти, коли ви не можете скористатися застосунком автентифікації. Зберігайте їх у надійному місці окремо від пристрою.",
+    "Copy codes": "Копіювати коди",
+    "Codes copied.": "Коди скопійовано.",
+    "Download codes": "Завантажити коди",
+    "I saved my recovery codes": "Я зберіг(-ла) коди відновлення",
+    "Pressprout recovery codes": "Коди відновлення Pressprout",
+    "Use a recovery code": "Використати код відновлення",
+    "Use your authenticator app": "Використати застосунок автентифікації",
+    "Recovery code": "Код відновлення"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Перетворити текст WordPress ACF",
@@ -4587,7 +4597,10 @@
       "other": "Із системи виведено {count} облікового запису."
     },
     "Invited {username} by email": "{username} запрошено електронною поштою",
-    "Sent {username} a password reset link": "Користувачу {username} надіслано посилання для скидання пароля"
+    "Sent {username} a password reset link": "Користувачу {username} надіслано посилання для скидання пароля",
+    "{username} made new recovery codes": "{username} створив(-ла) нові коди відновлення",
+    "{username} signed in with a recovery code": "{username} увійшов(-ла) за допомогою коду відновлення",
+    "Unused recovery codes left: {count}": "Лишилося невикористаних кодів відновлення: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "Сповіщення",
@@ -4846,7 +4859,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Цей сервер не надсилає листів щодо облікових записів. Задайте новий пароль командою pressprout user recover.",
     "Could not send the reset link.": "Не вдалося надіслати посилання для скидання.",
     "Sending…": "Надсилання…",
-    "Send password reset link": "Надіслати посилання для скидання пароля"
+    "Send password reset link": "Надіслати посилання для скидання пароля",
+    "Recovery codes": "Коди відновлення",
+    "Unused recovery codes: {count}": "Невикористані коди відновлення: {count}",
+    "Few recovery codes are left. Make new ones.": "Лишилося мало кодів відновлення. Створіть нові.",
+    "Make new recovery codes": "Створити нові коди відновлення",
+    "Your current recovery codes stop working when you make new ones.": "Ваші поточні коди відновлення перестануть діяти, щойно ви створите нові.",
+    "Could not make new recovery codes.": "Не вдалося створити нові коди відновлення.",
+    "Sign out": "Вийти",
+    "Sign out of this session": "Вийти з цього сеансу",
+    "Signed out of the session.": "Вихід із сеансу виконано.",
+    "Could not sign out of the session.": "Не вдалося вийти із сеансу."
   },
   "field-default": {
     "Enter valid text without null characters.": "Введіть дійсний текст без нульових символів.",

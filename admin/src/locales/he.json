@@ -121,7 +121,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "קישור ההזמנה אינו תקין או שתוקפו פג. בקשו ממנהל האתר להזמין אתכם שוב.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "ברוכים הבאים! בחרו סיסמה לחשבון שהוזמנתם אליו, ואז היכנסו עם שם המשתמש מהאימייל.",
     "Saving…": "שומר…",
-    "Save password": "שמירת סיסמה"
+    "Save password": "שמירת סיסמה",
+    "Save your recovery codes": "שמרו את קודי השחזור שלכם",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "כל קוד מאפשר לכם להיכנס פעם אחת כשאי אפשר להשתמש באפליקציית האימות. שמרו אותם במקום בטוח, הרחק מהמכשיר שלכם.",
+    "Copy codes": "העתקת קודים",
+    "Codes copied.": "הקודים הועתקו.",
+    "Download codes": "הורדת קודים",
+    "I saved my recovery codes": "שמרתי את קודי השחזור שלי",
+    "Pressprout recovery codes": "קודי שחזור של Pressprout",
+    "Use a recovery code": "שימוש בקוד שחזור",
+    "Use your authenticator app": "שימוש באפליקציית האימות",
+    "Recovery code": "קוד שחזור"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "להמיר WordPress ACF טקסט",
@@ -4936,7 +4946,10 @@
       "other": "חשבונות שיצאו מהמערכת: {count}."
     },
     "Invited {username} by email": "{username} הוזמן/ה באימייל",
-    "Sent {username} a password reset link": "נשלח אל {username} קישור לאיפוס סיסמה"
+    "Sent {username} a password reset link": "נשלח אל {username} קישור לאיפוס סיסמה",
+    "{username} made new recovery codes": "נוצרו קודי שחזור חדשים על ידי {username}",
+    "{username} signed in with a recovery code": "{username} התחבר באמצעות קוד שחזור",
+    "Unused recovery codes left: {count}": "קודי שחזור שלא נוצלו שנותרו: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "הודעות",
@@ -5192,7 +5205,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "השרת הזה אינו שולח אימיילים של חשבונות. הגדירו סיסמה חדשה באמצעות pressprout user recover.",
     "Could not send the reset link.": "לא ניתן היה לשלוח את קישור האיפוס.",
     "Sending…": "שולח…",
-    "Send password reset link": "שליחת קישור לאיפוס סיסמה"
+    "Send password reset link": "שליחת קישור לאיפוס סיסמה",
+    "Recovery codes": "קודי שחזור",
+    "Unused recovery codes: {count}": "קודי שחזור שלא נוצלו: {count}",
+    "Few recovery codes are left. Make new ones.": "נותרו מעט קודי שחזור. צרו קודים חדשים.",
+    "Make new recovery codes": "יצירת קודי שחזור חדשים",
+    "Your current recovery codes stop working when you make new ones.": "קודי השחזור הנוכחיים שלכם יפסיקו לעבוד כשתיצרו קודים חדשים.",
+    "Could not make new recovery codes.": "לא ניתן היה ליצור קודי שחזור חדשים.",
+    "Sign out": "התנתקות",
+    "Sign out of this session": "התנתקות מהסשן הזה",
+    "Signed out of the session.": "בוצעה התנתקות מהסשן.",
+    "Could not sign out of the session.": "לא ניתן היה להתנתק מהסשן."
   },
   "field-default": {
     "Enter valid text without null characters.": "הזן טקסט תקין ללא תווים null.",

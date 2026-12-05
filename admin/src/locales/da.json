@@ -84,7 +84,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Dette invitationslink er ugyldigt eller udløbet. Bed webstedets administrator om at invitere dig igen.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Velkommen! Vælg adgangskoden til den konto, du er inviteret til, og log derefter ind med brugernavnet fra mailen.",
     "Saving…": "Gemmer…",
-    "Save password": "Gem adgangskode"
+    "Save password": "Gem adgangskode",
+    "Save your recovery codes": "Gem dine gendannelseskoder",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Hver kode logger dig ind én gang, når du ikke kan bruge din godkendelsesapp. Opbevar dem et sikkert sted, adskilt fra din enhed.",
+    "Copy codes": "Kopiér koder",
+    "Codes copied.": "Koderne er kopieret.",
+    "Download codes": "Download koder",
+    "I saved my recovery codes": "Jeg har gemt mine gendannelseskoder",
+    "Pressprout recovery codes": "Pressprout-gendannelseskoder",
+    "Use a recovery code": "Brug en gendannelseskode",
+    "Use your authenticator app": "Brug din godkendelsesapp",
+    "Recovery code": "Gendannelseskode"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Konverter WordPress ACF tekst",
@@ -4887,7 +4897,10 @@
       "other": "{count} konti blev logget ud."
     },
     "Invited {username} by email": "{username} blev inviteret via mail",
-    "Sent {username} a password reset link": "Sendte {username} et link til nulstilling af adgangskode"
+    "Sent {username} a password reset link": "Sendte {username} et link til nulstilling af adgangskode",
+    "{username} made new recovery codes": "{username} oprettede nye gendannelseskoder",
+    "{username} signed in with a recovery code": "{username} loggede ind med en gendannelseskode",
+    "Unused recovery codes left: {count}": "Ubrugte gendannelseskoder tilbage: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "Notifikationer",
@@ -5140,7 +5153,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Denne server sender ikke kontomails. Angiv en ny adgangskode med pressprout user recover.",
     "Could not send the reset link.": "Nulstillingslinket kunne ikke sendes.",
     "Sending…": "Sender…",
-    "Send password reset link": "Send link til nulstilling af adgangskode"
+    "Send password reset link": "Send link til nulstilling af adgangskode",
+    "Recovery codes": "Gendannelseskoder",
+    "Unused recovery codes: {count}": "Ubrugte gendannelseskoder: {count}",
+    "Few recovery codes are left. Make new ones.": "Der er få gendannelseskoder tilbage. Opret nye.",
+    "Make new recovery codes": "Opret nye gendannelseskoder",
+    "Your current recovery codes stop working when you make new ones.": "Dine nuværende gendannelseskoder holder op med at virke, når du opretter nye.",
+    "Could not make new recovery codes.": "Kunne ikke oprette nye gendannelseskoder.",
+    "Sign out": "Log ud",
+    "Sign out of this session": "Log ud af denne session",
+    "Signed out of the session.": "Logget ud af sessionen.",
+    "Could not sign out of the session.": "Kunne ikke logge ud af sessionen."
   },
   "field-default": {
     "Enter valid text without null characters.": "Indtast gyldig tekst uden nultegn.",

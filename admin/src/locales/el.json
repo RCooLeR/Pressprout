@@ -121,7 +121,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Αυτός ο σύνδεσμος πρόσκλησης δεν είναι έγκυρος ή έχει λήξει. Ζητήστε από τον διαχειριστή του ιστότοπου να σας προσκαλέσει ξανά.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Καλώς ήρθατε! Επιλέξτε τον κωδικό πρόσβασης για τον λογαριασμό στον οποίο σας προσκάλεσαν και συνδεθείτε με το όνομα χρήστη από το email.",
     "Saving…": "Αποθήκευση…",
-    "Save password": "Αποθήκευση κωδικού πρόσβασης"
+    "Save password": "Αποθήκευση κωδικού πρόσβασης",
+    "Save your recovery codes": "Αποθηκεύστε τους κωδικούς ανάκτησης",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Κάθε κωδικός σάς συνδέει μία φορά όταν δεν μπορείτε να χρησιμοποιήσετε την εφαρμογή ελέγχου ταυτότητας. Φυλάξτε τους σε ασφαλές μέρος, μακριά από τη συσκευή σας.",
+    "Copy codes": "Αντιγραφή κωδικών",
+    "Codes copied.": "Οι κωδικοί αντιγράφηκαν.",
+    "Download codes": "Λήψη κωδικών",
+    "I saved my recovery codes": "Αποθήκευσα τους κωδικούς ανάκτησης",
+    "Pressprout recovery codes": "Κωδικοί ανάκτησης Pressprout",
+    "Use a recovery code": "Χρήση κωδικού ανάκτησης",
+    "Use your authenticator app": "Χρήση της εφαρμογής ελέγχου ταυτότητας",
+    "Recovery code": "Κωδικός ανάκτησης"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Μετατροπή WordPress ACF κείμενο",
@@ -4924,7 +4934,10 @@
       "other": "{count} λογαριασμοί αποσυνδέθηκαν."
     },
     "Invited {username} by email": "Ο χρήστης {username} προσκλήθηκε με email",
-    "Sent {username} a password reset link": "Στάλθηκε στον χρήστη {username} σύνδεσμος επαναφοράς κωδικού πρόσβασης"
+    "Sent {username} a password reset link": "Στάλθηκε στον χρήστη {username} σύνδεσμος επαναφοράς κωδικού πρόσβασης",
+    "{username} made new recovery codes": "Ο χρήστης {username} δημιούργησε νέους κωδικούς ανάκτησης",
+    "{username} signed in with a recovery code": "Ο χρήστης {username} συνδέθηκε με κωδικό ανάκτησης",
+    "Unused recovery codes left: {count}": "Αχρησιμοποίητοι κωδικοί ανάκτησης που απομένουν: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "Ειδοποιήσεις",
@@ -5177,7 +5190,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Αυτός ο διακομιστής δεν στέλνει email λογαριασμών. Ορίστε νέο κωδικό πρόσβασης με την εντολή pressprout user recover.",
     "Could not send the reset link.": "Δεν ήταν δυνατή η αποστολή του συνδέσμου επαναφοράς.",
     "Sending…": "Αποστολή…",
-    "Send password reset link": "Αποστολή συνδέσμου επαναφοράς κωδικού πρόσβασης"
+    "Send password reset link": "Αποστολή συνδέσμου επαναφοράς κωδικού πρόσβασης",
+    "Recovery codes": "Κωδικοί ανάκτησης",
+    "Unused recovery codes: {count}": "Αχρησιμοποίητοι κωδικοί ανάκτησης: {count}",
+    "Few recovery codes are left. Make new ones.": "Απομένουν λίγοι κωδικοί ανάκτησης. Δημιουργήστε νέους.",
+    "Make new recovery codes": "Δημιουργία νέων κωδικών ανάκτησης",
+    "Your current recovery codes stop working when you make new ones.": "Οι τρέχοντες κωδικοί ανάκτησης παύουν να λειτουργούν όταν δημιουργήσετε νέους.",
+    "Could not make new recovery codes.": "Δεν ήταν δυνατή η δημιουργία νέων κωδικών ανάκτησης.",
+    "Sign out": "Αποσύνδεση",
+    "Sign out of this session": "Αποσύνδεση από αυτή τη συνεδρία",
+    "Signed out of the session.": "Έγινε αποσύνδεση από τη συνεδρία.",
+    "Could not sign out of the session.": "Δεν ήταν δυνατή η αποσύνδεση από τη συνεδρία."
   },
   "field-default": {
     "Enter valid text without null characters.": "Εισάγετε έγκυρο κείμενο χωρίς μηδενικούς χαρακτήρες.",

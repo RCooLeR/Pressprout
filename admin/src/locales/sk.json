@@ -121,7 +121,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Tento odkaz na pozvánku je neplatný alebo vypršal. Požiadajte správcu webu, aby vás pozval znova.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Vitajte! Zvoľte heslo pre účet, do ktorého ste boli pozvaní, a potom sa prihláste používateľským menom z e-mailu.",
     "Saving…": "Ukladá sa…",
-    "Save password": "Uložiť heslo"
+    "Save password": "Uložiť heslo",
+    "Save your recovery codes": "Uložte si záložné kódy",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Každý kód vás jednorazovo prihlási, keď nemôžete použiť overovaciu aplikáciu. Uchovajte ich na bezpečnom mieste oddelene od zariadenia.",
+    "Copy codes": "Kopírovať kódy",
+    "Codes copied.": "Kódy boli skopírované.",
+    "Download codes": "Stiahnuť kódy",
+    "I saved my recovery codes": "Záložné kódy som si uložil(a)",
+    "Pressprout recovery codes": "Záložné kódy Pressprout",
+    "Use a recovery code": "Použiť záložný kód",
+    "Use your authenticator app": "Použiť overovaciu aplikáciu",
+    "Recovery code": "Záložný kód"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Previesť WordPress ACF text",
@@ -4948,7 +4958,10 @@
       "other": "Odhlásené účty: {count}."
     },
     "Invited {username} by email": "Používateľ {username} bol pozvaný e-mailom",
-    "Sent {username} a password reset link": "Používateľovi {username} bol odoslaný odkaz na obnovenie hesla"
+    "Sent {username} a password reset link": "Používateľovi {username} bol odoslaný odkaz na obnovenie hesla",
+    "{username} made new recovery codes": "{username} vytvoril(a) nové záložné kódy",
+    "{username} signed in with a recovery code": "{username} sa prihlásil(a) záložným kódom",
+    "Unused recovery codes left: {count}": "Zostávajúce nepoužité záložné kódy: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "Notifikácie",
@@ -5207,7 +5220,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Tento server neposiela e-maily k účtom. Nové heslo nastavte príkazom pressprout user recover.",
     "Could not send the reset link.": "Odkaz na obnovenie sa nepodarilo odoslať.",
     "Sending…": "Odosiela sa…",
-    "Send password reset link": "Odoslať odkaz na obnovenie hesla"
+    "Send password reset link": "Odoslať odkaz na obnovenie hesla",
+    "Recovery codes": "Záložné kódy",
+    "Unused recovery codes: {count}": "Nepoužité záložné kódy: {count}",
+    "Few recovery codes are left. Make new ones.": "Zostáva málo záložných kódov. Vytvorte nové.",
+    "Make new recovery codes": "Vytvoriť nové záložné kódy",
+    "Your current recovery codes stop working when you make new ones.": "Vaše súčasné záložné kódy prestanú fungovať, keď vytvoríte nové.",
+    "Could not make new recovery codes.": "Nové záložné kódy sa nepodarilo vytvoriť.",
+    "Sign out": "Odhlásiť",
+    "Sign out of this session": "Odhlásiť z tejto relácie",
+    "Signed out of the session.": "Relácia bola odhlásená.",
+    "Could not sign out of the session.": "Reláciu sa nepodarilo odhlásiť."
   },
   "field-default": {
     "Enter valid text without null characters.": "Zadajte platný text bez nulových znakov.",
