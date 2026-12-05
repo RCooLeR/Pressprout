@@ -81,8 +81,9 @@ func TestMailTemplatesHTTPContract(t *testing.T) {
 			Locales []string `json:"locales"`
 		}
 		decodeBody(request("GET", "/api/v1/mail/templates", operator, "", nil, 200), &catalog)
+		// The catalog lists its languages in sorted order; templates.Locales starts with English.
 		if len(catalog.Notifications) != len(templates.Notifications()) || catalog.Notifications[0].Key != templates.PasswordReset ||
-			!slices.Equal(catalog.Locales, templates.Locales()) || !catalog.Notifications[0].Variables[0].Required {
+			!slices.Equal(catalog.Locales, slices.Sorted(slices.Values(templates.Locales()))) || !catalog.Notifications[0].Variables[0].Required {
 			t.Fatalf("catalog: %+v", catalog)
 		}
 		request("GET", "/api/v1/mail/templates/account.unknown/uk", operator, "", nil, 404)

@@ -31,7 +31,9 @@ func TestScheduledPublicationHTTPContract(t *testing.T) {
 	}
 	must(storage.Migrate(ctx, engine, dsn))
 	var timestamp atomic.Int64
-	start := time.Unix(1_800_000_000, 0).UTC()
+	// The store's clock is pinned for the schedule's windows, but sign-in sets
+	// the session's expiry from the real clock, so the pinned clock starts now.
+	start := time.Now().UTC().Truncate(time.Second)
 	timestamp.Store(start.UnixMicro())
 	store, err := storage.Open(ctx, engine, dsn, storage.WithClock(func() time.Time { return time.UnixMicro(timestamp.Load()).UTC() }))
 	must(err)
@@ -71,7 +73,7 @@ func TestScheduledPublicationHTTPContract(t *testing.T) {
 		res := httptest.NewRecorder()
 		handler.ServeHTTP(res, req)
 		if res.Code != expected {
-			t.Fatalf("%s %s returned %d, want %d", method, path, res.Code, expected)
+			t.Fatalf("%s %s returned %d, want %d: %s", method, path, res.Code, expected, res.Body.String())
 		}
 		return res
 	}

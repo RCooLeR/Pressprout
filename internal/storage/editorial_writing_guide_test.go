@@ -30,10 +30,14 @@ func TestEditorialWritingGuideContract(t *testing.T) {
 		return id
 	}
 	// A populated predecessor has no authored guides and gains no defaults.
-	migrateUpgradeFixture(t, ctx, engine, dsn, 151)
+	// Account creation needs the current schema (it notifies through site
+	// mail settings), so the accounts are created first and the site is then
+	// taken back to schema 151, before writing guides, and upgraded again.
+	must(Migrate(ctx, engine, dsn))
 	operator := create(site, "operator", UserGrant{Role: "admin"}, true)
 	scoped := create(site, "scoped", UserGrant{Role: "admin", Locale: "uk"}, false)
 	foreign := create(otherSite, "operator", UserGrant{Role: "admin"}, true)
+	migrateUpgradeFixture(t, ctx, engine, dsn, 151)
 	migrateUpgradeFixture(t, ctx, engine, dsn, coreSchemaVersion)
 	read := func(siteID uuid.UUID, locale, instructions string, version int64) {
 		t.Helper()
