@@ -2,8 +2,7 @@
 // close, sort by dragging a handle or with Alt+Arrow keys, copy, and remove, with "Expand all" and
 // "Collapse all". Flexible content adds modules from a picker of its layouts, between rows or at
 // the end. The rows edit the editor's flat value tree through the parent, which owns it.
-import {useEffect, useRef, useState} from "react";
-import {flushSync} from "react-dom";
+import {useRef, useState} from "react";
 import type {ReactNode} from "react";
 import {CardPicker, Popover, Repeater, useDisclosureSet} from "@rcooler/react-admin";
 import type {Field} from "./api";
@@ -12,19 +11,11 @@ import {useMessages} from "./desk-language";
 import {fieldMessages, fillFieldMessage} from "./custom-field-messages";
 import type {FieldValue as Value} from "./field-permissions";
 import {LayoutDrawing} from "./features/types/builder/field-icons";
-import {isFirstInvalidControl} from "./field-tabs";
 
 /** A row the parent has not made yet: a copy of another row, or a module of a layout. */
 export type RowDraft = Value & {copyOf?: string; layoutID?: string};
 
 export interface LayoutOption {field: Field; count: number; visible: boolean; editable: boolean;}
-
-const revealEvent = "ps-reveal-field";
-
-/** Opens every closed row around the element, so it can take the focus. */
-export function revealField(element: Element) {
-  element.dispatchEvent(new Event(revealEvent, {bubbles: true}));
-}
 
 export const atLayoutMaximum = (option: LayoutOption) => !!option.field.layout_max_rows && option.count >= option.field.layout_max_rows;
 
@@ -56,44 +47,12 @@ export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf
   const flexible = !!layouts;
   const presentation = field.presentation ?? {};
   const keys = rows.map(row => row.value_id);
+  // Closed rows open by themselves around an invalid control, and revealRow opens them around a field
+  // another screen links to.
   const disclosure = useDisclosureSet(keys, {defaultOpen: rows.length <= 3});
-  const [refused, setRefused] = useState(false);
-  const container = useRef<HTMLDivElement>(null);
-  const opened = useRef(disclosure);
-  opened.current = disclosure;
-  // A closed row opens around a control the browser finds invalid, so its message can show, and
-  // around a field another screen links to. The listeners capture: "invalid" does not bubble, and
-  // an outer row must open before an inner one.
-  useEffect(() => {
-    const element = container.current;
-    if (!element) return;
-    const open = (target: EventTarget | null) => {
-      if (!(target instanceof Element)) return false;
-      const items = element.querySelector(":scope > .rc-repeater > .rc-sortable > .rc-sortable-list")?.children ?? [];
-      const index = Array.from(items).findIndex(item => item.contains(target));
-      const body = index < 0 ? null : items[index].querySelector(":scope > div > .rc-collapse > .rc-collapse-body");
-      const key = keysRef.current[index];
-      if (!(body instanceof HTMLElement) || !body.hidden || key === undefined) return false;
-      flushSync(() => opened.current.setOpen(key, true));
-      return true;
-    };
-    const invalid = (event: Event) => {
-      const control = event.target;
-      if (!control || !open(control) || !isFirstInvalidControl(control)) return;
-      event.preventDefault();
-      requestAnimationFrame(() => { if (control.isConnected) { control.focus(); control.reportValidity(); } });
-    };
-    const reveal = (event: Event) => { open(event.target); };
-    element.addEventListener("invalid", invalid, true);
-    element.addEventListener(revealEvent, reveal, true);
-    return () => { element.removeEventListener("invalid", invalid, true); element.removeEventListener(revealEvent, reveal, true); };
-  }, []);
-  const keysRef = useRef(keys);
-  keysRef.current = keys;
   const nameOf = (_row: Value, index: number) => fillFieldMessage(t("{label} · Row {number}"), {label, number: String(index + 1)});
   const addLabel = presentation.button_label || fillFieldMessage(t(flexible ? "Add {label} module" : "Add {label} row"), {label});
-  return <div className={`ps-rows${flexible ? " is-modules" : ""}`} ref={container}>
-    {refused && <p className="ps-notice" role="alert">{t("Your role cannot remove this row because it may contain restricted fields.")}</p>}
+  return <div className={`ps-rows${flexible ? " is-modules" : ""}`}>
     <Repeater label={label} rows={rows} rowKey={row => row.value_id} rowName={nameOf} disabled={disabled} disclosure={disclosure}
       layout={presentation.row_layout === "table" ? "inline" : "block"} min={minimum} max={field.max_rows || undefined}
       rowTitle={(row, index) => {
@@ -101,12 +60,8 @@ export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf
         return layout ? layout.label || layout.key : fillFieldMessage(t("{label} · Row {number}"), {label, number: String(index + 1)});
       }}
       rowSummary={row => summary(row)}
-      onChange={next => {
-        const kept = new Set(next.map(row => row.value_id));
-        if (rows.some(row => !kept.has(row.value_id) && locked(row))) { setRefused(true); return; }
-        setRefused(false);
-        apply(next as RowDraft[]);
-      }}
+      removeBlockedReason={row => locked(row) ? t("Your role cannot remove this row because it may contain restricted fields.") : undefined}
+      onChange={next => apply(next as RowDraft[])}
       duplicateRow={row => ({...row, value_id: newID(), copyOf: row.value_id} as RowDraft)}
       createRow={flexible ? undefined : newRow}
       renderAdd={flexible ? (insert, position) => <AddModule layouts={layouts!} label={label} compact={position < rows.length}

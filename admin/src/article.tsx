@@ -1,5 +1,6 @@
 import {useEffect, useId, useMemo, useRef, useState} from "react";
 import type {FormEvent} from "react";
+import {revealRow} from "@rcooler/react-admin";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {articleMessages} from "./article-messages";
 import type {ArticleMessage} from "./article-messages";
@@ -49,7 +50,6 @@ import {useAdminPatternLabels} from "./desk/admin-pattern-labels";
 import {EditorScreenOptions, revealInBox, useEditorBoxes} from "./features/editor/editor-boxes";
 import {preferencesAccount} from "./features/editor/editor-preferences";
 import {isFirstInvalidControl} from "./field-tabs";
-import {revealField} from "./field-rows";
 import {editorMessages} from "./features/editor/editor-messages";
 import {editorMode} from "./features/editor/blocks/editor-mode";
 import {EditorSidebar} from "./features/editor/blocks/editor-sidebar";
@@ -273,7 +273,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     }
     const heading = document.getElementById(fieldsAnchor);
     const target = row && document.getElementById(`${fieldsAnchor}-${row.fieldID}-${row.rowID}`);
-    if (target) revealField(target);
+    if (target) revealRow(target);
     const hiddenPanel = target && target.closest('[role="tabpanel"][hidden]');
     if (hiddenPanel) {
       const tab = document.getElementById(hiddenPanel.getAttribute("aria-labelledby") ?? "");
@@ -498,8 +498,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       ".ps-document-sidebar .ps-fields-box input, .ps-document-sidebar .ps-fields-box select, .ps-document-sidebar .ps-fields-box textarea");
     const invalid = Array.from(controls).find(control => !control.validity.valid);
     if (!invalid) return true;
-    // The "invalid" event opens a closed repeater row or module around the control.
-    invalid.checkValidity();
+    // A closed repeater row or module around the control opens first.
+    revealRow(invalid);
     revealInvalidField(invalid);
     return false;
   };
