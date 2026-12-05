@@ -118,7 +118,8 @@ test("Arabic picker uses RTL, keyboard Escape and a retained unavailable identit
   await group.getByRole("button", { name: "مزيد من المنتجات", exact: true }).waitFor();
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
-  assert.equal(await browse.getAttribute("aria-expanded"), "false");
+  // Escape closes the picker on the next render; wait for it rather than read it at once.
+  await browse.and(page.locator('[aria-expanded="false"]')).waitFor();
   assert.equal(await browse.evaluate((el) => el === document.activeElement), true);
   assert.equal(await group.locator("code").getAttribute("dir"), "ltr");
 });
