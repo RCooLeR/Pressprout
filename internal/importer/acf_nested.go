@@ -43,9 +43,11 @@ func supportedACFScalar(source acfField, destination string) bool {
 	switch source.Type {
 	case "color_picker":
 		return destination == "text" && acfColorUnsupported(source) == ""
-	case "text", "textarea", "select", "button_group", "wysiwyg", "acfe_code_editor":
+	case "text", "textarea", "select", "button_group", "radio", "wysiwyg", "acfe_code_editor", "email", "url", "time_picker":
 		return destination == "text"
-	case "number":
+	case "link":
+		return destination == "json"
+	case "number", "range":
 		return destination == "decimal" || destination == "integer"
 	case "true_false":
 		return destination == "boolean"
@@ -173,7 +175,7 @@ func (c *acfCompiler) node(source acfField, parent uuid.UUID, conditional bool) 
 		if !supportedACFMappedScalar(source, target) || target.Layout != "" || len(target.Layouts) != 0 {
 			return acfNode{}, errors.New("unsupported nested ACF scalar mapping")
 		}
-		if source.Type == "select" || source.Type == "button_group" || source.Type == "checkbox" {
+		if acfChoiceType(source.Type) {
 			choices, err := compileACFChoices(source)
 			if err != nil {
 				return acfNode{}, err
@@ -434,7 +436,7 @@ func (c *acfMaterializer) field(node acfNode, path string, parent uuid.UUID) err
 		if err := validateACFColor(node.source, raw); err != nil {
 			return err
 		}
-		if err := scalarACF(&value, raw); err != nil {
+		if err := acfValue(&value, node.source, raw); err != nil {
 			return err
 		}
 		return c.append(value, parent)

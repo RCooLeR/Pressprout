@@ -22,6 +22,9 @@ type ACFCompilation struct {
 	Fields     map[string]FieldMapping
 	Review     ACFSchemaReview
 	Issues     []ACFSchemaIssue
+	// messages holds the fields compiled from ACF message fields by source key.
+	// They store no value, so they stay out of Fields and its value mapping.
+	messages map[string]uuid.UUID
 }
 
 // ACFSchemaIssue locates a source occurrence without exposing names, keys or values.
@@ -170,8 +173,12 @@ func CompileACFWithOptions(input io.Reader, target storage.TypeDefinition, opts 
 
 func acfScalar(f ACFField) string {
 	switch f.Type {
-	case "text", "textarea", "button_group", "wysiwyg", "acfe_code_editor":
+	case "text", "textarea", "button_group", "radio", "wysiwyg", "acfe_code_editor", "email", "url", "time_picker":
 		return "text"
+	case "link":
+		return "json"
+	case "range":
+		return "decimal"
 	case "color_picker":
 		if acfColorUnsupported(f) == "" {
 			return "text"
@@ -218,6 +225,10 @@ func (out *ACFCompilation) compileFields(fields []ACFField, parent uuid.UUID, so
 			out.Review.PresentationFields++
 			if permissions != 0 {
 				out.reviewACFPermissions(source.Path, "presentation_permissions_require_review")
+				continue
+			}
+			if source.Type == "message" {
+				out.compileACFMessage(source, parent, tabs.fieldTab())
 			}
 			continue
 		}
@@ -282,7 +293,7 @@ func (out *ACFCompilation) compileFields(fields []ACFField, parent uuid.UUID, so
 			}
 			out.reviewAttachmentSettings(source)
 		}
-		if source.Type == "select" || source.Type == "button_group" || source.Type == "checkbox" {
+		if acfChoiceType(source.Type) {
 			choices, err := compileACFChoices(source)
 			if err != nil {
 				return err
@@ -310,6 +321,7 @@ func (out *ACFCompilation) compileFields(fields []ACFField, parent uuid.UUID, so
 			f.TextEditor = "code"
 			out.Review.SourceTextFields++
 		}
+		out.compileACFPresentation(source, &f)
 		if kind == "container" {
 			f.Layout = strings.TrimSuffix(source.Type, "_content")
 			switch source.Type {
@@ -332,6 +344,7 @@ func (out *ACFCompilation) compileFields(fields []ACFField, parent uuid.UUID, so
 			f.OneLayout = true
 			m.Layouts = make(map[string]LayoutMapping, len(source.Layouts))
 		}
+		position := len(out.Definition.Fields)
 		out.Definition.Fields = append(out.Definition.Fields, f)
 		out.Review.MappedFields++
 		for _, layout := range source.Layouts {
@@ -360,7 +373,7 @@ func (out *ACFCompilation) compileFields(fields []ACFField, parent uuid.UUID, so
 			m.Layouts[layout.Name] = LayoutMapping{FieldID: id, Layout: "layout"}
 			out.Definition.Fields = append(out.Definition.Fields, storage.FieldDefinition{
 				ID: id, ParentID: f.ID, Key: layout.Name, Label: layout.Label, Kind: "container", Layout: "layout",
-				LayoutMinRows: minRows, LayoutMaxRows: maxRows})
+				LayoutMinRows: minRows, LayoutMaxRows: maxRows, Presentation: storage.FieldPresentation{RowLayout: acfLayoutDisplay(layout)}})
 			out.Review.SyntheticLayouts++
 			if minRows > 0 || maxRows > 0 {
 				out.Review.LayoutsWithLimits++
@@ -376,8 +389,53 @@ func (out *ACFCompilation) compileFields(fields []ACFField, parent uuid.UUID, so
 		if err := out.compileFields(source.SubFields, f.ID, sourceGroup, opts, renderedTabs, 0); err != nil {
 			return err
 		}
+		if source.Type == "repeater" {
+			out.compileACFRowTitle(source, position)
+		}
 	}
 	return nil
+}
+
+// compileACFMessage keeps an ACF message as a field that shows its text to
+// editors and stores no value.
+func (out *ACFCompilation) compileACFMessage(source ACFField, parent uuid.UUID, tab storage.FieldTab) {
+	key := source.Name
+	if key == "" {
+		key = source.Key
+	}
+	if key == "" || len(key) > 128 {
+		out.issue(source.Path, "presentation_not_transferred", "message")
+		return
+	}
+	f := storage.FieldDefinition{ID: uuid.NewSHA1(out.Definition.TypeID, []byte("acf-field:"+source.Key)), ParentID: parent,
+		Key: key, Label: source.Label, Kind: "text", EditorTab: tab}
+	out.compileACFPresentation(source, &f)
+	if f.Presentation.Control != "message" {
+		return
+	}
+	if out.messages == nil {
+		out.messages = map[string]uuid.UUID{}
+	}
+	out.messages[source.Key] = f.ID
+	out.Definition.Fields = append(out.Definition.Fields, f)
+}
+
+// compileACFRowTitle names the sub-field ACF shows on a collapsed repeater row.
+func (out *ACFCompilation) compileACFRowTitle(source ACFField, position int) {
+	key := acfSetting(source.Collapsed)
+	if key == "" {
+		return
+	}
+	repeater := &out.Definition.Fields[position]
+	if mapped, ok := out.Fields[key]; ok && mapped.Kind != "container" {
+		for _, child := range out.Definition.Fields[position+1:] {
+			if child.ID == mapped.FieldID && child.ParentID == repeater.ID {
+				repeater.Presentation.RowTitle = child.ID
+				return
+			}
+		}
+	}
+	out.issue(source.Path, "presentation_not_transferred", "row_title")
 }
 
 // ACF exports row limits as either numbers or decimal strings. An empty

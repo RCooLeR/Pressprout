@@ -79,7 +79,14 @@ func (out *ACFCompilation) compileEditorMetadata(groups []ACFGroup, renderedTabs
 				if strings.TrimSpace(field.Label) != "" && !renderedTabs[field.Path] {
 					out.issue(field.Path, "unsupported_presentation", "tab")
 				}
-			case "accordion", "message":
+			case "message":
+				// A transferred message keeps its conditions; it has nothing else to map.
+				if id, ok := out.messages[field.Key]; ok {
+					mapping.FieldID = id
+				} else {
+					targetReason = "presentation_only_target"
+				}
+			case "accordion":
 				targetReason = "presentation_only_target"
 			default:
 				if blocked || mapping.FieldID == uuid.Nil {
@@ -134,7 +141,7 @@ func compileACFCondition(raw json.RawMessage, target storage.FieldDefinition, ma
 			switch sourceTypes[predicate.Field] {
 			case "":
 				return "", "unresolved_controller", uuid.Nil
-			case "true_false", "button_group", "select", "checkbox":
+			case "true_false", "button_group", "radio", "select", "checkbox":
 			default:
 				return "", "unsupported_controller", uuid.Nil
 			}
@@ -150,7 +157,11 @@ func compileACFCondition(raw json.RawMessage, target storage.FieldDefinition, ma
 			rule := storage.FieldPredicate{Controller: controller, Operator: predicate.Operator}
 			// ACF's scalar button comparison coerces an omitted operand to an
 			// empty string. Its true/false field also coerces numeric 0 to empty.
+			// Radio buttons compare like a button group.
 			sourceType := sourceTypes[predicate.Field]
+			if sourceType == "radio" {
+				sourceType = "button_group"
+			}
 			if len(predicate.Value) == 0 && rule.Operator == storage.FieldEqual && sourceType == "true_false" {
 				rule.Operator = storage.FieldUnchecked
 			} else if len(predicate.Value) == 0 && rule.Operator == storage.FieldEqual && sourceType == "button_group" {
