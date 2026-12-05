@@ -104,7 +104,11 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
   useEffect(() => {
     if (!focusField) return;
     const element = document.getElementById(focusField);
-    (element?.querySelector<HTMLElement>("input:not([type=hidden]), select") ?? element)?.focus();
+    // The first control that can take focus: an existing field's type select is disabled, and
+    // other settings tabs stay mounted but hidden. Without one, the row itself takes focus.
+    const control = [...element?.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+      "input:not([type=hidden]), select, textarea") ?? []].find(item => !item.disabled && item.getClientRects().length > 0);
+    (control ?? element)?.focus();
     setFocusField(undefined);
   }, [focusField]);
 
@@ -273,6 +277,20 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
     addField: (parent, after) => addField(parent, after), addLayout,
     duplicate: field => duplicate(field, false), copyGroup: field => duplicate(field, true), remove,
     reorder: siblings => setFields(reorderSiblings(fields, siblings)),
+    // A page lists 50 top-level fields; its edge rows swap with the neighbouring page's and follow
+    // the field there, as moves did before the table.
+    pageMove: paged && !filtered && !locked ? (field, offset) => {
+      const index = topLevel.findIndex(top => top.id === field.id);
+      const target = index + offset;
+      if (index < 0 || target < 0 || target >= topLevel.length) return undefined;
+      return () => {
+        const ordered = [...topLevel];
+        [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
+        setFields(reorderSiblings(fields, ordered));
+        setRequestedPage(Math.floor(target / fieldsPerPage));
+        setFocusField(fieldElementID(field));
+      };
+    } : undefined,
     replace: next => setFields(next),
     groupControl: field => !privateFields && groups.length > 1 && parentOf(field) === nilID
       ? <FieldGroupSelect field={field} groups={groups} disabled={locked} onChange={key => patch(field.id, {group: assignFieldGroup(field, key, groups).group})}/>

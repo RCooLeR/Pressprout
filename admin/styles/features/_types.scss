@@ -206,6 +206,9 @@
   padding: .8rem .9rem;
   border-bottom: 1px solid var(--ps-border);
   &:last-child { border-bottom: 0; }
+  // Sub-field and layout tables take the full width under their label: a label column at each
+  // level would leave fields four levels deep no room at all.
+  &.is-wide { grid-template-columns: minmax(0, 1fr); }
 }
 .ps-fg-setting-label {
   display: grid;
