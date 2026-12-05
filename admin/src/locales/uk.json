@@ -597,7 +597,8 @@
     "Preview width": "Ширина попереднього перегляду",
     "Desktop": "Комп’ютер",
     "Mobile": "Телефон",
-    "{count} / {limit} characters": "{count} / {limit} символів"
+    "{count} / {limit} characters": "{count} / {limit} символів",
+    "Only accounts with the SEO capability change these fields.": "Ці поля змінюють лише облікові записи з можливістю SEO."
   },
   "block-messages": {
     "Add media": "Додати медіа",
@@ -1078,7 +1079,8 @@
     "The search description changed in your working draft.": "Опис для пошуку змінився у вашій робочій чернетці.",
     "The cover image changed in your working draft.": "Обкладинка змінилася у вашій робочій чернетці.",
     "The proposed image is unavailable as a cover.": "Запропоноване зображення недоступне як обкладинка.",
-    "The request could not be completed.": "Не вдалося виконати запит."
+    "The request could not be completed.": "Не вдалося виконати запит.",
+    "Only accounts with the SEO capability change these fields.": "Ці поля змінюють лише облікові записи з можливістю SEO."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

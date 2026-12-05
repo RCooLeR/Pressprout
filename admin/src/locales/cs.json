@@ -576,7 +576,8 @@
     "Preview width": "Předchozí článekPredstavení šířky",
     "Desktop": "Desktopové",
     "Mobile": "Mobilní",
-    "{count} / {limit} characters": "{count} / {limit} znaků"
+    "{count} / {limit} characters": "{count} / {limit} znaků",
+    "Only accounts with the SEO capability change these fields.": "Tato pole mění jen účty s oprávněním SEO."
   },
   "block-messages": {
     "Add media": "Přidat média",
@@ -1348,7 +1349,8 @@
     "The search description changed in your working draft.": "Popis hledání se změnil ve vašem návrhu práce.",
     "The cover image changed in your working draft.": "Obraz na obálce se změnil ve vašem pracovním návrhu.",
     "The proposed image is unavailable as a cover.": "Navrhovaný obrázek není k dispozici jako obal.",
-    "The request could not be completed.": "Žádost nelze dokončit."
+    "The request could not be completed.": "Žádost nelze dokončit.",
+    "Only accounts with the SEO capability change these fields.": "Tato pole mění jen účty s oprávněním SEO."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

@@ -576,7 +576,8 @@
     "Preview width": "Pregled širine",
     "Desktop": "Sljedeći članakUter",
     "Mobile": "Mobilni",
-    "{count} / {limit} characters": "{count} / {limit} znakova"
+    "{count} / {limit} characters": "{count} / {limit} znakova",
+    "Only accounts with the SEO capability change these fields.": "Ova polja mijenjaju samo računi s mogućnošću SEO."
   },
   "block-messages": {
     "Add media": "Dodaj medij",
@@ -1343,7 +1344,8 @@
     "The search description changed in your working draft.": "Opis pretrage promijenio se u vašem nacrtu rada.",
     "The cover image changed in your working draft.": "Slike su se promijenile u vašem radnom nacrtu.",
     "The proposed image is unavailable as a cover.": "Predložena slika nije dostupna kao poklopac.",
-    "The request could not be completed.": "Zahtjev nije mogao biti dovršen."
+    "The request could not be completed.": "Zahtjev nije mogao biti dovršen.",
+    "Only accounts with the SEO capability change these fields.": "Ova polja mijenjaju samo računi s mogućnošću SEO."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

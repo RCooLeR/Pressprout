@@ -613,7 +613,8 @@
     "Preview width": "Preview רחב",
     "Desktop": "Desktopעריכה",
     "Mobile": "מנוע",
-    "{count} / {limit} characters": "{count} / {limit} דמויות"
+    "{count} / {limit} characters": "{count} / {limit} דמויות",
+    "Only accounts with the SEO capability change these fields.": "רק חשבונות עם יכולת SEO משנים את השדות האלה."
   },
   "block-messages": {
     "Add media": "הוספת מדיה",
@@ -1380,7 +1381,8 @@
     "The search description changed in your working draft.": "תיאור החיפוש השתנה בפרויקט העבודה שלך.",
     "The cover image changed in your working draft.": "התמונה של הקלטה השתנתה בפרויקט העבודה שלך.",
     "The proposed image is unavailable as a cover.": "התמונה המוצעת אינה זמינה כסיפור.",
-    "The request could not be completed.": "לא ניתן היה להשלים את הבקשה."
+    "The request could not be completed.": "לא ניתן היה להשלים את הבקשה.",
+    "Only accounts with the SEO capability change these fields.": "רק חשבונות עם יכולת SEO משנים את השדות האלה."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

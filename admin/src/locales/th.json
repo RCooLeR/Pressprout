@@ -613,7 +613,8 @@
     "Preview width": "ความกว้างของ Preview",
     "Desktop": "Desktop ที่อยู่",
     "Mobile": "มือถือ",
-    "{count} / {limit} characters": "{count} / {limit} ตัวอักษร"
+    "{count} / {limit} characters": "{count} / {limit} ตัวอักษร",
+    "Only accounts with the SEO capability change these fields.": "เฉพาะบัญชีที่มีสิทธิ์ SEO เท่านั้นที่เปลี่ยนฟิลด์เหล่านี้ได้"
   },
   "block-messages": {
     "Add media": "เพิ่มสื่อ",
@@ -1370,7 +1371,8 @@
     "The search description changed in your working draft.": "คําอธิบายการค้นหาเปลี่ยนในโครงการทํางานของคุณ",
     "The cover image changed in your working draft.": "ภาพครอบคลุมเปลี่ยนในโครงการทํางานของคุณ",
     "The proposed image is unavailable as a cover.": "ภาพที่เสนอไม่ได้ใช้เป็นฝาครอบ",
-    "The request could not be completed.": "ไม่สามารถเสร็จสิ้นการร้องขอ"
+    "The request could not be completed.": "ไม่สามารถเสร็จสิ้นการร้องขอ",
+    "Only accounts with the SEO capability change these fields.": "เฉพาะบัญชีที่มีสิทธิ์ SEO เท่านั้นที่เปลี่ยนฟิลด์เหล่านี้ได้"
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

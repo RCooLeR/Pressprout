@@ -576,7 +576,8 @@
     "Preview width": "Preview breedte",
     "Desktop": "De Desktop",
     "Mobile": "Mobiel",
-    "{count} / {limit} characters": "{count} / {limit} tekens"
+    "{count} / {limit} characters": "{count} / {limit} tekens",
+    "Only accounts with the SEO capability change these fields.": "Alleen accounts met het SEO-recht wijzigen deze velden."
   },
   "block-messages": {
     "Add media": "Media toevoegen",
@@ -1338,7 +1339,8 @@
     "The search description changed in your working draft.": "De zoekbeschrijving is gewijzigd in uw werkontwerp.",
     "The cover image changed in your working draft.": "De cover-afbeelding is gewijzigd in uw werkontwerp.",
     "The proposed image is unavailable as a cover.": "De voorgestelde afbeelding is niet beschikbaar als een dekking.",
-    "The request could not be completed.": "Het verzoek kon niet worden voltooid."
+    "The request could not be completed.": "Het verzoek kon niet worden voltooid.",
+    "Only accounts with the SEO capability change these fields.": "Alleen accounts met het SEO-recht wijzigen deze velden."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

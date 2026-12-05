@@ -12512,7 +12512,7 @@
         },
         "security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],
         "summary": "Create the first revision",
-        "description": "Creates one new unpublished identity and revision one; requires native edit access and exact createDraft for delegated credentials. A language on the account or key limits creation to that language. Native sessions retain operator private-media selection; delegated creation cannot newly select private media solely from owner rights. No publishing or idempotency token: uncertain outcomes require checking the article list before retrying. Responses are private no-store and fence the issuing credential, actual new identity and field projection before release. An invalid or unavailable layout returns HTTP 422. An inaccessible article selection returns article-reference-unavailable. A missing, inaccessible or incorrectly typed media version returns media-reference-unavailable. Both selection problems use HTTP 422.",
+        "description": "Creates one new unpublished identity and revision one; requires native edit access and exact createDraft for delegated credentials. A language on the account or key limits creation to that language. Without the seo capability on the account and key, the body cannot carry SEO fields (HTTP 403 seo-fields). Native sessions retain operator private-media selection; delegated creation cannot newly select private media solely from owner rights. No publishing or idempotency token: uncertain outcomes require checking the article list before retrying. Responses are private no-store and fence the issuing credential, actual new identity and field projection before release. An invalid or unavailable layout returns HTTP 422. An inaccessible article selection returns article-reference-unavailable. A missing, inaccessible or incorrectly typed media version returns media-reference-unavailable. Both selection problems use HTTP 422.",
         "parameters": [
           {
             "$ref": "#/components/parameters/sessionOrigin"
@@ -13243,7 +13243,7 @@
         },
         "security": [{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],
         "summary": "Save a complete replacement draft",
-        "description": "An invalid or newly selected unavailable layout returns HTTP 422. New article and media selections must be accessible and match the field. A retained selection in the same field occurrence can stay when the target becomes unavailable.",
+        "description": "An invalid or newly selected unavailable layout returns HTTP 422. Without the seo capability on the account and key, the body's SEO fields must stay as saved (HTTP 403 seo-fields). New article and media selections must be accessible and match the field. A retained selection in the same field occurrence can stay when the target becomes unavailable.",
         "parameters": [
           {
             "$ref": "#/components/parameters/sessionOrigin"

@@ -613,7 +613,8 @@
     "Preview width": "Preview chiều rộng",
     "Desktop": "Máy tính Uter",
     "Mobile": "di động",
-    "{count} / {limit} characters": "{count} / {limit} ký tự"
+    "{count} / {limit} characters": "{count} / {limit} ký tự",
+    "Only accounts with the SEO capability change these fields.": "Chỉ các tài khoản có quyền SEO mới thay đổi được các trường này."
   },
   "block-messages": {
     "Add media": "Thêm nội dung đa phương tiện",
@@ -1370,7 +1371,8 @@
     "The search description changed in your working draft.": "Mô tả tìm kiếm đã thay đổi trong dự thảo công việc của bạn.",
     "The cover image changed in your working draft.": "Hình ảnh bìa đã thay đổi trong bản thảo làm việc của bạn.",
     "The proposed image is unavailable as a cover.": "Hình ảnh được đề xuất không có sẵn dưới dạng bìa.",
-    "The request could not be completed.": "Yêu cầu không thể hoàn thành."
+    "The request could not be completed.": "Yêu cầu không thể hoàn thành.",
+    "Only accounts with the SEO capability change these fields.": "Chỉ các tài khoản có quyền SEO mới thay đổi được các trường này."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

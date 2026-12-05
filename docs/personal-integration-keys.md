@@ -33,7 +33,7 @@ A key's capabilities are the same 13 area capabilities as roles (see [Manage a t
 | `users` | `countManagedUsers`, `createManagedUserRole`, `deleteManagedUserRole`, `getManagedUser`, `listAccountActivity`, `listGrantCapabilities`, `listManagedUserGrantHistory`, `listManagedUserRoles`, `listManagedUsers`, `updateManagedUserRole` |
 | `settings` | `getConsentPolicies`, `getConsentReceipts`, `getConsentSettings`, `getCrawlerReadiness`, `getFieldGroup`, `getGeneralSettings`, `getMeasurementSettings`, `getReadingSettings`, `getSearchSettings`, `getSiteHealth`, `getTypeSettings`, `listReadingTargets`, `setConsentSettings`, `setGeneralSettings`, `setMeasurementSettings`, `setReadingSettings`, `setSearchSettings` |
 
-- Reading and previewing drafts come with content, SEO or publishing, as they do for roles. A key with only `seo` reads drafts and saves SEO fields, but cannot save article content.
+- Reading and previewing drafts come with content, SEO or publishing, as they do for roles. A key with only `seo` reads drafts and saves SEO fields, but cannot save article content. A key without `seo` saves article content only with the body's SEO fields as saved.
 - Choosing images while writing (`getMediaTexts`, `listMediaSelections`, `mediaSelectionSummaries`) needs `media` or draft reading.
 - A key narrowed to a language holds only the capabilities used inside one: content, seo, publish, discussion and forms. Its language must match the owner's when the owner has one, and site-wide operations refuse it.
 - Creating a translation reads one language and writes another, so it needs an owner and a key without a language.

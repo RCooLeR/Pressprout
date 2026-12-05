@@ -558,6 +558,8 @@ func failure(w http.ResponseWriter, err error) {
 		problem(w, 422, "media-reference-unavailable", "A selected file version is unavailable for this field. Choose an available version and save again.")
 	case errors.Is(err, storage.ErrArticleReferenceUnavailable):
 		problem(w, 422, "article-reference-unavailable", "A selected article is unavailable. Choose an article you can access and save again.")
+	case errors.Is(err, storage.ErrSEOFieldsForbidden):
+		problem(w, 403, "seo-fields", "Changing SEO fields needs the SEO capability.")
 	case errors.Is(err, storage.ErrInvalid):
 		problem(w, 422, "invalid", "The submitted content is invalid.")
 	case errors.Is(err, storage.ErrNotFound):

@@ -613,7 +613,8 @@
     "Preview width": "Förhandsgranskning bredd",
     "Desktop": "Desktop för",
     "Mobile": "Mobilen",
-    "{count} / {limit} characters": "{count} / {limit} tecken"
+    "{count} / {limit} characters": "{count} / {limit} tecken",
+    "Only accounts with the SEO capability change these fields.": "Bara konton med SEO-behörigheten ändrar de här fälten."
   },
   "block-messages": {
     "Add media": "Lägg till media",
@@ -1375,7 +1376,8 @@
     "The search description changed in your working draft.": "Sökbeskrivningen ändras i ditt arbetsutkast.",
     "The cover image changed in your working draft.": "Omslaget bild ändras i ditt arbetsprojekt.",
     "The proposed image is unavailable as a cover.": "Den föreslagna bilden är inte tillgänglig som ett omslag.",
-    "The request could not be completed.": "Ansökan kunde inte slutföras."
+    "The request could not be completed.": "Ansökan kunde inte slutföras.",
+    "Only accounts with the SEO capability change these fields.": "Bara konton med SEO-behörigheten ändrar de här fälten."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

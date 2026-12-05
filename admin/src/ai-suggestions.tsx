@@ -10,7 +10,7 @@ import type {Article, Session} from "./api";
 import {recoveryAccount} from "./draft-recovery-store";
 import {useWritingGuide} from "./writing-guides";
 import {usePhraseReview} from "./ai-phrase-review";
-import {applySuggestion, matchingSuggestionField, readSuggestionChanges, suggestionFields, suggestionByteLimit, suggestionSourceTooLong, sameSuggestionField} from "./ai-suggestion-values";
+import {applySuggestion, isSEOSuggestion, matchingSuggestionField, readSuggestionChanges, suggestionFields, suggestionByteLimit, suggestionSourceTooLong, sameSuggestionField} from "./ai-suggestion-values";
 import {rebaseRichReview} from "./ai-rich-values";
 import type {SuggestionChange, SuggestionDraft, SuggestionField} from "./ai-suggestion-values";
 
@@ -54,8 +54,10 @@ function SuggestionReview({article, session, draft, disabled, apply}: Suggestion
   }, [disabled]);
   const fields = useMemo(() => {
     const writing: AIWritingTranslator = (key, values) => translateMessage(deskLocale, aiWritingMessages, key, values);
-    return suggestionFields({title:article.title, body:writeJSON(article.body, true)}, writing);
-  }, [article.title, article.body, deskLocale]);
+    // Whoever edits SEO edits all SEO fields: without seo the overrides are not offered.
+    return suggestionFields({title:article.title, body:writeJSON(article.body, true)}, writing)
+      .filter(field => can(session, "seo") || !isSEOSuggestion(field.field));
+  }, [article.title, article.body, deskLocale, can(session, "seo")]);
   const label = (field: SuggestionField) => deskLocale === "en" ? field.label : field.localizedLabel ?? field.label;
   const currentFields = useMemo(() => new Map(suggestionFields({title:"", body:draft.body}).map(field => [field.field, field])), [draft.body]);
   const filteredFields=useMemo(()=> {

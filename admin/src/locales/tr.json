@@ -613,7 +613,8 @@
     "Preview width": "Preview Genişliği",
     "Desktop": "Desktop Hakkında",
     "Mobile": "Mobilyaları",
-    "{count} / {limit} characters": "{count} / {limit} Karakterler"
+    "{count} / {limit} characters": "{count} / {limit} Karakterler",
+    "Only accounts with the SEO capability change these fields.": "Bu alanları yalnızca SEO yetkisine sahip hesaplar değiştirir."
   },
   "block-messages": {
     "Add media": "Ortam ekle",
@@ -1375,7 +1376,8 @@
     "The search description changed in your working draft.": "Arama açıklaması çalışma taslakında değişti.",
     "The cover image changed in your working draft.": "İş planınızda resim değişikliği yapılmıştır.",
     "The proposed image is unavailable as a cover.": "Önerilen resim kapağı olarak kullanılamaz.",
-    "The request could not be completed.": "Talep tamamlanamadı."
+    "The request could not be completed.": "Talep tamamlanamadı.",
+    "Only accounts with the SEO capability change these fields.": "Bu alanları yalnızca SEO yetkisine sahip hesaplar değiştirir."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

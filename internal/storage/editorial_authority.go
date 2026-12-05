@@ -281,6 +281,17 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 		if err != nil {
 			return err
 		}
+		// Without seo the body's SEO fields must stay as saved. A stale version is left to the
+		// save's own precondition, which reports it as such.
+		if !editsSEO(grant, key, status.Locale) && status.Version == change.ExpectedVersion {
+			previous, err := s.draftBody(ctx, tx, status)
+			if err != nil {
+				return err
+			}
+			if err = requireSEOFields(previous, data); err != nil {
+				return err
+			}
+		}
 		references := EditorialScope{SiteID: a.SiteID, Locale: grant.Locale}
 		if key.id != uuid.Nil {
 			if key.policy.locale != "" {

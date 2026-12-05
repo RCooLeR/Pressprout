@@ -14,6 +14,7 @@ import {seoCheckMessages} from "./features/editor/seo-check-messages";
 
 const messages = defineMessages("article-seo", [
   "SEO",
+  "Only accounts with the SEO capability change these fields.",
   "General",
   "Social",
   "Advanced",
@@ -103,8 +104,10 @@ function SEOChecks({analysis, validDraft}: {analysis: SEOAnalysis; validDraft: b
  * meters, the focus phrases, the checks and readability; social and robots settings on their
  * own tabs. The score goes in the box header (`badge`).
  */
-export function useSEOBox({draft, articleID, path, origin, disabled, focusEditable, sectionOnly, onChange, onReveal}: {
+export function useSEOBox({draft, articleID, path, origin, disabled, readOnlySEO, focusEditable, sectionOnly, onChange, onReveal}: {
   draft: Draft; articleID?: string; path?: string; origin?: string; disabled: boolean;
+  /** The account edits the article but not its SEO fields, which the box then explains. */
+  readOnlySEO?: boolean;
   focusEditable: boolean; sectionOnly?: boolean; onChange: (body: string) => void;
   /** Opens the box, so a control inside it can report a problem. */
   onReveal: () => void;
@@ -167,6 +170,7 @@ export function useSEOBox({draft, articleID, path, origin, disabled, focusEditab
     if (section?.hidden) setView(section.dataset.seoView as View);
     requestAnimationFrame(() => control.focus());
   }}>
+    {readOnlySEO && <p className="ps-muted">{t("Only accounts with the SEO capability change these fields.")}</p>}
     {hasMetadata && <>
       <Tabs label={t("Search and social metadata")} className="ps-seo-tabs" items={views.map(item => ({
         key:item, label:t(item), current:view === item, onSelect:() => setView(item),

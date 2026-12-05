@@ -23,7 +23,7 @@ const phraseResult = (panel, status, phrase) => panel.getByText(status + " phras
 
 test("external editorial review stages selected changes and protects the saved draft", {timeout:60_000}, async () => {
   const session = {site_id:id(81), user_id:id(82), username:"translator", role:"translator", locale:"uk",
-    content_id:id(80), capabilities:["content","publish"],  external_editorial:true, public_origin:"http://public.localhost"};
+    content_id:id(80), capabilities:["content","seo","publish"],  external_editorial:true, public_origin:"http://public.localhost"};
   const type = {type_id:id(83), key:"article", label:"Article"};
   const article = {content_id:id(80), type_id:type.type_id, locale:"uk", title:"Бібліотека", slug:"library",
     version:7, draft_revision:4, published_revision:4, visibility:"public", path:"/uk/library", schema_version:1, values:[],
@@ -372,7 +372,7 @@ test("external editorial review stages selected changes and protects the saved d
 test("saved insertions pin boundaries, preserve manual edits and recheck permission/version",{timeout:60_000},async()=>{
  const initial={format:"pressprout.blocks",version:1,blocks:[1,2,3].map(n=>({id:id(n),type:"core.paragraph",version:1,attrs:{text:`Original${n}`}})),opaque:{keep:"Exact"}};
  const article={content_id:id(20),locale:"uk",title:"Saved",version:7,draft_revision:4};
- const session={username:"translator",role:"translator",site_id:id(21),user_id:id(22),locale:"uk",capabilities:["content"],ai_insertions:true};
+ const session={username:"translator",role:"translator",site_id:id(21),user_id:id(22),locale:"uk",capabilities:["content","seo"],ai_insertions:true};
  const {outputFiles}=await build({stdin:{contents:`
  import React,{useState} from "react";import{createRoot}from"react-dom/client";import{AIInsertions}from"./src/ai-insertions";
  import{DeskLanguageProvider,DeskLanguageSelect}from"./src/desk-language";
@@ -437,7 +437,7 @@ test("saved insertions pin boundaries, preserve manual edits and recheck permiss
 });
 
 test("saved article stages AI paragraph, search description and library image in one ordinary save", {timeout:60_000}, async () => {
-  const session = {site_id:id(21), user_id:id(22), username:"translator", role:"translator", locale:"uk", capabilities:["content"],
+  const session = {site_id:id(21), user_id:id(22), username:"translator", role:"translator", locale:"uk", capabilities:["content","seo"],
     ai_insertions:true, ai_assistance:true, ai_media_suggestions:true, ai_writing_guides:true, public_origin:"http://public.localhost"};
   const type = {type_id:id(23), key:"article", label:"Article"};
   const original = {id:id(24), type:"core.paragraph", version:1, attrs:{text:"Початковий абзац читальної зали."}};

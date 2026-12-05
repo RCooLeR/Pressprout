@@ -576,7 +576,8 @@
     "Preview width": "Prévisions de largeur",
     "Desktop": "Le Desktop",
     "Mobile": "Téléphone",
-    "{count} / {limit} characters": "{count} / {limit} Caractéristiques"
+    "{count} / {limit} characters": "{count} / {limit} Caractéristiques",
+    "Only accounts with the SEO capability change these fields.": "Seuls les comptes disposant de la capacité SEO modifient ces champs."
   },
   "block-messages": {
     "Add media": "Ajouter un média",
@@ -1343,7 +1344,8 @@
     "The search description changed in your working draft.": "La description de la recherche a changé dans votre projet de travail.",
     "The cover image changed in your working draft.": "L’image de couverture a changé dans votre projet de travail.",
     "The proposed image is unavailable as a cover.": "L'image proposée n'est pas disponible en couverture.",
-    "The request could not be completed.": "La demande ne peut pas être complétée."
+    "The request could not be completed.": "La demande ne peut pas être complétée.",
+    "Only accounts with the SEO capability change these fields.": "Seuls les comptes disposant de la capacité SEO modifient ces champs."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

@@ -613,7 +613,8 @@
     "Preview width": "Predbežná šírka",
     "Desktop": "Desktopové",
     "Mobile": "mobilný",
-    "{count} / {limit} characters": "{count} / {limit} znakov"
+    "{count} / {limit} characters": "{count} / {limit} znakov",
+    "Only accounts with the SEO capability change these fields.": "Tieto polia menia len účty s oprávnením SEO."
   },
   "block-messages": {
     "Add media": "Pridať médiá",
@@ -1385,7 +1386,8 @@
     "The search description changed in your working draft.": "Popis vyhľadávania sa zmenil vo vašom návrhu práce.",
     "The cover image changed in your working draft.": "Obrázok na obálke sa zmenil vo vašom pracovnom návrhu.",
     "The proposed image is unavailable as a cover.": "Navrhovaný obrázok nie je k dispozícii ako obal.",
-    "The request could not be completed.": "Žiadosť sa nedalo dokončiť."
+    "The request could not be completed.": "Žiadosť sa nedalo dokončiť.",
+    "Only accounts with the SEO capability change these fields.": "Tieto polia menia len účty s oprávnením SEO."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

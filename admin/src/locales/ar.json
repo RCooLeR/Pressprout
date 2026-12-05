@@ -613,7 +613,8 @@
     "Preview width": "مشاهدة التردد Width",
     "Desktop": "الكمبيوتر \"أوتر\"",
     "Mobile": "الهاتف",
-    "{count} / {limit} characters": "{count} / {limit} شخصية"
+    "{count} / {limit} characters": "{count} / {limit} شخصية",
+    "Only accounts with the SEO capability change these fields.": "تغيّر هذه الحقول الحسابات التي تملك صلاحية SEO فقط."
   },
   "block-messages": {
     "Add media": "إضافة وسائط",
@@ -1395,7 +1396,8 @@
     "The search description changed in your working draft.": "تغير وصف البحث في مشروع العمل الخاص بك.",
     "The cover image changed in your working draft.": "تغير صورة السجل في مشروع عملك.",
     "The proposed image is unavailable as a cover.": "الصورة المُقدمة غير متوفرة كملف.",
-    "The request could not be completed.": "لا يمكن إكمال الطلب."
+    "The request could not be completed.": "لا يمكن إكمال الطلب.",
+    "Only accounts with the SEO capability change these fields.": "تغيّر هذه الحقول الحسابات التي تملك صلاحية SEO فقط."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

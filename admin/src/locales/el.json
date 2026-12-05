@@ -613,7 +613,8 @@
     "Preview width": "Προηγούμενο άρθροΠερισσότερα",
     "Desktop": "Δισκογραφία",
     "Mobile": "κινητήρα",
-    "{count} / {limit} characters": "{count} / {limit} χαρακτήρες"
+    "{count} / {limit} characters": "{count} / {limit} χαρακτήρες",
+    "Only accounts with the SEO capability change these fields.": "Μόνο λογαριασμοί με τη δυνατότητα SEO αλλάζουν αυτά τα πεδία."
   },
   "block-messages": {
     "Add media": "Προσθήκη πολυμέσων",
@@ -1375,7 +1376,8 @@
     "The search description changed in your working draft.": "Η περιγραφή αναζήτησης έχει αλλάξει στο σχέδιο εργασίας σας.",
     "The cover image changed in your working draft.": "Η εικόνα του καλύμματος έχει αλλάξει στο σχέδιο εργασίας σας.",
     "The proposed image is unavailable as a cover.": "Η προτεινόμενη εικόνα δεν είναι διαθέσιμη ως εξώφυλλο.",
-    "The request could not be completed.": "Το αίτημα δεν μπορούσε να ολοκληρωθεί."
+    "The request could not be completed.": "Το αίτημα δεν μπορούσε να ολοκληρωθεί.",
+    "Only accounts with the SEO capability change these fields.": "Μόνο λογαριασμοί με τη δυνατότητα SEO αλλάζουν αυτά τα πεδία."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

@@ -29,13 +29,14 @@ test("SEO keeps phrase actions and real results together across widths and owns 
   if(artifactDir)await mkdir(artifactDir,{recursive:true});
   const browser=await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
-    async function open(editable=true) {
+    // "editor" edits content and SEO, "author" content only, "viewer" neither.
+    async function open(editable=true, capabilities=editable ? ["content","seo"] : []) {
       const context=await browser.newContext({locale:"en-US",viewport:{width:1440,height:1100}});
       await context.route(origin+"/**",route=>{
         const request=route.request(),path=new URL(request.url()).pathname;
         if(/^\/admin\/[^.]*$/.test(path))return route.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
         if(path==="/bundle.js")return route.fulfill({contentType:"text/javascript",body:javascript});
-        if(path==="/api/v1/session")return route.fulfill({json:{username:editable?"author":"reviewer",role:editable?"editor":"publisher",capabilities:[...(editable ? ["content"] : [])],public_origin:"https://public.example"}});
+        if(path==="/api/v1/session")return route.fulfill({json:{username:editable?"author":"reviewer",role:editable?"editor":"publisher",capabilities,public_origin:"https://public.example"}});
         if(path==="/api/v1/types")return route.fulfill({json:{items:[type]}});
         if(path==="/api/v1/types/"+type.type_id)return route.fulfill({json:{version:1,definition:{...type,namespace:"core",fields:[]}}});
         if(path.endsWith("/seo-focus")) {
@@ -137,7 +138,15 @@ test("SEO keeps phrase actions and real results together across widths and owns 
       if(artifactDir)await seo.screenshot({path:join(artifactDir,`populated-uk-${width}.png`)});
     }
 
+    // Whoever edits SEO edits all SEO fields: an author with content only sees them read-only.
+    const author=await open(true,["content"]);
+    await author.getByText("Only accounts with the SEO capability change these fields.",{exact:true}).waitFor();
+    assert.equal(await author.getByRole("textbox",{name:"Search title",exact:true}).isDisabled(),true);
+    assert.equal(await author.getByRole("textbox",{name:"Primary phrase",exact:true}).isDisabled(),true);
+    assert.equal(await author.getByRole("button",{name:"Save focus phrases",exact:true}).count(),0);
+    assert.equal(await author.getByRole("textbox",{name:"Article body",exact:true}).isDisabled(),false);
     const viewer=await open(false);
+    assert.equal(await viewer.getByText("Only accounts with the SEO capability change these fields.",{exact:true}).count(),0);
     assert.equal(await viewer.getByRole("textbox",{name:"Primary phrase",exact:true}).isDisabled(),true);
     assert.equal(await viewer.getByRole("button",{name:"Save focus phrases",exact:true}).count(),0);
     assert.equal(await viewer.getByRole("button",{name:"Add variant",exact:true}).count(),0);

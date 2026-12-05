@@ -352,6 +352,7 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
         const labels = proposals[part];
         const value = proposal[part];
         const reason = part === "paragraph" && paragraphStaged ? "This paragraph is already in the working draft." :
+          part === "seo_description" && !can(session, "seo") ? "Only accounts with the SEO capability change these fields." :
           part === "seo_description" && seoChanged ? "The search description changed in your working draft." :
           part === "featured_image_version_id" ? coverChanged ? "The cover image changed in your working draft." :
             !cover ? "The proposed image is unavailable as a cover." : "" : "";
