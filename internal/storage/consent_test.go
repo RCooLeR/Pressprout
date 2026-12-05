@@ -25,6 +25,39 @@ func TestConsentPolicyMapping(t *testing.T) {
 	if _, err := consentPolicy(contractSite, uuid.Nil, setting, MeasurementSetting{}); !errors.Is(err, ErrInvalid) {
 		t.Fatal("duplicate editable GA4 accepted")
 	}
+
+	// GTM beside GA4 needs an explicit delivery; while GA4 is off the stored
+	// choice is left out of the policy instead of making it invalid.
+	vendor := defaultConsentSetting()
+	vendor.Services = []consent.Service{consentTagManager()}
+	ga4 := MeasurementSetting{Enabled: true, ID: "G-TEST123", Version: 1}
+	if _, err := consentPolicy(contractSite, uuid.Nil, vendor, ga4); !errors.Is(err, ErrInvalid) {
+		t.Fatal("GTM beside GA4 accepted without a delivery")
+	}
+	vendor.Vendors = &consent.VendorSettings{Mode: consent.VendorModeBasic, Google: &consent.GoogleSettings{GA4Delivery: consent.GA4DeliveryGTM}}
+	policy, err := consentPolicy(contractSite, uuid.Nil, vendor, ga4)
+	if err != nil || policy.Vendors == nil || policy.Vendors.Google.GA4Delivery != consent.GA4DeliveryGTM || len(policy.Services) != 2 {
+		t.Fatalf("GTM delivery: %+v %v", policy.Vendors, err)
+	}
+	policy, err = consentPolicy(contractSite, uuid.Nil, vendor, MeasurementSetting{})
+	if err != nil || policy.Vendors == nil || policy.Vendors.Google.GA4Delivery != "" || vendor.Vendors.Google.GA4Delivery != consent.GA4DeliveryGTM {
+		t.Fatalf("delivery without GA4: %+v %v", policy.Vendors, err)
+	}
+	vendor.Vendors = &consent.VendorSettings{Mode: consent.VendorModeBasic, Google: &consent.GoogleSettings{RegionDefaults: []consent.RegionDefault{{Regions: []string{"US-CA"}, Granted: []string{"analytics_storage"}}}}}
+	if _, err = consentPolicy(contractSite, uuid.Nil, vendor, MeasurementSetting{}); !errors.Is(err, ErrInvalid) {
+		t.Fatal("region defaults accepted in basic mode")
+	}
+	vendor.Services[0].TagID = "UA-12345"
+	vendor.Vendors = nil
+	if _, err = consentPolicy(contractSite, uuid.Nil, vendor, MeasurementSetting{}); !errors.Is(err, ErrInvalid) {
+		t.Fatal("malformed container ID accepted")
+	}
+}
+
+func consentTagManager() consent.Service {
+	return consent.Service{ID: "tag-manager", Name: "Google Tag Manager", Description: "Loads the site's tag container after you allow analytics.",
+		Provider: "Google", Category: "analytics", Kind: "gtm", TagID: "GTM-ABC123", PolicyURL: "https://policies.google.com/privacy",
+		Storage: []consent.Storage{}}
 }
 
 func TestConsentStorageContract(t *testing.T) {
@@ -152,6 +185,40 @@ func TestConsentStorageContract(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	// Vendor adapters are stored with the settings and checked against the
+	// current GA4 setting under the same locks.
+	current, err := s.GetConsentSetting(ctx, contractSite)
+	if err != nil || current.Vendors != nil {
+		t.Fatalf("vendors before configuration: %+v %v", current.Vendors, err)
+	}
+	withGTM := current
+	withGTM.Services = append(append([]consent.Service{}, current.Services...), consentTagManager())
+	if _, err = s.SetConsentSetting(ctx, contractSite, current.Version, withGTM); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("GTM beside GA4 saved without a delivery: %v", err)
+	}
+	withGTM.Vendors = &consent.VendorSettings{Mode: consent.VendorModeAdvanced, Google: &consent.GoogleSettings{GA4Delivery: consent.GA4DeliveryGTM, WaitForUpdateMS: 500}}
+	saved, err := s.SetConsentSetting(ctx, contractSite, current.Version, withGTM)
+	if err != nil || saved.Vendors == nil || saved.Vendors.Mode != consent.VendorModeAdvanced || saved.Vendors.Google.WaitForUpdateMS != 500 {
+		t.Fatalf("vendor settings: %+v %v", saved.Vendors, err)
+	}
+	_, vendorPolicy, err := s.ConsentPolicy(ctx, contractSite)
+	if err != nil || vendorPolicy.Vendors == nil || vendorPolicy.Vendors.Google.GA4Delivery != consent.GA4DeliveryGTM || vendorPolicy.Services[len(vendorPolicy.Services)-2].TagID != "GTM-ABC123" {
+		t.Fatalf("vendor policy: %+v %v", vendorPolicy.Vendors, err)
+	}
+	// Turning GA4 off keeps the stored delivery out of the policy; turning it on restores it.
+	if _, err = s.SetMeasurementSetting(ctx, contractSite, 1, false, "G-TEST123"); err != nil {
+		t.Fatal(err)
+	}
+	if _, vendorPolicy, err = s.ConsentPolicy(ctx, contractSite); err != nil || vendorPolicy.Vendors.Google.GA4Delivery != "" {
+		t.Fatalf("delivery without GA4: %+v %v", vendorPolicy.Vendors, err)
+	}
+	if _, err = s.SetMeasurementSetting(ctx, contractSite, 2, true, "G-TEST123"); err != nil {
+		t.Fatal(err)
+	}
+	if _, vendorPolicy, err = s.ConsentPolicy(ctx, contractSite); err != nil || vendorPolicy.Vendors.Google.GA4Delivery != consent.GA4DeliveryGTM {
+		t.Fatalf("delivery after GA4 returns: %+v %v", vendorPolicy.Vendors, err)
+	}
+	checkGuardedDowngrade(t, s, "000308_consent_vendor_settings", "retained consent vendor settings")
 	checkGuardedDowngrade(t, s, "000307_consent_regional_policy", "retained regional consent policy")
 	if err = s.VerifyConsent(ctx); err != nil {
 		t.Fatal(err)

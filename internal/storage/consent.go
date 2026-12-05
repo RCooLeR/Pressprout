@@ -24,7 +24,49 @@ type ConsentSetting struct {
 	ReceiptRetentionDays int                       `json:"receipt_retention_days"`
 	Services             []consent.Service         `json:"services"`
 	Regional             *consent.RegionalPolicy   `json:"regional"`
-	Version              int64                     `json:"version"`
+	// Vendors holds the tag manager and advertising options (consent mode,
+	// GA4 delivery beside GTM, Google region defaults). Nil means basic mode.
+	Vendors *consent.VendorSettings `json:"vendors,omitempty"`
+	Version int64                   `json:"version"`
+}
+
+// withoutGA4Coupling drops the GA4 delivery choice while GA4 is off: "gtm"
+// delivery is valid only beside a GA4 service. The stored choice applies again
+// when GA4 is turned back on, and checks that build the policy without the
+// site's GA4 setting (the save precheck, restore verification) stay valid.
+func withoutGA4Coupling(setting ConsentSetting) ConsentSetting {
+	if setting.Vendors == nil || setting.Vendors.Google == nil || setting.Vendors.Google.GA4Delivery == "" {
+		return setting
+	}
+	vendors, google := *setting.Vendors, *setting.Vendors.Google
+	google.GA4Delivery = ""
+	vendors.Google = &google
+	setting.Vendors = &vendors
+	return setting
+}
+
+// vendorsColumn stores absent vendor settings as NULL, so a downgrade can tell
+// whether any site configured them.
+func vendorsColumn(vendors *consent.VendorSettings) (any, error) {
+	if vendors == nil {
+		return nil, nil
+	}
+	raw, err := json.Marshal(vendors)
+	if err != nil || len(raw) > consent.MaxPolicyBytes {
+		return nil, ErrInvalid
+	}
+	return string(raw), nil
+}
+
+func parseVendorsColumn(raw sql.NullString) (*consent.VendorSettings, error) {
+	if !raw.Valid {
+		return nil, nil
+	}
+	var vendors *consent.VendorSettings
+	if len(raw.String) > consent.MaxPolicyBytes || json.Unmarshal([]byte(raw.String), &vendors) != nil {
+		return nil, ErrInvalid
+	}
+	return vendors, nil
 }
 
 func defaultConsentRegional() *consent.RegionalPolicy {
@@ -52,12 +94,12 @@ func (s *Store) ensureConsentSettingsTx(ctx context.Context, tx *sql.Tx, site uu
 func (s *Store) consentSettingTx(ctx context.Context, q rowQueryer, site uuid.UUID, lock bool) (ConsentSetting, error) {
 	var out ConsentSetting
 	var raw, notices string
-	var regional sql.NullString
-	query := "SELECT enabled,notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version,regional_policy_json FROM consent_settings WHERE site_id=?"
+	var regional, vendors sql.NullString
+	query := "SELECT enabled,notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version,regional_policy_json,vendors_json FROM consent_settings WHERE site_id=?"
 	if lock {
 		query += " FOR UPDATE"
 	}
-	err := q.QueryRowContext(ctx, s.bind(query), s.id(site)).Scan(&out.Enabled, &notices, &out.ChoiceTTLDays, &out.ReceiptRetentionDays, &raw, &out.Version, &regional)
+	err := q.QueryRowContext(ctx, s.bind(query), s.id(site)).Scan(&out.Enabled, &notices, &out.ChoiceTTLDays, &out.ReceiptRetentionDays, &raw, &out.Version, &regional, &vendors)
 	if errors.Is(err, sql.ErrNoRows) {
 		return defaultConsentSetting(), nil
 	}
@@ -81,6 +123,9 @@ func (s *Store) consentSettingTx(ctx context.Context, q rowQueryer, site uuid.UU
 	if out.Regional == nil {
 		out.Regional = defaultConsentRegional()
 	}
+	if out.Vendors, err = parseVendorsColumn(vendors); err != nil {
+		return out, err
+	}
 	return out, nil
 }
 
@@ -94,6 +139,9 @@ func (s *Store) GetConsentSetting(ctx context.Context, site uuid.UUID) (ConsentS
 func consentPolicy(site, epoch uuid.UUID, setting ConsentSetting, measurement MeasurementSetting) (consent.Policy, error) {
 	if setting.Regional == nil {
 		setting.Regional = defaultConsentRegional()
+	}
+	if !measurement.Enabled {
+		setting = withoutGA4Coupling(setting)
 	}
 	if setting.Services == nil || setting.Version < 0 || setting.Version > maxConsentRevision || measurement.Version < 0 || measurement.Version > maxConsentRevision || setting.ChoiceTTLDays < 1 || setting.ChoiceTTLDays > 730 || setting.ReceiptRetentionDays < 1 || setting.ReceiptRetentionDays > 3650 {
 		return consent.Policy{}, ErrInvalid
@@ -110,7 +158,7 @@ func consentPolicy(site, epoch uuid.UUID, setting ConsentSetting, measurement Me
 		}
 		services = append(services, consent.Service{ID: "ga4", Name: "Google Analytics", Description: "Measures visits to eligible public articles after you allow analytics.", Provider: "Google", Category: "analytics", Kind: "ga4", Destination: "https://www.google-analytics.com", MeasurementID: measurement.ID, PolicyURL: "https://policies.google.com/privacy", Storage: []consent.Storage{{Name: "_ga", Type: "cookie", Path: "/"}, {Name: "_ga_" + strings.TrimPrefix(measurement.ID, "G-"), Type: "cookie", Path: "/"}}})
 	}
-	policy := consent.Policy{SchemaVersion: consent.SchemaVersion, Site: site.String(), Epoch: epoch.String(), Version: 2 + setting.Version + measurement.Version, ExpiresAfterDays: setting.ChoiceTTLDays, RetentionDays: setting.ReceiptRetentionDays, Services: services, Notices: setting.Notices, Regional: setting.Regional}
+	policy := consent.Policy{SchemaVersion: consent.SchemaVersion, Site: site.String(), Epoch: epoch.String(), Version: 2 + setting.Version + measurement.Version, ExpiresAfterDays: setting.ChoiceTTLDays, RetentionDays: setting.ReceiptRetentionDays, Services: services, Notices: setting.Notices, Regional: setting.Regional, Vendors: setting.Vendors}
 	if err := policy.Validate(); err != nil {
 		return consent.Policy{}, ErrInvalid
 	}
@@ -183,6 +231,7 @@ func (s *Store) saveConsentPolicyTx(ctx context.Context, tx *sql.Tx, site uuid.U
 type preparedConsentSetting struct {
 	setting                     ConsentSetting
 	regional, notices, services []byte
+	vendors                     any
 }
 
 func prepareConsentSetting(site uuid.UUID, expected int64, in ConsentSetting) (preparedConsentSetting, error) {
@@ -194,6 +243,10 @@ func prepareConsentSetting(site uuid.UUID, expected int64, in ConsentSetting) (p
 		in.Regional = defaultConsentRegional()
 	}
 	if _, err := consentPolicy(site, uuid.Nil, in, MeasurementSetting{}); err != nil {
+		return preparedConsentSetting{}, err
+	}
+	vendors, err := vendorsColumn(in.Vendors)
+	if err != nil {
 		return preparedConsentSetting{}, err
 	}
 	regional, err := json.Marshal(in.Regional)
@@ -208,7 +261,7 @@ func prepareConsentSetting(site uuid.UUID, expected int64, in ConsentSetting) (p
 	if err != nil || len(services) > consent.MaxPolicyBytes {
 		return preparedConsentSetting{}, ErrInvalid
 	}
-	return preparedConsentSetting{in, regional, notices, services}, nil
+	return preparedConsentSetting{in, regional, notices, services, vendors}, nil
 }
 
 // setConsentSettingTx holds the recovery, consent and measurement locks in native order.
@@ -226,7 +279,7 @@ func (s *Store) setConsentSettingTx(ctx context.Context, tx *sql.Tx, site uuid.U
 	if current.Version != expected {
 		return ConsentSetting{}, consent.Policy{}, ErrConflict
 	}
-	_, err = tx.ExecContext(ctx, s.bind("UPDATE consent_settings SET enabled=?,notices_json=?,choice_ttl_days=?,receipt_retention_days=?,services_json=?,settings_version=?,regional_policy_json=? WHERE site_id=?"), in.setting.Enabled, string(in.notices), in.setting.ChoiceTTLDays, in.setting.ReceiptRetentionDays, string(in.services), in.setting.Version, string(in.regional), s.id(site))
+	_, err = tx.ExecContext(ctx, s.bind("UPDATE consent_settings SET enabled=?,notices_json=?,choice_ttl_days=?,receipt_retention_days=?,services_json=?,settings_version=?,regional_policy_json=?,vendors_json=? WHERE site_id=?"), in.setting.Enabled, string(in.notices), in.setting.ChoiceTTLDays, in.setting.ReceiptRetentionDays, string(in.services), in.setting.Version, string(in.regional), in.vendors, s.id(site))
 	if err != nil {
 		return ConsentSetting{}, consent.Policy{}, err
 	}
@@ -421,7 +474,7 @@ func (s *Store) PruneConsent(ctx context.Context, site uuid.UUID) (bool, error) 
 // VerifyConsent validates settings, historical policies and receipts before a
 // restored installation is released. Historical epochs intentionally survive.
 func (s *Store) VerifyConsent(ctx context.Context) error {
-	rows, err := s.db.QueryContext(ctx, "SELECT site_id,enabled,notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version,regional_policy_json FROM consent_settings")
+	rows, err := s.db.QueryContext(ctx, "SELECT site_id,enabled,notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version,regional_policy_json,vendors_json FROM consent_settings")
 	if err != nil {
 		return err
 	}
@@ -429,8 +482,8 @@ func (s *Store) VerifyConsent(ctx context.Context) error {
 		var site uuid.UUID
 		var setting ConsentSetting
 		var notices, services string
-		var regional sql.NullString
-		if err = rows.Scan(&site, &setting.Enabled, &notices, &setting.ChoiceTTLDays, &setting.ReceiptRetentionDays, &services, &setting.Version, &regional); err != nil {
+		var regional, vendors sql.NullString
+		if err = rows.Scan(&site, &setting.Enabled, &notices, &setting.ChoiceTTLDays, &setting.ReceiptRetentionDays, &services, &setting.Version, &regional, &vendors); err != nil {
 			rows.Close()
 			return err
 		}
@@ -443,6 +496,10 @@ func (s *Store) VerifyConsent(ctx context.Context) error {
 				rows.Close()
 				return ErrInvalid
 			}
+		}
+		if setting.Vendors, err = parseVendorsColumn(vendors); err != nil {
+			rows.Close()
+			return err
 		}
 		if _, err = consentPolicy(site, uuid.Nil, setting, MeasurementSetting{}); err != nil {
 			rows.Close()
