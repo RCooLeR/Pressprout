@@ -76,7 +76,7 @@ func TestPersonalKeyPolicyIsExplicitConjunctiveAndReducible(t *testing.T) {
 			t.Fatal("policy widened")
 		}
 	}
-	for _, operations := range [][]string{nil, {}, {PersonalKeySave}, {PersonalKeyArticle, PersonalKeyArticle}, {"publish"}, {"*"}} {
+	for _, operations := range [][]string{nil, {}, {PersonalKeySave}, {PersonalKeyArticle, PersonalKeyArticle}, {"publishEverything"}, {"*"}} {
 		bad := input
 		bad.Operations = operations
 		if _, err := normalizePersonalKeyPolicy(bad, now); !errors.Is(err, ErrInvalid) {
