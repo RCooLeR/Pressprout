@@ -4061,7 +4061,6 @@
     "307 Temporary, keep method": "307 - الحد الأقصى، الحفاظ على الطريقة",
     "308 Permanent, keep method": "308 - الحفاظ على الطريقة",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "تحويل المقال إلى عنوان جديد يحافظ على المقال القديم كإعادة توجيه 308. إزالة مقال يزيل إعادة توجيهاته.",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "تستخدم إعادة توجيه المفتاح فقط عندما يتم تشغيل المورد العام مع --pattern-redirects. يمكنك إعدادها الآن.",
     "Source prefix": "مصدر Prefix",
     "Target prefix": "الهدف المحدد",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "اثنين من المقاطع في نفس اللغات، كل منها ينتهي إلى /*, مثل /en/old/* و /en/new/*. الطرق الحقيقية والرسائل المقالة الفوز.",

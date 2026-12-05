@@ -4021,7 +4021,6 @@
     "307 Temporary, keep method": "307 Geçici, tutma yöntemi",
     "308 Permanent, keep method": "308 Kalıcı, tutma yöntemi",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "Bir makaleyi yeni bir adrese taşımak, eski bir makaleyi 308 yönlendirme olarak korur. Bir makaleyi geri çekmek, yönlendirmelerini kaldırır.",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "Prefiks yönlendirmeleri sadece --pattern-redirects ile çalıştığında geçerlidir. Şimdi bunları hazırlayabilirsiniz.",
     "Source prefix": "Kaynak Prefix",
     "Target prefix": "Hedef Prefix",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "Aynı dilde, her biri /* ile sona eren iki önbellek, örneğin /en/old/* ve /en/new/*. Doğru yollar ve makale yönlendirmeleri kazanır.",

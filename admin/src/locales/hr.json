@@ -3994,7 +3994,6 @@
     "307 Temporary, keep method": "307 Privremena, držite metodu",
     "308 Permanent, keep method": "308 Stalna, držite metodu",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "Premještanje članka na novu adresu zadržava staru kao 308 preusmjeravanje. Uklanjanje članka uklanja njegove preusmjeravanja.",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "Prefiksne preusmjeravanja primjenjuju se samo kada javni poslužitelj radi s --pattern-redirects. Sada ih možete pripremiti.",
     "Source prefix": "izvorni prefix",
     "Target prefix": "Ciljni prefix",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "Dva prefiksa na istom jeziku, svaki završavajući na /*, kao što su /en/old/* i /en/new/*. Točne rute i članak preusmjerava pobijediti.",

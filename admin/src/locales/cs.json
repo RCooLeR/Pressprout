@@ -4004,7 +4004,6 @@
     "307 Temporary, keep method": "307 Dočasné, držte metodu",
     "308 Permanent, keep method": "308 Permanentní, udržujte metodu",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "Přesunutí článku na novou adresu udržuje starou jako 308 přesměrování. Odstranění článku odstraňuje jeho přesměrování.",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "Prefixové přesměrování platí pouze tehdy, když veřejný server běží s --pattern-redirects. Nyní je můžete připravit.",
     "Source prefix": "Zdrojový prefix",
     "Target prefix": "Cílový prefix",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "Dva předpony ve stejném jazyce, každý končící na /*, jako jsou /en/old/* a /en/new/*. Přesné trasy a článek přesměrování vyhrát.",

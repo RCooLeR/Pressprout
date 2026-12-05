@@ -62,7 +62,7 @@ func (s *Server) redirectReadTool(ctx context.Context, remote storage.RemoteMCPA
 	if err != nil {
 		return toolFailure("Invalid redirect discovery arguments."), nil
 	}
-	service := redirectservice.Service{Store: s.Store, HostID: s.HostID, PrefixEnabled: s.PrefixRedirects}
+	service := redirectservice.Service{Store: s.Store, HostID: s.HostID}
 	result, err := service.Read(ctx, authority, operation, raw)
 	if err != nil {
 		return toolFailure("Redirect discovery is unavailable."), nil

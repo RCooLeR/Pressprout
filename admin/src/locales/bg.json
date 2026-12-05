@@ -3984,7 +3984,6 @@
     "307 Temporary, keep method": "307 Временно, запази метод",
     "308 Permanent, keep method": "308 Постоянно, запази метод",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "Преместването на статия на нов адрес запазва стария като 308 пренасочване. Оттеглянето на статия премахва пренасочванията му.",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "Префиксните пренасочвания се прилагат само когато публичният сървър работи с --pattern-redirects. Сега можете да ги подготвите.",
     "Source prefix": "Източник на префикс",
     "Target prefix": "Целеви префикс",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "Две префикси на един и същ език, всяка от които завършва с /*, като например /en/old/* и /en/new/*. Точните маршрути и пренасочванията на статията печелят.",

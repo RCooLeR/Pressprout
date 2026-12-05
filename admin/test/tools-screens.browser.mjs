@@ -110,7 +110,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language}
       return reply({version:body.expected_version + 1});
     }
     if (path === "/api/v1/redirects/patterns") {
-      if (method === "GET") return reply({enabled:false, items:state.patterns});
+      if (method === "GET") return reply({items:state.patterns});
       const body = request.postDataJSON();
       if (method === "PUT") {
         if (!body.source.endsWith("/*")) return reply({title:"Use two different prefixes in the same language."}, 422);
@@ -295,7 +295,6 @@ test("Redirects list, add, change and remove article redirects and prefix rules"
 
     await page.getByRole("link", {name:"Prefix redirects", exact:true}).click();
     await page.waitForURL(url => url.searchParams.get("view") === "prefix");
-    await page.getByRole("status").filter({hasText:"--pattern-redirects"}).waitFor();
     const rules = page.getByRole("form", {name:"Save prefix redirect"});
     await rules.getByLabel("Source prefix", {exact:true}).fill("/en/old");
     await rules.getByLabel("Target prefix", {exact:true}).fill("/en/new/*");

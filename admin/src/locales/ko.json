@@ -4011,7 +4011,6 @@
     "307 Temporary, keep method": "307 임시, 유지 방법",
     "308 Permanent, keep method": "308 영구적, 유지 방법",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "문서를 새 주소로 옮기는 것은 오래된 주소를 308 리디렉트로 유지합니다. 문서를 삭제하면 해당 리디렉트가 제거됩니다.Retracting an article removes its redirects.",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "프리픽스 리디렉트는 공용 서버가 --pattern-redirects로 실행되는 경우에만 적용됩니다. 당신은 지금 그들을 준비 할 수 있습니다.",
     "Source prefix": "원본 Prefix",
     "Target prefix": "목표 Prefix",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "같은 언어의 두 개의 프리픽스, 각각 /*로 끝나는, 예를 들어 /en/old/* 및 /en/new/*. 정확한 경로와 기사 리디렉션이 승리합니다.",

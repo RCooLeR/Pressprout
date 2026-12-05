@@ -4021,7 +4021,6 @@
     "307 Temporary, keep method": "307 Προσωρινή, κρατήστε τη μέθοδο",
     "308 Permanent, keep method": "308 Μόνιμη, μέθοδος διατήρησης",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "Η μετακίνηση ενός άρθρου σε μια νέα διεύθυνση διατηρεί την παλιά ως ανακατεύθυνση 308. Η απόσυρση ενός άρθρου αφαιρεί τις ανακατευθύνσεις του.",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "Οι ανακατευθύνσεις προφίλ ισχύουν μόνο όταν ο δημόσιος διακομιστής εκτελείται με --pattern-redirects. Μπορείτε να τα προετοιμάσετε τώρα.",
     "Source prefix": "Πηγή Προφίλ",
     "Target prefix": "Στόχος προκαταρκτική",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "Δύο προθέματα στην ίδια γλώσσα, το καθένα που τελειώνει σε /*, όπως /en/old/* και /en/new/*. Ακριβείς διαδρομές και ανακατευθύνσεις άρθρου κερδίζουν.",

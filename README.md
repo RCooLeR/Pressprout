@@ -1119,7 +1119,7 @@ pressprout seo pattern-redirects set --source '/en/library/*' --target '/en/guid
 pressprout seo pattern-redirects list
 ```
 
-Enable the rules with `--pattern-redirects` on `serve` and on `verify-urls`. Each prefix must end in a single `/*`. The redirect preserves the remaining path segments and drops the query string. Exact routes and password gates take precedence. Among overlapping rules, only the longest matching prefix can supply a destination. If that article is unavailable, the reader gets the site's normal missing-page response. Existing exact redirects continue to use their own status.
+The rules apply on `serve` and in `verify-urls` as soon as they exist. Each prefix must end in a single `/*`. The redirect preserves the remaining path segments and drops the query string. Exact routes and password gates take precedence. Among overlapping rules, only the longest matching prefix can supply a destination. If that article is unavailable, the reader gets the site's normal missing-page response. Existing exact redirects continue to use their own status.
 
 To change or remove a rule, use the version returned by `list`, for example `pressprout seo pattern-redirects remove --source '/en/library/*' --expected-version 1`. Unpublishing or trashing an article on schema 203 or later protects its former canonical path and aliases from subtree redirects. Paths already vacated before the upgrade can be identified only when their removal was recorded.
 

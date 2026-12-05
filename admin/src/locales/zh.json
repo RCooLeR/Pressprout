@@ -4011,7 +4011,6 @@
     "307 Temporary, keep method": "第307章 暂时的,保持方法",
     "308 Permanent, keep method": "第308章 永久的,保持方法",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "将文章移动到新地址将旧地址保留为308重定向。删除文章会删除其重定向。",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "前缀重定向只适用于公共服务器运行 --pattern-redirects 时。你现在可以准备它们。",
     "Source prefix": "源头预告片",
     "Target prefix": "目标预先",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "同一语言中的两个前缀,每个前缀以 / * 结束,如 /en/old/* 和 /en/new/*.准确的路线和文章重定向获胜。",

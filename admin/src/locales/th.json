@@ -4011,7 +4011,6 @@
     "307 Temporary, keep method": "307 แบบชั่วคราว, เก็บวิธีการ",
     "308 Permanent, keep method": "308 ระยะเวลาคงที่, เก็บวิธีการ",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "การย้ายบทความไปยังที่อยู่อีเมลใหม่จะรักษาที่อยู่เก่าเป็น 308 redirect การยกเลิกบทความจะลบการส่งต่อ",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "การนําทาง Prefix ใช้ได้เฉพาะเมื่อเซิร์ฟเวอร์สาธารณะทํางานด้วย --pattern-redirects คุณสามารถเตรียมพวกเขาได้ตอนนี้",
     "Source prefix": "แหล่งที่มาของ Prefix",
     "Target prefix": "เคล็ดลับเป้าหมาย",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "สองตัวอักษรในภาษาเดียวกันแต่ละตัวสิ้นสุดลงใน /*, เช่น /en/old/* และ /en/new/*. เส้นทางที่แม่นยําและบทความ redirects win",

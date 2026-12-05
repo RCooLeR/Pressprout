@@ -127,7 +127,6 @@ type PublicPageOptions struct {
 	OmitArticleImages bool
 	NotFoundRecorder  *NotFoundRecorder
 	Analytics         *analytics.Recorder // counts article views and site searches
-	PatternRedirects  bool
 	ModuleBlocks      rendering.ModuleBlocks
 	TraceStore        *diagnostics.Store
 	TraceEvery        uint64
@@ -191,11 +190,8 @@ func newPublicHandler(siteID, hostID uuid.UUID, origin string, lookup PublicRead
 		measurement: options.Measurement, notFound: options.NotFoundRecorder, analytics: options.Analytics, passwords: options.PasswordAccess, moduleBlocks: options.ModuleBlocks, traceStore: options.TraceStore, traceEvery: options.TraceEvery,
 		hybridSearch: options.HybridSearch, searchFallbackLocale: options.SearchFallbackLocale,
 	}
-	if options.PatternRedirects {
-		resolve, ok := lookup.(patternRedirectReader)
-		if !ok {
-			return nil, errors.New("pattern redirects require a public resolver")
-		}
+	// Prefix redirects apply whenever the site has any; exact routes come first.
+	if resolve, ok := lookup.(patternRedirectReader); ok {
 		h.patternRedirects = resolve
 	}
 	if locale := options.ContentFallbackLocale; locale != "" {

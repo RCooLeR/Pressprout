@@ -22,8 +22,7 @@ func (a *API) siteRedirects(w http.ResponseWriter, r *http.Request, p access.Pri
 }
 
 // patternRedirects manages the host's prefix (wildcard) redirects, as the
-// `pattern-redirects` command does. The public server applies them only
-// with --pattern-redirects; enabled reports whether this server does.
+// `pattern-redirects` command does. The public server applies them after exact routes.
 func (a *API) patternRedirects(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !p.Allows(access.Operate, "", uuid.Nil) {
 		problem(w, http.StatusForbidden, "forbidden", "Prefix redirects require a site-wide operator grant.")

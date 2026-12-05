@@ -32,8 +32,6 @@ type Server struct {
 	HostID uuid.UUID
 	// Search is the deployment runtime shared with Desk, set before serving.
 	Search *semantic.Search
-	// PrefixRedirects is the configured public-host behavior, set before serving.
-	PrefixRedirects bool
 	// CrawlerReadiness is an immutable native configuration projection.
 	CrawlerReadiness *diagnosticsservice.CrawlerReadinessReport
 	Protocol         *oauthserver.Server

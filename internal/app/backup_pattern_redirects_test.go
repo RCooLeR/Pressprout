@@ -66,7 +66,7 @@ func preparePatternRedirectBackup(t *testing.T, ctx context.Context, source *sto
 		if err := restored.RemovePatternRedirect(ctx, site, host, deleted.Source, deleted.Version); !errors.Is(err, storage.ErrConflict) {
 			t.Fatalf("deleted pattern accepted stale version: %v", err)
 		}
-		handler, err := siteHandler(ctx, site, host, restored, siteConfig{public: origin, themesDir: themesDir, patternRedirects: true})
+		handler, err := siteHandler(ctx, site, host, restored, siteConfig{public: origin, themesDir: themesDir})
 		check(err)
 		for _, want := range []struct {
 			request, location string

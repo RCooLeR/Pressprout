@@ -3984,7 +3984,6 @@
     "307 Temporary, keep method": "307 Tijdelijk, houd de methode",
     "308 Permanent, keep method": "308 Permanent, houd de methode",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "Het verplaatsen van een artikel naar een nieuw adres houdt het oude als een 308 redirect. Het verwijderen van een artikel verwijdert de omleidingen.",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "Prefix-omleidingen zijn alleen van toepassing wanneer de openbare server wordt uitgevoerd met --pattern-omleidings. Je kunt ze nu voorbereiden.",
     "Source prefix": "Bron Prefix",
     "Target prefix": "Target Prefix voorbeeld",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "Twee voorvoegsels in dezelfde taal, elk eindigend in /*, zoals /en/old/* en /en/new/*. Exacte routes en artikel omleidingen winnen.",

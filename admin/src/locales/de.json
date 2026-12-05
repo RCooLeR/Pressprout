@@ -3984,7 +3984,6 @@
     "307 Temporary, keep method": "307 Temporary, behalten Sie die Methode",
     "308 Permanent, keep method": "308 Permanent, behalten Sie die Methode",
     "Moving an article to a new address keeps the old one as a 308 redirect. Withdrawing an article removes its redirects.": "Wenn Sie einen Artikel auf eine neue Adresse verschieben, wird die alte als 308-Umleitung beibehalten. Das Entfernen eines Artikels entfernt seine Umleitungen.",
-    "Prefix redirects apply only when the public server runs with --pattern-redirects. You can prepare them now.": "Präfix-Umleitungen gelten nur, wenn der öffentliche Server mit --pattern-Redirects ausgeführt wird. Sie können sie jetzt vorbereiten.",
     "Source prefix": "Quelle Prefix",
     "Target prefix": "Ziel Prefix",
     "Two prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*. Exact routes and article redirects win.": "Zwei Präfixe in derselben Sprache, die jeweils mit /*, wie /en/old/* und /en/new/* enden. Genaue Routen und Artikel-Umleitungen gewinnen.",

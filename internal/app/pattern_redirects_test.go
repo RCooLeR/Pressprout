@@ -115,13 +115,13 @@ func TestPatternRedirectHTTPAndCLIContract(t *testing.T) {
 	}
 	const origin = "https://pattern.example.test"
 	themes := t.TempDir()
-	node := func(host uuid.UUID, enabled bool) http.Handler {
+	node := func(host uuid.UUID) http.Handler {
 		t.Helper()
-		handler, err := siteHandler(ctx, site, host, right, siteConfig{public: origin, themesDir: themes, patternRedirects: enabled})
+		handler, err := siteHandler(ctx, site, host, right, siteConfig{public: origin, themesDir: themes})
 		must(err)
 		return handler
 	}
-	live := node(host, true)
+	live := node(host)
 	request := func(h http.Handler, method, path string, want int) *httptest.ResponseRecorder {
 		t.Helper()
 		r := httptest.NewRequest(method, origin+path, nil)
@@ -132,8 +132,7 @@ func TestPatternRedirectHTTPAndCLIContract(t *testing.T) {
 		}
 		return w
 	}
-	request(node(host, false), "GET", "/en/legacy/item", 404)
-	request(node(foreign, true), "GET", "/en/legacy/item", 404)
+	request(node(foreign), "GET", "/en/legacy/item", 404)
 	for _, check := range []struct{ method, path string }{{"GET", "/en/legacy/item"}, {"HEAD", "/en/legacy/item?utm_source=drop"}} {
 		w := request(live, check.method, check.path, 308)
 		if w.Header().Get("Location") != origin+"/en/current/item" || w.Header().Get("Cache-Control") != "private, no-store" {
@@ -156,7 +155,7 @@ func TestPatternRedirectHTTPAndCLIContract(t *testing.T) {
 	baseline := filepath.Join(t.TempDir(), "baseline.json")
 	must(os.WriteFile(baseline, []byte(`[{"id":"legacy","path":"/en/legacy/item","status":308,"redirect_to":"/en/current/item","final_status":200}]`), 0600))
 	_, err = command("verify-urls", "--site-id", site.String(), "--host-id", host.String(), "--public-origin", origin,
-		"--themes-dir", themes, "--baseline", baseline, "--pattern-redirects")
+		"--themes-dir", themes, "--baseline", baseline)
 	must(err)
 	_, err = cli("remove", "--source", source, "--expected-version", "1")
 	must(err)
