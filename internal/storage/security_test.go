@@ -36,45 +36,6 @@ func TestSecurityContract(t *testing.T) {
 	_, err = store.CreateSiteUser(ctx, otherSite, "editor", "verifier", UserGrant{Role: "admin"}, true)
 	want(err, nil)
 
-	t.Run("sign-in policy", func(t *testing.T) {
-		policy, err := store.SignInPolicy(ctx, site)
-		want(err, nil)
-		if policy != DefaultSignInPolicy() || policy.Version != 0 {
-			t.Fatalf("unexpected default policy %+v", policy)
-		}
-		changed := DefaultSignInPolicy()
-		changed.WindowMinutes, changed.AccountAttempts = 30, 3
-		_, err = store.SetSignInPolicy(ctx, site, operator, 1, changed)
-		want(err, ErrConflict)
-		invalid := changed
-		invalid.SourceAttempts = 4
-		_, err = store.SetSignInPolicy(ctx, site, operator, 0, invalid)
-		want(err, ErrInvalid)
-		saved, err := store.SetSignInPolicy(ctx, site, operator, 0, changed)
-		want(err, nil)
-		if saved.Version != 1 || saved.UpdatedBy != operator || !saved.UpdatedAt.Equal(now) {
-			t.Fatalf("unexpected saved policy %+v", saved)
-		}
-		_, err = store.SetSignInPolicy(ctx, site, operator, 0, changed)
-		want(err, ErrConflict)
-		read, err := store.SignInPolicy(ctx, site)
-		want(err, nil)
-		if read != saved {
-			t.Fatalf("read %+v, saved %+v", read, saved)
-		}
-		other, err := store.SignInPolicy(ctx, otherSite)
-		want(err, nil)
-		if other.Version != 0 {
-			t.Fatal("a policy leaked to another site")
-		}
-		changed.ResetConfirmAttempts = 50
-		saved, err = store.SetSignInPolicy(ctx, site, second, 1, changed)
-		want(err, nil)
-		if saved.Version != 2 || saved.UpdatedBy != second {
-			t.Fatalf("unexpected second save %+v", saved)
-		}
-	})
-
 	t.Run("lockouts", func(t *testing.T) {
 		window := 15 * time.Minute
 		reserve := func(site uuid.UUID, at time.Time, buckets ...SignInBucket) time.Duration {
@@ -242,13 +203,13 @@ func TestSecurityContract(t *testing.T) {
 		_ = editor
 	})
 
-	// Downgrades keep saved lists and limits by refusing to drop them. The integrator
+	// Downgrades keep saved lists by refusing to drop them. The integrator
 	// renumbers these versions with the migrations.
 	t.Run("downgrade guards", func(t *testing.T) {
 		source, err := newCoreMigrationSource(engine)
 		want(err, nil)
 		defer source.Close()
-		for version, message := range map[uint]string{230: "retained IP allow and block lists", 231: "retained sign-in limits"} {
+		for version, message := range map[uint]string{230: "retained IP allow and block lists"} {
 			down, _, err := source.ReadDown(version)
 			want(err, nil)
 			if engine == PostgreSQL {

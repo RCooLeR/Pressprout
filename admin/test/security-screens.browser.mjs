@@ -7,7 +7,7 @@ import {deskSassPlugin} from "../styles.mjs";
 import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
 
 // The Security section against a mocked API: Status with the Aegrail Gate mode switch, Traffic
-// views, IP lists (own-network confirmation, removal), Rate limits (versioned save, conflict, Gate
+// views, IP lists (own-network confirmation, removal), Rate limits (built-in limits, Gate
 // rates), Login security (lockouts, clearing, adoption), a server without Gate, an editor without
 // the operator grant, phone width and Ukrainian.
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -21,7 +21,6 @@ const siteID = id(1);
 const protection = {rate_enabled:true, requests_per_minute:600, not_found_per_minute:30, crawler_requests_per_minute:120, crawler_not_found_per_minute:10,
   login_failures:5, reset_attempts:5, window_minutes:10, lockout_minutes:30, brute_force:true, wordpress_probes:true,
   allow_ips:[], block_ips:["192.0.2.0/24"], login_paths:["/api/v1/session"], reset_paths:["/api/v1/account-recovery/request"], ignore_404:["/favicon.ico"]};
-const defaults = {window_minutes:15, account_attempts:10, source_attempts:40, reset_account_attempts:5, reset_source_attempts:30, reset_confirm_attempts:40, version:0};
 
 async function openDesk(browser, {viewport = {width:1280, height:900}, language, operate = true, gate = true, liveGate = true} = {}) {
   const [{outputFiles}, {outputFiles:css}] = await Promise.all([bundle, stylesheet]);
@@ -39,8 +38,6 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
       {time:minutesAgo(4), site_id:siteID, route:"/api/…", method:"GET", ip:"198.51.100.20", class:"other", action:"detected", status:200, rule_id:942100, request_id:"r3"},
     ],
     blocks: [{ip:"203.0.113.50", until:new Date(Date.now() + 1_200_000).toISOString(), reason:"login-failures"}, {ip:"198.51.100.21", until:new Date(Date.now() + 300_000).toISOString(), reason:"rate-limit"}],
-    policy: {...defaults},
-    staleLimits: false,
     rules: [
       {id:id(10), network:"203.0.113.0/24", action:"block", note:"Scanner", created_at:minutesAgo(600), created_by:id(900), created_by_name:"operator", hits:{count:12, last:minutesAgo(3)}},
       {id:id(11), network:"198.51.100.7/32", action:"allow", note:"Office", created_at:minutesAgo(1200)},
@@ -90,16 +87,8 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
       return reply(gateSite());
     }
     if (path === "/api/v1/security/sign-in-limits") {
-      if (method === "PUT") {
-        const version = Number(JSON.parse(request.headers()["if-match"] ?? '"-1"'));
-        if (state.staleLimits || version !== state.policy.version) {
-          state.staleLimits = false;
-          return reply({type:"urn:pressprout:problem:stale", status:409, title:"Sign-in limits have changed."}, 409, {ETag:`"${state.policy.version + 1}"`});
-        }
-        state.policy = {...request.postDataJSON(), version:version + 1, updated_at:new Date().toISOString(), updated_by:id(900)};
-      }
-      return reply({policy:state.policy, defaults, fixed:[{scope:"oidc-source", attempts:40, window_minutes:15}, {scope:"download-password-package", attempts:100, window_minutes:15}]},
-        200, {ETag:`"${state.policy.version}"`});
+      return reply({limits:[{scope:"account", attempts:10, window_minutes:15}, {scope:"source", attempts:40, window_minutes:15},
+        {scope:"oidc-source", attempts:40, window_minutes:15}, {scope:"download-password-package", attempts:100, window_minutes:15}]});
     }
     if (path === "/api/v1/security/lockouts") return reply(state.lockouts);
     const lockout = path.match(/^\/api\/v1\/security\/lockouts\/([0-9a-f-]{36})$/);
@@ -309,34 +298,17 @@ test("IP lists add networks, confirm blocking the operator's own network and rem
   }
 });
 
-test("Rate limits save with the version, keep edits on a conflict and save Gate request rates", {timeout:90_000}, async () => {
+test("Rate limits list the built-in attempt limits and save Gate request rates", {timeout:90_000}, async () => {
   const browser = await launch();
   try {
-    const {page, calls, state, errors} = await openDesk(browser);
+    const {page, calls, errors} = await openDesk(browser);
     await page.goto(origin + "/admin/security/rate-limits");
     await page.getByRole("heading", {name:"Rate limits", exact:true}).waitFor();
-    const account = page.getByLabel("Sign-in attempts per account", {exact:true});
-    assert.equal(await account.inputValue(), "10");
-    await account.fill("2");
-    await page.getByText("Enter a whole number from 3 to 100.").waitFor();
-    assert.equal(await button(page, "Save changes").isDisabled(), true);
-    await account.fill("6");
-    await button(page, "Save changes").click();
-    await page.getByText("Sign-in limits saved.").waitFor();
-    const save = calls.findLast(call => call.method === "PUT");
-    assert.equal(save.headers["if-match"], '"0"');
-    assert.equal(save.body.account_attempts, 6);
-    assert.equal(state.policy.version, 1);
-
-    state.staleLimits = true;
-    await page.getByLabel("Counting window (minutes)", {exact:true}).fill("30");
-    await button(page, "Save changes").click();
-    await page.getByText("Sign-in limits changed elsewhere. Your edits are still here.").waitFor();
-    assert.equal(await page.getByLabel("Counting window (minutes)", {exact:true}).inputValue(), "30");
-    await button(page, "Use the defaults").click();
-    assert.equal(await account.inputValue(), "10");
-
-    await page.getByRole("table", {name:"Fixed limits"}).getByText("Linked sign-in, per address", {exact:true}).waitFor();
+    // The limits are built in: listed, not edited.
+    const limits = page.getByRole("table", {name:"Fixed limits"});
+    await limits.getByText("Sign-in, per account", {exact:true}).waitFor();
+    await limits.getByText("Linked sign-in, per address", {exact:true}).waitFor();
+    assert.equal(await page.getByLabel("Sign-in attempts per account", {exact:true}).count(), 0);
     const rate = page.getByLabel("Requests per minute per address", {exact:true});
     await rate.fill("900");
     await button(page, "Save request rates").click();

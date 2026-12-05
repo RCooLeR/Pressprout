@@ -3,14 +3,8 @@ import {api, APIError} from "../../api";
 // The Security section's own endpoints (sign-in limits, lockouts, authenticator adoption, IP
 // lists) and the Aegrail Gate state endpoint, which answers JSON with Accept: application/json.
 
-export interface SignInPolicy {
-  window_minutes: number; account_attempts: number; source_attempts: number;
-  reset_account_attempts: number; reset_source_attempts: number; reset_confirm_attempts: number;
-  version: number; updated_at?: string; updated_by?: string;
-}
-export type SignInPolicyValues = Omit<SignInPolicy, "version" | "updated_at" | "updated_by">;
 export interface FixedLimit {scope: string; attempts: number; window_minutes: number;}
-export interface SignInLimits {policy: SignInPolicy; defaults: SignInPolicy; fixed: FixedLimit[];}
+export interface SignInLimits {limits: FixedLimit[];}
 
 export interface LockedAccount {user_id: string; username: string; scope: "account" | "password-reset-account"; attempts: number; limit: number; until: string;}
 export interface LockoutReport {checked_at: string; accounts: LockedAccount[]; scopes: Record<string, number>; unscoped: number;}
@@ -50,8 +44,6 @@ export interface IPLists {
 }
 
 export const signInLimits = (signal?: AbortSignal) => api<SignInLimits>("/security/sign-in-limits", "GET", undefined, undefined, signal);
-export const saveSignInLimits = (values: SignInPolicyValues, version: number) =>
-  api<SignInLimits>("/security/sign-in-limits", "PUT", values, version);
 export const lockouts = (signal?: AbortSignal) => api<LockoutReport>("/security/lockouts", "GET", undefined, undefined, signal);
 export const clearLockout = (userID: string) => api<null>(`/security/lockouts/${encodeURIComponent(userID)}`, "DELETE");
 export const authenticatorAdoption = (signal?: AbortSignal) => api<AuthenticatorAdoption>("/security/authenticators", "GET", undefined, undefined, signal);

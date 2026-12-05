@@ -8882,64 +8882,12 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Read the attempt limits of password sign-in and account recovery",
-        "description": "Requires a site-wide operator grant. Every limit counts attempts in one fixed window that starts with the first attempt; a bucket that reaches its limit refuses attempts until the window ends. Version 0 is the built-in default before the first save. fixed lists the built-in limits of linked sign-in and password-protected articles and downloads, which this policy does not change. The ETag carries the version.",
+        "description": "Requires a site-wide operator grant. The limits are built in and the same for every site. Every limit counts attempts in one fixed window that starts with the first attempt; a bucket that reaches its limit refuses attempts until the window ends.",
         "responses": {
           "200": {
-            "description": "Current limits, the defaults and the fixed limits",
-            "headers": {"ETag": {"description": "The policy version.", "schema": {"type": "string"}}},
+            "description": "Every attempt limit",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SignInLimits"}}}
           },
-          "default": {"$ref": "#/components/responses/Problem"}
-        }
-      },
-      "put": {
-        "operationId": "setSignInLimits",
-        "x-pressprout-operation": {
-          "version": 1,
-          "domain": "security",
-          "credential": "cookie_session",
-          "scope": "site",
-          "interaction": "business",
-          "effects": [
-            "state_write"
-          ],
-          "preconditions": [
-            "admin_origin",
-            "if_match"
-          ],
-          "replay": "conditional_version",
-          "registration": "base",
-          "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
-        },
-        "summary": "Change the attempt limits of password sign-in and account recovery",
-        "description": "Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). Attempts already counted stay, so a change never grants a fresh allowance; a lower limit applies from the next attempt. A stale version returns 409 with the current ETag.",
-        "parameters": [{"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}}],
-        "requestBody": {
-          "required": true,
-          "content": {"application/json": {"schema": {
-            "type": "object", "additionalProperties": false,
-            "required": ["window_minutes", "account_attempts", "source_attempts", "reset_account_attempts", "reset_source_attempts", "reset_confirm_attempts"],
-            "properties": {
-              "window_minutes": {"type": "integer", "minimum": 1, "maximum": 1440, "description": "The counting window of every limit, also the longest lockout."},
-              "account_attempts": {"type": "integer", "minimum": 3, "maximum": 100, "description": "Sign-in attempts per account name."},
-              "source_attempts": {"type": "integer", "minimum": 5, "maximum": 1000, "description": "Sign-in attempts per client address. Allow-listed networks skip this limit."},
-              "reset_account_attempts": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Password reset requests per account name."},
-              "reset_source_attempts": {"type": "integer", "minimum": 5, "maximum": 1000, "description": "Password reset requests per client address."},
-              "reset_confirm_attempts": {"type": "integer", "minimum": 5, "maximum": 1000, "description": "New-password submissions per client address."}
-            }
-          }}}
-        },
-        "responses": {
-          "200": {
-            "description": "Saved limits",
-            "headers": {"ETag": {"description": "The new policy version.", "schema": {"type": "string"}}},
-            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SignInLimits"}}}
-          },
-          "409": {"$ref": "#/components/responses/Problem"},
-          "422": {"$ref": "#/components/responses/Problem"},
-          "428": {"$ref": "#/components/responses/Problem"},
           "default": {"$ref": "#/components/responses/Problem"}
         }
       }
@@ -17803,31 +17751,14 @@
           "version": {"type": "integer", "minimum": 0}
         }
       },
-      "SignInPolicy": {
-        "type": "object",
-        "required": ["window_minutes", "account_attempts", "source_attempts", "reset_account_attempts", "reset_source_attempts", "reset_confirm_attempts", "version"],
-        "properties": {
-          "window_minutes": {"type": "integer", "minimum": 1, "maximum": 1440},
-          "account_attempts": {"type": "integer", "minimum": 3, "maximum": 100},
-          "source_attempts": {"type": "integer", "minimum": 5, "maximum": 1000},
-          "reset_account_attempts": {"type": "integer", "minimum": 1, "maximum": 100},
-          "reset_source_attempts": {"type": "integer", "minimum": 5, "maximum": 1000},
-          "reset_confirm_attempts": {"type": "integer", "minimum": 5, "maximum": 1000},
-          "version": {"type": "integer", "minimum": 0},
-          "updated_at": {"type": "string", "format": "date-time"},
-          "updated_by": {"type": "string", "format": "uuid"}
-        }
-      },
       "SignInLimits": {
         "type": "object",
-        "required": ["policy", "defaults", "fixed"],
+        "required": ["limits"],
         "properties": {
-          "policy": {"$ref": "#/components/schemas/SignInPolicy"},
-          "defaults": {"$ref": "#/components/schemas/SignInPolicy"},
-          "fixed": {"type": "array", "items": {
+          "limits": {"type": "array", "items": {
             "type": "object", "required": ["scope", "attempts", "window_minutes"],
             "properties": {
-              "scope": {"type": "string", "description": "oidc-source, article-password-source, article-password-edition, download-password-source or download-password-package."},
+              "scope": {"type": "string", "description": "account, source, password-reset-account, password-reset-source, password-reset-confirm, oidc-source, article-password-source, article-password-edition, download-password-source or download-password-package."},
               "attempts": {"type": "integer"},
               "window_minutes": {"type": "integer"}
             }
