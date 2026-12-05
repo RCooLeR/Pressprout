@@ -24,13 +24,15 @@ type Input struct {
 	ReceiptRetentionDays int                       `json:"receipt_retention_days"`
 	Services             []consent.Service         `json:"services"`
 	Regional             *consent.RegionalPolicy   `json:"regional"`
+	// Vendors is optional; omitting it, or sending null, stores basic mode.
+	Vendors *consent.VendorSettings `json:"vendors"`
 }
 
 func (i Input) Setting() (storage.ConsentSetting, error) {
 	if i.Enabled == nil {
 		return storage.ConsentSetting{}, storage.ErrInvalid
 	}
-	return storage.ConsentSetting{Enabled: *i.Enabled, Notices: i.Notices, ChoiceTTLDays: i.ChoiceTTLDays, ReceiptRetentionDays: i.ReceiptRetentionDays, Services: i.Services, Regional: i.Regional}, nil
+	return storage.ConsentSetting{Enabled: *i.Enabled, Notices: i.Notices, ChoiceTTLDays: i.ChoiceTTLDays, ReceiptRetentionDays: i.ReceiptRetentionDays, Services: i.Services, Regional: i.Regional, Vendors: i.Vendors}, nil
 }
 
 type Settings struct {

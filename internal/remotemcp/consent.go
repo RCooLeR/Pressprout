@@ -22,7 +22,12 @@ type consentInput struct {
 	ReceiptRetentionDays int                       `json:"receipt_retention_days"`
 	Services             []consent.Service         `json:"services"`
 	Regional             *consent.RegionalPolicy   `json:"regional"`
+	Vendors              *consent.VendorSettings   `json:"vendors"`
 }
+
+// consentServiceKinds are the service kinds an operator may declare: the generic
+// loaders and the built-in vendor adapters. GA4 stays with measurement settings.
+var consentServiceKinds = []string{"iframe", "script", "custom", "gtm", "google_ads", "clarity", "uet", "meta_pixel", "tiktok_pixel", "linkedin_insight", "youtube", "google_maps"}
 
 func consentInputFields(op string) (map[string]any, []string) {
 	fields := map[string]any{}
@@ -38,7 +43,7 @@ func consentInputFields(op string) (map[string]any, []string) {
 	notice := object(map[string]any{"title": text(120), "description": text(4000), "privacy_url": text(2048)}, "title", "description", "privacy_url")
 	decl := object(map[string]any{"name": text(128), "type": map[string]any{"type": "string", "enum": []string{"cookie", "localStorage"}}, "domain": text(253), "path": text(512)}, "name", "type")
 	processing := object(map[string]any{"sale": map[string]any{"type": "boolean"}, "sharing": map[string]any{"type": "boolean"}, "targeted_advertising": map[string]any{"type": "boolean"}, "sensitive_data": map[string]any{"type": "boolean"}}, "sale", "sharing", "targeted_advertising", "sensitive_data")
-	service := object(map[string]any{"id": text(64), "name": text(120), "description": text(4000), "provider": text(200), "category": map[string]any{"type": "string", "enum": []string{"preferences", "analytics", "marketing"}}, "kind": map[string]any{"type": "string", "enum": []string{"iframe", "script", "custom"}}, "destination": text(2048), "measurement_id": text(34), "policy_url": text(2048), "storage": map[string]any{"type": "array", "maxItems": 32, "items": decl}, "processing": processing}, "id", "name", "description", "provider", "category", "kind", "policy_url", "storage")
+	service := object(map[string]any{"id": text(64), "name": text(120), "description": text(4000), "provider": text(200), "category": map[string]any{"type": "string", "enum": []string{"preferences", "analytics", "marketing"}}, "kind": map[string]any{"type": "string", "enum": consentServiceKinds}, "destination": text(2048), "measurement_id": text(34), "tag_id": text(40), "policy_url": text(2048), "storage": map[string]any{"type": "array", "maxItems": 32, "items": decl}, "processing": processing}, "id", "name", "description", "provider", "category", "kind", "policy_url", "storage")
 	rights := object(map[string]any{"request_url": text(2048), "appeal_url": text(2048)})
 	regional := object(map[string]any{"rules_version": map[string]any{"type": "string"}, "applicable_profiles": map[string]any{"type": "array", "maxItems": 32, "uniqueItems": true, "items": text(64)}, "notices": map[string]any{"type": "object", "maxProperties": 32, "additionalProperties": map[string]any{"type": "object", "maxProperties": 20, "additionalProperties": notice}}, "rights": map[string]any{"type": "object", "maxProperties": 20, "additionalProperties": rights}}, "rules_version", "applicable_profiles")
 	fields["notices"] = map[string]any{"type": "object", "minProperties": 1, "maxProperties": 20, "additionalProperties": notice}
@@ -46,6 +51,13 @@ func consentInputFields(op string) (map[string]any, []string) {
 	fields["receipt_retention_days"] = map[string]any{"type": "integer", "minimum": 1, "maximum": 3650}
 	fields["services"] = map[string]any{"type": "array", "maxItems": 64, "items": service}
 	fields["regional"] = map[string]any{"anyOf": []any{regional, map[string]any{"type": "null"}}}
+	regionDefault := object(map[string]any{"regions": map[string]any{"type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true, "items": text(6)},
+		"granted": map[string]any{"type": "array", "minItems": 1, "uniqueItems": true, "items": map[string]any{"type": "string", "enum": []string{"ad_storage", "ad_user_data", "ad_personalization", "analytics_storage", "functionality_storage", "personalization_storage"}}}}, "regions", "granted")
+	google := object(map[string]any{"ga4_delivery": map[string]any{"type": "string", "enum": []string{consent.GA4DeliveryDirect, consent.GA4DeliveryGTM}},
+		"wait_for_update_ms": map[string]any{"type": "integer", "minimum": 0, "maximum": 10000}, "ads_data_redaction": map[string]any{"type": "boolean"},
+		"url_passthrough": map[string]any{"type": "boolean"}, "region_defaults": map[string]any{"type": "array", "maxItems": 20, "items": regionDefault}})
+	vendors := object(map[string]any{"mode": map[string]any{"type": "string", "enum": []string{consent.VendorModeBasic, consent.VendorModeAdvanced}}, "google": google}, "mode")
+	fields["vendors"] = map[string]any{"anyOf": []any{vendors, map[string]any{"type": "null"}}}
 	return fields, []string{"if_match", "enabled", "notices", "choice_ttl_days", "receipt_retention_days", "services"}
 }
 func parseConsentInput(op string, raw []byte) (consentInput, error) {
@@ -62,7 +74,7 @@ func parseConsentInput(op string, raw []byte) (consentInput, error) {
 	}
 	fields, required := consentInputFields(op)
 	for name, value := range supplied {
-		if _, ok := fields[name]; !ok || (name != "regional" && bytes.Equal(bytes.TrimSpace(value), []byte("null"))) {
+		if _, ok := fields[name]; !ok || (name != "regional" && name != "vendors" && bytes.Equal(bytes.TrimSpace(value), []byte("null"))) {
 			return consentInput{}, storage.ErrInvalid
 		}
 	}
@@ -75,8 +87,10 @@ func parseConsentInput(op string, raw []byte) (consentInput, error) {
 	if json.Unmarshal(raw, &value) != nil {
 		return consentInput{}, storage.ErrInvalid
 	}
-	if value["regional"] == nil {
-		delete(value, "regional")
+	for _, nullable := range []string{"regional", "vendors"} {
+		if value[nullable] == nil {
+			delete(value, nullable)
+		}
 	}
 	if hasConsentNull(value) {
 		return consentInput{}, storage.ErrInvalid
@@ -146,7 +160,7 @@ func (s *Server) consentTool(ctx context.Context, remote storage.RemoteMCPAuthor
 		if e != nil || expected < 0 || strongDraftTag(expected) != input.IfMatch {
 			return toolFailure("Use the current strong consent settings ETag."), nil
 		}
-		setting, e := (consentservice.Input{Enabled: input.Enabled, Notices: input.Notices, ChoiceTTLDays: input.ChoiceTTLDays, ReceiptRetentionDays: input.ReceiptRetentionDays, Services: input.Services, Regional: input.Regional}).Setting()
+		setting, e := (consentservice.Input{Enabled: input.Enabled, Notices: input.Notices, ChoiceTTLDays: input.ChoiceTTLDays, ReceiptRetentionDays: input.ReceiptRetentionDays, Services: input.Services, Regional: input.Regional, Vendors: input.Vendors}).Setting()
 		if e != nil {
 			return toolFailure("Invalid consent settings."), nil
 		}
