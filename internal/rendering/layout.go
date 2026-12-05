@@ -63,15 +63,17 @@ func readLocalThemeOptions(root *os.Root) (ThemeOptions, error) {
 	// Direct-directory themes read their layout and menu declarations. Other
 	// installed-package metadata has no effect in the local loader.
 	var manifest struct {
-		Collections  map[string]CollectionQuery    `json:"collections"`
-		Layouts      map[string]string             `json:"layouts"`
-		Navigation   NavigationDeclarations        `json:"navigation"`
-		ArchivePages map[string]ArchivePageBinding `json:"archive_pages"`
+		Collections    map[string]CollectionQuery    `json:"collections"`
+		Layouts        map[string]string             `json:"layouts"`
+		Navigation     NavigationDeclarations        `json:"navigation"`
+		ArchivePages   map[string]ArchivePageBinding `json:"archive_pages"`
+		SectionLayouts map[string]SectionLayout      `json:"section_layouts"`
 	}
 	if err := json.Unmarshal([]byte(raw), &manifest); err != nil {
 		return ThemeOptions{}, fmt.Errorf("read local theme.json: %w", err)
 	}
-	return ThemeOptions{Collections: manifest.Collections, Layouts: manifest.Layouts, Navigation: manifest.Navigation, ArchivePages: manifest.ArchivePages}, nil
+	return ThemeOptions{Collections: manifest.Collections, Layouts: manifest.Layouts, Navigation: manifest.Navigation, ArchivePages: manifest.ArchivePages,
+		SectionLayouts: manifest.SectionLayouts}, nil
 }
 
 func validLayoutLabel(label string) bool {

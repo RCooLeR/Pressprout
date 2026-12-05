@@ -401,7 +401,7 @@ func (h *publicHandler) servePage(w http.ResponseWriter, r *http.Request, page s
 		outcome = "typed_archive_page"
 		return
 	}
-	entry := theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey)
+	entry := theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey, page.Section.Layout)
 	page.Navigation, err = h.navigation.links(ctx, page.Locale, theme.NavigationMenu(entry))
 	if err != nil {
 		publicReadError(w, r, err)
@@ -413,7 +413,7 @@ func (h *publicHandler) servePage(w http.ResponseWriter, r *http.Request, page s
 	}
 	value, err := h.renderPage(ctx, page, canonical, theme, "", false, measurementEligibleRequest(r))
 	if capture != nil {
-		traceTemplate(capture, time.Since(started), theme, page.Locale, theme.ArticleLookup(page.ContentID, page.TypeKey, page.LayoutKey))
+		traceTemplate(capture, time.Since(started), theme, page.Locale, theme.ArticleLookup(page.ContentID, page.TypeKey, page.LayoutKey, page.Section.Layout))
 	}
 	if err != nil {
 		if errors.Is(err, errModuleBlockRead) {
@@ -504,7 +504,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	if page.PublicAggregates != nil && requireDeclared {
 		return representation{}, errUnknownDependencies
 	}
-	entry := theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey)
+	entry := theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey, page.Section.Layout)
 	collections, err := h.articleCollections(ctx, page, theme.CollectionsFor(entry), requireDeclared)
 	if err != nil {
 		return representation{}, err
@@ -624,7 +624,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 			}
 		}
 		breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: page.Title, URL: canonical})
-		if theme.ArticleUsesBreadcrumbs(page.ContentID, page.TypeKey, page.LayoutKey) {
+		if theme.ArticleUsesBreadcrumbs(page.ContentID, page.TypeKey, page.LayoutKey, page.Section.Layout) {
 			metadata.Breadcrumbs = breadcrumbs
 		}
 	}
@@ -665,6 +665,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Navigation: page.Navigation, PublishedAt: page.PublishedAt,
 		Title: page.Title, Locale: page.Locale, CanonicalURL: canonical,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
+		PageTree: page.PageTree, SiteSection: page.SiteSection,
 		Head: head, Consent: h.consentSlot(measurementEligible), Measurement: h.measurementSlot(measurementEligible), TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, PreparedBlocks: prepared, Fields: page.Fields, ModuleFields: page.ModuleFields,
 	})
 	if err != nil {
@@ -679,7 +680,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	robots := seo.PublicRobots(override)
 	fmt.Fprintf(digest, "%s\n%s\n", page.Locale, robots)
 	digest.Write(body.Bytes())
-	name := theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey)
+	name := theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey, page.Section.Layout)
 	return representation{
 		aggregates: page.PublicAggregates,
 		body:       body.Bytes(), language: page.Locale, robots: robots, etag: fmt.Sprintf(`"%x"`, digest.Sum(nil)),

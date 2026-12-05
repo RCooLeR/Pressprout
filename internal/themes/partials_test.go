@@ -113,18 +113,18 @@ func TestInheritedPartialsRespectEntrySpecificity(t *testing.T) {
 			t.Fatalf("%s %s rendered %q, want %q, err=%v", tc.ref.ID, tc.typ, out.String(), tc.want, err)
 		}
 		id := uuid.New()
-		lookup := r.ArticleLookup(id, tc.typ, "")
+		lookup := r.ArticleLookup(id, tc.typ, "", "")
 		wantCandidates := []string{"content-" + id.String() + ".html", "single-" + tc.typ + ".html"}
 		if tc.typ == "book" {
 			wantCandidates = append(wantCandidates, "single.html")
 		}
-		if lookup.Entry != r.ArticleTemplateName(id, tc.typ, "") || lookup.Source != tc.source ||
+		if lookup.Entry != r.ArticleTemplateName(id, tc.typ, "", "") || lookup.Source != tc.source ||
 			!slices.Equal(lookup.Candidates, wantCandidates) || !slices.Equal(lookup.Packages, tc.packages) ||
 			!slices.Equal(lookup.Dependencies, tc.deps) {
 			t.Fatalf("%s %s returned incorrect lookup: %+v", tc.ref.ID, tc.typ, lookup)
 		}
 		lookup.Packages[0], lookup.Dependencies[0], lookup.Candidates[0] = "", "", ""
-		next := r.ArticleLookup(id, tc.typ, "")
+		next := r.ArticleLookup(id, tc.typ, "", "")
 		if !slices.Equal(next.Packages, tc.packages) || !slices.Equal(next.Dependencies, tc.deps) ||
 			!slices.Equal(next.Candidates, wantCandidates) {
 			t.Fatal("lookup output mutated the renderer")

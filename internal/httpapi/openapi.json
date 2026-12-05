@@ -2332,6 +2332,540 @@
         }
       }
     },
+    "/page-tree": {
+      "get": {
+        "operationId": "getPageTree",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Read the page tree",
+        "description": "Requires draft access (content, SEO or publishing) in any language. Lists the placed translation groups (parents before children, siblings in order) with each language's draft title, published path and state, up to 500 pages outside the tree, and the site sections. The ETag is the tree version every move expects.",
+        "responses": {
+          "200": {
+            "description": "The page tree",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong page tree version."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageTree"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/page-tree/{group}": {
+      "parameters": [
+        {
+          "name": "group",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": "Translation group of the article in every language."
+        }
+      ],
+      "put": {
+        "operationId": "placePageTreeNode",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "if_match"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Place or move a page in the page tree",
+        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Places the translation group under a parent (omit it for the top level) at a position among the new siblings, clamped to the end, with its descendants. A move never changes a published path and creates no revision.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/origin"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Strong quoted page tree version from the last read."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "parent_group_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Parent translation group; omit or send the zero UUID for the top level."
+                  },
+                  "position": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Index among the new siblings."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The tree version after the move",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong page tree version."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageTreeVersion"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The translation group is not in this site"
+          },
+          "412": {
+            "description": "The tree changed; the ETag carries the current version"
+          },
+          "422": {
+            "description": "The parent is outside the tree, the page itself or below it, or the move would exceed eight levels or 2000 pages"
+          },
+          "428": {
+            "description": "A page tree version is required"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removePageTreeNode",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "if_match"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Remove a page from the page tree",
+        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Its children move up into its place in order. The root of a site section stays until the section is deleted.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/origin"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Strong quoted page tree version from the last read."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tree version after the removal",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong page tree version."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageTreeVersion"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The translation group is not in the tree"
+          },
+          "409": {
+            "description": "The page is the root of a site section"
+          },
+          "412": {
+            "description": "The tree changed; the ETag carries the current version"
+          },
+          "428": {
+            "description": "A page tree version is required"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/site-sections": {
+      "get": {
+        "operationId": "listSiteSections",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "List site sections and what the active theme offers them",
+        "description": "Requires draft access (content, SEO or publishing) in any language. Returns the sections in key order and the active theme's section layouts, token sets and tokens.",
+        "responses": {
+          "200": {
+            "description": "Sections and theme declarations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSectionList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createSiteSection",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Make a page in the tree the root of a site section",
+        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. Empty layout, token set and navigation inherit from the enclosing section, then the theme default.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSectionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new section",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong section version."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSection"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The key is taken, the page is already a section root, or a member type belongs to another section"
+          },
+          "422": {
+            "description": "Invalid settings, or the root is not in the page tree"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/site-sections/{key}": {
+      "parameters": [
+        {
+          "name": "key",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/SiteSectionKey"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getSiteSection",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Read a site section",
+        "description": "Requires draft access (content, SEO or publishing) in any language.",
+        "responses": {
+          "200": {
+            "description": "The section",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong section version."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSection"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such section"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateSiteSection",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "if_match"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Change a site section's settings",
+        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. The key and root page stay.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/origin"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Strong quoted section version."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSectionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved section",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong section version."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSection"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A member type belongs to another section"
+          },
+          "412": {
+            "description": "The section changed"
+          },
+          "422": {
+            "description": "Invalid settings, or a changed key or root"
+          },
+          "428": {
+            "description": "A section version is required"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSiteSection",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "if_match"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Delete a site section",
+        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. The root page and its subtree stay in the tree.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/origin"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Strong quoted section version."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "412": {
+            "description": "The section changed"
+          },
+          "428": {
+            "description": "A section version is required"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/federation": {
       "get":{
         "operationId":"getFederationStatus",
@@ -15017,6 +15551,349 @@
 }
 },
     "schemas": {
+      "PageTreeVersion": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "PageTreeItem": {
+        "type": "object",
+        "required": [
+          "content_id",
+          "locale",
+          "title",
+          "draft_revision"
+        ],
+        "properties": {
+          "content_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "Draft title."
+          },
+          "path": {
+            "type": "string",
+            "description": "Published canonical path."
+          },
+          "draft_revision": {
+            "type": "integer"
+          },
+          "published_revision": {
+            "type": "integer"
+          },
+          "scheduled": {
+            "type": "boolean"
+          },
+          "trashed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PageTreeNode": {
+        "type": "object",
+        "required": [
+          "translation_group_id",
+          "ordinal",
+          "type_id",
+          "items"
+        ],
+        "properties": {
+          "translation_group_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parent_group_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ordinal": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageTreeItem"
+            }
+          }
+        }
+      },
+      "PageTree": {
+        "type": "object",
+        "required": [
+          "version",
+          "nodes",
+          "outside",
+          "sections"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "nodes": {
+            "type": "array",
+            "maxItems": 2000,
+            "items": {
+              "$ref": "#/components/schemas/PageTreeNode"
+            }
+          },
+          "outside": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "Pages not placed in the tree.",
+            "items": {
+              "$ref": "#/components/schemas/PageTreeNode"
+            }
+          },
+          "outside_truncated": {
+            "type": "boolean"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteSection"
+            }
+          }
+        }
+      },
+      "SiteSectionKey": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+        "maxLength": 48
+      },
+      "SiteSection": {
+        "type": "object",
+        "required": [
+          "key",
+          "root_group_id",
+          "type_ids",
+          "version",
+          "updated_by",
+          "updated_at"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/SiteSectionKey"
+          },
+          "root_group_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "layout": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Section layout key the theme declares; empty inherits."
+          },
+          "token_set": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Token set key the theme declares; empty inherits."
+          },
+          "navigation": {
+            "type": "string",
+            "enum": [
+              "",
+              "tree",
+              "menu",
+              "none"
+            ],
+            "description": "Empty inherits; tree lists the section's pages; menu shows the saved menu menu_key in the page's language."
+          },
+          "menu_key": {
+            "$ref": "#/components/schemas/NavigationMenuKey"
+          },
+          "type_ids": {
+            "type": "array",
+            "maxItems": 32,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Types whose articles belong to the section outside the tree; never pages or reusable sections."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "updated_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SiteSectionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/SiteSectionKey"
+          },
+          "root_group_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required on creation; on a change it must stay the same."
+          },
+          "layout": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Section layout key the theme declares; empty inherits."
+          },
+          "token_set": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Token set key the theme declares; empty inherits."
+          },
+          "navigation": {
+            "type": "string",
+            "enum": [
+              "",
+              "tree",
+              "menu",
+              "none"
+            ],
+            "description": "Empty inherits; tree lists the section's pages; menu shows the saved menu menu_key in the page's language."
+          },
+          "menu_key": {
+            "$ref": "#/components/schemas/NavigationMenuKey"
+          },
+          "type_ids": {
+            "type": "array",
+            "maxItems": 32,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Types whose articles belong to the section outside the tree; never pages or reusable sections."
+          }
+        }
+      },
+      "SiteSectionList": {
+        "type": "object",
+        "required": [
+          "sections",
+          "theme"
+        ],
+        "properties": {
+          "sections": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "$ref": "#/components/schemas/SiteSection"
+            }
+          },
+          "theme": {
+            "type": "object",
+            "required": [
+              "section_layouts",
+              "token_sets",
+              "tokens"
+            ],
+            "properties": {
+              "section_layouts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "token_set": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "token_sets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "label",
+                    "values"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "values": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "tokens": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "type",
+                    "label",
+                    "value"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "TranslationDraftFields": {"type":"object","properties":{"module_overrides":{"$ref":"#/components/schemas/ModuleOverrideChanges"},"title":{"type":"string"},"featured_image_version_id":{"$ref":"#/components/schemas/FeaturedImageSelection"},"slug":{"type":"string"},"body":{"description":"Native documents use pressprout.blocks version 1. A core.image block pins a media version and retains plain alt text (up to 2048 UTF-8 bytes) and a plain caption (up to 8192 bytes). Both strings may be empty. Its block ID identifies the occurrence. The server resolves public or preview URLs after checking inline approval.","if":{"type":"object","required":["format","version"],"properties":{"format":{"const":"pressprout.blocks"},"version":{"const":1}}},"then":{"properties":{"seo":{"$ref":"#/components/schemas/RevisionSEO"},"sticky":{"type":"boolean","default":false,"description":"Set true on a built-in Post to pin the selected revision in the main archive and configured posts page when published. Each language edition has its own setting."}}},"examples":[{"format":"pressprout.blocks","version":1,"seo":{"social_title":"Reading room guide","twitter_title":"Inside the reading room","max_snippet":0},"blocks":[{"id":"019ac000-0000-7000-8000-000000000051","type":"core.image","version":1,"attrs":{"version_id":"019ac000-0000-7000-8000-000000000078","alt":"The reading room on the ground floor","caption":""}}]}]},"values":{"type":["array","null"],"items":{"$ref":"#/components/schemas/Value"}},"term_ids":{"type":["array","null"],"items":{"type":"string","format":"uuid"},"description":"Stable term IDs. Omission preserves assignments on an update. An empty array clears them."}},"required":["title","slug","body"]},
       "CrawlerReadinessReport": {
         "type": "object",

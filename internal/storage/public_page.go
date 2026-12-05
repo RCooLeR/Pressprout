@@ -30,6 +30,12 @@ type PublicPage struct {
 	SEOSettings                             content.SiteSEO
 	Documentation                           *PublicDocumentationIdentity
 	PublicAggregates                        *PublicAggregatePage
+	// PageTree and SiteSection are set when the article is placed in the page
+	// tree or belongs to a site section (Section in the gate).
+	PageTree    *content.PageTreeView
+	SiteSection *content.SiteSectionView
+	// Section is the gate's resolved placement.
+	Section SiteSectionPlacement
 }
 
 // LookupPublicPage reads the selected revision and its eligible language

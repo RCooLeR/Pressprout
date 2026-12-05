@@ -88,6 +88,28 @@
           "locator": "reading-css"
         }
       ]
+    },
+    {
+      "id": "site-sections",
+      "statement": "A theme can declare section_layouts, each with a label and an optional token_set, and token_sets, each with a label and values for declared tokens. A site section chooses one of each. Its articles then try section-{layout}-single-{type}.html and section-{layout}-single.html after a named layout and the content-ID override, and .TokensURL names the generated tokens-{set} stylesheet. Templates read .SiteSection and .PageTree. Each value comes from the nearest site section that sets it, then the theme default.",
+      "evidence": [
+        {
+          "path": "internal/themes/site_sections.go",
+          "locator": "validOwnSectionDeclarations; mergeSectionDeclarations; tokenSetStylesheets"
+        },
+        {
+          "path": "internal/rendering/site_section.go",
+          "locator": "sectionEntryName; sectionTypeEntryName; tokensURL"
+        },
+        {
+          "path": "internal/rendering/render.go",
+          "locator": "entry; presentation"
+        },
+        {
+          "path": "internal/storage/site_sections.go",
+          "locator": "resolveSiteSection"
+        }
+      ]
     }
   ]
 }

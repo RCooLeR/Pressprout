@@ -56,7 +56,12 @@ func (s *Store) navigationLinks(ctx context.Context, tx *sql.Tx, site, host uuid
 	if err != nil {
 		return nil, err
 	}
-	started = time.Now()
+	return s.navigationMenuLinks(ctx, tx, site, host, locale, key)
+}
+
+// navigationMenuLinks loads a saved menu by its own key, without a location.
+func (s *Store) navigationMenuLinks(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, locale, key string) ([]content.NavigationLink, error) {
+	started := time.Now()
 	menu, err := s.readNavigationMenu(ctx, tx, site, locale, key)
 	diagnostics.SQL(ctx, "public_navigation_definition", readNavigationMenuSQL, started)
 	if err != nil || len(menu.Entries) == 0 {

@@ -82,7 +82,7 @@ func NewPasswordArticleRenderer(store PasswordArticleReader, themes func(context
 			if theme == nil {
 				return "", errors.New("no theme for protected article")
 			}
-			return theme.NavigationMenu(theme.ArticleTemplateName(gate.Item.ContentID, gate.TypeKey, gate.LayoutKey)), nil
+			return theme.NavigationMenu(theme.ArticleTemplateName(gate.Item.ContentID, gate.TypeKey, gate.LayoutKey, gate.Section.Layout)), nil
 		})
 		if err != nil {
 			passwordArticleReadError(w, r, err)
@@ -108,6 +108,7 @@ func renderPasswordArticle(ctx context.Context, theme *rendering.Renderer, modul
 		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Navigation: page.Navigation,
 		Title: page.Title, Locale: page.Locale, TypeKey: page.TypeKey, Revision: page.Revision, PublishedAt: page.PublishedAt,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
+		PageTree: page.PageTree, SiteSection: page.SiteSection,
 		Body: page.Body, Fields: page.Fields,
 		Head: template.HTML("<title>" + template.HTMLEscapeString(page.Title) + `</title><meta name="robots" content="noindex, nofollow, noarchive">`),
 	}

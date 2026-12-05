@@ -47,7 +47,7 @@ func TestTemplateLookupSharesPageSelection(t *testing.T) {
 		assert(r.ArchiveLookup(test.page), name, "templates/"+name, test.candidates, test.deps)
 	}
 	id := uuid.New()
-	assert(r.ArticleLookup(id, "story", "brief"), r.ArticleTemplateName(id, "story", "brief"), "templates/layout-brief.html",
+	assert(r.ArticleLookup(id, "story", "brief", ""), r.ArticleTemplateName(id, "story", "brief", ""), "templates/layout-brief.html",
 		[]string{"layout-brief.html"}, nil)
 	assert(r.NotFoundLookup(), r.NotFoundTemplateName(), "templates/index.html",
 		[]string{"404.html", "index.html"}, []string{"partials/index.html"})

@@ -120,6 +120,7 @@ A **dependency generation** is a counter for an input that many pages share. The
 | `alternates`, per translation group | A public-state or route change of any member | Language alternates on a detail page |
 | `navigation`, per site, locale and menu key or theme location | A menu edit or deletion, a publication transition of an article or term referenced by that menu, or a change of the menu a location shows; a menu's change also moves the counter of every location that shows it | The article or archive template that declares that key. The article cache reads its generation alongside settings and alternates. |
 | `taxonomy`, per site and locale | A change to a term's label, slug or hierarchy | Term archives and term lists |
+| `tree`, per site | A page tree move, placement or removal, a site section change, and a purge that removes a placed group | Articles placed in the page tree or claimed by a site section; they also read their locale's `content` counter, because tree navigation shows other pages' published titles and paths. A section showing a saved menu also reads that menu's `navigation` counter. |
 | `settings`, per site | Site settings (General settings included), SEO defaults, host configuration and a moved or disabled type archive | Every page |
 | `access`, per site | A role, grant or membership change | Cached capability sets |
 

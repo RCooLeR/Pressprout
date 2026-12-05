@@ -97,6 +97,30 @@ A child inherits its parent's tokens and may replace the `label` or `value` of e
 
 Tokens belong to theme API 1.0 like the other optional manifest fields: an older 1.0 host rejects a manifest that declares them.
 
+### Site sections
+
+A site section gives a subtree of the page tree its own layout family, token set and navigation, so a microsite such as "Highly Cited Researchers" keeps one look across all its pages without per-site code. Editors build the tree and sections in the desk (Pages › Page tree and Pages › Site sections); the theme declares what they can choose:
+
+```json
+{
+  "section_layouts": {
+    "campaign": { "label": "Campaign microsite", "token_set": "campaign" }
+  },
+  "token_sets": {
+    "campaign": { "label": "Campaign", "values": { "accent": "#00bb55" } }
+  }
+}
+```
+
+- A key is lowercase words joined by single hyphens, up to 48 characters, and a label is plain text up to 120 characters. A release chain declares at most 32 section layouts and 32 token sets. A child inherits both maps and can replace an entry by key.
+- A token set overrides tokens the release chain declares, each value in its type's canonical form. A section layout's `token_set` must name a declared set; its pages use it unless their section chooses another.
+- The host writes one complete stylesheet per set, the release's merged tokens with the set's values on top, under the reserved asset name `tokens-{set}`. Customize values still apply to the tokens a set leaves alone. Authors cannot declare assets named `tokens-*`.
+- A layout family's templates are `section-{layout}-single-{type}.html` and `section-{layout}-single.html`. They take part in the lookup after a named layout and the content-ID override, so a page keeps its own assigned layout.
+- Each value is inherited separately: the nearest site section on the page's way up the tree that sets it, then for an article outside the tree the section that claims its type, then the theme default (no section layout, the release's tokens, the section's pages as navigation). A layout or token set the active theme does not declare renders as unset.
+- Templates read `.SiteSection`, `.PageTree` and `.TokensURL` ([presentation data](#presentation-data-and-helpers)). Helpers are compiled once per release, so `{{asset "tokens"}}` keeps naming the release's own stylesheet.
+
+Section layouts and token sets belong to theme API 1.0 like tokens: an older 1.0 host rejects a manifest that declares them.
+
 ### Consumer API compatibility
 
 The host currently implements theme API `1.0.0` and compiled extension API `1.0.0`. A theme declares its requirement in `theme_api`. A trusted Go module declares its requirement in `extension_api`. These versions are independent of the Pressprout binary and the theme or module release version.
@@ -120,7 +144,7 @@ The renderer generates the following filenames from the validated route and stop
 
 | Public page | Theme entries, most specific first |
 | --- | --- |
-| Published article | `layout-{assigned-key}.html` for a declared layout, `content-{content-uuid}.html`, `single-{type}.html`, `single.html`, `index.html` |
+| Published article | `layout-{assigned-key}.html` for a declared layout, `content-{content-uuid}.html`, then for an article in a [site section](#site-sections) whose layout family the theme declares `section-{layout}-single-{type}.html` and `section-{layout}-single.html`, then `single-{type}.html`, `single.html`, `index.html` |
 | All published articles for a locale | `archive.html`, `index.html` |
 | Published articles of one type | `archive-{type}.html`, `archive.html`, `index.html` |
 | Posts on the Page selected in Reading settings | `archive-post.html`, `archive.html`, `index.html`. The Page supplies the published title and canonical URL. The posts appear in `.Archive.Items`. |
@@ -250,6 +274,9 @@ Templates receive a versioned presentation model containing only values and revi
 | `renderBreadcrumbs .Breadcrumbs .Locale` | Render article ancestors as links in a localized navigation landmark and mark the current article with `aria-current="page"`. Each prepared step has a `.Name` and `.URL`. The helper renders nothing in private previews. |
 | `.Content.ModuleFields` | Named integers from enabled modules for the selected content type and revision. Read an optional value with `{{with index .Content.ModuleFields "library.reading-time"}}`. The same field name works in published articles and pinned previews. |
 | `.Navigation` | The selected menu in the request locale. Items expose `.Label`, `.Group`, `.URL`, `.Children`, `.Title`, `.NewTab`, `.Rel` and `.Class`. Use `.LinkRel` for the rendered relationship tokens, including `noopener` when a link opens in a new tab. `.Class` holds the editor's CSS class names separated by single spaces, each matching `-?[A-Za-z_][A-Za-z0-9_-]*`, or is empty; the built-in navigation puts it on the item's `li`, as WordPress does: `<li{{with .Class}} class="{{.}}"{{end}}>`. |
+| `.SiteSection` | The [site section](#site-sections) of the article, or nil outside one. `.Key`; `.Title` and `.URL` of its root page in the page's language; `.Layout` and `.TokenSet`, the layout family and token set this theme applies (empty when none); `.Menu`, its navigation as items like `.Navigation` (a saved menu, or its published pages); `.Pages`, its published pages below the root as nested links. Test it with `{{with .SiteSection}}`. |
+| `.PageTree` | The article's place in the page tree, or nil when it is not placed. `.Ancestors` from the top, `.Siblings` with the article itself and `.Children`, each published in the page's language. A link has `.Title`, `.URL`, `.Current` for the article shown, `.Active` for it and its ancestors, and `.Children`. |
+| `.TokensURL` | The token stylesheet for this page: its site section's token set, else the release's `tokens` stylesheet; empty for a theme without tokens. Link it in a shared head partial instead of `{{asset "tokens"}}` so section pages get their look. |
 | `.Dates` | Public dates in the site's time zone and with the date and time formats of General settings. `{{$.Dates.Date .PublishedAt}}`, `{{$.Dates.Time .PublishedAt}}` and `{{$.Dates.DateTime .PublishedAt}}` format an instant; `{{$.Dates.Format .PublishedAt "j F Y"}}` uses an explicit format; `{{($.Dates.Local .PublishedAt).Format "2006-01-02"}}` gives a Go layout the local time; `{{$.Dates.Zone .PublishedAt}}` names the zone and `.Dates.WeekStart` is the first day of the week (0 Sunday). Formats use WordPress letters (`d j m n Y y F M D l S N` for dates, `H G h g i s a A T P O` for times, a backslash keeps the next letter as text). Month and weekday names follow the page locale from the host's text catalogs (`internal/i18n/locales/<tag>.json`, namespaces `dates`, `dates.genitive` and `dates.short`; English, Ukrainian and Polish ship today), with the genitive month after a day where a catalog supplies it. A language without names uses English. Inside a `range` reach the helper through `$`. Keep machine-readable attributes in UTC, as the built-in templates do. |
 
 Use `{{renderField (index .Content.Fields "story")}}` in an HTML body to present an optional scalar field. It escapes ordinary text, displays exact decimals and prices, and formats instants in UTC. If the retained and current schemas both declare a public HTML-source text field, it reconstructs paragraphs, emphasis, strike, code, superscript, subscript, links with an HTTPS or relative destination, hard breaks, headings, block quotes, and ordered or unordered lists. An ordered list accepts a numeric start. An unknown element, extra attribute, comment or dynamic shortcode suppresses the whole rich field. The helper also returns an empty result for a missing, null or structured field. Use the typed values above for collections. Accessing `.Value` directly continues to give the theme the original value with contextual template escaping.

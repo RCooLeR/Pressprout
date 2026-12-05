@@ -40,6 +40,6 @@ func renderBreadcrumbs(bundle *i18n.Bundle, trail []seo.Breadcrumb, locale strin
 
 // ArticleUsesBreadcrumbs reports opt-in from the selected article entry.
 // Its reachable templates are analyzed once when the theme is loaded.
-func (r *Renderer) ArticleUsesBreadcrumbs(contentID uuid.UUID, typeKey, layoutKey string) bool {
-	return r.breadcrumbEntries[r.ArticleTemplateName(contentID, typeKey, layoutKey)]
+func (r *Renderer) ArticleUsesBreadcrumbs(contentID uuid.UUID, typeKey, layoutKey, sectionLayout string) bool {
+	return r.breadcrumbEntries[r.ArticleTemplateName(contentID, typeKey, layoutKey, sectionLayout)]
 }

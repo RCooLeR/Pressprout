@@ -13,7 +13,7 @@ func TestBreadcrumbsBuiltInAndPreview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !renderer.ArticleUsesBreadcrumbs(uuid.Nil, "page", "") {
+	if !renderer.ArticleUsesBreadcrumbs(uuid.Nil, "page", "", "") {
 		t.Fatal("built-in article should opt in")
 	}
 	page := Page{Locale: "uk-UA", Title: "Article", Breadcrumbs: []seo.Breadcrumb{
@@ -67,10 +67,10 @@ func TestBreadcrumbsSelectedThemeEntry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if renderer.ArticleUsesBreadcrumbs(id, "page", "") || renderer.ArticleUsesBreadcrumbs(uuid.Nil, "page", "") {
+	if renderer.ArticleUsesBreadcrumbs(id, "page", "", "") || renderer.ArticleUsesBreadcrumbs(uuid.Nil, "page", "", "") {
 		t.Fatal("an unused helper should not opt in a legacy or resource entry")
 	}
-	if !renderer.ArticleUsesBreadcrumbs(id, "page", "brief") {
+	if !renderer.ArticleUsesBreadcrumbs(id, "page", "brief", "") {
 		t.Fatal("a declared layout should opt in through reachable nested partials")
 	}
 	var body strings.Builder

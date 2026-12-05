@@ -1,0 +1,249 @@
+import {useCallback, useEffect, useMemo, useRef, useState} from "react";
+import {ListTable, Notice, PostBox, ScreenHeader, SegmentedControl} from "@rcooler/react-admin";
+import {APIError, can} from "../../api";
+import type {ContentType} from "../../api";
+import {useMessages} from "../../desk-language";
+import {languageName} from "../../desk-language-packs";
+import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import type {DeskScreenContext} from "../../desk/registry";
+import {deskHref} from "../../desk/router";
+import {SortableTree} from "../menus/ui/sortable-tree";
+import {availableMoves, moveNode} from "../menus/ui/tree-moves";
+import type {TreeMove} from "../menus/ui/tree-moves";
+import {useAnnouncer} from "../menus/ui/use-announcer";
+import {buildPageTree, displayItem, languageState, maxPageTreeDepth, parentMap, placementOf, sectionChain} from "./page-tree-model";
+import type {LanguageState, PageNode} from "./page-tree-model";
+import {loadPageTree, placePage, removePage} from "./pages-api";
+import type {PageTreeData, PageTreeNodeData} from "./pages-api";
+import {pagesMessages} from "./pages-messages";
+
+// Pages › Page tree: every language shares one tree of translation groups. A drag or a move
+// button saves at once against the tree version; a stale version reloads the tree. The tree
+// widget is the menus screen's (web-kit has no tree yet).
+
+type Message = Extract<keyof typeof pagesMessages, string>;
+
+const stateLabels: Record<LanguageState, Message> = {
+  published: "Published", changed: "Changed since publication", draft: "Draft", scheduled: "Scheduled", trash: "In Trash", missing: "Not translated",
+};
+
+/** Whether the reader may change the shared tree: content on a grant without a language. */
+export function changesPageTree(session: DeskScreenContext["session"]): boolean {
+  return can(session, "content") && !session.locale;
+}
+
+export function LanguageStates({data, locales}: {data: PageTreeNodeData; locales: readonly string[]}) {
+  const t = useMessages(pagesMessages);
+  const extra = data.items.map(item => item.locale).filter(locale => !locales.includes(locale));
+  return <ul className="ps-page-tree-states">
+    {[...locales, ...extra].map(locale => {
+      const state = languageState(data.items.find(item => item.locale === locale));
+      const label = t("{language}: {state}", {language: languageName(locale), state: t(stateLabels[state])});
+      return <li key={locale} className={`ps-page-tree-state is-${state}`} title={label}>
+        <span aria-hidden="true">{locale}</span><span className="visually-hidden">{label}</span>
+      </li>;
+    })}
+  </ul>;
+}
+
+export function PageTreeScreen({context}: {context: DeskScreenContext}) {
+  const t = useMessages(pagesMessages);
+  const labels = useAdminPatternLabels();
+  const {session, types, articles, setBusy} = context;
+  const languages = session.site_languages;
+  const locales = useMemo(() => languages?.locales.length ? languages.locales : ["en"], [languages]);
+  const defaultLocale = languages?.default ?? locales[0];
+  const [titleLocale, setTitleLocale] = useState(defaultLocale);
+  const [tree, setTree] = useState<PageTreeData>();
+  const [nodes, setNodes] = useState<PageNode[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState<Message>();
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const {announce, region} = useAnnouncer();
+  const writable = changesPageTree(session);
+  const version = useRef(0);
+
+  const apply = useCallback((data: PageTreeData) => {
+    version.current = data.version;
+    setTree(data);
+    setNodes(buildPageTree(data.nodes));
+    setSelected(previous => new Set([...previous].filter(id => data.outside.some(node => node.translation_group_id === id))));
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setFailed(false);
+    loadPageTree(controller.signal).then(apply).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [apply, attempt]);
+  useEffect(() => setBusy(pending), [pending, setBusy]);
+
+  const typeLabel = (typeID: string) => types.find((type: ContentType) => type.type_id === typeID);
+  const pageType = types.find(type => type.key === "page" && (type.namespace ?? "core") === "core");
+  const title = (data: PageTreeNodeData) => displayItem(data, titleLocale, defaultLocale)?.title.trim() || t("(no title)");
+  const parents = useMemo(() => parentMap(tree?.nodes ?? []), [tree]);
+  const sections = useMemo(() => tree?.sections ?? [], [tree]);
+
+  async function reload(message?: Message) {
+    try { apply(await loadPageTree()); }
+    catch { setFailed(true); }
+    if (message) setProblem(message);
+  }
+
+  async function save(group: string, parent: string | undefined, position: number, done: string) {
+    setPending(true);
+    setProblem(undefined);
+    try {
+      const result = await placePage(group, parent, position, version.current);
+      version.current = result.version;
+      announce(done);
+      await reload();
+    } catch (error) {
+      await reload(error instanceof APIError && error.status === 412
+        ? "The tree changed while you were moving a page. Your move was not saved; try again." : "The page could not be moved.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function moved(next: PageNode[], id: string) {
+    const place = placementOf(next, id);
+    const node = next.length ? findNode(next, id) : undefined;
+    if (!place || !node) return;
+    setNodes(next);
+    const parentNode = place.parent ? findNode(next, place.parent) : undefined;
+    const name = title(node.data);
+    void save(id, place.parent, place.position, parentNode ? t("{title} is now under {parent}.", {title: name, parent: title(parentNode.data)})
+      : t("{title} is now at the top level.", {title: name}));
+  }
+
+  function move(node: PageNode, direction: TreeMove) {
+    moved(moveNode(nodes, node.id, direction, maxPageTreeDepth), node.id);
+  }
+
+  async function remove(node: PageNode) {
+    setPending(true);
+    setProblem(undefined);
+    try {
+      version.current = (await removePage(node.id, version.current)).version;
+      announce(t("{title} removed from the tree.", {title: title(node.data)}));
+      await reload();
+    } catch (error) {
+      await reload(error instanceof APIError && error.status === 412
+        ? "The tree changed while you were moving a page. Your move was not saved; try again."
+        : "The page could not be removed. A site section's root stays until the section is deleted.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function add(groups: readonly string[]) {
+    if (!tree) return;
+    setPending(true);
+    setProblem(undefined);
+    try {
+      for (const group of groups) {
+        version.current = (await placePage(group, undefined, Number.MAX_SAFE_INTEGER, version.current)).version;
+        const data = tree.outside.find(node => node.translation_group_id === group);
+        if (data) announce(t("{title} added to the tree.", {title: title(data)}));
+      }
+      setSelected(new Set());
+      await reload();
+    } catch (error) {
+      await reload(error instanceof APIError && error.status === 412
+        ? "The tree changed while you were moving a page. Your move was not saved; try again." : "The page could not be moved.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const moveLabels: Record<TreeMove, Message> = {
+    up: "Move up", down: "Move down", under: "Move under the page above", out: "Move out one level", top: "Move to the top",
+  };
+
+  const row = ({node, depth, dragged, dragHandle}: {node: PageNode; depth: number; dragged: boolean; dragHandle: object}) => {
+    const name = title(node.data);
+    const shown = displayItem(node.data, titleLocale, defaultLocale);
+    const chain = sectionChain(node.id, parents, sections);
+    const own = chain[0]?.root_group_id === node.id ? chain[0] : undefined;
+    const inherited = !own ? chain[0] : undefined;
+    const type = node.data.type_id !== pageType?.type_id ? typeLabel(node.data.type_id) : undefined;
+    const edit = node.data.items.find(item => item.locale === titleLocale) ?? shown;
+    const moves = writable && !pending ? availableMoves(nodes, node.id, maxPageTreeDepth) : new Set<TreeMove>();
+    return <div className={`ps-page-tree-item${dragged ? " is-dragged" : ""}${own ? " is-section" : ""}`} data-page-tree-node={node.id} data-depth={depth}>
+      <div className="ps-page-tree-bar" {...dragHandle}>
+        {writable && <span className="ps-page-tree-grip" data-tree-grip aria-hidden="true">
+          <svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="9" r="1.6"/><circle cx="10" cy="9" r="1.6"/><circle cx="4" cy="14" r="1.6"/><circle cx="10" cy="14" r="1.6"/></svg>
+        </span>}
+        <span className="ps-page-tree-title">
+          <strong lang={shown?.locale}>{name}</strong>
+          {shown && shown.locale !== titleLocale && <span className="ps-muted"> ({shown.locale})</span>}
+          {type && <span className="ps-page-tree-type">{t("Type: {type}", {type: type.label})}</span>}
+          {own && <span className="ps-page-tree-badge">{t("Site section · {key}", {key: own.key})}</span>}
+          {inherited && <span className="ps-page-tree-inherited">{t("In site section {key}", {key: inherited.key})}</span>}
+        </span>
+        <LanguageStates data={node.data} locales={locales}/>
+      </div>
+      <div className="ps-page-tree-actions">
+        {edit && <button type="button" className="ps-page-tree-action" aria-label={t("Edit {title}", {title: name})} onClick={() => articles.open(edit.content_id)}>{t("Edit")}</button>}
+        {own ? <a className="ps-page-tree-action" href={deskHref(`pages/sections/${own.key}`)} aria-label={t("Section settings for {title}", {title: name})}>{t("Section settings")}</a>
+          : writable && <a className="ps-page-tree-action" href={deskHref("pages/sections/new", {root: node.id})} aria-label={t("Make {title} a site section", {title: name})}>{t("Make site section")}</a>}
+        {moves.size > 0 && <span className="ps-page-tree-moves" role="group" aria-label={name}>
+          {(["up", "down", "under", "out", "top"] as const).filter(direction => moves.has(direction)).map(direction =>
+            <button key={direction} type="button" className="ps-page-tree-action" data-move={direction} onClick={() => move(node, direction)}>{t(moveLabels[direction])}</button>)}
+        </span>}
+        {writable && !own && <button type="button" className="ps-page-tree-action is-danger" disabled={pending}
+          aria-label={t("Remove {title} from the tree", {title: name})} onClick={() => void remove(node)}>{t("Remove from tree")}</button>}
+      </div>
+    </div>;
+  };
+
+  return <main id="main" className="ps-main ps-page-tree" aria-labelledby="ps-page-tree-title">
+    <ScreenHeader title={<span id="ps-page-tree-title">{t("Page tree")}</span>}
+      action={{label: t("Site sections"), href: deskHref("pages/sections")}}>
+      {problem && <Notice tone="error" onDismiss={() => setProblem(undefined)} dismissLabel={labels.dismiss}>{t(problem)}</Notice>}
+      {!writable && <Notice tone="info">{t("You can read the page tree. Changing it needs content access for every language.")}</Notice>}
+    </ScreenHeader>
+    {region}
+    <p className="ps-muted">{t("Drag a page to reorder it. Drag it right to place it under the page above. Moving a page never changes its address.")} {t("Every language shares one tree.")}</p>
+    {locales.length > 1 && <div className="ps-page-tree-locale"><span aria-hidden="true">{t("Titles in")}</span>
+      <SegmentedControl label={t("Titles in")} size="small" value={titleLocale}
+        options={locales.map(locale => ({value: locale, label: locale, ariaLabel: languageName(locale)}))} onChange={setTitleLocale}/></div>}
+    {!tree && !failed && <p role="status">{t("Loading the page tree…")}</p>}
+    {failed && <Notice tone="error"><p>{t("Could not load the page tree.")}</p>
+      <button type="button" className="rc-button" onClick={() => setAttempt(value => value + 1)}>{t("Retry")}</button></Notice>}
+    {tree && <>
+      <PostBox title={t("Page structure")} className="ps-page-tree-box">
+        {nodes.length === 0 ? <p>{t("The tree is empty. Add pages from the list below.")}</p>
+          : <SortableTree nodes={nodes} maxDepth={maxPageTreeDepth} indent={28} label={t("Page structure")} disabled={!writable || pending}
+            renderRow={row} ghostLabel={node => title(node.data)} onMove={(next, {id}) => moved(next, id)}/>}
+      </PostBox>
+      <h2 className="ps-page-tree-heading">{t("Pages outside the tree")}</h2>
+      <ListTable label={t("Pages outside the tree")} className="ps-page-tree-outside" rows={tree.outside} rowKey={node => node.translation_group_id}
+        rowLabel={node => title(node)} labels={labels.listTable}
+        columns={[
+          {key: "title", header: t("Title"), primary: true, render: node => <span lang={displayItem(node, titleLocale, defaultLocale)?.locale}>{title(node)}</span>},
+          {key: "languages", header: t("Languages"), render: node => <LanguageStates data={node} locales={locales}/>},
+        ]}
+        rowActions={writable ? node => [{key: "add", label: t("Add to tree"), ariaLabel: t("Add {title} to the tree", {title: title(node)}),
+          disabled: pending, onSelect: () => void add([node.translation_group_id])}] : undefined}
+        selection={writable ? {selected, onChange: setSelected} : undefined}
+        bulkActions={writable ? {label: labels.bulkActions, applyLabel: labels.apply, disabled: pending, actions: [{value: "add", label: t("Add to tree")}],
+          onApply: () => void add([...selected])} : undefined}
+        empty={t("Every page is in the tree.")}
+        problem={tree.outside_truncated ? <Notice tone="info" inline>{t("More than 500 pages are outside the tree; the first 500 are listed.")}</Notice> : undefined}/>
+      <p className="ps-muted">{t("Only pages appear here. Articles of other types join the tree through the API.")}</p>
+    </>}
+  </main>;
+}
+
+function findNode(nodes: readonly PageNode[], id: string): PageNode | undefined {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const below = findNode(node.children, id);
+    if (below) return below;
+  }
+  return undefined;
+}

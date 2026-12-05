@@ -49,7 +49,7 @@ func TestManagedArticleLayoutInheritance(t *testing.T) {
 		if err := r.Render(&html, page); err != nil || html.String() != tt.html {
 			t.Fatalf("layout %q: %s, %v", tt.key, &html, err)
 		}
-		if got := r.TemplateSource(r.ArticleTemplateName(id, page.TypeKey, page.LayoutKey)); got != tt.source {
+		if got := r.TemplateSource(r.ArticleTemplateName(id, page.TypeKey, page.LayoutKey, "")); got != tt.source {
 			t.Errorf("layout %q source %q, want %q", tt.key, got, tt.source)
 		}
 	}

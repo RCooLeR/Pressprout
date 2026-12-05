@@ -181,7 +181,7 @@ func (a *ContentAPI) readCollections(ctx context.Context, values url.Values, epo
 		if page.TypeNamespace == "core" && page.TypeKey == "page" {
 			binding, attached = theme.ArchivePageBinding(page.LayoutKey)
 		}
-		named = theme.CollectionsFor(theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey))
+		named = theme.CollectionsFor(theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey, page.Section.Layout))
 	}
 	scope, err := collectionIdentity(struct {
 		Site, Host, Epoch uuid.UUID

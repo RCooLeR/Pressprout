@@ -58,6 +58,9 @@ func (r *Repository) AssetHandler() http.Handler {
 			return
 		}
 		data := s.files[file]
+		if data == nil {
+			data = s.generated[file]
+		}
 		w.Header().Set("Content-Type", assetTypes[path.Ext(file)])
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		w.Header().Set("ETag", `"`+hash(data)+`"`)

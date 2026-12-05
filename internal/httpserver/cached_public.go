@@ -302,7 +302,7 @@ func (p *cachedPublic) menu(ctx context.Context, gate storage.PublicRenderGate) 
 	if err != nil {
 		return "", err
 	}
-	return theme.NavigationMenu(theme.ArticleTemplateName(gate.Item.ContentID, gate.TypeKey, gate.LayoutKey)), nil
+	return theme.NavigationMenu(theme.ArticleTemplateName(gate.Item.ContentID, gate.TypeKey, gate.LayoutKey, gate.Section.Layout)), nil
 }
 
 func (p *cachedPublic) render(ctx context.Context, h *publicHandler, gate storage.PublicRenderGate, page storage.PublicPage, canonical string, requireDeclared, measurementEligible bool, capture *diagnostics.Capture) (representation, error) {
@@ -319,7 +319,7 @@ func (p *cachedPublic) render(ctx context.Context, h *publicHandler, gate storag
 		return representation{}, err
 	}
 	if capture != nil {
-		traceTemplate(capture, time.Since(started), theme, page.Locale, theme.ArticleLookup(page.ContentID, page.TypeKey, page.LayoutKey))
+		traceTemplate(capture, time.Since(started), theme, page.Locale, theme.ArticleLookup(page.ContentID, page.TypeKey, page.LayoutKey, page.Section.Layout))
 	}
 	if err != nil {
 		return representation{}, fmt.Errorf("%w: %v", errHTMLRender, err)

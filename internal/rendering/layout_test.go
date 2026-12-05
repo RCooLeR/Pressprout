@@ -53,7 +53,7 @@ func TestArticleLayoutHierarchy(t *testing.T) {
 				t.Errorf("render %q/%q: %q, %v", tt.key, tt.layout, &html, err)
 			}
 		}
-		if got := r.ArticleTemplateName(tt.id, tt.key, tt.layout); got != tt.filename {
+		if got := r.ArticleTemplateName(tt.id, tt.key, tt.layout, ""); got != tt.filename {
 			t.Errorf("selected %q, want %q", got, tt.filename)
 		}
 	}
@@ -61,11 +61,11 @@ func TestArticleLayoutHierarchy(t *testing.T) {
 		t.Errorf("legacy TemplateName selected %q", got)
 	}
 	index, err := LoadEntries(map[string]string{"index.html": "index"}, nil)
-	if err != nil || index.ArticleTemplateName(id, "story", "brief") != "index.html" {
+	if err != nil || index.ArticleTemplateName(id, "story", "brief", "") != "index.html" {
 		t.Fatalf("index fallback: %v", err)
 	}
 	builtin, err := LoadEntries(nil, nil)
-	if err != nil || builtin.ArticleTemplateName(id, "story", "brief") != "default.html" {
+	if err != nil || builtin.ArticleTemplateName(id, "story", "brief", "") != "default.html" {
 		t.Fatalf("built-in fallback: %v", err)
 	}
 }
@@ -96,7 +96,7 @@ func TestArticleLayoutValidationAndLocalManifest(t *testing.T) {
 	}
 	dir := writeTheme(t, map[string]string{"layout-brief.html": "local brief", "single.html": "local single"})
 	r, err := Load(dir)
-	if err != nil || r.ArticleTemplateName(uuid.Nil, "", "brief") != "single.html" {
+	if err != nil || r.ArticleTemplateName(uuid.Nil, "", "brief", "") != "single.html" {
 		t.Fatalf("local directory without declarations: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "theme.json"), []byte(`{"other_metadata":true,"layouts":{"brief":"Local brief"}}`), 0o600); err != nil {
@@ -106,7 +106,7 @@ func TestArticleLayoutValidationAndLocalManifest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := r.TemplateSource(r.ArticleTemplateName(uuid.Nil, "", "brief")); got != "templates/layout-brief.html" {
+	if got := r.TemplateSource(r.ArticleTemplateName(uuid.Nil, "", "brief", "")); got != "templates/layout-brief.html" {
 		t.Errorf("local layout provenance: %q", got)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "theme.json"), []byte(`{"layouts":{"brief":"One","brief":"Two"}}`), 0o600); err != nil {

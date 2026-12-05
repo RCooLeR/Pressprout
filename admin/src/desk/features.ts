@@ -8,6 +8,7 @@ import {mediaFeature} from "../features/media";
 import {menusFeature} from "../features/menus";
 import {remoteMCPFeature} from "../features/remote-mcp";
 import {overviewFeature} from "../features/overview";
+import {pagesFeature} from "../features/pages";
 import {securityFeature} from "../features/security";
 import {seoFeature} from "../features/seo";
 import {settingsFeature} from "../features/settings";
@@ -28,6 +29,7 @@ export const deskFeatures: readonly DeskFeature[] = [
   mediaFeature,
   menusFeature,
   overviewFeature,
+  pagesFeature,
   remoteMCPFeature,
   securityFeature,
   seoFeature,
