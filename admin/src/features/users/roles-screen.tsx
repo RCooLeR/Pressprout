@@ -139,8 +139,8 @@ export function RolesScreen({session, onDirty, onBusy, close}: {
   const deletingHolders = deleting ? count(deleting.id) : 0;
   return <main className="ps-main ps-users ps-users-roles" id="main">
     <ScreenHeader title={t("Roles")} action={{label: ti("Add role"), disabled: !matrix || saving || !!draft,
-      onSelect: () => start({mode: "new", label: "", name: "", nameEdited: false, capabilities: ["content.read_draft"]})}}>
-      <p className="ps-users-lead">{t("What each role may do on this site. A grant can also narrow a role to one language or one article; the site always keeps one site-wide administrator.")}</p>
+      onSelect: () => start({mode: "new", label: "", name: "", nameEdited: false, capabilities: []})}}>
+      <p className="ps-users-lead">{t("What each role may do on this site. A grant can also narrow a role to one language; the site always keeps one site-wide administrator.")}</p>
       {(readProblem || custom.problem) && <Notice tone="error">
         <p>{t("Could not load the roles.")} <span lang="en">{readProblem || custom.problem}</span></p>
         <button type="button" className="rc-button" onClick={() => { setAttempt(previous => previous + 1); custom.retry(); }}>{t("Retry")}</button>

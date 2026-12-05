@@ -18,15 +18,14 @@ language; the scheduling field uses the local browser's date-entry formatting.
 | `article-scheduling-english.png` | 303 × 757 | Expanded Publish panel in the desktop viewport |
 | `article-revision-comparison.png` | 861 × 990 | Revisions panel, body comparison expanded, in a 1440 × 1400 viewport |
 
-The analytics screenshots use UI source commit
+The analytics screenshot uses UI source commit
 `b8c37f89603b9ec9dd9fb9958c2cac1ba3e3227d`, the same browser version and renderer,
-and synthetic key-policy and MCP request responses. They contain no generated
-credential. The expiry in the consent screen is an example; the key form leaves
-its expiry unset. No create, approve or settings request was sent during capture.
+and synthetic MCP request responses. They contain no generated credential. The
+expiry in the consent screen is an example. No approve or settings request was
+sent during capture.
 
 | Image | Pixel dimensions | Capture |
 | --- | --- | --- |
-| `analytics-key-english.png` | 976 × 1099 | Key form with one analytics permission selected |
 | `analytics-consent-english.png` | 880 × 982 | Consent main area with all eleven analytics choices initially off |
 
 The [analytics integration examples](../examples/integrations.md) explain the

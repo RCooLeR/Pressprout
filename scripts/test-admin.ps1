@@ -156,9 +156,14 @@ try {
     Invoke-Pressprout @('user','create','--site-id',$siteID,'--username','browser-editor','--role','editor','--password-file','/tmp/browser.password')
     Invoke-Pressprout @('user','create','--site-id',$siteID,'--username','browser-publisher','--role','publisher','--password-file','/tmp/browser.password')
     Invoke-Pressprout @('role','set','--site-id',$siteID,'--role','custom:projection-publisher','--label','Projection publisher',
-        '--expected-version','0','--capability','content.read_draft','--capability','content.edit','--capability','content.preview','--capability','content.publish')
+        '--expected-version','0','--capability','content','--capability','seo','--capability','publish')
     Invoke-Pressprout @('user','create','--site-id',$siteID,'--username','browser-projection-publisher',
         '--role','custom:projection-publisher','--password-file','/tmp/browser.password')
+    # Writes content and SEO without the media capability, so it sees only images shared with editors.
+    Invoke-Pressprout @('role','set','--site-id',$siteID,'--role','custom:writer','--label','Writer',
+        '--expected-version','0','--capability','content','--capability','seo')
+    Invoke-Pressprout @('user','create','--site-id',$siteID,'--username','browser-writer',
+        '--role','custom:writer','--password-file','/tmp/browser.password')
     Invoke-Pressprout @('user','create','--site-id',$siteID,'--username','browser-local-editor','--role','editor','--locale','uk','--password-file','/tmp/browser.password')
     Invoke-Pressprout @('user','create','--site-id',$siteID,'--username','browser-gallery-admin','--role','admin','--password-file','/tmp/browser.password')
     Invoke-Pressprout @('user','create','--site-id',$siteID,'--username','browser-gallery-editor','--role','editor','--password-file','/tmp/browser.password')
@@ -217,7 +222,7 @@ VALUES ('$siteID', '019ac000-0000-7000-8000-000000000086', 1, now() - interval '
     $env:PRESSPROUT_BROWSER_ATTRIBUTION = $attribution | ConvertTo-Json -Compress -Depth 5
 
     Invoke-Pressprout @('role','set','--site-id',$siteID,'--role','custom:discussion-moderator','--label','Discussion moderator',
-        '--expected-version','0','--capability','content.read_draft','--capability','discussion.moderate')
+        '--expected-version','0','--capability','publish','--capability','discussion')
     Invoke-Pressprout @('user','create','--site-id',$siteID,'--username','browser-discussion-moderator',
         '--role','custom:discussion-moderator','--locale','en','--password-file','/tmp/browser.password')
     Invoke-Pressprout @('user','create','--site-id',$siteID,'--username','browser-discussion-editor',

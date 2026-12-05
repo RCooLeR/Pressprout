@@ -179,7 +179,7 @@
     },
     {
       "id": "delegated-measurement-settings",
-      "statement": "getMeasurementSettings and setMeasurementSettings are independent site-wide operator permissions without locale, type or article selectors. Each change requires the current strong measurement ETag, enabled and measurement_id. The ID must be G- followed by 1 to 32 uppercase ASCII letters or digits when enabled. A disabled setting can retain a valid ID or clear it. The saved settings and updated consent policy commit together. Check current state after conflicts or unknown outcomes. Neither operation grants visitor consent.",
+      "statement": "getMeasurementSettings and setMeasurementSettings are independent site-wide operator permissions without a language restriction. Each change requires the current strong measurement ETag, enabled and measurement_id. The ID must be G- followed by 1 to 32 uppercase ASCII letters or digits when enabled. A disabled setting can retain a valid ID or clear it. The saved settings and updated consent policy commit together. Check current state after conflicts or unknown outcomes. Neither operation grants visitor consent.",
       "evidence": [
         {
           "path": "internal/measurementservice/service.go",

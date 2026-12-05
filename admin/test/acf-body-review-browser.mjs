@@ -67,7 +67,7 @@ test("only an editor without a language restriction can stage selected ACF text,
   }
   try {
     for (const capabilities of [{capabilities:["seo"]},{capabilities:["content"],locale:"uk"},
-      {capabilities:["content"],content_id:id(1)},{capabilities:["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"]}]) {
+      {capabilities:["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"]}]) {
       const viewer = await open(capabilities);
       assert.equal(await viewer.getByText("Convert WordPress ACF text",{exact:true}).count(),0);
       await viewer.close();

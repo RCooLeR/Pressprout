@@ -5,7 +5,9 @@ Public headless themes use the [public content API](../../public-content-api.md)
 Keep personal keys out of browser bundles and theme assets.
 
 Start with the [key permission reference](../../personal-integration-keys.md)
-and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
+and [MCP reference](../../remote-mcp.md). A personal key runs an operation when
+it holds the operation's capability; an MCP client approves each operation
+separately. The reference lists the capability of every operation:
 
 | Task | Exact permission | HTTP request |
 | --- | --- | --- |
@@ -88,15 +90,13 @@ and [MCP reference](../../remote-mcp.md). Grant each operation deliberately:
 | Delete a saved menu | `deleteNavigationMenu` | `DELETE /api/v1/navigation/{locale}/{key}` |
 
 The owner's current permissions remain the upper bound. Schema discovery follows
-field visibility; discovering module fields also needs edit rights. Locale,
-content-type and article restrictions apply to reads before pagination. An
-article-restricted credential cannot discover other translation identities or
-create a new article. Creation can be restricted by locale and type instead.
+field visibility; discovering module fields also needs the content capability.
+Language restrictions apply to reads before pagination.
 
-Navigation permissions require an unrestricted site operator and cannot share a
-key with editorial selectors. Use a separate key when the editorial job needs
-those restrictions. Adding one permission does not add any of the others, and
-existing credentials never inherit newly introduced operations.
+Navigation operations need the menus capability and a key without a language.
+Use a separate key when the editorial job is limited to one language. An MCP
+approval of one operation does not add any of the others, and existing MCP
+grants never inherit newly introduced operations.
 
 ## Supply credentials on the server
 
@@ -132,11 +132,11 @@ returned by list endpoints; a cursor is neither a snapshot nor a permission.
 
 ## Check who holds a role
 
-Give a current unrestricted site operator only the reads needed for the
-job. To count accounts by role, grant `countManagedUsers` alone. To see
-names and assignments, grant `listManagedUsers`. To inspect one account,
-grant `getManagedUser`. These site-wide reads reject keys restricted to a
-language, type or article. MCP uses `admin:read` and separate tool approvals.
+These reads need the users capability and a key without a language. To
+count accounts by role, use `countManagedUsers`. To see names and
+assignments, use `listManagedUsers`. To inspect one account, use
+`getManagedUser`. MCP uses `admin:read` and separate tool approvals, so
+approve only the reads the job needs.
 
 ```javascript
 const accountCounts = {
@@ -186,9 +186,8 @@ Account reads confer no permission to change grants or credentials.
 A role definition can change while an account keeps the same role ID.
 To check who changed a custom role, use `listAccountActivity`. To compare
 the grants assigned to one live account, use `listManagedUserGrantHistory`.
-Grant each read separately to a current unrestricted site operator.
-Personal keys cannot have a language, type or article restriction. MCP
-uses the exact approved tool under `admin:read`.
+Both need the users capability and a key without a language. MCP uses the
+exact approved tool under `admin:read`.
 
 ```javascript
 function roleActivity(role, before) {
@@ -220,7 +219,7 @@ and custom role filters are mutually exclusive.
 
 To see assignments, call `grantHistory(account.user_id)` using a live
 account from the preceding example. Compare each change's `before` and
-`after` grants, including the language and article restrictions.
+`after` grants, including the language restriction.
 
 Both reads return `items` newest first. The default page size is 50,
 with a maximum of 100. Pass `next` unchanged as the second argument to
@@ -233,9 +232,8 @@ The reports do not include credentials or recovery addresses.
 
 ## Compare built-in and custom roles
 
-Use an unrestricted site operator and grant each read separately. A personal
-key for these operations cannot carry language, content type or article
-restrictions. The two reads expose role definitions. They grant no access
+Both reads need the users capability and a key without a language. MCP
+approves each read separately. The two reads expose role definitions. They grant no access
 to individual accounts and cannot change assignments or roles.
 
 Use the server-side `request` helper above. Call only the function for the
@@ -287,11 +285,13 @@ Stop when `next` is absent. The built-in matrix needs no cursor.
 
 ## Create, rename or delete a custom role
 
-Use an unrestricted site operator. Grant only the operation needed for each
-change. The read permissions above are separate. Neither the HTTP key nor
-the MCP client can change built-in roles. A custom role cannot include
-`site.operate`. Every nonempty capability list must include
-`content.read_draft`.
+Use the users capability without a language. In MCP, approve only the
+operation needed for each change. Neither the HTTP key nor the MCP client
+can change built-in roles. A custom role holds any subset of the area
+capabilities `content`, `seo`, `publish`, `media`, `menus`, `taxonomy`,
+`discussion`, `forms`, `themes`, `analytics`, `downloads`, `users` and
+`settings`, and an account can only grant capabilities it holds itself.
+Reading drafts comes with `content`, `seo` or `publish`.
 
 The following example prepares equivalent HTTP and MCP requests for one
 training role without sending them. Choose one transport for an approved
@@ -336,7 +336,7 @@ function planRoleChange(method, id, definition, etag) {
 
 const roleId = "custom:training-reader";
 const createRole = planRoleChange("POST", roleId, {
-  label: "Training reader", capabilities: ["content.read_draft"],
+  label: "Training reader", capabilities: ["content"],
 });
 ```
 
@@ -350,7 +350,7 @@ and the single capability shown above.
 
 ```javascript
 const renameRole = planRoleChange("PUT", roleId, {
-  label: "Training reviewer", capabilities: ["content.read_draft"],
+  label: "Training reviewer", capabilities: ["content"],
 }, '"1"');
 ```
 
@@ -382,8 +382,8 @@ capabilities and version before deciding whether any change remains.
 
 To inspect the editor and archive settings for one active content type,
 grant `getTypeSettings`. To inspect one named field group outside a content
-type, grant `getFieldGroup`. The reads require a current unrestricted site
-operator. Keys with language, type or article restrictions cannot use them.
+type, grant `getFieldGroup`. The reads need the settings capability and a key
+without a language.
 Use the exact approved tool under `admin:read` for MCP.
 
 ```javascript
@@ -428,7 +428,7 @@ are excluded. For the fields on articles of a given type, use the separate
 
 Grant `listLayouts` to a draft reader. The request takes no filters. The
 server applies the account and credential restrictions, including any
-selected article or content type. The active theme supplies the names.
+language. The active theme supplies the names.
 
 ```javascript
 async function findArticleLayout(wantedKey) {
@@ -650,9 +650,8 @@ access. Discover the approved tool schema before constructing the call.
 
 ## Compare database and crawler settings with the deployment
 
-Grant `getSiteHealth` or `getCrawlerReadiness` independently to a current
-unrestricted operator. Personal keys cannot carry locale, type or article
-restrictions. Send the GET path without query parameters or a trailing
+`getSiteHealth` and `getCrawlerReadiness` need the settings capability and a
+key without a language. MCP approves each independently. Send the GET path without query parameters or a trailing
 `?`. For MCP, approve the exact tool under `admin:read` and pass an empty
 argument object.
 
@@ -702,8 +701,8 @@ a crawler can reach or index the pages.
 
 Use `listSiteRedirects` to find exact article aliases and
 `listPrefixRedirects` to review wildcard rules. Both use the publication
-host configured on the server. Grant each read separately to an unrestricted
-site operator. A key cannot carry a language, type or article restriction.
+host configured on the server. Both need the seo capability and a key without
+a language.
 For MCP, approve the selected tools under `admin:read`.
 
 ```javascript
@@ -745,11 +744,11 @@ Each prefix rule has its own version. Neither read grants redirect changes.
 
 ## Inspect SEO within the credential's scope
 
-`listEditorialSEODrafts` and `getSEOOverview` require both draft-read and edit
-rights in scope. `getArticleSEOFocus` needs read rights on the target article;
-focus phrases are private editorial metadata. `getSiteSEOSettings` requires an
-unrestricted site operator, so use a separate key when the editorial job has
-locale, type or article selectors.
+`listEditorialSEODrafts` and `getSEOOverview` need the seo capability within
+the credential's language. `getArticleSEOFocus` needs draft reading on the target
+article; focus phrases are private editorial metadata. `getSiteSEOSettings`
+needs the seo capability without a language, so use a separate key when the
+editorial job is limited to one language.
 
 The draft list uses `after`, `limit`, `locale` and the native type key in `type`.
 Its default limit is 50 and its cap is 100. The overview is live, not a frozen
@@ -769,10 +768,9 @@ publication. Discover approved tools and their schemas with `tools/list`.
 
 ## Change SEO with the correct version
 
-SEO changes have three independent write permissions. `saveEditorialSEO` and
-`setArticleSEOFocus` require current draft-read and edit rights in scope.
-`setSiteSEOSettings` requires an unrestricted operator and cannot be combined
-with global content selectors. Each write uses the ETag of its own resource:
+SEO changes have three write operations, all under the seo capability.
+`saveEditorialSEO` and `setArticleSEOFocus` work within the credential's
+language. `setSiteSEOSettings` needs a credential without a language. Each write uses the ETag of its own resource:
 
 | Write | Read the precondition from | Stale response |
 | --- | --- | --- |
@@ -985,8 +983,7 @@ article. Personal integration keys do not authenticate MCP; use its OAuth flow.
 
 The result is a page of native article summaries with an optional `next` cursor.
 A locale restriction can leave the page empty because the other translations
-belong to different locales. An article selector covers only that identity, so
-it cannot reveal sibling identities. This operation discovers existing content;
+belong to different locales. This operation discovers existing content;
 it neither translates text nor creates translations.
 
 The schema and creation MCP tools use the exact names in the table. Discover
@@ -1059,17 +1056,17 @@ including through copied fields. Restricted source values or references can
 block creation.
 
 The account needs source draft read plus destination create and read.
-Locale and article restrictions prevent this operation. A type restriction
-must cover the source, destination and selected references. An existing
+A language restriction on the account or the key prevents this operation.
+An existing
 edition occupies its locale even in Trash. If a response is lost, inspect the
 group with a separately authorized `listTranslations` read or ask an editor
 to check Desk before trying again.
 
 ## Pause GA4 without losing the destination
 
-Grant `getMeasurementSettings` and `setMeasurementSettings` independently.
-Both require an unrestricted site-wide operator. Use a separate credential
-from any job limited to specific articles, types or locales.
+`getMeasurementSettings` and `setMeasurementSettings` need the settings
+capability and a credential without a language. Use a separate credential
+from any job limited to one language. MCP approves each independently.
 
 This example reads the saved destination and prepares a conditional change.
 The caller chooses when to submit it. The ID stays available for later use
@@ -1114,8 +1111,9 @@ on a real article too.
 
 ## Change visitor consent settings without losing regional rules
 
-Use an unrestricted site operator for the four visitor consent operations.
-Select only the operations the job needs. The settings read includes the
+The four visitor consent operations need the settings capability and a
+credential without a language. In MCP, select only the operations the job
+needs. The settings read includes the
 current policy and a `default_article_slot` diagnostic for the default article
 template. A missing slot is a reason to check that template. An unknown result
 means the service could not confirm its status.
@@ -1177,12 +1175,12 @@ Use `listTaxonomyTerms` to find existing terms before creating one. Request
 `GET /api/v1/taxonomy/terms?locale=en&kind=category`, or call the MCP tool with
 `{"locale":"en","kind":"category"}`. Follow `next` by passing it as `after`
 with the same locale and kind. Read access requires draft-read rights in that
-language. A key may restrict the locale, but cannot restrict the article or
-type. Request site-wide published counts only as an unrestricted operator,
-using `counts=1` over HTTP or `counts: true` in MCP.
+language. A key may restrict the locale. Request published counts only with
+the taxonomy capability and no language, using `counts=1` over HTTP or
+`counts: true` in MCP.
 
-For creation and updates, grant `createTaxonomyTerm` and `updateTaxonomyTerm`
-separately to a site-wide operator without locale, type or article restrictions.
+Creation and updates with `createTaxonomyTerm` and `updateTaxonomyTerm` need
+the taxonomy capability and a credential without a language.
 MCP uses `admin:read` for discovery and `admin:write` for either change.
 Approve the exact tools the job needs. A client generated from the native
 OpenAPI document may call the POST operation `saveTaxonomyTerm`. The
@@ -1236,10 +1234,8 @@ current terms before retrying, especially after a create.
 
 ## Inspect a term before changing it
 
-Grant only the inspections the operator needs. Each requires a current
-unrestricted site operator and a separate permission. A key with a locale,
-type or article restriction cannot use these operations. In MCP, select
-the matching tools under `admin:read`.
+Each inspection needs the taxonomy capability and a credential without a
+language. In MCP, select only the matching tools under `admin:read`.
 
 For example, before removing the English localization of a category, check
 which other languages exist, which old English slugs still lead to it and
@@ -1288,8 +1284,8 @@ None of the three inspections grants a change.
 
 ## Remove a category or tag from one language
 
-Grant `deleteTaxonomyTerm` separately to an unrestricted site-wide operator.
-MCP uses `admin:write`. Review the term in Desk with its attached articles,
+`deleteTaxonomyTerm` needs the taxonomy capability and a credential without a
+language. MCP uses `admin:write`. Review the term in Desk with its attached articles,
 scheduled publications and menu links. Removing the term can republish live
 articles and change schedules and menus. Removing the last localization can
 move the term's children to its parent.
@@ -1329,10 +1325,9 @@ authority changed after a commit. Never retry deletion automatically.
 ## Review a private form response
 
 Use `listFormSubmissions` for the inbox and `getFormSubmission` for detail.
-Grant them separately. The owner needs `forms.review` and the normal baseline
-for that role. The key does not need access to article drafts. Personal keys
-can narrow review by language and submitted content type. Article restrictions
-are incompatible with form review.
+Both need the forms capability; MCP approves them separately. The key does
+not need access to article drafts. A language on the account or the key
+narrows review to that language.
 
 This server example reads just one page. Choose a receipt deliberately before
 using the detail helper. Keep visitor data out of application logs.
@@ -1371,12 +1366,10 @@ draft without granting permission to read it.
 
 ## Create a draft from a reviewed response
 
-Grant `createDraftFromFormSubmission` explicitly. For MCP, approve it
-under `admin:write`. The account needs both `forms.review` and
-`content.edit`. Its current field permissions and the active schema must
-allow the submitted values. Account and key language restrictions intersect.
-A personal key can also restrict the submitted content type. An article
-restriction prevents promotion.
+`createDraftFromFormSubmission` needs the forms capability, and the owner also
+needs the content capability. For MCP, approve it under `admin:write`. The
+active schema must allow the submitted values. Account and key language
+restrictions intersect.
 
 Use the selected receipt from the preceding example. Inspect the visitor's
 submission before choosing an editorial title and slug. The helper builds
@@ -1429,10 +1422,9 @@ intervened, confirm that a new draft is wanted before promoting again.
 
 Use `listMediaSelections` to browse the Desk picker. Use
 `mediaSelectionSummaries` when you already have version IDs. Grant each
-read separately. MCP uses `admin:read`. A draft reader sees versions shared
-with editors. A site-wide operator also sees private versions. These are
-library-wide reads, so personal keys cannot carry a locale, content type or
-article restriction.
+read separately in MCP under `admin:read`. A personal key needs the media
+capability or draft reading, and no language. A draft reader sees versions
+shared with editors. The media capability also shows private versions.
 
 The example builds equivalent requests for each transport. For HTTP, use
 `await request(search.path)` with the server helper. For MCP, pass
@@ -1482,9 +1474,9 @@ delivers the file or grants permission to publish it.
 
 ## Edit library metadata without replacing the file
 
-Use an unrestricted site-wide operator. Each row in the permission table
-requires its own grant. For MCP request `admin:read` for reads and
-`admin:write` for changes. A write grant alone cannot read current terms.
+These operations need the media capability and a credential without a
+language. In MCP each row in the permission table requires its own grant;
+request `admin:read` for reads and `admin:write` for changes. A write grant alone cannot read current terms.
 Use an immutable `version_id` from an approved `listMedia` or
 `listMediaVersions` result. The logical `file_id` identifies a group of
 versions and cannot select one version's metadata.
@@ -1547,10 +1539,10 @@ response is bounded to 1 MiB.
 
 ## Read the default caption and alt text for one language
 
-Grant `getMediaTexts` separately. Operators can read any version on the
-site. Other draft readers can read versions shared with editors. These are
-library defaults. A personal key with this permission cannot carry language,
-content type or article restrictions. The request language selects a set of
+`getMediaTexts` needs the media capability or draft reading, and a key
+without a language. The media capability reads any version on the site; draft
+readers read versions shared with editors. These are library defaults. The
+request language selects a set of
 defaults independently of the account’s editorial language.
 
 ```javascript
@@ -1582,7 +1574,7 @@ strings and revision 0. The read grants no download or write access.
 
 ## Set the default caption and alt text for one language
 
-Use `setMediaTexts` with an unrestricted site-wide operator. Review the current
+Use `setMediaTexts` with the media capability and no language. Review the current
 library text and revision in Desk or with a separate `getMediaTexts` grant.
 Match the exact immutable version and language. These defaults are copied
 into new placements. An existing article keeps its own text.

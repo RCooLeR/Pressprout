@@ -73,7 +73,7 @@ export const adminOperationMessages = defineMessages("features/admin-operations/
   "Delete navigation menus",
   "Create article drafts",
   "Create translation drafts from current source",
-  "Creates an unpublished linked edition and copies eligible source fields. Language and article restrictions cannot be used; a content type restriction is allowed.",
+  "Creates an unpublished linked edition and copies eligible source fields. An account limited to one language cannot use it.",
   "Read grant capabilities",
   "Read custom roles",
   "List managed accounts",

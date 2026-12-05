@@ -2,7 +2,7 @@
   "status": "technically-checked",
   "locale": "en",
   "title": "Connect an AI client with explicit CMS permissions",
-  "facts_sha256": "4171c1c62f493572a06f4de53be06d4be781b1afca91aa63b99b9c1e09526ea6",
+  "facts_sha256": "d7a7849acc27681ce3588e02782444a5081d5ec076000215e2a0b58e4b66cfec",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -710,7 +710,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "The latest retained revision may include the current draft body. Historical detail uses the retained snapshot and today’s private-field projection. There is no live draft ETag in history. Full read and save respect the native field and layout rules, allow no new private-media selection and restrict new references to the selected-article scope. Retained unchanged references follow native rules."
+                    "text": "The latest retained revision may include the current draft body. Historical detail uses the retained snapshot. There is no live draft ETag in history. Full read and save respect the native field and layout rules, allow no new private-media selection and restrict new references to the selected-article scope. Retained unchanged references follow native rules."
                   }
                 ]
               }
@@ -1530,7 +1530,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Supply translated title, slug, body and translated fields. The server assigns the identity and group and copies the source layout and permitted shared and copy-once values. Restricted values and private media selections can block creation. Source draft read and destination create and read must all be available. Locale and article restrictions prevent creation. A type restriction applies to both articles and selected references."
+                    "text": "Supply translated title, slug, body and translated fields. The server assigns the identity and group and copies the source layout and permitted shared and copy-once values. Restricted values and private media selections can block creation. Source draft read and destination create and read must all be available. A language restriction prevents creation."
                   }
                 ]
               },
@@ -3271,7 +3271,7 @@
                   },
                   {
                     "type": "text",
-                    "text": ". Account reads include the username, role, any language or article restriction and the presence of sign-in methods. They omit email addresses and credentials. An account erased before the final check cannot appear in the response. These permissions grant no changes."
+                    "text": ". Account reads include the username, role, any language restriction and the presence of sign-in methods. They omit email addresses and credentials. An account erased before the final check cannot appear in the response. These permissions grant no changes."
                   }
                 ]
               }
@@ -3861,11 +3861,11 @@
                   },
                   {
                     "type": "text",
-                    "text": " only to clear all capabilities. Include "
+                    "text": " only to clear all capabilities. Capabilities are the area names "
                   },
                   {
                     "type": "text",
-                    "text": "content.read_draft",
+                    "text": "content",
                     "marks": [
                       {
                         "type": "code"
@@ -3874,11 +3874,11 @@
                   },
                   {
                     "type": "text",
-                    "text": " in every nonempty set. Built-in roles are fixed and custom roles cannot include "
+                    "text": ", "
                   },
                   {
                     "type": "text",
-                    "text": "site.operate",
+                    "text": "seo",
                     "marks": [
                       {
                         "type": "code"
@@ -3887,7 +3887,150 @@
                   },
                   {
                     "type": "text",
-                    "text": "."
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "publish",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "media",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "menus",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "taxonomy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "discussion",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "forms",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "analytics",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "downloads",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "users",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "settings",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Reading drafts comes with content, SEO or publishing. Built-in roles are fixed."
                   }
                 ]
               },
@@ -4920,11 +5063,11 @@
                   },
                   {
                     "type": "text",
-                    "text": " separately. The account needs "
+                    "text": " separately. The account needs the "
                   },
                   {
                     "type": "text",
-                    "text": "forms.review",
+                    "text": "forms",
                     "marks": [
                       {
                         "type": "code"
@@ -4933,7 +5076,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " and its role’s normal baseline. An article-scoped account cannot review submissions. Account language restrictions apply before pagination."
+                    "text": " capability. Account language restrictions apply before pagination."
                   }
                 ]
               },
@@ -5172,11 +5315,11 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "The account needs both "
+                    "text": "The account needs both the "
                   },
                   {
                     "type": "text",
-                    "text": "forms.review",
+                    "text": "forms",
                     "marks": [
                       {
                         "type": "code"
@@ -5189,7 +5332,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "content.edit",
+                    "text": "content",
                     "marks": [
                       {
                         "type": "code"
@@ -5198,7 +5341,7 @@
                   },
                   {
                     "type": "text",
-                    "text": ". Its field permissions and the current schema must allow the submitted values. The account’s language restriction applies. An article restriction rules out promotion. Use the receipt’s language. For a legacy receipt without a language, choose a "
+                    "text": " capabilities. The current schema must allow the submitted values. The account’s language restriction applies. Use the receipt’s language. For a legacy receipt without a language, choose a "
                   },
                   {
                     "type": "text",

@@ -248,7 +248,7 @@ After the client completes OAuth and MCP initialization, these are individual JS
 {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_saved_article","arguments":{}}}
 ```
 
-Parse the JSON string inside the single returned text item. Its `article` contains the selected article under the editor’s current field permissions, and `etag` is the quoted strong version. For a history-enabled connection, list two retained revisions.
+Parse the JSON string inside the single returned text item. Its `article` contains the selected article within the editor’s current rights, and `etag` is the quoted strong version. For a history-enabled connection, list two retained revisions.
 
 ```json
 {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_article_revisions","arguments":{"limit":2}}}
