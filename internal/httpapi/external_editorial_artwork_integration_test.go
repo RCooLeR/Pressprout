@@ -165,7 +165,9 @@ func TestExternalEditorialArtworkHTTPContract(t *testing.T) {
 	}
 	approve, dismiss := action(grant.Grant.ID, "approve"), action(grant.Grant.ID, "dismiss")
 	empty := struct{}{}
-	bearer("POST", approve, grant.Token, empty, 401)
+	// A bearer credential on a Desk route is an integration key, and the key
+	// transport refuses any request that carries a browser Origin.
+	bearer("POST", approve, grant.Token, empty, 403)
 	call("POST", approve, editorSession, tag, empty, 403)
 	call("POST", approve, otherSession, tag, empty, 404)
 	call("POST", action(uuid.New(), "approve"), session, tag, empty, 404)
@@ -223,9 +225,10 @@ func TestExternalEditorialArtworkHTTPContract(t *testing.T) {
 		status.DraftRevision != draft.Revision || status.PublishedRevision != nil {
 		t.Fatal("artwork moderation edited the draft, published it or created an extra generation")
 	}
-	// Simulate a live grant losing the operator capability while the issuing
-	// session and the article edit grant remain valid.
-	updateExternalEditorialFixture(t, "UPDATE site_users SET role='editor' WHERE user_id=", operator)
+	// Simulate a live grant losing the media capability, which artwork needs,
+	// while the issuing session and the article edit grant remain valid: a
+	// translator in the article's language edits content without media.
+	updateExternalEditorialFixture(t, "UPDATE site_users SET role='translator', locale='en' WHERE user_id=", operator)
 	assertEditorialPermissions(t, bearer("GET", externalEditorialPath+"/draft?view=permissions", second.Token, nil, 200), externalEditorialScope{})
 	downgraded := bearer("GET", externalEditorialPath+"/draft", second.Token, nil, 200).Body.String()
 	if strings.Contains(downgraded, "share_artwork") {

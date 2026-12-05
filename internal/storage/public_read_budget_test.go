@@ -147,8 +147,10 @@ func TestPublicReadQueryBudget(t *testing.T) {
 			t.Fatalf("%s want cache=%q SQL=%d operations=%v", name, cache, calls, want)
 		}
 	}
+	// Alternates name the host's default language (x-default), so a cold read
+	// also loads the host's language layout.
 	coldQueries := map[string]int{"public_route_gate": 2, "public_render_dependencies": 2, "public_revision_body": 1,
-		"retained_schema": 1, "public_revision_fields": 1, "public_language_alternates": 1}
+		"retained_schema": 1, "public_revision_fields": 1, "public_language_alternates": 1, "language_layout": 1}
 	warmQueries := map[string]int{"public_route_gate": 1, "public_render_dependencies": 1}
 	for _, detail := range []struct {
 		path string
@@ -180,8 +182,11 @@ func TestPublicReadQueryBudget(t *testing.T) {
 	if strings.Count(typed, "<a ") != 11 || strings.Contains(typed, "article-08") || strings.Contains(typed, "wrong-host") {
 		t.Fatal("typed archive did not contain exactly the 11 public guides")
 	}
+	// Type archive pages also load card fields, in batches of eight revisions
+	// (two for eleven guides), and the schema those revisions were saved with.
 	checkTrace("host typed archive rows=11", typedTrace, "live_archive",
-		map[string]int{"public_archive_page_size": 1, "public_archive_type": 1, "public_archive_listing": 1, "active_theme": 1})
+		map[string]int{"public_archive_page_size": 1, "public_archive_type": 1, "public_archive_listing": 1, "active_theme": 1,
+			"public_archive_cards": 2, "retained_schema": 1})
 
 	archiveQuery := storage.ArchiveQuery{SiteID: site, HostID: host, Locale: "en", Limit: 20}
 	batchCtx, batchCapture := traces.Begin(ctx, site, http.MethodGet, "/archive/batch")
