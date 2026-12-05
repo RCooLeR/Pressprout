@@ -191,7 +191,7 @@ test("Import checks a WordPress export, runs it as a background job with attachm
     await page.setViewportSize({width:390, height:844});
     assert.equal(await overflows(page), false, "the import fits a phone");
     await result.getByRole("button", {name:"Start another import", exact:true}).click();
-    assert.equal(await page.getByRole("region", {name:"3. Review the result"}).count(), 0);
+    await page.getByRole("region", {name:"3. Review the result"}).waitFor({state:"detached"});
     assert.equal(await check.isDisabled(), true);
   } finally { await browser.close(); }
 });

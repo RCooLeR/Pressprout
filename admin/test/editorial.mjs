@@ -254,19 +254,27 @@ async function authorNestedACF(page, slug) {
   const details = n => group(group(feature, `entries · Row ${n}`), "details · Row 1");
   const tab = (entry, name) => entry.getByRole("tab", {name, exact:true});
   const tags = entry => group(entry, "tags");
-  const layout = page.getByLabel(/^sections layout/);
+  // New modules come from the layout picker.
+  const layouts = page.getByRole("group", {name:"Layouts of sections", exact:true});
+  const addModule = async name => {
+    await button(page, "Add sections module").click();
+    await layouts.getByRole("button", {name:new RegExp(`^${name}`)}).click();
+  };
 
   await button(page, "New article").click();
   await field(page, "Content type").selectOption({label:"ACF field report"});
   await field(page, "Title").fill(title);
   await field(page, "Slug").fill(`acf-${slug}`);
-  await layout.selectOption({label:"feature"});
-  await button(page, "Add sections row").click();
-  assert.equal(await layout.getByRole("option", {name:"feature", exact:true}).isDisabled(), true);
+  await addModule("feature");
+  // A layout at its maximum stays listed but cannot be chosen.
+  await button(page, "Add sections module").click();
+  assert.equal(await layouts.getByRole("button", {name:/^feature/}).isDisabled(), true);
+  await page.keyboard.press("Escape");
   // One feature row activates the notice minimum. An untouched, optional
   // list was valid. Check native form validity before supplying that row.
-  await visible(page.getByText("Add 1 more notice row to reach the minimum of 1.", {exact:true}));
-  assert.equal(await layout.evaluate(control => control.checkValidity()), false);
+  const minimum = page.getByRole("status").filter({hasText:"Add 1 more notice row to reach the minimum of 1."});
+  await visible(minimum);
+  assert.equal(await minimum.locator("input").evaluate(control => control.checkValidity()), false);
   assert.equal(await field(feature, "caption").count(), 0);
   await button(feature, "Add caption").click();
   assert.equal(await field(feature, "caption").inputValue(), "Default field caption");
@@ -300,9 +308,8 @@ async function authorNestedACF(page, slug) {
   assert.equal(await tab(details(1), "Field notes").getAttribute("aria-selected"), "true");
   assert.equal(await tab(details(2), "Display").getAttribute("aria-selected"), "true");
 
-  await layout.selectOption({label:"notice"});
-  await button(page, "Add sections row").click();
-  assert.equal(await layout.evaluate(control => control.checkValidity()), true);
+  await addModule("notice");
+  assert.equal(await minimum.count(), 0);
   await button(notice, "Add headline").click();
   const headline = notice.getByLabel(/^headline/);
   await headline.fill("North gate\nOpen at noon");
@@ -456,7 +463,12 @@ async function authorRelatedArticles(page, browser, admin, password, slug) {
   // Enable the picker on a registered type using the operator's schema editor.
   await page.reload();
   await openTypeFields(page, label);
-  const editor = field(page.getByRole("group", {name:"Related article",exact:true}), "Reference editor");
+  // Rows start closed, and the reference editor sits under Advanced in the General tab.
+  await page.getByRole("group", {name:"Reading",exact:true}).getByRole("button", {name:/^Reading/}).first().click();
+  const relatedRow = page.getByRole("group", {name:"Related article",exact:true});
+  await relatedRow.getByRole("button", {name:/^Related article/}).click();
+  await relatedRow.getByText("Stored as", {exact:true}).click();
+  const editor = field(relatedRow, "Reference editor");
   assert.equal(await editor.inputValue(), "");
   await editor.selectOption({label:"Article picker"});
   await button(page, "Save schema").click();
@@ -581,8 +593,13 @@ async function authorMediaReferences(page, browser, admin, password, slug) {
 
   await page.reload();
   await openTypeFields(page, label);
+  // Rows start closed, and the reference editor sits under Advanced in the General tab.
+  await page.getByRole("group", {name:"Observations",exact:true}).getByRole("button", {name:/^Observations/}).first().click();
   for (const [name, mode] of [["Photo version", "Image version picker"], ["Evidence file", "File version picker"]]) {
-    const select = field(page.getByRole("group", {name,exact:true}), "Reference editor");
+    const row = page.getByRole("group", {name,exact:true});
+    await row.getByRole("button", {name:new RegExp(`^${name}`)}).click();
+    await row.getByText("Stored as", {exact:true}).click();
+    const select = field(row, "Reference editor");
     assert.equal(await select.inputValue(), "");
     await select.selectOption({label:mode});
   }
@@ -604,8 +621,8 @@ async function authorMediaReferences(page, browser, admin, password, slug) {
   editorContext.setDefaultTimeout(9000);
   try {
     const editor = await editorContext.newPage();
-    await signIn(editor, admin, "browser-editor", password);
-    // Editors review media rights, so the Media section offers them only that screen, never the library.
+    // A writer has no media capability: the Media section offers only the rights screen, never the library.
+    await signIn(editor, admin, "browser-writer", password);
     assert.equal(await menuEntry(editor, "Library").count(), 0);
     assert.equal(await menuEntry(editor, "Add new media file").count(), 0);
     await button(editor, "New article").click();
@@ -1177,7 +1194,7 @@ async function inspectRepeatedSQL(page) {
     await repeated.locator("summary").press("Enter");
     await visible(repeated.getByText("Module projection generation", {exact:true}));
     assert.equal(await repeated.locator('dt:text-is("Module projection generation") + dd').textContent(), "11");
-    await visible(repeated.getByText(/20 instrumented SQL calls\. Timeline shows 16 of 20 calls\. 2 calls fell outside the group limit\./));
+    await visible(repeated.getByText("Instrumented SQL calls: 20. Timeline shows 16 of 20 calls. Calls outside the group limit: 2.", {exact:true}));
     const summary = repeated.getByRole("table", {name:"Repeated SQL shapes"});
     const row = summary.getByRole("row").filter({hasText:"fixture.article"});
     assert.deepEqual(await row.getByRole("cell").allTextContents(), ["fixture.article","fixture-shape-1","3","2.10 ms"]);
@@ -1185,7 +1202,7 @@ async function inspectRepeatedSQL(page) {
     const moduleRenders = repeated.getByRole("table", {name:"Module block renders"});
     assert.deepEqual(await moduleRenders.locator("tbody tr").first().getByRole("cell").allTextContents(),
       ["fixture.module", "fixture.slow", "1", "1", "1", "8 µs", "8 µs"]);
-    await visible(repeated.getByText("6 module block render calls. 1 call fell outside the group limit.", {exact:true}));
+    await visible(repeated.getByText("Module block render calls: 6. Calls outside the group limit: 1.", {exact:true}));
     await repeated.locator("summary").click();
     await repeated.locator("summary").click();
     await visible(row);
@@ -1194,10 +1211,10 @@ async function inspectRepeatedSQL(page) {
     await single.locator("summary").click();
     await visible(single.getByRole("alert").filter({hasText:"Trace service busy."}));
     await button(single, "Retry trace").click();
-    await visible(single.getByText("1 instrumented SQL call.", {exact:true}));
+    await visible(single.getByText("Instrumented SQL calls: 1.", {exact:true}));
     assert.equal(await single.getByText("Module projection generation", {exact:true}).count(), 0);
     assert.equal(await single.getByRole("table", {name:"Repeated SQL shapes"}).count(), 0);
-    assert.equal(await single.getByText(/Timeline shows|fell outside the group limit/).count(), 0);
+    assert.equal(await single.getByText(/Timeline shows|outside the group limit/).count(), 0);
     await missing.locator("summary").click();
     await visible(missing.getByText(/This trace is no longer available/));
     assert.equal(await button(missing, "Retry trace").count(), 0);
@@ -2341,9 +2358,9 @@ test("nested custom fields preserve authored values, tabs, and order when the de
     const suffix = randomUUID().slice(0, 8);
     await field(page, "Title").fill(`Localized custom fields ${suffix}`);
     await field(page, "Slug").fill(`localized-fields-${suffix}`);
-    const layout = field(page, "sections layout");
-    await layout.selectOption({label:"feature"});
-    await button(page, "Add sections row").click();
+    // New modules come from the layout picker.
+    await button(page, "Add sections module").click();
+    await page.getByRole("group", {name:"Layouts of sections", exact:true}).getByRole("button", {name:/^feature/}).click();
     await visible(page.getByText("Add 1 more notice row to reach the minimum of 1.", {exact:true}));
     const feature = page.getByRole("group", {name:"feature", exact:true});
     const nested = i => feature.getByRole("group", {name:`entries · Row ${i}`, exact:true})
@@ -2364,7 +2381,8 @@ test("nested custom fields preserve authored values, tabs, and order when the de
     const first = entryFor(scoreRow("-"));
     const second = entryFor(scoreRow("8"));
     assert.ok(first.ordinal < second.ordinal);
-    assert.equal(await layout.evaluate(input => input.validationMessage), "Add 1 more notice row to reach the minimum of 1.");
+    assert.equal(await page.getByRole("status").filter({hasText:"Add 1 more notice row"}).locator("input")
+      .evaluate(input => input.validationMessage), "Add 1 more notice row to reach the minimum of 1.");
     await field(page, "Interface language").selectOption("uk");
 
     // The field group box and the fields inside it share the name; use the box.
@@ -2375,17 +2393,19 @@ test("nested custom fields preserve authored values, tabs, and order when the de
     await visible(detail(1).getByRole("tablist", {name:"Вкладки полів", exact:true}));
     assert.equal(await detail(2).getByRole("tab", {name:"Display", exact:true}).getAttribute("aria-selected"), "true");
     assert.equal(await field(detail(1), "score").inputValue(), "-");
-    assert.equal(await field(page, "Макет поля «sections»").evaluate(input => input.validationMessage),
-      "Додайте ще 1 рядок для макета «notice», щоб досягти мінімуму (1).");
+    assert.equal(await custom.getByRole("status").filter({hasText:"Додайте ще 1 рядок"}).locator("input")
+      .evaluate(input => input.validationMessage), "Додайте ще 1 рядок для макета «notice», щоб досягти мінімуму (1).");
     await field(detail(1), "score").fill("13");
-    await button(entry(2).locator(":scope > .ps-actions"), "Перемістити рядок вгору").click();
+    // Rows sort with their handle and Alt+Arrow keys.
+    await button(feature, "Перемістити entries · Рядок 2").focus();
+    await page.keyboard.press("Alt+ArrowUp");
     assert.equal(await detail(1).getByRole("tab", {name:"Display", exact:true}).getAttribute("aria-selected"), "true");
     await detail(1).getByRole("tab", {name:"Measurement", exact:true}).click();
     assert.equal(await field(detail(1), "score").inputValue(), "8");
     assert.equal(await field(detail(2), "score").inputValue(), "13");
 
-    await field(page, "Макет поля «sections»").selectOption({label:"notice"});
-    await button(custom, "Додати рядок до поля «sections»").click();
+    await button(custom, "Додати модуль «sections»").click();
+    await page.getByRole("group", {name:"Компонування «sections»", exact:true}).getByRole("button", {name:/^notice/}).click();
     const created = page.waitForResponse(response => new URL(response.url()).pathname === "/api/v1/content" &&
       response.request().method() === "POST");
     await button(page, "Створити чернетку").click();
@@ -2476,7 +2496,7 @@ test("publication event lookup works with sampling disabled and supersedes stale
     await visible(table.getByRole("row").filter({hasText:"worker-02"}).getByText(/Lease expires/));
     await button(section, "Load more deliveries").click();
     const failed = table.getByRole("row").filter({hasText:"worker-33"});
-    await visible(failed.getByText("failed", {exact:true}));
+    await visible(failed.getByText("Failed", {exact:true}));
     await auditExpandedLayout(page, "Diagnostics publication event and paged deliveries");
     assert.equal(await table.locator("tbody tr").count(), 33);
     assert.equal(await failed.locator("time").getAttribute("datetime"), occurredAt);
@@ -3411,7 +3431,7 @@ test("publication outcomes and sampled traces link to durable worker deliveries"
     await button(diagnostics, "Refresh event").click();
     const deliveries = diagnostics.getByRole("table", {name:"Worker deliveries"});
     const projection = deliveries.getByRole("row").filter({hasText:"library.resource-tools.project"});
-    await visible(projection.getByText("completed", {exact:true}));
+    await visible(projection.getByText("Completed", {exact:true}));
     await visible(projection.getByText(/Completion recorded/));
 
     assert.equal((await reader.goto(new URL(path, publicSite).href))?.status(), 200);
@@ -3824,6 +3844,10 @@ test("ACF WYSIWYG occurrences preserve source and author supported HTML", {timeo
     await page.reload();
     await openTypeFields(page, title);
     const schemaField = page.getByRole("group", {name:"Section copy", exact:true});
+    // Rows start closed, and the text editor choice sits under Advanced in the General tab.
+    await page.getByRole("group", {name:"Section", exact:true}).getByRole("button", {name:/^Section/}).first().click();
+    await schemaField.getByRole("button", {name:/^Section copy/}).click();
+    await schemaField.getByText("Stored as", {exact:true}).click();
     const editorHint = field(schemaField, "Text editor");
     assert.equal(await editorHint.inputValue(), "");
     await editorHint.selectOption({label:"Rich text (WYSIWYG)"});
@@ -3842,6 +3866,8 @@ test("ACF WYSIWYG occurrences preserve source and author supported HTML", {timeo
     const first = row(page, 1), second = row(page, 2), third = row(page, 3), fourth = row(page, 4);
     await page.reload();
     await draft(page).click();
+    // Repeater rows start closed; Expand all opens them and is remembered.
+    await button(page, "Expand all").first().click();
     await button(first, "HTML source").click();
     assert.equal(await source(first).inputValue(), supported);
     await button(first, "Visual").click();
@@ -3948,6 +3974,8 @@ test("ACF WYSIWYG occurrences preserve source and author supported HTML", {timeo
 
     await page.reload();
     await draft(page).click();
+    // Repeater rows start closed; Expand all opens them and is remembered.
+    await button(page, "Expand all").first().click();
     await button(first, "HTML source").click();
     assert.equal(await source(first).inputValue(), structuredSource);
     await button(first, "Visual").click();
@@ -3972,6 +4000,7 @@ test("ACF WYSIWYG occurrences preserve source and author supported HTML", {timeo
     watchRaw(publisher);
     await openEditorialSession(publisher, admin, "browser-publisher", password);
     await draft(publisher).click();
+    await button(publisher, "Expand all").first().click();
     for (const [index, expected] of [structuredSource, updatedSource, shortcode, image].entries()) {
       const occurrence = row(publisher, index + 1);
       assert.equal(await source(occurrence).inputValue(), expected);
@@ -4005,14 +4034,16 @@ test("bilingual schema editing preserves local defaults and reconciles a concurr
     const schema = await created.json();
     const path = "/api/v1/types/" + schema.definition.type_id;
     await visible(page.getByRole("heading", {name:label + " fields", exact:true}));
-    await button(page, "Add field").click();
+    await button(page, "Add field").first().click();
     const group = name => page.getByRole("group", {name, exact:true});
-    await field(group("New field"), "Key").fill("result");
+    await field(group("New field"), "Field name").fill("result");
     const authoredLabel = "Result {unit} $&";
-    await field(group("result"), "Label").fill(authoredLabel);
+    await field(group("result"), "Field label").fill(authoredLabel);
     const row = group(authoredLabel);
     const rowID = await row.getAttribute("id");
+    await row.getByRole("tab", {name:"Validation", exact:true}).click();
     await field(row, "Max length").fill("3");
+    await row.getByRole("tab", {name:"General", exact:true}).click();
     await field(row, "Use editor default").check();
     await field(row, "Default value").fill("four");
     const schemaRequests = [];
@@ -4114,14 +4145,24 @@ test("ordered article reference lists preserve parent scope and occurrence IDs",
     }, {slug, targetType, typeID, rows, related, note, optional, label});
     await page.reload();
     await openTypeFields(page, label);
-    await button(page, "Add field").click();
-    await field(page.getByRole("group", {name:"New field", exact:true}), "Key").fill("also_read");
+    await button(page, "Add field").first().click();
+    await field(page.getByRole("group", {name:"New field", exact:true}), "Field name").fill("also_read");
     const added = page.getByRole("group", {name:"also_read", exact:true});
+    // The storage kind and reference editor sit under Advanced in the General tab.
+    await added.getByText("Stored as", {exact:true}).click();
     await field(added, "Kind").selectOption("reference");
     await field(added, "Reference editor").selectOption({label:"Ordered article list"});
+    await added.getByRole("tab", {name:"Validation", exact:true}).click();
     assert.equal(await field(added, "Minimum articles").count(), 0);
-    assert.equal(await field(page.getByRole("group", {name:"Recommended reading", exact:true}), "Minimum articles").inputValue(), "1");
+    // Rows start closed: open the repeater and its sub-field to read the saved minimum.
+    const readingSection = page.getByRole("group", {name:"Reading section", exact:true});
+    await readingSection.getByRole("button", {name:/^Reading section/}).click();
+    const recommended = page.getByRole("group", {name:"Recommended reading", exact:true});
+    await recommended.getByRole("button", {name:/^Recommended reading/}).click();
+    await recommended.getByRole("tab", {name:"Validation", exact:true}).click();
+    assert.equal(await field(recommended, "Minimum articles").inputValue(), "1");
     await field(added, "Maximum articles").fill("3");
+    await added.getByRole("tab", {name:"Presentation", exact:true}).click();
     await field(added, "Public in themes").check();
     await button(page, "Save schema").click();
     await visible(page.getByText("Schema updated.", {exact:true}));
@@ -4279,17 +4320,30 @@ test("ordered image galleries preserve draft versions and require public opt-in"
     };
     const group = (within, name) => within.getByRole("group", {name, exact:true});
     const photos = group(page, "Section photos");
-    await schema();
+    const tab = (row, name) => row.getByRole("tab", {name, exact:true}).click();
+    // Rows start closed: open the repeater, then its gallery sub-field.
+    const openPhotos = async () => {
+      await schema();
+      await group(page, "Photo section").getByRole("button", {name:/^Photo section/}).click();
+      await photos.getByRole("button", {name:/^Section photos/}).click();
+    };
+    await openPhotos();
+    await tab(photos, "Validation");
     assert.equal(await field(photos, "Minimum images").inputValue(), "1");
     assert.equal(await field(photos, "Maximum images").inputValue(), "2");
+    await tab(photos, "Presentation");
     assert.equal(await field(photos, "Public in themes").isChecked(), false);
     await field(photos, "Public in themes").check();
-    await button(page, "Add field").click();
-    await field(group(page, "New field"), "Key").fill("private_photos");
+    await button(page, "Add field").first().click();
+    await field(group(page, "New field"), "Field name").fill("private_photos");
     const privateGallery = group(page, "private_photos");
+    // The storage kind and reference editor sit under Advanced in the General tab.
+    await privateGallery.getByText("Stored as", {exact:true}).click();
     await field(privateGallery, "Kind").selectOption("reference");
     await field(privateGallery, "Reference editor").selectOption({label:"Ordered image gallery"});
+    await tab(privateGallery, "Validation");
     await field(privateGallery, "Maximum images").fill("1");
+    await tab(privateGallery, "Presentation");
     assert.equal(await field(privateGallery, "Public in themes").isChecked(), false);
     const responseFor = (within, method, path) => within.waitForResponse(response =>
       response.request().method() === method && new URL(response.url()).pathname === path);
@@ -4412,7 +4466,8 @@ test("ordered image galleries preserve draft versions and require public opt-in"
     assert.deepEqual(removed.map(ids), [[ids(updated[0])[0]], ids(before[1])]);
     assert.equal((await readImage(original)).status, 200);
     assert.equal((await readImage(extra)).status, 404);
-    await schema();
+    await openPhotos();
+    await tab(photos, "Presentation");
     await field(photos, "Public in themes").uncheck();
     await button(page, "Save schema").click();
     await visible(page.getByText("Schema updated.", {exact:true}));
@@ -5126,7 +5181,7 @@ test("module block render timings reach the request diagnostics desk", {timeout:
     await visible(renderedTrace.locator("summary"));
     assert.deepEqual(deskRequests, ["/api/v1/diagnostics?view=summary"]);
     await renderedTrace.locator("summary").click();
-    await visible(renderedTrace.getByText("3 module block render calls.", {exact:true}));
+    await visible(renderedTrace.getByText("Module block render calls: 3.", {exact:true}));
     const table = renderedTrace.getByRole("table", {name:"Module block renders"});
     assert.deepEqual(await table.getByRole("cell").allTextContents(),
       ["library.resource-tools", blockType, "1", "3", "1", `${timing.duration_us} µs`, `${timing.max_duration_us} µs`]);
@@ -6802,6 +6857,8 @@ test("WordPress discussion moderation preserves text, scope, and versions", {tim
     await visible(publisher.getByText("Publication updated.", {exact:true}));
     assert.equal((await signedOut.goto(articleURL))?.status(), 200);
     await visible(signedOut.getByRole("heading", {name:title, exact:true}));
+    // The article template declares optional services, so the consent banner asks first.
+    await signedOut.getByRole("button", {name:"Reject optional", exact:true}).click();
     await signedOut.getByRole("link", {name:"Discussion", exact:true}).click();
     await visible(signedOut.getByRole("heading", {name:"Discussion", exact:true}));
     const discussionURL = new URL(`/_pressprout/discussion/${path.split("/")[4]}`, publicSite).href;

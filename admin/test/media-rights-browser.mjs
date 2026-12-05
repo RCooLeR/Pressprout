@@ -113,8 +113,8 @@ test("publishing desk keeps rights usage and replacement in the selected stage",
     await chooseReplacement();
     await page.getByText("Read-only preview.", {exact: true}).waitFor();
     await page.getByText("Alt text retained · Trail view", {exact: true}).waitFor();
-    await page.getByText("Original public gallery rendition · 300 × 200 px", {exact: true}).waitFor();
-    await page.getByText("Replacement public gallery rendition · 200 × 200 px", {exact: true}).waitFor();
+    await page.getByText("Original public rendition: Gallery image · 300 × 200 px", {exact: true}).waitFor();
+    await page.getByText("Replacement public rendition: Gallery image · 200 × 200 px", {exact: true}).waitFor();
     assert.equal(await button("Save changed draft").count(), 0);
     assert.deepEqual(changes, [{path: `${articleEndpoint}/media-replacement-preview`, version: undefined,
       body: {target_id: media.version_id, source_revision: 9, ordinal: 2, scope: "scheduled", replacement_id: replacement.version_id}}]);

@@ -166,7 +166,7 @@ try {
         '--role','custom:writer','--password-file','/tmp/browser.password')
     Invoke-Pressprout @('user','create','--site-id',$siteID,'--username','browser-local-editor','--role','editor','--locale','uk','--password-file','/tmp/browser.password')
     Invoke-Pressprout @('user','create','--site-id',$siteID,'--username','browser-gallery-admin','--role','admin','--password-file','/tmp/browser.password')
-    Invoke-Pressprout @('user','create','--site-id',$siteID,'--username','browser-gallery-editor','--role','editor','--password-file','/tmp/browser.password')
+    Invoke-Pressprout @('user','create','--site-id',$siteID,'--username','browser-gallery-editor','--role','custom:writer','--password-file','/tmp/browser.password')
     Invoke-Pressprout @('user','create','--site-id',$siteID,'--username','browser-mail-admin','--role','admin','--password-file','/tmp/browser.password')
     Invoke-Pressprout @('user','create','--site-id',$siteID,'--username','browser-mail-editor','--role','editor','--password-file','/tmp/browser.password')
 

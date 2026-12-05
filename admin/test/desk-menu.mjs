@@ -21,9 +21,9 @@ export async function openMenuEntry(page, name) {
     if (!outside(await top.boundingBox())) await top.hover();
   }
   // The sticky menu can be taller than a short window, and a flyout near its bottom still opens
-  // downward: no pointer reaches an entry past the window's edge. Follow it with a DOM click, as
-  // the layout test does.
-  if (outside(await entry.boundingBox())) await entry.evaluate(link => link.click());
+  // downward: no pointer reaches an entry past the window's edge. Follow it as a keyboard reader
+  // does, focusing the entry before activating it, as the layout test does.
+  if (outside(await entry.boundingBox())) await entry.evaluate(link => { link.focus(); link.click(); });
   else await entry.click();
   // Leave the menu, as a reader does, so a flyout under the pointer does not cover the screen. A
   // navigation cancelled to keep unsaved changes leaves the focus on the entry, and focus also
