@@ -639,7 +639,6 @@ try {
                 docker exec $containerID sh -ec $version
                 if ($LASTEXITCODE -ne 0) { throw "Could not identify the server version for $imageName." }
                 Invoke-ManagedDatabaseContract storage.test TestManagedThemeActivationContract
-                Invoke-ManagedDatabaseContract storage.test TestThemeDesignRoleContract
                 Invoke-ManagedDatabaseContract httpapi.test TestThemeManagementHTTPContract
                 Invoke-ManagedDatabaseContract app.test TestPreparedThemeDevelopmentContract -Required
                 continue
@@ -955,7 +954,8 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorialReviewHTTPContract
                     Invoke-ManagedDatabaseContract httpapi.test TestSiteUsersHTTPContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestManagedThemeActivationContract -Required
-                    Invoke-ManagedDatabaseContract storage.test TestThemeDesignRoleContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestAreaRoleMigrationContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestUserManagerScopeContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestThemeManagementHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestPreparedThemeDevelopmentContract -Required
                     Invoke-ManagedDatabaseContract app.test TestThemeExamplesPublicationContract -Required

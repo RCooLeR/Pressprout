@@ -78,13 +78,16 @@ func TestAnalyticsOperationsContract(t *testing.T) {
 		}
 	}
 	admin := analyticsOperationSession(t, s, contractSite, "analytics-admin", UserGrant{Role: "admin"}, true)
-	reader := analyticsOperationSession(t, s, contractSite, "analytics-reader", UserGrant{Role: "editor"}, false)
+	if _, err := s.SetSiteRole(ctx, contractSite, "custom:analyst", "Analyst", []string{"analytics"}, 0); err != nil {
+		t.Fatal(err)
+	}
+	reader := analyticsOperationSession(t, s, contractSite, "analytics-reader", UserGrant{Role: "custom:analyst"}, false)
 	for _, tc := range []struct {
 		name           string
 		grant          UserGrant
 		read, settings bool
 	}{
-		{"publisher", UserGrant{Role: "publisher"}, true, false}, {"scoped", UserGrant{Role: "editor", Locale: "en"}, false, false}, {"translator", UserGrant{Role: "translator", Locale: "uk"}, false, false}, {"operator", UserGrant{Role: "admin"}, true, true},
+		{"publisher", UserGrant{Role: "publisher"}, false, false}, {"editor", UserGrant{Role: "editor"}, false, false}, {"scoped", UserGrant{Role: "editor", Locale: "en"}, false, false}, {"translator", UserGrant{Role: "translator", Locale: "uk"}, false, false}, {"operator", UserGrant{Role: "admin"}, true, true},
 	} {
 		a := analyticsOperationSession(t, s, contractSite, tc.name, tc.grant, false)
 		for _, op := range []string{"getAnalyticsSummary", "getAnalyticsSettings", "setAnalyticsSettings", "exportAnalytics"} {
@@ -119,10 +122,10 @@ func TestAnalyticsOperationsContract(t *testing.T) {
 	_, err = s.PrepareSiteOperation(ctx, key, key.Operation)
 	denied(err)
 	key.Operation = "getAnalyticsSummary"
-	_, err = s.SetManagedSiteUserGrant(ctx, contractSite, admin.ActorID, reader.ActorID, 1, UserGrant{Role: "editor", Locale: "en"})
+	_, err = s.SetManagedSiteUserGrant(ctx, contractSite, admin.ActorID, reader.ActorID, 1, UserGrant{Role: "custom:analyst", Locale: "en"})
 	must(err)
 	denied(s.FenceOperationRelease(ctx, release))
-	_, err = s.SetManagedSiteUserGrant(ctx, contractSite, admin.ActorID, reader.ActorID, 2, UserGrant{Role: "editor"})
+	_, err = s.SetManagedSiteUserGrant(ctx, contractSite, admin.ActorID, reader.ActorID, 2, UserGrant{Role: "custom:analyst"})
 	must(err)
 	// Restoring a role cannot revive the old credential generation or session.
 	denied(s.FenceOperationRelease(ctx, release))

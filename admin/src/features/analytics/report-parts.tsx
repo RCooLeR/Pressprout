@@ -1,6 +1,6 @@
 import type {ReactNode} from "react";
 import {Notice} from "@rcooler/react-admin";
-import {errorText} from "../../api";
+import {errorText, can} from "../../api";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {deskHref} from "../../desk/router";
@@ -24,7 +24,7 @@ export function CollectionOff({session}: {session: Session}) {
   const t = useMessages(analyticsMessages);
   return <Notice tone="warning">
     <p>{t("Statistics collection is off. The reports show what was counted before.")}
-      {session.can_operate && <> <a href={deskHref("analytics/settings")}>{t("Turn it on in Analytics settings.")}</a></>}</p>
+      {can(session, "analytics") && <> <a href={deskHref("analytics/settings")}>{t("Turn it on in Analytics settings.")}</a></>}</p>
   </Notice>;
 }
 

@@ -42,7 +42,7 @@ func (s *Store) PrepareContentCollection(ctx context.Context, a OperationAuthori
 		if err != nil {
 			return err
 		}
-		result = ContentCollection{Scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale, ContentID: grant.ObjectID, FieldRole: grant.Role}, ActorID: a.ActorID, CanPublish: grant.Allows("content.publish", grant.Locale, grant.ObjectID)}
+		result = ContentCollection{Scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale, ContentID: grant.ObjectID, FieldRole: grant.Role}, ActorID: a.ActorID, CanPublish: grant.Allows("publish", grant.Locale, grant.ObjectID)}
 		if a.Kind == EditorialOAuth {
 			result.ActorID = oauth.grant.actor
 		}
@@ -63,7 +63,7 @@ func (s *Store) PrepareContentCollection(ctx context.Context, a OperationAuthori
 			}
 			result.Scope.TypeID = key.policy.typ
 		}
-		result.CanOperate = grant.Allows("site.operate", "", uuid.Nil) && result.Scope.Locale == "" && result.Scope.ContentID == uuid.Nil && result.Scope.TypeID == uuid.Nil
+		result.CanOperate = grant.Allows("taxonomy", "", uuid.Nil) && result.Scope.Locale == "" && result.Scope.ContentID == uuid.Nil && result.Scope.TypeID == uuid.Nil
 		if operation == "listTaxonomyTerms" && a.Kind != EditorialSession && (result.Scope.ContentID != uuid.Nil || result.Scope.TypeID != uuid.Nil) {
 			return ErrEditorialCredentials
 		}

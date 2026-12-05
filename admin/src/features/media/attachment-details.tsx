@@ -3,7 +3,7 @@
 // newest version is shown unless the address names another; alt text and caption, the
 // description and rights belong to the shown version.
 import {useEffect, useRef, useState} from "react";
-import {APIError, errorText} from "../../api";
+import {APIError, errorText, can} from "../../api";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {ReferenceUsage} from "../../reference-usage";
@@ -231,7 +231,7 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
               close={() => props.onTab("details")} select={selection => setTerritory(selection.territory)}/>}
             {tab === "usage" && <section className="ps-media-usage" aria-label={t("Media reference usage")}>
               <ReferenceUsage key={item.version_id} initiallyOpen endpoint={`/media/versions/${item.version_id}/usage`} onOpen={props.onOpenArticle}
-                change={session.can_edit ? {kind: "media", id: item.version_id} : undefined}/>
+                change={can(session, "content") ? {kind: "media", id: item.version_id} : undefined}/>
             </section>}
             {tab === "package" && <MediaPackageForm key={item.version_id} version={item} onDirty={value => {
               dirty.current = value;

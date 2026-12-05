@@ -22,7 +22,7 @@ func TestMediaRightsContract(t *testing.T) {
 		}
 	}
 	check(err)
-	editor, err := store.CreateSiteUser(ctx, site, "rights-editor", "fixture-verifier", UserGrant{Role: "editor"}, false)
+	editor, err := store.CreateSiteUser(ctx, site, "rights-editor", "fixture-verifier", UserGrant{Role: contentWriterRole(t, ctx, store, site)}, false)
 	check(err)
 	original := registerEditorialTestMedia(t, ctx, store, site, uuid.Nil, "Original file", "image/png")
 	replacement := registerEditorialTestMedia(t, ctx, store, site, original.FileID, "Replacement file", "image/png")

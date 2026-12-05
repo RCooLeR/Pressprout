@@ -45,13 +45,13 @@ func canSaveBlockPatterns(p access.Principal) bool {
 }
 
 func (a *API) blockPatternView(p access.Principal, pattern storage.BlockPattern) blockPatternResponse {
-	manage := p.Allows(access.Operate, "", uuid.Nil) || pattern.CreatedBy == p.UserID && canSaveBlockPatterns(p)
+	manage := p.Allows(access.Content, "", uuid.Nil) || pattern.CreatedBy == p.UserID && canSaveBlockPatterns(p)
 	return blockPatternResponse{ID: pattern.ID, Title: pattern.Title, BlockTypes: pattern.BlockTypes, CanManage: manage,
 		CreatedAt: pattern.CreatedAt, UpdatedAt: pattern.UpdatedAt, Version: pattern.Version, Document: pattern.Document}
 }
 
 func (a *API) requirePatternReader(w http.ResponseWriter, p access.Principal) bool {
-	if p.Allows(access.Edit, p.Locale, p.ContentID) {
+	if p.Allows(access.Content, p.Locale, p.ContentID) {
 		return true
 	}
 	problem(w, http.StatusForbidden, "forbidden", "Saved patterns are available to accounts that edit articles.")

@@ -1,3 +1,4 @@
+import {can, readsDrafts} from "../../api";
 import {deskShellMessages} from "../../desk-shell-messages";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
 import {MediaLibraryScreen} from "./library";
@@ -13,10 +14,10 @@ export const mediaFeature = defineDeskFeature({
   key: "media",
   screens: [
     {id: "media", path: "media", aliases: ["media/new"], title: deskMessage(mediaMessages, "Media Library"),
-      visible: session => session.can_operate, keepsArticle: true,
+      visible: session => can(session, "media"), keepsArticle: true,
       render: context => <MediaLibraryScreen {...context}/>},
     {id: "media-rights", path: "media/rights", title: deskMessage(mediaMessages, "Media rights"),
-      visible: session => session.can_operate || !!session.can_review_media_rights, keepsArticle: true,
+      visible: session => can(session, "media") || readsDrafts(session), keepsArticle: true,
       render: context => <MediaRightsScreen {...context}/>},
   ],
   menu: [

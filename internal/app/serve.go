@@ -68,7 +68,6 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "remote-mcp-config-file", Usage: "Validated remote MCP public client configuration file", Sources: cli.EnvVars("PRESSPROUT_REMOTE_MCP_CONFIG_FILE")},
 			&cli.BoolFlag{Name: "remote-mcp-allow-loopback-http", Usage: "Permit remote MCP loopback HTTP for development only", Sources: cli.EnvVars("PRESSPROUT_REMOTE_MCP_ALLOW_LOOPBACK_HTTP")},
 			&cli.StringFlag{Name: "ai-ollama-origin", Usage: "Loopback HTTP origin of the local Ollama server", Sources: cli.EnvVars("PRESSPROUT_AI_OLLAMA_ORIGIN")},
-			&cli.StringSliceFlag{Name: "ai-role", Usage: "Site role permitted to request editorial suggestions, repeat for each role", Sources: cli.EnvVars("PRESSPROUT_AI_ROLES")},
 			&cli.StringFlag{Name: "ai-image-model-file", Usage: "JSON model recipe and component selections for the local image generator", Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_MODEL_FILE")},
 			&cli.StringFlag{Name: "ai-image-provider-id", Usage: "Stable UUID identifying the image daemon shared by this site's workers", Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_PROVIDER_ID")},
 			&cli.StringFlag{Name: "ai-image-origin", Usage: "Loopback HTTP origin of stable-diffusion.cpp (default http://127.0.0.1:1234)", Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_ORIGIN")},
@@ -256,7 +255,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				wordpressCommentFeeds: c.Bool("wordpress-comment-feeds"), aiModel: c.String("ai-text-model"),
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),
-				aiOrigin: c.String("ai-ollama-origin"), aiRoles: c.StringSlice("ai-role"), imageGeneration: images, externalEditorial: c.Bool("editorial-mcp"), remoteMCPFile: c.String("remote-mcp-config-file"), remoteMCPLoopback: c.Bool("remote-mcp-allow-loopback-http"),
+				aiOrigin: c.String("ai-ollama-origin"), imageGeneration: images, externalEditorial: c.Bool("editorial-mcp"), remoteMCPFile: c.String("remote-mcp-config-file"), remoteMCPLoopback: c.Bool("remote-mcp-allow-loopback-http"),
 				authenticatorKeyFile: c.String("authenticator-key-file"), recoveryKey: recoveryKey, recoveryFrom: recoveryFrom, mailFrom: mailFrom, oidcFile: c.String("oidc-config-file")})
 			if err != nil {
 				return err

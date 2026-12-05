@@ -30,7 +30,7 @@ test("private media previews load on demand, retry, discard stale versions and k
         {shown && <MediaPreview key={version.version_id} version={version}/>}</div>;
     }
     createRoot(document.getElementById("root")).render(<div className="ps-admin">{params.get("view") === "preview" ? <Previews/>
-      : <Media onOpen={() => {}} onDirty={() => {}} session={{can_operate:true, can_edit:true}}/>}</div>);
+      : <Media onOpen={() => {}} onDirty={() => {}} session={{capabilities:["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings","content"]}}/>}</div>);
   `, loader:"tsx", resolveDir:fileURLToPath(new URL("..", import.meta.url))}, bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic"});
   const css = await readFile(new URL("../dist/admin.css", import.meta.url));
   let jpeg;

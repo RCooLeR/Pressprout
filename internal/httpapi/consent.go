@@ -33,7 +33,7 @@ func (a *API) consentReceipts(w http.ResponseWriter, r *http.Request, p access.P
 	a.sessionConsent(w, r, p, "getConsentReceipts")
 }
 func (a *API) sessionConsent(w http.ResponseWriter, r *http.Request, p access.Principal, op string) {
-	if !p.Allows(access.Operate, "", uuid.Nil) {
+	if !p.Allows(access.Settings, "", uuid.Nil) {
 		problem(w, 403, "forbidden", "Consent settings and history require a site-wide operator grant.")
 		return
 	}

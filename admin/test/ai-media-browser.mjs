@@ -11,7 +11,7 @@ test("saved image suggestions require consent and preserve current content until
   const article={content_id:id(1),version:3,draft_revision:2,locale:"en",title:"Saved article"};
   const initial={title:"Local title",slug:"Local slug",values:[{custom:"Local custom value"}],featuredImage:id(2),
     body:JSON.stringify({format:"pressprout.blocks",version:1,seo:{title:"Local search title"},blocks:[{id:id(3),type:"core.paragraph",version:1,attrs:{text:"Local paragraph"}}]})};
-  const session={site_id:id(4),user_id:id(5),username:"editor",role:"editor",can_edit:true,can_operate:false,ai_media_suggestions:true};
+  const session={site_id:id(4),user_id:id(5),username:"editor",role:"editor",capabilities:["content"],ai_media_suggestions:true};
   const image={version_id:id(6),name:"Observed flower.jpg"};
   const readingRoom={version_id:id(9),name:"IMG_0142.jpg",description:"Reading room with oak bookshelves"};
   const {outputFiles}=await build({stdin:{contents:`

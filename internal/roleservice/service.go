@@ -4,9 +4,7 @@ package roleservice
 import (
 	"context"
 	"encoding/json"
-	"github.com/google/uuid"
 	"net/url"
-	"pressprout/internal/access"
 	"pressprout/internal/storage"
 	"strconv"
 )
@@ -62,20 +60,12 @@ func ParseQuery(raw string, roles bool) (string, int, error) {
 	}
 	return after, limit, nil
 }
+
+// capabilityMatrix lists the area capabilities and the fixed sets of the built-in roles.
 func capabilityMatrix() Matrix {
-	caps := []access.Capability{access.ReadDraft, access.Preview, access.Edit, access.Publish, access.ModerateDiscussion, access.ReviewForms, access.DesignThemes, access.ManageThemes, access.Operate}
-	out := Matrix{Capabilities: make([]string, 0, len(caps)), Roles: []BuiltInRole{{ID: "admin", Label: "Administrator", Scope: "site-wide"}, {ID: "editor", Label: "Editor", Scope: "any"}, {ID: "publisher", Label: "Publisher", Scope: "any"}, {ID: "translator", Label: "Translator", Scope: "locale"}}}
-	for _, c := range caps {
-		out.Capabilities = append(out.Capabilities, string(c))
-	}
+	out := Matrix{Capabilities: storage.CapabilityNames(), Roles: []BuiltInRole{{ID: "admin", Label: "Administrator", Scope: "site-wide"}, {ID: "editor", Label: "Editor", Scope: "any"}, {ID: "publisher", Label: "Publisher", Scope: "any"}, {ID: "translator", Label: "Translator", Scope: "locale"}}}
 	for i := range out.Roles {
-		out.Roles[i].Capabilities = []string{}
-		grant := storage.UserGrant{Role: out.Roles[i].ID}
-		for _, c := range caps {
-			if grant.Allows(string(c), "", uuid.Nil) {
-				out.Roles[i].Capabilities = append(out.Roles[i].Capabilities, string(c))
-			}
-		}
+		out.Roles[i].Capabilities = storage.BuiltInRoleCapabilities(out.Roles[i].ID)
 	}
 	return out
 }

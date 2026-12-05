@@ -2,7 +2,7 @@ import {useEffect, useMemo, useRef, useState} from "react";
 import type {ReactNode} from "react";
 import {Notice, ScreenHeader, ScreenOptions, useListSelection} from "@rcooler/react-admin";
 import type {ListView} from "@rcooler/react-admin";
-import {errorText} from "../../../api";
+import {errorText, can} from "../../../api";
 import type {ContentType, Session} from "../../../api";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
 import {useAdminPatternLabels} from "../../../desk/admin-pattern-labels";
@@ -213,16 +213,16 @@ export function ContentList(props: ContentListProps) {
   const rowActions = (item: LibraryItem): TableRowAction[] => {
     const title = articleTitle(item, t);
     if (trash) {
-      const restore: TableRowAction[] = session.can_publish ? [{key: "restore", label: t("Restore as draft"), ariaLabel: t("Restore {title} as draft", {title}),
+      const restore: TableRowAction[] = can(session, "publish") ? [{key: "restore", label: t("Restore as draft"), ariaLabel: t("Restore {title} as draft", {title}),
         onSelect: () => void run("restore", () => restoreArticles([item])), disabled: busy}] : [];
-      return session.can_operate ? [...restore, {key: "purge", label: tt("Delete permanently"), ariaLabel: tt("Delete “{title}” permanently", {title}),
+      return can(session, "settings") ? [...restore, {key: "purge", label: tt("Delete permanently"), ariaLabel: tt("Delete “{title}” permanently", {title}),
         tone: "danger", disabled: busy, onSelect: () => { setOutcome(undefined); setPurging([item]); }}] : restore;
     }
-    const actions: TableRowAction[] = [{key: "edit", label: t(session.can_edit ? "Edit" : "View draft"), href: props.articleHref(item.content_id),
-      ariaLabel: session.can_edit ? t("Edit “{title}”", {title}) : undefined}];
-    if (session.can_edit) actions.push({key: "quick", label: t("Quick edit"), ariaLabel: t("Quick edit “{title}”", {title}), disabled: busy,
+    const actions: TableRowAction[] = [{key: "edit", label: t(can(session, "content") ? "Edit" : "View draft"), href: props.articleHref(item.content_id),
+      ariaLabel: can(session, "content") ? t("Edit “{title}”", {title}) : undefined}];
+    if (can(session, "content")) actions.push({key: "quick", label: t("Quick edit"), ariaLabel: t("Quick edit “{title}”", {title}), disabled: busy,
       onSelect: () => { setBulkEditing(false); setOutcome(undefined); setEditing(item.content_id); }});
-    if (session.can_publish) actions.push({key: "trash", label: t("Move to Trash"), ariaLabel: t("Move “{title}” to Trash", {title}),
+    if (can(session, "publish")) actions.push({key: "trash", label: t("Move to Trash"), ariaLabel: t("Move “{title}” to Trash", {title}),
       tone: "danger", disabled: busy, onSelect: () => trashSome([item])});
     const live = publicArticleURL(item, session.public_origin);
     if (live) actions.push({key: "view", label: t("View"), href: live, external: true, ariaLabel: t("View “{title}” on the site", {title})});
@@ -241,7 +241,7 @@ export function ContentList(props: ContentListProps) {
     ["scheduled", tv("Scheduled"), counts?.scheduled], ["private", tv("Private"), counts?.private]] as const) {
     if (shownView(status, count)) views.push(view(status, label, count));
   }
-  if (session.can_publish && (!counts || counts.trash === undefined || shownView("trash", counts.trash))) views.push(view("trash", tv("Trash"), counts?.trash));
+  if (can(session, "publish") && (!counts || counts.trash === undefined || shownView("trash", counts.trash))) views.push(view("trash", tv("Trash"), counts?.trash));
 
   const select = (name: keyof FilterDraft, label: string, all: string, options: [string, string][]) =>
     <select key={name} className="rc-input" aria-label={label} value={draft[name]} disabled={busy}
@@ -269,9 +269,9 @@ export function ContentList(props: ContentListProps) {
   </div> : undefined;
 
   const bulkActions = trash ?
-    [...(session.can_publish ? [{value: "restore", label: t("Restore as drafts")}] : []),
-      ...(session.can_operate ? [{value: "purge", label: tt("Delete permanently")}] : [])] :
-    session.can_publish ? [{value: "edit", label: t("Edit status")}, {value: "trash", label: t("Move to Trash")}] : [];
+    [...(can(session, "publish") ? [{value: "restore", label: t("Restore as drafts")}] : []),
+      ...(can(session, "settings") ? [{value: "purge", label: tt("Delete permanently")}] : [])] :
+    can(session, "publish") ? [{value: "edit", label: t("Edit status")}, {value: "trash", label: t("Move to Trash")}] : [];
   const filtered = libraryFiltered(query) || (!trash && query.status !== "");
   const empty = <div className="ps-list-empty">
     <p>{trash ? t("Trash is empty.") : filtered ? t("No articles found.") : t("No articles yet.")}</p>
@@ -314,7 +314,7 @@ export function ContentList(props: ContentListProps) {
       {props.notice}
       {outcome && outcome.done.length > 0 && <Notice tone="success" onDismiss={() => setOutcome(undefined)} dismissLabel={labels.dismiss}>
         <p>{successText(outcome)}</p>
-        {outcome.action === "trash" && session.can_publish && <button type="button" className="rc-button" disabled={busy}
+        {outcome.action === "trash" && can(session, "publish") && <button type="button" className="rc-button" disabled={busy}
           onClick={() => void run("restore", () => restoreArticles(outcome.done))}>{t(outcome.done.length === 1 ? "Restore as draft" : "Restore as drafts")}</button>}
         {outcome.action === "restore" && outcome.done.length === 1 && <button type="button" className="rc-button"
           onClick={() => props.onOpen(outcome.done[0].content_id)}>{t("Open restored draft")}</button>}
@@ -348,7 +348,7 @@ export function ContentList(props: ContentListProps) {
       filters={filterBar}
       pagination={{page: query.paged, pageCount: Math.max(1, Math.ceil(total / perPage)), total, labels: labels.paginationLabels,
         hrefFor: page => href({paged: page}), disabled: busy}}
-      editing={editingItem ? {key: editingItem.content_id, render: item => <QuickEdit item={item} canPublish={session.can_publish}
+      editing={editingItem ? {key: editingItem.content_id, render: item => <QuickEdit item={item} canPublish={can(session, "publish")}
         onCancel={() => { focusAfter.current = item.content_id; setEditing(undefined); }}
         onSaved={title => {
           focusAfter.current = item.content_id;

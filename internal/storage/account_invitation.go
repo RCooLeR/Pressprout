@@ -66,13 +66,17 @@ func (s *Store) RequestManagedPasswordReset(ctx context.Context, siteID, actorID
 		return ErrInvalid
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		if err := s.lockManagedAccess(ctx, tx, siteID, actorID); err != nil {
+		actor, err := s.lockManagedActor(ctx, tx, siteID, actorID)
+		if err != nil {
+			return err
+		}
+		if err := s.requireManagedAccount(ctx, tx, siteID, actor, userID); err != nil {
 			return err
 		}
 		site, user := s.id(siteID), s.id(userID)
 		var username string
 		var version int64
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT username,credential_version FROM site_users
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT username,credential_version FROM site_users
 			WHERE site_id=? AND user_id=? AND username IS NOT NULL AND erased_at IS NULL FOR UPDATE`), site, user).Scan(&username, &version)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound

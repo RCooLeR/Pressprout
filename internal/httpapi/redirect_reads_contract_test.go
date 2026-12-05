@@ -270,7 +270,7 @@ func TestRedirectDiscoveryHTTPMCPContract(t *testing.T) {
 			t.Fatal("restricted key accepted")
 		}
 	}
-	_, err = identity.CreateUser(ctx, site, "redirect-editor", password, access.Editor, "", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "redirect-editor", password, access.Publisher, "", uuid.Nil, false)
 	must(err)
 	editor, err := identity.SignIn(ctx, site, "redirect-editor", password)
 	must(err)
@@ -334,7 +334,7 @@ func TestRedirectDiscoveryHTTPMCPContract(t *testing.T) {
 	}
 	prepared, err = service.Read(ctx, storage.OperationAuthority(authority), "listSiteRedirects", "")
 	must(err)
-	must(identity.ChangeGrant(ctx, site, "target-protocol", access.Editor, "", uuid.Nil))
+	must(identity.ChangeGrant(ctx, site, "target-protocol", access.Publisher, "", uuid.Nil))
 	if _, err = service.EncodeAndFence(ctx, prepared); err == nil {
 		t.Fatal("changed account release")
 	}

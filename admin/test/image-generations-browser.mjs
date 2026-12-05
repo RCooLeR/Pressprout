@@ -8,7 +8,7 @@ import {chromium} from "playwright";
 
 test("operator image generation preserves request keys and requires separate private-image decisions", {timeout:60_000}, async () => {
   const id=number=>`10000000-0000-4000-8000-${String(number).padStart(12,"0")}`;
-  const session={username:"operator",role:"operator",site_id:id(1),user_id:id(2),can_operate:true,ai_image_generation:true};
+  const session={username:"operator",role:"operator",site_id:id(1),user_id:id(2),capabilities:["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],ai_image_generation:true};
   const versionID=id(90), fileID=id(91);
   const {outputFiles}=await build({stdin:{contents:`
     import React from "react";import {createRoot} from "react-dom/client";import {Media} from "./src/features/media/library";

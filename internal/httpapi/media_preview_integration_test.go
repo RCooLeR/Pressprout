@@ -38,7 +38,7 @@ func TestPrivateMediaPreviewHTTPContract(t *testing.T) {
 	password := uuid.NewString()
 	_, err := identity.CreateUser(ctx, site, "preview-operator", password, access.Admin, "", uuid.Nil, true)
 	must(err)
-	_, err = identity.CreateUser(ctx, site, "preview-editor", password, access.Editor, "", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "preview-editor", password, access.Publisher, "", uuid.Nil, false)
 	must(err)
 	_, err = identity.CreateUser(ctx, otherSite, "preview-foreign", password, access.Admin, "", uuid.Nil, true)
 	must(err)

@@ -24,8 +24,8 @@ async function load() {
   return module;
 }
 
-const operator = {username:"operator", role:"admin", can_edit:true, can_publish:true, can_operate:true, public_origin:""};
-const editor = {username:"editor", role:"editor", can_edit:true, can_publish:false, can_operate:false, public_origin:""};
+const operator = {username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],   public_origin:""};
+const editor = {username:"editor", role:"editor", capabilities:["content"],   public_origin:""};
 
 test("desk addresses keep screens apart from the bundle and drop empty filters", async () => {
   const {deskHref, isDeskAddress} = await load();
@@ -48,7 +48,7 @@ test("the registry resolves exact paths, aliases, prefixes and index claims", as
     {id:"list", path:"things", aliases:[""], prefix:true, title, visible:() => true, render:() => null},
     {id:"settings", path:"settings/things", title, visible:() => true, render:() => null},
     {id:"events", path:"tools/events", title, visible:() => true, render:() => null,
-      claimsIndex:(query, session) => session.can_operate && query.has("event")},
+      claimsIndex:(query, session) => session.capabilities.includes("settings") && query.has("event")},
   ]});
   const at = (path, search = "") => ({path, query:new URLSearchParams(search)});
   assert.equal(resolveDeskScreen([feature], at(""), operator).screen.id, "list");
@@ -64,7 +64,7 @@ test("the menu shows visible entries in order and marks the exact address as cur
   const m = key => deskMessage({[key]:key}, key);
   const feature = defineDeskFeature({key:"sample", screens:[
     {id:"list", path:"things", prefix:true, title:m("All things"), visible:() => true, render:() => null},
-    {id:"secret", path:"secret", title:m("Secret"), visible:session => session.can_operate, render:() => null},
+    {id:"secret", path:"secret", title:m("Secret"), visible:session => session.capabilities.includes("settings"), render:() => null},
   ], menu:[
     {section:"articles", screen:"list", label:m("Add thing"), path:"things/new", order:20, visible:(_session, {canCreate}) => canCreate},
     {section:"articles", screen:"list", order:10},

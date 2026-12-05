@@ -11,31 +11,69 @@ import (
 	"github.com/google/uuid"
 )
 
+// RoleCapabilities is a set of area capabilities. Each capability holds its
+// whole area: nothing inside an area is finer.
 type RoleCapabilities int64
 
-// These bits are part of the stored role format.
+// These bits are part of the stored role format (schema 312).
 const (
-	roleReadDraft          RoleCapabilities = 1
-	roleEdit               RoleCapabilities = 2
-	rolePreview            RoleCapabilities = 4
-	rolePublish            RoleCapabilities = 8
-	roleModerateDiscussion RoleCapabilities = 16
-	roleManageThemes       RoleCapabilities = 32
-	roleReviewForms        RoleCapabilities = 64
-	roleDesignThemes       RoleCapabilities = 128
+	capContent RoleCapabilities = 1 << iota
+	capSEO
+	capPublish
+	capMedia
+	capMenus
+	capTaxonomy
+	capDiscussion
+	capForms
+	capThemes
+	capAnalytics
+	capDownloads
+	capUsers
+	capSettings
+
+	allCapabilities = capSettings<<1 - 1
+	// Reading and previewing drafts come with content, SEO or publishing.
+	draftReaders = capContent | capSEO | capPublish
 )
 
 var roleCapabilities = []struct {
 	name string
 	bit  RoleCapabilities
 }{
-	{"content.read_draft", roleReadDraft}, {"content.edit", roleEdit},
-	{"content.preview", rolePreview}, {"content.publish", rolePublish},
-	{"discussion.moderate", roleModerateDiscussion},
-	{"site.manage_themes", roleManageThemes},
-	{"forms.review", roleReviewForms},
-	{"site.design_themes", roleDesignThemes},
+	{"content", capContent}, {"seo", capSEO}, {"publish", capPublish}, {"media", capMedia}, {"menus", capMenus},
+	{"taxonomy", capTaxonomy}, {"discussion", capDiscussion}, {"forms", capForms}, {"themes", capThemes},
+	{"analytics", capAnalytics}, {"downloads", capDownloads}, {"users", capUsers}, {"settings", capSettings},
 }
+
+// builtInRoles are the fixed capability sets of the built-in roles.
+var builtInRoles = map[string]RoleCapabilities{
+	"admin":      allCapabilities,
+	"editor":     capContent | capSEO | capMedia | capTaxonomy | capDiscussion | capForms,
+	"publisher":  capPublish,
+	"translator": capContent | capSEO,
+}
+
+// CapabilityNames lists every area capability in a stable order.
+func CapabilityNames() []string { return capabilityNames(allCapabilities) }
+
+// BuiltInRoleCapabilities names the capabilities of a built-in role.
+func BuiltInRoleCapabilities(role string) []string { return capabilityNames(builtInRoles[role]) }
+
+// roleHoldsSQL is a predicate over site_users u, joined with siteRoleJoin, that
+// is true when the user's role holds every capability in required.
+func roleHoldsSQL(required RoleCapabilities) (string, []any) {
+	var roles []string
+	for _, role := range []string{"admin", "editor", "publisher", "translator"} {
+		if builtInRoles[role]&required == required {
+			roles = append(roles, "'"+role+"'")
+		}
+	}
+	return "(u.role IN (" + strings.Join(roles, ",") + ") OR (cr.capabilities & ?)=?)", []any{int64(required), int64(required)}
+}
+
+// readsDraftsSQL is a predicate over site_users u, joined with siteRoleJoin,
+// that is true when the user may read drafts: every built-in role can.
+const readsDraftsSQL = "(u.role IS NOT NULL OR (COALESCE(cr.capabilities,0) & 7)<>0)"
 
 var customRoleID = regexp.MustCompile(`^custom:[a-z][a-z0-9-]{0,39}$`)
 
@@ -62,9 +100,6 @@ func parseRoleCapabilities(names []string) (RoleCapabilities, error) {
 			return 0, ErrInvalid
 		}
 		bits |= selected
-	}
-	if bits != 0 && bits&roleReadDraft == 0 {
-		return 0, ErrInvalid
 	}
 	return bits, nil
 }

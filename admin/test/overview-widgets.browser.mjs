@@ -219,7 +219,7 @@ test("a failing statistics request shows Retry while the other boxes load", {tim
   }
 });
 
-test("readers without site.operate see the analytics box only when the session allows it", {timeout:90_000}, async () => {
+test("editors see the analytics box only with the analytics capability", {timeout:90_000}, async () => {
   const fixture = await openOverview();
   const {page, state, requests} = fixture;
   try {

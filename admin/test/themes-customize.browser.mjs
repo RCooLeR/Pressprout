@@ -6,8 +6,7 @@ import {calls, customID, openDesk, origin, release, themeAPI} from "./themes-des
 
 // Appearance → Customize on a mocked API under the admin CSP: the active theme's design tokens as
 // typed fields, a live sample set through the DOM style object, saving only the changed values as
-// a generated child release, and activation reviewed by a theme manager. A designer
-// (site.design_themes) customizes without activating.
+// a generated child release, and its activation, all with the themes capability.
 const tokens = [
   {key: "accent", type: "color", label: "Accent", value: "#556744"},
   {key: "body-font", type: "font", label: "Body font", value: "Georgia, serif"},
@@ -91,23 +90,11 @@ test("customize edits the active theme's tokens, saves the changed values and re
   }
 });
 
-test("a designer customizes and previews without activating; themes without tokens explain why", {timeout: 60_000}, async () => {
+test("themes without tokens explain why", {timeout: 60_000}, async () => {
   const {plain, api} = tokenAPI();
   const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
-    const {page, errors} = await openDesk(browser, api, "designer", {can_design_themes: true, can_manage_themes: false});
-    await menuEntry(page, "Customize").first().waitFor({state: "attached"});
-    assert.equal(await menuEntry(page, "Themes").count(), 0, "a designer does not see the activation screen");
-    assert.equal(await menuEntry(page, "Site design").count(), 1);
-    await openMenuEntry(page, "Customize");
-    await page.getByLabel("Text", {exact: true}).fill("#101010");
-    await page.getByRole("button", {name: "Save customization", exact: true}).click();
-    await page.getByRole("heading", {name: "Saved customization", exact: true}).waitFor();
-    await page.getByText("A theme manager activates saved customizations. Send them this version to review.", {exact: true}).waitFor();
-    assert.equal(await page.getByRole("button", {name: "Review activation of the customization", exact: true}).count(), 0);
-    await page.getByText("Live preview with an article", {exact: true}).waitFor();
-    assert.equal(calls(api, "designer", "/api/v1/themes/selection", "PUT").length, 0);
-
+    const {page, errors} = await openDesk(browser, api, "administrator");
     await page.goto(`${origin}/admin/themes/customize?id=${plain.id}&version=${plain.version}&digest=${plain.digest}`);
     await page.getByText("Plain declares no design tokens, so it has nothing to customize. Its author can add tokens to theme.json.", {exact: true}).waitFor();
     assert.deepEqual(errors.map(String), []);

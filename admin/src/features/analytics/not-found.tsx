@@ -1,3 +1,4 @@
+import {can} from "../../api";
 import {Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import type {Session} from "../../api";
 import {useMessages} from "../../desk-language";
@@ -21,7 +22,7 @@ export function AnalyticsNotFound({session}: {session: Session}) {
   return <main id="main" className="ps-main ps-analytics" lang={format.locale}>
     <ScreenHeader title={t("Not found")} actions={data?.can_redirect && <a className="rc-button" href={deskHref("tools/404")}>{t("Open Tools › 404 report")}</a>}>
       {data && !data.enabled && <Notice tone="info"><p>{t("The 404 monitor is off, so no new missing pages are counted.")}
-        {session.can_operate && <> <a href={deskHref("analytics/settings")}>{t("Turn it on in Analytics settings.")}</a></>}</p></Notice>}
+        {can(session, "analytics") && <> <a href={deskHref("analytics/settings")}>{t("Turn it on in Analytics settings.")}</a></>}</p></Notice>}
       <Lead>{t("Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.")}</Lead>
     </ScreenHeader>
     {report.error !== undefined && <ReportProblem error={report.error} retry={report.retry} what={t("Could not load the statistics.")}/>}

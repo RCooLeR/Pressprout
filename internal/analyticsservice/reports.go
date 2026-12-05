@@ -363,6 +363,6 @@ func (s Service) NotFound(ctx context.Context, a storage.OperationAuthority) (Re
 	if err != nil {
 		return Result[NotFound]{}, err
 	}
-	result.Data.CanRedirect = result.Release.CanOperateSession()
+	result.Data.CanRedirect = result.Release.CanEditSEOSession()
 	return result, nil
 }

@@ -70,7 +70,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
     const body = method === "PUT" ? request.postDataJSON() : undefined;
     if (method !== "GET") writes.push({method, path, body, ifMatch:request.headers()["if-match"]});
-    if (path === "/api/v1/session") return reply({username:"operator", role:"admin", can_edit:true, can_publish:true, can_operate:true, public_origin:"https://public.example"});
+    if (path === "/api/v1/session") return reply({username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],   public_origin:"https://public.example"});
     if (path === "/api/v1/types") return reply({items:types});
     if (path === "/api/v1/site/reading") return reply({version:1, default_locale:"en", locales:[{locale:"en"}, {locale:"uk"}], posts_per_page:20, feed_items:20, feed_content:"links"});
     if (path === "/api/v1/content" && url.searchParams.has("page")) {

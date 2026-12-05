@@ -50,11 +50,72 @@ func validUserListKey(value string) bool {
 }
 
 func (s *Store) requireUserAdministrator(ctx context.Context, tx *sql.Tx, siteID, actorID uuid.UUID) error {
+	_, err := s.userAdministrator(ctx, tx, siteID, actorID)
+	return err
+}
+
+// userAdministrator returns the actor's grant when it holds the users
+// capability site-wide.
+func (s *Store) userAdministrator(ctx context.Context, tx *sql.Tx, siteID, actorID uuid.UUID) (UserGrant, error) {
 	grant, err := s.lockSiteUserGrant(ctx, tx, siteID, actorID)
-	if errors.Is(err, ErrNotFound) || (err == nil && !grant.Allows("site.operate", "", uuid.Nil)) {
+	if errors.Is(err, ErrNotFound) || (err == nil && !grant.Allows("users", "", uuid.Nil)) {
+		return UserGrant{}, ErrForbidden
+	}
+	return grant, err
+}
+
+// manages reports whether an actor holding the users capability may hand out,
+// change or take away a role: an administrator manages every role; anyone
+// else only roles within their own capabilities, never the administrator role.
+func manages(actor UserGrant, role string, bits RoleCapabilities) bool {
+	return actor.Role == "admin" || role != "admin" && bits&^actor.Held() == 0
+}
+
+// requireManagedRole refuses a built-in or custom role the actor may not manage.
+func (s *Store) requireManagedRole(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, actor UserGrant, role string) error {
+	if actor.Role == "admin" {
+		return nil
+	}
+	bits, ok := builtInRoles[role]
+	if IsCustomRole(role) {
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT capabilities FROM site_roles WHERE site_id=? AND role_id=?`), s.id(siteID), role).Scan(&bits)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrInvalid
+		}
+		if err != nil {
+			return err
+		}
+	} else if !ok {
+		return ErrInvalid
+	}
+	if !manages(actor, role, bits) {
 		return ErrForbidden
 	}
-	return err
+	return nil
+}
+
+// requireManagedAccount refuses an account whose role the actor may not manage.
+func (s *Store) requireManagedAccount(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, actor UserGrant, userID uuid.UUID) error {
+	if actor.Role == "admin" {
+		return nil
+	}
+	var role string
+	var bits RoleCapabilities
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT `+effectiveRole+` FROM site_users u`+siteRoleJoin+`
+		WHERE u.site_id=? AND u.user_id=?`), s.id(siteID), s.id(userID)).Scan(&role, &bits)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if !IsCustomRole(role) {
+		bits = builtInRoles[role]
+	}
+	if !manages(actor, role, bits) {
+		return ErrForbidden
+	}
+	return nil
 }
 
 // ListManagedSiteUsers pages live site accounts in username order without exposing verifiers.
@@ -161,10 +222,16 @@ func normalizeManagedGrant(grant UserGrant) (UserGrant, any, any, error) {
 // actor's current operator grant. Managed writes lock before authorizing or
 // counting administrators, matching CLI grant writes and erasure.
 func (s *Store) lockManagedAccess(ctx context.Context, tx *sql.Tx, siteID, actorID uuid.UUID) error {
+	_, err := s.lockManagedActor(ctx, tx, siteID, actorID)
+	return err
+}
+
+// lockManagedActor is lockManagedAccess that returns the actor's grant.
+func (s *Store) lockManagedActor(ctx context.Context, tx *sql.Tx, siteID, actorID uuid.UUID) (UserGrant, error) {
 	if err := s.lockManagedAccessGeneration(ctx, tx, siteID); err != nil {
-		return err
+		return UserGrant{}, err
 	}
-	return s.requireUserAdministrator(ctx, tx, siteID, actorID)
+	return s.userAdministrator(ctx, tx, siteID, actorID)
 }
 
 // lockManagedAccessGeneration serializes managed access changes before authority is locked.
@@ -212,11 +279,11 @@ func (s *Store) SetManagedSiteUserGrant(ctx context.Context, siteID, actorID, us
 	var result ManagedSiteUser
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
 		// Advance the access generation only for an accepted change.
-		if err := s.lockManagedAccess(ctx, tx, siteID, actorID); err != nil {
+		actor, err := s.lockManagedActor(ctx, tx, siteID, actorID)
+		if err != nil {
 			return err
 		}
 		site, user := s.id(siteID), s.id(userID)
-		var err error
 		result, err = scanManagedSiteUser(tx.QueryRowContext(ctx, s.bind(`SELECT `+managedUserColumns+` FROM site_users
 			WHERE site_id=? AND user_id=? AND username IS NOT NULL AND erased_at IS NULL FOR UPDATE`), site, user))
 		if err != nil {
@@ -227,6 +294,12 @@ func (s *Store) SetManagedSiteUserGrant(ctx context.Context, siteID, actorID, us
 		}
 		if result.Role == grant.Role && result.Locale == grant.Locale && result.ObjectID == grant.ObjectID {
 			return nil
+		}
+		if err = s.requireManagedAccount(ctx, tx, siteID, actor, userID); err != nil {
+			return err
+		}
+		if err = s.requireManagedRole(ctx, tx, siteID, actor, grant.Role); err != nil {
+			return err
 		}
 		if result.Role == "admin" && result.Locale == "" && result.ObjectID == uuid.Nil && grant.Role != "admin" {
 			if err = s.requireOtherAdministrator(ctx, tx, site, user); err != nil {
@@ -431,16 +504,19 @@ func (s *Store) createManagedSiteUser(ctx context.Context, siteID, actorID uuid.
 	}
 	var result ManagedSiteUser
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		if err := s.lockManagedAccess(ctx, tx, siteID, actorID); err != nil {
+		actor, err := s.lockManagedActor(ctx, tx, siteID, actorID)
+		if err != nil {
 			return err
 		}
 		if err := s.requireManagedGrantTargets(ctx, tx, siteID, grant, custom); err != nil {
 			return err
 		}
+		if err := s.requireManagedRole(ctx, tx, siteID, actor, grant.Role); err != nil {
+			return err
+		}
 		if err := s.createSiteUser(ctx, tx, siteID, userID, username, verifier, grant, false); err != nil {
 			return err
 		}
-		var err error
 		result, err = scanManagedSiteUser(tx.QueryRowContext(ctx, s.bind(`SELECT `+managedUserColumns+` FROM site_users
 			WHERE site_id=? AND user_id=?`), s.id(siteID), s.id(userID)))
 		if err != nil {

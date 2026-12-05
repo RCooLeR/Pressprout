@@ -23,7 +23,9 @@ const (
 	ContentReadPublished = "content.read-published"
 	AuditRecord          = "audit.record"
 	ModuleStorage        = "module.storage"
-	Operate              = "site.operate"
+	// Operate is the manifest permission of module actions and management
+	// operations. The host lets accounts with the settings capability run them.
+	Operate = "site.operate"
 )
 
 var namePattern = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$`)

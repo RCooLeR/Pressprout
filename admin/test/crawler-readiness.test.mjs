@@ -30,6 +30,6 @@ test("crawler readiness and corrected SEO copy cover every Desk locale", async (
   const {seoFeature} = await import("data:text/javascript;base64," + Buffer.from(outputFiles[0].text).toString("base64"));
   const screen = seoFeature.screens.find(screen => screen.id === "crawler-readiness");
   assert.ok(screen);
-  assert.equal(screen.visible({can_operate: true, can_edit: false}), true);
-  assert.equal(screen.visible({can_operate: false, can_edit: true}), false);
+  assert.equal(screen.visible({capabilities:["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"]}), true);
+  assert.equal(screen.visible({capabilities:["content"]}), false);
 });

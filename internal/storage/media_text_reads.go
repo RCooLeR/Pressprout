@@ -16,7 +16,7 @@ type MediaTextsReadRelease struct {
 }
 
 func CanReadMediaTexts(grant UserGrant) bool {
-	return grant.Allows("site.operate", "", uuid.Nil) || grant.Allows("content.read_draft", grant.Locale, grant.ObjectID)
+	return grant.Allows("media", "", uuid.Nil) || grant.Allows("content.read_draft", grant.Locale, grant.ObjectID)
 }
 
 func (s *Store) lockMediaTextsVisibility(ctx context.Context, tx *sql.Tx, site, version uuid.UUID, grant UserGrant) error {
@@ -26,7 +26,7 @@ func (s *Store) lockMediaTextsVisibility(ctx context.Context, tx *sql.Tx, site, 
 	}
 	var editorial bool
 	err := tx.QueryRowContext(ctx, s.bind("SELECT editorial FROM private_file_versions WHERE site_id=? AND version_id=?"+lock), s.id(site), s.id(version)).Scan(&editorial)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && !editorial && !grant.Allows("site.operate", "", uuid.Nil) {
+	if errors.Is(err, sql.ErrNoRows) || err == nil && !editorial && !grant.Allows("media", "", uuid.Nil) {
 		return ErrNotFound
 	}
 	return err

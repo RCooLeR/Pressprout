@@ -1,7 +1,7 @@
 import {crawlerReadinessMessages} from "./crawler-readiness-messages";
 import {useEffect, useState} from "react";
 import {Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
-import {errorText} from "../../api";
+import {errorText, can} from "../../api";
 import type {MediaVersion, Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {deskHref} from "../../desk/router";
@@ -17,7 +17,7 @@ interface DashboardData {overview: SEOOverview; settings?: SiteSEO; images: Map<
 const settingsHref = (tab?: string) => deskHref("seo/settings", tab ? {tab} : undefined);
 
 // The SEO dashboard: counts over the drafts the reader may edit (GET /seo/overview), their open
-// quality findings, and for operators the state of the site's SEO defaults, with links to the
+// quality findings, and for SEO managers the state of the site's SEO defaults, with links to the
 // screens that change each one. Redirects and the 404 report stay under Tools.
 export function SEODashboard({session}: {session: Session}) {
   const t = useMessages(seoMessages);
@@ -26,20 +26,20 @@ export function SEODashboard({session}: {session: Session}) {
   const [data, setData] = useState<DashboardData>();
   const [problem, setProblem] = useState<unknown>();
   const [attempt, setAttempt] = useState(0);
-  const operator = session.can_operate;
+  const siteSEO = can(session, "seo");
 
   useEffect(() => {
     const controller = new AbortController();
     const {signal} = controller;
     setProblem(undefined);
     (async () => {
-      const [overview, saved] = await Promise.all([loadOverview(signal), operator ? siteSEORequest("GET", undefined, undefined, signal) : undefined]);
+      const [overview, saved] = await Promise.all([loadOverview(signal), siteSEO ? siteSEORequest("GET", undefined, undefined, signal) : undefined]);
       const ids = saved ? [saved.settings.social_image, saved.settings.organization_logo].filter((id): id is string => Boolean(id)) : [];
       const images = await loadImageSummaries([...new Set(ids)], signal).catch(() => new Map<string, MediaVersion>());
       if (!signal.aborted) setData({overview, settings: saved?.settings, images});
     })().catch(error => { if (!signal.aborted) setProblem(error); });
     return () => controller.abort();
-  }, [attempt, operator]);
+  }, [attempt, siteSEO]);
 
   const format = new Intl.NumberFormat(locale);
   const count = (value: number) => format.format(value);
@@ -54,7 +54,7 @@ export function SEODashboard({session}: {session: Session}) {
       </Notice>}
       {overview && !overview.complete && <Notice tone="warning">{t("This site has more than 5,000 drafts: the counts cover the first 5,000.")}</Notice>}
     </ScreenHeader>
-    {operator && <p><a href={deskHref("seo/crawler-readiness")}>{readinessText("Crawler readiness")}</a></p>}
+    {can(session, "settings") && <p><a href={deskHref("seo/crawler-readiness")}>{readinessText("Crawler readiness")}</a></p>}
     <p className="ps-screen-lead">{t("Counts over the current drafts you can edit, their quality findings and the site's SEO defaults.")}</p>
     {!data && problem === undefined && <p role="status">{t("Loading the SEO overview…")}</p>}
     {overview && <>
@@ -79,7 +79,7 @@ export function SEODashboard({session}: {session: Session}) {
           ]}/>
           <p className="ps-seo-box-foot"><a href={deskHref("quality")}>{t("Open quality findings")}</a></p>
         </PostBox>}
-        {operator && <PostBox title={t("Redirects and 404s")} className="ps-seo-tools">
+        {siteSEO && <PostBox title={t("Redirects and 404s")} className="ps-seo-tools">
           <StatusList stateLabels={stateLabels} items={[
             {key: "redirects", title: t("Article and prefix redirects"), detail: t("Tools › Redirects"),
               action: {label: t("Open"), href: deskHref("tools/redirects")}},

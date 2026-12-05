@@ -115,13 +115,12 @@ func TestEditorialProviderDiagnosticsHTTPContract(t *testing.T) {
 	public, _ := url.Parse("https://public.example")
 	traces := diagnostics.NewStore(10, time.Minute)
 	api, err := New(Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: public,
-		Traces: traces, TraceEvery: 2, PrivateFilesDir: t.TempDir(), TextAssistant: ollama, AssistantRoles: []string{"editor"}})
+		Traces: traces, TraceEvery: 2, PrivateFilesDir: t.TempDir(), TextAssistant: ollama})
 	must(err)
 	call := editorialAIRequest(t, &api, origin)
 	path, tag := "/api/v1/content/"+draft.ContentID.String(), versionTag(draft.Version)
 	suggestion := map[string]any{"fields": []string{"title"}, "brief": prompt}
 	call("POST", path+"/ai-suggestions", "", tag, suggestion, 401)
-	call("POST", path+"/ai-suggestions", operator, tag, suggestion, 403)
 	call("POST", path+"/ai-suggestions", editor, versionTag(draft.Version+1), suggestion, 412)
 	call("POST", path+"/ai-media-suggestions", editor, tag, map[string]any{"brief": prompt, "prefix": "no-matching-media", "placement": "inline"}, 200)
 	if inspection.Load() != 0 || inference.Load() != 0 || api.assistantRequests.Load() != 0 {

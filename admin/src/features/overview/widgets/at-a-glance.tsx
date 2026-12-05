@@ -1,3 +1,4 @@
+import {can} from "../../../api";
 import type {ReactNode} from "react";
 import type {ContentType, Session} from "../../../api";
 import {DeskIcon} from "../../../desk-icons";
@@ -31,8 +32,8 @@ export function AtAGlance({session, types, paths}: {session: Session; types: Con
   const store = useSummaries();
   const counts = useSummary<ContentCounts>(paths.counts);
   const reviews = useSummary<Page<unknown>>(paths.reviews);
-  const media = useSummary<MediaMonths>(session.can_operate ? paths.media : null);
-  const people = useSummary<UserCounts>(session.can_operate ? paths.users : null);
+  const media = useSummary<MediaMonths>(can(session, "media") ? paths.media : null);
+  const people = useSummary<UserCounts>(can(session, "users") ? paths.users : null);
   const number = new Intl.NumberFormat(locale);
 
   const typeRow = (count: TypeCount) => {

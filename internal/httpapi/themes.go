@@ -65,7 +65,7 @@ func (a *API) themeRepositoryAvailable(w http.ResponseWriter) bool {
 }
 
 func (a *API) canManageThemes(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Allows(access.ManageThemes, "", uuid.Nil) {
+	if !p.Allows(access.Themes, "", uuid.Nil) {
 		themeManagementForbidden(w)
 		return false
 	}
@@ -75,7 +75,7 @@ func (a *API) canManageThemes(w http.ResponseWriter, p access.Principal) bool {
 // canDesignThemes allows the design editors, which add preview candidates
 // without activating them, to designers and theme managers.
 func (a *API) canDesignThemes(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Allows(access.DesignThemes, "", uuid.Nil) {
+	if !p.Allows(access.Themes, "", uuid.Nil) {
 		problem(w, http.StatusForbidden, "forbidden", "Designing a theme requires a site-wide theme design or management grant.")
 		return false
 	}
@@ -85,8 +85,8 @@ func (a *API) canDesignThemes(w http.ResponseWriter, p access.Principal) bool {
 // canBrowseThemes allows the catalog and release details to editors who
 // preview articles and to site-wide designers and theme managers.
 func canBrowseThemes(p access.Principal) bool {
-	return p.Allows(access.Preview, p.Locale, p.ContentID) || p.Allows(access.DesignThemes, "", uuid.Nil) ||
-		p.Allows(access.ManageThemes, "", uuid.Nil)
+	return p.Allows(access.Preview, p.Locale, p.ContentID) || p.Allows(access.Themes, "", uuid.Nil) ||
+		p.Allows(access.Themes, "", uuid.Nil)
 }
 
 func themeManagementForbidden(w http.ResponseWriter) {
@@ -96,7 +96,7 @@ func themeManagementForbidden(w http.ResponseWriter) {
 func (a *API) themeSelection(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	// A designer reads the selection to customize the active theme; changing
 	// it stays with theme managers.
-	if !p.Allows(access.DesignThemes, "", uuid.Nil) {
+	if !p.Allows(access.Themes, "", uuid.Nil) {
 		themeManagementForbidden(w)
 		return
 	}

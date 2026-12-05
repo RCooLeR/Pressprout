@@ -81,7 +81,7 @@ func (u *wordpressUpload) acfReader() io.Reader {
 // beginImport admits one desk import per process, inventory included: each
 // parses up to 64 MiB of XML.
 func (a *API) beginImport(w http.ResponseWriter, r *http.Request, p access.Principal) bool {
-	if !p.Allows(access.Operate, "", uuid.Nil) {
+	if !p.Allows(access.Settings, "", uuid.Nil) {
 		problem(w, http.StatusForbidden, "forbidden", "Importing requires a site-wide operator grant.")
 		return false
 	}

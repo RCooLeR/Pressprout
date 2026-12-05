@@ -171,7 +171,7 @@ func TestSiteInitCLIContract(t *testing.T) {
 	must(err)
 	principal, err := identity.Authenticate(ctx, receipt.SiteID, session.Token)
 	must(err)
-	if principal.Role != access.Admin || !principal.Allows(access.Operate, "", uuid.Nil) {
+	if principal.Role != access.Admin || !principal.Allows(access.Settings, "", uuid.Nil) {
 		t.Fatal("normalized first login lacks the site-wide administrator grant")
 	}
 	// Change credentials, the initial grant and the post type. Replay should

@@ -57,7 +57,7 @@ func TestTaxonomyTranslationsRejectMalformedInput(t *testing.T) {
 	}
 }
 
-func TestTaxonomyAliasesRequireSiteWideOperator(t *testing.T) {
+func TestTaxonomyAliasesRequireSiteWideTaxonomy(t *testing.T) {
 	site := uuid.New()
 	api := &API{siteID: site}
 	for _, tc := range []struct {
@@ -65,7 +65,7 @@ func TestTaxonomyAliasesRequireSiteWideOperator(t *testing.T) {
 		locale string
 		id     uuid.UUID
 	}{
-		{role: access.Editor},
+		{role: access.Publisher},
 		{role: access.Admin, locale: "en"},
 		{role: access.Admin, id: uuid.New()},
 	} {
@@ -106,11 +106,11 @@ func TestTaxonomyAliasesRejectMalformedQueries(t *testing.T) {
 	}
 }
 
-func TestTaxonomyTermDeletionRequiresSiteWideOperator(t *testing.T) {
+func TestTaxonomyTermDeletionRequiresSiteWideTaxonomy(t *testing.T) {
 	site := uuid.New()
 	api := &API{siteID: site}
 	for _, principal := range []access.Principal{
-		{SiteID: site, UserID: uuid.New(), Role: access.Editor},
+		{SiteID: site, UserID: uuid.New(), Role: access.Publisher},
 		{SiteID: site, UserID: uuid.New(), Role: access.Admin, Locale: "en"},
 		{SiteID: site, UserID: uuid.New(), Role: access.Admin, ContentID: uuid.New()},
 	} {

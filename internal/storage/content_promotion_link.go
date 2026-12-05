@@ -56,7 +56,7 @@ func (s *Store) readContentPromotionLink(ctx context.Context, tx *sql.Tx, site, 
 	} else {
 		return ContentPromotionLink{}, ErrInvalid
 	}
-	link.CanDetach = !link.Detached && grant.Allows("content.edit", locale, id)
+	link.CanDetach = !link.Detached && grant.Allows("content", locale, id)
 	if link.CanDetach {
 		subscribed, err := s.hasSyndicationSubscription(ctx, tx, site, id)
 		if err != nil {
@@ -122,7 +122,7 @@ func (s *Store) DetachContentPromotion(ctx context.Context, in ContentPromotionD
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content.edit", t.locale, in.ContentID) {
+		if !grant.Allows("content", t.locale, in.ContentID) {
 			return ErrPromotionForbidden
 		}
 		if subscribed, err := s.hasSyndicationSubscription(ctx, tx, in.SiteID, in.ContentID); err != nil {

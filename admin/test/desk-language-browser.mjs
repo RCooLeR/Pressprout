@@ -62,7 +62,7 @@ test("the publishing desk switches interface language without changing the curre
         requests.push({role, path, method, query:searchParams.toString()});
         if (path === "/api/v1/session") return route.fulfill({json:{
           username:role, role, site_id:id(6), user_id:id(limited ? 7 : 8), public_origin:"https://public.example",
-          can_edit:true, can_publish:!limited, can_operate:!limited,
+          capabilities:["content", ...(limited ? [] : ["publish", "seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"])],
           ...(limited ? {locale:"uk", content_id:article.content_id} : {}),
         }});
         if (path === "/api/v1/types") return route.fulfill({json:{items:[type]}});

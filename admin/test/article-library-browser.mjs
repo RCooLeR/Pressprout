@@ -177,7 +177,7 @@ test("article list views, sorts, filters, pages and keeps readable rows at every
     await page.getByRole("combobox", {name:"Język interfejsu", exact:true}).selectOption("en");
 
     // Without edit or publication rights: no creation, no checkboxes, no quick edit or Trash.
-    state.session = librarySession({can_edit:false, can_publish:false});
+    state.session = librarySession({capabilities:[]});
     await page.goto(origin + "/admin/");
     await waitTitles(["Seed swap", "About studio", "Garden Aster", "Garden Zinnia", "Garden Aster in English", "Apple notes"]);
     assert.equal(await library.getByRole("button", {name:"New article"}).count(), 0);

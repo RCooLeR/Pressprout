@@ -33,7 +33,7 @@ func (a *API) registerMailTemplates() {
 }
 
 func mailOperator(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Allows(access.Operate, "", uuid.Nil) {
+	if !p.Allows(access.Settings, "", uuid.Nil) {
 		problem(w, http.StatusForbidden, "forbidden", "Mail management requires a site operator.")
 		return false
 	}

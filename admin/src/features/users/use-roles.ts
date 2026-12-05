@@ -53,15 +53,19 @@ export function useCapabilityLabel() {
   const t = useMessages(usersMessages);
   return useCallback((capability: string) => {
     switch (capability) {
-      case "content.read_draft": return t("Read drafts");
-      case "content.preview": return t("Preview drafts");
-      case "content.edit": return t("Edit drafts");
-      case "content.publish": return t("Publish");
-      case "discussion.moderate": return t("Moderate discussion");
-      case "forms.review": return t("Review form entries");
-      case "site.design_themes": return t("Design themes");
-      case "site.manage_themes": return t("Manage themes");
-      case "site.operate": return t("Manage users and settings");
+      case "content": return t("Edit content");
+      case "seo": return t("Edit SEO");
+      case "publish": return t("Publish");
+      case "media": return t("Manage media");
+      case "menus": return t("Manage menus");
+      case "taxonomy": return t("Manage categories and tags");
+      case "discussion": return t("Moderate discussion");
+      case "forms": return t("Review form entries");
+      case "themes": return t("Manage themes");
+      case "analytics": return t("View analytics");
+      case "downloads": return t("Manage downloads");
+      case "users": return t("Manage users");
+      case "settings": return t("Manage settings");
       default: return capability;
     }
   }, [t]);

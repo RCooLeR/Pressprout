@@ -669,7 +669,7 @@ func TestContentPromotionTranslationReferencesContract(t *testing.T) {
 		return ContentPromotionInput{SiteID: site, ActorID: actor, Package: artifact, Targets: []ContentPromotionTarget{{SourceContentID: source.ContentID, TypeID: typ, Locale: sourceLocaleForTest(t, store, ctx, sourceSite, source.ContentID), TranslationSource: &ContentPromotionTranslationSource{ContentID: anchor.ContentID, Revision: anchor.Revision, Version: anchor.Version}}}}
 	}
 	uk := input(source("uk"))
-	editor, err := store.CreateSiteUser(ctx, site, "translation-reference-editor", "fixture-verifier", UserGrant{Role: "editor"}, false)
+	editor, err := store.CreateSiteUser(ctx, site, "translation-reference-editor", "fixture-verifier", UserGrant{Role: contentWriterRole(t, ctx, store, site)}, false)
 	must(err)
 	denied := uk
 	denied.ActorID = editor

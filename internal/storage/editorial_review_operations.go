@@ -66,7 +66,7 @@ func (s *Store) lockReviewAccessMode(ctx context.Context, tx *sql.Tx, a Operatio
 	if status.Trashed || !grant.Allows("content.read_draft", status.Locale, id) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return ReviewAccess{}, expiry, ErrNotFound
 	}
-	if (op == "requestEditorialReview" || op == "listEligibleEditorialReviewers") && !grant.Allows("content.edit", status.Locale, id) || op == "decideEditorialReview" && !grant.AllowsPublication(status.Locale, id) {
+	if (op == "requestEditorialReview" || op == "listEligibleEditorialReviewers") && !grant.Allows("content", status.Locale, id) || op == "decideEditorialReview" && !grant.AllowsPublication(status.Locale, id) {
 		return ReviewAccess{}, expiry, ErrReviewForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {

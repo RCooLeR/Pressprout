@@ -3,7 +3,7 @@ import type {ReactNode} from "react";
 import {createPortal} from "react-dom";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {blockMessages} from "./block-messages";
-import {errorText, parseJSON, writeJSON} from "./api";
+import {errorText, parseJSON, writeJSON, can} from "./api";
 import type {Session} from "./api";
 import {MediaPicker} from "./features/media";
 import type {MediaPick} from "./features/media";
@@ -403,7 +403,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   const [creatingPattern, setCreatingPattern] = useState("");
   const [patternNotice, setPatternNotice] = useState("");
   const history = useDocumentHistory();
-  const savedPatterns = useSavedPatterns(!!session?.can_edit && !disabled, (document, at) => {
+  const savedPatterns = useSavedPatterns(can(session, "content") && !disabled, (document, at) => {
     const created = savedPatternBlocks(document, newID);
     return created && fitsListBudget(created) ? placed(created, at, 0, "", "pattern") : undefined;
   });
@@ -675,7 +675,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
           {!session ? fallback : imageID ? <>
             <button type="button" className="ps-image-preview" disabled={disabled} aria-label={b("Replace image: {name}", {name: media?.name ?? imageVersion})}
               onClick={() => setPicking({kind: "replace", id: blockID})}>
-              {media ? <MediaThumbnail item={media} withPreview={!!session.can_operate}/>
+              {media ? <MediaThumbnail item={media} withPreview={can(session, "media")}/>
                 : <span className="ps-image-placeholder">{summary === "failed" ? b("Could not load image details") : summary === "unavailable" ? b("Image unavailable") : b("Loading image details…")}</span>}
             </button>
           </> : <div className="ps-image-placeholder ps-image-empty">
@@ -703,7 +703,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
       case "product": {
         content = <ProductReferencePicker key={JSON.stringify([referenceScope, locale])} value={str(attrs?.product_id)}
           articleID={articleID} context={products.context} retry={products.retry}
-          disabled={disabled || !session?.can_operate || !articleID}
+          disabled={disabled || !can(session, "settings") || !articleID}
           onChange={productID => replace({product_id: productID})}/>;
         break;
       }
@@ -775,7 +775,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
       slash: disabled || savedOpaque.has(str(block.id)) ? undefined : slashQuery(block, kind)};
   });
   const available = (key: InsertableBlock) => key === "bulleted-list" || key === "numbered-list" ? canAddListItem
-    : key === "product" ? !sectionOnly && !!articleID && !!session?.can_operate && !!products.context : key === "resource" ? !sectionOnly : key === "section" ? !!allowSections && !!locale.trim()
+    : key === "product" ? !sectionOnly && !!articleID && can(session, "settings") && !!products.context : key === "resource" ? !sectionOnly : key === "section" ? !!allowSections && !!locale.trim()
     : key === "field-row" ? !sectionOnly && !!flexibleRows?.length : true;
   // Undo and redo put the restored document in place without recording a new step.
   const applyHistory = (result: ReturnType<typeof history.undo>) => {
@@ -898,7 +898,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
             saved: savedPatterns}}
           history={{canUndo: history.canUndo, canRedo: history.canRedo,
             undo: () => applyHistory(history.undo(snapshot())), redo: () => applyHistory(history.redo(snapshot()))}}
-          onCreatePattern={session?.can_save_block_patterns && !disabled ? id => setCreatingPattern(id) : undefined}
+          onCreatePattern={can(session, "content") && !disabled ? id => setCreatingPattern(id) : undefined}
           tools={<button type="button" className="ps-tool-button" data-toolbar-item="" disabled={sourcePending} onClick={() => addMedia(insertionPoint())}>
             <BlockIcon name="image"/><span>{t("Add media")}</span></button>}/>}
       {creatingPattern && <CreatePatternDialog candidates={patternCandidates()} lists={nativeLists} initial={creatingPattern}

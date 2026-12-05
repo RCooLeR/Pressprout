@@ -172,7 +172,7 @@ test("field group addresses name the location and key", () => {
 });
 
 test("each visible type gets its own menu section with its list and Add new", () => {
-  const operator = {username:"op", role:"admin", public_origin:"https://example.test", can_edit:true, can_publish:true, can_operate:true};
+  const operator = {username:"op", role:"admin", public_origin:"https://example.test", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"]};
   const types = [
     {type_id:id(3), key:"book", namespace:"library", label:"Book", settings:{plural_label:"Books", menu_position:6, menu_icon:"guides"}},
     {type_id:id(1), key:"post", namespace:"core", label:"Post"},
@@ -195,13 +195,13 @@ test("each visible type gets its own menu section with its list and Add new", ()
   assert.equal(menu.find(section => section.id === "articles").current, false);
   const editing = m.buildDeskMenu(m.deskFeatures, m.deskMenuSections, operator, {screen:"articles", href:`/admin/articles/${id(9)}`}, {canCreate:true, types});
   assert.equal(editing.filter(section => section.current).map(section => section.id).join(), "articles", "per-type entries never claim the editor");
-  const reader = m.buildDeskMenu(m.deskFeatures, m.deskMenuSections, {...operator, can_operate:false}, {screen:"articles", href:"/admin/articles"}, {canCreate:false, types});
+  const reader = m.buildDeskMenu(m.deskFeatures, m.deskMenuSections, {...operator, capabilities:["content", "publish"]}, {screen:"articles", href:"/admin/articles"}, {canCreate:false, types});
   assert.deepEqual(reader.find(section => section.id === `type:${id(1)}`).items.length, 1, "Add new needs the right to create");
   assert.equal(reader.some(section => section.id === "types"), false);
 });
 
 test("the Content types section lists types, Add new type, Field groups and Import and export", () => {
-  const operator = {username:"op", role:"admin", public_origin:"https://example.test", can_edit:true, can_publish:true, can_operate:true};
+  const operator = {username:"op", role:"admin", public_origin:"https://example.test", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"]};
   const menu = m.buildDeskMenu(m.deskFeatures, m.deskMenuSections, operator, {screen:"field-groups", href:"/admin/types/fields/type/" + id(1)}, {canCreate:true, types:[]});
   const section = menu.find(entry => entry.id === "types");
   assert.deepEqual(section.items.map(item => [item.label.key, item.href, item.current]), [

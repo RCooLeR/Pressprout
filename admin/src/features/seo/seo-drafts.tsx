@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from "react";
-import {api, APIError, errorText} from "../../api";
+import {api, APIError, errorText, can} from "../../api";
 import type {ContentType, Session} from "../../api";
 import {useMessages} from "../../desk-language";
 import {defineMessages} from "../../desk-language-packs";
@@ -89,7 +89,7 @@ function edit(row: Row, field: Field, value: Value): Row {
 }
 
 function account(session: Session) {
-  return [session.site_id, session.user_id, session.username, session.role, session.locale, session.content_id, session.can_edit];
+  return [session.site_id, session.user_id, session.username, session.role, session.locale, session.content_id, can(session, "seo")];
 }
 
 function DraftRow({row, selected, onSelect, onUpdate, onOpen}: {

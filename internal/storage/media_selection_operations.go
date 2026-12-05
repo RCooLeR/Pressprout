@@ -36,7 +36,7 @@ func (s *Store) ReadOperationMediaSelections(ctx context.Context, a OperationAut
 			return err
 		}
 		release = MediaSelectionsRelease{OperationRelease: OperationRelease{store: s, authority: a, operation: operation, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}}
-		includePrivate := grant.Allows("site.operate", "", uuid.Nil)
+		includePrivate := grant.Allows("media", "", uuid.Nil)
 		var items []EditorialMediaVersion
 		if operation == "listMediaSelections" {
 			items, err = s.editorialMediaVersions(ctx, tx, a.SiteID, before, limit+1, prefix, kind, includePrivate)

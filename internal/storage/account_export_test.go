@@ -23,7 +23,7 @@ func TestAccountExportContract(t *testing.T) {
 	const role, username, verifier = "custom:proofreader", "account-export", "fixture-private-verifier"
 	now := time.Date(2026, 11, 24, 10, 0, 0, 0, time.UTC)
 	store.now = func() time.Time { return now }
-	capabilities := []string{"content.read_draft", "content.preview"}
+	capabilities := []string{"seo", "publish"}
 	_, err := store.SetSiteRole(ctx, contractSite, role, "Proofreader", capabilities, 0)
 	check(err)
 	user, err := store.CreateSiteUser(ctx, contractSite, username, verifier, UserGrant{Role: role, Locale: "uk", ObjectID: contractContent}, false)

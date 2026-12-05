@@ -25,7 +25,7 @@ func roleWriteFields(operation string) (map[string]any, []string) {
 	required := []string{"id"}
 	if operation != "deleteManagedUserRole" {
 		fields["label"] = map[string]any{"type": "string", "maxLength": 128}
-		fields["capabilities"] = map[string]any{"type": "array", "maxItems": 8, "items": map[string]any{"type": "string"}}
+		fields["capabilities"] = map[string]any{"type": "array", "maxItems": len(storage.CapabilityNames()), "uniqueItems": true, "items": map[string]any{"type": "string", "enum": storage.CapabilityNames()}}
 		required = append(required, "label", "capabilities")
 	}
 	if operation != "createManagedUserRole" {

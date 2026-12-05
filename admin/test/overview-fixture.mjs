@@ -35,7 +35,7 @@ async function assets() {
 export function defaultState() {
   return {
     operate: true,
-    // Whether a reader without site.operate may open Analytics, and the summary the dashboard box reads.
+    // Whether a reader without the settings capability may open Analytics, and the summary the dashboard box reads.
     editorAnalytics: false,
     analytics: {enabled:true, from:"2026-09-25", to:"2026-10-01", views:120, previous_views:100, listing_views:30, entrances:45,
       days:[["2026-09-25", 10], ["2026-09-26", 12], ["2026-09-27", 8], ["2026-09-28", 25], ["2026-09-29", 30], ["2026-09-30", 20], ["2026-10-01", 15]].map(([date, views]) => ({date, views})),
@@ -67,7 +67,8 @@ export async function openOverview({viewport = {width:1280, height:900}} = {}) {
     const operate = state.operate;
     if (path === "/api/v1/session") return route.fulfill({json:{
       username:operate ? "operator" : "editor", role:operate ? "admin" : "editor", site_id:id(6), user_id:id(operate ? 7 : 8),
-      public_origin:"https://public.example", can_edit:true, can_publish:operate, can_operate:operate, can_manage_themes:operate, ...!operate && state.editorAnalytics ? {can_view_analytics:true} : {},
+      public_origin:"https://public.example",
+      capabilities:["content", ...(operate ? ["publish", "seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : state.editorAnalytics ? ["analytics"] : [])],
     }});
     if (path === "/api/v1/types") return route.fulfill({json:{items:[post, page, notice]}});
     const type = [post, page, notice].find(item => path === `/api/v1/types/${item.type_id}`);

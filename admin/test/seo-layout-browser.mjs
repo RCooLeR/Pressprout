@@ -35,7 +35,7 @@ test("SEO keeps phrase actions and real results together across widths and owns 
         const request=route.request(),path=new URL(request.url()).pathname;
         if(/^\/admin\/[^.]*$/.test(path))return route.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
         if(path==="/bundle.js")return route.fulfill({contentType:"text/javascript",body:javascript});
-        if(path==="/api/v1/session")return route.fulfill({json:{username:editable?"author":"reviewer",role:editable?"editor":"publisher",can_edit:editable,public_origin:"https://public.example"}});
+        if(path==="/api/v1/session")return route.fulfill({json:{username:editable?"author":"reviewer",role:editable?"editor":"publisher",capabilities:[...(editable ? ["content"] : [])],public_origin:"https://public.example"}});
         if(path==="/api/v1/types")return route.fulfill({json:{items:[type]}});
         if(path==="/api/v1/types/"+type.type_id)return route.fulfill({json:{version:1,definition:{...type,namespace:"core",fields:[]}}});
         if(path.endsWith("/seo-focus")) {

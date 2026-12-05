@@ -10,7 +10,7 @@ const trashed = (...args) => ({...article(...args), trashed:true, version:2});
 test("site operators delete trashed articles permanently after naming them", {timeout:90_000}, async () => {
   const desk = await buildDesk();
   const origin = "http://purge.localhost";
-  const state = {requests:[], session:librarySession({can_operate:true}), articles:[
+  const state = {requests:[], session:librarySession({capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"]}), articles:[
     {...trashed(30, "Old flyer", {day:3}), menuItems:1},
     trashed(31, "Стара примітка", {locale:"uk", day:4}),
     {...trashed(32, "Shared footer", {day:5}), blocked:true},
@@ -79,7 +79,7 @@ test("site operators delete trashed articles permanently after naming them", {ti
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
 
     // Publishers restore but never delete permanently.
-    state.session = librarySession({can_operate:false});
+    state.session = librarySession({capabilities:["content","publish"]});
     await page.setViewportSize({width:1440, height:1000});
     await page.goto(origin + "/admin/trash");
     await row("Draft idea").waitFor();

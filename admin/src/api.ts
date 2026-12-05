@@ -74,8 +74,25 @@ export async function api<T>(path: string, method = "GET", body?: unknown, versi
 
 export function errorText(error: unknown) { return error instanceof Error ? error.message : "The request could not be completed."; }
 
+/** An area capability. Each holds its whole area. */
+export type Capability = "content" | "seo" | "publish" | "media" | "menus" | "taxonomy" | "discussion" | "forms" | "themes" |
+  "analytics" | "downloads" | "users" | "settings";
+
+/** Whether the session can use a capability. */
+export function can(session: {capabilities?: readonly string[]} | null | undefined, capability: Capability): boolean {
+  return !!session?.capabilities?.includes(capability);
+}
+
+/** Whether the session can read and preview drafts: content, SEO and publishing include it. */
+export function readsDrafts(session: {capabilities?: readonly string[]} | null | undefined): boolean {
+  return can(session, "content") || can(session, "seo") || can(session, "publish");
+}
+
 export interface Session {
   username: string; role: string; public_origin: string; locale?: string; content_id?: string;
+  /** The capabilities this session can use: content, SEO, publishing and discussion within the grant's language,
+   * forms within its language, and the other areas only on a grant without a language restriction. */
+  capabilities: Capability[];
   ai_assistance?: boolean;
   ai_composition?: boolean;
   ai_image_generation?: boolean;
@@ -84,19 +101,11 @@ export interface Session {
   ai_writing_guides?: boolean;
   external_editorial?: boolean;
   remote_mcp?: boolean;
-  can_manage_writing_guides?: boolean;
   can_list_theme_releases?: boolean;
   can_preview?: boolean;
-  can_manage_themes?: boolean;
-  /** May save design token customizations and visual designs for preview, without activating them. */
-  can_design_themes?: boolean;
   can_manage_network?: boolean;
   site_id?: string; user_id?: string;
-  aegrail_gate?: boolean; can_edit: boolean; can_publish: boolean; can_operate: boolean; can_moderate_discussion: boolean;
-  can_review_media_rights?: boolean;
-  can_review_forms?: boolean;
-  /** May save blocks as site-wide patterns (an editing grant not limited to one article). */
-  can_save_block_patterns?: boolean;
+  aegrail_gate?: boolean;
   /** The site's General settings for dates (time zone, formats, first weekday), for the calendar and list filters. */
   site_dates?: {time_zone: string; date_format: string; time_format: string; week_start: number};
   /** The public host's languages (Reading settings): the default is served at /, the others below /<tag>/. */

@@ -14,7 +14,7 @@ import (
 // desk's Redirects tool. Changing one still goes through the article's own
 // redirect endpoint, with the version each item carries.
 func (a *API) siteRedirects(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Operate, "", uuid.Nil) {
+	if !p.Allows(access.SEO, "", uuid.Nil) {
 		problem(w, http.StatusForbidden, "forbidden", "The site's redirects require a site-wide operator grant.")
 		return
 	}
@@ -24,7 +24,7 @@ func (a *API) siteRedirects(w http.ResponseWriter, r *http.Request, p access.Pri
 // patternRedirects manages the host's prefix (wildcard) redirects, as the
 // `pattern-redirects` command does. The public server applies them after exact routes.
 func (a *API) patternRedirects(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Operate, "", uuid.Nil) {
+	if !p.Allows(access.SEO, "", uuid.Nil) {
 		problem(w, http.StatusForbidden, "forbidden", "Prefix redirects require a site-wide operator grant.")
 		return
 	}

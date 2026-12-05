@@ -15,7 +15,7 @@ import (
 func (a *API) mediaThumbnail(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
-	operator := p.Allows(access.Operate, "", uuid.Nil)
+	operator := p.Allows(access.Media, "", uuid.Nil)
 	if !operator && !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot read drafts.")
 		return

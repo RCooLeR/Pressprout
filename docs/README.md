@@ -131,7 +131,7 @@ Each party is trusted for one thing. The last column names what holds the line, 
 | Visitor | Read published public content | See a draft, a private item or a file without a grant | The published view, the access gate, download grants |
 | Form submitter | Create a submission through declared fields | Run a privileged action or publish | The form's declared authority, rate and size limits |
 | Editor, translator, publisher | Act within granted capabilities, locale and workflow state | Exceed them through REST, a command or a worker | Capability checks at service entry points |
-| Designer | Change a theme's design tokens and visual design, and preview the result (`site.design_themes`) | Install or activate a package, or add scripts | Typed, validated tokens saved as a generated child release; activation stays with `site.manage_themes` |
+| Theme manager | Change a theme's design tokens and visual design, preview and activate the result (`themes`) | Install a package or add scripts | Typed, validated tokens saved as a generated child release |
 | Theme author | Decide the HTML, CSS and scripts visitors receive | Query SQL, reach the network or read beyond the presentation model | Operator-only installation, reviewed helpers, script-free previews, optional dedicated desk hostname |
 | Declarative package | Register schemas, layouts and catalogs | Execute server code | Validation at installation |
 | Compiled Go module | Run in process with the application's privileges | Nothing can be withheld, since native code cannot be sandboxed | The operator's custom build; declared capabilities make its use reviewable |

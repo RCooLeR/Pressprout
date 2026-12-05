@@ -252,7 +252,7 @@ func TestFormReviewOperationsHTTPMCPContract(t *testing.T) {
 	}
 	// Native reviewer roles retain their draft-read baseline; this key grants no
 	// article or draft endpoint and still obeys current field visibility.
-	_, e = s.SetSiteRole(ctx, site, "custom:receipt-reviewer", "Receipt reviewer", []string{"content.read_draft", "forms.review"}, 0)
+	_, e = s.SetSiteRole(ctx, site, "custom:receipt-reviewer", "Receipt reviewer", []string{"forms"}, 0)
 	must(e)
 	reviewerID, e := identity.CreateUser(ctx, site, "receipt-reviewer", password, "custom:receipt-reviewer", "en", uuid.Nil, false)
 	must(e)

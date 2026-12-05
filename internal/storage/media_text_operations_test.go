@@ -49,7 +49,7 @@ func TestMediaTextsUnknownCommitContract(t *testing.T) {
 	if err != nil || english.Revision != 1 || english.Texts.Locale != "en" {
 		t.Fatalf("locale isolation: %+v %v", english, err)
 	}
-	editor := analyticsOperationSession(t, s, site, "media-text-editor", UserGrant{Role: "editor"}, false)
+	editor := analyticsOperationSession(t, s, site, "media-text-editor", UserGrant{Role: contentWriterRole(t, ctx, s, site)}, false)
 	if _, err = s.WriteOperationMediaTexts(ctx, OperationAuthority(editor), image.ID, "uk", 1, "denied", ""); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("editor write: %v", err)
 	}

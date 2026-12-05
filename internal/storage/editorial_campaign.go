@@ -169,7 +169,7 @@ func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, acto
 	if err != nil {
 		return member, err
 	}
-	if !grant.Allows("content.edit", member.Locale, member.ContentID) {
+	if !grant.Allows("content", member.Locale, member.ContentID) {
 		return member, ErrNotFound
 	}
 	if input.ExpectedVersion != version {
@@ -186,7 +186,7 @@ func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, acto
 }
 
 func (s *Store) campaignProposalReplay(ctx context.Context, tx *sql.Tx, site, actor, campaign uuid.UUID, fingerprint string, grant UserGrant) (EditorialCampaign, error) {
-	if !grant.Allows("content.edit", grant.Locale, grant.ObjectID) {
+	if !grant.Allows("content", grant.Locale, grant.ObjectID) {
 		return EditorialCampaign{}, ErrScheduleForbidden
 	}
 	var proposer uuid.UUID

@@ -324,7 +324,7 @@ The `asset` helper returns a same-origin `/theme-assets/` URL containing the own
 
 Ship styles as declared CSS assets in the theme package. Values a site may change, such as colors, widths and fonts, belong in [design tokens](#design-tokens): Customize then edits them without changing the package. The 1.0 manifest accepts the asset declarations shown above.
 
-An operator installs packages through the local CLI. An unscoped administrator or site-wide custom role with `site.manage_themes` can activate and roll back installed releases in the desk. A site-wide custom role with `site.design_themes` (the Designer) can read the catalog and the selection, save customizations and visual designs and preview them, but not activate them; theme managers hold the design capability too. The independent `content.preview` capability lets an editor browse installed releases for previews within the editor's grant; a designer needs it as well to create preview links with real articles.
+An operator installs packages through the local CLI. An unscoped administrator or a site-wide custom role with the `themes` capability can read the catalog and the selection, save customizations and visual designs, preview them, and activate and roll back installed releases in the desk. An account that reads drafts (content, SEO or publishing) can browse installed releases for previews within its grant; a theme manager needs one of those capabilities as well to create preview links with real articles.
 
 1. Generate a standalone author package with `pressprout theme scaffold --id studio.journal --output ./journal-theme`. Edit the HTML and CSS under that directory. The package starts at version `1.0.0` and installs with its own ID. For a child override, declare the exact parent release, put the same candidate filename under the child's `templates/` directory and list the entrypoint in the child manifest without the extension. For a shared partial, call its logical filename, for example `{{template "partials/credits.html" .}}`. [Create your own theme](../README.md#create-your-own-theme)
 2. Install the parent and then the candidate with `pressprout theme install --source <directory>`. Installation checks entries, partials, message calls and asset paths. For a fixed local theme, point `pressprout serve --theme-dir` at the package directory and restart after template edits.
@@ -444,7 +444,7 @@ go mod init example.org/library-site
 go mod edit -require=pressprout@v0.0.0 -replace=pressprout=../Pressprout
 ```
 
-Create `module.json` in `library-site`. This example registers an operator action that counts the Unicode code points in a published article's prepared text.
+Create `module.json` in `library-site`. This example registers an action, run by accounts with the site-wide `settings` capability, that counts the Unicode code points in a published article's prepared text.
 
 ```json
 {

@@ -51,7 +51,7 @@ test("field edit roles preserve protected nested values while allowing edits to 
         if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
           body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
         if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
-        if (path === "/api/v1/session") return route.fulfill({json:{username:role, role, can_edit:true, can_operate:admin,
+        if (path === "/api/v1/session") return route.fulfill({json:{username:role, role, capabilities:["content",...(admin ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : [])], 
           public_origin:"https://public.example"}});
         if (path === "/api/v1/types") return route.fulfill({json:{items:[type]}});
         if (path === schemaPath) {

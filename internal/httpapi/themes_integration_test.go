@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -39,16 +40,16 @@ func TestThemeManagementHTTPContract(t *testing.T) {
 	operator := login("theme-operator", access.Admin, "", uuid.Nil, true)
 	translator := login("theme-translator", access.Translator, "uk", uuid.Nil, false)
 	const managerRole = "custom:theme-manager"
-	_, err := store.SetSiteRole(ctx, site, managerRole, "Theme manager", []string{"content.read_draft", "site.manage_themes"}, 0)
+	_, err := store.SetSiteRole(ctx, site, managerRole, "Theme manager", []string{"themes"}, 0)
 	check(err)
 	manager := login("theme-manager", managerRole, "", uuid.Nil, false)
 	scopedManager := login("theme-manager-uk", managerRole, "uk", uuid.Nil, false)
 	const readerRole = "custom:theme-reader"
-	_, err = store.SetSiteRole(ctx, site, readerRole, "Theme reader", []string{"content.read_draft"}, 0)
+	_, err = store.SetSiteRole(ctx, site, readerRole, "Theme reader", []string{"forms"}, 0)
 	check(err)
 	reader := login("theme-reader", readerRole, "", uuid.Nil, false)
 	const designerRole = "custom:theme-designer"
-	_, err = store.SetSiteRole(ctx, site, designerRole, "Theme designer", []string{"content.read_draft", "site.design_themes"}, 0)
+	_, err = store.SetSiteRole(ctx, site, designerRole, "Theme designer", []string{"themes"}, 0)
 	check(err)
 	designer := login("theme-designer", designerRole, "", uuid.Nil, false)
 	scopedDesigner := login("theme-designer-uk", designerRole, "uk", uuid.Nil, false)
@@ -130,17 +131,13 @@ func TestThemeManagementHTTPContract(t *testing.T) {
 	request(http.MethodGet, releases, scopedManager, "", nil, 403)
 	request(http.MethodGet, releases, reader, "", nil, 403)
 	for _, entry := range []struct {
-		token                    string
-		list, management, design bool
-	}{{translator, true, false, false}, {manager, true, true, true}, {scopedManager, false, false, false}, {reader, false, false, false},
-		{designer, true, false, true}, {scopedDesigner, false, false, false}} {
-		var session struct {
-			List       bool `json:"can_list_theme_releases"`
-			Management bool `json:"can_manage_themes"`
-			Design     bool `json:"can_design_themes"`
-		}
+		token        string
+		list, themes bool
+	}{{translator, true, false}, {manager, true, true}, {scopedManager, false, false}, {reader, false, false},
+		{designer, true, true}, {scopedDesigner, false, false}} {
+		var session map[string]any
 		check(json.Unmarshal(request(http.MethodGet, "/api/v1/session", entry.token, "", nil, 200).Body.Bytes(), &session))
-		if session.List != entry.list || session.Management != entry.management || session.Design != entry.design {
+		if session["can_list_theme_releases"] != entry.list || slices.Contains(sessionCapabilityList(session), "themes") != entry.themes {
 			t.Fatal("session advertised incorrect theme capabilities")
 		}
 	}
@@ -151,13 +148,12 @@ func TestThemeManagementHTTPContract(t *testing.T) {
 	request(http.MethodPut, selection, translator, `"0"`, one, 403)
 	request(http.MethodPost, rollback, translator, `"0"`, empty, 403)
 	request(http.MethodPut, selection, scopedManager, `"0"`, one, 403)
-	// A designer reads the catalog and the selection but never changes it.
+	// Any site-wide holder of the themes capability reads the catalog, the
+	// selection and its history.
 	page(releases+"?limit=1", one, designer)
 	request(http.MethodGet, selection, designer, "", nil, 200)
 	request(http.MethodGet, selection, scopedDesigner, "", nil, 403)
-	request(http.MethodPut, selection, designer, `"0"`, one, 403)
-	request(http.MethodPost, rollback, designer, `"0"`, empty, 403)
-	request(http.MethodGet, selection+"/history", designer, "", nil, 403)
+	request(http.MethodGet, selection+"/history", designer, "", nil, 200)
 	request(http.MethodGet, designPath, designer, "", nil, 200)
 
 	expect := func(method, path, tag string, input any, generation int64, active, previous *storage.ThemeReference) {
@@ -332,8 +328,8 @@ func TestThemeManagementHTTPContract(t *testing.T) {
 	}
 	request(http.MethodGet, releasePath(picture.Reference, "/screenshot"), reader, "", nil, 403)
 
-	// Customize writes a generated child with the changed token values. The
-	// designer saves it; activating it stays with theme managers.
+	// Customize writes a generated child with the changed token values, which
+	// is activated like any release.
 	tokened := t.TempDir()
 	for name, body := range map[string]string{
 		"theme.json": `{"id":"themes.tokens","version":"1.0.0","theme_api":"^1.0.0",
@@ -383,7 +379,6 @@ func TestThemeManagementHTTPContract(t *testing.T) {
 	request(http.MethodPost, customizations, designer, "", map[string]any{"base": foreign.Reference, "values": map[string]string{"accent": "#000000"}}, 404)
 	request(http.MethodPost, customizations, designer, "", map[string]any{"values": map[string]string{"accent": "#000000"}}, 400)
 	request(http.MethodPost, customizations, designer, "", map[string]any{"base": tokenBase.Reference, "values": map[string]string{}, "extra": true}, 400)
-	request(http.MethodPut, selection, designer, `"9"`, customized.Release, 403)
 
 	// The Menus screen shows the active theme's location labels.
 	expect(http.MethodPut, selection, `"9"`, picture.Reference, 10, &picture.Reference, &three)

@@ -1,3 +1,4 @@
+import {can} from "../../api";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
 import {canViewAnalytics} from "./analytics-api";
 import {analyticsMessages} from "./analytics-messages";
@@ -42,11 +43,11 @@ export const analyticsFeature = defineDeskFeature({
       render: ({session, location}) => (zoned(session), <AnalyticsSearches location={location}/>)},
     {id: "analytics-not-found", path: "analytics/not-found", title: deskMessage(analyticsMessages, "Not found"), visible: canViewAnalytics,
       render: ({session}) => <AnalyticsNotFound session={session}/>},
-    {id: "analytics-settings", path: "analytics/settings", title: deskMessage(analyticsMessages, "Analytics settings"), visible: session => session.can_operate,
+    {id: "analytics-settings", path: "analytics/settings", title: deskMessage(analyticsMessages, "Analytics settings"), visible: session => can(session, "analytics"),
       render: ({setDirty, setBusy}) => <AnalyticsSettings onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "consent-settings", path: "analytics/consent", title: deskMessage(consentMessages, "Consent"), visible: session => session.can_operate,
+    {id: "consent-settings", path: "analytics/consent", title: deskMessage(consentMessages, "Consent"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <ConsentSettings onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "measurement-settings", path: "analytics/measurement", title: deskMessage(measurementMessages, "Google Analytics"), visible: session => session.can_operate,
+    {id: "measurement-settings", path: "analytics/measurement", title: deskMessage(measurementMessages, "Google Analytics"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <MeasurementSettings onDirty={setDirty} onBusy={setBusy}/>},
   ],
   menu: [

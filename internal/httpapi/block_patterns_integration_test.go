@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/url"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -47,13 +48,11 @@ func TestBlockPatternsHTTPContract(t *testing.T) {
 	request := editorialAIRequest(t, &api, origin)
 	foreignRequest := editorialAIRequest(t, &foreignAPI, origin)
 
-	for token, want := range map[string]bool{operator: true, editor: true, translator: true, publisher: false, scoped: false} {
-		var flags struct {
-			Save bool `json:"can_save_block_patterns"`
-		}
-		must(json.Unmarshal(request("GET", "/api/v1/session", token, "", nil, 200).Body.Bytes(), &flags))
-		if flags.Save != want {
-			t.Fatalf("can_save_block_patterns = %v, want %v", flags.Save, want)
+	for token, want := range map[string]bool{operator: true, editor: true, translator: true, publisher: false} {
+		var session map[string]any
+		must(json.Unmarshal(request("GET", "/api/v1/session", token, "", nil, 200).Body.Bytes(), &session))
+		if got := slices.Contains(sessionCapabilityList(session), "content"); got != want {
+			t.Fatalf("content capability = %v, want %v", got, want)
 		}
 	}
 	document := json.RawMessage(`{"format":"pressprout.blocks","version":1,"blocks":[` +

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -80,7 +81,7 @@ func TestFormSubmissionHTTPContract(t *testing.T) {
 	operator := account("operator", access.Admin, "")
 	translator := account("translator", access.Translator, "en")
 	const customRole = "custom:reviewer"
-	_, err := store.SetSiteRole(ctx, site, customRole, "Reviewer", []string{"content.read_draft", "forms.review"}, 0)
+	_, err := store.SetSiteRole(ctx, site, customRole, "Reviewer", []string{"forms"}, 0)
 	must(err)
 	reviewer := account("reviewer", customRole, "en")
 	enEditor := account("en-editor", access.Editor, "en")
@@ -108,11 +109,11 @@ func TestFormSubmissionHTTPContract(t *testing.T) {
 	}{{operator, true}, {reviewer, true}, {enEditor, true}, {translator, false}} {
 		response := request(http.MethodGet, "/api/v1/session", check.token, "", nil, http.StatusOK)
 		var session struct {
-			CanReviewForms *bool `json:"can_review_forms"`
+			Capabilities []string `json:"capabilities"`
 		}
 		must(json.Unmarshal(response.Body.Bytes(), &session))
-		if session.CanReviewForms == nil || *session.CanReviewForms != check.want {
-			t.Errorf("session review permission = %v, want %t", session.CanReviewForms, check.want)
+		if got := slices.Contains(session.Capabilities, "forms"); got != check.want {
+			t.Errorf("session forms capability = %v, want %t", got, check.want)
 		}
 	}
 	list := func(token, query string) ([]formReceiptView, string) {

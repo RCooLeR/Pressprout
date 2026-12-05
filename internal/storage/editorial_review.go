@@ -126,7 +126,7 @@ func (s *Store) submitEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 	if err != nil {
 		return err
 	}
-	if !grant.Allows("content.edit", t.locale, in.ContentID) || !grant.Allows("content.read_draft", t.locale, in.ContentID) {
+	if !grant.Allows("content", t.locale, in.ContentID) || !grant.Allows("content.read_draft", t.locale, in.ContentID) {
 		return ErrReviewForbidden
 	}
 	if t.trashed || t.ExpectedVersion != in.ExpectedVersion || t.draftRevision != in.Revision {
@@ -179,7 +179,7 @@ func (r EditorialReview) canReview(actor uuid.UUID, grant UserGrant) bool {
 
 func (r EditorialReview) canComment(actor uuid.UUID, grant UserGrant) bool {
 	return !r.trashed && grant.Allows("content.read_draft", r.Locale, r.ContentID) &&
-		(grant.Allows("content.edit", r.Locale, r.ContentID) || r.canReview(actor, grant))
+		(grant.Allows("content", r.Locale, r.ContentID) || r.canReview(actor, grant))
 }
 
 // DecideEditorialReview changes a pending request once. A later draft has a
@@ -428,15 +428,15 @@ func (s *Store) editorialReviewersTx(ctx context.Context, tx *sql.Tx, site, acto
 	if err != nil {
 		return err
 	}
-	if !grant.Allows("content.read_draft", locale, id) || !grant.Allows("content.edit", locale, id) {
+	if !grant.Allows("content.read_draft", locale, id) || !grant.Allows("content", locale, id) {
 		return ErrReviewForbidden
 	}
+	holds, holdArgs := roleHoldsSQL(capPublish)
 	query := "SELECT u.user_id,u.username FROM site_users u" + siteRoleJoin + `
 		WHERE u.site_id=? AND u.user_id<>? AND u.user_id<>?
 		  AND (u.locale='' OR u.locale=?) AND (u.object_id IS NULL OR u.object_id=?)
-		  AND (u.role IN ('admin','publisher') OR (cr.capabilities & ?)=?)`
-	required := roleReadDraft | rolePublish
-	args := []any{s.id(site), s.id(actor), s.id(owner), locale, s.id(id), required, required}
+		  AND ` + holds
+	args := append([]any{s.id(site), s.id(actor), s.id(owner), locale, s.id(id)}, holdArgs...)
 	if after != uuid.Nil {
 		query += " AND u.user_id>?"
 		args = append(args, s.id(after))

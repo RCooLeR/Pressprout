@@ -159,13 +159,13 @@ func TestEditorialAuthorityContract(t *testing.T) {
 	altered = afterSchema.Release
 	altered.grant.Capabilities = 1
 	want(store.FenceEditorialDraftRelease(ctx, altered), ErrEditorialCredentials)
-	_, err = store.SetSiteRole(ctx, contractSite, "custom:author", "Author", []string{"content.read_draft", "content.edit"}, 0)
+	_, err = store.SetSiteRole(ctx, contractSite, "custom:author", "Author", []string{"content"}, 0)
 	must(err)
 	custom := user("authority-custom", UserGrant{Role: "custom:author"})
 	customSession := session(custom, "custom")
 	customRead, err := store.ReadEditorialDraft(ctx, customSession, draft.ContentID)
 	must(err)
-	_, err = store.SetSiteRole(ctx, contractSite, "custom:author", "Author", []string{"content.read_draft"}, 1)
+	_, err = store.SetSiteRole(ctx, contractSite, "custom:author", "Author", []string{"seo"}, 1)
 	must(err)
 	want(store.FenceEditorialDraftRelease(ctx, customRead.Release), ErrEditorialCredentials)
 	// Expiry after all waits but before commit rolls back the native revision.

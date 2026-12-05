@@ -64,7 +64,11 @@ func (s *Store) SetEditorialWritingGuide(ctx context.Context, siteID, actorID uu
 		if err != nil {
 			return err
 		}
-		if err = s.requireUserAdministrator(ctx, tx, siteID, actorID); err != nil {
+		grant, err := s.lockSiteUserGrant(ctx, tx, siteID, actorID)
+		if errors.Is(err, ErrNotFound) || err == nil && !grant.Allows("settings", "", uuid.Nil) {
+			return ErrForbidden
+		}
+		if err != nil {
 			return err
 		}
 		row := tx.QueryRowContext(ctx, s.bind(`SELECT instructions,version FROM editorial_writing_guides WHERE site_id=? AND locale=?`), site, locale)

@@ -48,7 +48,7 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
     browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
     const page = await browser.newPage({locale: "en-US"});
     page.setDefaultTimeout(stepTimeout);
-    const session = {username: "editor", can_edit: true};
+    const session = {username: "editor", capabilities:["content"]};
     const setup = {secret: "JBSWY3DPEHPK3PXP", uri: "otpauth://totp/editor", setup_token: "opaque-fixture-token"};
     let enabled = false;
     let signedIn = true;
@@ -174,7 +174,7 @@ test("passive sign-in tries once per tab and returns to both local and explicit 
           return route.fulfill({status: 204});
         }
         if (request.method() === "POST") signedIn = true;
-        return signedIn ? route.fulfill({json: {username: "editor", can_edit: true}}) : route.fulfill({status: 401, json: {}});
+        return signedIn ? route.fulfill({json: {username: "editor", capabilities:["content"]}}) : route.fulfill({status: 401, json: {}});
       case "/api/v1/types":
       case "/api/v1/content":
         return route.fulfill({json: {items: []}});

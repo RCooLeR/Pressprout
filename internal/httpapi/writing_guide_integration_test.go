@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -87,13 +88,10 @@ func TestEditorialWritingGuideHTTPContract(t *testing.T) {
 	}
 	sessionFlags := func(token string, use, manage bool) {
 		t.Helper()
-		var flags struct {
-			Use    bool `json:"ai_writing_guides"`
-			Manage bool `json:"can_manage_writing_guides"`
-		}
+		var session map[string]any
 		response := request("GET", "/api/v1/session", token, "", nil, 200)
-		must(json.Unmarshal(response.Body.Bytes(), &flags))
-		if flags.Use != use || flags.Manage != manage {
+		must(json.Unmarshal(response.Body.Bytes(), &session))
+		if (session["ai_writing_guides"] == true) != use || slices.Contains(sessionCapabilityList(session), "settings") != manage {
 			t.Fatal("incorrect writing guide permissions")
 		}
 	}
@@ -126,7 +124,6 @@ func TestEditorialWritingGuideHTTPContract(t *testing.T) {
 			during()
 		}
 	}}
-	config.AssistantRoles = []string{"editor", "translator", "publisher"}
 	api, err = New(config)
 	must(err)
 	sessionFlags(editor, true, false)
@@ -213,7 +210,7 @@ func TestEditorialWritingGuideLocaleHTTPContract(t *testing.T) {
 	editor := signIn("locale-guide-editor", access.Translator, "en-US")
 	origin, _ := url.Parse("https://desk.example")
 	api, err := New(Config{SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: origin,
-		TextAssistant: writingGuideAssistant{}, AssistantRoles: []string{"translator"}})
+		TextAssistant: writingGuideAssistant{}})
 	must(err)
 	request := editorialAIRequest(t, &api, origin)
 	const base = "/api/v1/ai/writing-guides/"

@@ -24,8 +24,8 @@ func (a *API) purgeContent(w http.ResponseWriter, r *http.Request, p access.Prin
 		failure(w, storage.ErrNotFound)
 		return
 	}
-	if !p.Allows(access.Operate, "", uuid.Nil) {
-		problem(w, http.StatusForbidden, "forbidden", "Deleting an article permanently requires a site-wide operator grant.")
+	if !p.Allows(access.Publish, "", uuid.Nil) || !p.Allows(access.Settings, "", uuid.Nil) {
+		problem(w, http.StatusForbidden, "forbidden", "Deleting an article permanently requires the site-wide publish and settings capabilities.")
 		return
 	}
 	if !status.Trashed {

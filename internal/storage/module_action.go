@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
+	"strconv"
 
 	"github.com/google/uuid"
 )
@@ -21,7 +22,7 @@ type ModuleTarget struct {
 
 const moduleTargetJoins = `FROM user_sessions s
 	JOIN site_users u ON u.site_id=s.site_id AND u.user_id=s.user_id
-		AND u.username IS NOT NULL AND u.credential_version=s.credential_version
+		AND u.username IS NOT NULL AND u.credential_version=s.credential_version` + siteRoleJoin + `
 	JOIN published_items p ON p.site_id=s.site_id AND p.visibility='public'
 	JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id AND i.trashed=FALSE
 		AND i.publication_generation=p.publication_generation
@@ -30,12 +31,13 @@ const moduleTargetJoins = `FROM user_sessions s
 	JOIN content_types t ON t.site_id=p.site_id AND t.type_id=p.type_id AND t.provisioning_state='active'
 	JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision`
 
-// Keep the operator predicate consistent with UserGrant.Allows("site.operate", ...).
-const moduleTargetWhere = ` WHERE s.site_id=? AND s.token_digest=? AND s.expires_at>?
+// Module actions need the settings capability on a site-wide grant, as
+// UserGrant.Allows("settings", "", uuid.Nil) decides.
+var moduleTargetWhere = ` WHERE s.site_id=? AND s.token_digest=? AND s.expires_at>?
 		AND p.content_id=? AND p.revision=?
-		AND u.role='admin' AND u.custom_role IS NULL AND u.locale='' AND u.object_id IS NULL`
+		AND (u.role='admin' OR (cr.capabilities & ` + strconv.Itoa(int(capSettings)) + `)<>0) AND u.locale='' AND u.object_id IS NULL`
 
-const moduleTargetSQL = moduleTargetJoins + moduleTargetWhere
+var moduleTargetSQL = moduleTargetJoins + moduleTargetWhere
 
 var moduleActionID = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$`)
 

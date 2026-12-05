@@ -20,7 +20,7 @@ test("Network is independent of site permissions and preserves stale edits", {ti
       import {DeskLanguageProvider} from './src/desk-language';
       import {Workspace} from './src/workspace';
       const session = {username:'reader', role:'editor', public_origin:'https://example.test',
-        can_edit:false, can_publish:false, can_operate:false, can_moderate_discussion:false,
+        capabilities:[],   
         can_manage_network:new URLSearchParams(location.search).get('network')==='yes'};
       createRoot(document.getElementById('fixture')).render(<DeskLanguageProvider>
         <Workspace session={session} close={()=>{}}/>

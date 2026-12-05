@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -42,9 +43,9 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 	operator := createUser(site, "grant-operator", access.Admin, true)
 	editor := createUser(site, "grant_editor", access.Editor, false)
 	outsider := createUser(outsiderSite, "grant-outsider", access.Admin, true)
-	_, err := store.SetSiteRole(ctx, site, "custom:draft-reader", "Draft reader", []string{"content.read_draft"}, 0)
+	_, err := store.SetSiteRole(ctx, site, "custom:draft-reader", "Draft reader", []string{"seo"}, 0)
 	must(err)
-	_, err = store.SetSiteRole(ctx, site, "custom:publisher", "Desk publisher", []string{"content.read_draft", "content.publish"}, 0)
+	_, err = store.SetSiteRole(ctx, site, "custom:publisher", "Desk publisher", []string{"publish"}, 0)
 	must(err)
 	_, err = store.SetSiteRole(ctx, outsiderSite, "custom:foreign", "Other site only", nil, 0)
 	must(err)
@@ -135,12 +136,12 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 	}
 	var roles userAdminPage[grantRoleResponse]
 	must(json.Unmarshal(request("GET", users+"/roles?limit=1", operatorToken, "", nil, 200).Body.Bytes(), &roles))
-	if !reflect.DeepEqual(roles, userAdminPage[grantRoleResponse]{Items: []grantRoleResponse{{ID: "custom:draft-reader", Label: "Draft reader", Capabilities: []string{"content.read_draft"}, Version: 1}}, Next: "custom:draft-reader"}) {
+	if !reflect.DeepEqual(roles, userAdminPage[grantRoleResponse]{Items: []grantRoleResponse{{ID: "custom:draft-reader", Label: "Draft reader", Capabilities: []string{"seo"}, Version: 1}}, Next: "custom:draft-reader"}) {
 		t.Fatal("first custom role page did not contain the first local role")
 	}
 	roles = userAdminPage[grantRoleResponse]{}
 	must(json.Unmarshal(request("GET", users+"/roles?limit=1&after=custom:draft-reader", operatorToken, "", nil, 200).Body.Bytes(), &roles))
-	if !reflect.DeepEqual(roles, userAdminPage[grantRoleResponse]{Items: []grantRoleResponse{{ID: "custom:publisher", Label: "Desk publisher", Capabilities: []string{"content.read_draft", "content.publish"}, Version: 1}}}) {
+	if !reflect.DeepEqual(roles, userAdminPage[grantRoleResponse]{Items: []grantRoleResponse{{ID: "custom:publisher", Label: "Desk publisher", Capabilities: []string{"publish"}, Version: 1}}}) {
 		t.Fatal("custom role pagination leaked a role or missed the second local role")
 	}
 
@@ -190,15 +191,13 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 	request("PUT", grantPath, operatorToken, versionTag(1), target, 412)
 	currentSession := signIn("grant_editor")
 	var session struct {
-		CanEdit    bool        `json:"can_edit"`
-		CanPublish bool        `json:"can_publish"`
-		CanOperate bool        `json:"can_operate"`
-		Role       access.Role `json:"role"`
-		Locale     string      `json:"locale"`
-		ContentID  uuid.UUID   `json:"content_id"`
+		Capabilities []string    `json:"capabilities"`
+		Role         access.Role `json:"role"`
+		Locale       string      `json:"locale"`
+		ContentID    uuid.UUID   `json:"content_id"`
 	}
 	must(json.Unmarshal(currentSession.Body.Bytes(), &session))
-	if !session.CanEdit || session.CanPublish || session.CanOperate || session.Role != access.Translator || session.Locale != "uk" || session.ContentID != ukrainian {
+	if !slices.Equal(session.Capabilities, []string{"content", "seo"}) || session.Role != access.Translator || session.Locale != "uk" || session.ContentID != ukrainian {
 		t.Fatal("the new login did not have the updated editorial capabilities")
 	}
 	translatorToken := sessionToken(currentSession)

@@ -2,7 +2,7 @@ import {useDeskLanguage, useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
 import {useCallback, useEffect, useRef, useState} from "react";
 import type {FormEvent} from "react";
-import {api, APIError, errorText, writeJSON} from "./api";
+import {api, APIError, errorText, writeJSON, can} from "./api";
 import type {Article, Session} from "./api";
 import {useRevision} from "./history";
 import {newID} from "./blocks";
@@ -331,7 +331,7 @@ function ReviewHistory({article, session, blocked, onStale}: {article: Article; 
       <button type="button" disabled={history.busy} onClick={() => void history.load()}>{t("Refresh review history")}</button>
     </div>
     {history.busy && <p role="status">{t("Loading review history…")}</p>}
-    {!current && !history.busy && !history.problem && session.can_edit &&
+    {!current && !history.busy && !history.problem && can(session, "content") &&
       (blocked ? <p>{t("Save your changes before requesting review.")}</p> : <RequestReview article={article} onStale={onStale}
         submitted={() => {setNotice("Review requested."); void history.load();}} />)}
     {history.items.map(review => <section key={review.id} className="ps-review-record" aria-label={t("Review of revision {revision}", {revision:review.revision})}>

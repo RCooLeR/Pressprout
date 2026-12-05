@@ -1,3 +1,4 @@
+import {can} from "../../api";
 import {ContentQualityDesk} from "../../content-quality";
 import {EditorialCalendar} from "../../editorial-calendar";
 import {EditorialQueue} from "../../editorial-review";
@@ -14,16 +15,16 @@ export const editorialFeature = defineDeskFeature({
     {id: "reviews", path: "reviews", title: deskMessage(workspaceMessages, "Reviews"), visible: () => true,
       render: ({articles}) => <EditorialQueue open={id => articles.open(id)}/>},
     {id: "contributions", path: "contributions", title: deskMessage(workspaceMessages, "Contributions"),
-      visible: session => Boolean(session.can_review_forms),
+      visible: session => can(session, "forms"),
       render: ({session, articles}) => <FormSubmissions canCreate={Boolean(articles.create)} canSetLocale={!session.locale}
         onOpen={id => { articles.open(id); articles.changed(); }}/>},
     {id: "calendar", path: "calendar", title: deskMessage(workspaceMessages, "Calendar"), visible: () => true,
-      render: ({session, articles}) => <EditorialCalendar onOpen={id => articles.open(id)} canEdit={session.can_edit && !session.content_id}
-        canPublish={session.can_publish} timeZone={session.site_dates?.time_zone}/>},
+      render: ({session, articles}) => <EditorialCalendar onOpen={id => articles.open(id)} canEdit={can(session, "content") && !session.content_id}
+        canPublish={can(session, "publish")} timeZone={session.site_dates?.time_zone}/>},
     {id: "quality", path: "quality", title: deskMessage(workspaceMessages, "Quality"), visible: () => true,
       render: ({articles}) => <ContentQualityDesk open={id => articles.open(id)}/>},
     {id: "writing-guides", path: "writing-guides", title: deskMessage(workspaceMessages, "Writing guides"),
-      visible: session => Boolean(session.can_manage_writing_guides),
+      visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <EditorialTools>{({WritingGuides}) => <WritingGuides onDirty={setDirty} onBusy={setBusy}/>}</EditorialTools>},
   ],
   menu: [

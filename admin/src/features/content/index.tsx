@@ -1,3 +1,4 @@
+import {can} from "../../api";
 import {ContentPromotionDesk} from "../../content-promotion";
 import {Trash} from "./trash";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
@@ -11,9 +12,9 @@ export const contentFeature = defineDeskFeature({
   screens: [
     {id: articlesScreen, path: "articles", aliases: [""], prefix: true, title: deskMessage(workspaceMessages, "Articles"),
       visible: () => true, keepsArticle: true, render: () => <ArticlesScreen/>},
-    {id: "packages", path: "packages", title: deskMessage(workspaceMessages, "Content packages"), visible: session => session.can_edit,
+    {id: "packages", path: "packages", title: deskMessage(workspaceMessages, "Content packages"), visible: session => can(session, "content"),
       render: ({types, articles}) => <ContentPromotionDesk types={types} onOpen={id => articles.open(id)}/>},
-    {id: "trash", path: "trash", title: deskMessage(workspaceMessages, "Trash"), visible: session => session.can_publish,
+    {id: "trash", path: "trash", title: deskMessage(workspaceMessages, "Trash"), visible: session => can(session, "publish"),
       render: context => <Trash context={context}/>},
   ],
   menu: [

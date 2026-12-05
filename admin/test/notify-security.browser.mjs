@@ -50,7 +50,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}} = {}) {
     if (path.startsWith("/api/")) calls.push({method, path, url:request.url(), body:method === "GET" ? undefined : request.postDataJSON?.()});
     const key = `${method} ${path}`;
     switch (key) {
-    case "GET /api/v1/session": return reply({username:"operator", role:"admin", can_edit:true, can_publish:true, can_operate:true,
+    case "GET /api/v1/session": return reply({username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],  
       public_origin:"https://public.example", site_id:id(1), user_id:id(900)});
     case "GET /api/v1/types": return reply({items:[{type_id:id(90), key:"post", label:"Post"}]});
     case "GET /api/v1/mail/health": return reply({checked_at:new Date().toISOString(), since:minutesAgo(7 * 1440), test_sender:true, address_search:true,

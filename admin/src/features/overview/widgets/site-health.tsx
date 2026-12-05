@@ -1,3 +1,4 @@
+import {can} from "../../../api";
 import {useMemo} from "react";
 import type {Session} from "../../../api";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
@@ -33,7 +34,7 @@ export function SiteHealthWidget({session, paths}: {session: Session; paths: Ove
   const health = useSummary<SiteHealth>(paths.health);
   const backups = useSummary<BackupStatus>(paths.backups);
   const mail = useSummary<MailHealth>(paths.mailHealth);
-  const theme = useSummary<ThemeSelection>(session.can_manage_themes ? paths.theme : null);
+  const theme = useSummary<ThemeSelection>(can(session, "themes") ? paths.theme : null);
   const traces = useSummary<TraceSamples>(paths.traces);
   const failed = useSummary<Page<CalendarItem>>(paths.failed);
   const now = useMemo(() => Date.now(), [backups]);
@@ -45,7 +46,7 @@ export function SiteHealthWidget({session, paths}: {session: Session; paths: Ove
     {key: "backups", label: "Backups", path: paths.backups, summary: backups, check: (data: BackupStatus) => backupsCheck(data, now),
       link: {label: "Backups", href: deskHref("tools/backups")}},
     {key: "mail", label: "Mail transport", path: paths.mailHealth, summary: mail, check: mailCheck, link: {label: "Mail", href: deskHref("tools/mail")}},
-    ...session.can_manage_themes ? [{key: "theme", label: "Active theme", path: paths.theme, summary: theme, check: themeCheck,
+    ...can(session, "themes") ? [{key: "theme", label: "Active theme", path: paths.theme, summary: theme, check: themeCheck,
       link: {label: "Themes", href: deskHref("themes")}} satisfies Row] : [],
     {key: "traces", label: "Request diagnostics", path: paths.traces, summary: traces, check: tracesCheck,
       link: {label: "Diagnostics", href: deskHref("tools/diagnostics")}},

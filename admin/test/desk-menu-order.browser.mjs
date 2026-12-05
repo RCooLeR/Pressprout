@@ -26,8 +26,8 @@ test("menu sections follow the WordPress order and low flyouts open upward", {ti
         body: '<!doctype html><link rel="stylesheet" href="/admin.css"><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType: "text/javascript", body: outputFiles[0].text});
       if (path === "/admin.css") return route.fulfill({contentType: "text/css", body: css});
-      if (path === "/api/v1/session") return route.fulfill({json: {username: "operator", role: "admin", can_edit: true, can_publish: true,
-        can_operate: true, can_view_analytics: true, can_manage_themes: true, can_design_themes: true, public_origin: "https://public.example"}});
+      if (path === "/api/v1/session") return route.fulfill({json: {username: "operator", role: "admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"], 
+            public_origin: "https://public.example"}});
       return route.fulfill({json: {items: []}});
     });
     await page.goto(origin + "/admin/");

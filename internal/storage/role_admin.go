@@ -13,11 +13,12 @@ import (
 // ErrRoleInUse means a custom role still has accounts holding it.
 var ErrRoleInUse = errors.New("custom role is assigned to accounts")
 
-// Custom role writes made through the desk or the REST API. They check the
-// actor's current site-wide operator grant under the site's access lock and
-// record every change in the account audit. A custom role can never carry
-// site.operate, so no role edit can remove the Administrator's ability to
-// manage users; the last-administrator check on grants keeps one holder.
+// Custom role writes made through the desk or the REST API. They check that
+// the actor holds the users capability site-wide under the site's access lock
+// and record every change in the account audit. Only an administrator writes
+// a role with capabilities the actor does not hold. The Administrator role is
+// built in and fixed, and the last-administrator check on grants keeps one
+// holder.
 
 func validRoleWrite(id, label string, expected int64) bool {
 	return IsCustomRole(id) && label != "" && strings.TrimSpace(label) == label &&
@@ -25,16 +26,24 @@ func validRoleWrite(id, label string, expected int64) bool {
 }
 
 type roleWriteRunner func(func(*sql.Tx) error) error
-type roleWriteAuthority func(*sql.Tx) (uuid.UUID, error)
+
+// roleWriteAuthority locks the actor's authority and returns its ID and grant.
+type roleWriteAuthority func(*sql.Tx) (uuid.UUID, UserGrant, error)
+
+// managedRoleActor authorizes a desk role write by the actor's current grant.
+func (s *Store) managedRoleActor(ctx context.Context, siteID, actorID uuid.UUID) roleWriteAuthority {
+	return func(tx *sql.Tx) (uuid.UUID, UserGrant, error) {
+		actor, err := s.lockManagedActor(ctx, tx, siteID, actorID)
+		return actorID, actor, err
+	}
+}
 
 // CreateManagedSiteRole defines a new custom role with no holders.
 func (s *Store) CreateManagedSiteRole(ctx context.Context, siteID, actorID uuid.UUID, id, label string, capabilities []string) (RoleDefinition, error) {
 	if actorID == uuid.Nil {
 		return RoleDefinition{}, ErrInvalid
 	}
-	return s.createManagedSiteRole(ctx, siteID, id, label, capabilities, func(f func(*sql.Tx) error) error { return s.runWrite(ctx, f) }, func(tx *sql.Tx) (uuid.UUID, error) {
-		return actorID, s.lockManagedAccess(ctx, tx, siteID, actorID)
-	})
+	return s.createManagedSiteRole(ctx, siteID, id, label, capabilities, func(f func(*sql.Tx) error) error { return s.runWrite(ctx, f) }, s.managedRoleActor(ctx, siteID, actorID))
 }
 
 func (s *Store) createManagedSiteRole(ctx context.Context, siteID uuid.UUID, id, label string, capabilities []string, run roleWriteRunner, authorize roleWriteAuthority) (RoleDefinition, error) {
@@ -47,9 +56,12 @@ func (s *Store) createManagedSiteRole(ctx context.Context, siteID uuid.UUID, id,
 	}
 	result := RoleDefinition{ID: id, Label: label, Capabilities: capabilityNames(bits), Version: 1}
 	err = run(func(tx *sql.Tx) error {
-		actorID, err := authorize(tx)
+		actorID, actor, err := authorize(tx)
 		if err != nil {
 			return err
+		}
+		if !manages(actor, id, bits) {
+			return ErrForbidden
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO site_roles(site_id,role_id,label,capabilities,version) VALUES (?,?,?,?,1)`),
 			s.id(siteID), id, label, bits)
@@ -75,9 +87,7 @@ func (s *Store) UpdateManagedSiteRole(ctx context.Context, siteID, actorID uuid.
 	if actorID == uuid.Nil {
 		return RoleDefinition{}, 0, ErrInvalid
 	}
-	return s.updateManagedSiteRole(ctx, siteID, id, label, capabilities, expected, func(f func(*sql.Tx) error) error { return s.runWrite(ctx, f) }, func(tx *sql.Tx) (uuid.UUID, error) {
-		return actorID, s.lockManagedAccess(ctx, tx, siteID, actorID)
-	})
+	return s.updateManagedSiteRole(ctx, siteID, id, label, capabilities, expected, func(f func(*sql.Tx) error) error { return s.runWrite(ctx, f) }, s.managedRoleActor(ctx, siteID, actorID))
 }
 
 func (s *Store) updateManagedSiteRole(ctx context.Context, siteID uuid.UUID, id, label string, capabilities []string, expected int64, run roleWriteRunner, authorize roleWriteAuthority) (RoleDefinition, int64, error) {
@@ -93,7 +103,7 @@ func (s *Store) updateManagedSiteRole(ctx context.Context, siteID uuid.UUID, id,
 	err = run(func(tx *sql.Tx) error {
 		signedOut = 0
 		result.Version = expected + 1
-		actorID, err := authorize(tx)
+		actorID, actor, err := authorize(tx)
 		if err != nil {
 			return err
 		}
@@ -111,6 +121,9 @@ func (s *Store) updateManagedSiteRole(ctx context.Context, siteID uuid.UUID, id,
 		}
 		if current != expected {
 			return ErrConflict
+		}
+		if !manages(actor, id, oldBits) || !manages(actor, id, bits) {
+			return ErrForbidden
 		}
 		if oldLabel == label && oldBits == bits {
 			result.Version = current
@@ -169,9 +182,7 @@ func (s *Store) DeleteManagedSiteRole(ctx context.Context, siteID, actorID uuid.
 	if actorID == uuid.Nil {
 		return ErrInvalid
 	}
-	return s.deleteManagedSiteRole(ctx, siteID, id, expected, func(f func(*sql.Tx) error) error { return s.runWrite(ctx, f) }, func(tx *sql.Tx) (uuid.UUID, error) {
-		return actorID, s.lockManagedAccess(ctx, tx, siteID, actorID)
-	})
+	return s.deleteManagedSiteRole(ctx, siteID, id, expected, func(f func(*sql.Tx) error) error { return s.runWrite(ctx, f) }, s.managedRoleActor(ctx, siteID, actorID))
 }
 
 func (s *Store) deleteManagedSiteRole(ctx context.Context, siteID uuid.UUID, id string, expected int64, run roleWriteRunner, authorize roleWriteAuthority) error {
@@ -179,7 +190,7 @@ func (s *Store) deleteManagedSiteRole(ctx context.Context, siteID uuid.UUID, id 
 		return ErrInvalid
 	}
 	return run(func(tx *sql.Tx) error {
-		actorID, err := authorize(tx)
+		actorID, actor, err := authorize(tx)
 		if err != nil {
 			return err
 		}
@@ -197,6 +208,9 @@ func (s *Store) deleteManagedSiteRole(ctx context.Context, siteID uuid.UUID, id 
 		}
 		if current != expected {
 			return ErrConflict
+		}
+		if !manages(actor, id, bits) {
+			return ErrForbidden
 		}
 		var held bool
 		if err = tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM site_users WHERE site_id=? AND custom_role=?)`),

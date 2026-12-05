@@ -46,7 +46,7 @@ test("the publishing desk requests and redeems password resets without retaining
       requests.push({path, method, body: request.postDataJSON(), hash});
       if (path === "/api/v1/session") {
         if (method === "POST") signedIn = true;
-        return signedIn ? route.fulfill({json: {username: "another editor", can_edit: true}})
+        return signedIn ? route.fulfill({json: {username: "another editor", capabilities:["content"]}})
           : route.fulfill({status: 401, json: {}});
       }
       if (path === "/api/v1/types" || path === "/api/v1/content") return route.fulfill({json: {items: []}});

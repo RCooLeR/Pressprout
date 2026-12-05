@@ -24,7 +24,7 @@ type schemaTransferReceipt struct {
 }
 
 func requireSchemaOperator(w http.ResponseWriter, p access.Principal) bool {
-	if p.Allows(access.Operate, "", uuid.Nil) {
+	if p.Allows(access.Settings, "", uuid.Nil) {
 		return true
 	}
 	problem(w, http.StatusForbidden, "forbidden", "Schema creation and transfer require an administrator.")

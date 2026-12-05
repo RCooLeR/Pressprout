@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -39,7 +40,7 @@ func TestEditorialMediaRightsHTTPContract(t *testing.T) {
 	owner, admin := login("operator", access.Admin, "", uuid.Nil)
 	_, editor := login("editor", access.Translator, "uk", uuid.Nil)
 	_, otherLocale := login("english", access.Translator, "en", uuid.Nil)
-	_, err := store.SetSiteRole(ctx, site, "custom:reader", "Reader", []string{"content.read_draft"}, 0)
+	_, err := store.SetSiteRole(ctx, site, "custom:reader", "Reader", []string{"seo"}, 0)
 	must(err)
 	_, reader := login("reader", "custom:reader", "uk", uuid.Nil)
 	until := time.Date(2033, 5, 20, 0, 0, 0, 0, time.UTC)
@@ -83,8 +84,11 @@ func TestEditorialMediaRightsHTTPContract(t *testing.T) {
 	const report = "/api/v1/editorial/media-rights/expiring?territory=UA&from=2033-05-01T00:00:00Z&to=2033-06-01T00:00:00Z&scope="
 	root := "/api/v1/content/" + draft.ContentID.String()
 	preview := root + "/media-replacement-preview"
+	// Reading drafts comes with content, SEO or publishing, and so does the report.
 	for _, token := range []string{publisher, editor, reader} {
-		if !strings.Contains(request("GET", "/api/v1/session", token, "", nil, 200).Body.String(), `"can_review_media_rights":true`) {
+		var session map[string]any
+		must(json.Unmarshal(request("GET", "/api/v1/session", token, "", nil, 200).Body.Bytes(), &session))
+		if !slices.ContainsFunc(sessionCapabilityList(session), func(name string) bool { return name == "content" || name == "seo" || name == "publish" }) {
 			t.Fatal("missing report grant")
 		}
 	}

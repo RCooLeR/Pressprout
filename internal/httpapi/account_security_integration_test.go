@@ -137,9 +137,9 @@ func TestDeskUsersHTTPContract(t *testing.T) {
 		Roles        []builtInRoleResponse `json:"roles"`
 	}
 	must(json.Unmarshal(request("GET", users+"/capabilities", operatorToken, "", nil, 200).Body.Bytes(), &matrix))
-	if len(matrix.Roles) != 4 || !slices.Contains(matrix.Roles[0].Capabilities, "site.operate") ||
-		slices.Contains(matrix.Roles[3].Capabilities, "content.publish") || !slices.Contains(matrix.Roles[3].Capabilities, "content.edit") ||
-		matrix.Roles[3].Scope != "locale" || slices.Contains(matrix.Roles[1].Capabilities, "site.manage_themes") {
+	if len(matrix.Roles) != 4 || !slices.Contains(matrix.Roles[0].Capabilities, "settings") ||
+		slices.Contains(matrix.Roles[3].Capabilities, "publish") || !slices.Contains(matrix.Roles[3].Capabilities, "content") ||
+		matrix.Roles[3].Scope != "locale" || slices.Contains(matrix.Roles[1].Capabilities, "themes") {
 		t.Fatalf("matrix = %+v", matrix)
 	}
 

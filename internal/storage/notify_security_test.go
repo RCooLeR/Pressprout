@@ -163,9 +163,9 @@ func TestNotificationContract(t *testing.T) {
 	must(store.SetRecoveryEmail(ctx, site, "notify-writer", "writer@example.test"))
 
 	// Command-line role definitions and federation links are audited with a nil actor.
-	_, err = store.SetSiteRole(ctx, site, "custom:notify-desk", "Desk", []string{"content.read_draft"}, 0)
+	_, err = store.SetSiteRole(ctx, site, "custom:notify-desk", "Desk", []string{"seo"}, 0)
 	must(err)
-	_, err = store.SetSiteRole(ctx, site, "custom:notify-desk", "Desk editors", []string{"content.read_draft", "content.edit"}, 1)
+	_, err = store.SetSiteRole(ctx, site, "custom:notify-desk", "Desk editors", []string{"content", "seo"}, 1)
 	must(err)
 	must(store.LinkFederatedIdentity(ctx, site, writer, "https://issuer.example.test", "writer-subject"))
 	must(store.UnlinkFederatedIdentity(ctx, site, writer, "https://issuer.example.test", "writer-subject"))

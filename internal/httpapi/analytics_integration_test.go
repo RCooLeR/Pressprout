@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -41,6 +42,9 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 		return id, session.Token
 	}
 	actor, operator := login("stats-admin", access.Admin, "")
+	_, err := store.SetSiteRole(ctx, site, "custom:analyst", "Analyst", []string{"analytics"}, 0)
+	must(err)
+	_, analyst := login("stats-analyst", access.Role("custom:analyst"), "")
 	_, editor := login("stats-editor", access.Editor, "")
 	_, publisher := login("stats-publisher", access.Publisher, "")
 	_, scoped := login("stats-scoped", access.Editor, "en")
@@ -93,22 +97,22 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 
 	t.Run("access", func(t *testing.T) {
 		request("GET", "/api/v1/analytics/summary", "", "", nil, 401)
-		for _, token := range []string{scoped, translator} {
+		for _, token := range []string{scoped, translator, editor, publisher} {
 			request("GET", "/api/v1/analytics/summary", token, "", nil, 403)
 			request("GET", "/api/v1/analytics/overview", token, "", nil, 403)
 			request("GET", "/api/v1/analytics/export.csv?report=days", token, "", nil, 403)
 		}
-		for _, token := range []string{operator, editor, publisher} {
+		for _, token := range []string{operator, analyst} {
 			request("GET", "/api/v1/analytics/summary", token, "", nil, 200)
 		}
 		var session map[string]any
-		decodeBody(request("GET", "/api/v1/session", editor, "", nil, 200), &session)
-		if session["can_view_analytics"] != true {
-			t.Fatalf("editor session = %v", session)
+		decodeBody(request("GET", "/api/v1/session", analyst, "", nil, 200), &session)
+		if !slices.Contains(sessionCapabilityList(session), "analytics") {
+			t.Fatalf("analyst session = %v", session)
 		}
-		decodeBody(request("GET", "/api/v1/session", scoped, "", nil, 200), &session)
-		if session["can_view_analytics"] != false {
-			t.Fatalf("scoped editor session = %v", session)
+		decodeBody(request("GET", "/api/v1/session", editor, "", nil, 200), &session)
+		if slices.Contains(sessionCapabilityList(session), "analytics") {
+			t.Fatalf("editor session = %v", session)
 		}
 	})
 
@@ -145,7 +149,7 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 				Views int64 `json:"views"`
 			} `json:"totals"`
 		}
-		decodeBody(request("GET", "/api/v1/analytics/overview", editor, "", nil, 200), &overview)
+		decodeBody(request("GET", "/api/v1/analytics/overview", analyst, "", nil, 200), &overview)
 		if overview.Enabled || overview.Totals.Views != 0 {
 			t.Fatalf("disabled collection counted %+v", overview)
 		}
@@ -186,7 +190,7 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 			TopSearches    []storage.AnalyticsSearchCount  `json:"top_searches"`
 			HiddenSearches int64                           `json:"hidden_searches"`
 		}
-		decodeBody(request("GET", "/api/v1/analytics/overview", publisher, "", nil, 200), &overview)
+		decodeBody(request("GET", "/api/v1/analytics/overview", analyst, "", nil, 200), &overview)
 		want := storage.AnalyticsTotals{Views: 4, ListingViews: 1, ReferredViews: 3, DirectViews: 1, InternalViews: 1, SearchViews: 2, SocialViews: 1,
 			Searches: 5, EmptySearches: 2, OtherSearches: 1, BotRequests: 1}
 		if !overview.Enabled || overview.To != today || len(overview.Days) != 30 || overview.Totals.AnalyticsTotals != want || overview.Totals.Entrances != 4 ||
@@ -214,22 +218,22 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 				ByItem []int64 `json:"by_item"`
 			} `json:"days"`
 		}
-		decodeBody(request("GET", "/api/v1/analytics/articles/"+published.ContentID.String()+"?from="+today+"&to="+today, editor, "", nil, 200), &article)
+		decodeBody(request("GET", "/api/v1/analytics/articles/"+published.ContentID.String()+"?from="+today+"&to="+today, analyst, "", nil, 200), &article)
 		if len(article.Items) != 1 || article.Items[0].Views != 3 || len(article.Days) != 1 || article.Days[0].ByItem[0] != 3 {
 			t.Fatalf("article stats %+v", article)
 		}
-		request("GET", "/api/v1/analytics/articles/"+uuid.NewString(), editor, "", nil, 404)
-		request("GET", "/api/v1/analytics/articles/not-an-id", editor, "", nil, 404)
+		request("GET", "/api/v1/analytics/articles/"+uuid.NewString(), analyst, "", nil, 404)
+		request("GET", "/api/v1/analytics/articles/not-an-id", analyst, "", nil, 404)
 
 		var list struct {
 			Total int                             `json:"total"`
 			Items []storage.AnalyticsArticleTotal `json:"items"`
 		}
-		decodeBody(request("GET", "/api/v1/analytics/articles?locale=uk&per_page=5", editor, "", nil, 200), &list)
+		decodeBody(request("GET", "/api/v1/analytics/articles?locale=uk&per_page=5", analyst, "", nil, 200), &list)
 		if list.Total != 1 || list.Items[0].ContentID != draft.ContentID {
 			t.Fatalf("uk articles %+v", list)
 		}
-		request("GET", "/api/v1/analytics/articles?locale=UK", editor, "", nil, 422)
+		request("GET", "/api/v1/analytics/articles?locale=UK", analyst, "", nil, 422)
 		var searches struct {
 			Total          int   `json:"total"`
 			HiddenTerms    int   `json:"hidden_terms"`
@@ -237,7 +241,7 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 			EmptySearches  int64 `json:"empty_searches"`
 			HiddenSearches int64 `json:"hidden_searches"`
 		}
-		decodeBody(request("GET", "/api/v1/analytics/searches?sort=empty", editor, "", nil, 200), &searches)
+		decodeBody(request("GET", "/api/v1/analytics/searches?sort=empty", analyst, "", nil, 200), &searches)
 		if searches.Total != 1 || searches.HiddenTerms != 1 || searches.OtherSearches != 1 || searches.EmptySearches != 2 {
 			t.Fatalf("searches %+v", searches)
 		}
@@ -250,7 +254,7 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 			Categories map[string]int64 `json:"categories"`
 			Entrances  int64            `json:"entrances"`
 		}
-		decodeBody(request("GET", "/api/v1/analytics/referrers", editor, "", nil, 200), &referrers)
+		decodeBody(request("GET", "/api/v1/analytics/referrers", analyst, "", nil, 200), &referrers)
 		if referrers.Categories["search"] != 2 || referrers.Categories["social"] != 1 || referrers.Categories["direct"] != 1 ||
 			referrers.Categories["other"] != 0 || referrers.Entrances != 4 {
 			t.Fatalf("referrer categories %+v", referrers)
@@ -260,12 +264,12 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 			ListingViews int64                           `json:"listing_views"`
 			Items        []storage.AnalyticsListingTotal `json:"items"`
 		}
-		decodeBody(request("GET", "/api/v1/analytics/listings", editor, "", nil, 200), &listings)
+		decodeBody(request("GET", "/api/v1/analytics/listings", analyst, "", nil, 200), &listings)
 		if listings.Total != 1 || listings.ListingViews != 1 || listings.Items[0].Kind != storage.ListingHome || listings.Items[0].Views != 1 {
 			t.Fatalf("listings %+v", listings)
 		}
 		request("GET", "/api/v1/analytics/listings", translator, "", nil, 403)
-		decodeBody(request("GET", "/api/v1/analytics/not-found", editor, "", nil, 200), &missing)
+		decodeBody(request("GET", "/api/v1/analytics/not-found", analyst, "", nil, 200), &missing)
 		if missing.Enabled || missing.Total != 0 || missing.CanRedirect {
 			t.Fatalf("not found %+v", missing)
 		}
@@ -276,20 +280,20 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 			Days         []map[string]any                `json:"days"`
 			TopArticles  []storage.AnalyticsArticleTotal `json:"top_articles"`
 		}
-		decodeBody(request("GET", "/api/v1/analytics/summary", editor, "", nil, 200), &summary)
+		decodeBody(request("GET", "/api/v1/analytics/summary", analyst, "", nil, 200), &summary)
 		if summary.Views != 4 || summary.ListingViews != 1 || summary.Entrances != 4 || len(summary.Days) != 7 || len(summary.TopArticles) != 2 {
 			t.Fatalf("summary %+v", summary)
 		}
 		for _, bad := range []string{"from=2026-13-01", "to=yesterday", "from=" + today + "&to=2000-01-01", "to=2000-01-01"} {
-			request("GET", "/api/v1/analytics/overview?"+bad, editor, "", nil, 422)
+			request("GET", "/api/v1/analytics/overview?"+bad, analyst, "", nil, 422)
 		}
 	})
 
 	t.Run("exports", func(t *testing.T) {
-		request("GET", "/api/v1/analytics/export.csv?report=everything", editor, "", nil, 422)
+		request("GET", "/api/v1/analytics/export.csv?report=everything", analyst, "", nil, 422)
 		read := func(report string) [][]string {
 			t.Helper()
-			reply := request("GET", "/api/v1/analytics/export.csv?report="+report, editor, "", nil, 200)
+			reply := request("GET", "/api/v1/analytics/export.csv?report="+report, analyst, "", nil, 200)
 			if !strings.HasPrefix(reply.Header().Get("Content-Disposition"), `attachment; filename="pressprout-analytics-`+report+"-") {
 				t.Fatalf("%s disposition %q", report, reply.Header().Get("Content-Disposition"))
 			}

@@ -26,7 +26,7 @@ type themeCustomizationResponse struct {
 // installed release. Like a saved visual design it only adds a release:
 // activation stays a separate, reviewed change for theme managers.
 func (a *API) customizeTheme(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.DesignThemes, "", uuid.Nil) {
+	if !p.Allows(access.Themes, "", uuid.Nil) {
 		problem(w, http.StatusForbidden, "forbidden", "Customizing a theme requires a site-wide theme design or management grant.")
 		return
 	}

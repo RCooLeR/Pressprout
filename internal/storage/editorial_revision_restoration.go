@@ -37,7 +37,7 @@ func (s *Store) lockRevisionRestoration(ctx context.Context, tx *sql.Tx, a Opera
 	if status.Trashed || !grant.Allows("content.read_draft", status.Locale, id) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return RevisionRestorationResult{}, time.Time{}, ErrNotFound
 	}
-	if !grant.Allows("content.edit", status.Locale, id) {
+	if !grant.Allows("content", status.Locale, id) {
 		return RevisionRestorationResult{}, time.Time{}, ErrForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {

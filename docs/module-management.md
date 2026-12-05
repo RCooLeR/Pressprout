@@ -61,7 +61,7 @@ The public envelope declares `unpublished`, `published` or `withdrawn`. Only a p
 
 ## HTTP management
 
-Management uses the existing authenticated Desk origin, cookie session and CSRF checks. These endpoints require an active unrestricted `site.operate` grant; they are not bearer-token integration APIs.
+Management uses the existing authenticated Desk origin, cookie session and CSRF checks. These endpoints require the site-wide `settings` capability, which manifests declare as the `site.operate` permission; they are not bearer-token integration APIs.
 
 - `GET /api/v1/modules/aggregates/{aggregate-id}/{record-uuid}` reads a private operator record.
 - `GET /api/v1/modules/aggregates/{aggregate-id}?limit=10` lists at most ten identities and public projections for an unrestricted operator. Follow `next_cursor` as `after` to advance; an empty page may still have a next cursor. The cursor is bound to the session, site, actor, compiled package and activation, so restart after those change. Pagination is not a snapshot. Supplier costs and other private data are never returned by this list.
@@ -71,7 +71,7 @@ Successful mutations return record/request IDs, version, purge status, command a
 
 ## Storage and lifecycle contract
 
-Declare `aggregates` and `management` in the manifest and bind matching `Handlers.Aggregates` validators and `Handlers.Management` commands. New declarations require an extension API range starting at 1.1.0 or later and the `module.storage` and `module.management` capabilities. Management permission is currently the existing `site.operate` capability.
+Declare `aggregates` and `management` in the manifest and bind matching `Handlers.Aggregates` validators and `Handlers.Management` commands. New declarations require an extension API range starting at 1.1.0 or later and the `module.storage` and `module.management` capabilities. The management permission is `site.operate`, which the host grants to accounts with the site-wide `settings` capability.
 
 Each aggregate has its own namespaced record table and receipt table. Both SQL families must declare the exact bounded service shape using the existing module migration grammar. Record keys are `(site_id, record_id)`; receipt keys are `(site_id, request_id)` within the declared aggregate. A record stores its latest request UUID, and each receipt stores its record UUID, allowing indexed verification without retaining the complete catalog in memory. Private JSON is limited to 64 KiB and public JSON to 16 KiB. Both must be unambiguous JSON objects. The service accepts no module-supplied SQL expression or table name at runtime.
 

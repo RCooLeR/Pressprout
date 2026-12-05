@@ -18,9 +18,9 @@ test("SEO section edits the site defaults across tabs and keeps old addresses", 
   });
   const css = await readFile(new URL("../dist/admin.css", import.meta.url));
   const id = number => `90000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
-  const operator = {username: "owner", role: "admin", site_id: "site", user_id: "owner-id", can_edit: true, can_publish: true, can_operate: true,
+  const operator = {username: "owner", role: "admin", site_id: "site", user_id: "owner-id", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],  
     public_origin: "https://garden.example"};
-  const editor = {username: "editor", role: "editor", site_id: "site", user_id: "editor-id", can_edit: true, can_publish: false, can_operate: false,
+  const editor = {username: "editor", role: "editor", site_id: "site", user_id: "editor-id", capabilities:["content"],  
     public_origin: "https://garden.example"};
   let session = operator;
   const share = {version_id: id(1), file_id: id(101), name: "share.jpg", detected_type: "image/jpeg", bytes: 2048, editorial: true, featured_rendition: true};
@@ -197,15 +197,11 @@ test("SEO section edits the site defaults across tabs and keeps old addresses", 
     await page.getByRole("heading", {name: "SEO drafts", exact: true}).waitFor();
     assert.equal(await menuEntry(page, "SEO drafts").getAttribute("aria-current"), "page");
 
-    // Editors see the dashboard and SEO drafts, not the settings.
+    // An account without the seo capability has no SEO section.
     session = editor;
     await page.goto(origin + "/admin/seo/dashboard");
-    await page.getByRole("heading", {name: "SEO dashboard", exact: true}).waitFor();
-    await tiles.waitFor();
-    assert.equal(await page.locator(".ps-seo-defaults").count(), 0);
-    assert.equal(await page.locator(".ps-seo-tools").count(), 0);
-    assert.equal(await menuEntry(page, "General").count(), 0);
-    assert.equal(await menuEntry(page, "SEO drafts").count(), 1);
+    await page.getByRole("heading", {name: "This screen is not available"}).waitFor();
+    assert.equal(await menuEntry(page, "SEO drafts").count(), 0);
     await page.goto(origin + "/admin/seo/settings?tab=social");
     await page.getByRole("heading", {name: "SEO settings", exact: true}).waitFor({state: "detached"});
     assert.deepEqual(errors, []);

@@ -1,3 +1,4 @@
+import type {Capability} from "../../api";
 import type {CustomRole, Grant} from "./api";
 
 // Role and grant rules the screens share. The server enforces each of them; the desk repeats the
@@ -49,26 +50,23 @@ export function bulkGrant(current: Grant, role: string): Grant | undefined {
 }
 
 /**
- * The capabilities a custom role can carry, in the matrix's order. "Manage users and settings"
- * (site.operate) is never one of them: it stays with built-in Administrators, so no role edit can
- * take away the ability to manage users.
+ * The area capabilities, in the matrix's order. Each holds its whole area, and a custom role can
+ * carry any of them. Reading and previewing drafts come with content, SEO or publishing.
  */
-export const customCapabilities = ["content.read_draft", "content.preview", "content.edit", "content.publish",
-  "discussion.moderate", "forms.review", "site.design_themes", "site.manage_themes"] as const;
+export const customCapabilities = ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes",
+  "analytics", "downloads", "users", "settings"] as const satisfies readonly Capability[];
 export const isCustomCapability = (capability: string) => (customCapabilities as readonly string[]).includes(capability);
-export const readDrafts = "content.read_draft";
+/** The capabilities used inside the grant's language; the others need a grant without one. */
+export const languageCapabilities: readonly string[] = ["content", "seo", "publish", "discussion", "forms"];
 
-/** A capability set as the server takes it: custom capabilities only, in matrix order, with Read drafts whenever another is chosen. */
+/** A capability set as the server takes it: known capabilities only, in matrix order. */
 export function roleCapabilities(selected: readonly string[]): string[] {
   const chosen = new Set(selected.filter(isCustomCapability));
-  if (chosen.size) chosen.add(readDrafts);
   return customCapabilities.filter(capability => chosen.has(capability));
 }
 
-/** Turns one capability on or off. Read drafts can only go once nothing else needs it. */
+/** Turns one capability on or off. */
 export function toggleCapability(selected: readonly string[], capability: string, on: boolean): string[] {
-  if (!isCustomCapability(capability)) return roleCapabilities(selected);
-  if (!on && capability === readDrafts && selected.some(other => other !== readDrafts && isCustomCapability(other))) return roleCapabilities(selected);
   return roleCapabilities(on ? [...selected, capability] : selected.filter(other => other !== capability));
 }
 

@@ -50,8 +50,8 @@ test("the built desk defers the workspace until authentication", {timeout:30_000
       if (pathname === "/api/v1/session") {
         if (request.method === "POST") { signedIn = true; request.resume(); }
         response.statusCode = signedIn ? 200 : 401;
-        response.end(JSON.stringify(signedIn ? {username:"editor", role:"editor", can_edit:true,
-          ai_composition:aiEnabled, can_manage_writing_guides:aiEnabled} : {}));
+        response.end(JSON.stringify(signedIn ? {username:"editor", role:"editor", capabilities:["content",...(aiEnabled ? ["settings"] : [])],
+          ai_composition:aiEnabled} : {}));
       } else if (pathname === "/api/v1/types") response.end(JSON.stringify({items:[resourceType]}));
       else if (pathname === "/api/v1/types/" + resourceType.type_id) response.end(JSON.stringify({version:1, definition:{...resourceType, fields:[]}}));
       else if (pathname === "/api/v1/content" && request.method === "POST") {

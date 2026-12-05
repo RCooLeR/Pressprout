@@ -42,7 +42,7 @@ test("publishing desk keeps rights usage and replacement in the selected stage",
       return response.end(outputFiles[0].text);
     }
     if (url.pathname === "/api/v1/session") return json({username: role, role, site_id: id(6), user_id: id(7),
-      can_edit: role === "editor", can_publish: role === "publisher", can_review_media_rights: true});
+      capabilities:[...(role === "editor" ? ["content"] : []),...(role === "publisher" ? ["publish"] : [])]});
     if (url.pathname === reportEndpoint) {
       reportQueries.push(Object.fromEntries(url.searchParams));
       return json(url.searchParams.has("after") ? {items: [{...media, version_id: id(8), name: "Second photo"}]} :

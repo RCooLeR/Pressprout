@@ -1234,7 +1234,7 @@ test("diagnostics load selected traces and recover from unavailable details", {t
       const {pathname} = new URL(route.request().url());
       if (await fulfillAdminAsset(route, pathname)) return;
       if (pathname === "/api/v1/session") return route.fulfill({json:{
-        username:"diagnostics-operator", role:"admin", can_operate:true,
+        username:"diagnostics-operator", role:"admin", capabilities:["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],
       }});
       return route.fulfill({json:{items:[]}});
     });
@@ -2432,7 +2432,7 @@ test("publication event lookup works with sampling disabled and supersedes stale
       const {pathname, searchParams} = new URL(route.request().url());
       if (await fulfillAdminAsset(route, pathname)) return;
       if (pathname === "/api/v1/session") return route.fulfill({json:{
-        username:"diagnostics-operator", role:"admin", can_operate:true,
+        username:"diagnostics-operator", role:"admin", capabilities:["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],
       }});
       if (pathname === "/api/v1/diagnostics") return route.fulfill({json:{enabled:false, items:[]}});
       if (pathname.endsWith(missingID)) {
@@ -3703,7 +3703,7 @@ test("large list previews defer the rich editor and mount one editable surface",
           if (request.method() === "POST") signedIn = true;
           if (!signedIn) return route.fulfill({status:401, json:{}});
           return route.fulfill({json:{username:"fixture", role:canEdit ? "editor" : "publisher",
-            public_origin:"http://public.localhost", can_edit:canEdit}});
+            public_origin:"http://public.localhost", capabilities:[...(canEdit ? ["content"] : [])]}});
         }
         const endpoints = {"/api/v1/types":{items:[type]}, "/api/v1/layouts":{layouts:[]},
           [`/api/v1/types/${type.type_id}`]:{version:1, definition:{...type, fields:[]}},
@@ -4962,7 +4962,7 @@ test("resource summary authoring retains opaque blocks and stable IDs", {timeout
         return route.fulfill({contentType:"application/json", body:stored});
       }
       const endpoints = {
-        "/api/v1/session":{username:"resource-editor", role:"editor", public_origin:"http://public.localhost", can_edit:true},
+        "/api/v1/session":{username:"resource-editor", role:"editor", public_origin:"http://public.localhost", capabilities:["content"]},
         "/api/v1/types":{items:[type]},
         [`/api/v1/types/${type.type_id}`]:{version:1, definition:{...type, fields:[]}},
         [`/api/v1/types/${type.type_id}/schema`]:{definition:{...type, fields:[]}, version:1},
@@ -5195,7 +5195,7 @@ test("module projection overrides author only changed, available fields", {timeo
         return route.fulfill({json:article});
       }
       const endpoints = {
-        "/api/v1/session":{username:"resource-editor", role:"editor", public_origin:"http://public.localhost", can_edit:true},
+        "/api/v1/session":{username:"resource-editor", role:"editor", public_origin:"http://public.localhost", capabilities:["content"]},
         "/api/v1/types":{items:[resource, book]},
         [`/api/v1/types/${resource.type_id}`]:{version:1, definition:{...resource, fields:[]}},
         [`/api/v1/types/${book.type_id}`]:{version:1, definition:{...book, fields:[]}},

@@ -30,7 +30,7 @@ test("article module actions run against the published revision and recover from
         body:'<div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (url.pathname==="/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       if (url.pathname==="/api/v1/session") return json({username:"operator",role:"admin",
-        can_edit:true,can_operate:canOperate,public_origin:origin});
+        capabilities:["content",...(canOperate ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : [])],public_origin:origin});
       if (url.pathname==="/api/v1/types") return json({items:[type]});
       if (url.pathname===`/api/v1/types/${type.type_id}`) return json({version:1,definition:{...type,fields:[]}});
       if (url.pathname===`/api/v1/content/${contentID}/module-actions`) {

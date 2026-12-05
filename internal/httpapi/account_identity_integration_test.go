@@ -116,12 +116,12 @@ func TestAccountIdentityHTTPContract(t *testing.T) {
 		create(d, "role-operator", access.Admin, true)
 		create(d, "role-editor", access.Editor, false)
 		operator, editor := signIn(d, "role-operator", ""), signIn(d, "role-editor", "")
-		body := map[string]any{"id": "custom:reviewer", "label": "Reviewer", "capabilities": []string{"content.read_draft"}}
+		body := map[string]any{"id": "custom:reviewer", "label": "Reviewer", "capabilities": []string{"seo"}}
 		d.request("POST", "/api/v1/users/roles", editor, "", body, 403)
 		problemType(d.request("POST", "/api/v1/users/roles", operator, "", map[string]any{"id": "reviewer", "label": "Reviewer", "capabilities": []string{}}, 422), "role-id")
 		problemType(d.request("POST", "/api/v1/users/roles", operator, "", map[string]any{"id": "admin", "label": "Admin", "capabilities": []string{}}, 422), "built-in-role")
 		problemType(d.request("POST", "/api/v1/users/roles", operator, "", map[string]any{"id": "custom:boss", "label": "Boss",
-			"capabilities": []string{"content.read_draft", "site.operate"}}, 422), "invalid")
+			"capabilities": []string{"site.operate"}}, 422), "invalid")
 		created := d.request("POST", "/api/v1/users/roles", operator, "", body, 201)
 		if created.Header().Get("ETag") != `"1"` || created.Header().Get("Location") != "/api/v1/roles/custom:reviewer" {
 			t.Fatalf("created role headers: %v", created.Header())
@@ -138,14 +138,14 @@ func TestAccountIdentityHTTPContract(t *testing.T) {
 		problemType(d.request("PUT", "/api/v1/roles/custom:reviewer", operator, `"2"`, map[string]any{"label": "Reviewer", "capabilities": []string{}}, 412), "stale")
 		d.request("PUT", "/api/v1/roles/custom:missing", operator, `"1"`, map[string]any{"label": "Missing", "capabilities": []string{}}, 404)
 		var renamed roleChangeResponse
-		decode(d.request("PUT", "/api/v1/roles/custom:reviewer", operator, `"1"`, map[string]any{"label": "Proofreader", "capabilities": []string{"content.read_draft"}}, 200), &renamed)
+		decode(d.request("PUT", "/api/v1/roles/custom:reviewer", operator, `"1"`, map[string]any{"label": "Proofreader", "capabilities": []string{"seo"}}, 200), &renamed)
 		if renamed.Version != 2 || renamed.SignedOut != 0 {
 			t.Fatalf("label change: %+v", renamed)
 		}
 		d.request("GET", "/api/v1/session", holderToken, "", nil, 200)
 		var widened roleChangeResponse
 		decode(d.request("PUT", "/api/v1/roles/custom:reviewer", operator, `"2"`, map[string]any{"label": "Proofreader",
-			"capabilities": []string{"content.read_draft", "content.preview"}}, 200), &widened)
+			"capabilities": []string{"seo", "publish"}}, 200), &widened)
 		if widened.Version != 3 || widened.SignedOut != 1 {
 			t.Fatalf("capability change: %+v", widened)
 		}

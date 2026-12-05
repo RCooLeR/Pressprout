@@ -66,7 +66,7 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 	if !enabled {
 		return nil, nil
 	}
-	if !grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) || !grant.Allows("content.edit", grant.Locale, grant.ObjectID) {
+	if !grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) || !grant.Allows("content", grant.Locale, grant.ObjectID) {
 		return nil, ErrPromotionForbidden
 	}
 	sourceIdentity := in.Package.sourceIdentity()
@@ -98,7 +98,7 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 		id := promotionDestinationID(in.SiteID, in.Package, entry, target, linked)
 		targetIDs[entry.ContentID] = id
 		linkedTargets[entry.ContentID] = linked
-		if target.TranslationSource != nil && (!grant.Allows("content.read_draft", target.Locale, id) || !grant.Allows("content.edit", target.Locale, id)) {
+		if target.TranslationSource != nil && (!grant.Allows("content.read_draft", target.Locale, id) || !grant.Allows("content", target.Locale, id)) {
 			return nil, ErrPromotionForbidden
 		}
 		destinations[id] = true
@@ -325,7 +325,7 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 		if retired {
 			work.conflicts = append(work.conflicts, "destination_article_purged")
 		}
-		if !grant.Allows("content.read_draft", target.Locale, id) || !grant.Allows("content.edit", target.Locale, id) {
+		if !grant.Allows("content.read_draft", target.Locale, id) || !grant.Allows("content", target.Locale, id) {
 			return nil, ErrPromotionForbidden
 		}
 		if existing[id] && !retired {
@@ -447,7 +447,7 @@ func (s *Store) preparePromotionTranslationSeed(ctx context.Context, tx *sql.Tx,
 		return nil, err
 	}
 	scope := EditorialScope{SiteID: in.SiteID, ContentID: grant.ObjectID, Locale: grant.Locale}
-	if err := s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: in.SiteID, typeID: work.target.TypeID, content: work.item.ContentID, locale: work.target.Locale, scope: &scope, allowPrivateMedia: grant.Allows("site.operate", "", uuid.Nil), fieldEditRole: grant.Role, values: values, inlineImages: body.images}); err != nil {
+	if err := s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: in.SiteID, typeID: work.target.TypeID, content: work.item.ContentID, locale: work.target.Locale, scope: &scope, allowPrivateMedia: grant.Allows("media", "", uuid.Nil), fieldEditRole: grant.Role, values: values, inlineImages: body.images}); err != nil {
 		if errors.Is(err, ErrArticleReferenceUnavailable) || errors.Is(err, ErrMediaReferenceUnavailable) {
 			work.item.Conflicts = append(work.item.Conflicts, "translation_seed_reference_unavailable")
 			return nil, nil

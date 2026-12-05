@@ -1,6 +1,6 @@
 // Each suggestion is reviewed and applied to working inputs before the normal save.
 import {useEffect, useMemo, useRef, useState} from "react";
-import {api, writeJSON} from "./api";
+import {api, writeJSON, can} from "./api";
 import {translateMessage, useDeskLanguage, useMessages} from "./desk-language";
 import {aiWritingMessages} from "./ai-writing-messages";
 import type {AIWritingMessage, AIWritingTranslator} from "./ai-writing-messages";
@@ -113,7 +113,7 @@ function SuggestionReview({article, session, draft, disabled, apply}: Suggestion
       const account = recoveryAccount(session);
       const currentSession = await api<Session>("/session", "GET", undefined, undefined,
         AbortSignal.any([operation.controller.signal, AbortSignal.timeout(10_000)]));
-      if (!account || recoveryAccount(currentSession) !== account || !currentSession.can_edit || !currentSession.ai_assistance ||
+      if (!account || recoveryAccount(currentSession) !== account || !can(currentSession, "content") || !currentSession.ai_assistance ||
         (currentSession.locale && currentSession.locale !== article.locale) ||
         (currentSession.content_id && currentSession.content_id !== "00000000-0000-0000-0000-000000000000" && currentSession.content_id !== article.content_id)) {
         setReview(undefined);

@@ -12,8 +12,6 @@ export const identityMessages = defineMessages("features/users/identity-messages
   "Delete",
   "Edit the role {role}",
   "Delete the role {role}",
-  "Built-in Administrators only",
-  "Every other capability needs Read drafts.",
   "{capability} for {role}",
   "Name the new role and choose its capabilities in the highlighted column.",
   "Choose the capabilities of {role} in the highlighted column.",

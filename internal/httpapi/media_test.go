@@ -75,15 +75,15 @@ func TestMediaUploadValidation(t *testing.T) {
 	}
 }
 
-func TestFeaturedRenditionApprovalRequiresOperator(t *testing.T) {
+func TestFeaturedRenditionApprovalRequiresMedia(t *testing.T) {
 	a := &API{siteID: uuid.New()}
 	for _, tc := range []struct {
 		role   access.Role
 		body   string
 		status int
 	}{
-		{access.Editor, `{"enabled":true}`, http.StatusForbidden},
-		{access.Editor, `{"enabled":false}`, http.StatusForbidden},
+		{access.Publisher, `{"enabled":true}`, http.StatusForbidden},
+		{access.Translator, `{"enabled":false}`, http.StatusForbidden},
 		{access.Admin, `{"enabled":null}`, http.StatusUnprocessableEntity},
 		{access.Admin, `{"editorial":true}`, http.StatusBadRequest},
 		{access.Admin, `{"enabled":true}`, http.StatusServiceUnavailable},

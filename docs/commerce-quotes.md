@@ -16,7 +16,7 @@ The deployment-owned example consists of `commerce-desk.tsx`, `commerce-manifest
 
 ## Request and stored facts
 
-Use the existing operator management endpoint, CLI or public admin SDK. No new route or grant is introduced. HTTP still requires the active unrestricted `site.operate` grant and normal same-origin protections. SDK requests retain their exact package and site/actor/activation-generation preconditions. Ordinary editorial grants do not become quote issuers.
+Use the existing operator management endpoint, CLI or public admin SDK. No new route or grant is introduced. HTTP still requires the site-wide `settings` capability and normal same-origin protections. SDK requests retain their exact package and site/actor/activation-generation preconditions. Ordinary editorial grants do not become quote issuers.
 
 The command is `commerce.catalog.create-quote`; its target is `commerce.catalog.quotes`, with a new record UUID, request UUID and expected version zero. Its payload is strictly:
 

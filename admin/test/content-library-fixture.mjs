@@ -43,7 +43,7 @@ const stateOf = item => item.published_revision && item.visibility === "public" 
 const dateOf = item => item.published_revision ? item.published_at : item.scheduled_at ?? item.modified_at;
 
 export function librarySession(overrides = {}) {
-  return {username:"marta", role:"admin", user_id:marta, can_edit:true, can_publish:true, can_operate:false,
+  return {username:"marta", role:"admin", user_id:marta, capabilities:["content", "publish"],
     public_origin:"https://public.example", ...overrides};
 }
 
@@ -80,7 +80,7 @@ export function libraryRoutes(desk, state) {
         counts:{all:active.length, mine:count(item => item.owner_id === state.session.user_id), published:count(item => stateOf(item) === "published"),
           drafts:count(item => stateOf(item) === "draft"), scheduled:count(item => stateOf(item) === "scheduled"),
           private:count(item => stateOf(item) === "private"),
-          ...(state.session.can_publish ? {trash:state.articles.filter(item => item.trashed && visible(item)).length} : {})},
+          ...(state.session.capabilities?.includes("publish") ? {trash:state.articles.filter(item => item.trashed && visible(item)).length} : {})},
         authors:[...new Map(active.map(item => [item.owner_id, {user_id:item.owner_id, username:item.author}])).values()]
           .sort((a, b) => a.username.localeCompare(b.username)),
         months:[...new Set(active.map(item => dateOf(item).slice(0, 7)))].sort().reverse(),
@@ -116,7 +116,7 @@ export function libraryRoutes(desk, state) {
       if (write && version !== `"${item.version}"`) return reply({title:"The article changed."}, 412);
       if (action === "" && method === "GET") return reply(item);
       if (action === "" && method === "DELETE") {
-        if (!state.session.can_operate) return reply({title:"Deleting an article permanently requires a site-wide operator grant."}, 403);
+        if (!state.session.capabilities?.includes("settings")) return reply({title:"Deleting an article permanently requires the site-wide settings capability."}, 403);
         if (!item.trashed) return reply({type:"urn:pressprout:problem:content-not-trashed", title:"Move the article to Trash first."}, 409);
         if (item.blocked) return reply({type:"urn:pressprout:problem:content-purge-blocked", title:"Blocked.", sections:1, leased_deliveries:0}, 409);
         state.articles = state.articles.filter(other => other !== item);

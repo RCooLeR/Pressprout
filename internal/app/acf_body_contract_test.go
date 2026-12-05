@@ -39,10 +39,10 @@ func TestACFBodyReviewContract(t *testing.T) {
 	t.Cleanup(func() { _ = store.Close() })
 	site, foreign, kind, foreignKind, host := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	identity := access.New(store)
-	password, editorPassword := uuid.NewString(), uuid.NewString()
+	password, publisherPassword := uuid.NewString(), uuid.NewString()
 	admin, err := identity.CreateUser(ctx, site, "acf-body-admin", password, access.Admin, "", uuid.Nil, true)
 	must(err)
-	editor, err := identity.CreateUser(ctx, site, "acf-body-editor", editorPassword, access.Editor, "", uuid.Nil, false)
+	publisher, err := identity.CreateUser(ctx, site, "acf-body-publisher", publisherPassword, access.Publisher, "", uuid.Nil, false)
 	must(err)
 	foreignAdmin, err := identity.CreateUser(ctx, foreign, "acf-foreign-admin", uuid.NewString(), access.Admin, "", uuid.Nil, true)
 	must(err)
@@ -101,7 +101,7 @@ func TestACFBodyReviewContract(t *testing.T) {
 	must(err)
 	session, err := identity.SignIn(ctx, site, "acf-body-admin", password)
 	must(err)
-	editorSession, err := identity.SignIn(ctx, site, "acf-body-editor", editorPassword)
+	publisherSession, err := identity.SignIn(ctx, site, "acf-body-publisher", publisherPassword)
 	must(err)
 	input := importer.ACFBodyReviewInput{Fields: []importer.ACFBodySelection{{MetaKey: "selected", FieldKey: "field_selected"}}}
 	httpReview := func(id uuid.UUID, token string, version int64, want int) *httptest.ResponseRecorder {
@@ -127,7 +127,7 @@ func TestACFBodyReviewContract(t *testing.T) {
 	}
 	httpReview(draft.ContentID, session.Token, 0, 428)
 	httpReview(draft.ContentID, session.Token, draft.Version, 412)
-	httpReview(draft.ContentID, editorSession.Token, initial.Version, 403)
+	httpReview(draft.ContentID, publisherSession.Token, initial.Version, 403)
 	httpReview(foreignDraft.ContentID, session.Token, foreignDraft.Version, 404)
 	response := httpReview(draft.ContentID, session.Token, initial.Version, 200)
 	var preview importer.ACFBodyReview
@@ -172,8 +172,8 @@ func TestACFBodyReviewContract(t *testing.T) {
 		}
 		return got, err
 	}
-	if _, err := cliReview(draft.ContentID, editor, initial.Version, true); !errors.Is(err, storage.ErrForbidden) {
-		t.Fatalf("nonoperator CLI returned %v", err)
+	if _, err := cliReview(draft.ContentID, publisher, initial.Version, true); !errors.Is(err, storage.ErrForbidden) {
+		t.Fatalf("CLI review without the content capability returned %v", err)
 	}
 	if _, err := cliReview(foreignDraft.ContentID, admin, foreignDraft.Version, true); !errors.Is(err, storage.ErrNotFound) {
 		t.Fatalf("cross-site CLI review returned %v", err)

@@ -190,9 +190,9 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	key("GET", "/api/v1/users/counts?limit=1", "", nil, 400)
 	call("listManagedUsers", map[string]any{"admin_email": "x"}, true)
 	// Exercise the same role through the Desk, key and MCP before discovery paging.
-	desk("POST", "/api/v1/users/roles", session.Token, "", map[string]any{"id": "custom:wire", "label": "Wire", "capabilities": []string{"content.read_draft"}}, 201)
-	key("PUT", "/api/v1/roles/custom:wire", "\"1\"", map[string]any{"label": "Wire changed", "capabilities": []string{"content.read_draft", "content.edit"}}, 200)
-	key("PUT", "/api/v1/roles/custom:wire", "\"1\"", map[string]any{"label": "Stale", "capabilities": []string{"content.read_draft"}}, 412)
+	desk("POST", "/api/v1/users/roles", session.Token, "", map[string]any{"id": "custom:wire", "label": "Wire", "capabilities": []string{"seo"}}, 201)
+	key("PUT", "/api/v1/roles/custom:wire", "\"1\"", map[string]any{"label": "Wire changed", "capabilities": []string{"content"}}, 200)
+	key("PUT", "/api/v1/roles/custom:wire", "\"1\"", map[string]any{"label": "Stale", "capabilities": []string{"seo"}}, 412)
 	holderPassword := uuid.NewString()
 	_, err = identity.CreateUser(ctx, site, "role-holder", holderPassword, access.Role("custom:wire"), "", uuid.Nil, false)
 	must(err)
@@ -200,11 +200,11 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	must(err)
 	key("PUT", "/api/v1/roles/custom:wire", "\"2\"", map[string]any{"label": "Omitted"}, 422)
 	key("PUT", "/api/v1/roles/custom:wire", "\"2\"", map[string]any{"label": "Null", "capabilities": nil}, 422)
-	key("PUT", "/api/v1/roles/custom:wire", "\"2\"", map[string]any{"label": "Label only", "capabilities": []string{"content.read_draft", "content.edit"}}, 200)
+	key("PUT", "/api/v1/roles/custom:wire", "\"2\"", map[string]any{"label": "Label only", "capabilities": []string{"content"}}, 200)
 	if _, err = identity.Authenticate(ctx, site, holderSession.Token); err != nil {
 		t.Fatal("label-only edit revoked holder", err)
 	}
-	key("PUT", "/api/v1/roles/custom:wire", "\"3\"", map[string]any{"label": "Label only", "capabilities": []string{"content.read_draft", "content.edit"}}, 200)
+	key("PUT", "/api/v1/roles/custom:wire", "\"3\"", map[string]any{"label": "Label only", "capabilities": []string{"content"}}, 200)
 	if os.Getenv("PRESSPROUT_TEST_ENGINE") == "postgres" {
 		conn, err := pgx.Connect(ctx, os.Getenv("PRESSPROUT_TEST_DSN"))
 		must(err)
@@ -227,7 +227,7 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 			t.Fatal("unexpected role audit pairs", pairs)
 		}
 	}
-	call("updateManagedUserRole", map[string]any{"id": "custom:wire", "if_match": "\"3\"", "label": "MCP", "capabilities": []string{"content.read_draft"}}, false)
+	call("updateManagedUserRole", map[string]any{"id": "custom:wire", "if_match": "\"3\"", "label": "MCP", "capabilities": []string{"seo"}}, false)
 	if _, err = identity.Authenticate(ctx, site, holderSession.Token); err == nil {
 		t.Fatal("capability change did not revoke holder session")
 	}
@@ -307,7 +307,7 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	call("listAccountActivity", map[string]any{"admin_email": "x"}, true)
 	auditActor, err := identity.CreateUser(ctx, site, "audit-actor", password, access.Admin, "", uuid.Nil, false)
 	must(err)
-	_, err = s.CreateManagedSiteRole(ctx, site, auditActor, "custom:audit-erase", "Audit erase", []string{"content.read_draft"})
+	_, err = s.CreateManagedSiteRole(ctx, site, auditActor, "custom:audit-erase", "Audit erase", []string{"seo"})
 	must(err)
 	preparedActivity, err := roleservice.ReadAudit(ctx, s, storage.OperationAuthority(authority), "listAccountActivity", "role=custom%3Aaudit-erase", uuid.Nil)
 	must(err)
@@ -354,9 +354,9 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 			t.Fatal("HEAD body")
 		}
 	}
-	_, err = s.SetSiteRole(ctx, site, "custom:alpha", "Alpha", []string{"content.read_draft"}, 0)
+	_, err = s.SetSiteRole(ctx, site, "custom:alpha", "Alpha", []string{"seo"}, 0)
 	must(err)
-	_, err = s.SetSiteRole(ctx, site, "custom:beta", "Beta", []string{"content.read_draft", "content.edit"}, 0)
+	_, err = s.SetSiteRole(ctx, site, "custom:beta", "Beta", []string{"content"}, 0)
 	must(err)
 	page := key("GET", rolesPath+"?limit=1", "", nil, 200)
 	var view roleservice.Page
@@ -451,12 +451,12 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 		t.Fatal("oversized role data accepted", err)
 	}
 	afterCommit = func() error { return errors.New("lost MCP acknowledgement") }
-	unknownMCP := call("createManagedUserRole", map[string]any{"id": "custom:mcp-unknown", "label": "MCP unknown", "capabilities": []string{"content.read_draft"}}, true)
+	unknownMCP := call("createManagedUserRole", map[string]any{"id": "custom:mcp-unknown", "label": "MCP unknown", "capabilities": []string{"seo"}}, true)
 	if !strings.Contains(string(unknownMCP), `"outcome":"unknown"`) {
 		t.Fatal("MCP unknown outcome was not structured")
 	}
 	afterCommit = func() error { return errors.New("lost commit acknowledgement") }
-	unknown := key("POST", rolesPath, "", map[string]any{"id": "custom:unknown", "label": "Unknown", "capabilities": []string{"content.read_draft"}}, 503)
+	unknown := key("POST", rolesPath, "", map[string]any{"id": "custom:unknown", "label": "Unknown", "capabilities": []string{"seo"}}, 503)
 	if !strings.Contains(unknown.Body.String(), "outcome-unknown") {
 		t.Fatal("missing unknown outcome")
 	}
@@ -472,7 +472,7 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 		t.Fatal("unknown outcome did not commit exactly one role")
 	}
 	afterCommit = func() error { _, e := s.RevokePersonalKey(ctx, authority, issued.Key.ID, 1); return e }
-	key("POST", rolesPath, "", map[string]any{"id": "custom:revoked", "label": "Revoked", "capabilities": []string{"content.read_draft"}}, 503)
+	key("POST", rolesPath, "", map[string]any{"id": "custom:revoked", "label": "Revoked", "capabilities": []string{"seo"}}, 503)
 	if _, err = roleservice.EncodeAuditAndFence(ctx, s, preparedKeyAudit); !errors.Is(err, storage.ErrEditorialCredentials) {
 		t.Fatal("revoked key released audit", err)
 	}

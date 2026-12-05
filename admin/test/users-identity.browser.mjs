@@ -33,12 +33,12 @@ async function serveDesk() {
 }
 
 const matrix = {
-  capabilities: ["content.read_draft", "content.preview", "content.edit", "content.publish", "discussion.moderate", "forms.review", "site.manage_themes", "site.operate"],
+  capabilities: ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"],
   roles: [
-    {id: "admin", label: "Administrator", scope: "site-wide", capabilities: ["content.read_draft", "content.preview", "content.edit", "content.publish", "discussion.moderate", "forms.review", "site.manage_themes", "site.operate"]},
-    {id: "editor", label: "Editor", scope: "any", capabilities: ["content.read_draft", "content.preview", "content.edit", "discussion.moderate", "forms.review"]},
-    {id: "publisher", label: "Publisher", scope: "any", capabilities: ["content.read_draft", "content.preview", "content.publish"]},
-    {id: "translator", label: "Translator", scope: "locale", capabilities: ["content.read_draft", "content.preview", "content.edit"]},
+    {id: "admin", label: "Administrator", scope: "site-wide", capabilities: ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"]},
+    {id: "editor", label: "Editor", scope: "any", capabilities: ["content", "seo", "media", "taxonomy", "discussion", "forms"]},
+    {id: "publisher", label: "Publisher", scope: "any", capabilities: ["publish"]},
+    {id: "translator", label: "Translator", scope: "locale", capabilities: ["content", "seo"]},
   ],
 };
 
@@ -52,12 +52,12 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
     const member = {user_id: id(7), username: "marta", role: "custom:proof", version: 4, authenticator: true, linked_sign_in: false};
     const state = {
       signedIn: true, operatorAuthenticator: false,
-      roles: [{id: "custom:proof", label: "Proofreader", capabilities: ["content.read_draft", "content.preview"], version: 1}],
+      roles: [{id: "custom:proof", label: "Proofreader", capabilities: ["seo"], version: 1}],
       held: {"admin": 1, "custom:proof": 2},
       activity: [],
       recovery: {available: true, email: "old@example.org"},
     };
-    const session = {site_id: id(1), user_id: id(2), username: "oksana", role: "admin", locale: "", can_edit: true, can_operate: true, public_origin: ""};
+    const session = {site_id: id(1), user_id: id(2), username: "oksana", role: "admin", locale: "", capabilities:["content","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],  public_origin: ""};
     const requests = [];
     const refuse = (route, status, type) => route.fulfill({status, json: {type: "urn:pressprout:problem:" + type, title: "Refused."}});
     const record = (action, details) => state.activity.unshift({id: id(100 + state.activity.length), action, created_at: "2026-11-28T10:00:00Z",
@@ -143,13 +143,12 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
     const editor = page.getByRole("group", {name: "New role"});
     await page.getByRole("textbox", {name: "Role name"}).fill("Fact Checker");
     assert.equal(await page.getByRole("textbox", {name: "Role ID after custom:"}).inputValue(), "fact-checker");
-    assert.equal(await page.getByRole("checkbox", {name: "Manage users and settings for Fact Checker"}).count(), 0);
-    await page.getByRole("checkbox", {name: "Preview drafts for Fact Checker"}).check();
-    assert.equal(await page.getByRole("checkbox", {name: "Read drafts for Fact Checker"}).isDisabled(), true);
+    await page.getByRole("checkbox", {name: "Edit SEO for Fact Checker"}).check();
+    await page.getByRole("checkbox", {name: "Manage media for Fact Checker"}).check();
     await editor.getByRole("button", {name: "Add role"}).click();
     await page.getByText("Role Fact Checker added.").waitFor();
     assert.deepEqual(last("/api/v1/users/roles", "POST").body,
-      {id: "custom:fact-checker", label: "Fact Checker", capabilities: ["content.read_draft", "content.preview"]});
+      {id: "custom:fact-checker", label: "Fact Checker", capabilities: ["seo", "media"]});
     await page.getByRole("columnheader", {name: /Fact Checker/}).waitFor();
 
     // A new name keeps the holders signed in, so it saves without asking.
@@ -172,7 +171,7 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
     await button("Save and sign them out").click();
     await page.getByText("Role Proof reader saved. 2 accounts were signed out.").waitFor();
     assert.deepEqual(last("/api/v1/roles/custom:proof", "PUT").body,
-      {label: "Proof reader", capabilities: ["content.read_draft", "content.preview", "content.publish"]});
+      {label: "Proof reader", capabilities: ["seo", "publish"]});
     assert.equal(last("/api/v1/roles/custom:proof", "PUT").match, '"2"');
 
     // A role that accounts hold cannot be deleted; an unused one can.

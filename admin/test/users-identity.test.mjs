@@ -19,20 +19,16 @@ async function load() {
   return module;
 }
 
-test("custom role capability sets keep Read drafts and never carry site.operate", async () => {
+test("custom role capability sets hold known area capabilities in matrix order", async () => {
   const model = await load();
-  assert.ok(!model.customCapabilities.includes("site.operate"));
+  assert.deepEqual([...model.customCapabilities], ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"].map(String));
   assert.deepEqual(model.roleCapabilities([]), []);
-  assert.deepEqual(model.roleCapabilities(["content.publish", "site.operate", "content.edit", "content.edit"]),
-    ["content.read_draft", "content.edit", "content.publish"]);
-  assert.deepEqual(model.toggleCapability(["content.read_draft"], "forms.review", true), ["content.read_draft", "forms.review"]);
-  // Read drafts stays while another capability needs it, and goes once nothing does.
-  assert.deepEqual(model.toggleCapability(["content.read_draft", "forms.review"], "content.read_draft", false), ["content.read_draft", "forms.review"]);
-  assert.deepEqual(model.toggleCapability(["content.read_draft", "forms.review"], "forms.review", false), ["content.read_draft"]);
-  assert.deepEqual(model.toggleCapability(["content.read_draft"], "content.read_draft", false), []);
-  assert.deepEqual(model.toggleCapability(["content.read_draft"], "site.operate", true), ["content.read_draft"]);
-  assert.ok(model.sameCapabilities(["content.edit"], ["content.read_draft", "content.edit"]));
-  assert.ok(!model.sameCapabilities(["content.edit"], ["content.read_draft"]));
+  assert.deepEqual(model.roleCapabilities(["publish", "site.operate", "content", "content"]), ["content", "publish"]);
+  assert.deepEqual(model.toggleCapability(["content"], "forms", true), ["content", "forms"]);
+  assert.deepEqual(model.toggleCapability(["content", "forms"], "content", false), ["forms"]);
+  assert.deepEqual(model.toggleCapability(["users"], "site.operate", true), ["users"]);
+  assert.ok(model.sameCapabilities(["seo", "content"], ["content", "seo"]));
+  assert.ok(!model.sameCapabilities(["content"], ["seo"]));
 });
 
 test("role IDs and labels follow the server's rules", async () => {

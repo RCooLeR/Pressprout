@@ -203,7 +203,7 @@ func (s *Store) SaveTaxonomyFieldEdition(ctx context.Context, site, actor uuid.U
 	edition := TaxonomyFieldEdition{TermID: termID, Locale: locale, Version: expected + 1}
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
 		grant, _, err := s.lockSessionGrant(ctx, tx, site, actor, digest)
-		if errors.Is(err, ErrNotFound) || (err == nil && !grant.Allows("site.operate", "", uuid.Nil)) {
+		if errors.Is(err, ErrNotFound) || (err == nil && !grant.Allows("taxonomy", "", uuid.Nil)) {
 			return ErrForbidden
 		}
 		if err != nil {

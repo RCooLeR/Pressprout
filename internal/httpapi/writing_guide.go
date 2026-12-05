@@ -24,7 +24,7 @@ func writingGuideStale(w http.ResponseWriter) {
 }
 
 func (a *API) writingGuide(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	operator := p.Allows(access.Operate, "", uuid.Nil)
+	operator := p.Allows(access.Settings, "", uuid.Nil)
 	if !operator && (r.Method == http.MethodPut || !a.canUseAssistant(p)) {
 		problem(w, http.StatusForbidden, "forbidden", "Your account cannot access this writing guide.")
 		return
@@ -77,7 +77,7 @@ func (a *API) writingGuide(w http.ResponseWriter, r *http.Request, p access.Prin
 }
 
 func (a *API) canReadWritingGuide(w http.ResponseWriter, r *http.Request, p access.Principal, locale string) bool {
-	if p.Allows(access.Edit, locale, p.ContentID) && p.Allows(access.ReadDraft, locale, p.ContentID) {
+	if p.Allows(access.Content, locale, p.ContentID) && p.Allows(access.ReadDraft, locale, p.ContentID) {
 		if p.ContentID == uuid.Nil {
 			return true
 		}

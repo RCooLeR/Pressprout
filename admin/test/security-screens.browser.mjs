@@ -61,8 +61,8 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
     if (path === "/admin.css") return route.fulfill({contentType:"text/css", body:css[0].text});
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
     if (path.startsWith("/api/")) calls.push({method, path, query:Object.fromEntries(url.searchParams), headers:request.headers(), body:method === "GET" || method === "DELETE" ? undefined : request.postDataJSON?.()});
-    if (path === "/api/v1/session") return reply({username:operate ? "operator" : "editor", role:operate ? "admin" : "editor", can_edit:true, can_publish:true,
-      can_operate:operate, aegrail_gate:operate && gate, public_origin:"https://public.example", site_id:siteID, user_id:id(900)});
+    if (path === "/api/v1/session") return reply({username:operate ? "operator" : "editor", role:operate ? "admin" : "editor", capabilities:["content","publish",...(operate ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : [])], 
+       aegrail_gate:operate && gate, public_origin:"https://public.example", site_id:siteID, user_id:id(900)});
     if (path === "/api/v1/types") return reply({items:[{type_id:id(90), key:"post", label:"Post"}]});
     if (path === "/api/v1/security/aegrail-gate") {
       if (request.headers().accept?.includes("text/html") && !request.headers().accept?.includes("application/json")) {

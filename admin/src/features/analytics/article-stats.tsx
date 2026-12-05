@@ -1,5 +1,5 @@
 import {PostBox, ScreenHeader} from "@rcooler/react-admin";
-import {APIError} from "../../api";
+import {APIError, can} from "../../api";
 import type {Session} from "../../api";
 import {useMessages} from "../../desk-language";
 import {deskHref} from "../../desk/router";
@@ -39,7 +39,7 @@ export function AnalyticsArticle({id, session, location}: {id: string; session: 
     <p className="ps-an-crumbs"><a href={deskHref("analytics/articles", rangeQuery(range))}>{t("Article views")}</a>
       {main && <> › <bdi>{main.title || t("Untitled")}</bdi></>}</p>
     <ScreenHeader title={t("Article statistics")} actions={main && main.status !== "deleted" && <>
-      <a className="rc-button" href={deskHref("articles/" + main.content_id)}>{session.can_edit ? t("Edit article") : t("Open article")}</a>
+      <a className="rc-button" href={deskHref("articles/" + main.content_id)}>{can(session, "content") ? t("Edit article") : t("Open article")}</a>
       {live && <a className="rc-button" href={live} target="_blank" rel="noopener noreferrer">{t("View article")}</a>}
     </>}>
       {main && <p className="ps-an-lead"><bdi>{main.title || t("Untitled")}</bdi> {main.type_label && <>· <bdi>{main.type_label}</bdi></>} <StatusChip status={main.status}/></p>}

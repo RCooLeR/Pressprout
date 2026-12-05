@@ -111,8 +111,8 @@ test("field groups render as boxes by position, with instructions, a body-less s
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
     const context = await browser.newContext({locale:"en-US", viewport:{width:1440, height:1000}});
-    await serve(context, state, {username:"marta", role:"admin", site_id:id(9), user_id:id(8), can_edit:true, can_publish:true,
-      can_operate:true, public_origin:"https://books.example"});
+    await serve(context, state, {username:"marta", role:"admin", site_id:id(9), user_id:id(8), capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"], 
+       public_origin:"https://books.example"});
     const page = await context.newPage();
     page.setDefaultTimeout(6000);
     const errors = [];
@@ -213,8 +213,8 @@ test("editors see approved thumbnails in the picker and the featured image box",
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
     const context = await browser.newContext({locale:"en-US", viewport:{width:1440, height:1000}});
-    await serve(context, state, {username:"ola", role:"editor", site_id:id(9), user_id:id(7), can_edit:true, can_publish:false,
-      can_operate:false, public_origin:"https://books.example"});
+    await serve(context, state, {username:"ola", role:"editor", site_id:id(9), user_id:id(7), capabilities:["content"], 
+       public_origin:"https://books.example"});
     const page = await context.newPage();
     page.setDefaultTimeout(6000);
     const button = (name, within = page) => within.getByRole("button", {name, exact:true});
@@ -246,8 +246,8 @@ test("the builder edits a content type's field groups and field instructions", {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
     const context = await browser.newContext({locale:"en-US", viewport:{width:1440, height:1000}});
-    await serve(context, state, {username:"marta", role:"admin", site_id:id(9), user_id:id(8), can_edit:true, can_publish:true,
-      can_operate:true, public_origin:"https://books.example"});
+    await serve(context, state, {username:"marta", role:"admin", site_id:id(9), user_id:id(8), capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"], 
+       public_origin:"https://books.example"});
     const page = await context.newPage();
     page.setDefaultTimeout(6000);
     const button = (name, within = page) => within.getByRole("button", {name, exact:true});

@@ -319,14 +319,14 @@ func TestRemoteMCPSharedDraftContract(t *testing.T) {
 		t.Fatal("expired native write committed")
 	}
 	// A same-named custom role capability change invalidates the issuing session.
-	_, err = store.SetSiteRole(ctx, contractSite, "custom:shared", "Shared", []string{"content.read_draft", "content.edit"}, 0)
+	_, err = store.SetSiteRole(ctx, contractSite, "custom:shared", "Shared", []string{"content"}, 0)
 	must(err)
 	custom := session(contractSite, "shared-custom", "custom:shared", "", false)
 	customGrant := issueSharedMCPFixture(t, ctx, store, custom, draft.ContentID, config, scope, [32]byte{})
 	customAuth := sharedMCPNativeAuthority(t, store, customGrant, PersonalKeyArticle)
 	customRead, err := store.ReadEditorialDraft(ctx, customAuth, draft.ContentID)
 	must(err)
-	_, err = store.SetSiteRole(ctx, contractSite, "custom:shared", "Shared", []string{"content.read_draft"}, 1)
+	_, err = store.SetSiteRole(ctx, contractSite, "custom:shared", "Shared", []string{"seo"}, 1)
 	must(err)
 	want(store.FenceEditorialDraftRelease(ctx, customRead.Release), ErrEditorialCredentials)
 	// A release cannot outlive its grant while waiting for the live config lock.

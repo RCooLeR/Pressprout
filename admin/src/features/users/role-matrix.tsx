@@ -3,7 +3,7 @@ import {deskPlural} from "../../desk-language-packs";
 import {deskHref} from "../../desk/router";
 import type {CustomRole} from "./api";
 import {identityMessages} from "./identity-messages";
-import {isCustomCapability, readDrafts, roleNameFromLabel, toggleCapability} from "./roles-model";
+import {languageCapabilities, roleNameFromLabel, toggleCapability} from "./roles-model";
 import {CapabilityMark} from "./ui/capability-mark";
 import {userLinks, usersMessages} from "./users-messages";
 
@@ -63,13 +63,9 @@ export function RoleMatrix({capabilities, columns, draft, busy, count, roleLabel
   };
   const cell = (column: typeof shown[number], capability: string) => {
     if (!column.draft || !draft) return <CapabilityMark allowed={column.capabilities.includes(capability)} yes={t("Yes")} no={t("No")}/>;
-    if (!isCustomCapability(capability)) return <span className="ps-users-locked" title={ti("Built-in Administrators only")}>
-      <CapabilityMark allowed={false} yes={t("Yes")} no={t("No")}/></span>;
     const checked = draft.capabilities.includes(capability);
-    const required = capability === readDrafts && draft.capabilities.some(other => other !== readDrafts);
-    return <input type="checkbox" className="form-check-input" checked={checked} disabled={busy || required}
+    return <input type="checkbox" className="form-check-input" checked={checked} disabled={busy}
       aria-label={ti("{capability} for {role}", {capability: capabilityLabel(capability), role: draftLabel})}
-      title={required ? ti("Every other capability needs Read drafts.") : undefined}
       onChange={event => onDraft({...draft, capabilities: toggleCapability(draft.capabilities, capability, event.target.checked)})}/>;
   };
   return <div className="ps-users-matrix-box">
@@ -81,8 +77,7 @@ export function RoleMatrix({capabilities, columns, draft, busy, count, roleLabel
       </tr></thead>
       <tbody>{capabilities.map(capability => <tr key={capability}>
         <th scope="row">{capabilityLabel(capability)}
-          {capability === "site.manage_themes" && <small>{t("Site-wide grants only")}</small>}
-          {capability === "site.operate" && <small>{t("Site-wide administrators only")}</small>}
+          {!languageCapabilities.includes(capability) && <small>{t("Site-wide grants only")}</small>}
         </th>
         {shown.map(column => <td key={column.id || "new"} className={column.draft ? "is-editing" : undefined}>{cell(column, capability)}</td>)}
       </tr>)}</tbody>

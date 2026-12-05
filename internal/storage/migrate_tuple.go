@@ -494,6 +494,12 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		// values. Hold the role table through the preflight and the ALTER.
 		return d.guardedDDL("site_roles WRITE", "site_roles WHERE capabilities>=64",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "configured submission-review grants require a verified pre-update backup")
+	case "-- require_no_reading_only_roles":
+		return d.guardedDDL("site_roles WRITE", "site_roles WHERE capabilities IN (1,5)",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "give custom roles that only read or preview drafts an editing, publishing or other capability, or remove them, before upgrading")
+	case "-- require_no_area_only_roles":
+		return d.guardedDDL("site_roles WRITE", "site_roles WHERE (capabilities & 7736)<>0 OR (capabilities & 3)=2",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "remove the media, menus, taxonomy, analytics, downloads, users, settings and SEO-only capabilities from custom roles before downgrading")
 	case "-- require_no_theme_design_roles":
 		return d.guardedDDL("site_roles WRITE", "site_roles WHERE capabilities>=128",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "configured theme design grants require a verified pre-update backup")

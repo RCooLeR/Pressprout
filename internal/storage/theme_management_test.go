@@ -16,7 +16,7 @@ func TestManagedThemeActivationContract(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	s.now = func() time.Time { return now }
 	const role = "custom:designer"
-	bits := []string{"content.read_draft", "site.manage_themes"}
+	bits := []string{"themes"}
 	if _, err := s.SetSiteRole(ctx, site, role, "Designer", bits, 0); err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestManagedThemeActivationContract(t *testing.T) {
 	if _, err := s.SetThemeForUser(ctx, site, designer, digest, 2, parent); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("expired session changed the selection: %v", err)
 	}
-	if _, err := s.SetSiteRole(ctx, site, role, "Designer", []string{"content.read_draft"}, 1); err != nil {
+	if _, err := s.SetSiteRole(ctx, site, role, "Designer", []string{"seo"}, 1); err != nil {
 		t.Fatal(err)
 	}
 	credential, err := s.SiteUserCredential(ctx, site, "designer")

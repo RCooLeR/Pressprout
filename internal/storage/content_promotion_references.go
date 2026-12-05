@@ -323,7 +323,7 @@ func (s *Store) preparePromotionReferences(ctx context.Context, tx *sql.Tx, in C
 		item.Conflicts = append(item.Conflicts, "mapped_article_unavailable")
 	}
 	if len(refs.media) != 0 {
-		if err := s.checkDraftMediaTargets(ctx, tx, in.SiteID, grant.Allows("site.operate", "", uuid.Nil), refs.media); err != nil {
+		if err := s.checkDraftMediaTargets(ctx, tx, in.SiteID, grant.Allows("media", "", uuid.Nil), refs.media); err != nil {
 			if !errors.Is(err, ErrMediaReferenceUnavailable) {
 				return err
 			}

@@ -139,7 +139,7 @@ func (s *Store) editorialTarget(ctx context.Context, tx *sql.Tx, a EditorialAuth
 	if status.Trashed || !grant.Allows("content.read_draft", status.Locale, id) {
 		return ContentStatus{}, 0, ErrNotFound
 	}
-	if (edit || (a.Kind == EditorialPersonalKey || a.Kind == EditorialOAuth) && a.Operation == PersonalKeySave) && !grant.Allows("content.edit", status.Locale, id) {
+	if (edit || (a.Kind == EditorialPersonalKey || a.Kind == EditorialOAuth) && a.Operation == PersonalKeySave) && !grant.Allows("content", status.Locale, id) {
 		return ContentStatus{}, 0, ErrForbidden
 	}
 	if oauth.grant.id != uuid.Nil && (!oauth.grant.matchesDraft(status) || !remoteScopeAllowsArticle(oauth.grant.scope(), grant, editorialMCPArticle{locale: status.Locale, version: status.Version, revision: status.DraftRevision, trashed: status.Trashed}, id)) {
@@ -210,7 +210,7 @@ func (s *Store) editorialResult(ctx context.Context, tx *sql.Tx, a EditorialAuth
 	if read {
 		release.readVersion = status.Version
 	}
-	return EditorialDraftResult{CanEdit: grant.Allows("content.edit", status.Locale, status.ContentID) && (key.id == uuid.Nil || key.policy.allows(PersonalKeySave)) && (oauth.grant.id == uuid.Nil || oauth.grant.save), Status: status, Snapshot: snap, Release: release}, nil
+	return EditorialDraftResult{CanEdit: grant.Allows("content", status.Locale, status.ContentID) && (key.id == uuid.Nil || key.policy.allows(PersonalKeySave)) && (oauth.grant.id == uuid.Nil || oauth.grant.save), Status: status, Snapshot: snap, Release: release}, nil
 }
 
 // ReadEditorialDraft takes shared user/session, type and item locks. The user
@@ -311,7 +311,7 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 		in := SaveDraftInput{ContentID: change.ContentID, TypeID: status.TypeID, EditorID: actor, ExpectedVersion: change.ExpectedVersion,
 			Title: change.Title, Slug: change.Slug, LayoutKey: change.LayoutKey, Body: data, Values: change.Values, TermIDs: change.TermIDs,
 			FeaturedImageVersionID: change.FeaturedImageVersionID, ModuleOverrides: change.ModuleOverrides,
-			ReferenceScope: &references, FieldEditRole: grant.Role, CanSelectPrivateMedia: a.Kind == EditorialSession && grant.Allows("site.operate", "", uuid.Nil)}
+			ReferenceScope: &references, FieldEditRole: grant.Role, CanSelectPrivateMedia: a.Kind == EditorialSession && grant.Allows("media", "", uuid.Nil)}
 		snap, err := s.saveCurrentDraft(ctx, tx, in, data)
 		if err != nil {
 			return err

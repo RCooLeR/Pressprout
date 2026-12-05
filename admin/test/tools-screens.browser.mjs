@@ -49,7 +49,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language}
     if (path === "/admin.css") return route.fulfill({contentType:"text/css", body:css[0].text});
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
     if (path.startsWith("/api/")) calls.push({method, path, query:url.search, body:method === "GET" ? undefined : request.postData()});
-    if (path === "/api/v1/session") return reply({username:"operator", role:"admin", can_edit:true, can_publish:true, can_operate:true, public_origin:"https://public.example"});
+    if (path === "/api/v1/session") return reply({username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],   public_origin:"https://public.example"});
     if (path === "/api/v1/types") return reply({items:[{type_id:id(90), key:"post", label:"Post"}, {type_id:id(91), key:"book", label:"Book"}]});
     if (path === "/api/v1/import/wordpress/inventory") {
       return reply({inventory:{items:3, types:{post:2, page:1}, statuses:{publish:2, draft:1}, locales:{en:2, uk:1}, shortcodes:{gallery:2},
