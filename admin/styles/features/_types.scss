@@ -129,9 +129,11 @@
 }
 .ps-fg-empty { margin: 0; padding: .9rem; }
 .ps-fg-paging { padding: .5rem .9rem; border-bottom: 1px solid var(--ps-border); }
+.ps-fg-box-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+// The field table: handle, order, label with its row actions, name and type.
 .ps-fg-head, .ps-fg-row {
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.2fr);
+  grid-template-columns: 1.75rem 2rem minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1.2fr);
   gap: .65rem;
   align-items: center;
   padding-inline: .9rem;
@@ -144,20 +146,11 @@
   background: var(--ps-rail);
   border-bottom: 1px solid var(--ps-border);
 }
-.ps-admin .ps-fg-list > .ps-fg-field {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-bottom: 1px solid var(--ps-border);
-  border-radius: 0;
-  min-width: 0;
-}
+.ps-fg-table .rc-sortable, .ps-fg-table ol, .ps-fg-modules ol { margin: 0; padding: 0; list-style: none; }
+.ps-fg-field { border-bottom: 1px solid var(--ps-border); background: var(--ps-paper); }
 .ps-fg-field.is-open > .ps-fg-row { background: var(--ps-soft); }
-.ps-fg-row {
-  min-height: 3rem;
-  padding-block: .35rem;
-  padding-inline-start: calc(.9rem + var(--ps-fg-depth, 0) * 1.5rem);
-}
+.ps-fg-row { min-height: 3.25rem; padding-block: .4rem; }
+.ps-fg-handle { display: flex; justify-content: center; color: var(--ps-control); }
 .ps-fg-order {
   display: inline-grid;
   place-items: center;
@@ -170,11 +163,12 @@
   color: var(--ps-muted);
   background: var(--ps-paper);
 }
-.ps-fg-name { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; min-width: 0; }
+.ps-fg-name { display: grid; gap: .1rem; min-width: 0; }
 .ps-admin .ps-fg-toggle {
+  justify-self: start;
   border: 0;
   background: none;
-  padding: .25rem 0;
+  padding: .15rem 0;
   color: var(--ps-green);
   font: inherit;
   font-weight: 650;
@@ -183,47 +177,90 @@
   overflow-wrap: anywhere;
   &:hover .ps-fg-label { text-decoration: underline; }
 }
-.ps-fg-required { font-size: .75rem; color: var(--ps-danger); }
-.ps-fg-key { overflow-wrap: anywhere; font-size: .8rem; }
-.ps-fg-type { font-size: .875rem; }
-.ps-fg-settings {
-  padding: .25rem .9rem 1rem;
-  padding-inline-start: calc(3.95rem + var(--ps-fg-depth, 0) * 1.5rem);
-  border-top: 1px solid var(--ps-border);
+.ps-fg-required { color: var(--ps-danger); }
+// Row actions show on hover, on focus and on the open row, as in ACF; touch screens always show them.
+.ps-fg-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .15rem .75rem;
+  font-size: .8rem;
+  .ps-link { text-decoration: none; &:hover, &:focus-visible { text-decoration: underline; } }
 }
-.ps-fg-section {
-  padding-block: .65rem;
-  & + & { border-top: 1px dashed var(--ps-border); }
-  > h4 {
-    margin: 0 0 .5rem;
-    font-size: .75rem;
-    font-weight: 700;
-    letter-spacing: .05em;
-    text-transform: uppercase;
-    color: var(--ps-muted);
-  }
-  small { display: block; margin-top: .2rem; font-size: .8rem; }
+@media (hover: hover) {
+  .ps-fg-row:not(:hover):not(:focus-within) .ps-fg-row-actions { opacity: 0; }
+  .ps-fg-field.is-open > .ps-fg-row .ps-fg-row-actions { opacity: 1; }
 }
-.ps-fg-stored {
-  margin-block: .5rem;
-  padding: .45rem .6rem .6rem;
-  border: 1px solid var(--ps-border);
-  border-radius: .35rem;
-  background: var(--ps-rail);
-  > .ps-form-row { align-items: end; }
+.ps-link.ps-danger { color: var(--ps-danger); }
+.ps-fg-key { overflow-wrap: anywhere; font-size: .8rem; color: var(--ps-muted); }
+.ps-fg-type { display: flex; align-items: center; gap: .45rem; font-size: .875rem; }
+.ps-fg-icon { flex: none; color: var(--ps-green); }
+.ps-fg-move { display: grid; gap: .5rem; padding: .75rem; max-width: 22rem; }
+// The open field: tabs of setting rows, a label column beside the controls.
+.ps-fg-panel { border-top: 1px solid var(--ps-border); border-inline-start: 3px solid var(--ps-green); background: var(--ps-paper); }
+.ps-fg-panel .rc-tabs-list { padding-inline: .9rem; background: var(--ps-rail); }
+.ps-fg-rows { display: grid; }
+.ps-fg-setting {
+  display: grid;
+  grid-template-columns: minmax(10rem, 13rem) minmax(0, 1fr);
+  gap: .5rem 1.25rem;
+  padding: .8rem .9rem;
+  border-bottom: 1px solid var(--ps-border);
+  &:last-child { border-bottom: 0; }
 }
-.ps-fg-caption {
-  display: block;
-  margin-bottom: .25rem;
-  font-size: .75rem;
+.ps-fg-setting-label {
+  display: grid;
+  align-content: start;
+  gap: .2rem;
   font-weight: 600;
-  color: var(--ps-muted);
+  font-size: .9rem;
+  small { font-weight: 400; font-size: .8rem; }
 }
-.ps-fg-section > .ps-form-row { align-items: end; }
-.ps-fg-wide { display: grid; gap: .3rem; max-width: 36rem; margin-block: .5rem; textarea { width: 100%; } }
+.ps-fg-setting-control { min-width: 0; display: grid; gap: .5rem; justify-items: start; align-content: start; align-items: start;
+  > input:not([type="checkbox"]), > textarea, > select { width: 100%; max-width: 36rem; }
+}
+.ps-fg-inline { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: end; }
+.ps-fg-checks { display: grid; gap: .35rem; }
+.ps-fg-advanced summary { cursor: pointer; color: var(--ps-muted); }
+.ps-fg-advanced[open] summary { margin-bottom: .5rem; }
+.ps-fg-wide { display: grid; gap: .3rem; width: 100%; max-width: 36rem; textarea { width: 100%; } }
 .ps-fg-labelled { display: grid; gap: .3rem; min-width: 0; }
-.ps-fg-actions { border-top: 1px solid var(--ps-border); padding-top: .65rem; }
-.ps-fg-foot { padding: .75rem .9rem; }
+.ps-fg-panel-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; padding: .65rem .9rem; background: var(--ps-rail); border-top: 1px solid var(--ps-border); }
+// Sub-fields and layouts: the same table, nested in the open field.
+.ps-fg-table.is-nested { width: 100%; border: 1px solid var(--ps-border); border-radius: .35rem; overflow: hidden; }
+.ps-fg-table.is-nested .ps-fg-field:last-child { border-bottom: 0; }
+.ps-fg-nested-foot { padding: .55rem .9rem; border-top: 1px solid var(--ps-border); background: var(--ps-rail); }
+.ps-fg-drop {
+  margin: .75rem .9rem;
+  padding: .9rem;
+  border: 2px dashed var(--ps-control);
+  border-radius: .4rem;
+  text-align: center;
+}
+.ps-fg-modules { display: grid; gap: .75rem; width: 100%; }
+.ps-fg-module { border: 1px solid var(--ps-border); border-radius: .4rem; background: var(--ps-rail); padding-bottom: .6rem; }
+.ps-fg-module-head {
+  display: grid;
+  grid-template-columns: auto 4.5rem minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-areas: "handle drawing label name actions" "handle drawing thumb display actions";
+  gap: .5rem .75rem;
+  align-items: end;
+  padding: .6rem;
+  label { display: grid; gap: .2rem; font-size: .8rem; font-weight: 600; min-width: 0; }
+  input, select { width: 100%; }
+  .ps-m-handle { grid-area: handle; align-self: center; }
+  .ps-fg-module-drawing { grid-area: drawing; align-self: center; }
+  .ps-m-label { grid-area: label; }
+  .ps-m-name { grid-area: name; }
+  .ps-m-thumb { grid-area: thumb; }
+  .ps-m-display { grid-area: display; }
+  .ps-fg-module-actions { grid-area: actions; }
+}
+.ps-fg-module-drawing { display: block; width: 4.5rem; height: 2.7rem; border: 1px solid var(--ps-border); border-radius: .25rem; background: var(--ps-paper); color: var(--ps-control); }
+.ps-fg-drawing { display: block; width: 100%; height: 100%; }
+.ps-fg-module-actions { display: flex; gap: .6rem; align-self: center; font-size: .8rem; }
+.ps-fg-module-description { display: grid; gap: .2rem; margin: 0 .6rem .6rem; font-size: .8rem; font-weight: 600; }
+.ps-fg-module > .ps-fg-table { margin-inline: .6rem; width: auto; }
+.ps-fg-new { margin-inline-start: .35rem; padding: 0 .35rem; border: 1px solid currentColor; border-radius: 1rem; font-size: .7rem; font-weight: 700; color: var(--ps-scheduled-ink); }
 .ps-fg-clone {
   margin: 0 .9rem .9rem;
   padding: .75rem .9rem;
@@ -261,9 +298,10 @@
 }
 @media (max-width: 40rem) {
   .ps-fg-head { display: none; }
-  .ps-fg-row { grid-template-columns: 2rem minmax(0, 1fr); }
-  .ps-fg-key, .ps-fg-type { grid-column: 2; }
-  .ps-fg-settings { padding-inline-start: .9rem; }
+  .ps-fg-row { grid-template-columns: 1.75rem 2rem minmax(0, 1fr); }
+  .ps-fg-key, .ps-fg-type { grid-column: 3; }
+  .ps-fg-setting { grid-template-columns: minmax(0, 1fr); }
+  .ps-fg-module-head { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "handle drawing" "label label" "name name" "thumb thumb" "display display" "actions actions"; }
 }
 
 // Image, file and gallery fields in the article editor.
@@ -326,4 +364,34 @@
 @media (max-width: 47.99rem) {
   .ps-fg-group-row { grid-template-columns: minmax(0, 1fr) auto; }
   .ps-fg-group-row > .ps-fg-key, .ps-fg-group-row > .ps-fg-type { grid-column: 1; }
+}
+.ps-fg-mono { font-family: var(--bs-font-monospace, ui-monospace, monospace); font-size: .875rem; }
+// Row actions read as links, and the field panel's tabs as underlined tabs, as in the approved design.
+.ps-admin .ps-fg-row-actions .ps-link, .ps-admin .ps-fg-module-actions .ps-link {
+  min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ps-green); font-weight: 400;
+  &.ps-danger { color: var(--ps-danger); }
+  &:disabled { color: var(--ps-muted); }
+}
+.ps-admin .ps-fg-panel .rc-tabs-list { gap: .25rem; border-bottom: 1px solid var(--ps-border); }
+.ps-admin .ps-fg-panel .rc-tab {
+  min-height: 2.6rem; margin-bottom: -1px; padding: .45rem .8rem; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  background: none; color: var(--ps-muted); font-weight: 600;
+  &[aria-selected="true"] { color: var(--ps-ink); border-bottom-color: var(--ps-green); }
+  &:hover { color: var(--ps-ink); }
+}
+.ps-fg-pad { padding: .9rem; }
+
+// A Tab row names the tab of the fields below it, as ACF's Tab field does.
+.ps-admin .ps-fg-tab-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .75rem;
+  padding: .45rem .9rem .45rem 3.4rem;
+  border-top: 1px solid var(--ps-border);
+  background: var(--ps-rail);
+  color: var(--ps-muted);
+  > .ps-fg-tab-kind { font-weight: 600; text-transform: uppercase; font-size: .75rem; letter-spacing: .04em; }
+  > input { flex: 1 1 12rem; max-width: 22rem; margin-top: 0; }
+  > select { flex: 0 1 11rem; width: auto; margin-top: 0; }
 }

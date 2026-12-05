@@ -103,8 +103,9 @@ test("the desk previews a saved public flexible row and revokes its session link
     await panel.getByRole("button", {name:"Revoke row preview link", exact:true}).click();
     await link.waitFor({state:"detached"});
     assert.deepEqual(revoked, [previews + "/" + id(40)]);
-    await editor.getByRole("combobox", {name:"Content panels layout", exact:true}).selectOption(id(11));
-    await editor.getByRole("button", {name:"Add Content panels row", exact:true}).click();
+    // New modules come from the layout picker.
+    await editor.getByRole("button", {name:"Add Content panels module", exact:true}).click();
+    await editor.getByRole("group", {name:"Layouts of Content panels", exact:true}).getByRole("button", {name:/^Banner/}).click();
     const newRow = editor.getByRole("group", {name:"Content panels · Row 3", exact:true});
     await newRow.getByText("Preview this row", {exact:true}).click();
     assert.equal(await newRow.getByRole("button", {name:"Create row preview link", exact:true}).isDisabled(), true);
@@ -128,7 +129,7 @@ test("the desk previews a saved public flexible row and revokes its session link
     const newRowID = article.values.find(value=>value.field_id===id(10) && ![id(30),id(33)].includes(value.row_id)).row_id;
     assert.deepEqual(placed,{id:placed.id,type:"core.field-row",version:1,attrs:{field_id:id(10),row_id:newRowID}});
     assert.deepEqual(article.body.field_row_blocks,[placed.id]);
-    await newRow.getByRole("button",{name:"Remove row",exact:true}).click();
+    await editor.getByRole("button",{name:"Remove Content panels · Row 3",exact:true}).click();
     await editor.getByText("The referenced row is unavailable. Choose another row or remove this block.",{exact:true}).waitFor();
     const rowBlock = editor.locator(".ps-block").filter({has:target});
     await rowBlock.focus();

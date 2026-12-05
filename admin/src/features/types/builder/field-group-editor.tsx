@@ -1,12 +1,13 @@
 // The field group builder: the fields of one group (a content type's schema, an options page, the
 // terms of a taxonomy or user profiles) as ACF-style rows with their settings, saved as one new
-// version. It keeps the schema editor's safeguards: validation before saving, a reviewed merge
+// version. Rows sort by dragging a handle; groups, repeaters and flexible layouts nest their own
+// tables. It keeps the schema editor's safeguards: validation before saving, a reviewed merge
 // when someone saved a newer version, paging and search for long groups.
 import {useEffect, useMemo, useState} from "react";
 import type {FormEvent, ReactNode} from "react";
 import {APIError, canonicalJSON, errorText, writeJSON} from "../../../api";
 import type {Definition, Field, SchemaFieldGroup} from "../../../api";
-import {move, newID} from "../../../blocks";
+import {newID} from "../../../blocks";
 import {translateConditionalDefaultProblem} from "../../../conditional-field-defaults";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
 import {translateEditorDefaultProblem} from "../../../field-default";
@@ -17,7 +18,9 @@ import {readGroup, saveGroup} from "../types-api";
 import type {FieldGroupSummary, GroupRef, LoadedGroup} from "../types-api";
 import {isTypesMessage, typesMessages} from "../types-messages";
 import {CloneFields} from "./clone-fields";
-import {FieldEditor, fieldElementID} from "./field-editor";
+import {fieldElementID, FieldEditor} from "./field-editor";
+import {BuilderProvider, childrenOf, FieldTable, reorderSiblings} from "./field-table";
+import type {Builder} from "./field-table";
 import {fieldTypeOf, withFieldType} from "./field-types";
 import type {FieldTypeID} from "./field-types";
 import {assignEditorTab, duplicateField, fieldProblem, nilID, parentOf, rebaseSchema, removeInvalidSearchOptIns, subtreeIDs, uniqueKey} from "./schema-model";
@@ -26,7 +29,7 @@ import {assignFieldGroup, cleanSchemaGroups, fieldsByGroup, schemaGroupsProblem}
 
 const fieldsPerPage = 50;
 const maxFields = 1024;
-const collapsedKey = "pressprout-field-groups-collapsed";
+const expandedKey = "pressprout-field-groups-expanded";
 const lookupText = (value: string) => value.normalize("NFC").toLowerCase();
 const clearLookup = {value: "", matches: null};
 
@@ -37,8 +40,8 @@ type Notice = "Schema updated." | "Field group saved.";
 const sameGroups = (local: readonly SchemaFieldGroup[], saved?: readonly SchemaFieldGroup[]) =>
   canonicalJSON(cleanSchemaGroups(local)) === canonicalJSON(cleanSchemaGroups(saved ?? []));
 
-function storedCollapsed() {
-  try { return localStorage.getItem(collapsedKey) === "1"; } catch { return false; }
+function storedExpanded() {
+  try { return localStorage.getItem(expandedKey) === "1"; } catch { return false; }
 }
 
 function rebaseFields(base: Field[], local: Field[], latest: Field[]): Field[] {
@@ -75,7 +78,8 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
   const [requestedPage, setRequestedPage] = useState(0);
   const [lookup, setLookup] = useState<{value: string; matches: Set<string> | null}>(clearLookup);
   const [focusField, setFocusField] = useState<string>();
-  const [allCollapsed, setAllCollapsed] = useState(storedCollapsed);
+  // Rows start closed, as in ACF; "Expand all" opens every row and is remembered.
+  const [allExpanded, setAllExpanded] = useState(storedExpanded);
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
   const [pendingTypes, setPendingTypes] = useState<ReadonlyMap<string, FieldTypeID>>(new Map());
   const [cloning, setCloning] = useState(false);
@@ -99,7 +103,8 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
 
   useEffect(() => {
     if (!focusField) return;
-    document.getElementById(focusField)?.focus();
+    const element = document.getElementById(focusField);
+    (element?.querySelector<HTMLElement>("input:not([type=hidden]), select") ?? element)?.focus();
     setFocusField(undefined);
   }, [focusField]);
 
@@ -118,109 +123,117 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
     return {byID: map, containers: fields.filter(field => field.kind === "container"), depths: depth};
   }, [fields]);
   const existingIDs = useMemo(() => new Set(current?.fields.map(field => field.id)), [current?.fields]);
-  const paged = fields.length > fieldsPerPage || (current?.fields.length ?? 0) > fieldsPerPage;
-  const filtered = paged && lookup.matches !== null;
-  const visibleFields = fields.map((field, index) => ({field, index})).filter(({field}) => !filtered || lookup.matches?.has(field.id));
-  const lastPage = Math.max(0, Math.ceil(visibleFields.length / fieldsPerPage) - 1);
+  const topLevel = useMemo(() => childrenOf(fields, nilID), [fields]);
+  const paged = topLevel.length > fieldsPerPage || fields.length > maxFields / 2;
+  const filtered = lookup.matches !== null;
+  const lastPage = Math.max(0, Math.ceil(topLevel.length / fieldsPerPage) - 1);
   const page = Math.min(requestedPage, lastPage);
   const offset = page * fieldsPerPage;
-  const pageFields = paged ? visibleFields.slice(offset, offset + fieldsPerPage) : visibleFields;
   const locked = busy || !!conflict;
   const canAdd = fields.length < maxFields;
 
   const setFields = (next: Field[]) => setDraft(removeInvalidSearchOptIns(next));
-  const isOpen = (field: Field) => allCollapsed === toggled.has(field.id);
-  const openField = (id: string) => setToggled(previous => {
+  const isOpen = (field: Field) => allExpanded !== toggled.has(field.id);
+  const toggle = (field: Field) => setToggled(previous => {
     const next = new Set(previous);
-    if (allCollapsed) next.add(id); else next.delete(id);
+    if (next.has(field.id)) next.delete(field.id); else next.add(field.id);
     return next;
   });
-  const showField = (field: Field, index: number) => {
-    setLookup(clearLookup); setRequestedPage(Math.floor(index / fieldsPerPage)); openField(field.id); setFocusField(fieldElementID(field));
+  const open = (id: string) => setToggled(previous => {
+    const next = new Set(previous);
+    if (allExpanded) next.delete(id); else next.add(id);
+    return next;
+  });
+  /** Opens a field and the containers around it, shows its page and focuses it. */
+  const showField = (field: Field) => {
+    setLookup(clearLookup);
+    let root = field;
+    for (let parent = byID.get(parentOf(field)), steps = 0; parent && steps < 64; parent = byID.get(parentOf(parent)), steps++) {
+      open(parent.id);
+      root = parent;
+    }
+    const index = topLevel.findIndex(top => top.id === root.id);
+    if (index >= 0) setRequestedPage(Math.floor(index / fieldsPerPage));
+    open(field.id);
+    setFocusField(fieldElementID(field));
   };
   const findFields = (value: string) => {
     const query = lookupText(value.trim());
     // Snapshot matches so editing the label or key keeps that field in view.
     const matches = query ? new Set(fields.filter(field =>
       lookupText(field.key).includes(query) || lookupText(field.label ?? "").includes(query)).map(field => field.id)) : null;
-    setLookup({value, matches}); setRequestedPage(0);
+    setLookup({value, matches});
   };
-  const patch = (index: number, value: Partial<Field>) => setFields(fields.map((field, at) => at === index ? {...field, ...value} : field));
-  const append = (added: Field[], focus: Field, at = fields.length) => {
-    const next = [...fields.slice(0, at), ...added, ...fields.slice(at)];
-    setFields(next);
-    showField(focus, next.indexOf(focus));
-  };
+  const patch = (id: string, changes: Partial<Field>) => setFields(fields.map(field => field.id === id ? {...field, ...changes} : field));
   /** After the field and everything below it, so sub-fields stay together. */
   const endOfSubtree = (field: Field) => {
+    const inside = subtreeIDs(fields, field.id);
     let end = fields.indexOf(field) + 1;
-    const inside = (candidate: Field) => {
-      for (let parent = parentOf(candidate), steps = 0; parent !== nilID && steps < 64; steps++) {
-        if (parent === field.id) return true;
-        parent = parentOf(byID.get(parent) ?? {id: "", key: "", kind: "text"});
-      }
-      return false;
-    };
-    while (end < fields.length && inside(fields[end])) end++;
+    while (end < fields.length && inside.has(fields[end].id)) end++;
     return end;
   };
-  const addField = (group?: string) => {
-    const field = assignFieldGroup({id: newID(), key: "", kind: "text"}, group ?? "", groups);
-    // A field for a later group goes after that group's last field, so the group's rows stay together.
-    const members = group ? sections.get(group) : undefined;
-    const last = members?.at(-1);
-    append([field], field, last ? endOfSubtree(last) : fields.length);
+  const insert = (added: Field[], focus: Field, at = fields.length) => {
+    setFields([...fields.slice(0, at), ...added, ...fields.slice(at)]);
+    showField(focus);
   };
-  const addChild = (parent: Field) => {
-    const siblings = new Set(fields.filter(field => parentOf(field) === parent.id).map(field => field.key));
-    const layout = !!parent.one_layout;
-    const base = layout ? "layout" : "field";
-    const child: Field = layout
-      ? {id: newID(), key: uniqueKey(base, siblings, String(siblings.size + 1)), label: tt("Layout {number}", {number: siblings.size + 1}), kind: "container", layout: "layout", parent_id: parent.id}
-      : {id: newID(), key: "", kind: "text", parent_id: parent.id};
-    append([child], child, endOfSubtree(parent));
+  const addField = (parent: string, after?: Field, group?: string) => {
+    const owner = byID.get(parent);
+    if (owner?.one_layout) { addLayout(owner); return; }
+    let field: Field = {id: newID(), key: "", kind: "text"};
+    if (parent !== nilID) field.parent_id = parent;
+    else field = assignFieldGroup(field, group ?? after?.group ?? "", groups);
+    // A new field goes after its sibling, or after the parent's last field, so a group's rows stay together.
+    const siblings = childrenOf(fields, parent);
+    const anchor = after ?? siblings.at(-1) ?? owner;
+    insert([field], field, anchor ? endOfSubtree(anchor) : fields.length);
   };
-  const setType = (index: number, type: FieldTypeID) => {
-    const field = fields[index];
+  // "Add tab": a new field under a new Tab row at the end, joining the tab set just before it.
+  const addTab = () => {
+    const last = childrenOf(fields, nilID).at(-1);
+    const set = last?.editor_tab;
+    const field: Field = {...assignFieldGroup({id: newID(), key: "", kind: "text"}, last?.group ?? "", groups),
+      editor_tab: {group_id: set?.group_id ?? newID(), id: newID(), label: tt("New tab"), placement: set?.placement ?? "top"}};
+    insert([field], field, last ? endOfSubtree(last) : fields.length);
+  };
+  const addLayout = (flexible: Field) => {
+    const siblings = new Set(childrenOf(fields, flexible.id).map(field => field.key));
+    const layout: Field = {id: newID(), key: uniqueKey("layout", siblings, String(siblings.size + 1)),
+      label: tt("Layout {number}", {number: siblings.size + 1}), kind: "container", layout: "layout", parent_id: flexible.id};
+    insert([layout], layout, endOfSubtree(flexible));
+  };
+  const setType = (id: string, type: FieldTypeID) => {
+    const field = byID.get(id);
+    if (!field) return;
     const next = withFieldType(field, type);
     const added: Field[] = [];
     // Flexible content needs a layout to choose from; ACF starts one too.
     if (type === "flexible_content" && !fields.some(other => other.parent_id === field.id)) {
       added.push({id: newID(), key: "layout_1", label: tt("Layout {number}", {number: 1}), kind: "container", layout: "layout", parent_id: field.id});
     }
-    const updated = fields.map((other, at) => at === index ? next : other);
+    const index = fields.indexOf(field);
+    const updated = fields.map(other => other.id === id ? next : other);
     setFields(added.length ? [...updated.slice(0, index + 1), ...added, ...updated.slice(index + 1)] : updated);
-    setPendingTypes(previous => new Map(previous).set(field.id, type));
-  };
-  const assignTab = (index: number, label: string, placement: "top" | "left") =>
-    patch(index, {editor_tab: assignEditorTab(fields, fields[index], label, placement, newID)});
-  const moveField = (field: Field, from: number, to: number) => {
-    setFields(move(fields, from, to));
-    if (paged && Math.floor(to / fieldsPerPage) !== page) showField(field, to);
+    setPendingTypes(previous => new Map(previous).set(id, type));
   };
   // Only new fields can go, and everything below a new field is new too.
-  const removeField = (field: Field) => {
+  const remove = (field: Field) => {
     const removed = subtreeIDs(fields, field.id);
     setFields(fields.filter(other => !removed.has(other.id)));
   };
   const duplicate = (field: Field, optionalGroup: boolean) => {
     const copies = duplicateField(fields, field, newID, label => t("Copy of {label}", {label}));
     if (fields.length + copies.length > maxFields) return;
-    if (optionalGroup) {
-      // The original "Copy as optional group": appended at the end, as before.
-      append(copies, copies[0]);
-    } else {
-      append(copies, copies[0], endOfSubtree(field));
-    }
+    insert(copies, copies[0], optionalGroup ? fields.length : endOfSubtree(field));
   };
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (!draft || !current) return;
-    for (const [index, field] of draft.entries()) {
-      const message = fieldProblem(field, byID);
+    const saved = new Map(current.fields.map(field => [field.id, field]));
+    for (const field of draft) {
+      const message = fieldProblem(field, byID) || presentationProblem(field, saved.get(field.id));
       if (message) {
-        showField(field, index);
+        showField(field);
         setProblem({kind: "validation", field: field.label || field.key, detail: message});
         setNotice(undefined);
         return;
@@ -251,25 +264,19 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
 
   const sections = fieldsByGroup(fields, groups);
   const grouped = !privateFields && groups.length > 1 && !paged && !filtered;
-  const renderRow = ({field, index}: {field: Field; index: number}, siblings?: readonly Field[]) => {
-    // Within a group's section a field moves among that section's rows.
-    const position = siblings?.indexOf(field) ?? -1;
-    const target = (offset: number) => siblings ? fields.indexOf(siblings[position + offset]) : index + offset;
-    return <FieldEditor key={field.id} field={field} index={index} count={fields.length}
-      type={fieldTypeOf(field, pendingTypes.get(field.id))} existing={existingIDs.has(field.id)} locked={locked} filtered={filtered}
-      open={isOpen(field)} privateFields={privateFields} byID={byID} containers={containers} depth={depths.get(field.id) ?? 0} canAdd={canAdd}
-      canMoveUp={siblings ? position > 0 : undefined} canMoveDown={siblings ? position < siblings.length - 1 : undefined}
-      groupControl={!privateFields && groups.length > 1 && parentOf(field) === nilID ? <FieldGroupSelect field={field} groups={groups} disabled={locked}
-        onChange={key => patch(index, {group: assignFieldGroup(field, key, groups).group})}/> : undefined}
-      onToggle={() => setToggled(previous => {
-        const next = new Set(previous);
-        if (next.has(field.id)) next.delete(field.id); else next.add(field.id);
-        return next;
-      })}
-      patch={changes => patch(index, changes)} setType={type => setType(index, type)}
-      assignTab={(label, placement) => assignTab(index, label, placement)}
-      move={offset => moveField(field, index, target(offset))} remove={() => removeField(field)}
-      duplicate={() => duplicate(field, false)} copyGroup={() => duplicate(field, true)} addChild={() => addChild(field)}/>;
+  const builder: Builder = {
+    fields, byID, containers, existingIDs, pendingTypes, privateFields, locked, canAdd, filtered, isOpen, toggle,
+    patch, setType, assignTab: (id, label, placement) => {
+      const field = byID.get(id);
+      if (field) patch(id, {editor_tab: assignEditorTab(fields, field, label, placement, newID)});
+    },
+    addField: (parent, after) => addField(parent, after), addLayout,
+    duplicate: field => duplicate(field, false), copyGroup: field => duplicate(field, true), remove,
+    reorder: siblings => setFields(reorderSiblings(fields, siblings)),
+    replace: next => setFields(next),
+    groupControl: field => !privateFields && groups.length > 1 && parentOf(field) === nilID
+      ? <FieldGroupSelect field={field} groups={groups} disabled={locked} onChange={key => patch(field.id, {group: assignFieldGroup(field, key, groups).group})}/>
+      : null,
   };
   const knownMessage = (detail: string) => Object.hasOwn(schemaMessages, detail) ? t(detail as SchemaMessage)
     : isTypesMessage(detail) ? tt(detail) : undefined;
@@ -287,12 +294,12 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
     </>;
   };
   const toggleAll = () => {
-    const next = !allCollapsed;
-    setAllCollapsed(next); setToggled(new Set());
-    try { localStorage.setItem(collapsedKey, next ? "1" : "0"); } catch { /* The choice lasts for this visit. */ }
+    const next = !allExpanded;
+    setAllExpanded(next); setToggled(new Set());
+    try { localStorage.setItem(expandedKey, next ? "1" : "0"); } catch { /* The choice lasts for this visit. */ }
   };
   const sectionsType = current?.definition?.key === reusableSectionType;
-  const saveButton = <button type="submit" className="ps-primary" disabled={locked || !dirty || sectionsType}>{t("Save schema")}</button>;
+  const saveButton = <button type="submit" className="ps-primary btn btn-primary" disabled={locked || !dirty || sectionsType}>{t("Save schema")}</button>;
   const heading = current ? (privateFields ? current.title : t("{label} fields", {label: current.title})) : "";
 
   return <section className="ps-fg" lang={locale} aria-labelledby="field-group-heading">
@@ -312,7 +319,7 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
       </div>
     </section>}
     {!current && !problem && <p role="status">{tt("Loading field group…")}</p>}
-    {current && draft && <form className="ps-fg-layout" onSubmit={event => void save(event)}>
+    {current && draft && <BuilderProvider value={builder}><form className="ps-fg-layout" onSubmit={event => void save(event)}>
       <div className="ps-fg-main">
         {titleControl && <label className="ps-fg-title"><span className="visually-hidden">{tt("Field group title")}</span>
           <input value={title} required maxLength={160} disabled={locked} placeholder={tt("Field group title")} aria-label={tt("Field group title")}
@@ -323,55 +330,72 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
           <div className="ps-fg-box-head">
             <h2 id="field-group-heading">{heading}</h2>
             <span className="ps-muted">{t("Version {version}", {version: String(current.version)})}</span>
-            {!sectionsType && fields.length > 0 && <button type="button" className="ps-quiet" onClick={toggleAll}>{tt(allCollapsed ? "Expand all fields" : "Collapse all fields")}</button>}
+            {!sectionsType && <span className="ps-fg-box-tools">
+              {fields.length > 0 && <button type="button" className="ps-quiet" onClick={toggleAll}>{tt(allExpanded ? "Collapse all fields" : "Expand all fields")}</button>}
+              <button type="button" className="ps-primary-outline btn btn-outline-primary btn-sm" disabled={locked || !canAdd} onClick={() => addField(nilID)}>{t("Add field")}</button>
+              <button type="button" className="rc-button" disabled={locked || !canAdd} onClick={addTab}>{tt("Add tab")}</button>
+              {sources && <button type="button" className="rc-button" disabled={locked || !canAdd} aria-expanded={cloning} onClick={() => setCloning(!cloning)}>{tt("Clone fields")}</button>}
+            </span>}
           </div>
           {sectionsType ? <p className="ps-fg-empty">{t("Reusable sections use native fragment blocks in the article editor.")}</p> : <>
-            {fields.length === 0 && <p className="ps-fg-empty ps-muted">{t("This type has no custom fields.")}</p>}
-            {paged && <div className="ps-fg-paging">
+            {cloning && sources && <CloneFields sources={sources.filter(source => source.location !== ref.location || source.key !== ref.key)}
+              references={!privateFields} target={fields} limit={maxFields - fields.length}
+              onClone={copies => {
+                setCloning(false);
+                if (copies.length) insert(copies, copies[0]);
+              }} onCancel={() => setCloning(false)}/>}
+            {(paged || filtered || fields.length > 12) && <div className="ps-fg-paging">
               <div className="ps-actions">
                 <label>{t("Find fields by label or key")}<input type="search" value={lookup.value} onChange={event => findFields(event.target.value)}
                   onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }}/></label>
                 {lookup.value && <button type="button" onClick={() => findFields("")}>{t("Clear search")}</button>}
               </div>
-              <nav className="ps-actions" aria-label={t("Schema field pages")}>
+              {paged && !filtered && <nav className="ps-actions" aria-label={t("Schema field pages")}>
                 <button type="button" disabled={page === 0} onClick={() => setRequestedPage(0)}>{t("First page")}</button>
                 <button type="button" disabled={page === 0} onClick={() => setRequestedPage(page - 1)}>{t("Previous page")}</button>
-                <span role="status">{visibleFields.length ? t("Fields {first}–{last} of {count}",
-                  {first: offset + 1, last: offset + pageFields.length, count: visibleFields.length}) : t("No matching fields.")}</span>
+                <span role="status">{t("Fields {first}–{last} of {count}", {first: offset + 1, last: Math.min(offset + fieldsPerPage, topLevel.length), count: topLevel.length})}</span>
                 <button type="button" disabled={page === lastPage} onClick={() => setRequestedPage(page + 1)}>{t("Next page")}</button>
                 <button type="button" disabled={page === lastPage} onClick={() => setRequestedPage(lastPage)}>{t("Last page")}</button>
-              </nav>
-              {filtered && visibleFields.length > 0 && <p className="ps-muted">{t("Clear search to reorder fields.")}</p>}
+              </nav>}
+              {filtered && <p className="ps-muted" role="status">{lookup.matches!.size ? t("Clear search to reorder fields.") : t("No matching fields.")}</p>}
             </div>}
-            {fields.length > 0 && <div className="ps-fg-head" aria-hidden="true">
-              <span>#</span><span>{t("Label")}</span><span>{t("Key")}</span><span>{tt("Field type")}</span>
-            </div>}
-            {grouped ? groups.map((group, groupIndex) => {
+            {filtered ? <div className="ps-fg-table">
+              {fields.filter(field => lookup.matches!.has(field.id)).map((field, index) =>
+                <FieldEditor key={field.id} field={field} order={index + 1} handle={null} depth={depths.get(field.id) ?? 0}/>)}
+            </div> : grouped ? groups.map((group, groupIndex) => {
               const members = sections.get(group.key) ?? [];
               const name = group.title || (groupIndex === 0 ? tt("Custom fields") : group.key);
               return <section key={group.key} className="ps-fg-group-fields" aria-label={tt("Fields in {group}", {group: name})}>
                 <h3 className="ps-fg-group-heading"><a href={`#${groupElementID(group.key)}`}>{name}</a>
                   <span className="ps-muted"> · {members.length === 1 ? tt("1 field") : tt("{count} fields", {count: members.length})}</span></h3>
-                <div className="ps-fg-list">{members.map(field => renderRow({field, index: fields.indexOf(field)}, members))}</div>
-                {members.length === 0 && <p className="ps-fg-empty ps-muted">{tt("No fields in this group yet.")}</p>}
-                <button type="button" className="ps-quiet" disabled={locked || !canAdd} onClick={() => addField(group.key)}>{tt("Add field to {group}", {group: name})}</button>
+                <FieldTable rows={members} parent={nilID} depth={0} label={tt("Fields in {group}", {group: name})}/>
+                <div className="ps-fg-drop"><button type="button" className="ps-primary-outline btn btn-outline-primary btn-sm" disabled={locked || !canAdd}
+                  onClick={() => addField(nilID, members.at(-1), group.key)}>{tt("Add field to {group}", {group: name})}</button></div>
               </section>;
-            }) : <div className="ps-fg-list">{pageFields.map(row => renderRow(row))}</div>}
-            <div className="ps-actions ps-fg-foot">
-              <button type="button" className="ps-primary-outline" disabled={locked || !canAdd} onClick={() => addField()}>{t("Add field")}</button>
-              {sources && <button type="button" disabled={locked || !canAdd} aria-expanded={cloning} onClick={() => setCloning(!cloning)}>{tt("Clone fields")}</button>}
-              {!aside && saveButton}
-            </div>
-            {cloning && sources && <CloneFields sources={sources.filter(source => source.location !== ref.location || source.key !== ref.key)}
-              references={!privateFields} target={fields} limit={maxFields - fields.length}
-              onClone={copies => {
-                setCloning(false);
-                if (copies.length) append(copies, copies[0]);
-              }} onCancel={() => setCloning(false)}/>}
+            }) : <FieldTable rows={paged ? topLevel.slice(offset, offset + fieldsPerPage) : topLevel} parent={nilID} depth={0}
+              label={heading} addLabel={t("Add field")}/>}
+            {!aside && <div className="ps-actions ps-fg-foot">{saveButton}</div>}
           </>}
         </section>
       </div>
       {aside && <div className="ps-fg-aside">{aside({group: current, dirty, busy, fields: fields.length, saveButton})}</div>}
-    </form>}
+    </form></BuilderProvider>}
   </section>;
+}
+
+/** Presentation settings the server would refuse, or that would refuse saved values, named before saving. */
+function presentationProblem(field: Field, saved: Field | undefined): string {
+  const presentation = field.presentation;
+  if (!presentation) return "";
+  const type = fieldTypeOf(field);
+  if ((type === "radio" || type === "button_group") && !field.choices?.length) return "Add at least one choice.";
+  if (type === "range") {
+    const [min, max, step] = [presentation.range_min, presentation.range_max, presentation.range_step].map(value => Number(value));
+    if ([min, max, step].some(value => !Number.isFinite(value)) || min >= max || step <= 0 ||
+        (field.kind === "integer" && [min, max, step].some(value => !Number.isInteger(value)))) return "Enter a minimum below the maximum and a positive step.";
+    // Saved values must stay inside the range, as a schema import requires.
+    const before = saved?.presentation;
+    if (before?.control === "range" && (min > Number(before.range_min) || max < Number(before.range_max))) return "A saved range can only grow.";
+  }
+  return "";
 }

@@ -37,6 +37,12 @@ test("stored fields show as ACF field types and a new type resets type-specific 
     [{kind:"container", layout:"repeater"}, "repeater"], [{kind:"container", layout:"group"}, "group"],
     [{kind:"container", layout:"flexible", one_layout:true}, "flexible_content"], [{kind:"container", layout:"layout"}, "layout"],
     [{kind:"container", layout:"custom"}, "container"],
+    [{kind:"text", presentation:{format:"email"}}, "email"], [{kind:"text", presentation:{format:"url"}}, "url"],
+    [{kind:"text", presentation:{format:"time"}}, "time_picker"], [{kind:"text", presentation:{control:"message"}}, "message"],
+    [{kind:"text", choices:[{value:"a", label:"A"}], presentation:{control:"radio"}}, "radio"],
+    [{kind:"text", choices:[{value:"a", label:"A"}], presentation:{control:"button_group"}}, "button_group"],
+    [{kind:"decimal", presentation:{control:"range"}}, "range"], [{kind:"integer", presentation:{control:"range"}}, "range"],
+    [{kind:"json", presentation:{format:"link"}}, "link"], [{kind:"boolean", presentation:{control:"switch"}}, "true_false"],
   ];
   for (const [shape, type] of cases) assert.equal(m.fieldTypeOf({id:id(1), key:"k", ...shape}), type, JSON.stringify(shape));
   // A new select without choices yet keeps showing as a select.
@@ -51,6 +57,12 @@ test("stored fields show as ACF field types and a new type resets type-specific 
   const flexible = m.withFieldType(before, "flexible_content");
   assert.equal(flexible.one_layout, true);
   assert.equal(flexible.layout, "flexible");
+  // A type change keeps the width and drops settings of the old type; messages store nothing.
+  const decorated = {...before, presentation:{width:50, placeholder:"x", format:"email"}};
+  assert.deepEqual(m.withFieldType(decorated, "button_group").presentation, {width:50, control:"button_group"});
+  const message = m.withFieldType(decorated, "message");
+  assert.deepEqual([message.required, message.public, message.presentation], [undefined, undefined, {width:50, control:"message"}]);
+  assert.equal("presentation" in m.withFieldType(before, "text"), false);
 });
 
 test("the type picker offers layouts only inside flexible content and no references in private groups", () => {
@@ -196,4 +208,37 @@ test("the Content types section lists types, Add new type, Field groups and Impo
     ["All types", "/admin/types", false], ["Add new type", "/admin/types/new", false],
     ["Field groups", "/admin/types/fields", true], ["Import and export", "/admin/types/tools", false]]);
   assert.equal(section.href, "/admin/types");
+});
+
+test("Tab rows edit whole runs of neighbouring fields, as ACF's Tab field does", () => {
+  const tab = (tabID, label = "Content", group = id(90), placement = "top") => ({group_id: group, id: tabID, label, placement});
+  const fields = [
+    {id: id(1), key: "intro", kind: "text"},
+    {id: id(2), key: "body", kind: "text", editor_tab: tab(id(91))},
+    {id: id(3), key: "image", kind: "text", editor_tab: tab(id(91))},
+    {id: id(4), key: "seo", kind: "text", editor_tab: tab(id(92), "SEO")},
+    {id: id(5), key: "notes", kind: "text"},
+  ];
+  assert.deepEqual(fields.map((_, index) => m.tabStartingAt(fields, index)?.label), [undefined, "Content", undefined, "SEO", undefined]);
+  // Renaming and placing reach every field of the tab or its set.
+  assert.deepEqual(m.renameEditorTab(fields, id(91), "Main").map(field => field.editor_tab?.label), [undefined, "Main", "Main", "SEO", undefined]);
+  assert.deepEqual(m.placeEditorTabs(fields, id(90), "left").map(field => field.editor_tab?.placement), [undefined, "left", "left", "left", undefined]);
+  // Removing a tab hands its fields to the tab before it, or to no tab.
+  const merged = m.removeEditorTab(fields, fields, 3);
+  assert.deepEqual(merged.map(field => field.editor_tab?.id), [undefined, id(91), id(91), id(91), undefined]);
+  const untabbed = m.removeEditorTab(fields, fields, 1);
+  assert.deepEqual(untabbed.map(field => field.editor_tab?.id), [undefined, undefined, undefined, id(92), undefined]);
+  assert.equal(Object.hasOwn(untabbed[1], "editor_tab"), false);
+  // Starting a tab splits the run it is in and joins that tab set.
+  const split = m.startEditorTab(fields, fields, 2, "Media", nextID);
+  assert.deepEqual(split.map(field => field.editor_tab?.label), [undefined, "Content", "Media", "SEO", undefined]);
+  assert.equal(split[2].editor_tab.group_id, id(90));
+  assert.notEqual(split[2].editor_tab.id, id(91));
+  // After the last tab, a new tab covers the field and joins the set before it.
+  const trailing = m.startEditorTab(fields, fields, 4, "More", nextID);
+  assert.deepEqual([trailing[4].editor_tab.label, trailing[4].editor_tab.group_id], ["More", id(90)]);
+  // Fields before any tab start a new set that covers only themselves, up to the next tab.
+  const leading = m.startEditorTab(fields, fields, 0, "Start", nextID);
+  assert.deepEqual(leading.map(field => field.editor_tab?.label), ["Start", "Content", "Content", "SEO", undefined]);
+  assert.equal(leading[0].editor_tab.group_id, id(90));
 });

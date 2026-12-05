@@ -1,8 +1,10 @@
-// One field of the field group builder: an ACF-style row (order, label, key, type) that opens to
-// its settings in sections: General, Validation, Presentation, Conditional logic and
-// Permissions. Every control keeps the name it had in the schema editor.
+// One field of the field group builder: an ACF-style row (handle, order, label with its row
+// actions, name, type) that opens to its settings in tabs: General, Validation, Presentation,
+// Conditional logic and Permissions. Containers show their sub-fields or layouts inside General.
+import {useRef, useState} from "react";
 import type {ReactNode} from "react";
-import type {Field} from "../../../api";
+import {Popover, SegmentedControl, Switch, TabPanels} from "@rcooler/react-admin";
+import type {Field, FieldPresentation} from "../../../api";
 import {ConditionalDefaultEditor} from "../../../conditional-field-defaults";
 import {useMessages} from "../../../desk-language";
 import {FieldDefaultEditor} from "../../../field-default";
@@ -10,8 +12,11 @@ import {schemaMessages} from "../../../schema-messages";
 import type {SchemaMessage} from "../../../schema-messages";
 import {typesMessages} from "../types-messages";
 import {ChoicesEditor, ConditionsEditor, EditorTabEditor, FieldEditRoles, FieldTypeSelect, labelOf} from "./field-settings";
-import type {FieldTypeID} from "./field-types";
+import {FieldTypeIcon} from "./field-icons";
+import {childrenOf, FieldTable, LayoutsEditor, useBuilder} from "./field-table";
+import {decoratedInput, fieldTypeOf, holdsValue} from "./field-types";
 import {canSearchField, hasTextEditor, nilID} from "./schema-model";
+import {TypePicker} from "./type-picker";
 
 const kinds = ["text", "integer", "decimal", "price", "boolean", "date", "instant", "reference", "json", "container"] as const;
 const textEditors = [
@@ -21,107 +26,149 @@ const textEditors = [
   ["code", "Code"],
   ["color", "Color picker"],
 ] as const;
+const widths = ["25", "33", "50", "66", "75", "100"] as const;
 
 export const fieldElementID = (field: Field) => `schema-field-${field.id}`;
 
-export interface FieldEditorProps {
-  field: Field;
-  index: number;
-  count: number;
-  type: FieldTypeID;
-  existing: boolean;
-  locked: boolean;
-  /** Search results are filtered: moving would reorder fields the reader cannot see. */
-  filtered: boolean;
-  open: boolean;
-  privateFields: boolean;
-  byID: ReadonlyMap<string, Field>;
-  containers: Field[];
-  depth: number;
-  canAdd: boolean;
-  /** Within a field group's section: whether the field can move up or down there. */
-  canMoveUp?: boolean;
-  canMoveDown?: boolean;
-  /** The "Field group" select of a top-level field in a content type with several groups. */
-  groupControl?: ReactNode;
-  onToggle: () => void;
-  patch: (changes: Partial<Field>) => void;
-  setType: (type: FieldTypeID) => void;
-  assignTab: (label: string, placement: "top" | "left") => void;
-  move: (offset: number) => void;
-  remove: () => void;
-  duplicate: () => void;
-  copyGroup: () => void;
-  addChild: () => void;
+/** A key from a label, as ACF writes one: lower case, words joined with underscores. */
+export function slugKey(label: string) {
+  return label.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "")
+    .trim().replace(/[\s-]+/g, "_").slice(0, 64);
 }
 
-export function FieldEditor(props: FieldEditorProps) {
-  const {field, index, count, type, existing, locked, filtered, open, privateFields, byID, containers, depth, canAdd} = props;
+function cleanPresentation(presentation: FieldPresentation): FieldPresentation | undefined {
+  const next = {...presentation};
+  for (const key of Object.keys(next) as (keyof FieldPresentation)[]) if (next[key] === undefined || next[key] === "") delete next[key];
+  return Object.keys(next).length ? next : undefined;
+}
+
+export interface FieldEditorProps {
+  field: Field;
+  order: number;
+  handle: ReactNode;
+  depth: number;
+  moveUp?: () => void;
+  moveDown?: () => void;
+  /** Starts a Tab row at this field, for the field and the rest of its run. */
+  startTab?: () => void;
+}
+
+export function FieldEditor({field, order, handle, depth, moveUp, moveDown, startTab}: FieldEditorProps) {
+  const builder = useBuilder();
   const t = useMessages(schemaMessages);
   const tt = useMessages(typesMessages);
+  const [tab, setTab] = useState("general");
+  const [picking, setPicking] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [keyTouched, setKeyTouched] = useState(!!field.key);
+  const moveButton = useRef<HTMLButtonElement>(null);
   const knownMessage = (detail: string) => Object.hasOwn(schemaMessages, detail) ? t(detail as SchemaMessage) : undefined;
+  const {byID, containers, locked, privateFields} = builder;
+  const existing = builder.existingIDs.has(field.id);
+  const type = fieldTypeOf(field, builder.pendingTypes.get(field.id));
   const fixed = locked || existing;
+  const open = builder.isOpen(field);
   const parentID = field.parent_id || nilID;
   const parent = byID.get(parentID);
   const insideFlexible = !!parent?.one_layout;
   const layoutChoice = field.kind === "container" && insideFlexible;
+  const presentation = field.presentation ?? {};
+  const setPresentation = (changes: Partial<FieldPresentation>) => builder.patch(field.id, {presentation: cleanPresentation({...presentation, ...changes})});
+  const patch = (changes: Partial<Field>) => builder.patch(field.id, changes);
+  const name = field.label || field.key || t("New field");
+  const keyName = field.key || t("field");
+  const message = type === "message";
+  const choiceType = type === "select" || type === "checkbox" || type === "radio" || type === "button_group" || !!field.choices?.length;
+  const singleChoice = type === "select" || type === "radio" || type === "button_group";
   const minimum = !field.reference_list ? "Minimum rows" : field.reference_editor === "image" ? "Minimum images" : "Minimum articles";
   const maximum = !field.reference_list ? "Maximum rows" : field.reference_editor === "image" ? "Maximum images" : "Maximum articles";
   const referenceMode = field.reference_list ? `${field.reference_editor}_list` : field.reference_editor ?? "";
-  const name = field.label || field.key || t("New field");
-  const keyName = field.key || t("field");
-  const choiceType = type === "select" || type === "checkbox" || !!field.choices?.length;
-  const childLabel = field.one_layout ? tt("Add layout") : tt("Add sub-field");
-  return <fieldset className={`ps-field ps-fg-field${open ? " is-open" : ""}`} id={fieldElementID(field)} tabIndex={-1}
-    style={{"--ps-fg-depth": depth} as React.CSSProperties}>
-    <legend className="visually-hidden">{name}</legend>
-    <div className="ps-fg-row">
-      <span className="ps-fg-order" aria-hidden="true">{index + 1}</span>
-      <div className="ps-fg-name">
-        <button type="button" className="ps-fg-toggle" aria-expanded={open} onClick={props.onToggle}>
-          <span className="ps-fg-label">{name}</span>
-          <span className="visually-hidden"> · {tt(open ? "Close field" : "Edit field")}</span>
-        </button>
-        {field.required && <span className="ps-fg-required">{t("Required")}</span>}
+  const valueChildren = childrenOf(builder.fields, field.id).filter(child => child.kind !== "container" && child.presentation?.control !== "message");
+
+  const general = <div className="ps-fg-rows">
+    <SettingRow label={tt("Field type")} hint={existing ? tt("A saved field keeps how its values are stored.") : undefined}>
+      <div className="ps-fg-inline">
+        <FieldTypeSelect value={type} insideFlexible={insideFlexible} references={!privateFields} fixed={fixed} disabled={locked}
+          onChange={next => builder.setType(field.id, next)}/>
+        {!fixed && <button type="button" className="rc-button" onClick={() => setPicking(true)}>
+          <FieldTypeIcon type="flexible_content" size={16}/> {tt("Browse fields")}</button>}
       </div>
-      <code className="ps-fg-key">{field.key || "—"}</code>
-      <span className="ps-fg-type">{tt(labelOf(type))}</span>
-    </div>
-    <div className="ps-fg-settings" hidden={!open}>
-      <section className="ps-fg-section" aria-label={tt("General")}>
-        <h4>{tt("General")}</h4>
-        <div className="ps-form-row">
-          <FieldTypeSelect value={type} insideFlexible={insideFlexible} references={!privateFields} fixed={fixed} disabled={locked} onChange={props.setType}/>
-          <label>{t("Label")}<input value={field.label ?? ""} disabled={locked} maxLength={320} onChange={event => props.patch({label: event.target.value || undefined})}/></label>
-          <label>{t("Key")}<input value={field.key} required disabled={locked} maxLength={128} onChange={event => props.patch({key: event.target.value})}/></label>
-        </div>
-        <label className="ps-fg-instructions">{tt("Instructions")}<textarea rows={2} maxLength={2000} value={field.instructions ?? ""} disabled={locked}
-          aria-describedby={`${fieldElementID(field)}-instructions-help`}
-          onChange={event => props.patch({instructions: event.target.value.trim() ? event.target.value : undefined})}/></label>
-        <p className="ps-muted" id={`${fieldElementID(field)}-instructions-help`}>{tt("Shown under the field for authors and editors.")}</p>
-        <div className="ps-fg-stored" role="group" aria-label={tt("Stored as")}>
-          <span className="ps-fg-caption" aria-hidden="true">{tt("Stored as")}</span>
-          <div className="ps-form-row">
-          <label>{t("Kind")}<select aria-label={t("Kind")} value={field.kind} disabled={fixed} onChange={event => props.patch({kind: event.target.value, layout: undefined,
+      <TypePicker open={picking} value={type} insideFlexible={insideFlexible} references={!privateFields}
+        onPick={next => { if (next !== type) builder.setType(field.id, next); }} onClose={() => setPicking(false)}/>
+    </SettingRow>
+    <SettingRow label={tt("Field label")} hint={tt("Shown on the edit screen.")}>
+      <input value={field.label ?? ""} disabled={locked} maxLength={320} aria-label={tt("Field label")}
+        onChange={event => {
+          const label = event.target.value;
+          patch(!existing && !keyTouched ? {label: label || undefined, key: slugKey(label)} : {label: label || undefined});
+        }}/>
+    </SettingRow>
+    <SettingRow label={tt("Field name")} hint={existing ? tt("Themes and the API use this name.") : tt("Used by themes and the API. It follows the label until you change it.")}>
+      <input className="ps-fg-mono" value={field.key} required disabled={locked} maxLength={128} aria-label={tt("Field name")}
+        onChange={event => { setKeyTouched(true); patch({key: event.target.value}); }}/>
+    </SettingRow>
+    {!message && <SettingRow label={tt("Instructions")} hint={tt("Shown under the field for authors and editors.")}>
+      <textarea rows={2} maxLength={2000} value={field.instructions ?? ""} disabled={locked} aria-label={tt("Instructions")}
+        onChange={event => patch({instructions: event.target.value.trim() ? event.target.value : undefined})}/>
+    </SettingRow>}
+    {message && <SettingRow label={tt("Message")} hint={tt("Editors see this text in place of a field. It stores no value.")}>
+      <textarea rows={3} maxLength={4000} value={presentation.message ?? ""} disabled={locked} aria-label={tt("Message")}
+        onChange={event => setPresentation({message: event.target.value || undefined})}/>
+    </SettingRow>}
+    {choiceType && (field.kind === "text" || field.choice_list) && <SettingRow label={tt("Choices")}>
+      <ChoicesEditor field={field} disabled={locked} update={choices => patch({choices, editor_default: undefined, conditional_defaults: undefined})}/>
+    </SettingRow>}
+    {type === "range" && <SettingRow label={tt("Range")} hint={existing ? tt("A saved range can only grow.") : undefined}>
+      <div className="ps-fg-inline">
+        {(["range_min", "range_max", "range_step"] as const).map(bound => <label key={bound}>{tt(bound === "range_min" ? "Minimum" : bound === "range_max" ? "Maximum" : "Step")}
+          <input inputMode="decimal" value={presentation[bound] ?? ""} disabled={locked} size={8}
+            onChange={event => setPresentation({[bound]: event.target.value.trim() || undefined})}/></label>)}
+      </div>
+    </SettingRow>}
+    {(type === "group" || type === "repeater" || type === "container") && <SettingRow label={tt("Sub fields")}>
+      <FieldTable rows={childrenOf(builder.fields, field.id)} parent={field.id} depth={depth + 1}
+        label={tt("Sub-fields of {label}", {label: name})} addLabel={tt("Add sub-field")}/>
+    </SettingRow>}
+    {type === "flexible_content" && <SettingRow label={tt("Layouts")} hint={tt("Each layout is a module editors can add. Its drawing and description appear in the module picker.")}>
+      <LayoutsEditor flexible={field} depth={depth}/>
+    </SettingRow>}
+    {holdsValue(type) && <SettingRow label={tt("Default value")}>
+      <FieldDefaultEditor field={field} disabled={locked} update={value => patch({editor_default: value})}/>
+      <ConditionalDefaultEditor field={field} definitions={byID} disabled={locked} update={rules => patch({conditional_defaults: rules})}/>
+    </SettingRow>}
+    {!privateFields && parentID === nilID && !message && <SettingRow label={tt("Translations")} hint={tt(translationHints[(field.translation_policy || "translated") as keyof typeof translationHints] ?? translationHints.translated)}>
+      <SegmentedControl label={tt("Translations")} size="small" disabled={locked} value={field.translation_policy || "translated"}
+        onChange={value => patch({translation_policy: value === "translated" ? undefined : value})}
+        options={[{value: "translated", label: t("Translate independently")}, {value: "copy_once", label: t("Copy once")},
+          {value: "shared", label: t("Share by edition")},
+          ...(!field.required && !field.min_rows ? [{value: "excluded", label: t("Source locale only")}] : [])]}/>
+    </SettingRow>}
+    <SettingRow label={tt("Advanced")}>
+      <details className="ps-fg-advanced">
+        <summary>{tt("Stored as")}</summary>
+        <div className="ps-fg-inline">
+          <label>{t("Kind")}<select aria-label={t("Kind")} value={field.kind} disabled={fixed} onChange={event => patch({kind: event.target.value, layout: undefined,
             min_rows: undefined, max_rows: undefined, layout_min_rows: undefined, layout_max_rows: undefined, max_length: undefined, text_editor: undefined,
             editor_default: undefined, conditional_defaults: undefined, reference_editor: undefined, reference_list: undefined, choices: undefined,
-            choice_list: undefined, one_layout: undefined, public: event.target.value === "reference" ? undefined : field.public})}>
+            choice_list: undefined, one_layout: undefined, presentation: presentation.width ? {width: presentation.width} : undefined,
+            public: event.target.value === "reference" ? undefined : field.public})}>
             {fixed ? <option value={field.kind}>{knownMessage(field.kind) ?? field.kind}</option>
               : kinds.filter(kind => !privateFields || kind !== "reference").map(kind => <option key={kind} value={kind}>{t(kind)}</option>)}
           </select></label>
-          {hasTextEditor(field) && <label>{t("Text editor")}<select aria-label={t("Text editor")} value={field.text_editor ?? ""} disabled={locked} onChange={event => {
-            const selection = textEditors.find(([value]) => value === event.target.value);
-            if (selection) props.patch({text_editor: selection[0] || undefined});
-          }}>
+          {hasTextEditor(field) && !presentation.format && !message && <label>{t("Text editor")}<select aria-label={t("Text editor")} value={field.text_editor ?? ""} disabled={locked}
+            onChange={event => {
+              const selection = textEditors.find(([value]) => value === event.target.value);
+              if (selection) patch({text_editor: selection[0] || undefined});
+            }}>
             {textEditors.map(([value, label]) => <option value={value} key={value}>{t(label)}</option>)}
           </select></label>}
           {field.kind === "reference" && <label>{t("Reference editor")}<select aria-label={t("Reference editor")} value={referenceMode} disabled={locked || (existing && field.reference_list)}
             onChange={event => {
               const mode = event.target.value;
               if (mode === "article_list" || mode === "image_list") {
-                props.patch({reference_editor: mode === "image_list" ? "image" : "article", reference_list: true, public: undefined});
+                patch({reference_editor: mode === "image_list" ? "image" : "article", reference_list: true, public: undefined});
               } else {
-                props.patch({reference_editor: mode === "article" || mode === "image" || mode === "file" ? mode : undefined,
+                patch({reference_editor: mode === "article" || mode === "image" || mode === "file" ? mode : undefined,
                   reference_list: undefined, min_rows: undefined, max_rows: undefined, public: undefined});
               }
             }}>
@@ -130,85 +177,192 @@ export function FieldEditor(props: FieldEditorProps) {
             {(!existing || field.reference_list) && <option value="image_list">{t("Ordered image gallery")}</option>}
             <option value="image">{t("Image version picker")}</option><option value="file">{t("File version picker")}</option>
           </select></label>}
-          {field.kind === "container" && <label>{t("Layout")}<input value={field.layout ?? ""} required disabled={locked || existing} onChange={event => props.patch({layout: event.target.value})}/></label>}
-          </div>
+          {field.kind === "container" && <label>{t("Layout")}<input value={field.layout ?? ""} required disabled={locked || existing} onChange={event => patch({layout: event.target.value})}/></label>}
         </div>
-        {choiceType && (field.kind === "text" || field.choice_list) &&
-          <ChoicesEditor field={field} disabled={locked} update={choices => props.patch({choices, editor_default: undefined, conditional_defaults: undefined})}/>}
-        <FieldDefaultEditor field={field} disabled={locked} update={value => props.patch({editor_default: value})}/>
-        <ConditionalDefaultEditor field={field} definitions={byID} disabled={locked} update={rules => props.patch({conditional_defaults: rules})}/>
-      </section>
-      <section className="ps-fg-section" aria-label={tt("Validation")}>
-        <h4>{tt("Validation")}</h4>
-        <div className="ps-form-row">
-          <label className="ps-checkbox"><input type="checkbox" checked={!!field.required} disabled={fixed || insideFlexible}
-            onChange={event => props.patch({required: event.target.checked || undefined})}/>{tt("Required")}</label>
-          {field.kind === "text" && <label>{t("Max length")}<input type="number" min={0} value={field.max_length || ""} disabled={locked || existing} onChange={event => props.patch({max_length: Number(event.target.value) || undefined})}/></label>}
-          {(field.kind === "container" || field.reference_list) && <>
-            {(!field.reference_list || existing) && <label>{t(minimum)}<input type="number" min={0} max={10000} value={field.min_rows || ""} disabled={locked || existing} onChange={event => props.patch({min_rows: Number(event.target.value) || undefined})}/></label>}
-            <label>{t(maximum)}<input type="number" min={0} max={10000} value={field.max_rows || ""} disabled={locked || existing} onChange={event => props.patch({max_rows: Number(event.target.value) || undefined})}/></label>
-          </>}
-          {layoutChoice && <>
-            <label>{t("Minimum rows of this layout")}<input type="number" min={0} max={field.layout_max_rows || 10000} value={field.layout_min_rows || ""}
-              disabled={locked || existing} onChange={event => props.patch({layout_min_rows: Number(event.target.value) || undefined})}/></label>
-            <label>{t("Maximum rows of this layout")}<input type="number" min={field.layout_min_rows || 0} max={10000} value={field.layout_max_rows || ""}
-              disabled={locked || existing} onChange={event => props.patch({layout_max_rows: Number(event.target.value) || undefined})}/></label>
-          </>}
-        </div>
-        {existing && <p className="ps-muted">{tt("Required can change only while the field is new.")}</p>}
-      </section>
-      <section className="ps-fg-section" aria-label={tt("Presentation")}>
-        <h4>{tt("Presentation")}</h4>
-        <div className="ps-form-row">
-          <label>{t("Parent")}<select aria-label={t("Parent")} value={parentID} disabled={fixed} onChange={event => {
-            const next = event.target.value;
-            const flexible = byID.get(next)?.one_layout;
-            props.patch({parent_id: next, layout_min_rows: flexible ? field.layout_min_rows : undefined,
-              layout_max_rows: flexible ? field.layout_max_rows : undefined, editor_tab: undefined, group: undefined});
-          }}>
-            {fixed ? <option value={parentID}>{parentID === nilID ? t("Top level") : parent?.label || parent?.key || parentID}</option> : <>
-              <option value={nilID}>{t("Top level")}</option>
-              {containers.map(other => other.id !== field.id && <option key={other.id} value={other.id}>{other.label || other.key || other.id}</option>)}
-            </>}
-          </select></label>
-          {props.groupControl}
-          {!insideFlexible && <EditorTabEditor field={field} disabled={locked} assign={props.assignTab}/>}
-        </div>
-        <div className="ps-actions">
-          {!privateFields && <label className="ps-checkbox"><input type="checkbox" checked={!!field.filterable} disabled={locked} onChange={event => props.patch({filterable: event.target.checked})}/> {t("Filterable")}</label>}
-          {!privateFields && (field.kind !== "reference" || field.reference_list) && <label className="ps-checkbox"><input type="checkbox" checked={!!field.public} disabled={locked} onChange={event => props.patch({public: event.target.checked})}/> {t("Public in themes")}</label>}
-          {!privateFields && canSearchField(field, byID) && <label className="ps-checkbox">
-            <input type="checkbox" checked={!!field.searchable} disabled={locked} onChange={event => props.patch({searchable: event.target.checked || undefined})}/>
-            {t("Include in reader search when placed in the article body")}
-          </label>}
-          {field.searchable && <p className="ps-muted">{t("Only published row blocks with public, unrestricted text are searchable.")}</p>}
-          {field.reference_list && field.reference_editor === "image" && field.public &&
-            <p className="ps-muted">{t("Prepare public inline images for this gallery.")}{parent && <> {t("Its parent fields must also be public in themes.")}</>}</p>}
-          {!privateFields && parentID === nilID && <label>{t("Translation policy")}
-            <select value={field.translation_policy || "translated"} disabled={locked} onChange={event => props.patch({translation_policy: event.target.value})}>
-              <option value="translated">{t("Translate independently")}</option><option value="copy_once">{t("Copy once")}</option>
-              <option value="shared">{t("Share by edition")}</option>{!field.required && !field.min_rows && <option value="excluded">{t("Source locale only")}</option>}
-            </select>
-          </label>}
-        </div>
-      </section>
-      <section className="ps-fg-section" aria-label={tt("Conditional logic")}>
-        <h4>{tt("Conditional logic")}</h4>
-        <ConditionsEditor field={field} definitions={byID} disabled={locked} update={conditions => props.patch({conditions})}/>
-      </section>
-      {!privateFields && <section className="ps-fg-section" aria-label={tt("Permissions")}>
-        <h4>{tt("Permissions")}</h4>
-        <FieldEditRoles field={field} disabled={locked} update={props.patch}/>
-      </section>}
-      <div className="ps-actions ps-fg-actions">
-        <button type="button" aria-label={t("Move {key} up", {key: keyName})} disabled={locked || filtered || !(props.canMoveUp ?? index > 0)} onClick={() => props.move(-1)}>↑</button>
-        <button type="button" aria-label={t("Move {key} down", {key: keyName})} disabled={locked || filtered || !(props.canMoveDown ?? index < count - 1)} onClick={() => props.move(1)}>↓</button>
-        {field.kind === "container" && <button type="button" disabled={locked || !canAdd} onClick={props.addChild}>{childLabel}</button>}
-        {field.kind === "container" && field.layout === "group" && !insideFlexible && !!field.key
-          ? <button type="button" disabled={locked || !canAdd} onClick={props.copyGroup}>{t("Copy as optional group")}</button>
-          : <button type="button" aria-label={tt("Duplicate {key}", {key: keyName})} disabled={locked || !canAdd || !field.key} onClick={props.duplicate}>{tt("Duplicate")}</button>}
-        {!existing && <button type="button" className="ps-quiet" disabled={locked} onClick={props.remove}>{t("Remove")}</button>}
+      </details>
+    </SettingRow>
+  </div>;
+
+  const validation = <div className="ps-fg-rows">
+    {holdsValue(type) && <SettingRow label={tt("Required")} hint={existing ? tt("Required can change only while the field is new.") : undefined}>
+      <Switch checked={!!field.required} disabled={fixed || insideFlexible} aria-label={tt("Required")} onText={tt("Yes")} offText={tt("No")}
+        onChange={checked => patch({required: checked || undefined})}/>
+    </SettingRow>}
+    {field.kind === "text" && !message && <SettingRow label={t("Max length")}>
+      <input type="number" min={0} value={field.max_length || ""} disabled={locked || existing} aria-label={t("Max length")}
+        onChange={event => patch({max_length: Number(event.target.value) || undefined})}/>
+    </SettingRow>}
+    {(field.kind === "container" || field.reference_list) && <SettingRow label={tt("Rows")}>
+      <div className="ps-fg-inline">
+        {(!field.reference_list || existing) && <label>{t(minimum)}<input type="number" min={0} max={10000} value={field.min_rows || ""} disabled={locked || existing}
+          onChange={event => patch({min_rows: Number(event.target.value) || undefined})}/></label>}
+        <label>{t(maximum)}<input type="number" min={0} max={10000} value={field.max_rows || ""} disabled={locked || existing}
+          onChange={event => patch({max_rows: Number(event.target.value) || undefined})}/></label>
       </div>
+    </SettingRow>}
+    {layoutChoice && <SettingRow label={tt("Rows of this layout")}>
+      <div className="ps-fg-inline">
+        <label>{t("Minimum rows of this layout")}<input type="number" min={0} max={field.layout_max_rows || 10000} value={field.layout_min_rows || ""}
+          disabled={locked || existing} onChange={event => patch({layout_min_rows: Number(event.target.value) || undefined})}/></label>
+        <label>{t("Maximum rows of this layout")}<input type="number" min={field.layout_min_rows || 0} max={10000} value={field.layout_max_rows || ""}
+          disabled={locked || existing} onChange={event => patch({layout_max_rows: Number(event.target.value) || undefined})}/></label>
+      </div>
+    </SettingRow>}
+    {!holdsValue(type) && field.kind !== "container" && <p className="ps-muted">{tt("Messages store no value, so they have nothing to validate.")}</p>}
+  </div>;
+
+  const presentationTab = <div className="ps-fg-rows">
+    <SettingRow label={tt("Width")} hint={tt("Fields share a row while their widths add up to 100%.")}>
+      <SegmentedControl label={tt("Width")} size="small" disabled={locked} value={String(presentation.width ?? 100)}
+        options={widths.map(width => ({value: width, label: `${width}%`}))}
+        onChange={value => setPresentation({width: value === "100" ? undefined : Number(value)})}/>
+    </SettingRow>
+    {singleChoice && <SettingRow label={tt("Show choices as")}>
+      <SegmentedControl label={tt("Show choices as")} size="small" disabled={locked} value={type}
+        options={[{value: "select", label: tt("Select")}, {value: "radio", label: tt("Radio buttons")}, {value: "button_group", label: tt("Button group")}]}
+        onChange={value => setPresentation({control: value === "select" ? undefined : value})}/>
+    </SettingRow>}
+    {type === "true_false" && <>
+      <SettingRow label={tt("Show as")}>
+        <SegmentedControl label={tt("Show as")} size="small" disabled={locked} value={presentation.control === "switch" ? "switch" : "checkbox"}
+          options={[{value: "switch", label: tt("Switch")}, {value: "checkbox", label: tt("Checkbox")}]}
+          onChange={value => setPresentation(value === "switch" ? {control: "switch"} : {control: undefined, on_text: undefined, off_text: undefined})}/>
+      </SettingRow>
+      {presentation.control === "switch" && <SettingRow label={tt("On and off text")}>
+        <div className="ps-fg-inline">
+          <label>{tt("On text")}<input value={presentation.on_text ?? ""} maxLength={32} disabled={locked} placeholder={tt("Yes")}
+            onChange={event => setPresentation({on_text: event.target.value || undefined})}/></label>
+          <label>{tt("Off text")}<input value={presentation.off_text ?? ""} maxLength={32} disabled={locked} placeholder={tt("No")}
+            onChange={event => setPresentation({off_text: event.target.value || undefined})}/></label>
+        </div>
+      </SettingRow>}
+    </>}
+    {decoratedInput(type) && <>
+      <SettingRow label={tt("Placeholder")}>
+        <input value={presentation.placeholder ?? ""} maxLength={128} disabled={locked} aria-label={tt("Placeholder")}
+          onChange={event => setPresentation({placeholder: event.target.value || undefined})}/>
+      </SettingRow>
+      <SettingRow label={tt("Prepend and append")} hint={tt("Short text joined to the input, such as a currency or a unit.")}>
+        <div className="ps-fg-inline">
+          <label>{tt("Prepend")}<input value={presentation.prepend ?? ""} maxLength={32} disabled={locked} size={10}
+            onChange={event => setPresentation({prepend: event.target.value || undefined})}/></label>
+          <label>{tt("Append")}<input value={presentation.append ?? ""} maxLength={32} disabled={locked} size={10}
+            onChange={event => setPresentation({append: event.target.value || undefined})}/></label>
+        </div>
+      </SettingRow>
+    </>}
+    {field.kind === "container" && !field.one_layout && <SettingRow label={tt("Row display")}>
+      <SegmentedControl label={tt("Row display")} size="small" disabled={locked} value={presentation.row_layout ?? "block"}
+        options={[{value: "block", label: tt("Block")}, {value: "table", label: tt("Table")}, {value: "row", label: tt("Row")}]}
+        onChange={value => setPresentation({row_layout: value === "block" ? undefined : value})}/>
+    </SettingRow>}
+    {field.kind === "container" && !field.one_layout && valueChildren.length > 0 && <SettingRow label={tt("Row summary")} hint={tt("The sub-field shown on a closed row.")}>
+      <select value={presentation.row_title ?? ""} disabled={locked} aria-label={tt("Row summary")}
+        onChange={event => setPresentation({row_title: event.target.value || undefined})}>
+        <option value="">{tt("Row number only")}</option>
+        {valueChildren.map(child => <option key={child.id} value={child.id}>{child.label || child.key}</option>)}
+      </select>
+    </SettingRow>}
+    {(type === "repeater" || type === "flexible_content") && <SettingRow label={tt("Button label")}>
+      <input value={presentation.button_label ?? ""} maxLength={64} disabled={locked} aria-label={tt("Button label")}
+        placeholder={tt(type === "repeater" ? "Add row" : "Add module")} onChange={event => setPresentation({button_label: event.target.value || undefined})}/>
+    </SettingRow>}
+    {!insideFlexible && <SettingRow label={tt("Tab")}>
+      <EditorTabEditor field={field} disabled={locked} assign={(label, placement) => builder.assignTab(field.id, label, placement)}/>
+    </SettingRow>}
+    {(builder.groupControl(field) || (!fixed && containers.length > 0)) && <SettingRow label={tt("Place")}>
+      <div className="ps-fg-inline">
+        {builder.groupControl(field)}
+        {!fixed && <label>{t("Parent")}<select aria-label={t("Parent")} value={parentID} disabled={fixed} onChange={event => {
+          const next = event.target.value;
+          const flexible = byID.get(next)?.one_layout;
+          patch({parent_id: next, layout_min_rows: flexible ? field.layout_min_rows : undefined,
+            layout_max_rows: flexible ? field.layout_max_rows : undefined, editor_tab: undefined, group: undefined});
+        }}>
+          <option value={nilID}>{t("Top level")}</option>
+          {containers.map(other => other.id !== field.id && <option key={other.id} value={other.id}>{other.label || other.key || other.id}</option>)}
+        </select></label>}
+      </div>
+    </SettingRow>}
+    {!privateFields && holdsValue(type) || field.kind === "container" && !privateFields ? <SettingRow label={tt("In themes")}>
+      <div className="ps-fg-checks">
+        <label className="ps-checkbox"><input type="checkbox" checked={!!field.filterable} disabled={locked} onChange={event => patch({filterable: event.target.checked})}/> {t("Filterable")}</label>
+        {(field.kind !== "reference" || field.reference_list) && <label className="ps-checkbox"><input type="checkbox" checked={!!field.public} disabled={locked} onChange={event => patch({public: event.target.checked})}/> {t("Public in themes")}</label>}
+        {canSearchField(field, byID) && <label className="ps-checkbox">
+          <input type="checkbox" checked={!!field.searchable} disabled={locked} onChange={event => patch({searchable: event.target.checked || undefined})}/>
+          {t("Include in reader search when placed in the article body")}
+        </label>}
+        {field.searchable && <p className="ps-muted">{t("Only published row blocks with public, unrestricted text are searchable.")}</p>}
+        {field.reference_list && field.reference_editor === "image" && field.public &&
+          <p className="ps-muted">{t("Prepare public inline images for this gallery.")}{parent && <> {t("Its parent fields must also be public in themes.")}</>}</p>}
+      </div>
+    </SettingRow> : null}
+  </div>;
+
+  const tabs = [
+    {key: "general", label: tt("General"), content: general},
+    {key: "validation", label: tt("Validation"), content: validation},
+    {key: "presentation", label: tt("Presentation"), content: presentationTab},
+    {key: "conditions", label: tt("Conditional logic"), content: <div className="ps-fg-rows ps-fg-pad">
+      <ConditionsEditor field={field} definitions={byID} disabled={locked} update={conditions => patch({conditions})}/></div>},
+    ...(!privateFields ? [{key: "permissions", label: tt("Permissions"), content: <div className="ps-fg-rows ps-fg-pad">
+      <FieldEditRoles field={field} disabled={locked} update={patch}/></div>}] : []),
+  ];
+
+  return <div className={`ps-fg-field${open ? " is-open" : ""}`} id={fieldElementID(field)} tabIndex={-1} data-depth={depth} role="group" aria-label={name}>
+    <div className="ps-fg-row">
+      <span className="ps-fg-handle">{handle}</span>
+      <span className="ps-fg-order" aria-hidden="true">{order}</span>
+      <div className="ps-fg-name">
+        <button type="button" className="ps-fg-toggle" aria-expanded={open} onClick={() => builder.toggle(field)}>
+          <span className="ps-fg-label">{name}</span>
+          {field.required && <span className="ps-fg-required" aria-label={t("Required")}> *</span>}
+          <span className="visually-hidden"> · {tt(open ? "Close field" : "Edit field")}</span>
+        </button>
+        <span className="ps-fg-row-actions">
+          <button type="button" className="ps-link" onClick={() => builder.toggle(field)}>{tt(open ? "Close" : "Edit")}</button>
+          {field.kind === "container" && field.layout === "group" && !insideFlexible && !!field.key
+            ? <button type="button" className="ps-link" disabled={locked || !builder.canAdd} onClick={() => builder.copyGroup(field)}>{t("Copy as optional group")}</button>
+            : <button type="button" className="ps-link" aria-label={tt("Duplicate {key}", {key: keyName})} disabled={locked || !builder.canAdd || !field.key}
+              onClick={() => builder.duplicate(field)}>{tt("Duplicate")}</button>}
+          <button type="button" className="ps-link" ref={moveButton} aria-expanded={moving} disabled={locked || builder.filtered}
+            onClick={() => setMoving(!moving)}>{tt("Move")}</button>
+          {!existing && <button type="button" className="ps-link ps-danger" disabled={locked} onClick={() => builder.remove(field)}>{tt("Delete")}</button>}
+        </span>
+        <Popover open={moving} anchorRef={moveButton} label={tt("Move {key}", {key: keyName})} onClose={() => setMoving(false)}>
+          <div className="ps-fg-move">
+            <button type="button" className="rc-button" disabled={!moveUp} onClick={() => { moveUp?.(); setMoving(false); }}>{t("Move {key} up", {key: keyName})}</button>
+            <button type="button" className="rc-button" disabled={!moveDown} onClick={() => { moveDown?.(); setMoving(false); }}>{t("Move {key} down", {key: keyName})}</button>
+            {startTab && <button type="button" className="rc-button" disabled={locked} onClick={() => { startTab(); setMoving(false); }}>{tt("Start a tab here")}</button>}
+            {builder.groupControl(field)}
+            {!fixed && <p className="ps-muted">{tt("To move it into a group, repeater or layout, open the field and choose a parent under Presentation.")}</p>}
+          </div>
+        </Popover>
+      </div>
+      <code className="ps-fg-key">{field.key || "—"}</code>
+      <span className="ps-fg-type"><FieldTypeIcon type={type}/>{tt(labelOf(type))}</span>
     </div>
-  </fieldset>;
+    {open && <div className="ps-fg-panel">
+      <TabPanels label={tt("Settings of {name}", {name})} tabs={tabs} current={tab} onSelect={setTab} keepMounted/>
+      <div className="ps-fg-panel-foot">
+        <button type="button" className="rc-button" onClick={() => builder.toggle(field)}>{tt("Close field")}</button>
+        <button type="button" className="ps-primary-outline btn btn-outline-primary btn-sm" disabled={locked || !builder.canAdd}
+          onClick={() => { builder.toggle(field); builder.addField(parentID, field); }}>{tt("Close and add field")}</button>
+      </div>
+    </div>}
+  </div>;
 }
+
+function SettingRow({label, hint, children}: {label: string; hint?: string; children: ReactNode}) {
+  return <div className="ps-fg-setting">
+    <div className="ps-fg-setting-label"><span>{label}</span>{hint && <small className="ps-muted">{hint}</small>}</div>
+    <div className="ps-fg-setting-control">{children}</div>
+  </div>;
+}
+
+const translationHints = {
+  translated: "Each language has its own value.",
+  copy_once: "A new translation starts with this value, then each language keeps its own.",
+  shared: "One value shared by every language of the edition.",
+  excluded: "Only the source language has this field.",
+} as const;

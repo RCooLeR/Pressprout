@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useRef} from "react";
 import type {ReactNode} from "react";
 import {DeskIcon} from "./desk-icons";
 import {useMessages} from "./desk-language";
@@ -9,13 +9,14 @@ export function AccountMenu({username, children}: {username: string; children: R
   const t = useMessages(usersMessages);
   const menu = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState(false);
 
+  // The listeners stay attached: the details element opens before React hears of it, and a click
+  // right after opening must still close it.
   useEffect(() => {
     const element = menu.current;
-    if (!open || !element) return;
+    if (!element) return;
     const dismissOutside = (event: Event) => {
-      if (event.target instanceof Node && !element.contains(event.target)) element.open = false;
+      if (element.open && event.target instanceof Node && !element.contains(event.target)) element.open = false;
     };
     document.addEventListener("pointerdown", dismissOutside);
     document.addEventListener("focusin", dismissOutside);
@@ -23,11 +24,9 @@ export function AccountMenu({username, children}: {username: string; children: R
       document.removeEventListener("pointerdown", dismissOutside);
       document.removeEventListener("focusin", dismissOutside);
     };
-  }, [open]);
+  }, []);
 
-  return <details className="ps-account-menu" ref={menu} onToggle={event => {
-    if (event.target === event.currentTarget) setOpen(event.currentTarget.open);
-  }} onKeyDown={event => {
+  return <details className="ps-account-menu" ref={menu} onKeyDown={event => {
     if (event.key !== "Escape" || !event.currentTarget.open || event.currentTarget.querySelector("dialog[open]")) return;
     event.preventDefault();
     event.currentTarget.open = false;
