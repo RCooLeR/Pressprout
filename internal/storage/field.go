@@ -69,6 +69,8 @@ type FieldDefinition struct {
 	Instructions string `json:"instructions,omitempty"`
 	// Group names the content type field group a top-level field appears in.
 	Group string `json:"group,omitempty"`
+	// Presentation is how the desk draws the field; see FieldPresentation.
+	Presentation FieldPresentation `json:"presentation,omitzero"`
 }
 
 // FieldValue is one occurrence in a revision's flat, parent-linked value tree.
@@ -205,6 +207,9 @@ func (schema *fieldSchema) prepare(fields []FieldDefinition) error {
 		if err := f.validateEditorDefault(f.EditorDefault, allowed); err != nil {
 			return err
 		}
+		if err := f.Presentation.validate(f); err != nil {
+			return err
+		}
 		byID[f.ID] = f
 		if f.Kind == "container" && (f.Layout == "" || len(f.Layout) > 64) {
 			return fmt.Errorf("%w: invalid container layout", ErrInvalid)
@@ -216,6 +221,9 @@ func (schema *fieldSchema) prepare(fields []FieldDefinition) error {
 			if err := f.validateConditionalDefaults(byID, schema.choices[f.ID]); err != nil {
 				return err
 			}
+		}
+		if err := f.Presentation.validateRelations(f, byID); err != nil {
+			return err
 		}
 		if f.TextEditor != "" && (f.Kind != "text" || (f.TextEditor != "textarea" && f.TextEditor != "code" && f.TextEditor != "html_source" && f.TextEditor != "color")) {
 			return fmt.Errorf("%w: unsupported text editor", ErrInvalid)
@@ -285,6 +293,9 @@ func validateValues(fields []FieldDefinition, values []FieldValue) ([]FieldValue
 		f, ok := defs[v.FieldID]
 		if !ok || v.ID == uuid.Nil || v.Kind != f.Kind || v.Ordinal < 0 {
 			return nil, fmt.Errorf("%w: invalid value identity or kind", ErrInvalid)
+		}
+		if f.Presentation.Control == "message" {
+			return nil, fmt.Errorf("%w: message fields store no value", ErrInvalid)
 		}
 		if _, ok := byID[v.ID]; ok {
 			return nil, fmt.Errorf("%w: duplicate value", ErrInvalid)
@@ -382,6 +393,9 @@ func validateValues(fields []FieldDefinition, values []FieldValue) ([]FieldValue
 					valid = validChoiceList(v.JSON, schema.choices[f.ID], f.MaxLength)
 				}
 				totalBytes += len(v.JSON) - rawBytes
+			}
+			if valid {
+				valid = f.Presentation.acceptsScalar(v, f.Required)
 			}
 			if !valid {
 				return nil, fmt.Errorf("%w: incompatible scalar", ErrInvalid)
