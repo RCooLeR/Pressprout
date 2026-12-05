@@ -19,10 +19,7 @@ var ErrResetLink = errors.New("password reset link is invalid or expired")
 // mailbox. The store calls makeMail only while reserving a fresh challenge.
 func (s *Service) RequestPasswordReset(ctx context.Context, site uuid.UUID, username, client string, makeMail func(email, token string) (storage.MailIntent, error)) error {
 	username = strings.ToLower(username)
-	policy, err := s.store.SignInPolicy(ctx, site)
-	if err != nil {
-		return err
-	}
+	policy := storage.SignInLimits
 	buckets := []storage.SignInBucket{storage.NewSignInBucket(site, "password-reset-source", clientAddress(client), policy.ResetSourceAttempts)}
 	if ValidUsername(username) {
 		buckets = append(buckets, storage.NewSignInBucket(site, "password-reset-account", username, policy.ResetAccountAttempts))
@@ -43,10 +40,7 @@ func (s *Service) RequestPasswordReset(ctx context.Context, site uuid.UUID, user
 // ResetPassword spends the password hashing budget only after a cheap indexed
 // challenge check. Consumption rechecks everything after hashing under lock.
 func (s *Service) ResetPassword(ctx context.Context, site uuid.UUID, token, password, client string, makeNotice func(email string) (storage.MailIntent, error)) error {
-	policy, err := s.store.SignInPolicy(ctx, site)
-	if err != nil {
-		return err
-	}
+	policy := storage.SignInLimits
 	source := storage.NewSignInBucket(site, "password-reset-confirm", clientAddress(client), policy.ResetConfirmAttempts)
 	if err := s.reserveRecoveryAttempts(ctx, site, policy, client, source); err != nil {
 		return err

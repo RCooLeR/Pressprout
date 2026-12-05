@@ -78,49 +78,30 @@ func TestSecurityHTTPContract(t *testing.T) {
 			request("GET", path, "", "", nil, 401)
 			request("GET", path, editor, "", nil, 403)
 		}
-		request("PUT", "/api/v1/security/sign-in-limits", editor, `"0"`, storage.DefaultSignInPolicy(), 403)
 		request("DELETE", "/api/v1/security/lockouts/"+editorID.String(), editor, "", nil, 403)
 		request("POST", "/api/v1/security/ip-rules", editor, "", map[string]string{"network": "198.51.100.0/24", "action": "block"}, 403)
 		request("DELETE", "/api/v1/security/ip-rules/"+uuid.NewString(), editor, "", nil, 403)
 	})
 
-	var policyVersion int64
 	t.Run("sign-in limits", func(t *testing.T) {
-		reply := request("GET", "/api/v1/security/sign-in-limits", operator, "", nil, 200)
 		var limits struct {
-			Policy   storage.SignInPolicy `json:"policy"`
-			Defaults storage.SignInPolicy `json:"defaults"`
-			Fixed    []struct {
+			Limits []struct {
 				Scope         string `json:"scope"`
 				Attempts      int    `json:"attempts"`
 				WindowMinutes int    `json:"window_minutes"`
-			} `json:"fixed"`
+			} `json:"limits"`
 		}
-		decodeBody(reply, &limits)
-		if reply.Header().Get("ETag") != `"0"` || limits.Policy != storage.DefaultSignInPolicy() || limits.Defaults != limits.Policy ||
-			len(limits.Fixed) != 5 || limits.Fixed[0].Scope != "oidc-source" || limits.Fixed[0].Attempts != 40 || limits.Fixed[0].WindowMinutes != 15 {
-			t.Fatalf("unexpected limits %+v (ETag %s)", limits, reply.Header().Get("ETag"))
+		decodeBody(request("GET", "/api/v1/security/sign-in-limits", operator, "", nil, 200), &limits)
+		if len(limits.Limits) != 10 || limits.Limits[0].Scope != "account" || limits.Limits[0].Attempts != 10 || limits.Limits[0].WindowMinutes != 15 ||
+			limits.Limits[5].Scope != "oidc-source" || limits.Limits[5].Attempts != 40 {
+			t.Fatalf("unexpected limits %+v", limits)
 		}
-		body := map[string]int{"window_minutes": 15, "account_attempts": 3, "source_attempts": 40, "reset_account_attempts": 5, "reset_source_attempts": 30, "reset_confirm_attempts": 40}
-		request("PUT", "/api/v1/security/sign-in-limits", operator, "", body, 428)
-		body["account_attempts"] = 2
-		request("PUT", "/api/v1/security/sign-in-limits", operator, `"0"`, body, 422)
-		body["account_attempts"] = 3
-		reply = request("PUT", "/api/v1/security/sign-in-limits", operator, `"0"`, body, 200)
-		decodeBody(reply, &limits)
-		if reply.Header().Get("ETag") != `"1"` || limits.Policy.AccountAttempts != 3 || limits.Policy.UpdatedBy != operatorID {
-			t.Fatalf("unexpected saved limits %+v", limits.Policy)
-		}
-		reply = request("PUT", "/api/v1/security/sign-in-limits", operator, `"0"`, body, 409)
-		if reply.Header().Get("ETag") != `"1"` {
-			t.Fatal("a stale save did not report the current version")
-		}
-		policyVersion = 1
+		request("PUT", "/api/v1/security/sign-in-limits", operator, `"0"`, map[string]int{"account_attempts": 3}, 405)
 	})
 
-	t.Run("lockouts follow the saved limits", func(t *testing.T) {
+	t.Run("lockouts follow the limits", func(t *testing.T) {
 		// The editor's first sign-in above already counted one attempt.
-		for attempt := range 2 {
+		for attempt := range storage.SignInLimits.AccountAttempts - 1 {
 			if status := signIn("203.0.113.20", "security-editor", "wrong"); status != 401 {
 				t.Fatalf("attempt %d answered %d", attempt+1, status)
 			}
@@ -141,7 +122,7 @@ func TestSecurityHTTPContract(t *testing.T) {
 		}
 		decodeBody(request("GET", "/api/v1/security/lockouts", operator, "", nil, 200), &report)
 		if len(report.Accounts) != 1 || report.Accounts[0].UserID != editorID || report.Accounts[0].Username != "security-editor" ||
-			report.Accounts[0].Scope != "account" || report.Accounts[0].Limit != 3 || report.Scopes["account"] != 1 || report.Scopes["source"] != 0 {
+			report.Accounts[0].Scope != "account" || report.Accounts[0].Limit != storage.SignInLimits.AccountAttempts || report.Scopes["account"] != 1 || report.Scopes["source"] != 0 {
 			t.Fatalf("unexpected lockouts %+v", report)
 		}
 		request("DELETE", "/api/v1/security/lockouts/not-a-uuid", operator, "", nil, 400)
@@ -233,24 +214,22 @@ func TestSecurityHTTPContract(t *testing.T) {
 	})
 
 	t.Run("allow-listed networks skip the per-address sign-in limit", func(t *testing.T) {
-		body := map[string]int{"window_minutes": 15, "account_attempts": 100, "source_attempts": 5, "reset_account_attempts": 5, "reset_source_attempts": 30, "reset_confirm_attempts": 40}
-		request("PUT", "/api/v1/security/sign-in-limits", operator, `"`+strconv.FormatInt(policyVersion, 10)+`"`, body, 200)
 		var office struct {
 			ID uuid.UUID `json:"id"`
 		}
 		decodeBody(request("POST", "/api/v1/security/ip-rules", operator, "", map[string]any{"network": "198.51.100.0/28", "action": "allow"}, 201), &office)
-		for attempt := range 7 {
+		for attempt := range storage.SignInLimits.SourceAttempts + 2 {
 			if status := signIn("198.51.100.7", "ghost-"+strconv.Itoa(attempt), "wrong"); status != 401 {
 				t.Fatalf("allow-listed attempt %d answered %d", attempt+1, status)
 			}
 		}
 		request("DELETE", "/api/v1/security/ip-rules/"+office.ID.String(), operator, "", nil, 204)
-		for attempt := range 5 {
+		for attempt := range storage.SignInLimits.SourceAttempts {
 			if status := signIn("198.51.100.7", "phantom-"+strconv.Itoa(attempt), "wrong"); status != 401 {
 				t.Fatalf("attempt %d answered %d", attempt+1, status)
 			}
 		}
-		if status := signIn("198.51.100.7", "phantom-6", "wrong"); status != http.StatusTooManyRequests {
+		if status := signIn("198.51.100.7", "phantom-last", "wrong"); status != http.StatusTooManyRequests {
 			t.Fatalf("the per-address limit answered %d", status)
 		}
 		var report struct {

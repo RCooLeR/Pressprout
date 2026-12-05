@@ -84,7 +84,7 @@ type Session struct {
 	ExpiresAt time.Time
 }
 
-// Attempt limits come from the site's sign-in policy (storage.SignInPolicy).
+// Attempt limits are storage.SignInLimits, the same for every site.
 const sessionLifetime = 8 * time.Hour
 
 var usernamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
@@ -141,10 +141,7 @@ func (s *Service) verifyLocalPassword(ctx context.Context, siteID uuid.UUID, use
 		return storage.UserCredential{}, ErrCredentials
 	}
 	username = strings.ToLower(username)
-	policy, err := s.store.SignInPolicy(ctx, siteID)
-	if err != nil {
-		return storage.UserCredential{}, err
-	}
+	policy := storage.SignInLimits
 	var buckets []storage.SignInBucket
 	if len(clientKey) == 1 {
 		// Reserve the source bucket first so one address cannot create unlimited

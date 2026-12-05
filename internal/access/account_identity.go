@@ -120,10 +120,7 @@ func (s *Service) RequestRecoveryEmail(ctx context.Context, p Principal, passwor
 	}
 	// Each request sends mail to an address the holder chooses: keep a
 	// separate, small budget per account on top of the password attempts.
-	policy, err := s.store.SignInPolicy(ctx, p.SiteID)
-	if err != nil {
-		return time.Time{}, err
-	}
+	policy := storage.SignInLimits
 	bucket := storage.NewSignInBucket(p.SiteID, "recovery-address-account", p.UserID.String(), recoveryAddressAttempts)
 	if err := s.reserveRecoveryAttempts(ctx, p.SiteID, policy, client, bucket); err != nil {
 		return time.Time{}, err
@@ -152,10 +149,7 @@ func (s *Service) RequestRecoveryEmail(ctx context.Context, p Principal, passwor
 // no session: the link proves control of the new mailbox, and the holder's
 // password was checked when the link was sent.
 func (s *Service) ConfirmRecoveryEmail(ctx context.Context, site uuid.UUID, token, client string) error {
-	policy, err := s.store.SignInPolicy(ctx, site)
-	if err != nil {
-		return err
-	}
+	policy := storage.SignInLimits
 	source := storage.NewSignInBucket(site, "recovery-address-confirm", clientAddress(client), recoveryConfirmAttempts)
 	if err := s.reserveRecoveryAttempts(ctx, site, policy, client, source); err != nil {
 		return err
@@ -164,7 +158,7 @@ func (s *Service) ConfirmRecoveryEmail(ctx context.Context, site uuid.UUID, toke
 	if !ok {
 		return ErrRecoveryLink
 	}
-	err = s.store.ConfirmRecoveryEmail(ctx, site, digest)
+	err := s.store.ConfirmRecoveryEmail(ctx, site, digest)
 	if errors.Is(err, storage.ErrNotFound) {
 		return ErrRecoveryLink
 	}

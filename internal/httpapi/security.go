@@ -22,7 +22,6 @@ import (
 // (/api/v1/security/aegrail-gate) when the build and the server enable it.
 func (a *API) registerSecurity() {
 	a.mux.HandleFunc("GET /api/v1/security/sign-in-limits", a.auth(a.signInLimits))
-	a.mux.HandleFunc("PUT /api/v1/security/sign-in-limits", a.auth(a.signInLimits))
 	a.mux.HandleFunc("GET /api/v1/security/lockouts", a.auth(a.signInLockouts))
 	a.mux.HandleFunc("DELETE /api/v1/security/lockouts/{id}", a.auth(a.clearSignInLockout))
 	a.mux.HandleFunc("GET /api/v1/security/authenticators", a.auth(a.authenticatorAdoption))
@@ -46,72 +45,17 @@ type fixedSignInLimit struct {
 	WindowMinutes int    `json:"window_minutes"`
 }
 
-type signInLimitsView struct {
-	Policy   storage.SignInPolicy `json:"policy"`
-	Defaults storage.SignInPolicy `json:"defaults"`
-	Fixed    []fixedSignInLimit   `json:"fixed"`
-}
-
-func signInLimitsBody(policy storage.SignInPolicy) signInLimitsView {
-	view := signInLimitsView{Policy: policy, Defaults: storage.DefaultSignInPolicy(), Fixed: []fixedSignInLimit{}}
-	for _, limit := range storage.FixedSignInLimits() {
-		view.Fixed = append(view.Fixed, fixedSignInLimit{limit.Scope, limit.Attempts, int(limit.Window / time.Minute)})
-	}
-	return view
-}
-
-// signInLimits reads and edits the attempt limits of password sign-in and
-// account recovery. Version 0 is the built-in default before the first save.
+// signInLimits lists the attempt limits of sign-in, account recovery, linked
+// sign-in and password-protected articles and downloads. They are built in.
 func (a *API) signInLimits(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !securityOperator(w, p) {
 		return
 	}
-	ctx := r.Context()
-	if r.Method != http.MethodPut {
-		policy, err := a.store.SignInPolicy(ctx, a.siteID)
-		if err != nil {
-			failure(w, err)
-			return
-		}
-		w.Header().Set("ETag", versionTag(policy.Version))
-		writeJSON(w, http.StatusOK, signInLimitsBody(policy))
-		return
+	limits := []fixedSignInLimit{}
+	for _, limit := range storage.AllSignInLimits() {
+		limits = append(limits, fixedSignInLimit{limit.Scope, limit.Attempts, int(limit.Window / time.Minute)})
 	}
-	expected, ok := requiredVersion(w, r, 0, "sign-in limits")
-	if !ok {
-		return
-	}
-	var input struct {
-		WindowMinutes        int `json:"window_minutes"`
-		AccountAttempts      int `json:"account_attempts"`
-		SourceAttempts       int `json:"source_attempts"`
-		ResetAccountAttempts int `json:"reset_account_attempts"`
-		ResetSourceAttempts  int `json:"reset_source_attempts"`
-		ResetConfirmAttempts int `json:"reset_confirm_attempts"`
-	}
-	if !decode(w, r, &input, 1<<10) {
-		return
-	}
-	policy := storage.SignInPolicy{WindowMinutes: input.WindowMinutes, AccountAttempts: input.AccountAttempts, SourceAttempts: input.SourceAttempts,
-		ResetAccountAttempts: input.ResetAccountAttempts, ResetSourceAttempts: input.ResetSourceAttempts, ResetConfirmAttempts: input.ResetConfirmAttempts}
-	if !policy.Valid() {
-		problem(w, http.StatusUnprocessableEntity, "sign-in-limits", "Choose a window of 1 to 1440 minutes and limits within the documented bounds.")
-		return
-	}
-	saved, err := a.store.SetSignInPolicy(ctx, a.siteID, p.UserID, expected, policy)
-	if errors.Is(err, storage.ErrConflict) {
-		if current, readErr := a.store.SignInPolicy(ctx, a.siteID); readErr == nil {
-			w.Header().Set("ETag", versionTag(current.Version))
-		}
-		problem(w, http.StatusConflict, "stale", "Sign-in limits have changed. Reload them before saving again.")
-		return
-	}
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	w.Header().Set("ETag", versionTag(saved.Version))
-	writeJSON(w, http.StatusOK, signInLimitsBody(saved))
+	writeJSON(w, http.StatusOK, map[string]any{"limits": limits})
 }
 
 type lockedAccount struct {

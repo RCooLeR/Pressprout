@@ -134,7 +134,7 @@ export function SecurityLogin({session, onBusy}: {session: Session; onBusy: (bus
       <aside className="ps-security-aside">
         <PostBox title={t("Attempt limits")}>
           <p className="ps-security-note">{t("Sign-in and password recovery limits decide when accounts and addresses are locked out.")}</p>
-          <a className="rc-button" href={deskHref("security/rate-limits")}>{t("Edit the limits")}</a>
+          <a className="rc-button" href={deskHref("security/rate-limits")}>{t("Rate limits")}</a>
         </PostBox>
         <PostBox title={t("Aegrail Gate brute-force protection")}>
           {session.aegrail_gate ? <GateBruteForce gate={gate}/> : <GateUnavailable/>}

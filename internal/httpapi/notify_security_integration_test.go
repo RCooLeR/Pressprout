@@ -47,7 +47,7 @@ func TestNotifySecurityHTTPContract(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	identity := access.New(store)
 	operatorPassword, editorPassword := uuid.NewString(), uuid.NewString()
-	operatorID, err := identity.CreateUser(ctx, site, "notify-admin", operatorPassword, access.Admin, "", uuid.Nil, true)
+	_, err := identity.CreateUser(ctx, site, "notify-admin", operatorPassword, access.Admin, "", uuid.Nil, true)
 	must(err)
 	editorID, err := identity.CreateUser(ctx, site, "notify-editor", editorPassword, access.Editor, "en", uuid.Nil, false)
 	must(err)
@@ -244,10 +244,8 @@ func TestNotifySecurityHTTPContract(t *testing.T) {
 			t.Fatalf("sign-in device cookie: %d %+v", res.Code, device)
 		}
 
-		_, err := store.SetSignInPolicy(ctx, site, operatorID, 0, storage.SignInPolicy{WindowMinutes: 15, AccountAttempts: 3, SourceAttempts: 40,
-			ResetAccountAttempts: 5, ResetSourceAttempts: 30, ResetConfirmAttempts: 40})
-		must(err)
-		for i := range 4 {
+		limit := storage.SignInLimits.AccountAttempts
+		for i := range limit + 1 {
 			raw, _ := json.Marshal(map[string]string{"username": "notify-target", "password": "wrong-password-" + uuid.NewString()})
 			req := httptest.NewRequest("POST", origin.String()+"/api/v1/session", bytes.NewReader(raw))
 			req.Header.Set("Origin", origin.String())
@@ -255,7 +253,7 @@ func TestNotifySecurityHTTPContract(t *testing.T) {
 			req.RemoteAddr = "198.51.100.20:4000"
 			res := httptest.NewRecorder()
 			api.ServeHTTP(res, req)
-			if want := map[bool]int{true: 429, false: 401}[i == 3]; res.Code != want {
+			if want := map[bool]int{true: 429, false: 401}[i == limit]; res.Code != want {
 				t.Fatalf("attempt %d: %d", i, res.Code)
 			}
 		}

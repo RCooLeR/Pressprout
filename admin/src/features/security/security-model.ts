@@ -49,16 +49,6 @@ export function whole(value: string, min: number, max: number): number {
   return number >= min && number <= max ? number : NaN;
 }
 
-/** The sign-in policy's fields with their bounds, in screen order. */
-export const signInFields = [
-  {key: "window_minutes", min: 1, max: 1440},
-  {key: "account_attempts", min: 3, max: 100},
-  {key: "source_attempts", min: 5, max: 1000},
-  {key: "reset_account_attempts", min: 1, max: 100},
-  {key: "reset_source_attempts", min: 5, max: 1000},
-  {key: "reset_confirm_attempts", min: 5, max: 1000},
-] as const;
-
 /** Gate's own bounds for its traffic controls (Protection.validate in Aegrail Gate). */
 export const gateRateFields = [
   {key: "requests_per_minute", min: 1, max: 100000},
