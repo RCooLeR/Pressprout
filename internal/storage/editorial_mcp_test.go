@@ -28,7 +28,9 @@ func TestEditorialMCPContract(t *testing.T) {
 			t.Fatalf("got %v, want %v", err, expected)
 		}
 	}
-	migrateUpgradeFixture(t, ctx, engine, dsn, 152)
+	// The MCP service runs on the fully upgraded site, and account creation
+	// itself needs the current schema (it notifies through site mail settings).
+	must(Migrate(ctx, engine, dsn))
 	user := func(name, role, locale string, first bool) uuid.UUID {
 		t.Helper()
 		id, err := store.CreateSiteUser(ctx, site, name, "fixture-verifier", UserGrant{Role: role, Locale: locale}, first)
@@ -39,9 +41,6 @@ func TestEditorialMCPContract(t *testing.T) {
 	editor := user("mcp-editor", "editor", "en", false)
 	reviewer := user("mcp-reviewer", "editor", "", false)
 	outOfScope := user("mcp-translator", "translator", "uk", false)
-	// The current MCP service operates on the fully upgraded site, including
-	// search data. Retain the accounts created on the predecessor schema.
-	must(Migrate(ctx, engine, dsn))
 	must(store.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: kind, Namespace: "mcp", Key: "article", Label: "Article"}))
 	create := CreateDraftInput{SiteID: site, TypeID: kind, ContentID: uuid.New(),
 		OwnerID: editor, EditorID: editor, Locale: "en", Title: "Test article",
