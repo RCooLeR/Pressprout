@@ -576,7 +576,8 @@
     "Preview width": "Preview leveys",
     "Desktop": "Desktopin kanssa",
     "Mobile": "Mobiili",
-    "{count} / {limit} characters": "{count} / {limit} merkkiä"
+    "{count} / {limit} characters": "{count} / {limit} merkkiä",
+    "Only accounts with the SEO capability change these fields.": "Vain tilit, joilla on SEO-oikeus, muuttavat näitä kenttiä."
   },
   "block-messages": {
     "Add media": "Lisää mediaa",
@@ -1338,7 +1339,8 @@
     "The search description changed in your working draft.": "Hakulomake on muuttunut työluonnoksessasi.",
     "The cover image changed in your working draft.": "Kuvan kuva muuttui työluonnoksessasi.",
     "The proposed image is unavailable as a cover.": "Esitetty kuva ei ole saatavilla kannen muodossa.",
-    "The request could not be completed.": "Pyyntöä ei voitu täydentää."
+    "The request could not be completed.": "Pyyntöä ei voitu täydentää.",
+    "Only accounts with the SEO capability change these fields.": "Vain tilit, joilla on SEO-oikeus, muuttavat näitä kenttiä."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

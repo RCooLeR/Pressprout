@@ -594,8 +594,12 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const labels = useAdminPatternLabels();
   const e = useMessages(editorMessages);
   const tx = useMessages(taxonomyMessages);
+  // Whoever edits SEO edits all SEO fields; an author without seo sees them read-only, and the
+  // server refuses a save that changes them.
+  const editsSEO = can(session, "content") && can(session, "seo");
   const seo = useSEOBox({draft, articleID:article?.content_id, path:article?.path, origin:session.public_origin,
-    disabled:!can(session, "content") || locked, focusEditable:can(session, "content") && !locked, sectionOnly:reusableSection,
+    disabled:!editsSEO || locked, readOnlySEO:can(session, "content") && !can(session, "seo"),
+    focusEditable:can(session, "seo") && !locked, sectionOnly:reusableSection,
     onChange:body => set("body",body), onReveal:() => boxes.expand("seo")});
   // A 404 report opens the redirect form in Article tools; a review or a finding opens the workflow box.
   useEffect(() => { if (redirectPath) boxes.expand("tools"); }, [redirectPath]);

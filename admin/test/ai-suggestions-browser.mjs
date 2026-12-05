@@ -13,7 +13,7 @@ test("AI review requires consent and individual application, preserving edits an
       {id:"10000000-0000-4000-8000-000000000003",type:"core.image",version:1,attrs:{version_id:"10000000-0000-4000-8000-000000000004",alt:"Saved image alt",caption:"Saved image caption"}},
     ]}};
   const session = {username:"editor", role:"editor", site_id:"20000000-0000-4000-8000-000000000001",
-    user_id:"20000000-0000-4000-8000-000000000002", capabilities:["content"], ai_assistance:true};
+    user_id:"20000000-0000-4000-8000-000000000002", capabilities:["content","seo"], ai_assistance:true};
   const {outputFiles} = await build({stdin:{contents:`
     import React, {useState} from "react";
     import {createRoot} from "react-dom/client";

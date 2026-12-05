@@ -613,7 +613,8 @@
     "Preview width": "Preview lebar",
     "Desktop": "Desktop yang",
     "Mobile": "Mobile yang",
-    "{count} / {limit} characters": "{count} / {limit} Karakteristik"
+    "{count} / {limit} characters": "{count} / {limit} Karakteristik",
+    "Only accounts with the SEO capability change these fields.": "Hanya akun dengan kemampuan SEO yang mengubah kolom ini."
   },
   "block-messages": {
     "Add media": "Tambah media",
@@ -1370,7 +1371,8 @@
     "The search description changed in your working draft.": "Tanda-tanda pencarian berubah dalam rancangan kerja Anda.",
     "The cover image changed in your working draft.": "Gambar sampul berubah dalam draft kerja Anda.",
     "The proposed image is unavailable as a cover.": "Gambar yang diusulkan tidak tersedia sebagai cover.",
-    "The request could not be completed.": "Permohonan tidak dapat diselesaikan."
+    "The request could not be completed.": "Permohonan tidak dapat diselesaikan.",
+    "Only accounts with the SEO capability change these fields.": "Hanya akun dengan kemampuan SEO yang mengubah kolom ini."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

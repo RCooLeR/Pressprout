@@ -576,7 +576,8 @@
     "Preview width": "Forhåndsvisning bredde",
     "Desktop": "- Desktop",
     "Mobile": "Mobilen",
-    "{count} / {limit} characters": "{count} / {limit} tegn"
+    "{count} / {limit} characters": "{count} / {limit} tegn",
+    "Only accounts with the SEO capability change these fields.": "Bare kontoer med SEO-rettigheten endrer disse feltene."
   },
   "block-messages": {
     "Add media": "Legg til medier",
@@ -1338,7 +1339,8 @@
     "The search description changed in your working draft.": "Søkebeskrivelsen endret seg i arbeidsutkastet ditt.",
     "The cover image changed in your working draft.": "Bildet er endret i ditt arbeidsopplegg.",
     "The proposed image is unavailable as a cover.": "Bildet er ikke tilgjengelig som cover.",
-    "The request could not be completed.": "Anmodningen kunne ikke fullføres."
+    "The request could not be completed.": "Anmodningen kunne ikke fullføres.",
+    "Only accounts with the SEO capability change these fields.": "Bare kontoer med SEO-rettigheten endrer disse feltene."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

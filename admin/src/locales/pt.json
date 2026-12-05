@@ -576,7 +576,8 @@
     "Preview width": "Previsão de largura",
     "Desktop": "Desktop em",
     "Mobile": "móvel",
-    "{count} / {limit} characters": "{count} / {limit} caracteres"
+    "{count} / {limit} characters": "{count} / {limit} caracteres",
+    "Only accounts with the SEO capability change these fields.": "Só as contas com a capacidade de SEO alteram estes campos."
   },
   "block-messages": {
     "Add media": "Adicionar mídia",
@@ -1343,7 +1344,8 @@
     "The search description changed in your working draft.": "A descrição da pesquisa mudou no seu projeto de trabalho.",
     "The cover image changed in your working draft.": "A imagem de capa mudou em seu projeto de trabalho.",
     "The proposed image is unavailable as a cover.": "A imagem proposta não está disponível como capa.",
-    "The request could not be completed.": "O pedido não pôde ser completado."
+    "The request could not be completed.": "O pedido não pôde ser completado.",
+    "Only accounts with the SEO capability change these fields.": "Só as contas com a capacidade de SEO alteram estes campos."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

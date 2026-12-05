@@ -21,6 +21,8 @@ const seoSuggestionFields = [
   {field:"twitter_title", key:"twitter_title", label:"Twitter title override", limit:256},
   {field:"twitter_description", key:"twitter_description", label:"Twitter description override", limit:512},
 ] as const;
+/** Search and social overrides, which only an account with the seo capability changes. */
+export const isSEOSuggestion = (field: string) => seoSuggestionFields.some(candidate => candidate.field === field);
 export const suggestionByteLimit = (field: string) => field === "title" ? 1024 : field.endsWith(":alt") ? 2048 : seoSuggestionFields.find(candidate => candidate.field === field)?.limit ?? 8192;
 export const suggestionSourceTooLong = (field: SuggestionField) => encoder.encode(field.value).length > suggestionByteLimit(field.field);
 

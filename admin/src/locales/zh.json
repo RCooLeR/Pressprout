@@ -613,7 +613,8 @@
     "Preview width": "预览宽度",
     "Desktop": "桌面",
     "Mobile": "移动",
-    "{count} / {limit} characters": "{count} / {limit} 字符"
+    "{count} / {limit} characters": "{count} / {limit} 字符",
+    "Only accounts with the SEO capability change these fields.": "只有拥有 SEO 能力的账户才能更改这些字段。"
   },
   "block-messages": {
     "Add media": "添加媒体",
@@ -1370,7 +1371,8 @@
     "The search description changed in your working draft.": "搜索描述在您的工作草案中发生了变化。",
     "The cover image changed in your working draft.": "你的工作草案中修改了封面图像。",
     "The proposed image is unavailable as a cover.": "所提出的图像无法作为封面使用。",
-    "The request could not be completed.": "请求无法完成。"
+    "The request could not be completed.": "请求无法完成。",
+    "Only accounts with the SEO capability change these fields.": "只有拥有 SEO 能力的账户才能更改这些字段。"
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

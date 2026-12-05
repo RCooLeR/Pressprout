@@ -576,7 +576,8 @@
     "Preview width": "Előzetes szélesség",
     "Desktop": "Desktop székhely",
     "Mobile": "mobilitással",
-    "{count} / {limit} characters": "{count} / {limit} karakter"
+    "{count} / {limit} characters": "{count} / {limit} karakter",
+    "Only accounts with the SEO capability change these fields.": "Ezeket a mezőket csak SEO-jogosultsággal rendelkező fiókok módosítják."
   },
   "block-messages": {
     "Add media": "Média hozzáadása",
@@ -1338,7 +1339,8 @@
     "The search description changed in your working draft.": "A keresési leírás megváltozott a munkaprojektumban.",
     "The cover image changed in your working draft.": "A borító kép megváltozott a munkaprojektumban.",
     "The proposed image is unavailable as a cover.": "A javasolt kép nem elérhető borítékként.",
-    "The request could not be completed.": "A kérelmet nem lehetett teljesíteni."
+    "The request could not be completed.": "A kérelmet nem lehetett teljesíteni.",
+    "Only accounts with the SEO capability change these fields.": "Ezeket a mezőket csak SEO-jogosultsággal rendelkező fiókok módosítják."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

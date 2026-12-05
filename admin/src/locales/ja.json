@@ -613,7 +613,8 @@
     "Preview width": "プレビュー 幅",
     "Desktop": "デスクトップ",
     "Mobile": "モバイル",
-    "{count} / {limit} characters": "{count} / {limit} 文字"
+    "{count} / {limit} characters": "{count} / {limit} 文字",
+    "Only accounts with the SEO capability change these fields.": "これらの項目を変更できるのは SEO 権限を持つアカウントだけです。"
   },
   "block-messages": {
     "Add media": "メディアを追加",
@@ -1370,7 +1371,8 @@
     "The search description changed in your working draft.": "検索説明は、あなたの作業プロジェクトで変更されました。",
     "The cover image changed in your working draft.": "あなたの作業プロジェクトでカバーイメージが変更されました。",
     "The proposed image is unavailable as a cover.": "提案された画像はカバーとして利用できません。",
-    "The request could not be completed.": "申請は完了できませんでした。"
+    "The request could not be completed.": "申請は完了できませんでした。",
+    "Only accounts with the SEO capability change these fields.": "これらの項目を変更できるのは SEO 権限を持つアカウントだけです。"
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

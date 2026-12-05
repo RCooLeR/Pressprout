@@ -576,7 +576,8 @@
     "Preview width": "Forhåndsvisning bredde",
     "Desktop": "Desktop af",
     "Mobile": "Mobilen",
-    "{count} / {limit} characters": "{count} / {limit} tegn"
+    "{count} / {limit} characters": "{count} / {limit} tegn",
+    "Only accounts with the SEO capability change these fields.": "Kun konti med SEO-rettigheden ændrer disse felter."
   },
   "block-messages": {
     "Add media": "Tilføj medier",
@@ -1338,7 +1339,8 @@
     "The search description changed in your working draft.": "Søgebeskrivelsen ændres i dit arbejdsprojekt.",
     "The cover image changed in your working draft.": "Dens coverbillede ændrede sig i dit arbejdsprojekt.",
     "The proposed image is unavailable as a cover.": "Billedet er ikke tilgængeligt som cover.",
-    "The request could not be completed.": "Anmodningen kunne ikke fuldføres."
+    "The request could not be completed.": "Anmodningen kunne ikke fuldføres.",
+    "Only accounts with the SEO capability change these fields.": "Kun konti med SEO-rettigheden ændrer disse felter."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

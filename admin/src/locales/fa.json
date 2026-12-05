@@ -613,7 +613,8 @@
     "Preview width": "پیش بینی گستره",
     "Desktop": "Desktop ها",
     "Mobile": "موبایل",
-    "{count} / {limit} characters": "{count} / {limit} شخصیت"
+    "{count} / {limit} characters": "{count} / {limit} شخصیت",
+    "Only accounts with the SEO capability change these fields.": "فقط حساب‌هایی که توانایی SEO دارند این فیلدها را تغییر می‌دهند."
   },
   "block-messages": {
     "Add media": "افزودن رسانه",
@@ -1375,7 +1376,8 @@
     "The search description changed in your working draft.": "توضیحات جستجو در طرح کار شما تغییر کرده است.",
     "The cover image changed in your working draft.": "تصویر پوشش در طرح کار شما تغییر کرده است.",
     "The proposed image is unavailable as a cover.": "تصویر پیشنهاد شده به عنوان پوشش قابل دسترسی نیست.",
-    "The request could not be completed.": "درخواست را نمی توان به پایان رسانید."
+    "The request could not be completed.": "درخواست را نمی توان به پایان رسانید.",
+    "Only accounts with the SEO capability change these fields.": "فقط حساب‌هایی که توانایی SEO دارند این فیلدها را تغییر می‌دهند."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

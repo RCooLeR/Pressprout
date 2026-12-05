@@ -576,7 +576,8 @@
     "Preview width": "Предварителна широчина",
     "Desktop": "Десктопът",
     "Mobile": "Мобилен",
-    "{count} / {limit} characters": "{count} / {limit} Характеристики"
+    "{count} / {limit} characters": "{count} / {limit} Характеристики",
+    "Only accounts with the SEO capability change these fields.": "Само профили с възможност за SEO променят тези полета."
   },
   "block-messages": {
     "Add media": "Добавяне на медия",
@@ -1338,7 +1339,8 @@
     "The search description changed in your working draft.": "Описанието на търсенето се променя в проекта за работа.",
     "The cover image changed in your working draft.": "Снимката на корицата се променя в работния ви проект.",
     "The proposed image is unavailable as a cover.": "Предложеното изображение не е достъпно като корица.",
-    "The request could not be completed.": "Заявлението не може да бъде завършено."
+    "The request could not be completed.": "Заявлението не може да бъде завършено.",
+    "Only accounts with the SEO capability change these fields.": "Само профили с възможност за SEO променят тези полета."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

@@ -1910,7 +1910,7 @@ Turning an archive off or changing its slug refreshes cached pages and listings 
 
 ### Update a content type
 
-Fields have no permissions of their own: an account that can edit an article's content edits all of its fields, and one that can edit SEO edits all of its SEO fields. Imported ACF and ACF Extended field permissions are reported as presentation that was not transferred.
+Fields have no permissions of their own: an account that can edit an article's content edits all of its fields, and one that can edit SEO edits all of its SEO fields. Nobody else changes SEO fields: the article's SEO box is read-only for an account without SEO, and a draft save that changes them, or a new draft that sets them, is refused with HTTP 403 `seo-fields`, as it is for a personal key without `seo`. Imported ACF and ACF Extended field permissions are reported as presentation that was not transferred.
 
 For an existing v25 prototype, run `migrate` and restart every writer on the updated binary before the first type change. All writers must participate in the schema-update lock.
 

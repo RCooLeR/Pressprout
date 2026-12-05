@@ -63,6 +63,7 @@ export const externalEditorialMessages = defineMessages("external-editorial-mess
   "This paragraph is already in the working draft.",
   "The saved search description is unavailable.",
   "The search description changed in your working draft.",
+  "Only accounts with the SEO capability change these fields.",
   "The cover image changed in your working draft.",
   "The proposed image is unavailable as a cover.",
   "The request could not be completed.",

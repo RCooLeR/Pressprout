@@ -110,6 +110,12 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 			return err
 		}
 		proof := release.operation
+		// A new draft starts with SEO fields only from an account and key that hold seo.
+		if !editsSEO(proof.grant, proof.key, locale) {
+			if err = requireSEOFields(nil, body.json); err != nil {
+				return err
+			}
+		}
 		references := EditorialScope{SiteID: a.SiteID, Locale: proof.grant.Locale}
 		if proof.key.id != uuid.Nil {
 			if proof.key.policy.locale != "" {

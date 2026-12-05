@@ -497,7 +497,8 @@
     "Preview width": "Szerokość podglądu",
     "Desktop": "Komputer",
     "Mobile": "Telefon",
-    "{count} / {limit} characters": "{count} / {limit} znaków"
+    "{count} / {limit} characters": "{count} / {limit} znaków",
+    "Only accounts with the SEO capability change these fields.": "Te pola zmieniają tylko konta z uprawnieniem SEO."
   },
   "block-messages": {
     "Flexible row": "Wiersz elastyczny",
@@ -895,7 +896,8 @@
     "The saved search description is unavailable.": "Zapis wyszukiwania nie jest dostępny.",
     "The search description changed in your working draft.": "Opis wyszukiwania zmienił się w projekcie pracy.",
     "The cover image changed in your working draft.": "Obraz okładki zmienił się w projekcie pracy.",
-    "The proposed image is unavailable as a cover.": "Wymienione zdjęcie nie jest dostępne jako okładka."
+    "The proposed image is unavailable as a cover.": "Wymienione zdjęcie nie jest dostępne jako okładka.",
+    "Only accounts with the SEO capability change these fields.": "Te pola zmieniają tylko konta z uprawnieniem SEO."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",

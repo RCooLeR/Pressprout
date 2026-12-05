@@ -13,7 +13,7 @@ test("rich suggestions preserve node structure, reject occurrence reorder and pa
     ...["Repeated","Neighbor","Repeated"].map(text=>({type:"text",text,marks:[{type:"bold"}]}))];
   const body={format:"pressprout.blocks",version:1,blocks:[{id,type:"core.rich-text",version:1,attrs:{document:{type:"doc",content:[{type:"paragraph",content:nodes}]}}}],seo:{title:"Unrelated metadata"}};
   const article={content_id:"20000000-0000-4000-8000-000000000001",version:3,draft_revision:2,title:"Saved title",locale:"en",body};
-  const session={site_id:"30000000-0000-4000-8000-000000000001",user_id:"30000000-0000-4000-8000-000000000002",role:"editor",capabilities:["content"],ai_assistance:true};
+  const session={site_id:"30000000-0000-4000-8000-000000000001",user_id:"30000000-0000-4000-8000-000000000002",role:"editor",capabilities:["content","seo"],ai_assistance:true};
   const {outputFiles}=await build({stdin:{contents:`
     import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {AISuggestions} from './src/ai-suggestions';
     const source=${JSON.stringify(article)};
