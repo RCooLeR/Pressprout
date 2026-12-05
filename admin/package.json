@@ -14,9 +14,9 @@
   "dependencies": {
     "@rcooler/consent": "0.2.0",
     "@rcooler/consent-react": "0.2.0",
-    "@rcooler/react-admin": "0.4.1",
-    "@rcooler/react-ui": "0.4.1",
-    "@rcooler/tokens": "0.4.1",
+    "@rcooler/react-admin": "0.4.2",
+    "@rcooler/react-ui": "0.4.2",
+    "@rcooler/tokens": "0.4.2",
     "@tiptap/core": "3.35.0",
     "@tiptap/pm": "3.35.0",
     "bootstrap": "5.3.9",
