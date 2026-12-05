@@ -149,8 +149,6 @@ export const readSearches = (range: Range, page: number, perPage: number, emptyF
 
 export const readNotFound = (signal?: AbortSignal) => api<NotFoundStats>("/analytics/not-found", "GET", undefined, undefined, signal);
 
-export const readSummary = (signal?: AbortSignal) => api<Summary>("/analytics/summary", "GET", undefined, undefined, signal);
-
 export const readSetting = (signal?: AbortSignal) => api<CollectionSetting>("/analytics/settings", "GET", undefined, undefined, signal);
 
 export const saveSetting = (enabled: boolean, notFoundMonitor: boolean, version: number) =>

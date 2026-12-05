@@ -72,12 +72,6 @@ func (s *Store) ModuleActionCatalog(ctx context.Context, siteID uuid.UUID, sessi
 	return typeKey, packages, nil
 }
 
-// ModulePublishedTarget checks the operator session and exact revision before
-// returning public article bytes for a compiled action.
-func (s *Store) ModulePublishedTarget(ctx context.Context, siteID uuid.UUID, session [32]byte, contentID uuid.UUID, revision int64) (ModuleTarget, error) {
-	return s.modulePublishedTarget(ctx, s.db, siteID, session, contentID, revision)
-}
-
 // OwnedModulePublishedTarget reads the action target while its owner is enabled.
 func (s *Store) OwnedModulePublishedTarget(ctx context.Context, owner string, siteID uuid.UUID, session [32]byte, contentID uuid.UUID, revision int64) (ModuleTarget, error) {
 	return withModuleAuthority(ctx, s, owner, moduleActivation{}, func(tx *sql.Tx, actual moduleActivation) (ModuleTarget, error) {
@@ -101,12 +95,6 @@ func (s *Store) modulePublishedTarget(ctx context.Context, db rowQueryer, siteID
 	}
 	target.Body = body
 	return target, err
-}
-
-// RecordModuleAction confirms the live session and public generation again.
-// Expiry, grant changes or withdrawing the revision invalidate a late result.
-func (s *Store) RecordModuleAction(ctx context.Context, siteID uuid.UUID, session [32]byte, target ModuleTarget, action string) (uuid.UUID, error) {
-	return s.recordModuleAction(ctx, s.db, siteID, session, target, action)
 }
 
 // RecordOwnedModuleAction rechecks module state and records the audit in

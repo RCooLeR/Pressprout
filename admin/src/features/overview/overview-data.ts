@@ -100,8 +100,3 @@ export function useSummary<T>(path: string | null): Summary<T> {
   const entry = useSyncExternalStore(store.subscribe, () => path ? store.get(path) : idle);
   return (entry ?? loading) as Summary<T>;
 }
-
-/** The first failure among the summaries, for a widget that needs all of them. */
-export function firstFailure(...summaries: Summary<unknown>[]) {
-  return summaries.find((summary): summary is Extract<Summary<unknown>, {state: "failed"}> => summary.state === "failed");
-}

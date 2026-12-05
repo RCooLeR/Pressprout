@@ -3,7 +3,6 @@
 
 export const dateFormatPresets = ["F j, Y", "j F Y", "Y-m-d", "d.m.Y", "m/d/Y", "d/m/Y"] as const;
 export const timeFormatPresets = ["g:i a", "g:i A", "H:i"] as const;
-export const defaultGeneral = {time_zone: "UTC", date_format: "Y-m-d", time_format: "H:i", week_start: 1} as const;
 export const maxFormatLength = 64;
 
 const letters = "djmnYyFMDlSNHGhgisaATPO";

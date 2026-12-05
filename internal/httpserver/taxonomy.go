@@ -23,14 +23,6 @@ type taxonomyReader interface {
 	PublicTaxonomyPage(context.Context, storage.ArchiveQuery, string, string) (storage.TaxonomyArchivePage, error)
 }
 
-// NewTaxonomy serves canonical archives of currently published term members.
-func NewTaxonomy(site, host uuid.UUID, origin string, store *storage.Store) (http.Handler, error) {
-	if store == nil {
-		return nil, storage.ErrInvalid
-	}
-	return newTaxonomy(site, host, origin, store)
-}
-
 func newTaxonomy(site, host uuid.UUID, origin string, reader taxonomyReader) (http.Handler, error) {
 	current, err := defaultCurrentTheme()
 	if err != nil {
