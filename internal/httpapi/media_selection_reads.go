@@ -11,7 +11,7 @@ import (
 )
 
 func (a *API) nativeMediaSelections(w http.ResponseWriter, r *http.Request, p access.Principal, op string) {
-	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+	if !p.Allows(access.ReadDraft, p.Locale) {
 		problem(w, 403, "forbidden", "This account cannot read drafts.")
 		return
 	}

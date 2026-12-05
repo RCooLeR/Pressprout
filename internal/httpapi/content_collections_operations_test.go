@@ -32,7 +32,7 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	identity := access.New(s)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "discovery-protocol", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "discovery-protocol", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "discovery-protocol", password)
 	must(err)
@@ -153,7 +153,7 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 		t.Fatal("discovery grant gained another tool")
 	}
 	otherPassword := uuid.NewString()
-	other, err := identity.CreateUser(ctx, site, "discovery-other", otherPassword, access.Editor, "", uuid.Nil, false)
+	other, err := identity.CreateUser(ctx, site, "discovery-other", otherPassword, access.Editor, "", false)
 	must(err)
 	makeDraft := func(typ, owner uuid.UUID, locale, title string) storage.Snapshot {
 		t.Helper()
@@ -164,7 +164,7 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 	first := makeDraft(typeA, actor, "en", "Garden published")
 	second := makeDraft(typeA, other, "en", "Garden draft")
 	private := makeDraft(typeA, actor, "en", "Garden private")
-	_ = makeDraft(typeA, actor, "uk", "Hidden locale")
+	ukDraft := makeDraft(typeA, actor, "uk", "Hidden locale")
 	_ = makeDraft(typeB, actor, "en", "Other type")
 	trashed := makeDraft(typeA, actor, "en", "Garden trash")
 	publish := func(draft storage.Snapshot, path, visibility string) {
@@ -269,16 +269,16 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 	// Read-only collection consent never grants article reads or mutation.
 	key("GET", "/api/v1/content/"+first.ContentID.String(), "", nil, 401)
 	key("POST", "/api/v1/content", "", map[string]any{}, 401)
-	// A real scoped translator keeps native metadata access but gains no trash/publish right.
+	// A real language-scoped translator keeps native metadata access but gains no trash/publish right.
 	readerPassword := uuid.NewString()
-	reader, err := identity.CreateUser(ctx, site, "discovery-reader", readerPassword, access.Translator, "en", first.ContentID, false)
+	reader, err := identity.CreateUser(ctx, site, "discovery-reader", readerPassword, access.Translator, "uk", false)
 	must(err)
 	readerSession, err := identity.SignIn(ctx, site, "discovery-reader", readerPassword)
 	must(err)
 	scoped := desk("GET", "/api/v1/content?page=1", readerSession.Token, "", nil, 200)
 	must(json.Unmarshal(scoped.Body.Bytes(), &page))
-	if page.Total != 1 || page.Items[0].ContentID != first.ContentID {
-		t.Fatal("native reader object scope changed")
+	if page.Total != 1 || page.Items[0].ContentID != ukDraft.ContentID {
+		t.Fatal("native reader language scope changed")
 	}
 	desk("GET", "/api/v1/content?state=trash", readerSession.Token, "", nil, 403)
 	readerDigest, err := sessionDigest(readerSession.Token)
@@ -290,8 +290,8 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 	issued = readerKey
 	scoped = key("GET", "/api/v1/content?page=1", "", nil, 200)
 	must(json.Unmarshal(scoped.Body.Bytes(), &page))
-	if page.Total != 1 || page.Items[0].ContentID != first.ContentID {
-		t.Fatal("key reader object scope escaped")
+	if page.Total != 1 || page.Items[0].ContentID != ukDraft.ContentID {
+		t.Fatal("key reader language scope escaped")
 	}
 	key("GET", "/api/v1/content?state=trash", "", nil, 403)
 	issued = originalIssued

@@ -81,7 +81,7 @@ func (s *Store) withEditorialArtwork(ctx context.Context, b EditorialMCPBinding,
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("media", "", uuid.Nil) {
+		if !grant.Allows("media", "") {
 			return ErrForbidden
 		}
 		item, err := s.lockEditorialMCPArticle(ctx, tx, b)

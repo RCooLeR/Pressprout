@@ -45,7 +45,7 @@ func TestAIMediaHTTPContract(t *testing.T) {
 	password := uuid.NewString()
 	login := func(name string, role access.Role, locale string) (uuid.UUID, string) {
 		t.Helper()
-		id, err := identity.CreateUser(ctx, site, name, password, role, locale, uuid.Nil, role == access.Admin)
+		id, err := identity.CreateUser(ctx, site, name, password, role, locale, role == access.Admin)
 		must(err)
 		s, err := identity.SignIn(ctx, site, name, password)
 		must(err)
@@ -276,7 +276,7 @@ func TestAIMediaHTTPContract(t *testing.T) {
 		t.Fatal("media recommendation changed draft")
 	}
 	must(store.SetMediaEditorial(ctx, site, shared, true))
-	concurrent = func() { must(identity.ChangeGrant(ctx, site, "image-translator", access.Translator, "en", uuid.Nil)) }
+	concurrent = func() { must(identity.ChangeGrant(ctx, site, "image-translator", access.Translator, "en")) }
 	call(http.MethodPost, endpoint, translator, tag, input, 401)
 	concurrent = func() {
 		call("PUT", path, admin, tag, map[string]any{"slug": "library", "title": "Another editor's change", "body": json.RawMessage(`{"format":"pressprout.blocks","version":1,"blocks":[]}`)}, 200)

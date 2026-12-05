@@ -23,7 +23,7 @@ func TestSiteOptionPagesHTTPContract(t *testing.T) {
 	identity := access.New(store)
 	login := func(name string, role access.Role, locale string) string {
 		password := uuid.NewString()
-		_, err := identity.CreateUser(ctx, site, name, password, role, locale, uuid.Nil, role == access.Admin && locale == "")
+		_, err := identity.CreateUser(ctx, site, name, password, role, locale, role == access.Admin && locale == "")
 		check(err)
 		session, err := identity.SignIn(ctx, site, name, password)
 		check(err)

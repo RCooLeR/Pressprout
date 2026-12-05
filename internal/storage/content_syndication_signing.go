@@ -80,7 +80,7 @@ func (s *Store) RegisterSyndicationKey(ctx context.Context, site, actor uuid.UUI
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("settings", "", uuid.Nil) {
+		if !grant.Allows("settings", "") {
 			return ErrPromotionForbidden
 		}
 		prior, err := s.storedSyndicationKey(ctx, tx, site)
@@ -116,7 +116,7 @@ func (s *Store) SyndicationIdentity(ctx context.Context, site, actor uuid.UUID) 
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("publish", grant.Locale, grant.ObjectID) {
+		if !grant.Allows("publish", grant.Locale) {
 			return ErrPromotionForbidden
 		}
 		identity, err = s.storedSyndicationKey(ctx, tx, site)
@@ -147,7 +147,7 @@ func (s *Store) ExportSyndicationUpdate(ctx context.Context, site, actor, id uui
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("publish", t.locale, id) || !grant.Allows("content.read_draft", t.locale, id) {
+		if !grant.Allows("publish", t.locale) || !grant.Allows("content.read_draft", t.locale) {
 			return ErrPromotionForbidden
 		}
 		key, err := s.storedSyndicationKey(ctx, tx, site)

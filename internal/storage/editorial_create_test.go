@@ -36,8 +36,6 @@ func TestDraftCreationAuthorityContract(t *testing.T) {
 	must(err)
 	editor, err := store.CreateSiteUser(ctx, contractSite, "create-translator", "fixture-verifier", UserGrant{Role: "translator", Locale: "en"}, false)
 	must(err)
-	scoped, err := store.CreateSiteUser(ctx, contractSite, "create-scoped", "fixture-verifier", UserGrant{Role: "editor", ObjectID: uuid.New()}, false)
-	must(err)
 	epoch, err := store.RuntimeEpoch(ctx)
 	must(err)
 	session := func(actor uuid.UUID) EditorialAuthority {
@@ -46,7 +44,7 @@ func TestDraftCreationAuthorityContract(t *testing.T) {
 		must(store.CreateUserSession(ctx, contractSite, actor, 1, digest, initial.Add(time.Hour)))
 		return EditorialAuthority{Kind: EditorialSession, SiteID: contractSite, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	}
-	operator, writer, objectOwner := session(admin), session(editor), session(scoped)
+	operator, writer := session(admin), session(editor)
 	hidden, visible, reference := uuid.New(), uuid.New(), uuid.New()
 	must(store.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "drafts", Key: "article", Label: "Drafts", Fields: []FieldDefinition{
 		{ID: hidden, Key: "hidden", Kind: "text"},
@@ -61,9 +59,6 @@ func TestDraftCreationAuthorityContract(t *testing.T) {
 	must(store.FenceDraftCreationRelease(ctx, result.Release))
 	if result.Status.Version != 1 || result.Status.DraftRevision != 1 || result.Status.PublishedRevision != nil || result.Status.Path != nil || len(result.Snapshot.Values) != 1 || result.Snapshot.EditorID != editor {
 		t.Fatal("creation receipt changed native identity/projection")
-	}
-	if _, err = store.CreateEditorialDraft(ctx, OperationAuthority(objectOwner), input); err == nil {
-		t.Fatal("object-scoped owner created a new identity")
 	}
 	policy := PersonalKeyPolicy{Operations: []string{"createDraft"}, Scope: PersonalKeyScope{Locale: "en", TypeID: &contractType}, ExpiresAt: initial.Add(30 * time.Minute)}
 	issued, err := store.CreatePersonalKey(ctx, writer, "Create only", policy)

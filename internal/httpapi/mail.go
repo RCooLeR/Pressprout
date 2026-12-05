@@ -3,8 +3,6 @@ package httpapi
 import (
 	"net/http"
 
-	"github.com/google/uuid"
-
 	"pressprout/internal/access"
 	"pressprout/internal/storage"
 )
@@ -12,7 +10,7 @@ import (
 // mailLog exposes delivery outcomes to site operators. The underlying reads
 // exclude the envelope, body, idempotency key, credentials and lease token.
 func (a *API) mailLog(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "", uuid.Nil) {
+	if !p.Allows(access.Settings, "") {
 		problem(w, http.StatusForbidden, "forbidden", "Mail management requires a site operator.")
 		return
 	}

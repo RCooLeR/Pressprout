@@ -363,10 +363,10 @@ func (s *Store) notifyReviewRequestedTx(ctx context.Context, tx *sql.Tx, review 
 		recipients = append(recipients, reviewer)
 	} else {
 		holds, holdArgs := roleHoldsSQL(capPublish)
-		args := append([]any{s.id(review.SiteID), s.id(review.RequesterID), s.id(review.ownerID), review.Locale, s.id(review.ContentID)}, holdArgs...)
+		args := append([]any{s.id(review.SiteID), s.id(review.RequesterID), s.id(review.ownerID), review.Locale}, holdArgs...)
 		rows, err := tx.QueryContext(ctx, s.bind("SELECT u.user_id FROM site_users u"+siteRoleJoin+`
 			WHERE u.site_id=? AND u.user_id<>? AND u.user_id<>? AND u.username IS NOT NULL AND u.erased_at IS NULL
-			  AND (u.locale='' OR u.locale=?) AND (u.object_id IS NULL OR u.object_id=?)
+			  AND (u.locale='' OR u.locale=?)
 			  AND `+holds+` ORDER BY u.user_id LIMIT ?`), append(args, maxReviewNotices)...)
 		if err != nil {
 			return err

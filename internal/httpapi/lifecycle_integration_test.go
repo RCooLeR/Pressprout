@@ -29,7 +29,7 @@ func TestLifecycleHTTPContract(t *testing.T) {
 	login := func(name string, role access.Role, locale string) (string, uuid.UUID) {
 		t.Helper()
 		password := uuid.NewString()
-		id, err := identity.CreateUser(ctx, site, name, password, role, locale, uuid.Nil, first)
+		id, err := identity.CreateUser(ctx, site, name, password, role, locale, first)
 		first = false
 		must(err)
 		session, err := identity.SignIn(ctx, site, name, password)

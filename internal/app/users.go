@@ -47,7 +47,6 @@ func usersCommand(output io.Writer) *cli.Command {
 			flags = append(flags,
 				&cli.StringFlag{Name: "role", Usage: "Built-in role or a defined custom:<name> role", Required: true},
 				&cli.StringFlag{Name: "locale", Usage: "Optional locale scope, required for translators"},
-				&cli.StringFlag{Name: "content-id", Usage: "Optional scope restricting the grant to one content UUID"},
 			)
 		}
 		command.Commands = append(command.Commands, &cli.Command{Name: subcommand.name, Usage: subcommand.usage, Flags: flags,
@@ -80,13 +79,6 @@ func runUserCommand(ctx context.Context, c *cli.Command, output io.Writer, withP
 		subject, err = uuid.Parse(c.String("user-id"))
 		if err != nil || subject == uuid.Nil {
 			return errors.New("user-id must be a nonzero UUID")
-		}
-	}
-	var objectID uuid.UUID
-	if withGrant && c.String("content-id") != "" {
-		objectID, err = uuid.Parse(c.String("content-id"))
-		if err != nil || objectID == uuid.Nil {
-			return errors.New("content-id must be a nonzero UUID")
 		}
 	}
 	var password string
@@ -127,11 +119,11 @@ func runUserCommand(ctx context.Context, c *cli.Command, output io.Writer, withP
 	username := c.String("username")
 	switch c.Name {
 	case "bootstrap":
-		_, err = identity.CreateUser(ctx, siteID, username, password, access.Admin, "", uuid.Nil, true)
+		_, err = identity.CreateUser(ctx, siteID, username, password, access.Admin, "", true)
 	case "create":
-		_, err = identity.CreateUser(ctx, siteID, username, password, access.Role(c.String("role")), c.String("locale"), objectID, false)
+		_, err = identity.CreateUser(ctx, siteID, username, password, access.Role(c.String("role")), c.String("locale"), false)
 	case "grant":
-		err = identity.ChangeGrant(ctx, siteID, username, access.Role(c.String("role")), c.String("locale"), objectID)
+		err = identity.ChangeGrant(ctx, siteID, username, access.Role(c.String("role")), c.String("locale"))
 	case "recover":
 		err = identity.RecoverUser(ctx, siteID, username, password)
 	case "recovery-email":

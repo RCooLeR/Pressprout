@@ -173,7 +173,7 @@ func (s *Store) saveMediaVersionRightsTx(ctx context.Context, tx *sql.Tx, in Sav
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("media", "", uuid.Nil) {
+		if !grant.Allows("media", "") {
 			return ErrMediaRightsForbidden
 		}
 		result, err = s.mediaRightsFile(ctx, tx, in.SiteID, in.VersionID, " FOR UPDATE")
@@ -300,7 +300,7 @@ func (s *Store) ExpiringEditorialMediaRights(ctx context.Context, in MediaRights
 			visible + " LIMIT 1) IS NOT NULL"
 		args = append(args, scopeArgs...)
 	} else {
-		// A single-article grant only needs rights for media from its
+		// A key restricted to one article only needs rights for media from its
 		// selected revision. Use the content/revision index to find them.
 		itemScope, scopeArgs := referenceUsageItemScope(scope)
 		uses := "SELECT DISTINCT u.site_id,u.target_id FROM " + referenceUsageActiveItem +

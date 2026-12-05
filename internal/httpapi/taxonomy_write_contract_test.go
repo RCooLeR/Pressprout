@@ -15,7 +15,7 @@ func TestTaxonomyWriteAuthorityAndCAS(t *testing.T) {
 	site := uuid.New()
 	identity := access.New(s)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "taxonomy-operator", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "taxonomy-operator", password, access.Admin, "", true)
 	if err != nil {
 		t.Fatal(err)
 	}

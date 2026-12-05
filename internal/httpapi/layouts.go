@@ -22,7 +22,7 @@ func (a *API) themeLayouts(ctx context.Context) ([]rendering.Layout, error) {
 }
 
 func (a *API) layouts(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+	if !p.Allows(access.ReadDraft, p.Locale) {
 		problem(w, 403, "forbidden", "Listing article layouts requires editorial access.")
 		return
 	}

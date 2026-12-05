@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/google/uuid"
-
 	"pressprout/internal/access"
 	"pressprout/internal/backup"
 )
@@ -41,7 +39,7 @@ type backupStatus struct {
 // --backup-dir flag) from their manifest headers. It reads nothing else and
 // cannot start, download or restore a backup.
 func (a *API) backups(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "", uuid.Nil) {
+	if !p.Allows(access.Settings, "") {
 		problem(w, http.StatusForbidden, "forbidden", "Backup status requires a site-wide operator grant.")
 		return
 	}

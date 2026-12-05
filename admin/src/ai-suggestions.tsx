@@ -114,8 +114,7 @@ function SuggestionReview({article, session, draft, disabled, apply}: Suggestion
       const currentSession = await api<Session>("/session", "GET", undefined, undefined,
         AbortSignal.any([operation.controller.signal, AbortSignal.timeout(10_000)]));
       if (!account || recoveryAccount(currentSession) !== account || !can(currentSession, "content") || !currentSession.ai_assistance ||
-        (currentSession.locale && currentSession.locale !== article.locale) ||
-        (currentSession.content_id && currentSession.content_id !== "00000000-0000-0000-0000-000000000000" && currentSession.content_id !== article.content_id)) {
+        (currentSession.locale && currentSession.locale !== article.locale)) {
         setReview(undefined);
         throw new Error("Your editing session changed. Sign in again and request new suggestions.");
       }

@@ -53,17 +53,17 @@ func (s *Store) PreviewGalleryRendition(ctx context.Context, site uuid.UUID, dig
 		return PreviewFeaturedAsset{}, err
 	}
 	defer tx.Rollback()
-	var object, rowID uuid.NullUUID
+	var rowID uuid.NullUUID
 	var fieldID uuid.UUID
 	item := PublishedItem{SiteID: site}
 	var retained, active int64
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,u.user_id,u.locale,u.object_id,`+effectiveRole+`,
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,u.user_id,u.locale,`+effectiveRole+`,
 		p.flexible_row_id,i.type_id,a.revision,a.schema_version,t.active_schema_version,g.field_id,
 		f.checksum,f.byte_length,f.width,f.height `+previewGrantFrom+galleryDeliveryJoins+`
  `+
 		previewGrantScope+` AND g.version_id=? LIMIT 1`),
 		s.id(site), digest[:], now.UTC(), now.UTC(), s.id(version)).
-		Scan(&result.ContentID, &result.Locale, &result.User.UserID, &result.User.Locale, &object,
+		Scan(&result.ContentID, &result.Locale, &result.User.UserID, &result.User.Locale,
 			&result.User.Role, &result.User.Capabilities, &rowID, &item.TypeID, &item.Revision, &retained, &active, &fieldID,
 			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -83,7 +83,6 @@ func (s *Store) PreviewGalleryRendition(ctx context.Context, site uuid.UUID, dig
 	if !allowed {
 		return PreviewFeaturedAsset{}, ErrNotFound
 	}
-	result.User.ObjectID = object.UUID
 	return result, tx.Commit()
 }
 

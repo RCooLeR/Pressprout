@@ -52,7 +52,7 @@ func TestFederatedSignInHTTPContract(t *testing.T) {
 	must(err)
 	auth := access.New(store)
 	password := uuid.NewString()
-	id, err := auth.CreateUser(ctx, config.SiteID, "local-owner", password, access.Admin, "", uuid.Nil, true)
+	id, err := auth.CreateUser(ctx, config.SiteID, "local-owner", password, access.Admin, "", true)
 	must(err)
 	must(store.LinkFederatedIdentity(ctx, config.SiteID, id, provider.Issuer(), "shared-owner"))
 	old, err := auth.SignIn(ctx, config.SiteID, "local-owner", password)

@@ -17,29 +17,24 @@ export function roleOrder(roles: readonly string[], custom: readonly CustomRole[
   return [...builtIn, ...others];
 }
 
-const articleID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
-const nilID = "00000000-0000-0000-0000-000000000000";
+export type GrantProblem = "" | "locale-required";
 
-export type GrantProblem = "" | "locale-required" | "article-invalid";
-
-/** The grant as the API takes it: trimmed, empty scopes left out, none for administrators. */
+/** The grant as the API takes it: trimmed, an empty language left out, none for administrators. */
 export function grantBody(grant: Grant): Grant {
   if (grant.role === "admin") return {role: "admin"};
   const locale = grant.locale?.trim();
-  const content = grant.content_id?.trim();
-  return {role: grant.role, ...(locale ? {locale} : {}), ...(content ? {content_id: content} : {})};
+  return {role: grant.role, ...(locale ? {locale} : {})};
 }
 
 export function grantProblem(grant: Grant): GrantProblem {
   const body = grantBody(grant);
   if (body.role === "translator" && !body.locale) return "locale-required";
-  if (body.content_id && (!articleID.test(body.content_id) || body.content_id === nilID)) return "article-invalid";
   return "";
 }
 
 export function sameGrant(left: Grant, right: Grant): boolean {
   const a = grantBody(left), b = grantBody(right);
-  return a.role === b.role && (a.locale ?? "") === (b.locale ?? "") && (a.content_id ?? "") === (b.content_id ?? "");
+  return a.role === b.role && (a.locale ?? "") === (b.locale ?? "");
 }
 
 /** The grant a bulk role change asks for: the account keeps its scope unless the role allows none. */

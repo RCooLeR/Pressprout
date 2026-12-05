@@ -174,14 +174,14 @@ func TestProductReferencePickerContract(t *testing.T) {
 	headers.Set("X-Pressprout-Module-Context", oldContext)
 	// Ordinary editorial grants do not acquire catalog operate/private access.
 	accessService := access.New(store)
-	_, err = accessService.CreateUser(ctx, identity.SiteID, "picker-editor", password, access.Editor, "", uuid.Nil, false)
+	_, err = accessService.CreateUser(ctx, identity.SiteID, "picker-editor", password, access.Editor, "", false)
 	must(err)
 	savedHeaders := headers
 	headers = http.Header{}
 	editor := login("picker-editor")
 	headers = savedHeaders
 	call("GET", path, nil, editor, 403)
-	_, err = accessService.CreateUser(ctx, identity.SiteID, "picker-other", password, access.Admin, "", uuid.Nil, false)
+	_, err = accessService.CreateUser(ctx, identity.SiteID, "picker-other", password, access.Admin, "", false)
 	must(err)
 	headers = http.Header{}
 	other := login("picker-other")

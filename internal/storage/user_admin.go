@@ -18,22 +18,19 @@ var ErrForbidden = errors.New("site grant does not allow this operation")
 type ManagedSiteUser struct {
 	UserID                 uuid.UUID
 	Username, Role, Locale string
-	ObjectID               uuid.UUID
 	Version                int64
 	// Filled by account reads, not by grant writes.
 	Authenticator, LinkedSignIn bool
 }
 
-const managedUserColumns = `user_id,username,COALESCE(custom_role,role),locale,object_id,credential_version`
+const managedUserColumns = `user_id,username,COALESCE(custom_role,role),locale,credential_version`
 
 func scanManagedSiteUser(row interface{ Scan(...any) error }) (ManagedSiteUser, error) {
 	var user ManagedSiteUser
-	var object uuid.NullUUID
-	err := row.Scan(&user.UserID, &user.Username, &user.Role, &user.Locale, &object, &user.Version)
+	err := row.Scan(&user.UserID, &user.Username, &user.Role, &user.Locale, &user.Version)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ManagedSiteUser{}, ErrNotFound
 	}
-	user.ObjectID = object.UUID
 	return user, err
 }
 
@@ -58,7 +55,7 @@ func (s *Store) requireUserAdministrator(ctx context.Context, tx *sql.Tx, siteID
 // capability site-wide.
 func (s *Store) userAdministrator(ctx context.Context, tx *sql.Tx, siteID, actorID uuid.UUID) (UserGrant, error) {
 	grant, err := s.lockSiteUserGrant(ctx, tx, siteID, actorID)
-	if errors.Is(err, ErrNotFound) || (err == nil && !grant.Allows("users", "", uuid.Nil)) {
+	if errors.Is(err, ErrNotFound) || (err == nil && !grant.Allows("users", "")) {
 		return UserGrant{}, ErrForbidden
 	}
 	return grant, err
@@ -136,12 +133,10 @@ const managedUserFactorColumns = `,EXISTS (SELECT 1 FROM site_user_totp t WHERE 
 
 func scanManagedSiteUserFactors(row interface{ Scan(...any) error }) (ManagedSiteUser, error) {
 	var user ManagedSiteUser
-	var object uuid.NullUUID
-	err := row.Scan(&user.UserID, &user.Username, &user.Role, &user.Locale, &object, &user.Version, &user.Authenticator, &user.LinkedSignIn)
+	err := row.Scan(&user.UserID, &user.Username, &user.Role, &user.Locale, &user.Version, &user.Authenticator, &user.LinkedSignIn)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ManagedSiteUser{}, ErrNotFound
 	}
-	user.ObjectID = object.UUID
 	return user, err
 }
 
@@ -198,10 +193,10 @@ func (s *Store) QueryManagedSiteUsers(ctx context.Context, siteID, actorID uuid.
 	return users, nil
 }
 
-// normalizeManagedGrant checks the role and scope shape of a grant written
+// normalizeManagedGrant checks the role and language of a grant written
 // through managed site access and canonicalizes its locale.
 func normalizeManagedGrant(grant UserGrant) (UserGrant, any, any, error) {
-	if (grant.Role == "admin" && (grant.Locale != "" || grant.ObjectID != uuid.Nil)) || (grant.Role == "translator" && grant.Locale == "") {
+	if (grant.Role == "admin" && grant.Locale != "") || (grant.Role == "translator" && grant.Locale == "") {
 		return UserGrant{}, nil, nil, ErrInvalid
 	}
 	if grant.Locale != "" {
@@ -248,23 +243,15 @@ func (s *Store) lockManagedAccessGeneration(ctx context.Context, tx *sql.Tx, sit
 	return nil
 }
 
-// requireManagedGrantTargets checks the site-specific references of a grant:
-// a defined custom role and an article of this site in the granted locale.
-func (s *Store) requireManagedGrantTargets(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, grant UserGrant, custom any) error {
+// requireManagedGrantTargets checks that a custom role in a grant is defined
+// on this site.
+func (s *Store) requireManagedGrantTargets(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, custom any) error {
 	if err := s.requireSiteRole(ctx, tx, siteID, custom); errors.Is(err, ErrNotFound) {
 		return ErrInvalid
 	} else if err != nil {
 		return err
 	}
-	if grant.ObjectID == uuid.Nil {
-		return nil
-	}
-	var locale string
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT locale FROM content_items WHERE site_id=? AND content_id=?`), s.id(siteID), s.id(grant.ObjectID)).Scan(&locale)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && grant.Locale != "" && grant.Locale != locale) {
-		return ErrInvalid
-	}
-	return err
+	return nil
 }
 
 // SetManagedSiteUserGrant updates an immutable account ID and expires its sessions.
@@ -292,7 +279,7 @@ func (s *Store) SetManagedSiteUserGrant(ctx context.Context, siteID, actorID, us
 		if result.Version != expected {
 			return ErrConflict
 		}
-		if result.Role == grant.Role && result.Locale == grant.Locale && result.ObjectID == grant.ObjectID {
+		if result.Role == grant.Role && result.Locale == grant.Locale {
 			return nil
 		}
 		if err = s.requireManagedAccount(ctx, tx, siteID, actor, userID); err != nil {
@@ -301,19 +288,19 @@ func (s *Store) SetManagedSiteUserGrant(ctx context.Context, siteID, actorID, us
 		if err = s.requireManagedRole(ctx, tx, siteID, actor, grant.Role); err != nil {
 			return err
 		}
-		if result.Role == "admin" && result.Locale == "" && result.ObjectID == uuid.Nil && grant.Role != "admin" {
+		if result.Role == "admin" && result.Locale == "" && grant.Role != "admin" {
 			if err = s.requireOtherAdministrator(ctx, tx, site, user); err != nil {
 				return err
 			}
 		}
-		if err = s.requireManagedGrantTargets(ctx, tx, siteID, grant, custom); err != nil {
+		if err = s.requireManagedGrantTargets(ctx, tx, siteID, custom); err != nil {
 			return err
 		}
 		if err = s.advanceAccess(ctx, tx, siteID, false); err != nil {
 			return err
 		}
-		if _, err = tx.ExecContext(ctx, s.bind(`UPDATE site_users SET role=?,custom_role=?,locale=?,object_id=?,
-			credential_version=credential_version+1 WHERE site_id=? AND user_id=?`), builtIn, custom, grant.Locale, s.nullableID(grant.ObjectID), site, user); err != nil {
+		if _, err = tx.ExecContext(ctx, s.bind(`UPDATE site_users SET role=?,custom_role=?,locale=?,
+			credential_version=credential_version+1 WHERE site_id=? AND user_id=?`), builtIn, custom, grant.Locale, site, user); err != nil {
 			return err
 		}
 		if err = s.clearAccountPasswordReset(ctx, tx, siteID, userID); err != nil {
@@ -323,13 +310,13 @@ func (s *Store) SetManagedSiteUserGrant(ctx context.Context, siteID, actorID, us
 			return err
 		}
 		if _, err = tx.ExecContext(ctx, s.bind(`INSERT INTO site_user_grant_changes
-			(site_id,user_id,version,actor_id,changed_at,before_role,before_locale,before_object_id,after_role,after_locale,after_object_id)
-			VALUES (?,?,?,?,?,?,?,?,?,?,?)`), site, user, result.Version+1, s.id(actorID), s.now().UTC().Truncate(time.Microsecond),
-			result.Role, result.Locale, s.nullableID(result.ObjectID), grant.Role, grant.Locale, s.nullableID(grant.ObjectID)); err != nil {
+			(site_id,user_id,version,actor_id,changed_at,before_role,before_locale,after_role,after_locale)
+			VALUES (?,?,?,?,?,?,?,?,?)`), site, user, result.Version+1, s.id(actorID), s.now().UTC().Truncate(time.Microsecond),
+			result.Role, result.Locale, grant.Role, grant.Locale); err != nil {
 			return err
 		}
 		previous := result.Role
-		result.Role, result.Locale, result.ObjectID = grant.Role, grant.Locale, grant.ObjectID
+		result.Role, result.Locale = grant.Role, grant.Locale
 		result.Version++
 		return s.notifyRoleChangedTx(ctx, tx, siteID, actorID, userID, result.Username, previous, result.Role, result.Version)
 	})
@@ -353,7 +340,7 @@ func (s *Store) ManagedUserGrantHistory(ctx context.Context, siteID, actorID, us
 		return nil, ErrInvalid
 	}
 	site, user := s.id(siteID), s.id(userID)
-	query := `SELECT version,actor_id,changed_at,before_role,before_locale,before_object_id,after_role,after_locale,after_object_id
+	query := `SELECT version,actor_id,changed_at,before_role,before_locale,after_role,after_locale
 		FROM site_user_grant_changes WHERE site_id=? AND user_id=?`
 	args := []any{site, user}
 	if before != 0 {
@@ -384,13 +371,11 @@ func (s *Store) ManagedUserGrantHistory(ctx context.Context, siteID, actorID, us
 		changes = make([]ManagedGrantChange, 0, limit)
 		for rows.Next() {
 			var change ManagedGrantChange
-			var beforeObject, afterObject uuid.NullUUID
 			if err := rows.Scan(&change.Version, &change.ActorID, &change.ChangedAt, &change.Before.Role, &change.Before.Locale,
-				&beforeObject, &change.After.Role, &change.After.Locale, &afterObject); err != nil {
+				&change.After.Role, &change.After.Locale); err != nil {
 				return err
 			}
 			change.ChangedAt = change.ChangedAt.UTC()
-			change.Before.ObjectID, change.After.ObjectID = beforeObject.UUID, afterObject.UUID
 			changes = append(changes, change)
 		}
 		return rows.Err()
@@ -508,7 +493,7 @@ func (s *Store) createManagedSiteUser(ctx context.Context, siteID, actorID uuid.
 		if err != nil {
 			return err
 		}
-		if err := s.requireManagedGrantTargets(ctx, tx, siteID, grant, custom); err != nil {
+		if err := s.requireManagedGrantTargets(ctx, tx, siteID, custom); err != nil {
 			return err
 		}
 		if err := s.requireManagedRole(ctx, tx, siteID, actor, grant.Role); err != nil {
@@ -524,9 +509,9 @@ func (s *Store) createManagedSiteUser(ctx context.Context, siteID, actorID uuid.
 		}
 		// The first grant is history entry 1, with no grant before it.
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO site_user_grant_changes
-			(site_id,user_id,version,actor_id,changed_at,before_role,before_locale,before_object_id,after_role,after_locale,after_object_id)
-			VALUES (?,?,?,?,?,'','',NULL,?,?,?)`), s.id(siteID), s.id(userID), result.Version, s.id(actorID),
-			s.now().UTC().Truncate(time.Microsecond), result.Role, result.Locale, s.nullableID(result.ObjectID))
+			(site_id,user_id,version,actor_id,changed_at,before_role,before_locale,after_role,after_locale)
+			VALUES (?,?,?,?,?,'','',?,?)`), s.id(siteID), s.id(userID), result.Version, s.id(actorID),
+			s.now().UTC().Truncate(time.Microsecond), result.Role, result.Locale)
 		if err != nil {
 			return err
 		}

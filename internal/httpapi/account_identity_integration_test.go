@@ -67,7 +67,7 @@ func TestAccountIdentityHTTPContract(t *testing.T) {
 	}
 	create := func(d desk, name string, role access.Role, bootstrap bool) uuid.UUID {
 		t.Helper()
-		id, err := d.identity.CreateUser(ctx, d.site, name, password, role, "", uuid.Nil, bootstrap)
+		id, err := d.identity.CreateUser(ctx, d.site, name, password, role, "", bootstrap)
 		must(err)
 		return id
 	}

@@ -6,8 +6,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/google/uuid"
-
 	"pressprout/internal/access"
 	"pressprout/internal/downloads"
 	"pressprout/internal/storage"
@@ -16,7 +14,7 @@ import (
 // Package labels and issuance totals cover the whole site. A grant limited to
 // one edition or locale cannot authorize these operational reads.
 func (a *API) downloadReports(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Downloads, "", uuid.Nil) {
+	if !p.Allows(access.Downloads, "") {
 		problem(w, http.StatusForbidden, "forbidden", "Download reports require a site operator.")
 		return
 	}

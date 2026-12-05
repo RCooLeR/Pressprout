@@ -509,6 +509,9 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 	case "-- require_no_preview_site_profiles":
 		return d.guardedDDL("preview_grants WRITE", "preview_grants WHERE OCTET_LENGTH(site_title)>0 OR OCTET_LENGTH(tagline)>0",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "revoke branded preview grants before downgrading")
+	case "-- require_no_article_grants":
+		return d.guardedDDL("site_users WRITE", "site_users WHERE object_id IS NOT NULL",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "change article grants to site or language grants before upgrading")
 	case "-- require_no_field_edit_roles":
 		return d.guardedDDL("schema_versions WRITE", "schema_versions WHERE has_editorial_field_roles",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "remove field edit roles from content types before upgrading")

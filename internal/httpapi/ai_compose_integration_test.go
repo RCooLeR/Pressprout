@@ -31,11 +31,11 @@ func TestEditorialAIComposeHTTPContract(t *testing.T) {
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "qa", Key: "review", Label: "Review"}))
 	identity := access.New(store)
 	password := uuid.NewString()
-	_, err := identity.CreateUser(ctx, site, "review-admin", password, access.Admin, "", uuid.Nil, true)
+	_, err := identity.CreateUser(ctx, site, "review-admin", password, access.Admin, "", true)
 	must(err)
 	create := func(username string, role access.Role, locale string) (uuid.UUID, string) {
 		t.Helper()
-		id, err := identity.CreateUser(ctx, site, username, password, role, locale, uuid.Nil, false)
+		id, err := identity.CreateUser(ctx, site, username, password, role, locale, false)
 		must(err)
 		session, err := identity.SignIn(ctx, site, username, password)
 		must(err)
@@ -98,15 +98,11 @@ func TestEditorialAIComposeHTTPContract(t *testing.T) {
 	otherSite, otherType := uuid.New(), uuid.New()
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: otherSite, TypeID: otherType, Namespace: "qa", Key: "compose", Label: "Compose"}))
 	request(http.MethodPost, path, authorCookie, bad("type_id", otherType), 404)
-	_, err = identity.CreateUser(ctx, otherSite, "other-site-admin", password, access.Admin, "", uuid.Nil, true)
+	_, err = identity.CreateUser(ctx, otherSite, "other-site-admin", password, access.Admin, "", true)
 	must(err)
 	foreign, err := identity.SignIn(ctx, otherSite, "other-site-admin", password)
 	must(err)
 	request(http.MethodPost, path, foreign.Token, input, 401)
-	must(identity.ChangeGrant(ctx, site, "compose-other", access.Translator, "en-US", uuid.New()))
-	objectSession, err := identity.SignIn(ctx, site, "compose-other", password)
-	must(err)
-	request(http.MethodPost, path, objectSession.Token, input, 403)
 	if calls != 0 {
 		t.Fatal("invalid or unauthorized compose request dispatched provider")
 	}
@@ -116,8 +112,8 @@ func TestEditorialAIComposeHTTPContract(t *testing.T) {
 		must(json.Unmarshal(request(http.MethodGet, "/api/v1/session", token, nil, 200).Body.Bytes(), &session))
 		return len(session["ai_composition"]) > 0
 	}
-	if !capability(authorCookie) || capability(deniedCookie) || capability(objectSession.Token) {
-		t.Fatal("composition capability ignored role or object restrictions")
+	if !capability(authorCookie) || capability(deniedCookie) {
+		t.Fatal("composition capability ignored role restrictions")
 	}
 	var proposal struct {
 		DraftID         uuid.UUID                      `json:"draft_id"`
@@ -188,7 +184,7 @@ func TestEditorialAIComposeHTTPContract(t *testing.T) {
 	if !reflect.DeepEqual(wantBody, gotBody) {
 		t.Fatal("creation included unselected proposal blocks")
 	}
-	duringProvider = func() { must(identity.ChangeGrant(ctx, site, "compose-author", access.Publisher, "", uuid.Nil)) }
+	duringProvider = func() { must(identity.ChangeGrant(ctx, site, "compose-author", access.Publisher, "")) }
 	request(http.MethodPost, path, authorCookie, input, 401)
 }
 

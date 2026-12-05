@@ -38,7 +38,7 @@ func (s *Store) scopedEditorialReview(ctx context.Context, tx *sql.Tx, site, con
 	if review.trashed {
 		return EditorialReview{}, ErrNotFound
 	}
-	if !grant.Allows("content.read_draft", review.Locale, content) {
+	if !grant.Allows("content.read_draft", review.Locale) {
 		return EditorialReview{}, ErrReviewForbidden
 	}
 	return review, nil

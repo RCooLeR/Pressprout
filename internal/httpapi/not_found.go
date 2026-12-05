@@ -8,14 +8,12 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/google/uuid"
-
 	"pressprout/internal/access"
 	"pressprout/internal/storage"
 )
 
 func (a *API) notFoundReport(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.SEO, "", uuid.Nil) {
+	if !p.Allows(access.SEO, "") {
 		problem(w, http.StatusForbidden, "forbidden", "The 404 report requires an operator grant.")
 		return
 	}
@@ -39,7 +37,7 @@ func (a *API) notFoundReport(w http.ResponseWriter, r *http.Request, p access.Pr
 }
 
 func (a *API) notFoundReportCSV(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.SEO, "", uuid.Nil) {
+	if !p.Allows(access.SEO, "") {
 		problem(w, http.StatusForbidden, "forbidden", "The 404 report requires an operator grant.")
 		return
 	}

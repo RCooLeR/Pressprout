@@ -31,40 +31,38 @@ func TestPasswordVerifier(t *testing.T) {
 }
 
 func TestSiteGrant(t *testing.T) {
-	site, user, object := uuid.New(), uuid.New(), uuid.New()
-	principal := Principal{SiteID: site, UserID: user, Role: Translator, Locale: "en", ContentID: object}
-	if !principal.Allows(Content, "en", object) || !principal.Allows(SEO, "en", object) || !principal.Allows(Preview, "en", object) ||
-		principal.Allows(Publish, "en", object) || principal.Allows(Discussion, "en", object) ||
-		principal.Allows(Content, "uk", object) || principal.Allows(Content, "en", uuid.New()) {
-		t.Fatal("translator grant did not enforce capability, locale and object")
+	site, user := uuid.New(), uuid.New()
+	principal := Principal{SiteID: site, UserID: user, Role: Translator, Locale: "en"}
+	if !principal.Allows(Content, "en") || !principal.Allows(SEO, "en") || !principal.Allows(Preview, "en") ||
+		principal.Allows(Publish, "en") || principal.Allows(Discussion, "en") || principal.Allows(Content, "uk") {
+		t.Fatal("translator grant did not enforce capability and locale")
 	}
 	principal.Role = Editor
-	if !principal.Allows(Content, "en", object) || !principal.Allows(Forms, "en", object) || principal.Allows(Publish, "en", object) ||
-		principal.Allows(Settings, "en", object) || principal.Allows(Themes, "en", object) {
+	if !principal.Allows(Content, "en") || !principal.Allows(Forms, "en") || principal.Allows(Publish, "en") ||
+		principal.Allows(Settings, "en") || principal.Allows(Themes, "en") {
 		t.Fatal("editor grant allowed a capability outside its set")
 	}
-	if !principal.Allows(Discussion, "en", object) ||
-		principal.Allows(Discussion, "uk", object) || principal.Allows(Discussion, "en", uuid.New()) {
+	if !principal.Allows(Discussion, "en") || principal.Allows(Discussion, "uk") {
 		t.Fatal("editor grant did not apply moderation scope")
 	}
 	principal.Role = Publisher
-	if !principal.Allows(Publish, "en", object) || !principal.Allows(ReadDraft, "en", object) || !principal.Allows(Preview, "en", object) ||
-		principal.Allows(Content, "en", object) || principal.Allows(Settings, "en", object) || principal.Allows(Discussion, "en", object) {
+	if !principal.Allows(Publish, "en") || !principal.Allows(ReadDraft, "en") || !principal.Allows(Preview, "en") ||
+		principal.Allows(Content, "en") || principal.Allows(Settings, "en") || principal.Allows(Discussion, "en") {
 		t.Fatal("publisher grant allowed a capability outside its set")
 	}
-	principal.Role, principal.Locale, principal.ContentID = Admin, "", uuid.Nil
-	if !principal.Allows(Settings, "", uuid.Nil) || !principal.Allows(Publish, "uk", object) ||
-		!principal.Allows(Discussion, "uk", object) || principal.Allows("unknown", "en", object) {
+	principal.Role, principal.Locale = Admin, ""
+	if !principal.Allows(Settings, "") || !principal.Allows(Publish, "uk") ||
+		!principal.Allows(Discussion, "uk") || principal.Allows("unknown", "en") {
 		t.Fatal("administrator grant did not enforce the supported capabilities")
 	}
-	if _, err := userGrant(site, "test-user", Translator, "", object); err == nil {
+	if _, err := userGrant(site, "test-user", Translator, ""); err == nil {
 		t.Fatal("translator must have a specific locale")
 	}
-	grant, err := userGrant(site, "test-user", Translator, "uk-ua", object)
+	grant, err := userGrant(site, "test-user", Translator, "uk-ua")
 	if err != nil || grant.Locale != "uk-UA" {
 		t.Fatal("grant locale must match canonical article locales")
 	}
-	if _, err := userGrant(site, "test-user", Admin, "", object); err == nil {
+	if _, err := userGrant(site, "test-user", Admin, "uk"); err == nil {
 		t.Fatal("administrator grant must be site-wide")
 	}
 }

@@ -72,7 +72,7 @@ func TestFormSubmissionHTTPContract(t *testing.T) {
 	password := uuid.NewString()
 	account := func(username string, role access.Role, locale string) string {
 		t.Helper()
-		_, err := identity.CreateUser(ctx, site, username, password, role, locale, uuid.Nil, role == access.Admin)
+		_, err := identity.CreateUser(ctx, site, username, password, role, locale, role == access.Admin)
 		must(err)
 		session, err := identity.SignIn(ctx, site, username, password)
 		must(err)

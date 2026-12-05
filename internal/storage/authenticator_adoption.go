@@ -9,7 +9,7 @@ import (
 // RoleAdoption counts a role's live accounts and how many of them have an
 // authenticator or a linked provider sign-in. Neither factor is exposed.
 type RoleAdoption struct {
-	Role                                string
+	Role                               string
 	Users, Authenticator, LinkedSignIn int
 }
 
@@ -31,8 +31,8 @@ type AuthenticatorAdoption struct {
 // maxListedOperators bounds the operators listed without an authenticator.
 const maxListedOperators = 50
 
-// The operator grant: the built-in admin role without a locale or object scope.
-const siteOperatorCondition = `u.role='admin' AND u.custom_role IS NULL AND u.locale='' AND u.object_id IS NULL`
+// The operator grant: the built-in admin role without a locale.
+const siteOperatorCondition = `u.role='admin' AND u.custom_role IS NULL AND u.locale=''`
 const hasAuthenticator = `EXISTS (SELECT 1 FROM site_user_totp t WHERE t.site_id=u.site_id AND t.user_id=u.user_id)`
 
 // AuthenticatorAdoption reports second-factor adoption for the site.

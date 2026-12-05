@@ -6,14 +6,13 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/google/uuid"
 	"pressprout/internal/access"
 	"pressprout/internal/content"
 	"pressprout/internal/storage"
 )
 
 func (a *API) listNavigation(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Menus, "", uuid.Nil) {
+	if !p.Allows(access.Menus, "") {
 		problem(w, http.StatusForbidden, "forbidden", "Listing navigation requires a site-wide operator grant.")
 		return
 	}
@@ -56,7 +55,7 @@ func (a *API) navigationMenuPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) navigation(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Menus, "", uuid.Nil) {
+	if !p.Allows(access.Menus, "") {
 		problem(w, http.StatusForbidden, "forbidden", "Managing navigation requires a site-wide operator grant.")
 		return
 	}

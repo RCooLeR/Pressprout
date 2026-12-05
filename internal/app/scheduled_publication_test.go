@@ -40,7 +40,7 @@ func TestScheduledPublicationHTTPContract(t *testing.T) {
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "schedule", Key: "article", Label: "Article"}))
 	identity := access.New(store)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "window-admin", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "window-admin", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "window-admin", password)
 	must(err)

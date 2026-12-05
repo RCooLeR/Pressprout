@@ -377,7 +377,7 @@ func (s *Store) libraryCategories(ctx context.Context, site uuid.UUID, items []C
 }
 
 // libraryTranslations follows EditorialTranslations: a locale grant sees only
-// its own locale and an article grant sees no other identity.
+// its own locale and a key restricted to one article sees no other identity.
 func (s *Store) libraryTranslations(ctx context.Context, scope EditorialScope, items []ContentLibraryItem) error {
 	if len(items) == 0 || scope.ContentID != uuid.Nil {
 		return nil

@@ -29,15 +29,15 @@ func TestClassicImageReviewHTTPContract(t *testing.T) {
 	site, kind, host := uuid.New(), uuid.New(), uuid.New()
 	identity := access.New(store)
 	password := uuid.NewString()
-	createUser := func(name string, role access.Role, locale string, item uuid.UUID) (uuid.UUID, string) {
+	createUser := func(name string, role access.Role, locale string) (uuid.UUID, string) {
 		t.Helper()
-		id, err := identity.CreateUser(ctx, site, name, password, role, locale, item, role == access.Admin)
+		id, err := identity.CreateUser(ctx, site, name, password, role, locale, role == access.Admin)
 		must(err)
 		session, err := identity.SignIn(ctx, site, name, password)
 		must(err)
 		return id, session.Token
 	}
-	owner, admin := createUser("classic-image-admin", access.Admin, "", uuid.Nil)
+	owner, admin := createUser("classic-image-admin", access.Admin, "")
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "classic", Key: "article", Label: "Article"}))
 	const sourceHTML = `<p>Opening paragraph</p><figure><img src="https://source.example/wp-content/harbor.jpg?private-key=original" alt="Harbor"><figcaption>At sunrise</figcaption></figure>`
 	source, err := json.Marshal(map[string]any{"format": "pressprout.blocks", "version": 1, "blocks": []any{map[string]any{
@@ -56,10 +56,9 @@ func TestClassicImageReviewHTTPContract(t *testing.T) {
 	other, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind,
 		OwnerID: owner, EditorID: owner, Title: "Other draft", Slug: "other", Locale: "en", Body: heldSource})
 	must(err)
-	_, editor := createUser("classic-image-editor", access.Editor, "en", draft.ContentID)
-	_, otherArticle := createUser("classic-image-other-article", access.Editor, "en", other.ContentID)
-	_, otherLocale := createUser("classic-image-other-locale", access.Editor, "uk", uuid.Nil)
-	_, readOnly := createUser("classic-image-read-only", access.Publisher, "", uuid.Nil)
+	_, editor := createUser("classic-image-editor", access.Editor, "en")
+	_, otherLocale := createUser("classic-image-other-locale", access.Editor, "uk")
+	_, readOnly := createUser("classic-image-read-only", access.Publisher, "")
 
 	register := func(siteID uuid.UUID, name, mime string) uuid.UUID {
 		t.Helper()
@@ -91,7 +90,7 @@ func TestClassicImageReviewHTTPContract(t *testing.T) {
 	must(err)
 	call := editorialAIRequest(t, &api, origin)
 	heldPath := "/api/v1/content/" + other.ContentID.String() + "/wordpress-classic-preview"
-	heldResponse := call(http.MethodPost, heldPath, otherArticle, versionTag(other.Version), nil, 200)
+	heldResponse := call(http.MethodPost, heldPath, editor, versionTag(other.Version), nil, 200)
 	var held importer.ClassicReview
 	must(json.Unmarshal(heldResponse.Body.Bytes(), &held))
 	wantIssue := importer.ClassicReviewIssue{Line: 3, Tag: "b", Attribute: "style"}
@@ -105,7 +104,6 @@ func TestClassicImageReviewHTTPContract(t *testing.T) {
 	before := call(http.MethodGet, articlePath, editor, "", nil, 200).Body.Bytes()
 	call(http.MethodPost, previewPath, "", tag, nil, 401)
 	call(http.MethodPost, previewPath, readOnly, tag, nil, 403)
-	call(http.MethodPost, previewPath, otherArticle, tag, nil, 404)
 	call(http.MethodPost, previewPath, otherLocale, tag, nil, 404)
 	call(http.MethodPost, previewPath, editor, "", nil, 428)
 	call(http.MethodPost, previewPath, editor, "W/"+tag, nil, 412)

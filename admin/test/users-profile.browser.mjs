@@ -109,7 +109,7 @@ test("readers manage their own password, authenticator, sessions and linked sign
     assert.equal(await page.locator(".ps-account-menu").evaluate(menu => menu.open), false);
     await menuEntry(page, "Profile").waitFor({state: "attached"});
     assert.equal(await menuEntry(page, "All users").count(), 0);
-    await page.getByText("olena · Translator · uk · All articles").waitFor();
+    await page.getByText("olena · Translator · uk").waitFor();
     assert.equal(requests.some(request => request.path.startsWith("/api/v1/users")), false);
 
     // Sessions: this browser stays; one other session ends on its own, then the rest.

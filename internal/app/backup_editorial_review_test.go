@@ -25,7 +25,7 @@ func prepareReviewBackup(t *testing.T, source *storage.Store, site, host, kind, 
 			t.Fatal(err)
 		}
 	}
-	reviewer, err := access.New(source).CreateUser(ctx, site, "restore-reviewer", uuid.NewString(), access.Publisher, "en", uuid.Nil, false)
+	reviewer, err := access.New(source).CreateUser(ctx, site, "restore-reviewer", uuid.NewString(), access.Publisher, "en", false)
 	check(err)
 	first, err := source.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: author, EditorID: author,
 		Locale: "en", Title: "Reviewed edition", Slug: "review-restore", Body: []byte("[]")})
@@ -123,7 +123,7 @@ func prepareEditorialMediaBackup(t *testing.T, source *storage.Store, site, host
 			t.Fatal(err)
 		}
 	}
-	actor, err := access.New(source).CreateUser(ctx, site, "restore-media-publisher", uuid.NewString(), access.Admin, "", uuid.Nil, false)
+	actor, err := access.New(source).CreateUser(ctx, site, "restore-media-publisher", uuid.NewString(), access.Admin, "", false)
 	check(err)
 	kind := uuid.New()
 	check(source.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "restore",
@@ -217,7 +217,7 @@ func prepareEditorialMediaBackup(t *testing.T, source *storage.Store, site, host
 func prepareMediaRightsBackup(t *testing.T, source *storage.Store, site, version uuid.UUID) func(*storage.Store) {
 	t.Helper()
 	ctx := t.Context()
-	actor, err := access.New(source).CreateUser(ctx, site, "restore-rights", uuid.NewString(), access.Admin, "", uuid.Nil, false)
+	actor, err := access.New(source).CreateUser(ctx, site, "restore-rights", uuid.NewString(), access.Admin, "", false)
 	if err != nil {
 		t.Fatal(err)
 	}

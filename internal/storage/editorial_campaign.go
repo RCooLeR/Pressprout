@@ -169,7 +169,7 @@ func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, acto
 	if err != nil {
 		return member, err
 	}
-	if !grant.Allows("content", member.Locale, member.ContentID) {
+	if !grant.Allows("content", member.Locale) {
 		return member, ErrNotFound
 	}
 	if input.ExpectedVersion != version {
@@ -186,12 +186,12 @@ func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, acto
 }
 
 func (s *Store) campaignProposalReplay(ctx context.Context, tx *sql.Tx, site, actor, campaign uuid.UUID, fingerprint string, grant UserGrant) (EditorialCampaign, error) {
-	if !grant.Allows("content", grant.Locale, grant.ObjectID) {
+	if !grant.Allows("content", grant.Locale) {
 		return EditorialCampaign{}, ErrScheduleForbidden
 	}
 	var proposer uuid.UUID
 	var saved string
-	scope := EditorialScope{SiteID: site, Locale: grant.Locale, ContentID: grant.ObjectID}
+	scope := EditorialScope{SiteID: site, Locale: grant.Locale}
 	where, args := s.campaignVisibility(scope)
 	err := tx.QueryRowContext(ctx, s.bind("SELECT c.proposer_id,c.fingerprint FROM editorial_campaigns c WHERE "+where+" AND c.campaign_id=?"),
 		append(args, s.id(campaign))...).Scan(&proposer, &saved)
@@ -236,7 +236,7 @@ func (s *Store) AuthorizeCampaign(ctx context.Context, scope EditorialScope, hos
 			return err
 		}
 		for _, member := range result.Members {
-			if !grant.AllowsPublication(member.Locale, member.ContentID) {
+			if !grant.AllowsPublication(member.Locale) {
 				return ErrScheduleForbidden
 			}
 		}

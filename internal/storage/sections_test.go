@@ -67,7 +67,7 @@ func TestPinnedSectionsContract(t *testing.T) {
 	}
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	limited, err := s.CreateSiteUser(ctx, site, "fragment-translator", "fixture-verifier",
-		UserGrant{Role: "translator", Locale: "en", ObjectID: first.ContentID}, false)
+		UserGrant{Role: "translator", Locale: "en"}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,12 +81,9 @@ func TestPinnedSectionsContract(t *testing.T) {
 		if err := s.CreatePreview(ctx, grant, now); err != nil {
 			t.Fatal(err)
 		}
+		// The translator's language covers the pinned fragment, so both previews expand it.
 		page, err := s.PreviewPage(ctx, site, host, token, now)
-		if index == 0 {
-			if !errors.Is(err, ErrNotFound) || len(page.Body) != 0 {
-				t.Fatal("article-scoped translator preview exposed private fragment content")
-			}
-		} else if err != nil || !bytes.Contains(page.Body, []byte("Previously approved fragment")) {
+		if err != nil || !bytes.Contains(page.Body, []byte("Previously approved fragment")) {
 			t.Fatalf("authorized preview did not expand exact private fragment: %v", err)
 		}
 	}
@@ -247,21 +244,8 @@ func testPinnedSectionImages(t *testing.T, ctx context.Context, s *Store, engine
 		return grant, token
 	}
 	for key, item := range []Snapshot{article, nested} {
-		limited, err := s.CreateSiteUser(ctx, site, fmt.Sprintf("scoped-image-editor-%d", key), "fixture-verifier",
-			UserGrant{Role: "translator", Locale: "en", ObjectID: item.ContentID}, false)
-		check(err)
-		_, token := preview(item, limited, byte(key+1))
-		if _, err := s.PreviewInlineRendition(ctx, site, token, inherited.ID, now); !errors.Is(err, ErrNotFound) {
-			t.Fatalf("scoped preview exposed the nested image: %v", err)
-		}
-		_, err = s.PreviewInlineRendition(ctx, site, token, old.ID, now)
-		if item.ContentID == article.ContentID {
-			check(err)
-		} else if !errors.Is(err, ErrNotFound) {
-			t.Fatalf("inherited-only version was available from a scoped section preview: %v", err)
-		}
 		grant, token := preview(item, actor, byte(key+3))
-		_, err = s.PreviewInlineRendition(ctx, site, token, inherited.ID, now)
+		_, err := s.PreviewInlineRendition(ctx, site, token, inherited.ID, now)
 		check(err)
 		page, err := s.PreviewPage(ctx, site, host, token, now)
 		check(err)

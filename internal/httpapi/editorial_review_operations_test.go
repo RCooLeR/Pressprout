@@ -30,7 +30,7 @@ func TestEditorialReviewOperationsHTTPMCPContract(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	identity := access.New(s)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "target-protocol", password)
 	must(err)
@@ -144,11 +144,11 @@ func TestEditorialReviewOperationsHTTPMCPContract(t *testing.T) {
 	}
 
 	rpc("initialize", map[string]any{"protocolVersion": "2025-11-25", "capabilities": map[string]any{}, "clientInfo": map[string]any{"name": "publication-fixture", "version": "1"}})
-	owner, err := identity.CreateUser(ctx, site, "review-target-owner", password, access.Admin, "", uuid.Nil, false)
+	owner, err := identity.CreateUser(ctx, site, "review-target-owner", password, access.Admin, "", false)
 	must(err)
 	ownerSession, err := identity.SignIn(ctx, site, "review-target-owner", password)
 	must(err)
-	reviewer, err := identity.CreateUser(ctx, site, "review-other-publisher", password, access.Publisher, "en", uuid.Nil, false)
+	reviewer, err := identity.CreateUser(ctx, site, "review-other-publisher", password, access.Publisher, "en", false)
 	must(err)
 	reviewerSession, err := identity.SignIn(ctx, site, "review-other-publisher", password)
 	must(err)

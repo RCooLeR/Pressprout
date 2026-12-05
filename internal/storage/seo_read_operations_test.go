@@ -127,7 +127,7 @@ func TestSEOReadSelectorsContract(t *testing.T) {
 	must(err)
 	denied(s.FenceOperationRelease(ctx, proof.Release))
 	denied(s.FenceOperationRelease(ctx, sealed))
-	reader := analyticsOperationSession(t, s, contractSite, "seo-editor", UserGrant{Role: "translator", Locale: "en", ObjectID: first.ContentID}, false)
+	reader := analyticsOperationSession(t, s, contractSite, "seo-editor", UserGrant{Role: "translator", Locale: "en"}, false)
 	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("seo-config")))
 	must(err)
 	delegated := issueAnalyticsOAuth(t, ctx, s, reader, config, "admin:read", ops...)
@@ -136,7 +136,7 @@ func TestSEOReadSelectorsContract(t *testing.T) {
 	oauth.ActorID = uuid.Nil // The consenting actor must come from the locked OAuth grant.
 	oauthProof, err := s.PrepareSEORead(ctx, oauth, "getSEOOverview", uuid.Nil)
 	must(err)
-	if oauthProof.ActorID != reader.ActorID || oauthProof.Scope.ContentID != first.ContentID {
+	if oauthProof.ActorID != reader.ActorID || oauthProof.Scope.ContentID != uuid.Nil || oauthProof.Scope.Locale != "en" {
 		t.Fatal("OAuth lost actual actor or owner scope")
 	}
 	must(s.FenceOperationRelease(ctx, oauthProof.Release))
@@ -144,7 +144,7 @@ func TestSEOReadSelectorsContract(t *testing.T) {
 	denied(s.FenceOperationRelease(ctx, oauthProof.Release))
 	sessionProof, err := s.PrepareSEORead(ctx, OperationAuthority(reader), "getSEOOverview", uuid.Nil)
 	must(err)
-	_, err = s.SetManagedSiteUserGrant(ctx, contractSite, admin.ActorID, reader.ActorID, 1, UserGrant{Role: "publisher", Locale: "en", ObjectID: first.ContentID})
+	_, err = s.SetManagedSiteUserGrant(ctx, contractSite, admin.ActorID, reader.ActorID, 1, UserGrant{Role: "publisher", Locale: "en"})
 	must(err)
 	denied(s.FenceOperationRelease(ctx, sessionProof.Release))
 	stale := OperationAuthority(admin)

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/google/uuid"
 	"pressprout/internal/access"
 	"pressprout/internal/navigationservice"
 	"pressprout/internal/storage"
@@ -21,7 +20,7 @@ func navigationForbidden(w http.ResponseWriter) {
 }
 
 func (a *API) deleteNavigation(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Menus, "", uuid.Nil) {
+	if !p.Allows(access.Menus, "") {
 		navigationForbidden(w)
 		return
 	}
@@ -67,7 +66,7 @@ type navigationLocationView = navigationservice.LocationView
 type navigationLocationsView = navigationservice.LocationsView
 
 func (a *API) navigationLocations(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Menus, "", uuid.Nil) {
+	if !p.Allows(access.Menus, "") {
 		navigationForbidden(w)
 		return
 	}

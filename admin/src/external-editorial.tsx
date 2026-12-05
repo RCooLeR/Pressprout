@@ -52,7 +52,6 @@ interface Props {article: Article; session: Session; draft: Draft; disabled: boo
   openArtwork: (artwork: ApprovedArtwork) => void; onStagePending: (pending: boolean) => void;}
 
 const emptyScope: Scope = {share_text:false, share_seo:false, share_media:false};
-const zeroID = "00000000-0000-0000-0000-000000000000";
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const canReviewArtwork = (session: Session) => can(session, "content") && can(session, "media");
 const canGenerateArtwork = (session: Session) => canReviewArtwork(session) && session.ai_image_generation === true;
@@ -161,9 +160,8 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
       const current = await api<Session>("/session", "GET", undefined, undefined, signal);
       signal.throwIfAborted();
       if (!can(current, "content") || !current.external_editorial || recoveryAccount(current) !== recoveryAccount(session) ||
-          current.role !== session.role || current.locale !== session.locale || current.content_id !== session.content_id ||
-          (current.locale && current.locale !== article.locale) ||
-          (current.content_id && current.content_id !== zeroID && current.content_id !== article.content_id)) {
+          current.role !== session.role || current.locale !== session.locale ||
+          (current.locale && current.locale !== article.locale)) {
         setToken("");
         setReview(undefined);
         throw new Error("Your editing session changed. Reopen the article to continue.");

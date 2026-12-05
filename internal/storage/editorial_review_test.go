@@ -28,17 +28,16 @@ func TestEditorialReviewContract(t *testing.T) {
 		}
 	}
 	site, kind, id := uuid.New(), uuid.New(), uuid.New()
-	user := func(name, role, locale string, object uuid.UUID, first bool) uuid.UUID {
+	user := func(name, role, locale string, first bool) uuid.UUID {
 		t.Helper()
-		userID, err := store.CreateSiteUser(ctx, site, name, "fixture-verifier", UserGrant{Role: role, Locale: locale, ObjectID: object}, first)
+		userID, err := store.CreateSiteUser(ctx, site, name, "fixture-verifier", UserGrant{Role: role, Locale: locale}, first)
 		must(err)
 		return userID
 	}
-	owner := user("review-owner", "admin", "", uuid.Nil, true)
-	reviewer := user("review-publisher", "publisher", "en", id, false)
-	alternate := user("review-alternate", "publisher", "en", uuid.Nil, false)
-	wrongLocale := user("review-localized", "publisher", "uk", uuid.Nil, false)
-	unrelated := user("review-other-object", "publisher", "en", uuid.New(), false)
+	owner := user("review-owner", "admin", "", true)
+	reviewer := user("review-publisher", "publisher", "en", false)
+	alternate := user("review-alternate", "publisher", "en", false)
+	wrongLocale := user("review-localized", "publisher", "uk", false)
 	foreign, err := store.CreateSiteUser(ctx, uuid.New(), "review-foreign", "fixture-verifier", UserGrant{Role: "admin"}, true)
 	must(err)
 	must(store.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: kind, Namespace: "contract", Key: "review", Label: "Review"}))
@@ -80,7 +79,7 @@ func TestEditorialReviewContract(t *testing.T) {
 	legacy, err := store.SchedulePublication(ctx, schedule)
 	must(err)
 	in := submit(second)
-	for _, denied := range []uuid.UUID{owner, wrongLocale, unrelated, foreign} {
+	for _, denied := range []uuid.UUID{owner, wrongLocale, foreign} {
 		blocked := in
 		blocked.ReviewerID = denied
 		_, err = store.SubmitEditorialReview(ctx, blocked)
@@ -172,11 +171,11 @@ func TestEditorialReviewContract(t *testing.T) {
 	if len(page) != 1 || page[0].ID != pending.ID || !page[0].CanDecide || !page[0].CanComment || page[0].Version != 1 {
 		t.Fatalf("wrong current queue: %+v", page)
 	}
-	query.ActorID, query.AssignedToMe = unrelated, false
+	query.ActorID, query.AssignedToMe = wrongLocale, false
 	page, err = store.EditorialReviews(ctx, query)
 	must(err)
 	if len(page) != 0 {
-		t.Fatal("object grant leaked the review queue")
+		t.Fatal("language grant leaked the review queue")
 	}
 	reviewers, err := store.EditorialReviewers(ctx, site, owner, id, uuid.Nil, 3)
 	must(err)
@@ -188,10 +187,10 @@ func TestEditorialReviewContract(t *testing.T) {
 	want(err, ErrReviewForbidden)
 	_, err = decide(in, owner, "approved", 1)
 	want(err, ErrReviewForbidden)
-	must(store.ChangeSiteUserGrant(ctx, site, "review-publisher", UserGrant{Role: "editor", Locale: "en", ObjectID: id}))
+	must(store.ChangeSiteUserGrant(ctx, site, "review-publisher", UserGrant{Role: "editor", Locale: "en"}))
 	_, err = decide(in, reviewer, "approved", 1)
 	want(err, ErrReviewForbidden)
-	must(store.ChangeSiteUserGrant(ctx, site, "review-publisher", UserGrant{Role: "publisher", Locale: "en", ObjectID: id}))
+	must(store.ChangeSiteUserGrant(ctx, site, "review-publisher", UserGrant{Role: "publisher", Locale: "en"}))
 	changes, err := decide(in, reviewer, "changes_requested", 1)
 	must(err)
 	if changes.State != "changes_requested" || changes.DecisionNote != "Editorial decision." ||

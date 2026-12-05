@@ -91,7 +91,7 @@ func testBilingualPublicationTimeline(t *testing.T, cli string) {
 	password := uuid.NewString()
 	createUser := func(username string, role access.Role, locale string, bootstrap bool) uuid.UUID {
 		t.Helper()
-		id, err := identity.CreateUser(ctx, site, username, password, role, locale, uuid.Nil, bootstrap)
+		id, err := identity.CreateUser(ctx, site, username, password, role, locale, bootstrap)
 		check(err)
 		return id
 	}
@@ -345,7 +345,7 @@ func testBilingualPublicationTimeline(t *testing.T, cli string) {
 		check(err)
 	} else {
 		restart.interruptAndResume(en.ContentID, func() {
-			check(identity.ChangeGrant(ctx, site, "timeline-translator", access.Translator, "uk", uuid.Nil))
+			check(identity.ChangeGrant(ctx, site, "timeline-translator", access.Translator, "uk"))
 			adminRequest(first, "GET", path, translatorCookie, 0, nil, 401)
 			translatorCookie = session("timeline-translator")
 			adminRequest(second, "GET", "/api/v1/content/"+uk.ContentID.String(), translatorCookie, 0, nil, 200)

@@ -26,7 +26,7 @@ func TestAccountExportContract(t *testing.T) {
 	capabilities := []string{"seo", "publish"}
 	_, err := store.SetSiteRole(ctx, contractSite, role, "Proofreader", capabilities, 0)
 	check(err)
-	user, err := store.CreateSiteUser(ctx, contractSite, username, verifier, UserGrant{Role: role, Locale: "uk", ObjectID: contractContent}, false)
+	user, err := store.CreateSiteUser(ctx, contractSite, username, verifier, UserGrant{Role: role, Locale: "uk"}, false)
 	check(err)
 	otherSite := uuid.New()
 	otherUser, err := store.CreateSiteUser(ctx, otherSite, username, verifier, UserGrant{Role: "admin"}, true)
@@ -55,7 +55,7 @@ func TestAccountExportContract(t *testing.T) {
 	result, err := store.AccountForExport(ctx, contractSite, credential, now)
 	check(err)
 	if result.FormatVersion != 1 || result.ExportedAt != now || result.UserID != user || result.SiteID != contractSite ||
-		result.Username != username || result.Role != role || result.Locale != "uk" || result.ContentID != contractContent ||
+		result.Username != username || result.Role != role || result.Locale != "uk" ||
 		!slices.Equal(result.Capabilities, capabilities) || result.ActiveSessions != (AccountSessionExport{Count: 2,
 		FirstExpiresAt: now.Add(time.Hour), LastExpiresAt: now.Add(2 * time.Hour)}) {
 		t.Fatalf("unexpected scoped export: %+v", result)

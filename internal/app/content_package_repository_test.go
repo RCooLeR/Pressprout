@@ -35,7 +35,7 @@ func TestRepositoryContentPackageCLIContract(t *testing.T) {
 	site, typ, host := uuid.New(), uuid.New(), uuid.New()
 	identity := access.New(store)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "repository-package-owner", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "repository-package-owner", password, access.Admin, "", true)
 	must(err)
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "contract", Key: "article", Label: "Articles"}))
 	anchor, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: actor, EditorID: actor, Locale: "en", Title: "Existing native edition", Body: json.RawMessage("[]")})

@@ -22,7 +22,7 @@ func (a *API) registerFormSubmissions() {
 }
 
 func canReviewForms(p access.Principal) bool {
-	return p.Allows(access.Forms, p.Locale, uuid.Nil)
+	return p.Allows(access.Forms, p.Locale)
 }
 
 func (a *API) formReview(next authenticated) http.HandlerFunc {

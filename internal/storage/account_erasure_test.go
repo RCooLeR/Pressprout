@@ -39,11 +39,28 @@ func TestAccountErasureContract(t *testing.T) {
 	if engine == PostgreSQL {
 		family = "postgres"
 	}
-	migration := func(direction string) error {
+	run := func(name, direction string) error {
 		t.Helper()
-		statement, err := coreMigrations.ReadFile("migrations/" + family + "/000146_site_user_erasure." + direction + ".sql")
+		statement, err := coreMigrations.ReadFile("migrations/" + family + "/" + name + "." + direction + ".sql")
 		must(err)
 		_, err = store.db.ExecContext(ctx, string(statement))
+		return err
+	}
+	// Schema 146 names the article column that schema 314 drops: step over it.
+	const erasure, grants = "000146_site_user_erasure", "000314_drop_article_grants"
+	migration := func(direction string) error {
+		t.Helper()
+		if direction == "up" {
+			if err := run(erasure, "up"); err != nil {
+				return err
+			}
+			return run(grants, "up")
+		}
+		must(run(grants, "down"))
+		err := run(erasure, "down")
+		if err != nil {
+			must(run(grants, "up"))
+		}
 		return err
 	}
 	// An installation with active accounts can round-trip the schema change.
@@ -126,13 +143,12 @@ func TestAccountErasureContract(t *testing.T) {
 		t.Fatal("downgraded a database containing an erased account")
 	}
 	var username, role, custom sql.NullString
-	var object uuid.NullUUID
 	var verifier, locale string
 	var credentialVersion int64
-	must(store.db.QueryRowContext(ctx, store.bind(`SELECT username,role,custom_role,object_id,password_verifier,locale,credential_version
+	must(store.db.QueryRowContext(ctx, store.bind(`SELECT username,role,custom_role,password_verifier,locale,credential_version
 		FROM site_users WHERE site_id=? AND user_id=?`), store.id(site), store.id(publisher)).
-		Scan(&username, &role, &custom, &object, &verifier, &locale, &credentialVersion))
-	if username.Valid || role.Valid || custom.Valid || object.Valid || verifier != "" || locale != "" || credentialVersion != current.Version+1 {
+		Scan(&username, &role, &custom, &verifier, &locale, &credentialVersion))
+	if username.Valid || role.Valid || custom.Valid || verifier != "" || locale != "" || credentialVersion != current.Version+1 {
 		t.Fatal("tombstone retained account data or credential generation")
 	}
 	for _, table := range []string{"user_sessions", "preview_grants"} {

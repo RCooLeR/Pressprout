@@ -36,11 +36,11 @@ func TestEditorialAIHTTPContract(t *testing.T) {
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "qa", Key: "review", Label: "Review"}))
 	identity := access.New(store)
 	password := uuid.NewString()
-	_, err := identity.CreateUser(ctx, site, "review-admin", password, access.Admin, "", uuid.Nil, true)
+	_, err := identity.CreateUser(ctx, site, "review-admin", password, access.Admin, "", true)
 	must(err)
 	create := func(username string, role access.Role, locale string) (uuid.UUID, string) {
 		t.Helper()
-		id, err := identity.CreateUser(ctx, site, username, password, role, locale, uuid.Nil, false)
+		id, err := identity.CreateUser(ctx, site, username, password, role, locale, false)
 		must(err)
 		session, err := identity.SignIn(ctx, site, username, password)
 		must(err)
@@ -108,12 +108,6 @@ func TestEditorialAIHTTPContract(t *testing.T) {
 		t.Fatal("provider error was disclosed")
 	}
 	providerErr = nil
-	// The same locale does not override an explicit object restriction.
-	must(identity.ChangeGrant(ctx, site, "review-other-locale", access.Translator, "en", uuid.New()))
-	objectSession, err := identity.SignIn(ctx, site, "review-other-locale", password)
-	must(err)
-	otherCookie = objectSession.Token
-	request(http.MethodPost, path+"/ai-suggestions", otherCookie, versionTag(item.Version), input, 404)
 	// A heading is selectable independently; no neighboring text is sent.
 	request(http.MethodPost, path+"/ai-suggestions", authorCookie, versionTag(item.Version), map[string]any{"brief": "Improve heading", "fields": []string{"title", "block:" + heading}}, 200)
 	if !reflect.DeepEqual(captured.Fields, map[string]string{"title": "Review this draft", "block:" + heading: "Private heading"}) {

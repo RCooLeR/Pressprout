@@ -89,7 +89,7 @@ export function readsDrafts(session: {capabilities?: readonly string[]} | null |
 }
 
 export interface Session {
-  username: string; role: string; public_origin: string; locale?: string; content_id?: string;
+  username: string; role: string; public_origin: string; locale?: string;
   /** The capabilities this session can use: content, SEO, publishing and discussion within the grant's language,
    * forms within its language, and the other areas only on a grant without a language restriction. */
   capabilities: Capability[];

@@ -12,12 +12,11 @@ import (
 )
 
 func TestNavigationLocationsAndDeletionRequireSiteWideOperator(t *testing.T) {
-	site, user, item := uuid.New(), uuid.New(), uuid.New()
+	site, user := uuid.New(), uuid.New()
 	api := &API{siteID: site, store: &storage.Store{}}
 	for _, principal := range []access.Principal{
 		{SiteID: site, UserID: user, Role: access.Editor},
 		{SiteID: site, UserID: user, Role: access.Admin, Locale: "en"},
-		{SiteID: site, UserID: user, Role: access.Admin, ContentID: item},
 	} {
 		for _, call := range []struct {
 			method, path string

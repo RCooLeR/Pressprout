@@ -74,19 +74,17 @@ type Principal struct {
 	Username       string
 	Role           Role
 	Locale         string
-	ContentID      uuid.UUID
 	Capabilities   storage.RoleCapabilities
 }
 
-// Allows reports whether this principal's grant authorizes an operation on the
-// supplied locale and object. Callers must resolve both from the target within
-// the authenticated site before calling this method.
-func (p Principal) Allows(capability Capability, locale string, contentID uuid.UUID) bool {
+// Allows reports whether this principal's grant authorizes an operation in
+// the supplied locale. Callers must resolve it from the target within the
+// authenticated site before calling this method.
+func (p Principal) Allows(capability Capability, locale string) bool {
 	if p.UserID == uuid.Nil || p.SiteID == uuid.Nil {
 		return false
 	}
-	return (storage.UserGrant{Role: string(p.Role), Locale: p.Locale, ObjectID: p.ContentID, Capabilities: p.Capabilities}).
-		Allows(string(capability), locale, contentID)
+	return (storage.UserGrant{Role: string(p.Role), Locale: p.Locale, Capabilities: p.Capabilities}).Allows(string(capability), locale)
 }
 
 // Session is a new bearer credential shown once when sign-in succeeds.
@@ -249,7 +247,7 @@ func (s *Service) Authenticate(ctx context.Context, siteID uuid.UUID, token stri
 		return Principal{}, err
 	}
 	return Principal{UserID: user.UserID, SiteID: user.SiteID, Username: user.Username,
-		Role: Role(user.Role), Locale: user.Locale, ContentID: user.ObjectID, Capabilities: user.Capabilities}, nil
+		Role: Role(user.Role), Locale: user.Locale, Capabilities: user.Capabilities}, nil
 }
 
 // Revoke invalidates a bearer session. Repeated requests are safe.
@@ -271,8 +269,8 @@ func tokenDigest(token string) ([32]byte, bool) {
 
 // CreateUser registers an account with an initial password and editorial grant.
 // Trusted local operators may require it to be the site's first account.
-func (s *Service) CreateUser(ctx context.Context, siteID uuid.UUID, username, password string, role Role, locale string, object uuid.UUID, bootstrap bool) (uuid.UUID, error) {
-	grant, err := userGrant(siteID, username, role, locale, object)
+func (s *Service) CreateUser(ctx context.Context, siteID uuid.UUID, username, password string, role Role, locale string, bootstrap bool) (uuid.UUID, error) {
+	grant, err := userGrant(siteID, username, role, locale)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -284,8 +282,8 @@ func (s *Service) CreateUser(ctx context.Context, siteID uuid.UUID, username, pa
 }
 
 // ChangeGrant changes an account's effective authorization and expires its sessions.
-func (s *Service) ChangeGrant(ctx context.Context, siteID uuid.UUID, username string, role Role, locale string, object uuid.UUID) error {
-	grant, err := userGrant(siteID, username, role, locale, object)
+func (s *Service) ChangeGrant(ctx context.Context, siteID uuid.UUID, username string, role Role, locale string) error {
+	grant, err := userGrant(siteID, username, role, locale)
 	if err != nil {
 		return err
 	}
@@ -304,19 +302,19 @@ func (s *Service) RecoverUser(ctx context.Context, siteID uuid.UUID, username, p
 	return s.store.RecoverSiteUser(ctx, siteID, strings.ToLower(username), verifier)
 }
 
-func userGrant(siteID uuid.UUID, username string, role Role, locale string, object uuid.UUID) (storage.UserGrant, error) {
+func userGrant(siteID uuid.UUID, username string, role Role, locale string) (storage.UserGrant, error) {
 	if siteID == uuid.Nil || !ValidUsername(username) {
 		return storage.UserGrant{}, storage.ErrInvalid
 	}
-	return ParseUserGrant(role, locale, object)
+	return ParseUserGrant(role, locale)
 }
 
 // ValidUsername reports whether a site account name has the supported syntax.
 func ValidUsername(username string) bool { return usernamePattern.MatchString(username) }
 
-// ParseUserGrant validates the role and scope syntax and canonicalizes the locale.
-// The store validates site-specific role and object references.
-func ParseUserGrant(role Role, locale string, object uuid.UUID) (storage.UserGrant, error) {
+// ParseUserGrant validates the role and language syntax and canonicalizes the
+// locale. The store validates site-specific role references.
+func ParseUserGrant(role Role, locale string) (storage.UserGrant, error) {
 	if len(locale) > 64 {
 		return storage.UserGrant{}, storage.ErrInvalid
 	}
@@ -331,7 +329,7 @@ func ParseUserGrant(role Role, locale string, object uuid.UUID) (storage.UserGra
 	}
 	switch role {
 	case Admin:
-		if locale != "" || object != uuid.Nil {
+		if locale != "" {
 			return storage.UserGrant{}, storage.ErrInvalid
 		}
 	case Translator:
@@ -344,5 +342,5 @@ func ParseUserGrant(role Role, locale string, object uuid.UUID) (storage.UserGra
 			return storage.UserGrant{}, storage.ErrInvalid
 		}
 	}
-	return storage.UserGrant{Role: string(role), Locale: locale, ObjectID: object}, nil
+	return storage.UserGrant{Role: string(role), Locale: locale}, nil
 }

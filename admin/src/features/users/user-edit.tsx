@@ -61,7 +61,7 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
 
   const adopt = (account: ManagedUser) => {
     setUser(account);
-    setGrant({role: account.role, locale: account.locale ?? "", content_id: account.content_id ?? ""});
+    setGrant({role: account.role, locale: account.locale ?? ""});
     setProblem("");
   };
   useEffect(() => {
@@ -101,7 +101,7 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
     try {
       const saved = await saveGrant(user, grantBody(grant));
       if (saved.user_id !== user.user_id) throw new Error(t("The server returned another account. Reload this page before editing again."));
-      adopt({...user, ...saved, locale: saved.locale, content_id: saved.content_id});
+      adopt({...user, ...saved, locale: saved.locale});
       if (self) {
         close(t("Your grant was saved. Sign in again with your updated access."));
         return;

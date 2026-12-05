@@ -65,7 +65,7 @@ func (s *Store) SetEditorialWritingGuide(ctx context.Context, siteID, actorID uu
 			return err
 		}
 		grant, err := s.lockSiteUserGrant(ctx, tx, siteID, actorID)
-		if errors.Is(err, ErrNotFound) || err == nil && !grant.Allows("settings", "", uuid.Nil) {
+		if errors.Is(err, ErrNotFound) || err == nil && !grant.Allows("settings", "") {
 			return ErrForbidden
 		}
 		if err != nil {

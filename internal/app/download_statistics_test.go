@@ -95,11 +95,11 @@ func TestDownloadStatisticsHTTPAndCLIContract(t *testing.T) {
 	other := grant(otherPack, otherFile.ID, "other")
 	identity := access.New(store)
 	password := uuid.NewString()
-	_, err = identity.CreateUser(ctx, site, "statistics-admin", password, access.Admin, "", uuid.Nil, true)
+	_, err = identity.CreateUser(ctx, site, "statistics-admin", password, access.Admin, "", true)
 	must(err)
-	_, err = identity.CreateUser(ctx, site, "statistics-editor", password, access.Editor, "", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "statistics-editor", password, access.Editor, "", false)
 	must(err)
-	_, err = identity.CreateUser(ctx, site, "statistics-scoped", password, access.Translator, "uk", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "statistics-scoped", password, access.Translator, "uk", false)
 	must(err)
 	const admin, public = "https://statistics-desk.example", "https://statistics-public.example"
 	handler, err := siteHandler(ctx, site, host, store, siteConfig{

@@ -15,17 +15,12 @@ import (
 )
 
 type userGrantFields struct {
-	Role      access.Role `json:"role"`
-	Locale    string      `json:"locale,omitempty"`
-	ContentID *uuid.UUID  `json:"content_id,omitempty"`
+	Role   access.Role `json:"role"`
+	Locale string      `json:"locale,omitempty"`
 }
 
-func userGrantResponse(role string, locale string, objectID uuid.UUID) userGrantFields {
-	grant := userGrantFields{Role: access.Role(role), Locale: locale}
-	if objectID != uuid.Nil {
-		grant.ContentID = &objectID
-	}
-	return grant
+func userGrantResponse(role string, locale string) userGrantFields {
+	return userGrantFields{Role: access.Role(role), Locale: locale}
 }
 
 type managedUserResponse struct {
@@ -60,7 +55,7 @@ type userAdminPage[T any] struct {
 
 func managedUserView(user storage.ManagedSiteUser) managedUserResponse {
 	return managedUserResponse{UserID: user.UserID, Username: user.Username,
-		userGrantFields: userGrantResponse(user.Role, user.Locale, user.ObjectID), Version: user.Version}
+		userGrantFields: userGrantResponse(user.Role, user.Locale), Version: user.Version}
 }
 
 // managedAccountView adds the presence of the account's extra sign-in factors.
@@ -71,7 +66,7 @@ func managedAccountView(user storage.ManagedSiteUser) managedUserResponse {
 }
 
 func canManageUsers(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Allows(access.Users, "", uuid.Nil) {
+	if !p.Allows(access.Users, "") {
 		problem(w, http.StatusForbidden, "forbidden", "Managing user grants requires a site-wide operator grant.")
 		return false
 	}
@@ -164,15 +159,7 @@ func (a *API) setSiteUserGrant(w http.ResponseWriter, r *http.Request, p access.
 	if !decode(w, r, &in, 4096) {
 		return
 	}
-	var objectID uuid.UUID
-	if in.ContentID != nil {
-		if *in.ContentID == uuid.Nil {
-			managedUserFailure(w, storage.ErrInvalid)
-			return
-		}
-		objectID = *in.ContentID
-	}
-	grant, err := access.ParseUserGrant(in.Role, in.Locale, objectID)
+	grant, err := access.ParseUserGrant(in.Role, in.Locale)
 	if err != nil {
 		managedUserFailure(w, err)
 		return
@@ -218,7 +205,6 @@ func (a *API) createSiteUser(w http.ResponseWriter, r *http.Request, p access.Pr
 		InviteEmail string      `json:"invite_email,omitempty"`
 		Role        access.Role `json:"role"`
 		Locale      string      `json:"locale,omitempty"`
-		ContentID   *uuid.UUID  `json:"content_id,omitempty"`
 	}
 	if !decode(w, r, &in, 8<<10) {
 		return
@@ -231,14 +217,6 @@ func (a *API) createSiteUser(w http.ResponseWriter, r *http.Request, p access.Pr
 		problem(w, http.StatusConflict, "recovery-disabled", "Invitations need account recovery mail, which this server does not send. Set a password instead.")
 		return
 	}
-	var objectID uuid.UUID
-	if in.ContentID != nil {
-		if *in.ContentID == uuid.Nil {
-			managedUserFailure(w, storage.ErrInvalid)
-			return
-		}
-		objectID = *in.ContentID
-	}
 	if !access.ValidUsername(in.Username) {
 		problem(w, http.StatusUnprocessableEntity, "username", "Use 1 to 64 letters, digits, dots, hyphens or underscores, starting with a letter or digit.")
 		return
@@ -246,9 +224,9 @@ func (a *API) createSiteUser(w http.ResponseWriter, r *http.Request, p access.Pr
 	var user storage.ManagedSiteUser
 	var err error
 	if in.InviteEmail != "" {
-		user, err = a.inviteSiteUser(r, p, in.Username, in.InviteEmail, in.Role, in.Locale, objectID)
+		user, err = a.inviteSiteUser(r, p, in.Username, in.InviteEmail, in.Role, in.Locale)
 	} else {
-		user, err = a.identity.CreateManagedUser(r.Context(), p, in.Username, in.Password, in.Role, in.Locale, objectID)
+		user, err = a.identity.CreateManagedUser(r.Context(), p, in.Username, in.Password, in.Role, in.Locale)
 	}
 	switch {
 	case errors.Is(err, access.ErrRecoveryAddress):

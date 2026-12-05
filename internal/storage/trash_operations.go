@@ -44,10 +44,10 @@ func (s *Store) lockLifecycleAccess(ctx context.Context, tx *sql.Tx, a Operation
 	if err != nil {
 		return LifecycleAccess{}, schedule, expiry, err
 	}
-	if !grant.Allows("content.read_draft", status.Locale, id) || key.id != uuid.Nil && !key.policy.covers(status) {
+	if !grant.Allows("content.read_draft", status.Locale) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return LifecycleAccess{}, schedule, expiry, ErrNotFound
 	}
-	if !grant.AllowsPublication(status.Locale, id) {
+	if !grant.AllowsPublication(status.Locale) {
 		if status.Trashed {
 			return LifecycleAccess{}, schedule, expiry, ErrNotFound
 		}

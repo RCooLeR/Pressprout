@@ -37,9 +37,9 @@ func TestContentPackageTranslationCLIContract(t *testing.T) {
 	site, kind, host, sourceSite, sourceType := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	identity := access.New(store)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "package-translation-owner", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "package-translation-owner", password, access.Admin, "", true)
 	must(err)
-	sourceActor, err := identity.CreateUser(ctx, sourceSite, "package-translation-source", uuid.NewString(), access.Admin, "", uuid.Nil, true)
+	sourceActor, err := identity.CreateUser(ctx, sourceSite, "package-translation-source", uuid.NewString(), access.Admin, "", true)
 	must(err)
 	shared, summary := uuid.New(), uuid.New()
 	fields := []storage.FieldDefinition{{ID: shared, Key: "topic_id", Kind: "text", Required: true, TranslationPolicy: storage.TranslationShared}, {ID: summary, Key: "summary", Kind: "text"}}

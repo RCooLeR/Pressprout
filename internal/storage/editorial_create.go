@@ -53,7 +53,7 @@ func (s *Store) lockDraftCreation(ctx context.Context, tx *sql.Tx, a OperationAu
 	if err != nil {
 		return DraftCreationRelease{}, time.Time{}, err
 	}
-	if grant.ObjectID != uuid.Nil || !grant.Allows("content", locale, uuid.Nil) || !grant.Allows("content.read_draft", locale, uuid.Nil) {
+	if !grant.Allows("content", locale) || !grant.Allows("content.read_draft", locale) {
 		return DraftCreationRelease{}, time.Time{}, ErrForbidden
 	}
 	if key.id != uuid.Nil && (key.policy.content != uuid.Nil || key.policy.locale != "" && key.policy.locale != locale || key.policy.typ != uuid.Nil && key.policy.typ != typ) {
@@ -125,7 +125,7 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 			Title: in.Title, Slug: in.Slug, Body: body.json, Values: in.Values, TermIDs: in.TermIDs,
 			FeaturedImageVersionID: in.FeaturedImageVersionID, ModuleOverrides: in.ModuleOverrides,
 			ReferenceScope:        &references,
-			CanSelectPrivateMedia: a.Kind == EditorialSession && proof.grant.Allows("media", "", uuid.Nil)}
+			CanSelectPrivateMedia: a.Kind == EditorialSession && proof.grant.Allows("media", "")}
 		if in.LayoutKey != nil {
 			create.LayoutKey = *in.LayoutKey
 		}

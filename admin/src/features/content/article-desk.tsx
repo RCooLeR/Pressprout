@@ -91,7 +91,7 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
 }): ArticleDesk {
   const onArticles = screen.id === articlesScreen;
   const routeTarget = onArticles ? articleRoute(location.path) : undefined;
-  const canCreate = can(session, "content") && (!session.content_id || session.content_id === "00000000-0000-0000-0000-000000000000");
+  const canCreate = can(session, "content");
   const [listRevision, setListRevision] = useState(0);
   const [target, setTarget] = useState("");
   const [article, setArticle] = useState<Article | null>();
@@ -195,8 +195,6 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
   const changed = () => {
     setTrashRevision(previous => previous + 1);
     setListRevision(previous => previous + 1);
-    // A grant for one article exposes its type only while that article is active.
-    if (session.content_id) reloadTypes();
   };
   const saved = (updated: Article) => {
     setArticle(updated);

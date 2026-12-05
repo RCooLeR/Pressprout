@@ -66,7 +66,7 @@ export function ImageGenerations({session, onCompleted, articleWorkflow}: ImageG
   }}>
     <summary>{t(approved ? "Review approved artwork image" : "Generate a private image with AI")}</summary>
     {(articleWorkflow ? visited : opened) && <GenerationDesk
-      key={JSON.stringify([recoveryAccount(session),session.role,session.locale,session.content_id,articleWorkflow?.articleID])}
+      key={JSON.stringify([recoveryAccount(session),session.role,session.locale,articleWorkflow?.articleID])}
       session={session} onCompleted={onCompleted} articleWorkflow={articleWorkflow}/>}
   </details></section>;
 }

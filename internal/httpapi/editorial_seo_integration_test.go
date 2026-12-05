@@ -32,7 +32,7 @@ func TestEditorialSEODraftHTTPContract(t *testing.T) {
 	password := uuid.NewString()
 	login := func(name string, role access.Role, locale string) (uuid.UUID, string) {
 		t.Helper()
-		user, err := identity.CreateUser(ctx, site, name, password, role, locale, uuid.Nil, role == access.Admin)
+		user, err := identity.CreateUser(ctx, site, name, password, role, locale, role == access.Admin)
 		must(err)
 		session, err := identity.SignIn(ctx, site, name, password)
 		must(err)

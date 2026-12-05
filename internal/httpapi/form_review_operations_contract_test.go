@@ -32,7 +32,7 @@ func TestFormReviewOperationsHTTPMCPContract(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	identity := access.New(s)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "target-protocol", password)
 	must(err)
@@ -254,7 +254,7 @@ func TestFormReviewOperationsHTTPMCPContract(t *testing.T) {
 	// article or draft endpoint and still obeys current field visibility.
 	_, e = s.SetSiteRole(ctx, site, "custom:receipt-reviewer", "Receipt reviewer", []string{"forms"}, 0)
 	must(e)
-	reviewerID, e := identity.CreateUser(ctx, site, "receipt-reviewer", password, "custom:receipt-reviewer", "en", uuid.Nil, false)
+	reviewerID, e := identity.CreateUser(ctx, site, "receipt-reviewer", password, "custom:receipt-reviewer", "en", false)
 	must(e)
 	reviewerSession, e := identity.SignIn(ctx, site, "receipt-reviewer", password)
 	must(e)

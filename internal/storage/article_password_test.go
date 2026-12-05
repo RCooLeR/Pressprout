@@ -30,7 +30,7 @@ func TestArticlePasswordContract(t *testing.T) {
 	_, err := store.CreateSiteUser(ctx, site, "password-admin", "fixture-verifier", UserGrant{Role: "admin"}, true)
 	must(err)
 	publisher, err := store.CreateSiteUser(ctx, site, "password-publisher", "fixture-verifier",
-		UserGrant{Role: "publisher", Locale: "en", ObjectID: id}, false)
+		UserGrant{Role: "publisher", Locale: "en"}, false)
 	must(err)
 	other, err := store.CreateSiteUser(ctx, site, "password-other", "fixture-verifier", UserGrant{Role: "publisher", Locale: "uk"}, false)
 	must(err)
@@ -129,9 +129,9 @@ func TestArticlePasswordContract(t *testing.T) {
 	if status {
 		t.Fatal("new edition inherited the previous password")
 	}
-	must(store.ChangeSiteUserGrant(ctx, site, "password-publisher", UserGrant{Role: "editor", Locale: "en", ObjectID: id}))
+	must(store.ChangeSiteUserGrant(ctx, site, "password-publisher", UserGrant{Role: "editor", Locale: "en"}))
 	want(store.SetArticlePassword(ctx, change, ""), ErrNotFound)
-	must(store.ChangeSiteUserGrant(ctx, site, "password-publisher", UserGrant{Role: "publisher", Locale: "en", ObjectID: id}))
+	must(store.ChangeSiteUserGrant(ctx, site, "password-publisher", UserGrant{Role: "publisher", Locale: "en"}))
 	must(store.SetArticlePassword(ctx, change, ""))
 	migrateUpgradeFixture(t, ctx, engine, dsn, 154)
 	must(Migrate(ctx, engine, dsn))

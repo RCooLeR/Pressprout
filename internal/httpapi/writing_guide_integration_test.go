@@ -48,23 +48,23 @@ func TestEditorialWritingGuideHTTPContract(t *testing.T) {
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "qa", Key: "guide", Label: "Guide"}))
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: foreign, TypeID: uuid.New(), Namespace: "qa", Key: "guide", Label: "Guide"}))
 	identity, password := access.New(store), uuid.NewString()
-	account := func(siteID uuid.UUID, username string, role access.Role, locale string, object uuid.UUID) (uuid.UUID, string) {
+	account := func(siteID uuid.UUID, username string, role access.Role, locale string) (uuid.UUID, string) {
 		t.Helper()
-		id, err := identity.CreateUser(ctx, siteID, username, password, role, locale, object, role == access.Admin)
+		id, err := identity.CreateUser(ctx, siteID, username, password, role, locale, role == access.Admin)
 		must(err)
 		session, err := identity.SignIn(ctx, siteID, username, password)
 		must(err)
 		return id, session.Token
 	}
-	operatorID, operator := account(site, "writing-guide-operator", access.Admin, "", uuid.Nil)
-	foreignID, foreignToken := account(foreign, "writing-guide-foreign", access.Admin, "", uuid.Nil)
-	_, editor := account(site, "writing-guide-editor", access.Translator, "uk", uuid.Nil)
-	_, publisher := account(site, "writing-guide-publisher", access.Publisher, "", uuid.Nil)
+	operatorID, operator := account(site, "writing-guide-operator", access.Admin, "")
+	foreignID, foreignToken := account(foreign, "writing-guide-foreign", access.Admin, "")
+	_, editor := account(site, "writing-guide-editor", access.Translator, "uk")
+	_, publisher := account(site, "writing-guide-publisher", access.Publisher, "")
 	draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: operatorID, EditorID: operatorID,
 		Locale: "uk", Title: "Saved title", Slug: "writing-guide", Body: []byte(`[{"type":"paragraph","text":"Saved text"}]`)})
 	must(err)
-	_, objectEditor := account(site, "writing-guide-object-editor", access.Editor, "", draft.ContentID)
-	_, missingEditor := account(site, "writing-guide-missing-editor", access.Editor, "", uuid.New())
+	_, ukEditor := account(site, "writing-guide-uk-editor", access.Editor, "uk")
+	_, enEditor := account(site, "writing-guide-en-editor", access.Editor, "en")
 	origin, _ := url.Parse("https://desk.example")
 	public, _ := url.Parse("https://public.example")
 	config := Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: public}
@@ -127,20 +127,20 @@ func TestEditorialWritingGuideHTTPContract(t *testing.T) {
 	api, err = New(config)
 	must(err)
 	sessionFlags(editor, true, false)
-	sessionFlags(objectEditor, true, false)
+	sessionFlags(ukEditor, true, false)
 	sessionFlags(publisher, false, false)
 	request("GET", uk, "", "", nil, 401)
 	request("GET", uk, foreignToken, "", nil, 401)
 	request("GET", uk, publisher, "", nil, 403)
 	request("GET", en, editor, "", nil, 403)
-	request("GET", en, objectEditor, "", nil, 403)
-	request("GET", uk, missingEditor, "", nil, 403)
+	request("GET", en, ukEditor, "", nil, 403)
+	request("GET", uk, enEditor, "", nil, 403)
 	read(uk, editor, firstGuide, 1)
-	read(uk, objectEditor, firstGuide, 1)
+	read(uk, ukEditor, firstGuide, 1)
 	read(base+"uk-UA", operator, "", 0)
 	write(uk, editor, versionTag(1), "forbidden", 403)
 	draftPath := "/api/v1/content/" + draft.ContentID.String()
-	tag := request("GET", draftPath, objectEditor, "", nil, 200).Header().Get("ETag")
+	tag := request("GET", draftPath, ukEditor, "", nil, 200).Header().Get("ETag")
 	version := int64(1)
 	guide := firstGuide
 	for _, operation := range []struct {
@@ -148,8 +148,8 @@ func TestEditorialWritingGuideHTTPContract(t *testing.T) {
 		input            map[string]any
 	}{
 		{composePath, editor, "", map[string]any{"draft_id": uuid.New(), "type_id": typ, "locale": "uk", "brief": "Draft text"}},
-		{draftPath + "/ai-suggestions", objectEditor, tag, map[string]any{"brief": "Edit title", "fields": []string{"title"}}},
-		{draftPath + "/ai-insertions", objectEditor, tag, map[string]any{"brief": "Add a paragraph"}},
+		{draftPath + "/ai-suggestions", ukEditor, tag, map[string]any{"brief": "Edit title", "fields": []string{"title"}}},
+		{draftPath + "/ai-insertions", ukEditor, tag, map[string]any{"brief": "Add a paragraph"}},
 	} {
 		call := func(status int) *httptest.ResponseRecorder {
 			t.Helper()
@@ -179,7 +179,7 @@ func TestEditorialWritingGuideHTTPContract(t *testing.T) {
 	}
 	write(uk, operator, versionTag(version), "", 200)
 	read(uk, editor, "", version+1)
-	request("POST", draftPath+"/ai-suggestions", objectEditor, tag,
+	request("POST", draftPath+"/ai-suggestions", ukEditor, tag,
 		map[string]any{"brief": "Edit title", "fields": []string{"title"}, "writing_guide_version": version + 1}, 200)
 	if sent[len(sent)-1] != "" {
 		t.Fatal("provider received instructions for a cleared guide")
@@ -200,7 +200,7 @@ func TestEditorialWritingGuideLocaleHTTPContract(t *testing.T) {
 	identity, password := access.New(store), uuid.NewString()
 	signIn := func(username string, role access.Role, locale string) string {
 		t.Helper()
-		_, err := identity.CreateUser(ctx, site, username, password, role, locale, uuid.Nil, role == access.Admin)
+		_, err := identity.CreateUser(ctx, site, username, password, role, locale, role == access.Admin)
 		must(err)
 		session, err := identity.SignIn(ctx, site, username, password)
 		must(err)

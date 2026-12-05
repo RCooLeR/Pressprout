@@ -94,8 +94,7 @@ function MediaSuggestionReview({article,session,draft,disabled,apply}:MediaSugge
       const current=await api<Session>("/session","GET",undefined,undefined,limited(operation));
       const account=recoveryAccount(session);
       if (!account || recoveryAccount(current)!==account || current.role!==session.role || !can(current, "content") || !current.ai_media_suggestions ||
-        (current.locale && current.locale!==article.locale) ||
-        (current.content_id && current.content_id!=="00000000-0000-0000-0000-000000000000" && current.content_id!==article.content_id)) {
+        (current.locale && current.locale!==article.locale)) {
         throw new Error("Your editing session changed. Sign in again and request a new image suggestion.");
       }
       const latest=await api<Article>(`/content/${article.content_id}`,"GET",undefined,undefined,limited(operation));

@@ -37,7 +37,7 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 		return item.ContentID
 	}
 	first := draft(typeA, admin.ActorID, "en", "Garden first")
-	second := draft(typeA, other.ActorID, "en", "Garden second")
+	_ = draft(typeA, other.ActorID, "en", "Garden second")
 	status, err := s.ContentStatus(ctx, contractSite, first)
 	must(err)
 	_, err = s.CreateTranslationDraft(ctx, TranslationDraftInput{SiteID: contractSite, SourceContentID: first, OwnerID: admin.ActorID, EditorID: admin.ActorID, SourceRevision: status.DraftRevision, ExpectedSourceVersion: status.Version, Locale: "uk", Title: "Hidden sibling", Slug: "hidden-sibling", Body: []byte("[]")})
@@ -96,14 +96,14 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 	if filters.Counts.All != 2 || filters.Counts.Mine != 1 || len(filters.Locales) != 1 || filters.Locales[0] != "en" {
 		t.Fatal("filter counts/choices ignored intersected scope")
 	}
-	// An object-restricted owner remains restricted even with an unselected key policy.
-	reader := analyticsOperationSession(t, s, contractSite, "collection-reader", UserGrant{Role: "translator", Locale: "en", ObjectID: first}, false)
+	// A language-restricted owner remains restricted even with an unselected key policy.
+	reader := analyticsOperationSession(t, s, contractSite, "collection-reader", UserGrant{Role: "translator", Locale: "uk"}, false)
 	scoped, err := s.PrepareContentCollection(ctx, OperationAuthority(reader), "listArticles")
 	must(err)
 	rows, err := s.EditorialList(ctx, scoped.Scope, uuid.Nil, 101)
 	must(err)
-	if len(rows) != 1 || rows[0].ContentID != first || scoped.CanPublish {
-		t.Fatal("scoped reader gained another object or publication authority")
+	if len(rows) != 2 || rows[0].Locale != "uk" || rows[1].Locale != "uk" || scoped.CanPublish {
+		t.Fatal("scoped reader gained another language or publication authority")
 	}
 	// Per-call general OAuth uses the real consenting actor and owner scope.
 	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("collection-config")))
@@ -113,7 +113,7 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 	must(err)
 	proof, err := s.PrepareContentCollection(ctx, oauth, oauth.Operation)
 	must(err)
-	if proof.ActorID != reader.ActorID || proof.Scope.ContentID != first || proof.Scope.Locale != "en" {
+	if proof.ActorID != reader.ActorID || proof.Scope.ContentID != uuid.Nil || proof.Scope.Locale != "uk" {
 		t.Fatal("OAuth collection invented a selected article or actor")
 	}
 	must(s.FenceOperationRelease(ctx, proof.Release))
@@ -136,7 +136,7 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 	denied(s.FenceOperationRelease(ctx, collection.Release))
 	collection, err = s.PrepareContentCollection(ctx, OperationAuthority(reader), "listArticles")
 	must(err)
-	_, err = s.SetManagedSiteUserGrant(ctx, contractSite, admin.ActorID, reader.ActorID, 1, UserGrant{Role: "translator", Locale: "en", ObjectID: second})
+	_, err = s.SetManagedSiteUserGrant(ctx, contractSite, admin.ActorID, reader.ActorID, 1, UserGrant{Role: "translator", Locale: "en"})
 	must(err)
 	denied(s.FenceOperationRelease(ctx, collection.Release))
 	stale := OperationAuthority(admin)

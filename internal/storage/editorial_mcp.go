@@ -112,7 +112,7 @@ func (s *Store) IssueEditorialMCP(ctx context.Context, b EditorialMCPBinding, sc
 		if !article.allowed(grant, b.ContentID) {
 			return ErrNotFound
 		}
-		if scope.ShareArtwork && !grant.Allows("media", "", uuid.Nil) {
+		if scope.ShareArtwork && !grant.Allows("media", "") {
 			return ErrForbidden
 		}
 		if article.version != b.Version || article.revision != b.DraftRevision {
@@ -155,7 +155,7 @@ func (s *Store) lockEditorialMCPArticle(ctx context.Context, tx *sql.Tx, b Edito
 }
 
 func (a editorialMCPArticle) allowed(grant UserGrant, id uuid.UUID) bool {
-	return !a.trashed && a.revision > 0 && grant.Allows("content.read_draft", a.locale, id) && grant.Allows("content", a.locale, id)
+	return !a.trashed && a.revision > 0 && grant.Allows("content.read_draft", a.locale) && grant.Allows("content", a.locale)
 }
 
 func (a editorialMCPArticle) matches(c EditorialMCPConnection) bool {
@@ -241,7 +241,7 @@ func (s *Store) inspectEditorialMCP(ctx context.Context, b EditorialMCPBinding) 
 			result.ArtworkDecision = ""
 			return nil
 		}
-		if result.Scope.ShareArtwork && !grant.Allows("media", "", uuid.Nil) {
+		if result.Scope.ShareArtwork && !grant.Allows("media", "") {
 			result.Scope.ShareArtwork = false
 			result.ArtworkDecision = ""
 			if result.Proposal != nil {
@@ -347,7 +347,7 @@ func (s *Store) withEditorialMCP(ctx context.Context, site uuid.UUID, token stri
 			return ErrNotFound
 		}
 		record.Active = true
-		if record.Scope.ShareArtwork && !grant.Allows("media", "", uuid.Nil) {
+		if record.Scope.ShareArtwork && !grant.Allows("media", "") {
 			record.Scope.ShareArtwork = false
 		}
 		return use(tx, record, item)

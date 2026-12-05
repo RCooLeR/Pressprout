@@ -63,10 +63,10 @@ func (s *Store) lockReviewAccessMode(ctx context.Context, tx *sql.Tx, a Operatio
 	if err != nil {
 		return ReviewAccess{}, expiry, err
 	}
-	if status.Trashed || !grant.Allows("content.read_draft", status.Locale, id) || key.id != uuid.Nil && !key.policy.covers(status) {
+	if status.Trashed || !grant.Allows("content.read_draft", status.Locale) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return ReviewAccess{}, expiry, ErrNotFound
 	}
-	if (op == "requestEditorialReview" || op == "listEligibleEditorialReviewers") && !grant.Allows("content", status.Locale, id) || op == "decideEditorialReview" && !grant.AllowsPublication(status.Locale, id) {
+	if (op == "requestEditorialReview" || op == "listEligibleEditorialReviewers") && !grant.Allows("content", status.Locale) || op == "decideEditorialReview" && !grant.AllowsPublication(status.Locale) {
 		return ReviewAccess{}, expiry, ErrReviewForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {
@@ -208,7 +208,7 @@ func (s *Store) WriteReviewOperation(ctx context.Context, a OperationAuthority, 
 		if err != nil {
 			return err
 		}
-		if status.Trashed || !grant.Allows("content.read_draft", status.Locale, id) || key.id != uuid.Nil && !key.policy.covers(status) {
+		if status.Trashed || !grant.Allows("content.read_draft", status.Locale) || key.id != uuid.Nil && !key.policy.covers(status) {
 			return ErrNotFound
 		}
 		if op == "requestEditorialReview" {

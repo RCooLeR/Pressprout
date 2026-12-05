@@ -19,7 +19,7 @@ export const editorialFeature = defineDeskFeature({
       render: ({session, articles}) => <FormSubmissions canCreate={Boolean(articles.create)} canSetLocale={!session.locale}
         onOpen={id => { articles.open(id); articles.changed(); }}/>},
     {id: "calendar", path: "calendar", title: deskMessage(workspaceMessages, "Calendar"), visible: () => true,
-      render: ({session, articles}) => <EditorialCalendar onOpen={id => articles.open(id)} canEdit={can(session, "content") && !session.content_id}
+      render: ({session, articles}) => <EditorialCalendar onOpen={id => articles.open(id)} canEdit={can(session, "content")}
         canPublish={can(session, "publish")} timeZone={session.site_dates?.time_zone}/>},
     {id: "quality", path: "quality", title: deskMessage(workspaceMessages, "Quality"), visible: () => true,
       render: ({articles}) => <ContentQualityDesk open={id => articles.open(id)}/>},

@@ -132,12 +132,12 @@ func TestBackupCLIContract(t *testing.T) {
 		{"id":"%s","type":"core.paragraph","version":1,"attrs":{"text":"%s"}},
 		{"id":"%s","type":"core.image","version":1,"attrs":{"version_id":"%s","alt":"Restored inline image","caption":"Field guide"}}]}`,
 		publishedExcerpt, uuid.New(), article, uuid.New(), inline.ID)
-	authorID, err := access.New(store).CreateUser(ctx, site, "restored-author", uuid.NewString(), access.Editor, "", uuid.Nil, false)
+	authorID, err := access.New(store).CreateUser(ctx, site, "restored-author", uuid.NewString(), access.Editor, "", false)
 	check(err)
 	// An erased profile must survive both the original backup and a backup
 	// of the restored installation. Keep the issued token only in test memory.
 	retiredPassword := uuid.NewString()
-	retired, err := access.New(store).CreateUser(ctx, site, "retired-contributor", retiredPassword, access.Editor, "", uuid.Nil, false)
+	retired, err := access.New(store).CreateUser(ctx, site, "retired-contributor", retiredPassword, access.Editor, "", false)
 	check(err)
 	retiredSession, err := access.New(store).SignIn(ctx, site, "retired-contributor", retiredPassword)
 	check(err)

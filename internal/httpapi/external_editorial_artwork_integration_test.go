@@ -31,7 +31,7 @@ func TestExternalEditorialArtworkHTTPContract(t *testing.T) {
 	login := func(name string, role access.Role, bootstrap bool) (uuid.UUID, string) {
 		t.Helper()
 		password := uuid.NewString()
-		id, err := identity.CreateUser(ctx, site, name, password, role, "", uuid.Nil, bootstrap)
+		id, err := identity.CreateUser(ctx, site, name, password, role, "", bootstrap)
 		must(err)
 		session, err := identity.SignIn(ctx, site, name, password)
 		must(err)

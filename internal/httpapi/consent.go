@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/RCooLeR/consent"
-	"github.com/google/uuid"
 	"pressprout/internal/access"
 	"pressprout/internal/consentservice"
 	"pressprout/internal/storage"
@@ -33,7 +32,7 @@ func (a *API) consentReceipts(w http.ResponseWriter, r *http.Request, p access.P
 	a.sessionConsent(w, r, p, "getConsentReceipts")
 }
 func (a *API) sessionConsent(w http.ResponseWriter, r *http.Request, p access.Principal, op string) {
-	if !p.Allows(access.Settings, "", uuid.Nil) {
+	if !p.Allows(access.Settings, "") {
 		problem(w, 403, "forbidden", "Consent settings and history require a site-wide operator grant.")
 		return
 	}

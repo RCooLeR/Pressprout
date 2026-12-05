@@ -28,31 +28,31 @@ func TestThemeManagementHTTPContract(t *testing.T) {
 	}
 	site := uuid.New()
 	identity := access.New(store)
-	login := func(name string, role access.Role, locale string, object uuid.UUID, bootstrap bool) string {
+	login := func(name string, role access.Role, locale string, bootstrap bool) string {
 		t.Helper()
 		password := uuid.NewString()
-		_, err := identity.CreateUser(ctx, site, name, password, role, locale, object, bootstrap)
+		_, err := identity.CreateUser(ctx, site, name, password, role, locale, bootstrap)
 		check(err)
 		session, err := identity.SignIn(ctx, site, name, password)
 		check(err)
 		return session.Token
 	}
-	operator := login("theme-operator", access.Admin, "", uuid.Nil, true)
-	translator := login("theme-translator", access.Translator, "uk", uuid.Nil, false)
+	operator := login("theme-operator", access.Admin, "", true)
+	translator := login("theme-translator", access.Translator, "uk", false)
 	const managerRole = "custom:theme-manager"
 	_, err := store.SetSiteRole(ctx, site, managerRole, "Theme manager", []string{"themes"}, 0)
 	check(err)
-	manager := login("theme-manager", managerRole, "", uuid.Nil, false)
-	scopedManager := login("theme-manager-uk", managerRole, "uk", uuid.Nil, false)
+	manager := login("theme-manager", managerRole, "", false)
+	scopedManager := login("theme-manager-uk", managerRole, "uk", false)
 	const readerRole = "custom:theme-reader"
 	_, err = store.SetSiteRole(ctx, site, readerRole, "Theme reader", []string{"forms"}, 0)
 	check(err)
-	reader := login("theme-reader", readerRole, "", uuid.Nil, false)
+	reader := login("theme-reader", readerRole, "", false)
 	const designerRole = "custom:theme-designer"
 	_, err = store.SetSiteRole(ctx, site, designerRole, "Theme designer", []string{"themes"}, 0)
 	check(err)
-	designer := login("theme-designer", designerRole, "", uuid.Nil, false)
-	scopedDesigner := login("theme-designer-uk", designerRole, "uk", uuid.Nil, false)
+	designer := login("theme-designer", designerRole, "", false)
+	scopedDesigner := login("theme-designer-uk", designerRole, "uk", false)
 	origin := &url.URL{Scheme: "https", Host: "desk.example"}
 	config := Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: origin}
 	api, err := New(config)

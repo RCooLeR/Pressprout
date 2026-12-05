@@ -163,12 +163,9 @@ func (s *Store) articleSEOFocusTx(ctx context.Context, tx *sql.Tx, site, content
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) ||
-			(expected != nil && !grant.Allows("seo", grant.Locale, grant.ObjectID)) {
+		if !grant.Allows("content.read_draft", grant.Locale) ||
+			(expected != nil && !grant.Allows("seo", grant.Locale)) {
 			return ErrForbidden
-		}
-		if grant.ObjectID != uuid.Nil && grant.ObjectID != content {
-			return ErrNotFound
 		}
 		change := PublicationChange{SiteID: site, ContentID: content, ActorID: actor}
 		item, err := s.lockPublicationVersion(ctx, tx, change, true)
@@ -176,8 +173,8 @@ func (s *Store) articleSEOFocusTx(ctx context.Context, tx *sql.Tx, site, content
 			return err
 		}
 		if item.trashed || item.typeID == SectionTypeID(site) || item.draftRevision == 0 ||
-			!grant.Allows("content.read_draft", item.locale, content) ||
-			(expected != nil && !grant.Allows("seo", item.locale, content)) {
+			!grant.Allows("content.read_draft", item.locale) ||
+			(expected != nil && !grant.Allows("seo", item.locale)) {
 			return ErrNotFound
 		}
 		current, err = s.readSEOFocus(ctx, tx, site, content)

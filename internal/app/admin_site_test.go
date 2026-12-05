@@ -319,7 +319,7 @@ func TestAdminSite(t *testing.T) {
 	sparseSampler := start(other, cfg)
 	call(sparseSampler, "POST", adminHost, diagnosticPath, nil, adminCookie, origin, "", 200)
 	cfg.traceEvery = 1
-	run("user", "grant", "--site-id", site.String(), "--username", "translator", "--role", "translator", "--locale", "en", "--content-id", receipt.ContentID.String())
+	run("user", "grant", "--site-id", site.String(), "--username", "translator", "--role", "translator", "--locale", "en")
 	call(second, "GET", adminHost, "/api/v1/content", nil, translator, "", "", 401)
 	translator = logIn("translator")
 	call(first, "GET", adminHost, item, nil, translator, "", "", 200)

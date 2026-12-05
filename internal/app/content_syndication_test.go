@@ -49,7 +49,7 @@ func TestContentSyndicationCLIContract(t *testing.T) {
 		db.store, err = storage.Open(ctx, engine, dsn)
 		must(err)
 		t.Cleanup(func() { _ = db.store.Close() })
-		db.actor, err = access.New(db.store).CreateUser(ctx, db.site, "syndication-admin", db.password, access.Admin, "", uuid.Nil, true)
+		db.actor, err = access.New(db.store).CreateUser(ctx, db.site, "syndication-admin", db.password, access.Admin, "", true)
 		must(err)
 		must(db.store.ProvisionType(ctx, storage.TypeDefinition{SiteID: db.site, TypeID: db.kind, Key: "product", Namespace: "syndication", Label: "Product",
 			Fields: []storage.FieldDefinition{
@@ -150,7 +150,7 @@ func TestContentSyndicationCLIContract(t *testing.T) {
 	handler, err := siteHandler(ctx, dest.site, dest.host, dest.store, siteConfig{
 		public: "https://syndication-public.example", admin: desk, preview: "https://syndication-preview.example", themesDir: t.TempDir()})
 	must(err)
-	editor, err := access.New(dest.store).CreateUser(ctx, dest.site, "syndication-editor", uuid.NewString(), access.Editor, "uk", uuid.Nil, false)
+	editor, err := access.New(dest.store).CreateUser(ctx, dest.site, "syndication-editor", uuid.NewString(), access.Editor, "uk", false)
 	must(err)
 	session, err := access.New(dest.store).SignIn(ctx, dest.site, "syndication-admin", dest.password)
 	must(err)

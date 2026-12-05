@@ -32,7 +32,7 @@ func TestSchemaConfigurationHTTPMCPContract(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	identity := access.New(s)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "target-protocol", password)
 	must(err)
@@ -218,7 +218,7 @@ func TestSchemaConfigurationHTTPMCPContract(t *testing.T) {
 			}
 		}
 	}
-	_, err = identity.CreateUser(ctx, site, "schema-editor", password, access.Editor, "", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "schema-editor", password, access.Editor, "", false)
 	must(err)
 	editor, err := identity.SignIn(ctx, site, "schema-editor", password)
 	must(err)
@@ -273,7 +273,7 @@ func TestSchemaConfigurationHTTPMCPContract(t *testing.T) {
 	}
 	prepared, err = schemaservice.ReadConfiguration(ctx, s, storage.OperationAuthority(authority), "getTypeSettings", schemaservice.ConfigurationTarget{TypeID: typeID})
 	must(err)
-	must(identity.ChangeGrant(ctx, site, "target-protocol", access.Editor, "", uuid.Nil))
+	must(identity.ChangeGrant(ctx, site, "target-protocol", access.Editor, ""))
 	if _, err = schemaservice.EncodeConfigurationAndFence(ctx, s, prepared); err == nil {
 		t.Fatal("demoted operator released schema")
 	}

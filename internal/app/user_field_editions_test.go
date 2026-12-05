@@ -30,7 +30,7 @@ func TestUserFieldEditionsCLIAndHTTPContract(t *testing.T) {
 	account := func(name string, role access.Role, bootstrap bool) (uuid.UUID, *http.Cookie) {
 		t.Helper()
 		password := uuid.NewString()
-		id, err := identity.CreateUser(ctx, site, name, password, role, "", uuid.Nil, bootstrap)
+		id, err := identity.CreateUser(ctx, site, name, password, role, "", bootstrap)
 		must(err)
 		login, err := identity.SignIn(ctx, site, name, password)
 		must(err)

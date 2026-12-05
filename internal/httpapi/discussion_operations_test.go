@@ -29,7 +29,7 @@ func TestDiscussionOperationsHTTPMCPContract(t *testing.T) {
 	site, host, typ := uuid.New(), uuid.New(), uuid.New()
 	identity := access.New(s)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "discussion-protocol", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "discussion-protocol", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "discussion-protocol", password)
 	must(err)

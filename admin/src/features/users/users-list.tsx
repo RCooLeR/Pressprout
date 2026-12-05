@@ -135,7 +135,6 @@ export function UsersList({session, location, onBusy, close}: {
     </>},
     {key: "role", header: t("Role"), render: user => roleLabel(user.role)},
     {key: "language", header: t("Language"), render: user => user.locale ? <bdi>{user.locale}</bdi> : t("All languages")},
-    {key: "article", header: t("Article"), render: user => user.content_id ? <code>{user.content_id}</code> : t("All articles")},
     {key: "sign-in", header: t("Sign-in"), render: user => user.authenticator || user.linked_sign_in ? <span className="ps-users-badges">
       {user.authenticator && <StatusBadge on>{t("Authenticator")}</StatusBadge>}
       {user.linked_sign_in && <StatusBadge on>{t("Linked")}</StatusBadge>}

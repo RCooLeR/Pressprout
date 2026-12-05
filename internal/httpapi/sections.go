@@ -14,7 +14,7 @@ import (
 )
 
 func (a *API) sectionChoices(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+	if !p.Allows(access.ReadDraft, p.Locale) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot read reusable sections.")
 		return
 	}
@@ -55,7 +55,7 @@ func (a *API) enableSections(w http.ResponseWriter, r *http.Request, p access.Pr
 }
 
 func (a *API) copySection(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+	if !p.Allows(access.ReadDraft, p.Locale) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot read reusable sections.")
 		return
 	}
@@ -86,7 +86,7 @@ func (a *API) sectionApproval(w http.ResponseWriter, r *http.Request, p access.P
 		return
 	}
 	if r.Method == http.MethodPut {
-		if !p.Allows(access.Publish, target.Locale, target.ContentID) {
+		if !p.Allows(access.Publish, target.Locale) {
 			problem(w, http.StatusForbidden, "forbidden", "This account cannot approve reusable sections.")
 			return
 		}

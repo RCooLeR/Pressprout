@@ -89,7 +89,7 @@ function edit(row: Row, field: Field, value: Value): Row {
 }
 
 function account(session: Session) {
-  return [session.site_id, session.user_id, session.username, session.role, session.locale, session.content_id, can(session, "seo")];
+  return [session.site_id, session.user_id, session.username, session.role, session.locale, can(session, "seo")];
 }
 
 function DraftRow({row, selected, onSelect, onUpdate, onOpen}: {

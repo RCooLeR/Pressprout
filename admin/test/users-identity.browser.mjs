@@ -209,7 +209,7 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
     await page.getByText("No authenticator", {exact: true}).waitFor();
     // The first grant of an account added in the desk reads as such.
     await page.getByText("Grant history", {exact: true}).click();
-    await page.getByText("Account added with Proof reader · All languages · All articles").waitFor();
+    await page.getByText("Account added with Proof reader · All languages").waitFor();
 
     // Profile: a link that came back taken is explained; a new link goes to the provider.
     await page.goto(desk.origin + "/admin/profile?link=taken");

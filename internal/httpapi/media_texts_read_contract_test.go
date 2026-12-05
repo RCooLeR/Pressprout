@@ -31,7 +31,7 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	identity := access.New(s)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "target-protocol", password)
 	must(err)
@@ -258,13 +258,12 @@ func TestMediaTextsReadHTTPMCPContract(t *testing.T) {
 	}
 	must(json.Unmarshal(raw, &maxTool))
 	operatorSession := session
-	reader, e := identity.CreateUser(ctx, site, "scoped-text-reader", password, access.Editor, "en", uuid.Nil, false)
+	reader, e := identity.CreateUser(ctx, site, "scoped-text-reader", password, access.Editor, "en", false)
 	must(e)
 	typ := uuid.New()
 	must(s.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "fixture", Key: "media-reader", Label: "Reader anchor"}))
 	anchor, e := s.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: reader, EditorID: reader, Locale: "en", Title: "Reader anchor", Slug: "reader-anchor", Body: []byte("[]")})
 	must(e)
-	must(s.ChangeSiteUserGrant(ctx, site, "scoped-text-reader", storage.UserGrant{Role: "editor", Locale: "en", ObjectID: anchor.ContentID}))
 	session, e = identity.SignIn(ctx, site, "scoped-text-reader", password)
 	must(e)
 	readerDigest, e := sessionDigest(session.Token)

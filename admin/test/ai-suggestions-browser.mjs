@@ -139,7 +139,6 @@ test("AI review requires consent and individual application, preserving edits an
       {status:200, session:{...session, capabilities:[]}},
       {status:200, session:{...session, ai_assistance:false}},
       {status:200, session:{...session, locale:"uk"}},
-      {status:200, session:{...session, content_id:"20000000-0000-4000-8000-000000000099"}},
     ]) {
       await open();
       await page.getByRole("checkbox", {name:"Title", exact:true}).check();

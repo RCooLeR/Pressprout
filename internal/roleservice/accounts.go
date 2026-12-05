@@ -18,14 +18,13 @@ const MaxAccountCountRoles = 1024
 var ErrAccountCountTooLarge = errors.New("account count role limit exceeded")
 
 type Account struct {
-	UserID        uuid.UUID  `json:"user_id"`
-	Username      string     `json:"username"`
-	Role          string     `json:"role"`
-	Locale        string     `json:"locale,omitempty"`
-	ContentID     *uuid.UUID `json:"content_id,omitempty"`
-	Version       int64      `json:"version"`
-	Authenticator bool       `json:"authenticator"`
-	LinkedSignIn  bool       `json:"linked_sign_in"`
+	UserID        uuid.UUID `json:"user_id"`
+	Username      string    `json:"username"`
+	Role          string    `json:"role"`
+	Locale        string    `json:"locale,omitempty"`
+	Version       int64     `json:"version"`
+	Authenticator bool      `json:"authenticator"`
+	LinkedSignIn  bool      `json:"linked_sign_in"`
 }
 type AccountPage struct {
 	Items []Account `json:"items"`
@@ -51,12 +50,7 @@ type AccountQuery struct {
 }
 
 func accountView(u storage.ManagedSiteUser) Account {
-	result := Account{UserID: u.UserID, Username: u.Username, Role: u.Role, Locale: u.Locale, Version: u.Version, Authenticator: u.Authenticator, LinkedSignIn: u.LinkedSignIn}
-	if u.ObjectID != uuid.Nil {
-		id := u.ObjectID
-		result.ContentID = &id
-	}
-	return result
+	return Account{UserID: u.UserID, Username: u.Username, Role: u.Role, Locale: u.Locale, Version: u.Version, Authenticator: u.Authenticator, LinkedSignIn: u.LinkedSignIn}
 }
 func ParseAccountQuery(op, raw string, strict bool) (AccountQuery, error) {
 	invalid := func(category, detail string) (AccountQuery, error) {

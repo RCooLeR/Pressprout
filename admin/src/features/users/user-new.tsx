@@ -32,7 +32,7 @@ export function UserNew({onDirty, onBusy, close}: {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [grant, setGrant] = useState<Grant>({role: "editor", locale: "", content_id: ""});
+  const [grant, setGrant] = useState<Grant>({role: "editor", locale: ""});
   const [field, setField] = useState<Field>("");
   const [problem, setProblem] = useState<GrantProblem>("");
   const [failure, setFailure] = useState("");
@@ -43,7 +43,7 @@ export function UserNew({onDirty, onBusy, close}: {
     return true;
   };
   const custom = useCustomRoles(deny);
-  const dirty = !!(username || password || email || grant.locale || grant.content_id || grant.role !== "editor");
+  const dirty = !!(username || password || email || grant.locale || grant.role !== "editor");
   useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty, onDirty]);
   useEffect(() => { onBusy(saving); return () => onBusy(false); }, [saving, onBusy]);
 

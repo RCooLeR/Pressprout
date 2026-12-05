@@ -34,7 +34,7 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	identity := access.New(s)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "discovery-protocol", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "discovery-protocol", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "discovery-protocol", password)
 	must(err)
@@ -194,7 +194,7 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	key("PUT", "/api/v1/roles/custom:wire", "\"1\"", map[string]any{"label": "Wire changed", "capabilities": []string{"content"}}, 200)
 	key("PUT", "/api/v1/roles/custom:wire", "\"1\"", map[string]any{"label": "Stale", "capabilities": []string{"seo"}}, 412)
 	holderPassword := uuid.NewString()
-	_, err = identity.CreateUser(ctx, site, "role-holder", holderPassword, access.Role("custom:wire"), "", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "role-holder", holderPassword, access.Role("custom:wire"), "", false)
 	must(err)
 	holderSession, err := identity.SignIn(ctx, site, "role-holder", holderPassword)
 	must(err)
@@ -232,7 +232,7 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 		t.Fatal("capability change did not revoke holder session")
 	}
 	key("DELETE", "/api/v1/roles/custom:wire", "\"4\"", nil, 409)
-	must(identity.ChangeGrant(ctx, site, "role-holder", access.Editor, "", uuid.Nil))
+	must(identity.ChangeGrant(ctx, site, "role-holder", access.Editor, ""))
 	accountPage := key("GET", "/api/v1/users?limit=1", "", nil, 200)
 	var firstAccount roleservice.AccountPage
 	must(json.Unmarshal(accountPage.Body.Bytes(), &firstAccount))
@@ -252,7 +252,7 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 		t.Fatal("account filters")
 	}
 	key("GET", "/api/v1/users/"+uuid.NewString(), "", nil, 404)
-	erasedID, err := identity.CreateUser(ctx, site, "erase-target", password, access.Editor, "", uuid.Nil, false)
+	erasedID, err := identity.CreateUser(ctx, site, "erase-target", password, access.Editor, "", false)
 	must(err)
 	beforeDetail, err := roleservice.ReadAccounts(ctx, s, storage.OperationAuthority(authority), "getManagedUser", "", erasedID, false)
 	must(err)
@@ -305,7 +305,7 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	auditCompare(historyPath+"&before="+history.Next, "listManagedUserGrantHistory", map[string]any{"user_id": managed.UserID.String(), "limit": 1, "before": history.Next})
 	key("GET", "/api/v1/users/activity?admin_email=x", "", nil, 400)
 	call("listAccountActivity", map[string]any{"admin_email": "x"}, true)
-	auditActor, err := identity.CreateUser(ctx, site, "audit-actor", password, access.Admin, "", uuid.Nil, false)
+	auditActor, err := identity.CreateUser(ctx, site, "audit-actor", password, access.Admin, "", false)
 	must(err)
 	_, err = s.CreateManagedSiteRole(ctx, site, auditActor, "custom:audit-erase", "Audit erase", []string{"seo"})
 	must(err)
@@ -400,7 +400,7 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 		}
 	}
 	editorPass := uuid.NewString()
-	editor, err := identity.CreateUser(ctx, site, "role-editor", editorPass, access.Editor, "", uuid.Nil, false)
+	editor, err := identity.CreateUser(ctx, site, "role-editor", editorPass, access.Editor, "", false)
 	must(err)
 	editorSession, err := identity.SignIn(ctx, site, "role-editor", editorPass)
 	must(err)
@@ -509,7 +509,7 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	}
 	preparedAccount, err = roleservice.ReadAccounts(ctx, s, storage.OperationAuthority(authority), "getManagedUser", "", actor, false)
 	must(err)
-	must(identity.ChangeGrant(ctx, site, "discovery-protocol", access.Editor, "", uuid.Nil))
+	must(identity.ChangeGrant(ctx, site, "discovery-protocol", access.Editor, ""))
 	if _, err = roleservice.EncodeAccountsAndFence(ctx, s, preparedAccount); err == nil {
 		t.Fatal("demoted actor released account")
 	}

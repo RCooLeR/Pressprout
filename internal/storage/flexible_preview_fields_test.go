@@ -73,7 +73,7 @@ func TestFlexibleLayoutProjectionContract(t *testing.T) {
 	item := PublishedItem{ContentID: draft.ContentID, TypeID: draft.TypeID, Revision: draft.Revision, SiteID: contractSite, HostID: contractHost, Locale: "en"}
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	user, err := store.CreateSiteUser(ctx, contractSite, "flex-reviewer", "flex-fixture", UserGrant{
-		Role: "translator", Locale: item.Locale, ObjectID: item.ContentID,
+		Role: "translator", Locale: item.Locale,
 	}, false)
 	if err != nil {
 		t.Fatal(err)

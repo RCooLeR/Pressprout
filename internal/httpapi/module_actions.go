@@ -5,15 +5,13 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/google/uuid"
-
 	"pressprout/internal/access"
 	"pressprout/internal/modules"
 	"pressprout/internal/storage"
 )
 
 func (a *API) moduleOperator(w http.ResponseWriter, r *http.Request, principal access.Principal) (string, bool) {
-	if !principal.Allows(access.Settings, "", uuid.Nil) {
+	if !principal.Allows(access.Settings, "") {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot run operator module actions.")
 		return "", false
 	}

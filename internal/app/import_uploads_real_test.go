@@ -50,7 +50,7 @@ func TestWordPressRealMediaRecoveryContract(t *testing.T) {
 			site, host, kind := uuid.New(), uuid.New(), uuid.New()
 			identity := access.New(store)
 			password := uuid.NewString()
-			actor, err := identity.CreateUser(ctx, site, "media-operator", password, access.Admin, "", uuid.Nil, true)
+			actor, err := identity.CreateUser(ctx, site, "media-operator", password, access.Admin, "", true)
 			must(err)
 			must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Key: "article", Namespace: "media", Label: "Article"}))
 			private := t.TempDir()

@@ -25,20 +25,19 @@ func TestBlockPatternsHTTPContract(t *testing.T) {
 		}
 	}
 	identity, password := access.New(store), uuid.NewString()
-	account := func(siteID uuid.UUID, username string, role access.Role, locale string, object uuid.UUID) string {
+	account := func(siteID uuid.UUID, username string, role access.Role, locale string) string {
 		t.Helper()
-		_, err := identity.CreateUser(ctx, siteID, username, password, role, locale, object, role == access.Admin)
+		_, err := identity.CreateUser(ctx, siteID, username, password, role, locale, role == access.Admin)
 		must(err)
 		session, err := identity.SignIn(ctx, siteID, username, password)
 		must(err)
 		return session.Token
 	}
-	operator := account(site, "pattern-http-operator", access.Admin, "", uuid.Nil)
-	editor := account(site, "pattern-http-editor", access.Editor, "", uuid.Nil)
-	translator := account(site, "pattern-http-translator", access.Translator, "uk", uuid.Nil)
-	publisher := account(site, "pattern-http-publisher", access.Publisher, "", uuid.Nil)
-	scoped := account(site, "pattern-http-scoped", access.Editor, "", uuid.New())
-	foreignOperator := account(foreign, "pattern-http-operator", access.Admin, "", uuid.Nil)
+	operator := account(site, "pattern-http-operator", access.Admin, "")
+	editor := account(site, "pattern-http-editor", access.Editor, "")
+	translator := account(site, "pattern-http-translator", access.Translator, "uk")
+	publisher := account(site, "pattern-http-publisher", access.Publisher, "")
+	foreignOperator := account(foreign, "pattern-http-operator", access.Admin, "")
 	origin, _ := url.Parse("https://desk.example")
 	public, _ := url.Parse("https://public.example")
 	api, err := New(Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: public})
@@ -64,7 +63,6 @@ func TestBlockPatternsHTTPContract(t *testing.T) {
 	}
 
 	request("GET", "/api/v1/block-patterns", publisher, "", nil, 403)
-	request("POST", "/api/v1/block-patterns", scoped, "", body("Scoped", document), 403)
 	request("POST", "/api/v1/block-patterns", publisher, "", body("Publisher", document), 403)
 	request("POST", "/api/v1/block-patterns", editor, "", body("No list registration",
 		json.RawMessage(`{"format":"pressprout.blocks","version":1,"blocks":[{"id":"10000000-0000-4000-8000-000000000002","type":"core.list","version":1,"attrs":{"ordered":false,"items":[]}}]}`)), 422)
@@ -79,8 +77,8 @@ func TestBlockPatternsHTTPContract(t *testing.T) {
 	}
 	path := "/api/v1/block-patterns/" + pattern.ID.String()
 
-	// Every editor lists and reads it, including an editor limited to one article; only its creator manages it.
-	for token, manage := range map[string]bool{translator: false, scoped: false, operator: true, editor: true} {
+	// Every editor lists and reads it; only its creator manages it.
+	for token, manage := range map[string]bool{translator: false, operator: true, editor: true} {
 		var list struct {
 			Items []blockPatternResponse `json:"items"`
 		}

@@ -78,7 +78,7 @@ func TestPersonalKeyHTTPContract(t *testing.T) {
 	site, host, typ := uuid.New(), uuid.New(), uuid.New()
 	identity := access.New(store)
 	password := uuid.NewString()
-	admin, err := identity.CreateUser(ctx, site, "keys-http-admin", password, access.Admin, "", uuid.Nil, true)
+	admin, err := identity.CreateUser(ctx, site, "keys-http-admin", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "keys-http-admin", password)
 	must(err)

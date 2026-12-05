@@ -171,15 +171,15 @@ func TestSiteInitCLIContract(t *testing.T) {
 	must(err)
 	principal, err := identity.Authenticate(ctx, receipt.SiteID, session.Token)
 	must(err)
-	if principal.Role != access.Admin || !principal.Allows(access.Settings, "", uuid.Nil) {
+	if principal.Role != access.Admin || !principal.Allows(access.Settings, "") {
 		t.Fatal("normalized first login lacks the site-wide administrator grant")
 	}
 	// Change credentials, the initial grant and the post type. Replay should
 	// leave both changes in place and never provision the new username.
-	_, err = identity.CreateUser(ctx, receipt.SiteID, "next-admin", uuid.NewString(), access.Admin, "", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, receipt.SiteID, "next-admin", uuid.NewString(), access.Admin, "", false)
 	must(err)
 	must(identity.RecoverUser(ctx, receipt.SiteID, winner, changedPassword))
-	must(identity.ChangeGrant(ctx, receipt.SiteID, winner, access.Editor, "", uuid.Nil))
+	must(identity.ChangeGrant(ctx, receipt.SiteID, winner, access.Editor, ""))
 	post, err := store.TypeSchemaStatus(ctx, receipt.SiteID, receipt.PostTypeID)
 	must(err)
 	field := storage.FieldDefinition{ID: uuid.New(), Key: "editorial_note", Kind: "text"}

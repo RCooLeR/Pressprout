@@ -31,10 +31,10 @@ func (s *Store) lockFormReviewOperation(ctx context.Context, tx *sql.Tx, a Opera
 	if err != nil {
 		return formReviewAccess{}, expiry, err
 	}
-	if grant.ObjectID != uuid.Nil || !grant.Allows("forms", grant.Locale, uuid.Nil) {
+	if !grant.Allows("forms", grant.Locale) {
 		return formReviewAccess{}, expiry, ErrForbidden
 	}
-	if op == "createDraftFromFormSubmission" && !grant.Allows("content", grant.Locale, uuid.Nil) {
+	if op == "createDraftFromFormSubmission" && !grant.Allows("content", grant.Locale) {
 		return formReviewAccess{}, expiry, ErrForbidden
 	}
 	if key.policy.content != uuid.Nil {
@@ -188,7 +188,7 @@ func (s *Store) fenceFormReviewRelease(ctx context.Context, release FormReviewRe
 			if err != nil {
 				return ErrEditorialCredentials
 			}
-			if typ != release.typ || locale != release.locale || !access.release.grant.Allows("content", locale, release.content) || access.locale != "" && locale != access.locale || access.typ != uuid.Nil && typ != access.typ {
+			if typ != release.typ || locale != release.locale || !access.release.grant.Allows("content", locale) || access.locale != "" && locale != access.locale || access.typ != uuid.Nil && typ != access.typ {
 				return ErrEditorialCredentials
 			}
 		}

@@ -252,7 +252,7 @@ func (s *Store) exportContentPackageEntry(ctx context.Context, tx *sql.Tx, site 
 	if err != nil {
 		return ContentPackageEntry{}, err
 	}
-	if !grant.Allows("content.read_draft", entry.Locale, selection.ContentID) {
+	if !grant.Allows("content.read_draft", entry.Locale) {
 		return ContentPackageEntry{}, ErrPromotionForbidden
 	}
 	snapshot, err := s.readRevision(ctx, tx, selection.ContentID, typeID, selection.Revision)

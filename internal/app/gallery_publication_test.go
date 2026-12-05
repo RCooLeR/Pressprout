@@ -103,7 +103,7 @@ func TestImageGalleryPublicationContract(t *testing.T) {
 
 	identity := access.New(primary)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "gallery-operator", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "gallery-operator", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "gallery-operator", password)
 	must(err)

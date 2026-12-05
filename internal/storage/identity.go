@@ -9,17 +9,16 @@ import (
 	"github.com/google/uuid"
 )
 
-// UserGrant is the role and optional editorial scope of a site user.
+// UserGrant is the role and optional language of a site user.
 type UserGrant struct {
 	Role         string
 	Locale       string
-	ObjectID     uuid.UUID
 	Capabilities RoleCapabilities
 }
 
-// AllowsPublication reports whether the grant can publish the specified object.
-func (g UserGrant) AllowsPublication(locale string, objectID uuid.UUID) bool {
-	return g.Allows("publish", locale, objectID)
+// AllowsPublication reports whether the grant can publish in the locale.
+func (g UserGrant) AllowsPublication(locale string) bool {
+	return g.Allows("publish", locale)
 }
 
 // Held is the grant's capability set: a built-in role's fixed set, or a custom
@@ -34,12 +33,12 @@ func (g UserGrant) Held() RoleCapabilities {
 // CapabilityNames names the capabilities the grant holds, in a stable order.
 func (g UserGrant) CapabilityNames() []string { return capabilityNames(g.Held()) }
 
-// Allows applies the grant scope, then whether the role holds the capability.
-// A check on a site-wide area passes no locale or object, so a grant narrowed
+// Allows applies the grant's language, then whether the role holds the
+// capability. A check on a site-wide area passes no locale, so a grant narrowed
 // to a language never reaches one. "content.read_draft" and "content.preview"
 // come with content, SEO or publishing.
-func (g UserGrant) Allows(capability, locale string, objectID uuid.UUID) bool {
-	if (g.Locale != "" && g.Locale != locale) || (g.ObjectID != uuid.Nil && g.ObjectID != objectID) {
+func (g UserGrant) Allows(capability, locale string) bool {
+	if g.Locale != "" && g.Locale != locale {
 		return false
 	}
 	held := g.Held()
@@ -122,8 +121,8 @@ func (s *Store) createSiteUser(ctx context.Context, tx *sql.Tx, siteID, userID u
 		return err
 	}
 	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO site_users
-		(site_id,user_id,username,password_verifier,role,custom_role,locale,object_id) VALUES (?,?,?,?,?,?,?,?)`),
-		s.id(siteID), s.id(userID), username, verifier, builtIn, custom, grant.Locale, s.nullableID(grant.ObjectID))
+		(site_id,user_id,username,password_verifier,role,custom_role,locale) VALUES (?,?,?,?,?,?,?)`),
+		s.id(siteID), s.id(userID), username, verifier, builtIn, custom, grant.Locale)
 	if uniqueViolation(err) {
 		return ErrConflict
 	}
@@ -157,7 +156,7 @@ func (s *Store) ChangeSiteUserGrant(ctx context.Context, siteID uuid.UUID, usern
 	}
 	return s.updateSiteUser(ctx, siteID, username, custom, func(tx *sql.Tx, userID uuid.UUID, previous string, version int64) error {
 		return s.notifyRoleChangedTx(ctx, tx, siteID, uuid.Nil, userID, username, previous, grant.Role, version)
-	}, "role=?,custom_role=?,locale=?,object_id=?", builtIn, custom, grant.Locale, s.nullableID(grant.ObjectID))
+	}, "role=?,custom_role=?,locale=?", builtIn, custom, grant.Locale)
 }
 
 // RecoverSiteUser replaces the verifier and revokes issued sessions.
@@ -272,16 +271,14 @@ func (s *Store) insertUserSession(ctx context.Context, tx *sql.Tx, siteID, userI
 // UserForSession resolves the grant through the live user and session rows.
 func (s *Store) UserForSession(ctx context.Context, siteID uuid.UUID, digest [32]byte, now time.Time) (SiteUser, error) {
 	user := SiteUser{SiteID: siteID}
-	var object uuid.NullUUID
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT u.user_id,u.username,u.locale,u.object_id,`+effectiveRole+`
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT u.user_id,u.username,u.locale,`+effectiveRole+`
 		FROM user_sessions s JOIN site_users u
 		ON u.site_id=s.site_id AND u.user_id=s.user_id AND u.username IS NOT NULL AND u.credential_version=s.credential_version`+siteRoleJoin+`
 		WHERE s.site_id=? AND s.token_digest=? AND s.expires_at>?`), s.id(siteID), digest[:], now.UTC()).
-		Scan(&user.UserID, &user.Username, &user.Locale, &object, &user.Role, &user.Capabilities)
+		Scan(&user.UserID, &user.Username, &user.Locale, &user.Role, &user.Capabilities)
 	if errors.Is(err, sql.ErrNoRows) {
 		return SiteUser{}, ErrNotFound
 	}
-	user.ObjectID = object.UUID
 	return user, err
 }
 

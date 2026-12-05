@@ -24,7 +24,7 @@ type draftComposer interface {
 }
 
 func (a *API) canCompose(p access.Principal, locale string) bool {
-	return a.draftComposer != nil && p.Allows(access.Content, locale, uuid.Nil)
+	return a.draftComposer != nil && p.Allows(access.Content, locale)
 }
 
 func (a *API) composeTarget(w http.ResponseWriter, r *http.Request, p access.Principal, typeID uuid.UUID, locale string) bool {

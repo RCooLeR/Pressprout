@@ -955,6 +955,7 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestAreaRoleMigrationContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestUserManagerScopeContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestFieldEditRolesMigrationContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestArticleGrantsMigrationContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestThemeManagementHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestPreparedThemeDevelopmentContract -Required
                     Invoke-ManagedDatabaseContract app.test TestThemeExamplesPublicationContract -Required

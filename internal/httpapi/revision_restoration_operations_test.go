@@ -32,7 +32,7 @@ func TestRevisionRestorationHTTPMCPContract(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	identity := access.New(s)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "target-protocol", password)
 	must(err)
@@ -190,13 +190,6 @@ func TestRevisionRestorationHTTPMCPContract(t *testing.T) {
 	key("GET", "/api/v1/content/"+source.ContentID.String(), "", nil, 401)
 	key("GET", "/api/v1/content/"+other.ContentID.String(), "", nil, 401)
 	key("GET", "/api/v1/media/versions/"+media.ID.String()+"/preview", "", nil, 401)
-	scopedPassword := uuid.NewString()
-	_, err = identity.CreateUser(ctx, site, "scoped-restorer", scopedPassword, access.Editor, "en", source.ContentID, false)
-	must(err)
-	scoped, err := identity.SignIn(ctx, site, "scoped-restorer", scopedPassword)
-	must(err)
-	desk("GET", "/api/v1/content/"+other.ContentID.String(), scoped.Token, "", nil, 404)
-	desk("GET", "/api/v1/media/versions/"+media.ID.String()+"/preview", scoped.Token, "", nil, 403)
 	call("restoreRevision", map[string]any{"content_id": source.ContentID.String(), "revision": 1, "expected_version": toolArticle.Version, "body": []any{}}, true)
 	// OAuth has no caller-supplied actor. The committed projection remains the
 	// restoration receipt even when a later draft replaces it before encoding.

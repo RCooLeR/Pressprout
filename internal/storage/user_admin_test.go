@@ -106,8 +106,6 @@ func TestManagedSiteUserContract(t *testing.T) {
 	want(err, ErrForbidden)
 	_, err = store.SetManagedSiteUserGrant(ctx, site, admin, editor, legacy.Version, UserGrant{Role: "custom:missing"})
 	want(err, ErrInvalid)
-	_, err = store.SetManagedSiteUserGrant(ctx, site, admin, editor, legacy.Version, UserGrant{Role: "editor", ObjectID: uuid.New()})
-	want(err, ErrInvalid)
 	credential := [32]byte{71}
 	must(store.CreateUserSession(ctx, site, editor, legacy.Version, credential, now.Add(time.Hour)))
 	readGeneration := func() int64 {

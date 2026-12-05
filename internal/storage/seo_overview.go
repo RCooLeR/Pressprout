@@ -143,15 +143,11 @@ func (s *Store) seoQualityCounts(ctx context.Context, scope EditorialScope, acto
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) {
+		if !grant.Allows("content.read_draft", grant.Locale) {
 			return ErrQualityForbidden
 		}
 		query := "SELECT f.rule,COUNT(*)" + qualityFindingJoins + " WHERE f.site_id=? AND c.trashed=FALSE AND f.state='open'"
 		args := []any{s.id(scope.SiteID)}
-		if grant.ObjectID != uuid.Nil {
-			query += " AND f.content_id=?"
-			args = append(args, s.id(grant.ObjectID))
-		}
 		if grant.Locale != "" {
 			query += " AND c.locale=?"
 			args = append(args, grant.Locale)

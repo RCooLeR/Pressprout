@@ -14,8 +14,8 @@ import (
 
 func TestSearchSettingsOperatorEligibility(t *testing.T) {
 	for _, op := range []string{"getSearchSettings", "setSearchSettings"} {
-		for _, grant := range []UserGrant{{Role: "admin"}, {Role: "editor"}, {Role: "publisher"}, {Role: "admin", Locale: "en"}, {Role: "admin", ObjectID: uuid.New()}} {
-			want := grant.Role == "admin" && grant.Locale == "" && grant.ObjectID == uuid.Nil
+		for _, grant := range []UserGrant{{Role: "admin"}, {Role: "editor"}, {Role: "publisher"}, {Role: "admin", Locale: "en"}} {
+			want := grant.Role == "admin" && grant.Locale == ""
 			if AllowsSiteOperation(grant, op) != want || AllowsPerCallOperation(grant, op) != want {
 				t.Fatal("Search operator policy changed")
 			}

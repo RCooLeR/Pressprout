@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/google/uuid"
-
 	"pressprout/internal/access"
 	"pressprout/internal/storage"
 )
@@ -24,7 +22,7 @@ func writingGuideStale(w http.ResponseWriter) {
 }
 
 func (a *API) writingGuide(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	operator := p.Allows(access.Settings, "", uuid.Nil)
+	operator := p.Allows(access.Settings, "")
 	if !operator && (r.Method == http.MethodPut || !a.canUseAssistant(p)) {
 		problem(w, http.StatusForbidden, "forbidden", "Your account cannot access this writing guide.")
 		return
@@ -77,20 +75,8 @@ func (a *API) writingGuide(w http.ResponseWriter, r *http.Request, p access.Prin
 }
 
 func (a *API) canReadWritingGuide(w http.ResponseWriter, r *http.Request, p access.Principal, locale string) bool {
-	if p.Allows(access.Content, locale, p.ContentID) && p.Allows(access.ReadDraft, locale, p.ContentID) {
-		if p.ContentID == uuid.Nil {
-			return true
-		}
-		// Resolve the restricted article even when the grant has no explicit
-		// locale. The requested locale alone cannot prove the scope.
-		status, err := a.store.ContentStatus(r.Context(), a.siteID, p.ContentID)
-		if err != nil && !errors.Is(err, storage.ErrNotFound) {
-			failure(w, err)
-			return false
-		}
-		if err == nil && !status.Trashed && status.Locale == locale {
-			return true
-		}
+	if p.Allows(access.Content, locale) && p.Allows(access.ReadDraft, locale) {
+		return true
 	}
 	problem(w, http.StatusForbidden, "forbidden", "Your account cannot access this writing guide.")
 	return false

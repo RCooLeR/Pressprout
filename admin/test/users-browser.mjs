@@ -69,7 +69,7 @@ function siteAPI(page, state) {
     }
     if (path === "/api/v1/users" && method === "POST") {
       if (state.createFault) return route.fulfill({status: state.createFault.status, json: {type: "urn:pressprout:problem:" + state.createFault.type, title: "Refused."}});
-      const user = {user_id: id(90), username: body.username.toLowerCase(), role: body.role, locale: body.locale, content_id: body.content_id, version: 1};
+      const user = {user_id: id(90), username: body.username.toLowerCase(), role: body.role, locale: body.locale, version: 1};
       state.users.set(user.user_id, {...user, authenticator: false, linked_sign_in: false});
       return route.fulfill({status: 201, json: user});
     }
@@ -104,7 +104,7 @@ function siteAPI(page, state) {
       if (request.headers()["if-match"] !== `"${saved.version}"`) return route.fulfill({status: 412, json: {title: "Grant changed."}});
       const updated = {user_id: userID, username: saved.username, version: saved.version + 1, ...body};
       state.changes.set(userID, [{version: updated.version, actor_id: id(1), changed_at: changedAt,
-        before: {role: saved.role, locale: saved.locale, content_id: saved.content_id}, after: body}, ...(state.changes.get(userID) ?? [])]);
+        before: {role: saved.role, locale: saved.locale}, after: body}, ...(state.changes.get(userID) ?? [])]);
       state.users.set(userID, {...updated, authenticator: saved.authenticator, linked_sign_in: saved.linked_sign_in});
       return route.fulfill({json: updated});
     }
@@ -287,7 +287,6 @@ test("operators edit a grant, resolve concurrent edits and lose access cleanly",
   const button = name => page.getByRole("button", {name, exact: true});
   const role = page.getByRole("combobox", {name: "Role", exact: true});
   const language = page.getByLabel(/^Language/);
-  const article = page.getByLabel("Article ID", {exact: true});
   const save = button("Save grant");
   const writes = () => requests.filter(request => request.method === "PUT");
 
@@ -298,17 +297,13 @@ test("operators edit a grant, resolve concurrent edits and lose access cleanly",
   await role.selectOption("translator");
   await save.click();
   await page.getByText("Enter a language for the translator.").waitFor();
-  await language.fill("uk");
-  await article.fill("not-a-uuid");
-  await save.click();
-  await page.getByText("Enter a valid article UUID or leave the article ID empty.").waitFor();
   assert.equal(writes().length, 0);
-  await article.fill(id(4));
+  await language.fill("uk");
   await role.selectOption("custom:desk");
 
   await page.getByText("Grant history", {exact: true}).click();
   await button("Load more grant history").click();
-  await page.getByText("From Translator · uk · All articles", {exact: true}).last().waitFor();
+  await page.getByText("From Translator · uk", {exact: true}).last().waitFor();
   await auditExpandedLayout(page, "Edit user with grant history");
 
   // Another operator saved first: the save is refused until the reader reloads the grant.
@@ -325,7 +320,6 @@ test("operators edit a grant, resolve concurrent edits and lose access cleanly",
   // Unsaved changes ask before leaving; a write in flight keeps the screen.
   await role.selectOption("custom:desk");
   await language.fill("uk");
-  await article.fill(id(4));
   const confirm = page.waitForEvent("dialog");
   const leaving = openMenuEntry(page, "Articles");
   await (await confirm).dismiss();
@@ -343,7 +337,7 @@ test("operators edit a grant, resolve concurrent edits and lose access cleanly",
   state.pendingWrite = undefined;
   await page.getByText("Grant saved.", {exact: true}).waitFor();
   assert.equal(writes().at(-1).version, '"3"');
-  assert.deepEqual(writes().at(-1).body, {role: "custom:desk", locale: "uk", content_id: id(4)});
+  assert.deepEqual(writes().at(-1).body, {role: "custom:desk", locale: "uk"});
 
   // The operator's own account: the last administrator stays, a saved change signs out.
   await page.goto(origin + "/admin/users/" + state.admin.user_id);

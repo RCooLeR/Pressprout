@@ -107,7 +107,7 @@ func TestTranslationCreationAuthorityContract(t *testing.T) {
 		_, err = s.CreatePersonalKey(ctx, writer, "Invalid selectors", bad)
 		want(err, ErrInvalid)
 	}
-	for _, grant := range []UserGrant{{Role: "publisher"}, {Role: "editor", Locale: "en"}, {Role: "editor", ObjectID: source.ContentID}} {
+	for _, grant := range []UserGrant{{Role: "publisher"}, {Role: "editor", Locale: "en"}} {
 		actor := analyticsOperationSession(t, s, contractSite, "denied-"+uuid.NewString()[:8], grant, false)
 		_, err = s.PrepareTranslationCreation(ctx, OperationAuthority(actor), source.ContentID)
 		want(err, ErrForbidden)

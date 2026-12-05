@@ -38,7 +38,7 @@ func (s *Store) lockSEORead(ctx context.Context, tx *sql.Tx, a OperationAuthorit
 	if !AllowsPerCallOperation(grant, op) {
 		return SEOReadAccess{}, time.Time{}, ErrForbidden
 	}
-	result := SEOReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale, ContentID: grant.ObjectID}, ActorID: a.ActorID}
+	result := SEOReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale}, ActorID: a.ActorID}
 	if a.Kind == EditorialOAuth {
 		result.ActorID = oauth.grant.actor
 	}
@@ -66,7 +66,7 @@ func (s *Store) lockSEORead(ctx context.Context, tx *sql.Tx, a OperationAuthorit
 		if e != nil {
 			return SEOReadAccess{}, time.Time{}, e
 		}
-		if initial.Trashed || initial.DraftRevision == 0 || initial.TypeID == SectionTypeID(a.SiteID) || !grant.Allows("content.read_draft", initial.Locale, target) || key.id != uuid.Nil && !key.policy.covers(initial) {
+		if initial.Trashed || initial.DraftRevision == 0 || initial.TypeID == SectionTypeID(a.SiteID) || !grant.Allows("content.read_draft", initial.Locale) || key.id != uuid.Nil && !key.policy.covers(initial) {
 			return SEOReadAccess{}, time.Time{}, ErrNotFound
 		}
 		if err = s.lockActiveDraftType(ctx, tx, a.SiteID, initial.TypeID); err != nil {
@@ -79,7 +79,7 @@ func (s *Store) lockSEORead(ctx context.Context, tx *sql.Tx, a OperationAuthorit
 		if e != nil {
 			return SEOReadAccess{}, time.Time{}, e
 		}
-		if current.TypeID != initial.TypeID || current.Locale != initial.Locale || current.Trashed || current.DraftRevision == 0 || current.TypeID == SectionTypeID(a.SiteID) || !grant.Allows("content.read_draft", current.Locale, target) || key.id != uuid.Nil && !key.policy.covers(current) {
+		if current.TypeID != initial.TypeID || current.Locale != initial.Locale || current.Trashed || current.DraftRevision == 0 || current.TypeID == SectionTypeID(a.SiteID) || !grant.Allows("content.read_draft", current.Locale) || key.id != uuid.Nil && !key.policy.covers(current) {
 			return SEOReadAccess{}, time.Time{}, ErrNotFound
 		}
 		result.Release.content, result.Release.typ, result.Release.locale = target, current.TypeID, current.Locale

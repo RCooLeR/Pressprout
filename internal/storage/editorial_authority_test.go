@@ -65,7 +65,6 @@ func TestEditorialAuthorityContract(t *testing.T) {
 	editor := user("authority-editor", UserGrant{Role: "editor", Locale: "en"})
 	translator := user("authority-translator", UserGrant{Role: "translator", Locale: "en"})
 	uk := user("authority-uk", UserGrant{Role: "translator", Locale: "uk"})
-	scoped := user("authority-scoped", UserGrant{Role: "editor", ObjectID: uuid.New()})
 	secret, visible := uuid.New(), uuid.New()
 	definition := TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "authority", Key: "article", Label: "Article", Fields: []FieldDefinition{
 		{ID: secret, Key: "secret", Kind: "text"},
@@ -87,11 +86,8 @@ func TestEditorialAuthorityContract(t *testing.T) {
 	limited := session(translator, "translator")
 	operator := session(admin, "retained editorial session")
 	wrongLocale := session(uk, "uk")
-	wrongObject := session(scoped, "scoped")
-	for _, bad := range []EditorialAuthority{wrongLocale, wrongObject} {
-		_, err := store.ReadEditorialDraft(ctx, bad, draft.ContentID)
-		want(err, ErrNotFound)
-	}
+	_, err = store.ReadEditorialDraft(ctx, wrongLocale, draft.ContentID)
+	want(err, ErrNotFound)
 	bad := owner
 	bad.SiteID = uuid.New()
 	_, err = store.ReadEditorialDraft(ctx, bad, draft.ContentID)

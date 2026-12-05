@@ -86,14 +86,13 @@ func TestBlockPatternContract(t *testing.T) {
 	editor := create(site, "pattern-editor", UserGrant{Role: "editor"}, false)
 	translator := create(site, "pattern-translator", UserGrant{Role: "translator", Locale: "uk"}, false)
 	publisher := create(site, "pattern-publisher", UserGrant{Role: "publisher"}, false)
-	scoped := create(site, "pattern-scoped", UserGrant{Role: "editor", ObjectID: uuid.New()}, false)
 	foreign := create(other, "pattern-operator", UserGrant{Role: "admin"}, true)
 
 	document := patternDocument(patternParagraph+","+patternList, `,"list_blocks":["10000000-0000-4000-8000-000000000002"]`)
 	if list, err := store.BlockPatterns(ctx, site); err != nil || len(list) != 0 {
 		t.Fatalf("no patterns yet: %+v %v", list, err)
 	}
-	for _, actor := range []uuid.UUID{publisher, scoped, foreign} {
+	for _, actor := range []uuid.UUID{publisher, foreign} {
 		_, err := store.CreateBlockPattern(ctx, site, actor, "Not allowed", document)
 		want(err, ErrForbidden)
 	}

@@ -42,10 +42,10 @@ func (s *Store) QualitySweepScope(ctx context.Context, site, actor uuid.UUID) (E
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) || !grant.Allows("content", grant.Locale, grant.ObjectID) {
+		if !grant.Allows("content.read_draft", grant.Locale) || !grant.Allows("content", grant.Locale) {
 			return ErrQualityForbidden
 		}
-		scope = EditorialScope{SiteID: site, Locale: grant.Locale, ContentID: grant.ObjectID}
+		scope = EditorialScope{SiteID: site, Locale: grant.Locale}
 		return nil
 	})
 	return scope, err
@@ -75,7 +75,7 @@ func (s *Store) readQualityPolicy(ctx context.Context, tx *sql.Tx, site, content
 // cannot read the source draft. The source identity and versions stay scoped.
 func (p policyRecord) visible(grant UserGrant) QualityPolicy {
 	result := p.QualityPolicy
-	if result.SourceContentID != nil && (p.sourceTrashed || !grant.Allows("content.read_draft", p.sourceLocale, *result.SourceContentID)) {
+	if result.SourceContentID != nil && (p.sourceTrashed || !grant.Allows("content.read_draft", p.sourceLocale)) {
 		result.SourceContentID, result.SourceRevision, result.CurrentSource = nil, 0, 0
 	}
 	return result
@@ -92,7 +92,7 @@ func (s *Store) ArticleQualityPolicy(ctx context.Context, site, content, actor u
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content.read_draft", policy.locale, content) {
+		if !grant.Allows("content.read_draft", policy.locale) {
 			return ErrQualityForbidden
 		}
 		result = policy.visible(grant)
@@ -125,7 +125,7 @@ func (s *Store) SetArticleQualityPolicy(ctx context.Context, in QualityPolicyCha
 		if err != nil {
 			return err
 		}
-		if target.trashed || !grant.Allows("content", target.locale, in.ContentID) || !grant.Allows("content.read_draft", target.locale, in.ContentID) {
+		if target.trashed || !grant.Allows("content", target.locale) || !grant.Allows("content.read_draft", target.locale) {
 			return ErrQualityForbidden
 		}
 		prior, err := s.readQualityPolicy(ctx, tx, in.SiteID, in.ContentID)
@@ -142,7 +142,7 @@ func (s *Store) SetArticleQualityPolicy(ctx context.Context, in QualityPolicyCha
 			var revision int64
 			err := tx.QueryRowContext(ctx, s.bind(`SELECT locale,translation_group_id,draft_revision FROM content_items
 				WHERE site_id=? AND content_id=? AND trashed=FALSE FOR UPDATE`), s.id(in.SiteID), s.id(in.SourceContentID)).Scan(&locale, &group, &revision)
-			if errors.Is(err, sql.ErrNoRows) || (err == nil && (group != prior.group || !grant.Allows("content.read_draft", locale, in.SourceContentID))) {
+			if errors.Is(err, sql.ErrNoRows) || (err == nil && (group != prior.group || !grant.Allows("content.read_draft", locale))) {
 				return ErrQualityForbidden
 			}
 			if err != nil {

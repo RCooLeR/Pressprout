@@ -34,10 +34,10 @@ func (s *Store) lockRevisionRestoration(ctx context.Context, tx *sql.Tx, a Opera
 	if err != nil {
 		return RevisionRestorationResult{}, time.Time{}, err
 	}
-	if status.Trashed || !grant.Allows("content.read_draft", status.Locale, id) || key.id != uuid.Nil && !key.policy.covers(status) {
+	if status.Trashed || !grant.Allows("content.read_draft", status.Locale) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return RevisionRestorationResult{}, time.Time{}, ErrNotFound
 	}
-	if !grant.Allows("content", status.Locale, id) {
+	if !grant.Allows("content", status.Locale) {
 		return RevisionRestorationResult{}, time.Time{}, ErrForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {
@@ -136,7 +136,7 @@ func (s *Store) RestoreEditorialRevision(ctx context.Context, a OperationAuthori
 			}
 		}
 		proof := current.Release.operation
-		references := EditorialScope{SiteID: a.SiteID, Locale: proof.grant.Locale, ContentID: proof.grant.ObjectID}
+		references := EditorialScope{SiteID: a.SiteID, Locale: proof.grant.Locale}
 		if proof.key.id != uuid.Nil {
 			references.TypeID = proof.key.policy.typ
 			if proof.key.policy.locale != "" {

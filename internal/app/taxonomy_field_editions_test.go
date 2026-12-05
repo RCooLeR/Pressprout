@@ -83,7 +83,7 @@ func TestTaxonomyFieldEditionsCLIAndHTTPContract(t *testing.T) {
 	session := func(name string, role access.Role, bootstrap bool) *http.Cookie {
 		t.Helper()
 		password := uuid.NewString()
-		_, err := operator.CreateUser(ctx, site, name, password, role, "", uuid.Nil, bootstrap)
+		_, err := operator.CreateUser(ctx, site, name, password, role, "", bootstrap)
 		must(err)
 		login, err := operator.SignIn(ctx, site, name, password)
 		must(err)

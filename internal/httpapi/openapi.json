@@ -10613,7 +10613,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Add an account to the operator's site",
-        "description": "Requires an unrestricted site administrator. The operator either sets the first password or sends an invitation, whose link lets the holder choose it (the account cannot sign in until then); the username is stored in lower case and must be free on this site. The store checks the operator's grant, the custom role and the article scope in the same transaction.",
+        "description": "Requires an unrestricted site administrator. The operator either sets the first password or sends an invitation, whose link lets the holder choose it (the account cannot sign in until then); the username is stored in lower case and must be free on this site. The store checks the operator's grant and the custom role in the same transaction.",
         "parameters": [{"$ref":"#/components/parameters/origin"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ManagedUserCreation"}}}},
         "responses": {
@@ -10754,7 +10754,7 @@
             "capabilities":{"type":"array","items":{"type":"string"}},
             "roles":{"type":"array","items":{"type":"object","required":["id","label","capabilities","scope"],"properties":{
               "id":{"type":"string"},"label":{"type":"string"},"capabilities":{"type":"array","items":{"type":"string"}},
-              "scope":{"type":"string","enum":["site-wide","locale","any"],"description":"site-wide: no language or article scope; locale: a language is required; any: both optional."}
+              "scope":{"type":"string","enum":["site-wide","locale","any"],"description":"site-wide: no language; locale: a language is required; any: a language is optional."}
             }}}
           }}}}},
           "400":{"$ref":"#/components/responses/Problem"},"401":{"$ref":"#/components/responses/Problem"},"403":{"$ref":"#/components/responses/Problem"}
@@ -11570,7 +11570,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Save blocks as a pattern",
-        "description": "Requires an editing grant that is not limited to one article and the configured admin Origin. The document holds 1 to 100 paragraphs, headings, rich text, registered lists, images with a version and reusable sections (at most 128 KiB). A site keeps at most 200 patterns (409 block-pattern-limit).",
+        "description": "Requires an editing grant and the configured admin Origin. The document holds 1 to 100 paragraphs, headings, rich text, registered lists, images with a version and reusable sections (at most 128 KiB). A site keeps at most 200 patterns (409 block-pattern-limit).",
         "parameters": [
           {
             "$ref": "#/components/parameters/origin"
@@ -15402,14 +15402,13 @@
         "type":"object","additionalProperties":false,"required":["role"],
         "properties":{
           "role":{"type":"string","description":"A built-in role or a custom role registered on this site."},
-          "locale":{"type":"string","maxLength":64,"description":"BCP 47 language scope. A translator requires a locale."},
-          "content_id":{"type":"string","format":"uuid","description":"Optional editorial scope identifying one article on the site."}
+          "locale":{"type":"string","maxLength":64,"description":"BCP 47 language scope. A translator requires a locale."}
         }
       },
       "ManagedSiteUser":{
         "type":"object","required":["user_id","username","role","version"],"properties":{
           "user_id":{"type":"string","format":"uuid"},"username":{"type":"string"},
-          "role":{"type":"string"},"locale":{"type":"string"},"content_id":{"type":"string","format":"uuid"},
+          "role":{"type":"string"},"locale":{"type":"string"},
           "version":{"type":"integer","format":"int64","minimum":1},
           "authenticator":{"type":"boolean","description":"The account has an authenticator app. Present on account reads, not after grant writes."},
           "linked_sign_in":{"type":"boolean","description":"A provider identity is linked to the account. Present on account reads, not after grant writes."}
@@ -15420,7 +15419,7 @@
           "username":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"},
           "password":{"type":"string","minLength":15,"description":"At least 15 characters and at most 1024 UTF-8 bytes."},
           "invite_email":{"type":"string","maxLength":254,"description":"Instead of a password: queue the account.invitation mail to this address, which becomes the recovery address. Its one-time link chooses the first password within 72 hours. Needs account recovery mail on the server."},
-          "role":{"type":"string"},"locale":{"type":"string"},"content_id":{"type":"string","format":"uuid"}
+          "role":{"type":"string"},"locale":{"type":"string"}
         }
       },
       "ManagedGrantChange":{
@@ -18865,7 +18864,6 @@
           "username": {"type": "string"},
           "role": {"type": "string"},
           "locale": {"type": "string", "description": "Locale restriction, when set"},
-          "content_id": {"type": "string", "format": "uuid", "description": "Article restriction, when set"},
           "capabilities": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
           "active_sessions": {
             "type": "object",
@@ -19070,11 +19068,7 @@
           "locale": {
             "type": "string"
           },
-          "content_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "capabilities": {"type":"array","uniqueItems":true,"description":"Capabilities this session can use: content, SEO, publishing and discussion within the grant's language and article, forms within its language, and the other areas only on a grant without a language or article restriction.","items":{"type":"string","enum":["content","seo","publish","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"]}},
+          "capabilities": {"type":"array","uniqueItems":true,"description":"Capabilities this session can use: content, SEO, publishing, discussion and forms within the grant's language, and the other areas only on a grant without a language.","items":{"type":"string","enum":["content","seo","publish","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"]}},
           "remote_mcp": {"type":"boolean","description":"The explicitly activated remote MCP consent and connected-client screens are available."},
           "external_editorial": {
             "type": "boolean",
@@ -19085,7 +19079,7 @@
             "description": "Present and true when this account may use the configured text assistant within its editorial scope."
           },
           "ai_media_suggestions":{"type":"boolean","description":"The account can request image recommendations on permitted drafts."},
-          "ai_writing_guides":{"type":"boolean","description":"The account can review a writing guide within its permitted locale and article scope."},
+          "ai_writing_guides":{"type":"boolean","description":"The account can review a writing guide within its permitted locale."},
           "ai_insertions":{"type":"boolean","description":"The account can request additional text blocks in a permitted saved draft."},
           "ai_composition": {
             "type": "boolean",

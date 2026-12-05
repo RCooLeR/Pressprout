@@ -32,7 +32,7 @@ func TestDiagnosticReadsHTTPMCPContract(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	identity := access.New(s)
 	password := uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "target-protocol", password, access.Admin, "", true)
 	must(err)
 	session, err := identity.SignIn(ctx, site, "target-protocol", password)
 	must(err)
@@ -232,7 +232,7 @@ func TestDiagnosticReadsHTTPMCPContract(t *testing.T) {
 			t.Fatal("scoped report key accepted")
 		}
 	}
-	_, err = identity.CreateUser(ctx, site, "report-editor", password, access.Editor, "", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "report-editor", password, access.Editor, "", false)
 	must(err)
 	editor, err := identity.SignIn(ctx, site, "report-editor", password)
 	must(err)
@@ -285,7 +285,7 @@ func TestDiagnosticReadsHTTPMCPContract(t *testing.T) {
 	}
 	prepared, err = service.Read(ctx, storage.OperationAuthority(authority), "getCrawlerReadiness")
 	must(err)
-	must(identity.ChangeGrant(ctx, site, "target-protocol", access.Editor, "", uuid.Nil))
+	must(identity.ChangeGrant(ctx, site, "target-protocol", access.Editor, ""))
 	if _, err = service.EncodeAndFence(ctx, prepared); err == nil {
 		t.Fatal("changed operator release")
 	}

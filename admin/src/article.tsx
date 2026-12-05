@@ -237,7 +237,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const baseline = useMemo(() => draftFromArticle(article, preferredLocale), [article, preferredLocale]);
   const savedOpaque = useMemo(() => savedOpaqueBlocks(article?.body), [article?.body]);
   const selectedTypeID = typeID || defaultTypeID;
-  const schemaScope = JSON.stringify([selectedTypeID, session.role, session.locale, session.content_id]);
+  const schemaScope = JSON.stringify([selectedTypeID, session.role, session.locale]);
   const [schemaState, setSchemaState] = useState<{scope: string; schema?: TypeSchema; error?: string}>();
   useEffect(() => {
     if (!selectedTypeID) return;
@@ -300,7 +300,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const recoveryVersion = String(recoveryBase?.version ?? "");
   const account = can(session, "content") ? recoveryAccount(session) : "";
   const artworkKey = article && account && can(session, "media") && session.ai_image_generation ?
-    `pressprout:approved-artwork:${JSON.stringify([account, session.role, session.locale, session.content_id, article.content_id])}` : "";
+    `pressprout:approved-artwork:${JSON.stringify([account, session.role, session.locale, article.content_id])}` : "";
   useEffect(() => {
     setLastArtwork(undefined);
     setArtworkReview(undefined);
@@ -321,7 +321,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     setLastArtwork(artwork);
     setArtworkReview(previous => ({artwork, attempt:(previous?.attempt ?? 0)+1}));
   };
-  const scope = article ? `article:${article.content_id}` : source ? `translation:${source.content_id}` : !session.content_id ? "new" : "";
+  const scope = article ? `article:${article.content_id}` : source ? `translation:${source.content_id}` : "new";
   const recoverySnapshot = useMemo(() => dirty ? {version: recoveryVersion, revision: String(recoveryBase?.draft_revision ?? ""),
     locale: draft.locale, typeID: selectedTypeID, edits: draftEdits, overrides: overrideEdits} : undefined,
   [dirty, recoveryVersion, recoveryBase?.draft_revision, draft.locale, selectedTypeID, draftEdits, overrideEdits]);
@@ -332,7 +332,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const saveBlocked = locked || stagingProposal || pendingBodySource;
   const publishBlocked = saveBlocked || dirty;
   const referenceScope = JSON.stringify([selectedTypeID, article?.content_id, translationSource?.content_id,
-    session.username, session.role, session.locale, session.content_id]);
+    session.username, session.role, session.locale]);
   const featuredID = referenceID(draft.featuredImage);
   const featured = useReferenceSummaries("media", referenceScope, [featuredID]);
   const featuredSummary = featured.lookup(featuredID);
@@ -358,7 +358,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     setBusy(true); setProblem(undefined);
     try {
       const current = await api<Session>("/session");
-      if (!can(current, "content") || recoveryAccount(current) !== account || (current.content_id && !recoveryBase)) {
+      if (!can(current, "content") || recoveryAccount(current) !== account) {
         throw new Error("This account cannot recover edits for this article.");
       }
       const latest = recoveryBase ? await api<Article>(`/content/${recoveryBase.content_id}`) : undefined;
@@ -606,7 +606,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     {article && hasBodyBlocks(article.body) &&
       <p className="ps-notice">{e("This article still has body text from before. Saving it removes the body; earlier revisions keep it.")}</p>}
   </div>;
-  const editableAcrossLocales = can(session, "content") && !session.locale && (!session.content_id || session.content_id === "00000000-0000-0000-0000-000000000000");
+  const editableAcrossLocales = can(session, "content") && !session.locale;
   const documentBox: ColumnBox = {id:"document", title:t("Document settings"), className:"ps-document-settings", render:() => <>
     {!article && <div className="ps-form-row">
       <label>{t("Content type")}<select form="article-draft-form" aria-label={t("Content type")} required value={selectedTypeID} onChange={event => {
@@ -814,22 +814,22 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         {(compose || shareArticle || suggestText || insertText || findImage || generateImage) && <EditorialTools>
           {({ExternalEditorial, AIComposition, AISuggestions, AIInsertions, AIMediaSuggestions, ArticleImageGeneration}) => <>
             {shareArticle && <ExternalEditorial
-              key={`external:${article.content_id}:${article.version}:${account}:${session.role}:${session.locale}:${session.content_id}`}
+              key={`external:${article.content_id}:${article.version}:${account}:${session.role}:${session.locale}`}
               article={article} session={session} draft={draft} disabled={locked} onStagePending={setStagingProposal}
               openArtwork={openArtwork}
               apply={patch => setDraft(previous => ({...previous, ...patch}))}/>}
             {compose && <AIComposition
               scope={{draft_id:newFormID, type_id:selectedTypeID, locale:draft.locale}} session={session} draft={draft} disabled={locked}
               apply={next => setDraft(previous => ({...previous, title:next.title, body:next.body}))}/>}
-            {suggestText && <AISuggestions key={`${article.content_id}:${article.version}:${recoveryAccount(session)}:${session.role}:${session.locale}:${session.content_id}`}
+            {suggestText && <AISuggestions key={`${article.content_id}:${article.version}:${recoveryAccount(session)}:${session.role}:${session.locale}`}
               article={article} session={session} draft={draft} disabled={locked}
               apply={next => setDraft(previous => ({...previous, title:next.title, body:next.body}))}/>}
             {insertText && <AIInsertions
-              key={`insert:${article.content_id}:${article.version}:${recoveryAccount(session)}:${session.role}:${session.locale}:${session.content_id}`}
+              key={`insert:${article.content_id}:${article.version}:${recoveryAccount(session)}:${session.role}:${session.locale}`}
               article={article} session={session} body={draft.body} disabled={locked}
               apply={body=>setDraft(previous=>({...previous,body}))}/>}
             {findImage && <AIMediaSuggestions
-              key={`media:${article.content_id}:${article.version}:${recoveryAccount(session)}:${session.role}:${session.locale}:${session.content_id}`}
+              key={`media:${article.content_id}:${article.version}:${recoveryAccount(session)}:${session.role}:${session.locale}`}
               article={article} session={session} draft={draft} disabled={locked}
               apply={next=>setDraft(previous=>({...previous,body:next.body,featuredImage:next.featuredImage}))}/>}
             {generateImage &&
@@ -847,7 +847,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         </EditorialTools>}
         {article && can(session, "content") && !reusableSection && !bodyless && <ClassicReviewPanel key={`classic:${article.content_id}:${article.version}`}
           article={article} body={draft.body} disabled={locked} apply={value => set("body", value)} session={session}/>}
-        {article && can(session, "content") && !session.locale && !referenceID(session.content_id ?? "") && !reusableSection && !bodyless &&
+        {article && can(session, "content") && !session.locale && !reusableSection && !bodyless &&
           <ACFBodyReviewPanel key={`acf:${article.content_id}:${article.version}`} article={article} body={draft.body}
             disabled={locked} apply={value => set("body",value)} onStale={refreshConflict}/>}
 

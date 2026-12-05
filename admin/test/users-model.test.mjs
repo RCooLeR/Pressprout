@@ -24,19 +24,17 @@ async function load() {
 
 const operator = {username: "operator", role: "admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],   public_origin: ""};
 const translator = {username: "olena", role: "translator", locale: "uk", capabilities:["content"],   public_origin: ""};
-const article = "50000000-0000-4000-8000-000000000001";
+const userID = "50000000-0000-4000-8000-000000000001";
 
 test("grants are trimmed, administrators hold the whole site and scope problems are found early", async () => {
   const {grantBody, grantProblem, sameGrant, bulkGrant} = await load();
-  assert.deepEqual(grantBody({role: "admin", locale: "uk", content_id: article}), {role: "admin"});
-  assert.deepEqual(grantBody({role: "editor", locale: " uk ", content_id: ""}), {role: "editor", locale: "uk"});
+  assert.deepEqual(grantBody({role: "admin", locale: "uk"}), {role: "admin"});
+  assert.deepEqual(grantBody({role: "editor", locale: " uk "}), {role: "editor", locale: "uk"});
   assert.equal(grantProblem({role: "translator", locale: "  "}), "locale-required");
-  assert.equal(grantProblem({role: "editor", content_id: "not-a-uuid"}), "article-invalid");
-  assert.equal(grantProblem({role: "editor", content_id: "00000000-0000-0000-0000-000000000000"}), "article-invalid");
-  assert.equal(grantProblem({role: "translator", locale: "uk", content_id: article}), "");
+  assert.equal(grantProblem({role: "translator", locale: "uk"}), "");
   assert.equal(sameGrant({role: "editor", locale: ""}, {role: "editor"}), true);
   assert.equal(sameGrant({role: "editor", locale: "uk"}, {role: "editor"}), false);
-  assert.deepEqual(bulkGrant({role: "translator", locale: "uk", content_id: article}, "admin"), {role: "admin"});
+  assert.deepEqual(bulkGrant({role: "translator", locale: "uk"}, "admin"), {role: "admin"});
   assert.deepEqual(bulkGrant({role: "editor", locale: "uk"}, "publisher"), {role: "publisher", locale: "uk"});
   assert.equal(bulkGrant({role: "editor"}, "translator"), undefined);
 });
@@ -60,12 +58,12 @@ test("users screens have addresses, operator-only menus and a profile for everyo
   const {resolveDeskScreen, buildDeskMenu, deskFeatures, deskMenuSections, usersMessages, translateMessage} = await load();
   const open = (path, session = operator) => resolveDeskScreen(deskFeatures, {path, query: new URLSearchParams()}, session);
   assert.deepEqual([open("users").screen?.id, open("users").rest], ["users", ""]);
-  assert.deepEqual([open(`users/${article}`).screen?.id, open(`users/${article}`).rest], ["users", article]);
+  assert.deepEqual([open(`users/${userID}`).screen?.id, open(`users/${userID}`).rest], ["users", userID]);
   assert.equal(open("users/new").screen?.id, "user-new");
   assert.equal(open("users/roles").screen?.id, "user-roles");
   assert.equal(open("profile").screen?.id, "profile");
   assert.equal(open("integration-keys", translator).screen?.id, "integration-keys");
-  assert.equal(open(`user-integration-keys/${article}`).screen?.id, "user-integration-keys");
+  assert.equal(open(`user-integration-keys/${userID}`).screen?.id, "user-integration-keys");
   for (const id of ["users", "user-new", "user-roles", "user-integration-keys"]) {
     assert.equal(deskFeatures.flatMap(feature => feature.screens).find(screen => screen.id === id).visible(translator), false, id);
   }

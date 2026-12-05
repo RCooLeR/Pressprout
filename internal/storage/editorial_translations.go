@@ -31,7 +31,7 @@ func (s *Store) EditorialTranslations(ctx context.Context, scope EditorialScope,
 		args = append(args, scope.Locale, scope.Locale)
 	}
 	if scope.ContentID != uuid.Nil {
-		// An object-scoped grant covers exactly one identity. Every sibling
+		// A key restricted to one article covers exactly one identity. Every sibling
 		// is a different identity, including the other locales of this item.
 		return []EditorialItem{}, nil
 	}

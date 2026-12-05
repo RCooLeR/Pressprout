@@ -96,12 +96,12 @@ func (s *Service) UnlinkFederatedIdentity(ctx context.Context, p Principal, pass
 }
 
 // CreateManagedUser adds an account for a site-wide operator. The store checks
-// the operator's current grant and the role and article in the same transaction.
-func (s *Service) CreateManagedUser(ctx context.Context, p Principal, username, password string, role Role, locale string, object uuid.UUID) (storage.ManagedSiteUser, error) {
+// the operator's current grant and the role in the same transaction.
+func (s *Service) CreateManagedUser(ctx context.Context, p Principal, username, password string, role Role, locale string) (storage.ManagedSiteUser, error) {
 	if p.UserID == uuid.Nil || p.SiteID == uuid.Nil || !ValidUsername(username) {
 		return storage.ManagedSiteUser{}, storage.ErrInvalid
 	}
-	grant, err := ParseUserGrant(role, locale, object)
+	grant, err := ParseUserGrant(role, locale)
 	if err != nil {
 		return storage.ManagedSiteUser{}, err
 	}

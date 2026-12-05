@@ -29,7 +29,7 @@ func TestNetworkDirectoryHTTPContract(t *testing.T) {
 	primary, err := store.InstallSite(ctx, "network-owner", verifier)
 	must(err)
 	identity := access.New(store)
-	otherID, err := identity.CreateUser(ctx, primary.SiteID, "site-admin", otherPassword, access.Admin, "", uuid.Nil, false)
+	otherID, err := identity.CreateUser(ctx, primary.SiteID, "site-admin", otherPassword, access.Admin, "", false)
 	must(err)
 	desk, err := url.Parse("https://desk.primary.example")
 	must(err)

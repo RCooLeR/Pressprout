@@ -217,9 +217,9 @@ func TestContentPromotionTranslationContract(t *testing.T) {
 	if *byField(correctedRead.Values, fields[1].ID).Text != "Destination copy-once correction" || *byField(correctedRead.Values, fields[3].ID).Text != "Виправлений український опис" || correctedRead.SharedEditionID != read.SharedEditionID {
 		t.Fatal("source correction overwrote destination-managed fields")
 	}
-	// Current role and object/locale scope, not group membership, authorize reads
+	// Current role and locale scope, not group membership, authorize reads
 	// and creation. Publishers cannot create; locale editors cannot read another locale.
-	for _, grant := range []UserGrant{{Role: "publisher"}, {Role: "editor", Locale: "uk"}, {Role: "editor", ObjectID: anchor.ContentID}} {
+	for _, grant := range []UserGrant{{Role: "publisher"}, {Role: "editor", Locale: "uk"}} {
 		id, err := store.CreateSiteUser(ctx, promotionTranslationSite, uuid.NewString(), "fixture-verifier", grant, false)
 		must(err)
 		denied := in

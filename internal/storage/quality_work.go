@@ -65,7 +65,7 @@ func (s *Store) ContentQualityWorkStatus(ctx context.Context, site, actor, conte
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content.read_draft", locale, content) {
+		if !grant.Allows("content.read_draft", locale) {
 			return ErrQualityForbidden
 		}
 		status.Revision = revision.Int64
@@ -89,7 +89,7 @@ func (s *Store) ClaimContentQualityWork(ctx context.Context, site, actor uuid.UU
 		if err != nil {
 			return err
 		}
-		if !canEditQuality(grant, grant.Locale, grant.ObjectID) {
+		if !canEditQuality(grant, grant.Locale) {
 			return ErrQualityForbidden
 		}
 		now, err := s.outboxNow(ctx, tx)
@@ -105,10 +105,6 @@ func (s *Store) ClaimContentQualityWork(ctx context.Context, site, actor uuid.UU
 		if grant.Locale != "" {
 			query += " AND i.locale=?"
 			args = append(args, grant.Locale)
-		}
-		if grant.ObjectID != uuid.Nil {
-			query += " AND i.content_id=?"
-			args = append(args, s.id(grant.ObjectID))
 		}
 		query += ") ORDER BY q.available_at,q.content_id LIMIT 1 FOR UPDATE SKIP LOCKED"
 		work = QualityWork{SiteID: site, ActorID: actor}
@@ -130,7 +126,7 @@ func (s *Store) ClaimContentQualityWork(ctx context.Context, site, actor uuid.UU
 		if err != nil {
 			return err
 		}
-		if !canEditQuality(grant, work.Item.Locale, id) {
+		if !canEditQuality(grant, work.Item.Locale) {
 			return ErrQualityForbidden
 		}
 		work.Token, err = s.newID()
@@ -181,7 +177,7 @@ func (s *Store) RetryContentQualityWork(ctx context.Context, work QualityWork) e
 		if err != nil {
 			return err
 		}
-		if !canEditQuality(grant, work.Item.Locale, work.Item.ContentID) {
+		if !canEditQuality(grant, work.Item.Locale) {
 			return ErrQualityForbidden
 		}
 		return s.finishQualityWork(ctx, tx, work, true)

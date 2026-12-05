@@ -51,7 +51,7 @@ func TestPreviewContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	user, err := store.CreateSiteUser(ctx, contractSite, "preview-user", "preview-fixture", UserGrant{
-		Role: "translator", Locale: "en", ObjectID: contractContent,
+		Role: "translator", Locale: "en",
 	}, false)
 	if err != nil {
 		t.Fatal(err)
@@ -64,7 +64,7 @@ func TestPreviewContract(t *testing.T) {
 		t.Fatalf("English translator opened Ukrainian draft: %v", err)
 	}
 	if err := store.ChangeSiteUserGrant(ctx, contractSite, "preview-user", UserGrant{
-		Role: "translator", Locale: "uk", ObjectID: contractContent,
+		Role: "translator", Locale: "uk",
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func TestPreviewContract(t *testing.T) {
 	}
 	asset, err := store.PreviewFeaturedRendition(ctx, contractSite, grant.TokenDigest, cover.ID, now)
 	if err != nil || asset.ContentID != contractContent || asset.Locale != "uk" ||
-		asset.User.UserID != user || !asset.User.Allows("content.preview", asset.Locale, asset.ContentID) || asset.Rendition != rendition {
+		asset.User.UserID != user || !asset.User.Allows("content.preview", asset.Locale) || asset.Rendition != rendition {
 		t.Fatalf("featured image lookup did not return the pinned rendition and scoped user: %+v, %v", asset, err)
 	}
 	inline, err := store.PreviewInlineRendition(ctx, contractSite, grant.TokenDigest, cover.ID, now)

@@ -8,16 +8,14 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 func TestGeneralSettingsOperatorEligibility(t *testing.T) {
 	for _, op := range []string{"getGeneralSettings", "setGeneralSettings"} {
-		for _, grant := range []UserGrant{{Role: "admin"}, {Role: "editor"}, {Role: "publisher"}, {Role: "translator"}, {Role: "admin", Locale: "en"}, {Role: "admin", ObjectID: uuid.New()}} {
-			want := grant.Role == "admin" && grant.Locale == "" && grant.ObjectID == uuid.Nil
+		for _, grant := range []UserGrant{{Role: "admin"}, {Role: "editor"}, {Role: "publisher"}, {Role: "translator"}, {Role: "admin", Locale: "en"}} {
+			want := grant.Role == "admin" && grant.Locale == ""
 			if got := AllowsSiteOperation(grant, op); got != want {
-				t.Errorf("%s role=%s locale=%q object=%s: got %v want %v", op, grant.Role, grant.Locale, grant.ObjectID, got, want)
+				t.Errorf("%s role=%s locale=%q: got %v want %v", op, grant.Role, grant.Locale, got, want)
 			}
 			if got := AllowsPerCallOperation(grant, op); got != want {
 				t.Errorf("per-call %s got %v want %v", op, got, want)

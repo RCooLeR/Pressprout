@@ -54,9 +54,9 @@ func TestTypeFieldsHTTPContract(t *testing.T) {
 		}
 	}
 	identity, password := access.New(store), uuid.NewString()
-	_, err := identity.CreateUser(ctx, site, "types-operator", password, access.Admin, "", uuid.Nil, true)
+	_, err := identity.CreateUser(ctx, site, "types-operator", password, access.Admin, "", true)
 	must(err)
-	_, err = identity.CreateUser(ctx, site, "types-editor", password, access.Editor, "", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "types-editor", password, access.Editor, "", false)
 	must(err)
 	book := storage.TypeDefinition{SiteID: site, TypeID: uuid.New(), Namespace: "library", Key: "book", Label: "Book", Fields: []storage.FieldDefinition{}}
 	must(store.CreateType(ctx, book))

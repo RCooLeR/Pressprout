@@ -26,11 +26,11 @@ func (s *Store) lockDiscussionOperation(ctx context.Context, tx *sql.Tx, a Opera
 		return OperationRelease{}, expiry, err
 	}
 	// Moderators address an article's discussion without reading its draft.
-	if target.Trashed || !grant.Allows("content.read_draft", target.Locale, content) && !grant.Allows("discussion", target.Locale, content) ||
+	if target.Trashed || !grant.Allows("content.read_draft", target.Locale) && !grant.Allows("discussion", target.Locale) ||
 		key.id != uuid.Nil && !key.policy.covers(target) {
 		return OperationRelease{}, expiry, ErrNotFound
 	}
-	if !grant.Allows("discussion", target.Locale, content) {
+	if !grant.Allows("discussion", target.Locale) {
 		return OperationRelease{}, expiry, ErrForbidden
 	}
 	if write {

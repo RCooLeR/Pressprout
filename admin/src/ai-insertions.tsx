@@ -126,8 +126,7 @@ function InsertionReview({article, session, body, disabled, apply}: InsertionPro
       const current = await api<Session>("/session", "GET", undefined, undefined, signal(operation, 10_000));
       const account = recoveryAccount(session);
       if (!account || recoveryAccount(current) !== account || current.role !== session.role ||
-          !can(current, "content") || !current.ai_insertions || (current.locale && current.locale !== article.locale) ||
-          (current.content_id && current.content_id !== "00000000-0000-0000-0000-000000000000" && current.content_id !== article.content_id)) {
+          !can(current, "content") || !current.ai_insertions || (current.locale && current.locale !== article.locale)) {
         setReview(undefined);
         throw new Error("Your editing session changed. Sign in again and request a new proposal.");
       }

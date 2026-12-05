@@ -30,7 +30,4 @@ func TestTaxonomyOperationEligibility(t *testing.T) {
 	if !AllowsPerCallOperation(UserGrant{Role: "editor", Locale: "en"}, "listTaxonomyTerms") {
 		t.Fatal("locale editor denied")
 	}
-	if AllowsPerCallOperation(UserGrant{Role: "editor", Locale: "en", ObjectID: uuid.New()}, "listTaxonomyTerms") {
-		t.Fatal("article-restricted editor allowed")
-	}
 }
