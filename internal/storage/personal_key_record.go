@@ -8,10 +8,9 @@ import (
 
 	"github.com/RCooLeR/kit/webauth"
 	"github.com/google/uuid"
-	"pressprout/internal/machineops"
 )
 
-const personalKeyColumns = "key_id,owner_id,name,secret_digest,key_version,credential_version,policy_version,restore_epoch,scope_locale,scope_type_id,scope_content_id,created_at,updated_at,expires_at,revoked_at,revoked_reason,last_used_at"
+const personalKeyColumns = "key_id,owner_id,name,secret_digest,key_version,credential_version,policy_version,restore_epoch,scope_locale,capabilities,created_at,updated_at,expires_at,revoked_at,revoked_reason,last_used_at"
 
 type personalKeyRecord struct {
 	metadata          PersonalKeyMetadata
@@ -34,24 +33,22 @@ type personalKeyProof struct {
 
 func scanPersonalKey(row interface{ Scan(...any) error }) (personalKeyRecord, error) {
 	var record personalKeyRecord
-	var epoch, typ, item uuid.NullUUID
+	var epoch uuid.NullUUID
 	var locale sql.NullString
 	var revoked, last sql.NullTime
 	m := &record.metadata
-	err := row.Scan(&m.ID, &m.OwnerID, &m.Name, &record.digest, &m.Version, &record.credentialVersion, &record.policyVersion, &epoch, &locale, &typ, &item, &m.CreatedAt, &m.UpdatedAt, &record.policy.expires, &revoked, &record.reason, &last)
+	err := row.Scan(&m.ID, &m.OwnerID, &m.Name, &record.digest, &m.Version, &record.credentialVersion, &record.policyVersion, &epoch, &locale, &record.policy.capabilities, &m.CreatedAt, &m.UpdatedAt, &record.policy.expires, &revoked, &record.reason, &last)
 	if errors.Is(err, sql.ErrNoRows) {
 		return personalKeyRecord{}, ErrNotFound
 	}
 	if err != nil {
 		return personalKeyRecord{}, err
 	}
-	if epoch.Valid && epoch.UUID == uuid.Nil || typ.Valid && typ.UUID == uuid.Nil || item.Valid && item.UUID == uuid.Nil {
+	if epoch.Valid && epoch.UUID == uuid.Nil {
 		return personalKeyRecord{}, ErrInvalid
 	}
 	record.epoch = epoch.UUID
 	record.policy.locale = locale.String
-	record.policy.typ = typ.UUID
-	record.policy.content = item.UUID
 	m.CreatedAt = m.CreatedAt.UTC()
 	m.UpdatedAt = m.UpdatedAt.UTC()
 	record.policy.expires = record.policy.expires.UTC()
@@ -71,29 +68,6 @@ func (s *Store) readPersonalKey(ctx context.Context, q revisionReader, site, id 
 	if err != nil {
 		return personalKeyRecord{}, err
 	}
-	rows, err := q.QueryContext(ctx, s.bind("SELECT operation_id,semantic_version FROM site_api_key_operations WHERE site_id=? AND key_id=? ORDER BY operation_id LIMIT ?"), s.id(site), s.id(id), machineops.MaxOperations+1)
-	if err != nil {
-		return personalKeyRecord{}, err
-	}
-	defer rows.Close()
-	entries := []machineops.Entry{}
-	for rows.Next() {
-		var entry machineops.Entry
-		if err := rows.Scan(&entry.ID, &entry.SemanticVersion); err != nil {
-			return personalKeyRecord{}, err
-		}
-		entries = append(entries, entry)
-		if len(entries) > machineops.MaxOperations {
-			return personalKeyRecord{}, ErrInvalid
-		}
-	}
-	if err := rows.Err(); err != nil {
-		return personalKeyRecord{}, err
-	}
-	record.policy.operations, err = machineops.FromEntries(entries)
-	if err != nil {
-		return personalKeyRecord{}, ErrInvalid
-	}
 	if err := record.validStored(); err != nil {
 		return personalKeyRecord{}, err
 	}
@@ -102,7 +76,10 @@ func (s *Store) readPersonalKey(ctx context.Context, q revisionReader, site, id 
 
 func (r personalKeyRecord) validStored() error {
 	m := r.metadata
-	if m.ID == uuid.Nil || m.OwnerID == uuid.Nil || m.Version < 1 || m.Version > PersonalKeyMaxVersion || r.credentialVersion < 1 || r.policyVersion != PersonalKeyPolicyVersion || r.policy.operations.Empty() || r.policy.operations.ContainsID(PersonalKeySave) && !r.policy.operations.ContainsID(PersonalKeyArticle) {
+	bits := r.policy.capabilities
+	// A retired key from before schema 316 has no capabilities.
+	if m.ID == uuid.Nil || m.OwnerID == uuid.Nil || m.Version < 1 || m.Version > PersonalKeyMaxVersion || r.credentialVersion < 1 || r.policyVersion != PersonalKeyPolicyVersion ||
+		bits < 0 || bits&^allCapabilities != 0 || bits == 0 && m.RevokedAt == nil {
 		return ErrInvalid
 	}
 	if m.CreatedAt.IsZero() || m.UpdatedAt.Before(m.CreatedAt) || !r.policy.expires.After(m.CreatedAt) || r.policy.expires.After(m.CreatedAt.Add(PersonalKeyMaxLifetime)) {
@@ -110,22 +87,7 @@ func (r personalKeyRecord) validStored() error {
 	}
 	if r.policy.locale != "" {
 		canonical, err := CanonicalLocale(r.policy.locale)
-		if err != nil || canonical != r.policy.locale {
-			return ErrInvalid
-		}
-	}
-	if r.policy.operations.Has("createTranslation") && (r.policy.locale != "" || r.policy.content != uuid.Nil) {
-		return ErrInvalid
-	}
-	if r.policy.operations.Has("listTaxonomyTerms") && (r.policy.typ != uuid.Nil || r.policy.content != uuid.Nil) {
-		return ErrInvalid
-	}
-	if r.policy.operations.Has("createDraft") && r.policy.content != uuid.Nil {
-		return ErrInvalid
-	}
-	for _, id := range r.policy.operations.IDs() {
-		definition, _ := machineops.Lookup(id)
-		if definition.ScopeKind == "site" && (r.policy.locale != "" || r.policy.typ != uuid.Nil || r.policy.content != uuid.Nil) {
+		if err != nil || canonical != r.policy.locale || bits&^languageCapabilities != 0 {
 			return ErrInvalid
 		}
 	}
@@ -156,7 +118,6 @@ func oneOfPersonalKeyReason(reason string) bool {
 func (r personalKeyRecord) public(now time.Time, ownerVersion int64, ownerActive bool, epoch uuid.UUID) PersonalKeyMetadata {
 	m := r.metadata
 	m.Policy = r.policy.public()
-	m.OperationVersions = r.policy.operations.Versions()
 	switch {
 	case m.RevokedAt != nil:
 		switch r.reason {

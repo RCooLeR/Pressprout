@@ -42,7 +42,7 @@ func TestSchemaConfigurationHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"getTypeSettings", "getFieldGroup"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Operational reports", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Operational reports", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -212,8 +212,8 @@ func TestSchemaConfigurationHTTPMCPContract(t *testing.T) {
 	call("getTypeSettings", map[string]any{"type_id": strings.ToUpper(typeID.String())}, true)
 	call("getFieldGroup", map[string]any{"location": "options", "key": "sample", "admin_email": "x"}, true)
 	for _, op := range all {
-		for _, scope := range []storage.PersonalKeyScope{{Locale: "en"}, {TypeID: new(uuid.New())}, {ContentID: new(uuid.New())}} {
-			if _, err = s.CreatePersonalKey(ctx, authority, "restricted schema", storage.PersonalKeyPolicy{Operations: []string{op}, Scope: scope, ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
+		for _, scope := range []string{"en"} {
+			if _, err = s.CreatePersonalKey(ctx, authority, "restricted schema", storage.PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities([]string{op}), ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
 				t.Fatal("scoped schema credential accepted", op)
 			}
 		}
@@ -225,7 +225,7 @@ func TestSchemaConfigurationHTTPMCPContract(t *testing.T) {
 	desk("GET", typePath, editor.Token, "", nil, 403)
 	desk("GET", "/api/v1/field-groups/options/sample", editor.Token, "", nil, 403)
 	for _, allowed := range all {
-		single, e := s.CreatePersonalKey(ctx, authority, "single schema", storage.PersonalKeyPolicy{Operations: []string{allowed}, ExpiresAt: time.Now().Add(time.Hour)})
+		single, e := s.CreatePersonalKey(ctx, authority, "single schema", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{allowed}), ExpiresAt: time.Now().Add(time.Hour)})
 		must(e)
 		_, kd, e := storage.ParsePersonalKeyCredential(single.Credential)
 		must(e)
@@ -235,14 +235,11 @@ func TestSchemaConfigurationHTTPMCPContract(t *testing.T) {
 			if requested == "getFieldGroup" {
 				target = schemaservice.ConfigurationTarget{Location: "options", Key: "sample"}
 			}
+			// The settings capability covers both configuration reads.
 			result, e := schemaservice.ReadConfiguration(ctx, s, a, requested, target)
-			if allowed == requested {
-				must(e)
-				_, e = schemaservice.EncodeConfigurationAndFence(ctx, s, result)
-				must(e)
-			} else if !errors.Is(e, storage.ErrEditorialCredentials) {
-				t.Fatal("schema grant widened", allowed, requested, e)
-			}
+			must(e)
+			_, e = schemaservice.EncodeConfigurationAndFence(ctx, s, result)
+			must(e)
 		}
 	}
 	_, kd, err := storage.ParsePersonalKeyCredential(issued.Credential)

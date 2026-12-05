@@ -46,7 +46,7 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 		must(s.ProvisionType(ctx, def))
 	}
 	all := []string{"listArticles", "listArticleFilters"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Content discovery", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{Locale: "en", TypeID: &typeA}, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Content discovery", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Discovery client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -233,16 +233,16 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 	if counts.Counts.All != 3 || counts.Counts.Mine != 2 || counts.Counts.Trash == nil || *counts.Counts.Trash != 1 {
 		t.Fatal("native filter counts or real OAuth actor changed")
 	}
-	// Omitting request filters cannot remove credential selectors.
+	// Omitting request filters cannot remove the key's language.
 	implicit := key("GET", "/api/v1/content?page=1", "", nil, 200)
 	var page contentservice.NumberedPage
 	must(json.Unmarshal(implicit.Body.Bytes(), &page))
-	if page.Total != 3 {
-		t.Fatal("implicit key locale/type scope missing")
+	if page.Total != 4 {
+		t.Fatalf("implicit key language scope missing: %d", page.Total)
 	}
 	for _, item := range page.Items {
-		if item.TypeID != typeA || item.Locale != "en" {
-			t.Fatal("key collection escaped selectors")
+		if item.Locale != "en" {
+			t.Fatal("key collection escaped its language")
 		}
 	}
 	empty := key("GET", "/api/v1/content?page=1&locale=uk", "", nil, 200)
@@ -266,9 +266,6 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 	if head.Body.Len() != 0 {
 		t.Fatal("private list HEAD released a body")
 	}
-	// Read-only collection consent never grants article reads or mutation.
-	key("GET", "/api/v1/content/"+first.ContentID.String(), "", nil, 401)
-	key("POST", "/api/v1/content", "", map[string]any{}, 401)
 	// A real language-scoped translator keeps native metadata access but gains no trash/publish right.
 	readerPassword := uuid.NewString()
 	reader, err := identity.CreateUser(ctx, site, "discovery-reader", readerPassword, access.Translator, "uk", false)
@@ -284,7 +281,7 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 	readerDigest, err := sessionDigest(readerSession.Token)
 	must(err)
 	readerAuthority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: reader, SessionDigest: readerDigest, ExpectedEpoch: epoch}
-	readerKey, err := s.CreatePersonalKey(ctx, readerAuthority, "Scoped reader discovery", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	readerKey, err := s.CreatePersonalKey(ctx, readerAuthority, "Scoped reader discovery", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	originalIssued := issued
 	issued = readerKey
@@ -308,7 +305,7 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 		t.Fatal("authorized oversized filter result lost size error", err)
 	}
 	policy := issued.Key.Policy
-	policy.Operations = []string{"listArticles"}
+	policy.ExpiresAt = policy.ExpiresAt.Add(-time.Minute)
 	_, err = s.ReducePersonalKey(ctx, authority, issued.Key.ID, 1, policy)
 	must(err)
 	if _, err := service.EncodeFilters(ctx, prepared); !errors.Is(err, storage.ErrEditorialCredentials) {

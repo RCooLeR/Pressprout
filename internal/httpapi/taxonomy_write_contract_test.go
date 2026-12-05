@@ -32,7 +32,7 @@ func TestTaxonomyWriteAuthorityAndCAS(t *testing.T) {
 		t.Fatal(err)
 	}
 	native := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
-	issued, err := s.CreatePersonalKey(ctx, native, "taxonomy write", storage.PersonalKeyPolicy{Operations: []string{"createTaxonomyTerm", "updateTaxonomyTerm"}, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, native, "taxonomy write", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"createTaxonomyTerm", "updateTaxonomyTerm"}), ExpiresAt: time.Now().Add(time.Hour)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,8 +70,8 @@ func TestTaxonomyWriteAuthorityAndCAS(t *testing.T) {
 	if _, err = service.EncodeTaxonomyWrite(ctx, stale); err != nil {
 		t.Fatal(err)
 	}
-	for _, scope := range []storage.PersonalKeyScope{{Locale: "en"}, {TypeID: new(uuid.New())}, {ContentID: new(uuid.New())}} {
-		if _, err := s.CreatePersonalKey(ctx, native, "restricted write", storage.PersonalKeyPolicy{Operations: []string{"updateTaxonomyTerm"}, Scope: scope, ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
+	for _, scope := range []string{"en"} {
+		if _, err := s.CreatePersonalKey(ctx, native, "restricted write", storage.PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities([]string{"updateTaxonomyTerm"}), ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
 			t.Fatal("restricted key accepted")
 		}
 	}

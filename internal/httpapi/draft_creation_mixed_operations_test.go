@@ -44,7 +44,7 @@ func TestDraftCreationMixedNavigationHTTPMCPContract(t *testing.T) {
 		{ID: hidden, Key: "hidden", Kind: "text"}, {ID: visible, Key: "summary", Kind: "text"},
 	}}))
 	all := []string{"createDraft", "saveNavigationMenu"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write", "article:full-read"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)

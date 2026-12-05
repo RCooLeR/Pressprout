@@ -283,18 +283,11 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 		}
 		references := EditorialScope{SiteID: a.SiteID, Locale: grant.Locale}
 		if key.id != uuid.Nil {
-			references.TypeID = key.policy.typ
 			if key.policy.locale != "" {
 				if references.Locale != "" && references.Locale != key.policy.locale {
 					return ErrForbidden
 				}
 				references.Locale = key.policy.locale
-			}
-			if key.policy.content != uuid.Nil {
-				if references.ContentID != uuid.Nil && references.ContentID != key.policy.content {
-					return ErrForbidden
-				}
-				references.ContentID = key.policy.content
 			}
 		}
 		actor := a.ActorID

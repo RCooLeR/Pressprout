@@ -86,10 +86,10 @@ func (s *Store) lockSiteOperation(ctx context.Context, tx *sql.Tx, a OperationAu
 	if err != nil {
 		return grant, expiry, key, oauth, err
 	}
-	if !AllowsSiteOperation(grant, operation) {
+	if !AllowsOperation(grant, operation) {
 		return grant, expiry, key, oauth, ErrForbidden
 	}
-	if key.id != uuid.Nil && (key.policy.locale != "" || key.policy.typ != uuid.Nil || key.policy.content != uuid.Nil) {
+	if key.id != uuid.Nil && key.policy.locale != "" {
 		return grant, expiry, key, oauth, ErrEditorialCredentials
 	}
 	return grant, expiry, key, oauth, nil

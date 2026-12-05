@@ -47,7 +47,7 @@ func TestSearchSettingsOperationsHTTPMCPContract(t *testing.T) {
 	for _, route := range machineops.SearchSettingsRoutes() {
 		all = append(all, route.ID)
 	}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Search protocol", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Search protocol", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Search client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -246,7 +246,7 @@ func TestSearchSettingsOperationsHTTPMCPContract(t *testing.T) {
 		call("setSearchSettings", payload, true)
 	}
 	key("PUT", path, "", map[string]any{"mode": "keyword"}, 428)
-	key("GET", "/api/v1/site/reading", "", nil, 401)
+	key("GET", "/api/v1/site/reading", "", nil, 200)
 	key("PUT", path, `"3"`, map[string]any{"mode": strings.Repeat("x", 1024)}, 413)
 	index.ready = false
 	status := compare()

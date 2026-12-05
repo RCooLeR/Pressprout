@@ -42,7 +42,7 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"createDraftFromFormSubmission"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -218,24 +218,16 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 		t.Fatal("private cache boundary")
 	}
 	key("GET", "/api/v1/content/"+k.String(), "", nil, 401)
-	key("GET", "/api/v1/form-submissions", "", nil, 401)
+	// The forms capability also lists submissions.
+	key("GET", "/api/v1/form-submissions", "", nil, 200)
 	key("POST", path("keyed", keyID), "", map[string]any{"title": "x", "slug": "x", "values": map[string]any{}}, 400)
 	full := issued
-	issued, err = s.CreatePersonalKey(ctx, authority, "Read only", storage.PersonalKeyPolicy{Operations: []string{"getFormSubmission"}, ExpiresAt: time.Now().Add(time.Hour)})
-	must(err)
-	key("POST", path("keyed", keyID), "", input, 401)
-	issued, err = s.CreatePersonalKey(ctx, authority, "Scoped promotion", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{Locale: "en", TypeID: &typ}, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err = s.CreatePersonalKey(ctx, authority, "Scoped promotion", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	fr := submit("french", "fr", typ)
-	other := submit("other-type", "en", protectedType)
 	key("POST", path("french", fr), "", input, 404)
-	key("POST", path("other-type", other), "", input, 404)
 	scoped := submit("scope-ok", "en", typ)
 	key("POST", path("scope-ok", scoped), "", map[string]any{"title": "Scoped", "slug": "scoped"}, 201)
-	target := uuid.New()
-	if _, e = s.CreatePersonalKey(ctx, authority, "Article forbidden", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{ContentID: &target}, ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
-		t.Fatal("promotion accepted article selector")
-	}
 	issued = full
 	_, err = s.SetSiteRole(ctx, site, "custom:promotion-reviewer", "Review only", []string{"forms"}, 0)
 	must(err)
@@ -248,9 +240,9 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 	reviewerAuthority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: reviewer, SessionDigest: reviewerDigest, ExpectedEpoch: epoch}
 	denied := submit("no-edit", "en", typ)
 	desk("POST", path("no-edit", denied), reviewerSession.Token, "", input, 403)
-	if _, e = s.CreatePersonalKey(ctx, reviewerAuthority, "No edit promotion", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
-		t.Fatal("review-only account obtained promotion key")
-	}
+	// A forms key can be issued, but promotion still needs the owner's content capability.
+	_, e = s.CreatePersonalKey(ctx, reviewerAuthority, "No edit promotion", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
+	must(e)
 	_, err = s.SetSiteRole(ctx, site, "custom:promotion-editor", "Receipt editor", []string{"content", "forms"}, 0)
 	must(err)
 	editor, e := identity.CreateUser(ctx, site, "promotion-editor", password, "custom:promotion-editor", "en", false)
@@ -260,7 +252,7 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 	editorDigest, e := sessionDigest(editorSession.Token)
 	must(e)
 	editorAuthority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: editor, SessionDigest: editorDigest, ExpectedEpoch: epoch}
-	issued, e = s.CreatePersonalKey(ctx, editorAuthority, "Account locale", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, e = s.CreatePersonalKey(ctx, editorAuthority, "Account locale", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(e)
 	key("POST", path("french", fr), "", input, 404)
 	issued = full
@@ -305,7 +297,7 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 	must(e)
 	api, e = New(Config{SiteID: site, HostID: host, Store: hooked, AdminOrigin: origin, PublicOrigin: origin})
 	must(e)
-	issued, e = s.CreatePersonalKey(ctx, authority, "Postcommit transport key", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, e = s.CreatePersonalKey(ctx, authority, "Postcommit transport key", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(e)
 	queryID := submit("transport-key", "en", typ)
 	for _, query := range []string{"?locale=fr", "?unexpected=1", "?unexpected=1&unexpected=2", "?"} {

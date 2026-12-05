@@ -42,7 +42,7 @@ func TestMediaOperationsHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"listMedia", "listMediaVersions", "listMediaMonths", "getImageDescription", "getMediaRights", "listMediaRightsHistory"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -264,29 +264,28 @@ func TestMediaOperationsHTTPMCPContract(t *testing.T) {
 	call("listMedia", map[string]any{"site_id": site.String()}, true)
 	call("listMediaVersions", map[string]any{"file_id": first.FileID.String(), "view": "files"}, true)
 	// Site-wide media permission cannot be combined with editorial selectors.
-	scopedID := uuid.New()
-	for _, scope := range []storage.PersonalKeyScope{{Locale: "en"}, {TypeID: &scopedID}, {ContentID: &scopedID}} {
-		if _, err := s.CreatePersonalKey(ctx, authority, "Scoped media", storage.PersonalKeyPolicy{Operations: []string{"listMedia"}, Scope: scope, ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
+	for _, scope := range []string{"en"} {
+		if _, err := s.CreatePersonalKey(ctx, authority, "Scoped media", storage.PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities([]string{"listMedia"}), ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
 			t.Fatal("scoped key gained whole-site media access")
 		}
 	}
-	// A list-only key must not acquire the independent file-versions permission.
-	onlyList, err := s.CreatePersonalKey(ctx, authority, "Media list only", storage.PersonalKeyPolicy{Operations: []string{"listMedia"}, ExpiresAt: time.Now().Add(time.Hour)})
+	// The media capability covers both library lists.
+	onlyList, err := s.CreatePersonalKey(ctx, authority, "Media list only", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"listMedia"}), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	denied := httptest.NewRequest("GET", origin.String()+path+"/"+first.FileID.String()+"/versions", nil)
 	denied.Header.Set("Authorization", "Bearer "+onlyList.Credential)
 	deniedReply := httptest.NewRecorder()
 	api.ServeHTTP(deniedReply, denied)
-	if deniedReply.Code == 200 {
-		t.Fatal("list permission implied versions permission")
+	if deniedReply.Code != 200 {
+		t.Fatal("media key could not list versions", deniedReply.Code)
 	}
 	for _, metadataPath := range []string{path + "/months", versionPath + "/description", versionPath + "/rights", versionPath + "/rights/history"} {
 		r := httptest.NewRequest("GET", origin.String()+metadataPath, nil)
 		r.Header.Set("Authorization", "Bearer "+onlyList.Credential)
 		w := httptest.NewRecorder()
 		api.ServeHTTP(w, r)
-		if w.Code == 200 {
-			t.Fatal("list permission implied metadata permission")
+		if w.Code != 200 {
+			t.Fatal("media key could not read metadata", metadataPath, w.Code)
 		}
 	}
 	key("POST", path, "", nil, 401)
@@ -312,8 +311,8 @@ func TestMediaOperationsHTTPMCPContract(t *testing.T) {
 		result, e := mediaservice.ReadMetadata(ctx, s, a, op, q)
 		must(e)
 		metadataPrepared = append(metadataPrepared, result)
-		for _, selector := range []storage.PersonalKeyScope{{Locale: "en"}, {TypeID: &scopedID}, {ContentID: &scopedID}} {
-			if _, e = s.CreatePersonalKey(ctx, authority, "Scoped metadata", storage.PersonalKeyPolicy{Operations: []string{op}, Scope: selector, ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
+		for _, selector := range []string{"en"} {
+			if _, e = s.CreatePersonalKey(ctx, authority, "Scoped metadata", storage.PersonalKeyPolicy{Locale: selector, Capabilities: keyCapabilities([]string{op}), ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
 				t.Fatal("metadata grant accepted selector", op)
 			}
 		}

@@ -44,10 +44,6 @@ func (s *Store) EditorialSEODrafts(ctx context.Context, scope EditorialScope, af
 	}
 	page += `) IS NOT NULL
 		AND (SELECT 1 FROM article_revisions a WHERE a.content_id=i.content_id AND a.revision=i.draft_revision) IS NOT NULL`
-	if scope.TypeID != uuid.Nil {
-		page += " AND i.type_id=?"
-		args = append(args, s.id(scope.TypeID))
-	}
 	if scope.Locale != "" {
 		page += " AND i.locale=?"
 		args = append(args, scope.Locale)

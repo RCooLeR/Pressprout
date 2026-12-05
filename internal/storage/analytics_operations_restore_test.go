@@ -24,7 +24,7 @@ func TestAnalyticsOperationsRestoreSource(t *testing.T) {
 		draft, err := s.CreateDraft(ctx, CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: a.ActorID, EditorID: a.ActorID, Locale: "en", Title: "Original article authority", Body: []byte("[]")})
 		must(err)
 		for _, operations := range [][]string{{PersonalKeyArticle}, {PersonalKeyArticle, PersonalKeySave}, {PersonalKeyHistory}, {"getAnalyticsSummary", "exportAnalytics", "setAnalyticsSettings"}} {
-			issued, err := s.CreatePersonalKey(ctx, a, strings.Join(operations, " "), PersonalKeyPolicy{Operations: operations, ExpiresAt: sharedMCPClock.Add(time.Hour)})
+			issued, err := s.CreatePersonalKey(ctx, a, strings.Join(operations, " "), PersonalKeyPolicy{Capabilities: keyCapabilities(operations), ExpiresAt: sharedMCPClock.Add(time.Hour)})
 			must(err)
 			if operations[0] == "getAnalyticsSummary" {
 				_, digest, err := ParsePersonalKeyCredential(issued.Credential)
@@ -97,22 +97,15 @@ func TestAnalyticsOperationsRestored(t *testing.T) {
 		if len(keys.Items) != 4 {
 			t.Fatal("restore lost original and generic key policies")
 		}
-		seen := map[string]bool{}
+		seen := map[string]int{}
 		for _, key := range keys.Items {
 			if key.Status != "restore_disarmed" {
 				t.Fatal("restored key was active")
 			}
-			seen[strings.Join(key.Policy.Operations, ",")] = true
-			for _, op := range key.Policy.Operations {
-				if key.OperationVersions[op] != 1 {
-					t.Fatal("restore changed exact semantic version")
-				}
-			}
+			seen[strings.Join(key.Policy.Capabilities, ",")]++
 		}
-		for _, policy := range []string{"article", "article,save", "history", "exportAnalytics,getAnalyticsSummary,setAnalyticsSettings"} {
-			if !seen[policy] {
-				t.Fatal("restore changed exact legacy/site policy")
-			}
+		if seen["content"] != 3 || seen["analytics"] != 1 {
+			t.Fatalf("restore changed key capabilities: %v", seen)
 		}
 		connections, _, err := s.ListRemoteMCPConnections(ctx, site, a.ActorID, fresh, uuid.Nil, 50)
 		must(err)

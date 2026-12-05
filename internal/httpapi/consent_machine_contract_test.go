@@ -43,7 +43,7 @@ func TestConsentOperationsHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"getConsentSettings", "setConsentSettings", "getConsentPolicies", "getConsentReceipts"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -212,20 +212,21 @@ func TestConsentOperationsHTTPMCPContract(t *testing.T) {
 	delete(update, "if_match")
 	key("PUT", path, "\"2\"", update, 400)
 	delete(update, "admin_email")
-	for _, scope := range []storage.PersonalKeyScope{{Locale: "en"}, {TypeID: new(uuid.New())}, {ContentID: new(uuid.New())}} {
-		if _, e := s.CreatePersonalKey(ctx, authority, "scope", storage.PersonalKeyPolicy{Operations: all, Scope: scope, ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
+	for _, scope := range []string{"en"} {
+		if _, e := s.CreatePersonalKey(ctx, authority, "scope", storage.PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
 			t.Fatal("site operation accepted a restricted key")
 		}
 	}
-	only, err := s.CreatePersonalKey(ctx, authority, "consent read", storage.PersonalKeyPolicy{Operations: []string{"getConsentSettings"}, ExpiresAt: time.Now().Add(time.Hour)})
+	only, err := s.CreatePersonalKey(ctx, authority, "consent read", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"getConsentSettings"}), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
-	for _, deniedRoute := range []string{"/api/v1/consent/policies", "/api/v1/consent/receipts"} {
-		r := httptest.NewRequest("GET", origin.String()+deniedRoute, nil)
+	// The settings capability covers every consent read.
+	for _, route := range []string{"/api/v1/consent/policies", "/api/v1/consent/receipts"} {
+		r := httptest.NewRequest("GET", origin.String()+route, nil)
 		r.Header.Set("Authorization", "Bearer "+only.Credential)
 		w := httptest.NewRecorder()
 		api.ServeHTTP(w, r)
-		if w.Code != 401 {
-			t.Fatalf("read permission expanded to %s: %d", deniedRoute, w.Code)
+		if w.Code != 200 {
+			t.Fatalf("settings key could not read %s: %d", route, w.Code)
 		}
 	}
 	staleEpoch := storage.OperationAuthority(authority)

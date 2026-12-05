@@ -104,6 +104,24 @@ func parseRoleCapabilities(names []string) (RoleCapabilities, error) {
 	return bits, nil
 }
 
+// holds reports whether bits hold a named capability. "content.read_draft" and
+// "content.preview" come with content, SEO or publishing.
+func (bits RoleCapabilities) holds(capability string) bool {
+	if capability == "content.read_draft" || capability == "content.preview" {
+		return bits&draftReaders != 0
+	}
+	for _, c := range roleCapabilities {
+		if c.name == capability {
+			return bits&c.bit != 0
+		}
+	}
+	return false
+}
+
+// languageCapabilities work inside a grant's or key's language; the others
+// cover the whole site and need no language.
+const languageCapabilities = capContent | capSEO | capPublish | capDiscussion | capForms
+
 func capabilityNames(bits RoleCapabilities) []string {
 	names := make([]string, 0, len(roleCapabilities))
 	for _, c := range roleCapabilities {

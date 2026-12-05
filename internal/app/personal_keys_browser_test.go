@@ -42,8 +42,6 @@ func TestPersonalKeyDeskContract(t *testing.T) {
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "keys", Key: "article", Label: "Article"}))
 	article, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: owner, EditorID: owner, Locale: "en", Title: "Key Desk article", Body: []byte("[]")})
 	must(err)
-	other, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: owner, EditorID: owner, Locale: "en", Title: "Other scoped article", Body: []byte("[]")})
-	must(err)
 	writer, err := identity.CreateUser(ctx, site, "key-desk-writer", writerPassword, access.Editor, "en", false)
 	must(err)
 	server := httptest.NewUnstartedServer(nil)
@@ -53,7 +51,7 @@ func TestPersonalKeyDeskContract(t *testing.T) {
 	server.Config.Handler = handler
 	server.Start()
 	t.Cleanup(server.Close)
-	data := map[string]any{"owner_username": "key-desk-owner", "owner_password": ownerPassword, "writer_username": "key-desk-writer", "writer_password": writerPassword, "writer_id": writer, "article_id": article.ContentID, "other_article_id": other.ContentID, "type_id": typ}
+	data := map[string]any{"owner_username": "key-desk-owner", "owner_password": ownerPassword, "writer_username": "key-desk-writer", "writer_password": writerPassword, "writer_id": writer, "article_id": article.ContentID}
 	encoded, err := json.Marshal(data)
 	must(err)
 	repository, err := filepath.Abs(filepath.Join("..", ".."))

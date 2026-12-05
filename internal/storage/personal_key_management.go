@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/machineops"
 )
 
 type PersonalKeyRelease struct {
@@ -30,12 +29,9 @@ type PersonalKeyResult struct {
 }
 
 type PersonalKeyPage struct {
-	Items            []PersonalKeyMetadata `json:"items"`
-	Next             *uuid.UUID            `json:"next,omitempty"`
-	CanCreateHistory bool                  `json:"can_create_history"`
-	CanCreateRead    bool                  `json:"can_create_read"`
-	CanCreateSave    bool                  `json:"can_create_save"`
-	Release          PersonalKeyRelease    `json:"-"`
+	Items   []PersonalKeyMetadata `json:"items"`
+	Next    *uuid.UUID            `json:"next,omitempty"`
+	Release PersonalKeyRelease    `json:"-"`
 }
 
 type personalKeyManager struct {
@@ -194,8 +190,8 @@ func (s *Store) listPersonalKeys(ctx context.Context, a EditorialAuthority, owne
 		if err != nil {
 			return err
 		}
-		// Close the bounded metadata cursor before hydrating each key's two-row
-		// allowlist. Parent shared locks prevent mixed policy revisions.
+		// Close the bounded metadata cursor before reading each key again under
+		// the parent shared locks.
 		result = PersonalKeyPage{Items: []PersonalKeyMetadata{}}
 		if len(ids) > limit {
 			last := ids[limit-1]
@@ -212,11 +208,6 @@ func (s *Store) listPersonalKeys(ctx context.Context, a EditorialAuthority, owne
 		if err := s.personalKeyManagerRecovery(ctx, tx, a); err != nil {
 			return err
 		}
-		if !administrative {
-			result.CanCreateRead = manager.grant.Allows("content.read_draft", manager.grant.Locale)
-			result.CanCreateHistory = result.CanCreateRead
-			result.CanCreateSave = result.CanCreateRead && manager.grant.Allows("content", manager.grant.Locale)
-		}
 		result.Release = s.keyManagementRelease(a, manager, owner, administrative, nil, false)
 		return s.personalKeyManagerCurrent(manager)
 	})
@@ -226,52 +217,14 @@ func (s *Store) listPersonalKeys(ctx context.Context, a EditorialAuthority, owne
 	return result, nil
 }
 
-func (s *Store) validatePersonalKeyIssueScope(ctx context.Context, tx *sql.Tx, a EditorialAuthority, grant UserGrant, policy personalKeyPolicy) error {
-	for _, id := range policy.operations.IDs() {
-		definition, _ := machineops.Lookup(id)
-		if definition.BindingKind == "per_call" {
-			if !AllowsPerCallOperation(grant, id) {
-				return ErrForbidden
-			}
-		}
-	}
-	// Article operations need draft reading; every other operation is checked
-	// on its own above.
-	articles := policy.operations.Has(PersonalKeyArticle) || policy.operations.Has(PersonalKeySave) || policy.operations.Has(PersonalKeyHistory)
-	if articles && !grant.Allows("content.read_draft", grant.Locale) || policy.operations.Has(PersonalKeySave) && !grant.Allows("content", grant.Locale) {
+// validatePersonalKeyIssue keeps a key within its owner's grant: a subset of the
+// owner's capabilities, and within the owner's language when the grant has one.
+func validatePersonalKeyIssue(grant UserGrant, policy personalKeyPolicy) error {
+	if policy.capabilities&^grant.Held() != 0 {
 		return ErrForbidden
 	}
-	if grant.Locale != "" && policy.locale != "" && grant.Locale != policy.locale {
+	if grant.Locale != "" && (policy.locale != "" && policy.locale != grant.Locale || policy.capabilities&^languageCapabilities != 0) {
 		return ErrForbidden
-	}
-	content := policy.content
-	if policy.typ != uuid.Nil {
-		if err := s.lockActiveDraftType(ctx, tx, a.SiteID, policy.typ); err != nil {
-			return err
-		}
-	}
-	if content == uuid.Nil {
-		return nil
-	}
-	status, err := s.contentStatus(ctx, tx, a.SiteID, content)
-	if err != nil {
-		return err
-	}
-	if status.Trashed || !policy.covers(status) || !grant.Allows("content.read_draft", status.Locale) || policy.operations.Has(PersonalKeySave) && !grant.Allows("content", status.Locale) {
-		return ErrForbidden
-	}
-	if err := s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {
-		return err
-	}
-	if err := s.lockEditorialItem(ctx, tx, a.SiteID, content); err != nil {
-		return err
-	}
-	current, err := s.contentStatus(ctx, tx, a.SiteID, content)
-	if err != nil {
-		return err
-	}
-	if current.TypeID != status.TypeID || current.Locale != status.Locale || current.Trashed {
-		return ErrConflict
 	}
 	return nil
 }
@@ -320,17 +273,14 @@ func (s *Store) CreatePersonalKey(ctx context.Context, a EditorialAuthority, nam
 			return ErrPersonalKeyQuota
 		}
 		now := s.now().UTC().Truncate(time.Microsecond)
-		_, err = tx.ExecContext(ctx, s.bind("INSERT INTO site_api_keys(site_id,key_id,owner_id,created_by,name,secret_digest,key_version,credential_version,policy_version,restore_epoch,scope_locale,scope_type_id,scope_content_id,created_at,updated_at,expires_at,revoked_at,revoked_reason,last_used_at) VALUES(?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,NULL,'',NULL)"), s.id(a.SiteID), s.id(id), s.id(a.ActorID), s.id(a.ActorID), name, digest, manager.ownerVersion, PersonalKeyPolicyVersion, s.nullableID(a.ExpectedEpoch), nullableKeyLocale(policy.locale), s.nullableID(policy.typ), s.nullableID(policy.content), now, now, policy.expires)
+		_, err = tx.ExecContext(ctx, s.bind("INSERT INTO site_api_keys(site_id,key_id,owner_id,created_by,name,secret_digest,key_version,credential_version,policy_version,restore_epoch,scope_locale,capabilities,created_at,updated_at,expires_at,revoked_at,revoked_reason,last_used_at) VALUES(?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,NULL,'',NULL)"), s.id(a.SiteID), s.id(id), s.id(a.ActorID), s.id(a.ActorID), name, digest, manager.ownerVersion, PersonalKeyPolicyVersion, s.nullableID(a.ExpectedEpoch), nullableKeyLocale(policy.locale), int64(policy.capabilities), now, now, policy.expires)
 		if err != nil {
-			return err
-		}
-		if err := s.writePersonalKeyOperations(ctx, tx, a.SiteID, id, policy.operations); err != nil {
 			return err
 		}
 		if err := s.personalKeyManagerRecovery(ctx, tx, a); err != nil {
 			return err
 		}
-		if err := s.validatePersonalKeyIssueScope(ctx, tx, a, manager.grant, policy); err != nil {
+		if err := validatePersonalKeyIssue(manager.grant, policy); err != nil {
 			return err
 		}
 		record, err := s.readPersonalKey(ctx, tx, a.SiteID, id, "")
@@ -361,12 +311,4 @@ func nullableKeyLocale(locale string) any {
 		return nil
 	}
 	return locale
-}
-func (s *Store) writePersonalKeyOperations(ctx context.Context, tx *sql.Tx, site, key uuid.UUID, operations machineops.Set) error {
-	for _, operation := range operations.Entries() {
-		if _, err := tx.ExecContext(ctx, s.bind("INSERT INTO site_api_key_operations(site_id,key_id,operation_id,semantic_version) VALUES(?,?,?,?)"), s.id(site), s.id(key), operation.ID, operation.SemanticVersion); err != nil {
-			return err
-		}
-	}
-	return nil
 }

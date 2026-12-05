@@ -27,7 +27,7 @@ func (s *Store) lockRevisionRestoration(ctx context.Context, tx *sql.Tx, a Opera
 	if err != nil {
 		return RevisionRestorationResult{}, time.Time{}, err
 	}
-	if !AllowsPerCallOperation(grant, "restoreRevision") {
+	if !AllowsOperation(grant, "restoreRevision") {
 		return RevisionRestorationResult{}, time.Time{}, ErrForbidden
 	}
 	status, err := s.contentStatus(ctx, tx, a.SiteID, id)
@@ -138,12 +138,8 @@ func (s *Store) RestoreEditorialRevision(ctx context.Context, a OperationAuthori
 		proof := current.Release.operation
 		references := EditorialScope{SiteID: a.SiteID, Locale: proof.grant.Locale}
 		if proof.key.id != uuid.Nil {
-			references.TypeID = proof.key.policy.typ
 			if proof.key.policy.locale != "" {
 				references.Locale = proof.key.policy.locale
-			}
-			if proof.key.policy.content != uuid.Nil {
-				references.ContentID = proof.key.policy.content
 			}
 		}
 		actor := a.ActorID

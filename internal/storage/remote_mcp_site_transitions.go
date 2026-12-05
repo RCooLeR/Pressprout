@@ -56,7 +56,7 @@ func (s *Store) approveRemoteMCPSite(ctx context.Context, a RemoteMCPApproval) (
 			return ErrForbidden
 		}
 		for _, entry := range selected.Entries() {
-			if !selected.Has(entry.ID) || !AllowsPerCallOperation(owner, entry.ID) {
+			if !selected.Has(entry.ID) || !AllowsOperation(owner, entry.ID) {
 				return ErrForbidden
 			}
 		}
@@ -176,7 +176,7 @@ func (s *Store) exchangeRemoteMCPSite(ctx context.Context, in RemoteMCPExchange)
 			return ErrInvalid
 		}
 		for _, entry := range operations.Entries() {
-			if !operations.Has(entry.ID) || !AllowsPerCallOperation(owner, entry.ID) {
+			if !operations.Has(entry.ID) || !AllowsOperation(owner, entry.ID) {
 				return ErrNotFound
 			}
 		}

@@ -186,10 +186,6 @@ func (s *Store) siteLocation(ctx context.Context, site uuid.UUID) (*time.Locatio
 func (s *Store) libraryScope(scope EditorialScope, trashed bool) (string, []any) {
 	where := " WHERE i.site_id=? AND i.trashed=?"
 	args := []any{s.id(scope.SiteID), trashed}
-	if scope.TypeID != uuid.Nil {
-		where += " AND i.type_id=?"
-		args = append(args, s.id(scope.TypeID))
-	}
 	if scope.TypeKey != "" {
 		where += " AND t.api_key=?"
 		args = append(args, scope.TypeKey)
@@ -394,10 +390,6 @@ func (s *Store) libraryTranslations(ctx context.Context, scope EditorialScope, i
 	}
 	query := `SELECT i.translation_group_id,i.content_id,i.locale,a.title,p.visibility,CASE WHEN sc.content_id IS NULL THEN 0 ELSE 1 END` +
 		libraryFromSQL + ` WHERE i.site_id=? AND i.trashed=FALSE AND i.translation_group_id IN (` + placeholders(len(groups)) + `)`
-	if scope.TypeID != uuid.Nil {
-		query += " AND i.type_id=?"
-		args = append(args, s.id(scope.TypeID))
-	}
 	if scope.Locale != "" {
 		query += " AND i.locale=?"
 		args = append(args, scope.Locale)

@@ -39,7 +39,7 @@ func TestEditorialReviewOperationsAuthorityContract(t *testing.T) {
 	}
 	ops := []string{"listArticleEditorialReviews", "listEligibleEditorialReviewers", "requestEditorialReview", "decideEditorialReview"}
 	deadline := now.Add(time.Hour)
-	issued, err := s.CreatePersonalKey(ctx, owner, "Review exact", PersonalKeyPolicy{Operations: ops, Scope: PersonalKeyScope{Locale: "en", TypeID: &contractType}, ExpiresAt: deadline})
+	issued, err := s.CreatePersonalKey(ctx, owner, "Review exact", PersonalKeyPolicy{Capabilities: keyCapabilities(ops), Locale: "en", ExpiresAt: deadline})
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 	must(err)

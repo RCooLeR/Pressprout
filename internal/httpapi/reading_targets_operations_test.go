@@ -41,7 +41,7 @@ func TestReadingTargetsOperationsHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"listReadingTargets"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -270,8 +270,8 @@ func TestReadingTargetsOperationsHTTPMCPContract(t *testing.T) {
 	if head.Body.Len() != 0 {
 		t.Fatal("target HEAD released a body")
 	}
-	// Discovery is a separate operation from reading or mutating configuration.
-	key("GET", "/api/v1/site/reading", "", nil, 401)
+	// The settings capability also reads the Reading settings.
+	key("GET", "/api/v1/site/reading", "", nil, 200)
 	_, keyDigest, err := storage.ParsePersonalKeyCredential(issued.Credential)
 	must(err)
 	keyAuthority := storage.OperationAuthority{Kind: storage.EditorialPersonalKey, SiteID: site, ActorID: actor, ExpectedEpoch: epoch, KeyID: issued.Key.ID, KeyVersion: 1, KeyDigest: keyDigest, Operation: "listReadingTargets"}

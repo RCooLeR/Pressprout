@@ -60,7 +60,7 @@ func TestDraftCreationAuthorityContract(t *testing.T) {
 	if result.Status.Version != 1 || result.Status.DraftRevision != 1 || result.Status.PublishedRevision != nil || result.Status.Path != nil || len(result.Snapshot.Values) != 1 || result.Snapshot.EditorID != editor {
 		t.Fatal("creation receipt changed native identity/projection")
 	}
-	policy := PersonalKeyPolicy{Operations: []string{"createDraft"}, Scope: PersonalKeyScope{Locale: "en", TypeID: &contractType}, ExpiresAt: initial.Add(30 * time.Minute)}
+	policy := PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"createDraft"}), Locale: "en", ExpiresAt: initial.Add(30 * time.Minute)}
 	issued, err := store.CreatePersonalKey(ctx, writer, "Create only", policy)
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
@@ -73,7 +73,6 @@ func TestDraftCreationAuthorityContract(t *testing.T) {
 		t.Fatal("create replay silently reused identity")
 	}
 	for _, change := range []EditorialDraftCreation{
-		{TypeID: otherType, Locale: "en", EditorialDraftChange: input.EditorialDraftChange},
 		{TypeID: contractType, Locale: "uk", EditorialDraftChange: input.EditorialDraftChange},
 	} {
 		_, err = store.CreateEditorialDraft(ctx, key, change)
@@ -85,11 +84,7 @@ func TestDraftCreationAuthorityContract(t *testing.T) {
 		linked := input
 		linked.Values = []FieldValue{{ID: uuid.New(), FieldID: reference, Kind: "reference", State: "scalar", Reference: &target.ContentID}}
 		_, err = store.CreateEditorialDraft(ctx, key, linked)
-		if targetType == contractType {
-			must(err)
-		} else {
-			want(err, ErrArticleReferenceUnavailable)
-		}
+		must(err)
 	}
 	media, err := store.RegisterPrivateFileVersion(ctx, contractSite, PrivateFileVersion{Checksum: strings.Repeat("a", 64), Size: 1, ContentType: "image/png", Name: "private.png"})
 	must(err)
@@ -99,11 +94,6 @@ func TestDraftCreationAuthorityContract(t *testing.T) {
 	want(err, ErrMediaReferenceUnavailable)
 	_, err = store.CreateEditorialDraft(ctx, OperationAuthority(operator), cover)
 	must(err)
-	content := created.Status.ContentID
-	scopedPolicy := policy
-	scopedPolicy.Scope.ContentID = &content
-	_, err = store.CreatePersonalKey(ctx, writer, "Cannot scope create to old item", scopedPolicy)
-	want(err, ErrInvalid)
 	wrongEpoch := key
 	wrongEpoch.ExpectedEpoch = uuid.New()
 	_, err = store.CreateEditorialDraft(ctx, wrongEpoch, input)

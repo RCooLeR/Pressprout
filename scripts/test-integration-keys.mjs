@@ -16,7 +16,7 @@ try {
   for await (const chunk of process.stdin) {input += chunk; assert.ok(input.length <= 8192);}
   const fixture = JSON.parse(input);
   input = "";
-  for (const name of ["owner_username", "owner_password", "writer_username", "writer_password", "writer_id", "article_id", "other_article_id", "type_id"]) assert.ok(typeof fixture[name] === "string" && fixture[name]);
+  for (const name of ["owner_username", "owner_password", "writer_username", "writer_password", "writer_id", "article_id"]) assert.ok(typeof fixture[name] === "string" && fixture[name]);
   const base = origin.origin;
   const dependency = process.env.PRESSPROUT_PLAYWRIGHT_MODULE
     ? pathToFileURL(process.env.PRESSPROUT_PLAYWRIGHT_MODULE).href
@@ -46,19 +46,13 @@ try {
     assert.equal(await field.count(), 0);
     return value;
   };
-  const create = async (page, name, scoped) => {
+  // A key holds capabilities chosen from the owner's own, optionally within one language.
+  const create = async (page, name, capabilities, language = "") => {
     await page.getByRole("button", {name:"Create key", exact:true}).click();
     const form = page.locator("main form");
     await form.getByLabel("Key name", {exact:true}).fill(name);
-    if (scoped) {
-      await form.getByLabel("Save drafts", {exact:true}).check();
-      await form.getByLabel("Language", {exact:true}).fill("en");
-      await form.getByLabel("Content type", {exact:true}).selectOption(fixture.type_id);
-      const picker = form.getByRole("group", {name:"Selected article", exact:true});
-      await picker.getByRole("button", {name:"Choose article", exact:true}).click();
-      await picker.getByRole("button", {name:"Search", exact:true}).click();
-      await picker.getByRole("button", {name:/Key Desk article/}).click();
-    }
+    for (const capability of capabilities) await form.getByLabel(capability, {exact:true}).check();
+    if (language) await form.getByLabel("Language", {exact:true}).fill(language);
     const expires = await page.evaluate(() => {
       const date = new Date(Date.now() + 3600000), pad = value => String(value).padStart(2,"0");
       return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -70,10 +64,9 @@ try {
   const request = (key, path, options = {}) => fetch(base + path, {...options,
     headers:{Authorization:"Bearer " + key, ...(options.headers ?? {})}, signal:AbortSignal.timeout(15000)});
   const articlePath = "/api/v1/content/" + fixture.article_id;
-  const otherPath = "/api/v1/content/" + fixture.other_article_id;
   progress("owner sign in and create");
   const owner = await signIn(fixture.owner_username, fixture.owner_password);
-  let key = await create(owner.page, "Native owner key", true);
+  let key = await create(owner.page, "Native owner key", ["Edit content", "Edit SEO"], "en");
   progress("native read and draft save");
   let response = await request(key, articlePath);
   assert.equal(response.status, 200);
@@ -82,7 +75,6 @@ try {
   assert.equal(article.title, "Key Desk article");
   response = await request(key, articlePath, {method:"HEAD"});
   assert.equal(response.status, 200); assert.equal(await response.text(), "");
-  assert.ok([403,404].includes((await request(key, otherPath)).status));
   assert.equal((await request(key, articlePath, {headers:{Origin:base}})).status, 403);
   assert.equal((await owner.context.request.get(base+articlePath, {headers:{Authorization:"Bearer "+key}})).status(), 400);
   const draft = {title:"Saved by native key", slug:article.slug, body:article.body, values:article.values ?? []};
@@ -91,7 +83,7 @@ try {
   assert.equal((await request(key, articlePath, {method:"PUT", headers:{"Content-Type":"application/json", "If-Match":tag}, body:JSON.stringify(draft)})).status, 412);
   progress("reduce rotate and revoke");
   await owner.page.getByRole("button", {name:"Reduce access", exact:true}).click();
-  await owner.page.getByLabel("Save drafts", {exact:true}).uncheck();
+  await owner.page.getByLabel("Edit content", {exact:true}).uncheck();
   await owner.page.getByRole("button", {name:"Save reduced access", exact:true}).click();
   await owner.page.getByText("Key updated.", {exact:true}).waitFor();
   response = await request(key, articlePath); assert.equal(response.status, 200);
@@ -109,11 +101,10 @@ try {
   await owner.page.getByRole("button", {name:"Confirm revocation", exact:true}).click();
   await owner.page.getByText("Revoked", {exact:true}).waitFor();
   assert.equal((await request(key, articlePath)).status, 401);
-  progress("scoped writer and ordinary logout");
+  progress("writer key and ordinary logout");
   const writer = await signIn(fixture.writer_username, fixture.writer_password);
-  const writerKey = await create(writer.page, "Native writer key", true);
+  const writerKey = await create(writer.page, "Native writer key", ["Edit content"]);
   assert.equal((await request(writerKey, articlePath)).status, 200);
-  assert.ok([403,404].includes((await request(writerKey, otherPath)).status));
   assert.ok((await writer.context.request.delete(base+"/api/v1/session", {headers:{Origin:base}})).ok());
   await writer.context.close();
   assert.equal((await request(writerKey, articlePath)).status, 200);

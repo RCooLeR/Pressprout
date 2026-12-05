@@ -28,17 +28,17 @@ func TestMeasurementOperationsAuthorityAndCAS(t *testing.T) {
 		must(err)
 		must(s.FenceOperationRelease(ctx, proof))
 		for _, g := range []UserGrant{{Role: "admin", Locale: "en"}} {
-			if AllowsSiteOperation(g, op) || AllowsPerCallOperation(g, op) {
+			if AllowsOperation(g, op) || AllowsOperation(g, op) {
 				t.Fatal("scoped account gained site settings")
 			}
 		}
 	}
-	for _, scope := range []PersonalKeyScope{{Locale: "en"}, {TypeID: &contractType}, {ContentID: &contractType}} {
-		if _, err := s.CreatePersonalKey(ctx, owner, "restricted", PersonalKeyPolicy{Operations: []string{"getMeasurementSettings"}, Scope: scope, ExpiresAt: now.Add(time.Hour)}); err == nil {
+	for _, scope := range []string{"en"} {
+		if _, err := s.CreatePersonalKey(ctx, owner, "restricted", PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities([]string{"getMeasurementSettings"}), ExpiresAt: now.Add(time.Hour)}); err == nil {
 			t.Fatal("credential selectors accepted")
 		}
 	}
-	issued, err := s.CreatePersonalKey(ctx, owner, "measurement", PersonalKeyPolicy{Operations: []string{"getMeasurementSettings", "setMeasurementSettings"}, ExpiresAt: now.Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, owner, "measurement", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"getMeasurementSettings", "setMeasurementSettings"}), ExpiresAt: now.Add(time.Hour)})
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 	must(err)

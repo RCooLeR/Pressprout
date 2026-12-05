@@ -54,17 +54,9 @@ func (s *Store) PrepareContentCollection(ctx context.Context, a OperationAuthori
 					result.Scope.Locale = key.policy.locale
 				}
 			}
-			if key.policy.content != uuid.Nil {
-				if result.Scope.ContentID != uuid.Nil && result.Scope.ContentID != key.policy.content {
-					result.Empty = true
-				} else {
-					result.Scope.ContentID = key.policy.content
-				}
-			}
-			result.Scope.TypeID = key.policy.typ
 		}
-		result.CanOperate = grant.Allows("taxonomy", "") && result.Scope.Locale == "" && result.Scope.ContentID == uuid.Nil && result.Scope.TypeID == uuid.Nil
-		if operation == "listTaxonomyTerms" && a.Kind != EditorialSession && (result.Scope.ContentID != uuid.Nil || result.Scope.TypeID != uuid.Nil) {
+		result.CanOperate = grant.Allows("taxonomy", "") && result.Scope.Locale == "" && result.Scope.ContentID == uuid.Nil
+		if operation == "listTaxonomyTerms" && a.Kind != EditorialSession && result.Scope.ContentID != uuid.Nil {
 			return ErrEditorialCredentials
 		}
 		result.Release = OperationRelease{store: s, authority: a, operation: operation, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}

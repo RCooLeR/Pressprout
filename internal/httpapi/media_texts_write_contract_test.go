@@ -40,7 +40,7 @@ func TestMediaTextsHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"setMediaTexts"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -189,8 +189,8 @@ func TestMediaTextsHTTPMCPContract(t *testing.T) {
 	call("setMediaTexts", map[string]any{"version_id": m.String(), "locale": "en-US", "if_match": `"0"`, "alt": "changed", "caption": ""}, true)
 	key("PUT", path(k), `"1"`, map[string]any{"alt": "clear"}, 422)
 	key("PUT", path(k), `"1"`, map[string]any{"alt": "", "caption": "", "admin_email": "x"}, 400)
-	for _, scope := range []storage.PersonalKeyScope{{Locale: "en"}, {TypeID: new(uuid.New())}, {ContentID: new(uuid.New())}} {
-		if _, e := s.CreatePersonalKey(ctx, authority, "restricted", storage.PersonalKeyPolicy{Operations: all, Scope: scope, ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
+	for _, scope := range []string{"en"} {
+		if _, e := s.CreatePersonalKey(ctx, authority, "restricted", storage.PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
 			t.Fatal("restricted text key accepted")
 		}
 	}

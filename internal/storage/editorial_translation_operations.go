@@ -23,7 +23,7 @@ func (s *Store) lockTranslationRead(ctx context.Context, tx *sql.Tx, a Operation
 	if err != nil {
 		return TranslationReadAccess{}, time.Time{}, err
 	}
-	if !AllowsPerCallOperation(grant, "listTranslations") {
+	if !AllowsOperation(grant, "listTranslations") {
 		return TranslationReadAccess{}, time.Time{}, ErrForbidden
 	}
 	initial, err := s.contentStatus(ctx, tx, a.SiteID, source)
@@ -48,10 +48,6 @@ func (s *Store) lockTranslationRead(ctx context.Context, tx *sql.Tx, a Operation
 		if key.policy.locale != "" {
 			scope.Locale = key.policy.locale
 		}
-		if key.policy.content != uuid.Nil {
-			scope.ContentID = key.policy.content
-		}
-		scope.TypeID = key.policy.typ
 	}
 	release := OperationRelease{store: s, authority: a, operation: "listTranslations", grant: grant, key: key, oauth: oauth, correlation: uuid.New(), content: source, typ: current.TypeID, locale: current.Locale}
 	return TranslationReadAccess{Scope: scope, Release: release}, expiry, nil

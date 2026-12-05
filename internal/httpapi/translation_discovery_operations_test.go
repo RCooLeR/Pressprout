@@ -42,7 +42,7 @@ func TestTranslationDiscoveryHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"listTranslations"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Content discovery", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Content discovery", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Discovery client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -189,37 +189,19 @@ func TestTranslationDiscoveryHTTPMCPContract(t *testing.T) {
 		t.Fatal("HEAD disclosed body")
 	}
 	key("GET", path+"?after=invalid", "", nil, 400)
-	key("POST", path, "", map[string]any{}, 401)
+	// The content capability also creates translations, which need If-Match.
+	key("POST", path, "", map[string]any{}, 428)
 	call("listTranslations", map[string]any{"content_id": source.ContentID.String(), "site_id": site.String()}, true)
-	old := issued
-	scoped, err := s.CreatePersonalKey(ctx, authority, "Object restriction", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{ContentID: &source.ContentID}, ExpiresAt: time.Now().Add(time.Hour)})
+	localeKey, err := s.CreatePersonalKey(ctx, authority, "Locale restriction", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
-	issued = scoped
+	old := issued
+	issued = localeKey
 	limited := key("GET", path, "", nil, 200)
 	var page translationservice.Page
 	must(json.Unmarshal(limited.Body.Bytes(), &page))
 	if len(page.Items) != 0 {
-		t.Fatal("object key disclosed sibling identities")
-	}
-	issued = old
-	localeKey, err := s.CreatePersonalKey(ctx, authority, "Locale restriction", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{Locale: "en", TypeID: &typ}, ExpiresAt: time.Now().Add(time.Hour)})
-	must(err)
-	issued = localeKey
-	limited = key("GET", path, "", nil, 200)
-	must(json.Unmarshal(limited.Body.Bytes(), &page))
-	if len(page.Items) != 0 {
 		t.Fatal("locale scope disclosed sibling")
 	}
-	issued = old
-	otherKey, err := s.CreatePersonalKey(ctx, authority, "Other type", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{TypeID: &otherType}, ExpiresAt: time.Now().Add(time.Hour)})
-	must(err)
-	issued = otherKey
-	key("GET", path, "", nil, 404)
-	issued = old
-	legacy, err := s.CreatePersonalKey(ctx, authority, "Legacy reader", storage.PersonalKeyPolicy{Operations: []string{"article"}, ExpiresAt: time.Now().Add(time.Hour)})
-	must(err)
-	issued = legacy
-	key("GET", path, "", nil, 401)
 	issued = old
 	readerPassword := uuid.NewString()
 	reader, err := identity.CreateUser(ctx, site, "translation-reader", readerPassword, access.Translator, "en", false)

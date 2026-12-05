@@ -45,7 +45,7 @@ func TestDraftCreationHTTPMCPContract(t *testing.T) {
 		{ID: hidden, Key: "hidden", Kind: "text"}, {ID: visible, Key: "summary", Kind: "text"},
 	}}))
 	all := []string{"createDraft"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{Locale: "en", TypeID: &typ}, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write", "article:full-read"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -202,11 +202,6 @@ func TestDraftCreationHTTPMCPContract(t *testing.T) {
 	wrong := clone()
 	wrong["locale"] = "uk"
 	key("POST", "/api/v1/content", "", wrong, 403)
-	other := uuid.New()
-	must(s.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: other, Namespace: "other", Key: "article", Label: "Other"}))
-	wrong = clone()
-	wrong["type_id"] = other.String()
-	key("POST", "/api/v1/content", "", wrong, 403)
 	// Native site operators retain private-media selection. Delegated creation
 	// follows draft-save policy and does not inherit private-media selection.
 	image, err := s.RegisterPrivateFileVersion(ctx, site, storage.PrivateFileVersion{Checksum: strings.Repeat("a", 64), Size: 1, ContentType: "image/png", Name: "private.png"})
@@ -222,8 +217,6 @@ func TestDraftCreationHTTPMCPContract(t *testing.T) {
 	translator, err := identity.SignIn(ctx, site, "create-translator", password2)
 	must(err)
 	desk("POST", "/api/v1/content", translator.Token, "", payload, 201)
-	key("GET", "/api/v1/content/"+articles[1].ContentID.String(), "", nil, 401)
-	key("PUT", "/api/v1/content/"+articles[1].ContentID.String(), `"1"`, payload, 401)
 	key("POST", "/api/v1/content/"+articles[1].ContentID.String()+"/publication", `"1"`, map[string]any{"revision": 1, "path": "/never"}, 401)
 	// The shared result fence checks a real issuing key after creation commits.
 	_, keyDigest, err := storage.ParsePersonalKeyCredential(issued.Credential)

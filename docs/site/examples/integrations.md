@@ -17,7 +17,7 @@ the key. Store the one-time credential in the job's server-side secret manager.
 
 The owner needs site-wide analytics-reader rights. Settings read and write each
 require an operator owner and their own explicit permission. Export also has a
-separate permission. The complete [operation table](../../personal-integration-keys.md#exact-site-analytics-authority)
+separate permission. The complete [operation table](../../personal-integration-keys.md#what-a-key-may-do)
 maps each choice to its HTTP route.
 
 ## Read a report from a server process

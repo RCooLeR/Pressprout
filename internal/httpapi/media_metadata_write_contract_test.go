@@ -40,7 +40,7 @@ func TestMediaMetadataWritesHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"setImageDescription", "saveMediaRights"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -187,8 +187,9 @@ func TestMediaMetadataWritesHTTPMCPContract(t *testing.T) {
 	if stale.Header().Get("ETag") != `"1"` {
 		t.Fatal("stale ETag")
 	}
-	key("GET", path(k, "description"), "", nil, 401)
-	key("GET", path(k, "rights"), "", nil, 401)
+	// The media capability reads what it writes.
+	key("GET", path(k, "description"), "", nil, 200)
+	key("GET", path(k, "rights"), "", nil, 200)
 	key("PUT", path(k, "description"), `"1"`, map[string]any{"description": "x", "editorial": true}, 400)
 	terms := map[string]any{"creator": "Creator", "credit": "Credit", "license": "Editorial", "source": "https://fixture.invalid/rights", "use_scope": "Article"}
 	native = desk("PUT", path(n, "rights")+"?territory=UA", session.Token, `"0"`, terms, 200)

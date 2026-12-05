@@ -37,7 +37,7 @@ func (s *Store) lockSEOWrite(ctx context.Context, tx *sql.Tx, a OperationAuthori
 	if err != nil {
 		return OperationRelease{}, expiry, err
 	}
-	if !AllowsPerCallOperation(grant, op) {
+	if !AllowsOperation(grant, op) {
 		return OperationRelease{}, expiry, ErrForbidden
 	}
 	if target == uuid.Nil {
@@ -95,7 +95,7 @@ func (s *Store) FenceSEOWriteAuthority(ctx context.Context, a OperationAuthority
 		if err != nil {
 			return err
 		}
-		if !AllowsPerCallOperation(grant, op) {
+		if !AllowsOperation(grant, op) {
 			return ErrForbidden
 		}
 		if !s.now().Before(expiry) {

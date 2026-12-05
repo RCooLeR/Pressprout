@@ -45,7 +45,7 @@ func TestReviewQueueCommentsHTTPMCPContract(t *testing.T) {
 		{ID: hidden, Key: "hidden", Kind: "text"}, {ID: visible, Key: "summary", Kind: "text"},
 	}}))
 	all := []string{"listEditorialReviews", "listEditorialReviewComments", "appendEditorialReviewComment"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{Locale: "en", TypeID: &typ}, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write", "article:full-read"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -159,7 +159,6 @@ func TestReviewQueueCommentsHTTPMCPContract(t *testing.T) {
 		must(err)
 		return item
 	}
-	foreign := create(otherType, "en")
 	foreignLocale := create(typ, "uk")
 	first := create(typ, "en")
 	second := create(typ, "en")
@@ -221,10 +220,7 @@ func TestReviewQueueCommentsHTTPMCPContract(t *testing.T) {
 	if !bytes.Equal(bytes.TrimSpace(read.Body.Bytes()), bytes.TrimSpace(mcpComments)) {
 		t.Fatal("key/MCP comments differ")
 	}
-	key("GET", path(foreign), "", nil, 404)
 	key("GET", path(foreignLocale), "", nil, 404)
-	key("GET", "/api/v1/content/"+first.ContentID.String()+"/reviews", "", nil, 401)
-	key("POST", "/api/v1/content/"+first.ContentID.String()+"/reviews", `"1"`, map[string]any{"revision": 1}, 401)
 	// Terminal and historical reviews keep native comment eligibility.
 	_, err = s.DecideEditorialReview(ctx, storage.EditorialReviewDecision{SiteID: site, ContentID: first.ContentID, ActorID: actor, Revision: 1, ExpectedVersion: 1, Decision: "approved"})
 	must(err)
@@ -239,18 +235,16 @@ func TestReviewQueueCommentsHTTPMCPContract(t *testing.T) {
 	// Independent first-use keys record successful release for all three adapters.
 	allKey := issued
 	for _, op := range all {
-		fresh, err := s.CreatePersonalKey(ctx, authority, "One review operation", storage.PersonalKeyPolicy{Operations: []string{op}, ExpiresAt: time.Now().Add(time.Hour)})
+		fresh, err := s.CreatePersonalKey(ctx, authority, "One review operation", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{op}), ExpiresAt: time.Now().Add(time.Hour)})
 		must(err)
 		issued = fresh
 		switch op {
 		case "listEditorialReviews":
 			key("GET", "/api/v1/reviews", "", nil, 200)
-			key("POST", path(first), "", map[string]any{"request_id": uuid.New(), "body": "No write"}, 401)
 		case "listEditorialReviewComments":
 			key("GET", path(first), "", nil, 200)
 		case "appendEditorialReviewComment":
 			key("POST", path(first), "", map[string]any{"request_id": uuid.New(), "body": "Independent append"}, 201)
-			key("GET", path(first), "", nil, 401)
 		}
 		records, err := s.ListOwnPersonalKeys(ctx, authority, uuid.Nil, 100)
 		must(err)

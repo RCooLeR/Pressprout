@@ -45,7 +45,7 @@ func TestNavigationLocationOperationsHTTPMCPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	all := []string{"getNavigationLocations", "assignNavigationLocations", "deleteNavigationMenu"}
-	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write"}, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -298,28 +298,17 @@ func TestNavigationLocationOperationsHTTPMCPContract(t *testing.T) {
 	if deleted.Body.Len() != 0 || deleted.Header().Get("ETag") != "" {
 		t.Fatal("delete HTTP receipt exposed a body or ETag")
 	}
-	key("GET", "/api/v1/navigation/en/other", "", nil, 401)
 	if key("HEAD", path, "", nil, 200).Body.Len() != 0 {
 		t.Fatal("HEAD released location metadata")
 	}
-	onlyRead, err := s.CreatePersonalKey(ctx, authority, "Location read only", storage.PersonalKeyPolicy{Operations: []string{"getNavigationLocations"}, ExpiresAt: time.Now().Add(time.Hour)})
-	must(err)
-	denied := httptest.NewRequest("PUT", origin.String()+path, strings.NewReader(`{"assignments":[]}`))
-	denied.Header.Set("Content-Type", "application/json")
-	denied.Header.Set("Authorization", "Bearer "+onlyRead.Credential)
-	refusal := httptest.NewRecorder()
-	api.ServeHTTP(refusal, denied)
-	if refusal.Code == 200 {
-		t.Fatal("location read widened to assignment")
-	}
-	for _, scope := range []storage.PersonalKeyScope{{Locale: "en"}, {TypeID: new(uuid.New())}, {ContentID: new(uuid.New())}} {
-		if _, err = s.CreatePersonalKey(ctx, authority, "Scoped locations", storage.PersonalKeyPolicy{Operations: all, Scope: scope, ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
+	for _, scope := range []string{"en"} {
+		if _, err = s.CreatePersonalKey(ctx, authority, "Scoped locations", storage.PersonalKeyPolicy{Locale: scope, Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)}); err == nil {
 			t.Fatal("whole-site location operation accepted editorial selectors")
 		}
 	}
 	// Every successful adapter records first use, including a204 and a no-op assignment.
 	for _, op := range []string{"getNavigationLocations", "assignNavigationLocations", "deleteNavigationMenu"} {
-		fresh, err := s.CreatePersonalKey(ctx, authority, "First use "+op, storage.PersonalKeyPolicy{Operations: []string{op}, ExpiresAt: time.Now().Add(time.Hour)})
+		fresh, err := s.CreatePersonalKey(ctx, authority, "First use "+op, storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{op}), ExpiresAt: time.Now().Add(time.Hour)})
 		must(err)
 		method, url, tag, payload, status := "GET", path, "", any(nil), 200
 		if op == "assignNavigationLocations" {
@@ -363,7 +352,7 @@ func TestNavigationLocationOperationsHTTPMCPContract(t *testing.T) {
 	}
 	// Data-dependent target errors cannot release a native422 after the
 	// issuing authority changed while the failed transaction was rolled back.
-	guardedKey, err := s.CreatePersonalKey(ctx, authority, "Validation fence", storage.PersonalKeyPolicy{Operations: []string{"assignNavigationLocations"}, ExpiresAt: time.Now().Add(time.Hour)})
+	guardedKey, err := s.CreatePersonalKey(ctx, authority, "Validation fence", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"assignNavigationLocations"}), ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	validationHook := false
 	guardedStore, err := storage.Open(ctx, storage.Engine(os.Getenv("PRESSPROUT_TEST_ENGINE")), os.Getenv("PRESSPROUT_TEST_DSN"), storage.WithProvisionHook(func(point string) error {

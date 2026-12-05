@@ -2,6 +2,7 @@ package storage
 
 import (
 	"crypto/sha256"
+	"slices"
 	"testing"
 	"time"
 
@@ -45,7 +46,7 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 
 	_ = draft(typeA, admin.ActorID, "uk", "Hidden locale")
 	_ = draft(typeB, admin.ActorID, "en", "Garden wrong type")
-	policy := PersonalKeyPolicy{Operations: []string{"listArticles", "listArticleFilters"}, Scope: PersonalKeyScope{Locale: "en", TypeID: &typeA}, ExpiresAt: now.Add(time.Hour)}
+	policy := PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"listArticles", "listArticleFilters"}), Locale: "en", ExpiresAt: now.Add(time.Hour)}
 	issued, err := s.CreatePersonalKey(ctx, admin, "Scoped discovery", policy)
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
@@ -53,7 +54,7 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 	key := OperationAuthority{Kind: EditorialPersonalKey, SiteID: contractSite, ActorID: admin.ActorID, ExpectedEpoch: admin.ExpectedEpoch, KeyID: issued.Key.ID, KeyVersion: 1, KeyDigest: digest, Operation: "listArticles"}
 	collection, err := s.PrepareContentCollection(ctx, key, "listArticles")
 	must(err)
-	if collection.Scope.TypeID != typeA || collection.Scope.Locale != "en" || collection.ActorID != admin.ActorID || collection.Empty {
+	if collection.Scope.Locale != "en" || collection.ActorID != admin.ActorID || collection.Empty {
 		t.Fatal("key selectors or real actor lost")
 	}
 	for _, search := range []bool{false, true} {
@@ -64,19 +65,19 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 			rows, err = s.EditorialList(ctx, collection.Scope, uuid.Nil, 101)
 		}
 		must(err)
-		if len(rows) != 2 {
-			t.Fatal("keyset/search ignored exact type UUID", len(rows))
+		if len(rows) != 3 {
+			t.Fatal("keyset/search ignored the key language", len(rows))
 		}
 		for _, row := range rows {
-			if row.TypeID != typeA || row.Locale != "en" {
-				t.Fatal("collection exposed wrong type or locale")
+			if row.Locale != "en" {
+				t.Fatal("collection exposed another language")
 			}
 		}
 	}
 	page, err := s.ContentLibrary(ctx, ContentLibraryQuery{Scope: collection.Scope, ActorID: collection.ActorID, Limit: 100})
 	must(err)
-	if len(page.Items) != 2 || page.Total != 2 {
-		t.Fatal("numbered page/total ignored exact type UUID")
+	if len(page.Items) != 3 || page.Total != 3 {
+		t.Fatal("numbered page/total ignored the key language")
 	}
 	for _, item := range page.Items {
 		if len(item.Translations) != 0 {
@@ -85,7 +86,7 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 	}
 	mine, err := s.ContentLibrary(ctx, ContentLibraryQuery{Scope: collection.Scope, ActorID: collection.ActorID, Status: LibraryMine, Limit: 100})
 	must(err)
-	if mine.Total != 1 || mine.Items[0].ContentID != first {
+	if mine.Total != 2 || !slices.ContainsFunc(mine.Items, func(item ContentLibraryItem) bool { return item.ContentID == first }) {
 		t.Fatal("Mine used the wrong issuing actor")
 	}
 	key.Operation = "listArticleFilters"
@@ -93,7 +94,7 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 	must(err)
 	filters, err := s.ContentLibraryFilters(ctx, filtersProof.Scope, filtersProof.ActorID, filtersProof.CanPublish)
 	must(err)
-	if filters.Counts.All != 2 || filters.Counts.Mine != 1 || len(filters.Locales) != 1 || filters.Locales[0] != "en" {
+	if filters.Counts.All != 3 || filters.Counts.Mine != 2 || len(filters.Locales) != 1 || filters.Locales[0] != "en" {
 		t.Fatal("filter counts/choices ignored intersected scope")
 	}
 	// A language-restricted owner remains restricted even with an unselected key policy.
@@ -123,7 +124,7 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 	must(s.RevokeRemoteMCP(ctx, contractSite, reader.ActorID, delegated.id, reader.SessionDigest))
 	denied(s.FenceOperationRelease(ctx, proof.Release))
 	// Exact reductions and revocation fence already prepared collection metadata.
-	policy.Operations = []string{"listArticles"}
+	policy.ExpiresAt = policy.ExpiresAt.Add(-time.Minute)
 	_, err = s.ReducePersonalKey(ctx, admin, key.KeyID, 1, policy)
 	must(err)
 	denied(s.FenceOperationRelease(ctx, filtersProof.Release))

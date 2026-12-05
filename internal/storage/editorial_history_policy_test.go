@@ -9,21 +9,20 @@ import (
 
 func TestHistoryPermissionsDoNotBroadenExistingGrants(t *testing.T) {
 	now := time.Date(2032, 1, 1, 0, 0, 0, 0, time.UTC)
-	for _, operations := range [][]string{{PersonalKeyArticle}, {PersonalKeyArticle, PersonalKeySave}, {PersonalKeyHistory}, {PersonalKeyArticle, PersonalKeySave, PersonalKeyHistory}} {
-		policy, err := normalizePersonalKeyPolicy(PersonalKeyPolicy{Operations: operations, ExpiresAt: now.Add(time.Hour)}, now)
+	// Reading drafts and their history comes with content, SEO or publishing;
+	// saving article content needs content.
+	for capability, save := range map[string]bool{"content": true, "seo": false, "publish": false} {
+		policy, err := normalizePersonalKeyPolicy(PersonalKeyPolicy{Capabilities: []string{capability}, ExpiresAt: now.Add(time.Hour)}, now)
 		if err != nil {
 			t.Fatal(err)
 		}
-		hasHistory := false
-		for _, operation := range operations {
-			hasHistory = hasHistory || operation == PersonalKeyHistory
+		if !policy.allows(PersonalKeyArticle) || !policy.allows(PersonalKeyHistory) || policy.allows(PersonalKeySave) != save {
+			t.Fatalf("%s key reads or saves the wrong things", capability)
 		}
-		if policy.allows(PersonalKeyHistory) != hasHistory {
-			t.Fatal("operation implicit")
-		}
-		if len(operations) == 1 && hasHistory && (policy.allows(PersonalKeyArticle) || policy.allows(PersonalKeySave)) {
-			t.Fatal("history-only broadened")
-		}
+	}
+	policy, err := normalizePersonalKeyPolicy(PersonalKeyPolicy{Capabilities: []string{"forms"}, ExpiresAt: now.Add(time.Hour)}, now)
+	if err != nil || policy.allows(PersonalKeyArticle) || policy.allows(PersonalKeyHistory) {
+		t.Fatal("a forms key read drafts", err)
 	}
 	old, err := json.Marshal(EditorialMCPScope{ShareFullRead: true, ShareSave: true})
 	if err != nil {

@@ -43,12 +43,6 @@ func (s *Store) VerifyPersonalKeys(ctx context.Context) error {
 	if bad {
 		return ErrInvalid
 	}
-	if err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM site_api_key_operations o WHERE NOT EXISTS(SELECT 1 FROM site_api_keys k WHERE k.site_id=o.site_id AND k.key_id=o.key_id))").Scan(&bad); err != nil {
-		return err
-	}
-	if bad {
-		return ErrInvalid
-	}
 	var afterSite, afterKey, currentSite uuid.UUID
 	owners := map[uuid.UUID][2]int{}
 	siteRows, siteActive := 0, 0

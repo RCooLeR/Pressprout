@@ -159,7 +159,7 @@ func TestTaxonomyDeletePartialAndRevocation(t *testing.T) {
 		}
 		return nil
 	}
-	issued, e := s.CreatePersonalKey(ctx, owner, "taxonomy race", PersonalKeyPolicy{Operations: []string{"deleteTaxonomyTerm"}, ExpiresAt: time.Now().Add(time.Hour)})
+	issued, e := s.CreatePersonalKey(ctx, owner, "taxonomy race", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"deleteTaxonomyTerm"}), ExpiresAt: time.Now().Add(time.Hour)})
 	if e != nil {
 		t.Fatal(e)
 	}

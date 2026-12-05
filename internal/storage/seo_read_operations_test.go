@@ -44,15 +44,13 @@ func TestSEOReadSelectorsContract(t *testing.T) {
 	_ = create(b, "en")
 
 	for _, tc := range []struct {
-		name  string
-		scope PersonalKeyScope
-		want  int
+		name   string
+		locale string
+		want   int
 	}{
-		{"type only", PersonalKeyScope{TypeID: &a}, 3},
-		{"locale only", PersonalKeyScope{Locale: "en"}, 3},
-		{"object only", PersonalKeyScope{ContentID: &first.ContentID}, 1},
+		{"locale only", "en", 3},
 	} {
-		issued, err := s.CreatePersonalKey(ctx, admin, tc.name, PersonalKeyPolicy{Operations: []string{"listEditorialSEODrafts", "getSEOOverview"}, Scope: tc.scope, ExpiresAt: now.Add(time.Hour)})
+		issued, err := s.CreatePersonalKey(ctx, admin, tc.name, PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"listEditorialSEODrafts", "getSEOOverview"}), Locale: tc.locale, ExpiresAt: now.Add(time.Hour)})
 		must(err)
 		_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 		must(err)
@@ -73,16 +71,13 @@ func TestSEOReadSelectorsContract(t *testing.T) {
 			t.Fatalf("independent %s selector omitted before page: %d", tc.name, len(rows))
 		}
 		for _, row := range rows {
-			if tc.scope.Locale != "" && row.Locale != tc.scope.Locale {
+			if tc.locale != "" && row.Locale != tc.locale {
 				t.Fatal("locale selector leaked a draft")
-			}
-			if tc.scope.TypeID != nil && row.typeID != a {
-				t.Fatal("type selector leaked a draft", row.TypeKey)
 			}
 		}
 	}
 	ops := []string{"listEditorialSEODrafts", "getSEOOverview", "getArticleSEOFocus"}
-	policy := PersonalKeyPolicy{Operations: ops, Scope: PersonalKeyScope{Locale: "en", TypeID: &a, ContentID: &first.ContentID}, ExpiresAt: now.Add(time.Hour)}
+	policy := PersonalKeyPolicy{Capabilities: keyCapabilities(ops), Locale: "en", ExpiresAt: now.Add(time.Hour)}
 	issued, err := s.CreatePersonalKey(ctx, admin, "SEO selected", policy)
 	must(err)
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
@@ -92,8 +87,8 @@ func TestSEOReadSelectorsContract(t *testing.T) {
 	must(err)
 	overview, err := s.SEOOverview(ctx, proof.Scope, proof.ActorID)
 	must(err)
-	if overview.Drafts != 1 || overview.Quality["missing_alt"] != 1 {
-		t.Fatalf("excluded type/locale/object reached overview: %+v", overview)
+	if overview.Drafts != 3 || overview.Quality["missing_alt"] != 3 {
+		t.Fatalf("excluded language reached overview: %+v", overview)
 	}
 	native, err := s.SEOOverview(ctx, EditorialScope{SiteID: contractSite}, admin.ActorID)
 	must(err)
@@ -105,8 +100,13 @@ func TestSEOReadSelectorsContract(t *testing.T) {
 	must(err)
 	page, err := s.EditorialSEODrafts(ctx, pageProof.Scope, uuid.Nil, 101)
 	must(err)
-	if len(page) != 1 || page[0].ContentID != first.ContentID {
-		t.Fatal("scope applied after page limit")
+	if len(page) != 3 {
+		t.Fatal("scope applied after page limit", len(page))
+	}
+	for _, row := range page {
+		if row.Locale != "en" {
+			t.Fatal("key language not applied")
+		}
 	}
 	sealed, err := s.SealSEOReadItems(ctx, pageProof.Release, page)
 	must(err)
@@ -179,10 +179,6 @@ func TestSEOReadSelectorsContract(t *testing.T) {
 	empty, err := s.PrepareSEORead(ctx, OperationAuthority(emptyAdmin), "getSEOOverview", uuid.Nil)
 	must(err)
 	must(s.FenceOperationRelease(ctx, empty.Release))
-	// A site settings key cannot borrow editorial selectors or scoped operators.
-	scopedSite := PersonalKeyPolicy{Operations: []string{"getSiteSEOSettings"}, Scope: PersonalKeyScope{Locale: "en"}, ExpiresAt: now.Add(time.Hour)}
-	_, err = s.CreatePersonalKey(ctx, admin, "Invalid scoped SEO settings", scopedSite)
-	denied(err)
 	sessionFocus, err := s.PrepareSEORead(ctx, OperationAuthority(admin), "getArticleSEOFocus", first.ContentID)
 	must(err)
 	_, err = s.Trash(ctx, PublicationChange{SiteID: contractSite, ContentID: first.ContentID, ActorID: admin.ActorID, ExpectedVersion: first.Version})
