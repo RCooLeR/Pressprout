@@ -11,6 +11,10 @@
     "subject": "Nowe logowanie do konta w Pressprout",
     "body": "Na Twoje konto {{username}} w Pressprout zalogowano się z przeglądarki, która nie była wcześniej używana.\n\nCzas: {{signed_in_at}}\nAdres: {{ip_address}}\nPrzeglądarka: {{browser}}\n\nJeśli to Ty, nic nie musisz robić. Jeśli nie, od razu zmień hasło, zakończ pozostałe sesje w swoim profilu i powiadom administratora witryny."
   },
+  "account.invitation": {
+    "subject": "Zaproszenie do witryny Pressprout",
+    "body": "Administrator witryny utworzył dla Ciebie konto Pressprout {{username}}. Otwórz ten link w ciągu {{expires_hours}} godz., aby wybrać hasło, a następnie zaloguj się, używając tej nazwy użytkownika.\n\n{{invite_link}}\n\nJeśli nie spodziewałeś się tej wiadomości, możesz ją zignorować. Konto nie może być używane, dopóki nie zostanie wybrane hasło."
+  },
   "account.password_changed": {
     "subject": "Hasło do Pressprout zostało zmienione",
     "body": "Hasło do Twojego konta w Pressprout zostało zmienione. Wszystkie wcześniejsze sesje zostały zakończone. Jeśli ta zmiana nie pochodzi od Ciebie, skontaktuj się z administratorem witryny."

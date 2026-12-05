@@ -25,7 +25,7 @@ export const usersFeature = defineDeskFeature({
     // users lists the accounts; users/<id> edits one, as articles/<id> opens an article.
     {id: "users", path: "users", prefix: true, title: deskMessage(usersMessages, "Users"), visible: session => session.can_operate,
       render: ({rest, session, location, setDirty, setBusy, close}) => rest
-        ? <UserEdit key={rest} id={rest} session={session} added={location.query.get("added") === "1"} onDirty={setDirty} onBusy={setBusy} close={close}/>
+        ? <UserEdit key={rest} id={rest} session={session} added={location.query.get("added") === "1"} invited={location.query.get("invited") === "1"} onDirty={setDirty} onBusy={setBusy} close={close}/>
         : <UsersList session={session} location={location} onBusy={setBusy} close={close}/>},
     {id: "user-new", path: "users/new", title: deskMessage(usersMessages, "Add user"), visible: session => session.can_operate,
       render: ({setDirty, setBusy, close}) => <UserNew onDirty={setDirty} onBusy={setBusy} close={close}/>},

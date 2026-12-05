@@ -18,6 +18,7 @@ import {grantBody, grantProblem, sameGrant} from "./roles-model";
 import type {GrantProblem} from "./roles-model";
 import {StatusBadge} from "./ui/status-badge";
 import {UserAuthenticatorReset} from "./user-authenticator-reset";
+import {UserPasswordReset} from "./user-password-reset";
 import {useCustomRoles, useRoleLabel} from "./use-roles";
 import {usersMessages} from "./users-messages";
 
@@ -26,8 +27,8 @@ type Outcome = "" | "saved" | "reloaded" | "conflict" | "last-admin" | "invalid"
 // Edit user: the account's grant (role, language, article), its sign-in factors, the site's
 // private profile fields and the grant history. A grant saved over a newer one is refused and
 // the reader reloads it before deciding again.
-export function UserEdit({id, session, added, onDirty, onBusy, close}: {
-  id: string; session: Session; added: boolean;
+export function UserEdit({id, session, added, invited = false, onDirty, onBusy, close}: {
+  id: string; session: Session; added: boolean; invited?: boolean;
   onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void; close: (message?: string) => void;
 }) {
   const t = useMessages(usersMessages);
@@ -138,7 +139,8 @@ export function UserEdit({id, session, added, onDirty, onBusy, close}: {
     <ScreenHeader title={user ? t("Edit user {username}", {username: user.username}) : t("Edit user")}
       action={{label: t("Add user"), href: deskHref("users/new")}}>
       {showAdded && <Notice tone="success" onDismiss={() => setShowAdded(false)} dismissLabel={labels.dismiss}>
-        <p>{t("User added.")}</p><a href={deskHref("users")}>{t("Back to all users")}</a>
+        <p>{t(invited ? "User added. The invitation email is on its way; its link works for 72 hours." : "User added.")}</p>
+        <a href={deskHref("users")}>{t("Back to all users")}</a>
       </Notice>}
       {self && <Notice tone="info"><p>{t("This is your account. Your password, authenticator and sessions are on your profile.")}</p>
         <a href={deskHref("profile")}>{t("Open your profile")}</a></Notice>}
@@ -183,6 +185,7 @@ export function UserEdit({id, session, added, onDirty, onBusy, close}: {
           <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || locked || outcome === "conflict"}>{t("Save grant")}</button>
         </FormActions>
       </form>
+      {!self && <UserPasswordReset user={user} disabled={locked} deny={deny} onSent={() => setActivityRevision(previous => previous + 1)}/>}
       {user.authenticator && !self && <section className="ps-users-section" aria-labelledby="ps-users-reset-heading">
         <h2 id="ps-users-reset-heading">{t("Two-step sign-in")}</h2>
         <UserAuthenticatorReset user={user} disabled={locked} onReset={notified => void afterReset(notified)} deny={deny}/>

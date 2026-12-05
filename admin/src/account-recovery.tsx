@@ -5,14 +5,17 @@ import {accountMessages} from "./account-messages";
 import type {AccountMessage} from "./account-messages";
 import {useDeskLanguage, useMessages} from "./desk-language";
 
-type ResetLink = {token: string} | {token: null};
+/** A password link from mail. An invitation is redeemed like a reset; only its wording differs. */
+type ResetLink = {token: string | null; invitation?: boolean};
 
+/** Takes a reset (#reset-password=…) or invitation (#accept-invitation=…) link out of the address bar. */
 export function takeResetLink(): ResetLink | null {
   const {hash, pathname, search} = window.location;
-  if (hash !== "#reset-password" && !hash.startsWith("#reset-password=")) return null;
+  const kind = /^#(reset-password|accept-invitation)(?:=|$)/.exec(hash)?.[1];
+  if (!kind) return null;
   window.history.replaceState(window.history.state, "", pathname + search);
-  const token = /^#reset-password=([A-Za-z0-9_-]{42}[AEIMQUYcgkosw048])$/.exec(hash)?.[1];
-  return {token: token ?? null};
+  const token = /^#(?:reset-password|accept-invitation)=([A-Za-z0-9_-]{42}[AEIMQUYcgkosw048])$/.exec(hash)?.[1];
+  return {token: token ?? null, invitation: kind === "accept-invitation"};
 }
 
 export type RecoveryEmailLink = {token: string | null};
@@ -161,17 +164,20 @@ export function ResetPassword({link, close, complete}: {link: ResetLink; close: 
     }
   };
   return <form className="ps-panel" onSubmit={event => void submit(event)}>
-    <h1>{t("Choose a new password")}</h1>
+    <h1>{t(link.invitation ? "Choose your password" : "Choose a new password")}</h1>
     {invalid
-      ? <p role="alert" className="ps-notice">{t("This reset link is invalid or has expired. Request a new link from the sign-in page.")}</p>
+      ? <p role="alert" className="ps-notice">{t(link.invitation
+        ? "This invitation link is invalid or has expired. Ask the site administrator to invite you again."
+        : "This reset link is invalid or has expired. Request a new link from the sign-in page.")}</p>
       : <>
+        {link.invitation && <p>{t("Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.")}</p>}
         <p className="ps-muted" id="ps-reset-password-help">{t("Use at least 15 characters and at most 1024 UTF-8 bytes.")}</p>
         {problem && <p role="alert" className="ps-notice">{t(problem)}</p>}
         <label>{t("New password")}<input type="password" autoComplete="new-password" required value={password}
           aria-describedby="ps-reset-password-help" onChange={event => setPassword(event.target.value)} /></label>
         <label>{t("Confirm new password")}<input type="password" autoComplete="new-password" required value={confirmation}
           onChange={event => setConfirmation(event.target.value)} /></label>
-        <button className="ps-primary" type="submit" disabled={busy}>{t(busy ? "Resetting…" : "Reset password")}</button>
+        <button className="ps-primary" type="submit" disabled={busy}>{t(link.invitation ? (busy ? "Saving…" : "Save password") : (busy ? "Resetting…" : "Reset password"))}</button>
       </>}
     <button className="ps-quiet" type="button" disabled={busy} onClick={close}>{t("Back to publishing desk")}</button>
   </form>;

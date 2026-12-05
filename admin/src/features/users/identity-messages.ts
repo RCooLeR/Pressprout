@@ -65,6 +65,8 @@ export const identityMessages = defineMessages("features/users/identity-messages
   "{username} asked to use a new recovery address",
   "{username} confirmed a recovery address",
   "{username} removed their recovery address",
+  "Invited {username} by email",
+  "Sent {username} a password reset link",
   "Reset authenticator",
   "For a lost or replaced phone. {username} signs in with the password only until they set up an authenticator again, and all their sessions end.",
   "Set up an authenticator on your own profile first. Only an operator who has one can reset another account's.",

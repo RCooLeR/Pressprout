@@ -31,8 +31,12 @@ export const listUsers = (filter: {prefix?: string; role?: string; after?: strin
 export const countUsers = (signal?: AbortSignal) => api<RoleCounts>("/users/counts", "GET", undefined, undefined, signal);
 export const readUser = (id: string, signal?: AbortSignal) =>
   api<ManagedUser>("/users/" + encodeURIComponent(id), "GET", undefined, undefined, signal);
-export const createUser = (input: {username: string; password: string} & Grant, signal?: AbortSignal) =>
-  api<ManagedUser>("/users", "POST", input, undefined, signal);
+/** A first password, or an invitation address whose mailed link lets the holder choose one. */
+export const createUser = (input: {username: string; password?: string; invite_email?: string} & Grant, locale?: string, signal?: AbortSignal) =>
+  api<ManagedUser>("/users", "POST", input, undefined, signal, locale ? {acceptLanguage: locale} : undefined);
+/** Mails the account a password reset link in the operator's desk language. */
+export const sendPasswordReset = (id: string, locale: string, signal?: AbortSignal) =>
+  api<{sent: true}>("/users/" + encodeURIComponent(id) + "/password-reset", "POST", {}, undefined, signal, {acceptLanguage: locale});
 export const saveGrant = (user: ManagedUser, grant: Grant, signal?: AbortSignal) =>
   api<ManagedUser>("/users/" + encodeURIComponent(user.user_id) + "/grant", "PUT", grant, user.version, signal);
 export const listCustomRoles = (after: string, signal?: AbortSignal) =>

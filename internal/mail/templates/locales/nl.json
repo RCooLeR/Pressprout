@@ -3,6 +3,10 @@
     "subject": "Stel je Pressprout-wachtwoord opnieuw in",
     "body": "Iemand heeft gevraagd het wachtwoord van je Pressprout-account opnieuw in te stellen. Open deze link binnen 30 minuten om een nieuw wachtwoord te kiezen.\n\n{{reset_link}}\n\nAls je dit niet hebt aangevraagd, kun je deze e-mail negeren."
   },
+  "account.invitation": {
+    "subject": "Je bent uitgenodigd voor een Pressprout-site",
+    "body": "Een sitebeheerder heeft het Pressprout-account {{username}} voor je aangemaakt. Open deze link binnen {{expires_hours}} uur om je wachtwoord te kiezen en meld je daarna aan met die gebruikersnaam.\n\n{{invite_link}}\n\nAls je dit niet verwachtte, kun je deze e-mail negeren. Het account kan pas worden gebruikt nadat een wachtwoord is gekozen."
+  },
   "account.password_changed": {
     "subject": "Je Pressprout-wachtwoord is gewijzigd",
     "body": "Je Pressprout-wachtwoord is opnieuw ingesteld en je eerdere sessies zijn afgemeld. Neem contact op met je sitebeheerder als je deze wijziging niet hebt uitgevoerd."

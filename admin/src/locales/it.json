@@ -78,7 +78,13 @@
     "Confirming…": "Conferma...",
     "Recovery address confirmed. Password reset links go to it from now on.": "Indirizzo di recupero confermato. Password reset link andare a esso da ora in poi.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Questo link di conferma è invalido o è scaduto. Inserisci nuovamente l'indirizzo del tuo profilo.",
-    "The address could not be confirmed. Try again later.": "L’indirizzo non è stato confermato. Prova di nuovo dopo."
+    "The address could not be confirmed. Try again later.": "L’indirizzo non è stato confermato. Prova di nuovo dopo.",
+    "Password saved. Sign in with your username and new password.": "Password salvata. Accedi con il tuo nome utente e la nuova password.",
+    "Choose your password": "Scegli la tua password",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Questo link di invito non è valido o è scaduto. Chiedi all'amministratore del sito di invitarti di nuovo.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Benvenuto! Scegli la password dell'account a cui sei stato invitato, poi accedi con il nome utente indicato nell'e-mail.",
+    "Saving…": "Salvataggio…",
+    "Save password": "Salva password"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Convertire testo WordPress ACF",
@@ -4729,7 +4735,9 @@
       "one": "{count} account è stato disconnesso.",
       "many": "{count} account sono stati disconnessi.",
       "other": "{count} account sono stati disconnessi."
-    }
+    },
+    "Invited {username} by email": "{username} invitato via e-mail",
+    "Sent {username} a password reset link": "Inviato a {username} un link per reimpostare la password"
   },
   "features/users/notification-messages": {
     "Notifications": "Notifiche",
@@ -4967,7 +4975,25 @@
       "one": "Disconnessione da {count} altra sessione.",
       "many": "Disconnessione da {count} altre sessioni.",
       "other": "Disconnessione da {count} altre sessioni."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Questo server non invia e-mail dell'account, quindi imposta una prima password.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Crea un account per un collega. Invitalo via e-mail a scegliere la propria password, oppure imposta una prima password e consegnagliela tramite un canale privato.",
+    "First sign-in": "Primo accesso",
+    "Email an invitation to choose a password": "Invia via e-mail un invito a scegliere una password",
+    "Set a first password now": "Imposta subito una prima password",
+    "Email (required)": "E-mail (obbligatoria)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Il link di invito è valido per 72 ore. Questo indirizzo riceve anche i link per reimpostare la password.",
+    "Enter one email address such as name@example.org.": "Inserisci un solo indirizzo e-mail, ad esempio nome@example.org.",
+    "Add user and send invitation": "Aggiungi utente e invia l'invito",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Utente aggiunto. L'e-mail di invito è in arrivo; il suo link è valido per 72 ore.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Invia un link per reimpostare la password all'indirizzo di recupero di questo account. Il link funziona una volta sola, per 30 minuti.",
+    "Reset link sent.": "Link di reimpostazione inviato.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Un link inviato negli ultimi 30 minuti funziona ancora. Chiedi alla persona di controllare la posta.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Questo account non ha un indirizzo di recupero. Chiedi al titolare di aggiungerne uno nel profilo.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Questo server non invia e-mail dell'account. Imposta una nuova password con pressprout user recover.",
+    "Could not send the reset link.": "Impossibile inviare il link di reimpostazione.",
+    "Sending…": "Invio…",
+    "Send password reset link": "Invia link per reimpostare la password"
   },
   "field-default": {
     "Enter valid text without null characters.": "Inserisci testo valido senza caratteri nulli.",

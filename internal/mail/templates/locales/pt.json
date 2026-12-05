@@ -3,6 +3,10 @@
     "subject": "Reponha a sua palavra-passe do Pressprout",
     "body": "Alguém pediu a reposição da palavra-passe da sua conta Pressprout. Abra esta ligação no prazo de 30 minutos para escolher uma nova palavra-passe.\n\n{{reset_link}}\n\nSe não fez este pedido, pode ignorar este e-mail."
   },
+  "account.invitation": {
+    "subject": "Foi convidado para um site Pressprout",
+    "body": "Um administrador do site criou para si a conta Pressprout {{username}}. Abra esta ligação no prazo de {{expires_hours}} horas para escolher a sua palavra-passe e depois inicie sessão com esse nome de utilizador.\n\n{{invite_link}}\n\nSe não estava à espera deste e-mail, pode ignorá-lo. A conta não pode ser usada até ser escolhida uma palavra-passe."
+  },
   "account.password_changed": {
     "subject": "A sua palavra-passe do Pressprout foi alterada",
     "body": "A sua palavra-passe do Pressprout foi reposta e as suas sessões anteriores foram terminadas. Se não fez esta alteração, contacte o responsável pelo site."

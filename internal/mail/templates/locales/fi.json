@@ -3,6 +3,10 @@
     "subject": "Palauta Pressprout-salasanasi",
     "body": "Joku pyysi Pressprout-tilisi salasanan palauttamista. Avaa tämä linkki 30 minuutin kuluessa ja valitse uusi salasana.\n\n{{reset_link}}\n\nJos et pyytänyt palautusta, voit jättää tämän sähköpostin huomiotta."
   },
+  "account.invitation": {
+    "subject": "Sinut on kutsuttu Pressprout-sivustolle",
+    "body": "Sivuston ylläpitäjä loi sinulle Pressprout-tilin {{username}}. Avaa tämä linkki {{expires_hours}} tunnin kuluessa ja valitse salasanasi. Kirjaudu sitten sisään tällä käyttäjänimellä.\n\n{{invite_link}}\n\nJos et odottanut tätä, voit jättää tämän sähköpostin huomiotta. Tiliä ei voi käyttää ennen kuin salasana on valittu."
+  },
   "account.password_changed": {
     "subject": "Pressprout-salasanasi on vaihdettu",
     "body": "Pressprout-salasanasi on palautettu ja aiemmat istuntosi on kirjattu ulos. Jos et tehnyt tätä muutosta, ota yhteyttä sivuston ylläpitäjään."

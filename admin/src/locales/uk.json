@@ -113,7 +113,13 @@
     "Confirming…": "Підтверджуємо…",
     "Recovery address confirmed. Password reset links go to it from now on.": "Адресу відновлення підтверджено. Відтепер посилання на відновлення пароля надходитимуть на неї.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Посилання для підтвердження недійсне або застаріле. Введіть адресу у своєму профілі ще раз.",
-    "The address could not be confirmed. Try again later.": "Не вдалося підтвердити адресу. Спробуйте пізніше."
+    "The address could not be confirmed. Try again later.": "Не вдалося підтвердити адресу. Спробуйте пізніше.",
+    "Password saved. Sign in with your username and new password.": "Пароль збережено. Увійдіть за допомогою імені користувача та нового пароля.",
+    "Choose your password": "Виберіть пароль",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Це посилання-запрошення недійсне або втратило чинність. Попросіть адміністратора сайту запросити вас ще раз.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Ласкаво просимо! Виберіть пароль для облікового запису, до якого вас запросили, а потім увійдіть, використовуючи ім'я користувача з листа.",
+    "Saving…": "Збереження…",
+    "Save password": "Зберегти пароль"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Перетворити текст WordPress ACF",
@@ -4417,7 +4423,9 @@
       "few": "Із системи виведено {count} облікові записи.",
       "many": "Із системи виведено {count} облікових записів.",
       "other": "Із системи виведено {count} облікового запису."
-    }
+    },
+    "Invited {username} by email": "{username} запрошено електронною поштою",
+    "Sent {username} a password reset link": "Користувачу {username} надіслано посилання для скидання пароля"
   },
   "features/users/notification-messages": {
     "Notifications": "Сповіщення",
@@ -4658,7 +4666,25 @@
     "These accounts need a language to become translators: {names}": "Щоб стати перекладачами, цим обліковим записам потрібна мова: {names}",
     "The site must keep a site-wide administrator, so these accounts kept their role: {names}": "На сайті має залишатися адміністратор усього сайту, тож ці облікові записи зберегли роль: {names}",
     "These accounts changed since the list loaded. Review them and try again: {names}": "Ці облікові записи змінилися після завантаження списку. Перегляньте їх і спробуйте ще раз: {names}",
-    "The change stopped.": "Зміну зупинено."
+    "The change stopped.": "Зміну зупинено.",
+    "This server does not send account mail, so set a first password instead.": "Цей сервер не надсилає листів щодо облікових записів, тому натомість задайте перший пароль.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Створіть обліковий запис для колеги. Запросіть його електронною поштою, щоб він сам вибрав пароль, або задайте перший пароль і передайте його приватним каналом.",
+    "First sign-in": "Перший вхід",
+    "Email an invitation to choose a password": "Надіслати запрошення вибрати пароль електронною поштою",
+    "Set a first password now": "Задати перший пароль зараз",
+    "Email (required)": "Електронна пошта (обов'язково)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Посилання-запрошення діє 72 години. На цю адресу також надходять посилання для скидання пароля.",
+    "Enter one email address such as name@example.org.": "Введіть одну адресу електронної пошти, наприклад name@example.org.",
+    "Add user and send invitation": "Додати користувача й надіслати запрошення",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Користувача додано. Лист із запрошенням уже в дорозі; його посилання діє 72 години.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Надішліть посилання для скидання пароля на адресу відновлення цього облікового запису. Посилання працює один раз, 30 хвилин.",
+    "Reset link sent.": "Посилання для скидання надіслано.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Посилання, надіслане за останні 30 хвилин, усе ще працює. Попросіть користувача перевірити пошту.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "У цього облікового запису немає адреси відновлення. Попросіть його власника додати її в профілі.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Цей сервер не надсилає листів щодо облікових записів. Задайте новий пароль командою pressprout user recover.",
+    "Could not send the reset link.": "Не вдалося надіслати посилання для скидання.",
+    "Sending…": "Надсилання…",
+    "Send password reset link": "Надіслати посилання для скидання пароля"
   },
   "field-default": {
     "Enter valid text without null characters.": "Введіть дійсний текст без нульових символів.",

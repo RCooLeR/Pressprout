@@ -3,6 +3,10 @@
     "subject": "Állítsa vissza Pressprout-jelszavát",
     "body": "Valaki a Pressprout-fiókja jelszavának visszaállítását kérte. Nyissa meg ezt a hivatkozást 30 percen belül, és válasszon új jelszót.\n\n{{reset_link}}\n\nHa nem Ön kérte a visszaállítást, figyelmen kívül hagyhatja ezt az e-mailt."
   },
+  "account.invitation": {
+    "subject": "Meghívták egy Pressprout-webhelyre",
+    "body": "A webhely egyik adminisztrátora létrehozta Önnek a(z) {{username}} Pressprout-fiókot. Nyissa meg ezt a hivatkozást {{expires_hours}} órán belül, válasszon jelszót, majd jelentkezzen be ezzel a felhasználónévvel.\n\n{{invite_link}}\n\nHa nem számított erre, figyelmen kívül hagyhatja ezt az e-mailt. A fiók addig nem használható, amíg nincs jelszó kiválasztva."
+  },
   "account.password_changed": {
     "subject": "Megváltozott a Pressprout-jelszava",
     "body": "A Pressprout-jelszavát visszaállították, és korábbi munkameneteit kijelentkeztették. Ha nem Ön végezte ezt a módosítást, forduljon a webhely üzemeltetőjéhez."

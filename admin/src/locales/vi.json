@@ -115,7 +115,13 @@
     "Confirming…": "Xác nhận...",
     "Recovery address confirmed. Password reset links go to it from now on.": "Địa chỉ phục hồi được xác nhận. Mật khẩu reset liên kết đi vào nó từ bây giờ.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Liên kết xác nhận này là không hợp lệ hoặc đã hết hạn. Nhập địa chỉ trong hồ sơ của bạn một lần nữa.",
-    "The address could not be confirmed. Try again later.": "Địa chỉ không thể xác nhận được. Thử lại sau."
+    "The address could not be confirmed. Try again later.": "Địa chỉ không thể xác nhận được. Thử lại sau.",
+    "Password saved. Sign in with your username and new password.": "Đã lưu mật khẩu. Hãy đăng nhập bằng tên người dùng và mật khẩu mới của bạn.",
+    "Choose your password": "Chọn mật khẩu của bạn",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Liên kết lời mời này không hợp lệ hoặc đã hết hạn. Hãy nhờ quản trị viên trang mời bạn lại.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Chào mừng! Hãy chọn mật khẩu cho tài khoản bạn được mời, rồi đăng nhập bằng tên người dùng trong email.",
+    "Saving…": "Đang lưu…",
+    "Save password": "Lưu mật khẩu"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Chuyển đổi WordPress ACF văn bản",
@@ -4742,7 +4748,9 @@
     },
     "{count} accounts were signed out.": {
       "other": "Đã đăng xuất {count} tài khoản."
-    }
+    },
+    "Invited {username} by email": "Đã mời {username} qua email",
+    "Sent {username} a password reset link": "Đã gửi liên kết đặt lại mật khẩu cho {username}"
   },
   "features/users/notification-messages": {
     "Notifications": "Thông báo",
@@ -4974,7 +4982,25 @@
     },
     "Signed out of {count} other sessions.": {
       "other": "Đã đăng xuất khỏi {count} phiên khác."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Máy chủ này không gửi email về tài khoản, vì vậy hãy đặt mật khẩu đầu tiên.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Tạo tài khoản cho đồng nghiệp. Mời họ qua email để tự chọn mật khẩu, hoặc đặt mật khẩu đầu tiên và gửi cho họ qua kênh riêng.",
+    "First sign-in": "Lần đăng nhập đầu tiên",
+    "Email an invitation to choose a password": "Gửi email mời chọn mật khẩu",
+    "Set a first password now": "Đặt mật khẩu đầu tiên ngay",
+    "Email (required)": "Email (bắt buộc)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Liên kết lời mời có hiệu lực trong 72 giờ. Địa chỉ này cũng nhận các liên kết đặt lại mật khẩu.",
+    "Enter one email address such as name@example.org.": "Nhập một địa chỉ email, chẳng hạn ten@example.org.",
+    "Add user and send invitation": "Thêm người dùng và gửi lời mời",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Đã thêm người dùng. Email lời mời đang được gửi; liên kết có hiệu lực trong 72 giờ.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Gửi liên kết đặt lại mật khẩu đến địa chỉ khôi phục của tài khoản này. Liên kết chỉ dùng được một lần, trong 30 phút.",
+    "Reset link sent.": "Đã gửi liên kết đặt lại.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Liên kết gửi trong 30 phút qua vẫn còn hiệu lực. Hãy nhờ họ kiểm tra email.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Tài khoản này chưa có địa chỉ khôi phục. Hãy nhờ chủ tài khoản thêm địa chỉ trong hồ sơ.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Máy chủ này không gửi email về tài khoản. Hãy đặt mật khẩu mới bằng pressprout user recover.",
+    "Could not send the reset link.": "Không thể gửi liên kết đặt lại.",
+    "Sending…": "Đang gửi…",
+    "Send password reset link": "Gửi liên kết đặt lại mật khẩu"
   },
   "field-default": {
     "Enter valid text without null characters.": "Nhập văn bản hợp lệ mà không có ký tự null.",

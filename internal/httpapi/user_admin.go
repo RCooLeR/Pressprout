@@ -212,13 +212,23 @@ func (a *API) createSiteUser(w http.ResponseWriter, r *http.Request, p access.Pr
 		return
 	}
 	var in struct {
-		Username  string      `json:"username"`
-		Password  string      `json:"password"`
-		Role      access.Role `json:"role"`
-		Locale    string      `json:"locale,omitempty"`
-		ContentID *uuid.UUID  `json:"content_id,omitempty"`
+		Username string `json:"username"`
+		Password string `json:"password,omitempty"`
+		// InviteEmail replaces Password: the holder chooses one from a mailed link.
+		InviteEmail string      `json:"invite_email,omitempty"`
+		Role        access.Role `json:"role"`
+		Locale      string      `json:"locale,omitempty"`
+		ContentID   *uuid.UUID  `json:"content_id,omitempty"`
 	}
 	if !decode(w, r, &in, 8<<10) {
+		return
+	}
+	if in.InviteEmail != "" && in.Password != "" {
+		problem(w, http.StatusUnprocessableEntity, "invitation", "Send either a password or an invitation address, not both.")
+		return
+	}
+	if in.InviteEmail != "" && a.recoveryKey == nil {
+		problem(w, http.StatusConflict, "recovery-disabled", "Invitations need account recovery mail, which this server does not send. Set a password instead.")
 		return
 	}
 	var objectID uuid.UUID
@@ -233,8 +243,17 @@ func (a *API) createSiteUser(w http.ResponseWriter, r *http.Request, p access.Pr
 		problem(w, http.StatusUnprocessableEntity, "username", "Use 1 to 64 letters, digits, dots, hyphens or underscores, starting with a letter or digit.")
 		return
 	}
-	user, err := a.identity.CreateManagedUser(r.Context(), p, in.Username, in.Password, in.Role, in.Locale, objectID)
+	var user storage.ManagedSiteUser
+	var err error
+	if in.InviteEmail != "" {
+		user, err = a.inviteSiteUser(r, p, in.Username, in.InviteEmail, in.Role, in.Locale, objectID)
+	} else {
+		user, err = a.identity.CreateManagedUser(r.Context(), p, in.Username, in.Password, in.Role, in.Locale, objectID)
+	}
 	switch {
+	case errors.Is(err, access.ErrRecoveryAddress):
+		problem(w, http.StatusUnprocessableEntity, "email", "Enter one email address such as name@example.org.")
+		return
 	case errors.Is(err, access.ErrPassword):
 		problem(w, http.StatusUnprocessableEntity, "password", access.ErrPassword.Error())
 		return

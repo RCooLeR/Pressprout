@@ -20,6 +20,8 @@ import (
 const (
 	PasswordReset   = "account.password_reset"
 	PasswordChanged = "account.password_changed"
+	// AccountInvitation asks a new account holder to choose a first password.
+	AccountInvitation = "account.invitation"
 	// AuthenticatorReset tells an account that an operator turned off its authenticator.
 	AuthenticatorReset = "account.authenticator_reset"
 	// RecoveryEmailConfirm asks a new recovery address to confirm itself.
@@ -110,6 +112,15 @@ var catalog = []Notification{
 			{Name: "expires_minutes", Sample: "30"},
 		},
 		english: Text{"Reset your Pressprout password", "Someone requested a password reset for your Pressprout account. Open this link within 30 minutes to choose a new password.\n\n{{reset_link}}\n\nIf you did not request a reset, you can ignore this email."},
+	},
+	{
+		Key: AccountInvitation, legacy: AccountInvitation + ".v1", Audience: AudienceRecovery,
+		Variables: []Variable{
+			{Name: "invite_link", Required: true, BodyOnly: true, Sample: "https://desk.example.org/admin/#accept-invitation=sample-link-for-preview"},
+			{Name: "username", Sample: "journal-editor"},
+			{Name: "expires_hours", Sample: "72"},
+		},
+		english: Text{"You are invited to a Pressprout site", "A site administrator created the Pressprout account {{username}} for you. Open this link within {{expires_hours}} hours to choose your password, then sign in with that username.\n\n{{invite_link}}\n\nIf you did not expect this, you can ignore this email. The account cannot be used until a password is chosen."},
 	},
 	{
 		Key: PasswordChanged, legacy: PasswordChanged + ".v1", Audience: AudienceRecovery, Variables: []Variable{},

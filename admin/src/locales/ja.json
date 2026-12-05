@@ -115,7 +115,13 @@
     "Confirming…": "確認...",
     "Recovery address confirmed. Password reset links go to it from now on.": "回復アドレスが確認されました。パスワードリセットリンクは、これからはこちらへ。",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "この確認リンクは無効または終了しました。プロフィールのアドレスを再度入力します。",
-    "The address could not be confirmed. Try again later.": "住所は確認できませんでした。後でまた試してみてください。"
+    "The address could not be confirmed. Try again later.": "住所は確認できませんでした。後でまた試してみてください。",
+    "Password saved. Sign in with your username and new password.": "パスワードを保存しました。ユーザー名と新しいパスワードでサインインしてください。",
+    "Choose your password": "パスワードを設定",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "この招待リンクは無効か、期限が切れています。サイト管理者に再度招待を依頼してください。",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "ようこそ。招待されたアカウントのパスワードを設定し、メールに記載のユーザー名でサインインしてください。",
+    "Saving…": "保存中…",
+    "Save password": "パスワードを保存"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "変換 WordPress ACF テキスト",
@@ -4742,7 +4748,9 @@
     },
     "{count} accounts were signed out.": {
       "other": "{count}件のアカウントをログアウトしました。"
-    }
+    },
+    "Invited {username} by email": "{username} さんをメールで招待しました",
+    "Sent {username} a password reset link": "{username} さんにパスワードリセットリンクを送信しました"
   },
   "features/users/notification-messages": {
     "Notifications": "通知",
@@ -4974,7 +4982,25 @@
     },
     "Signed out of {count} other sessions.": {
       "other": "他の{count}件のセッションからログアウトしました。"
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "このサーバーはアカウント関連のメールを送信しないため、代わりに最初のパスワードを設定してください。",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "チームメンバーのアカウントを作成します。メールで招待して本人にパスワードを設定してもらうか、最初のパスワードを設定して非公開の方法で伝えてください。",
+    "First sign-in": "初回サインイン",
+    "Email an invitation to choose a password": "パスワード設定の招待をメールで送る",
+    "Set a first password now": "今すぐ最初のパスワードを設定",
+    "Email (required)": "メールアドレス（必須）",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "招待リンクは72時間有効です。このアドレスにはパスワードリセットリンクも届きます。",
+    "Enter one email address such as name@example.org.": "name@example.org のようなメールアドレスを1つ入力してください。",
+    "Add user and send invitation": "ユーザーを追加して招待を送信",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "ユーザーを追加しました。招待メールを送信中です。リンクは72時間有効です。",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "このアカウントの復旧用アドレスにパスワードリセットリンクを送ります。リンクは1回限り、30分間有効です。",
+    "Reset link sent.": "リセットリンクを送信しました。",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "過去30分以内に送信したリンクはまだ有効です。メールを確認するよう伝えてください。",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "このアカウントには復旧用アドレスがありません。プロフィールで追加するよう本人に伝えてください。",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "このサーバーはアカウント関連のメールを送信しません。pressprout user recover で新しいパスワードを設定してください。",
+    "Could not send the reset link.": "リセットリンクを送信できませんでした。",
+    "Sending…": "送信中…",
+    "Send password reset link": "パスワードリセットリンクを送信"
   },
   "field-default": {
     "Enter valid text without null characters.": "無効文字の正しいテキストを入力します。",

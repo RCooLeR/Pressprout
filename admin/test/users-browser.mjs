@@ -81,7 +81,13 @@ function siteAPI(page, state) {
     if (path === "/api/v1/users/capabilities") return route.fulfill({json: {capabilities, roles: builtIn}});
     if (path === "/api/v1/users/roles") return route.fulfill({json: query.after ? {items: customRoles.slice(1)} : {items: customRoles.slice(0, 1), next: customRoles[0].id}});
     if (path === "/api/v1/network/sites") return route.fulfill({json: {items: state.sites}});
-    const [, userID, action] = path.match(/^\/api\/v1\/users\/([^/]+)(?:\/(grant|grant-history))?$/) ?? [];
+    if (path === "/api/v1/account-recovery") return state.recovery ? route.fulfill({json: {enabled: true}}) : route.fulfill({status: 404, json: {}});
+    const [, userID, action] = path.match(/^\/api\/v1\/users\/([^/]+)(?:\/(grant|grant-history|password-reset))?$/) ?? [];
+    if (action === "password-reset" && method === "POST") {
+      state.resets = (state.resets ?? 0) + 1;
+      return state.resets === 1 ? route.fulfill({status: 202, json: {sent: true}})
+        : route.fulfill({status: 409, json: {type: "urn:pressprout:problem:reset-pending", title: "Pending."}});
+    }
     if (userID && !action) {
       const user = state.users.get(userID);
       return user ? route.fulfill({json: user}) : route.fulfill({status: 404, json: {title: "Not found."}});
@@ -240,6 +246,38 @@ test("operators add a user with a generated password and a valid grant", {timeou
   await page.getByRole("heading", {name: "Edit user new.writer", exact: true}).waitFor();
   const post = requests.find(request => request.method === "POST");
   assert.deepEqual(post.body, {username: "New.Writer", password: generated, role: "translator", locale: "uk"});
+}));
+
+test("operators invite a user by email and mail an account a reset link", {timeout: 120_000}, async () => withDesk(async (page, origin) => {
+  const state = {...fixture(), recovery: true};
+  const {requests, ready} = siteAPI(page, state);
+  await ready;
+  const field = name => page.getByLabel(name, {exact: true});
+  await page.goto(origin + "/admin/users/new");
+  await page.getByRole("heading", {name: "Add user", exact: true}).waitFor();
+  const invite = page.getByRole("radio", {name: "Email an invitation to choose a password"});
+  await invite.waitFor();
+  assert.equal(await invite.isChecked(), true);
+  assert.equal(await field("Password (required)").count(), 0);
+  const submit = page.locator("form").getByRole("button", {name: "Add user and send invitation", exact: true});
+  await field("Username (required)").fill("newcomer");
+  await field("Email (required)").fill("not an address");
+  await submit.click();
+  await page.getByText("Enter one email address such as name@example.org.").waitFor();
+  assert.equal(requests.some(request => request.method === "POST"), false);
+  await field("Email (required)").fill("newcomer@example.org");
+  await submit.click();
+  await page.waitForURL(new RegExp(`/admin/users/${id(90)}\\?added=1&invited=1$`));
+  await page.getByText("User added. The invitation email is on its way; its link works for 72 hours.").waitFor();
+  const post = requests.find(request => request.method === "POST" && request.path === "/api/v1/users");
+  assert.equal(post.body.invite_email, "newcomer@example.org");
+  assert.equal("password" in post.body, false);
+  const send = page.getByRole("button", {name: "Send password reset link"});
+  await send.click();
+  await page.getByText("Reset link sent.").waitFor();
+  await send.click();
+  await page.getByText("A link sent in the last 30 minutes still works. Ask them to check their mail.").waitFor();
+  assert.equal(requests.filter(request => request.path === `/api/v1/users/${id(90)}/password-reset`).length, 2);
 }));
 
 test("operators edit a grant, resolve concurrent edits and lose access cleanly", {timeout: 120_000}, async () => withDesk(async (page, origin) => {

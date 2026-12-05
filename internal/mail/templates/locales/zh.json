@@ -3,6 +3,10 @@
     "subject": "重置您的 Pressprout 密码",
     "body": "有人请求重置您的 Pressprout 账户密码。请在 30 分钟内打开此链接，设置新密码。\n\n{{reset_link}}\n\n如果您没有请求重置，可以忽略此邮件。"
   },
+  "account.invitation": {
+    "subject": "您已受邀加入 Pressprout 站点",
+    "body": "站点管理员为您创建了 Pressprout 账户 {{username}}。请在 {{expires_hours}} 小时内打开此链接选择密码，然后使用该用户名登录。\n\n{{invite_link}}\n\n如果您没有预料到此邮件，可以忽略。在选择密码之前，该账户无法使用。"
+  },
   "account.password_changed": {
     "subject": "您的 Pressprout 密码已更改",
     "body": "您的 Pressprout 密码已重置，之前的会话已全部退出。如果这不是您本人操作，请联系网站运营者。"

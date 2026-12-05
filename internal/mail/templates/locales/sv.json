@@ -3,6 +3,10 @@
     "subject": "Återställ ditt Pressprout-lösenord",
     "body": "Någon har begärt att lösenordet för ditt Pressprout-konto ska återställas. Öppna den här länken inom 30 minuter för att välja ett nytt lösenord.\n\n{{reset_link}}\n\nOm du inte begärde återställningen kan du ignorera det här mejlet."
   },
+  "account.invitation": {
+    "subject": "Du har blivit inbjuden till en Pressprout-webbplats",
+    "body": "En webbplatsadministratör har skapat Pressprout-kontot {{username}} åt dig. Öppna den här länken inom {{expires_hours}} timmar för att välja ditt lösenord och logga sedan in med det användarnamnet.\n\n{{invite_link}}\n\nOm du inte väntade dig detta kan du bortse från det här e-postmeddelandet. Kontot kan inte användas förrän ett lösenord har valts."
+  },
   "account.password_changed": {
     "subject": "Ditt Pressprout-lösenord har ändrats",
     "body": "Ditt Pressprout-lösenord har återställts och dina tidigare sessioner har loggats ut. Kontakta webbplatsens ansvariga om du inte gjorde ändringen."

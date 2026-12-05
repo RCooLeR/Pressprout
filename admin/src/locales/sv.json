@@ -115,7 +115,13 @@
     "Confirming…": "Bekräfta...",
     "Recovery address confirmed. Password reset links go to it from now on.": "Återhämtningsadress bekräftad. Password reset länkar gå till det från och med nu.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Denna bekräftelse länk är ogiltig eller har gått ut. Ange adressen på din profil igen.",
-    "The address could not be confirmed. Try again later.": "Adressen kunde inte bekräftas. Försök igen senare."
+    "The address could not be confirmed. Try again later.": "Adressen kunde inte bekräftas. Försök igen senare.",
+    "Password saved. Sign in with your username and new password.": "Lösenordet sparades. Logga in med ditt användarnamn och ditt nya lösenord.",
+    "Choose your password": "Välj ditt lösenord",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Den här inbjudningslänken är ogiltig eller har gått ut. Be webbplatsens administratör att bjuda in dig igen.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Välkommen! Välj lösenord för kontot du blivit inbjuden till och logga sedan in med användarnamnet från e-postmeddelandet.",
+    "Saving…": "Sparar…",
+    "Save password": "Spara lösenord"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Konvertera WordPress ACF text",
@@ -4754,7 +4760,9 @@
     "{count} accounts were signed out.": {
       "one": "{count} konto har loggats ut.",
       "other": "{count} konton har loggats ut."
-    }
+    },
+    "Invited {username} by email": "{username} bjöds in via e-post",
+    "Sent {username} a password reset link": "Skickade en länk för att återställa lösenordet till {username}"
   },
   "features/users/notification-messages": {
     "Notifications": "Anmälningar",
@@ -4989,7 +4997,25 @@
     "Signed out of {count} other sessions.": {
       "one": "Utloggad från {count} annan session.",
       "other": "Utloggad från {count} andra sessioner."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Den här servern skickar inga kontomejl, så ange ett första lösenord i stället.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Skapa ett konto åt en kollega. Bjud in hen via e-post att välja sitt eget lösenord, eller ange ett första lösenord och ge det via en privat kanal.",
+    "First sign-in": "Första inloggning",
+    "Email an invitation to choose a password": "Skicka en inbjudan via e-post för att välja lösenord",
+    "Set a first password now": "Ange ett första lösenord nu",
+    "Email (required)": "E-post (obligatoriskt)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Inbjudningslänken fungerar i 72 timmar. Den här adressen får också länkar för att återställa lösenordet.",
+    "Enter one email address such as name@example.org.": "Ange en e-postadress, till exempel namn@example.org.",
+    "Add user and send invitation": "Lägg till användare och skicka inbjudan",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Användaren har lagts till. Inbjudan är på väg; länken fungerar i 72 timmar.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Skicka en länk för att återställa lösenordet till kontots återställningsadress. Länken fungerar en gång, i 30 minuter.",
+    "Reset link sent.": "Återställningslänk skickad.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "En länk som skickades de senaste 30 minuterna fungerar fortfarande. Be personen kontrollera sin e-post.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Det här kontot saknar återställningsadress. Be kontoinnehavaren lägga till en i sin profil.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Den här servern skickar inga kontomejl. Ange ett nytt lösenord med pressprout user recover.",
+    "Could not send the reset link.": "Det gick inte att skicka återställningslänken.",
+    "Sending…": "Skickar…",
+    "Send password reset link": "Skicka länk för att återställa lösenord"
   },
   "field-default": {
     "Enter valid text without null characters.": "Skriv in giltig text utan nulltecken.",

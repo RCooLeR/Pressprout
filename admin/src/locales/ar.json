@@ -115,7 +115,13 @@
     "Confirming…": "تأكيد ...",
     "Recovery address confirmed. Password reset links go to it from now on.": "تم تأكيد عنوان استعادة. تداول الفوركس الخيارات الثنائية يذهب إلى ذلك من الآن.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "هذه الرابطة الإثباتية غير صحيحة أو قد تنتهي. أدخل عنوانك على الملف مرة أخرى.",
-    "The address could not be confirmed. Try again later.": "لم يتمكن من تأكيد عنوان حاول مرة أخرى بعد ذلك."
+    "The address could not be confirmed. Try again later.": "لم يتمكن من تأكيد عنوان حاول مرة أخرى بعد ذلك.",
+    "Password saved. Sign in with your username and new password.": "تم حفظ كلمة المرور. سجّل الدخول باسم المستخدم وكلمة المرور الجديدة.",
+    "Choose your password": "اختر كلمة المرور",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "رابط الدعوة هذا غير صالح أو انتهت صلاحيته. اطلب من مسؤول الموقع أن يدعوك مرة أخرى.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "أهلًا بك! اختر كلمة المرور للحساب الذي دُعيت إليه، ثم سجّل الدخول باسم المستخدم الوارد في البريد الإلكتروني.",
+    "Saving…": "جارٍ الحفظ…",
+    "Save password": "حفظ كلمة المرور"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "تحويل WordPress ACF النص",
@@ -4802,7 +4808,9 @@
       "few": "الحسابات التي تم تسجيل خروجها: {count}.",
       "many": "الحسابات التي تم تسجيل خروجها: {count}.",
       "other": "الحسابات التي تم تسجيل خروجها: {count}."
-    }
+    },
+    "Invited {username} by email": "تمت دعوة {username} بالبريد الإلكتروني",
+    "Sent {username} a password reset link": "تم إرسال رابط إعادة تعيين كلمة المرور إلى {username}"
   },
   "features/users/notification-messages": {
     "Notifications": "الإشعارات",
@@ -5049,7 +5057,25 @@
       "few": "الجلسات الأخرى التي تم تسجيل الخروج منها: {count}.",
       "many": "الجلسات الأخرى التي تم تسجيل الخروج منها: {count}.",
       "other": "الجلسات الأخرى التي تم تسجيل الخروج منها: {count}."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "لا يرسل هذا الخادم رسائل الحسابات، لذا عيّن كلمة مرور أولى بدلًا من ذلك.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "أنشئ حسابًا لأحد أعضاء الفريق. ادعه بالبريد الإلكتروني ليختار كلمة مروره بنفسه، أو عيّن كلمة مرور أولى وسلّمها له عبر قناة خاصة.",
+    "First sign-in": "أول تسجيل دخول",
+    "Email an invitation to choose a password": "إرسال دعوة بالبريد الإلكتروني لاختيار كلمة مرور",
+    "Set a first password now": "تعيين كلمة مرور أولى الآن",
+    "Email (required)": "البريد الإلكتروني (مطلوب)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "يعمل رابط الدعوة لمدة 72 ساعة. يستقبل هذا العنوان أيضًا روابط إعادة تعيين كلمة المرور.",
+    "Enter one email address such as name@example.org.": "أدخل عنوان بريد إلكتروني واحدًا مثل name@example.org.",
+    "Add user and send invitation": "إضافة المستخدم وإرسال الدعوة",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "تمت إضافة المستخدم. رسالة الدعوة في طريقها؛ يعمل رابطها لمدة 72 ساعة.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "أرسل رابط إعادة تعيين كلمة المرور إلى عنوان الاسترداد لهذا الحساب. يعمل الرابط مرة واحدة لمدة 30 دقيقة.",
+    "Reset link sent.": "تم إرسال رابط إعادة التعيين.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "الرابط المرسل خلال آخر 30 دقيقة لا يزال صالحًا. اطلب منه التحقق من بريده.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "لا يوجد عنوان استرداد لهذا الحساب. اطلب من صاحبه إضافة عنوان في ملفه الشخصي.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "لا يرسل هذا الخادم رسائل الحسابات. عيّن كلمة مرور جديدة باستخدام pressprout user recover.",
+    "Could not send the reset link.": "تعذّر إرسال رابط إعادة التعيين.",
+    "Sending…": "جارٍ الإرسال…",
+    "Send password reset link": "إرسال رابط إعادة تعيين كلمة المرور"
   },
   "field-default": {
     "Enter valid text without null characters.": "أدخل النص السائد دون علامات صفر.",

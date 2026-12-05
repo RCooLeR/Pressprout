@@ -10669,14 +10669,14 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Add an account to the operator's site",
-        "description": "Requires an unrestricted site administrator. The operator sets the first password; the username is stored in lower case and must be free on this site. The store checks the operator's grant, the custom role and the article scope in the same transaction.",
+        "description": "Requires an unrestricted site administrator. The operator either sets the first password or sends an invitation, whose link lets the holder choose it (the account cannot sign in until then); the username is stored in lower case and must be free on this site. The store checks the operator's grant, the custom role and the article scope in the same transaction.",
         "parameters": [{"$ref":"#/components/parameters/origin"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ManagedUserCreation"}}}},
         "responses": {
           "201":{"description":"The new account at version 1.","headers":{"Location":{"schema":{"type":"string"}},"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ManagedSiteUser"}}}},
           "400":{"$ref":"#/components/responses/Problem"},"401":{"$ref":"#/components/responses/Problem"},"403":{"$ref":"#/components/responses/Problem"},
-          "409":{"description":"Another live account uses this username (problem type urn:pressprout:problem:username-taken).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
-          "422":{"description":"Invalid username, password (urn:pressprout:problem:password), role or scope.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}
+          "409":{"description":"Another live account uses this username (problem type urn:pressprout:problem:username-taken), or an invitation was requested on a server without account recovery mail (recovery-disabled).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "422":{"description":"Invalid username, password (urn:pressprout:problem:password), invitation address (email), both password and address (invitation), role or scope.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}
         }
       }
     },
@@ -11048,6 +11048,7 @@
         }
       }
     },
+    "/users/{id}/password-reset": {"parameters": [{"$ref": "#/components/parameters/managedUserID"}], "post": {"operationId": "sendManagedUserPasswordReset", "x-pressprout-operation": {"version": 1, "domain": "users", "credential": "cookie_session", "scope": "user", "interaction": "business", "effects": ["credential_write", "external_effect"], "preconditions": ["admin_origin"], "replay": "no_general_guarantee", "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Mail another account a password reset link", "description": "Requires an unrestricted site administrator and account recovery mail on the server. Queues the account.password_reset mail in the operator's desk language to the account's recovery address; its link is the same 30-minute, single-use link the holder can request from the sign-in screen, and any credential change cancels it. Unlike the anonymous request, the answer says when the account has no recovery address or an earlier link still works. Recorded in the account activity.", "parameters": [{"$ref": "#/components/parameters/origin"}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {}}}}}, "responses": {"202": {"description": "The link was queued.", "content": {"application/json": {"schema": {"type": "object", "required": ["sent"], "properties": {"sent": {"const": true}}}}}}, "400": {"$ref": "#/components/responses/Problem"}, "401": {"$ref": "#/components/responses/Problem"}, "403": {"$ref": "#/components/responses/Problem"}, "404": {"$ref": "#/components/responses/Problem"}, "409": {"description": "No account recovery mail on this server (recovery-disabled), no recovery address on the account (no-recovery-address), or an earlier link still works (reset-pending).", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}}}},
     "/users/{id}/authenticator": {
       "parameters":[{"$ref":"#/components/parameters/managedUserID"}],
       "delete":{
@@ -11206,7 +11207,7 @@
           "admin_mcp": "unsupported"
         },
         "summary":"Request a one-time link for an enrolled username",
-        "description":"Accept-Language selects English, Ukrainian or Polish for the email when a new link is queued. English is used if the header is absent or offers no supported language. An outstanding request retains its original link and email regardless of language.",
+        "description":"Accept-Language selects one of the shipped mail languages for the email when a new link is queued. English is used if the header is absent or offers no supported language. An outstanding request retains its original link and email regardless of language.",
         "security":[],
         "parameters":[{"$ref":"#/components/parameters/origin"}],
         "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["username"],"properties":{"username":{"type":"string"}}}}}},
@@ -11240,7 +11241,7 @@
           "admin_mcp": "unsupported"
         },
         "summary":"Set a new password using a link delivered to the enrolled mailbox",
-        "description":"Accept-Language on this request selects English, Ukrainian or Polish for the confirmation email independently of the request that created the link. English is used if the header is absent or offers no supported language.",
+        "description":"Accept-Language on this request selects one of the shipped mail languages for the confirmation email independently of the request that created the link. English is used if the header is absent or offers no supported language.",
         "security":[],
         "parameters":[{"$ref":"#/components/parameters/origin"}],
         "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["token","password"],"properties":{"token":{"type":"string","writeOnly":true},"password":{"type":"string","format":"password","writeOnly":true}}}}}},
@@ -12072,7 +12073,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Add or change the current account's recovery address",
-        "description": "Checks the current password, then mails a single-use confirmation link to the new address. The address is used only after the link is opened within 24 hours. A newer request, a password, authenticator, link or grant change cancels a pending address. Accept-Language selects English, Ukrainian or Polish for the mail. At most five requests per account in fifteen minutes.",
+        "description": "Checks the current password, then mails a single-use confirmation link to the new address. The address is used only after the link is opened within 24 hours. A newer request, a password, authenticator, link or grant change cancels a pending address. Accept-Language selects one of the shipped mail languages for the mail. At most five requests per account in fifteen minutes.",
         "parameters": [{"$ref":"#/components/parameters/origin"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"type":"object","required":["password","email"],"additionalProperties":false,"properties":{
           "password":{"type":"string","writeOnly":true},"email":{"type":"string","format":"email"}
@@ -15405,9 +15406,10 @@
         }
       },
       "ManagedUserCreation":{
-        "type":"object","required":["username","password","role"],"additionalProperties":false,"properties":{
+        "type":"object","required":["username","role"],"additionalProperties":false,"description":"Send exactly one of password and invite_email.","properties":{
           "username":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"},
           "password":{"type":"string","minLength":15,"description":"At least 15 characters and at most 1024 UTF-8 bytes."},
+          "invite_email":{"type":"string","maxLength":254,"description":"Instead of a password: queue the account.invitation mail to this address, which becomes the recovery address. Its one-time link chooses the first password within 72 hours. Needs account recovery mail on the server."},
           "role":{"type":"string"},"locale":{"type":"string"},"content_id":{"type":"string","format":"uuid"}
         }
       },

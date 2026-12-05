@@ -3,6 +3,10 @@
     "subject": "Reimposta la password di Pressprout",
     "body": "Qualcuno ha richiesto di reimpostare la password del tuo account Pressprout. Apri questo link entro 30 minuti per scegliere una nuova password.\n\n{{reset_link}}\n\nSe non hai effettuato la richiesta, puoi ignorare questa email."
   },
+  "account.invitation": {
+    "subject": "Sei stato invitato a un sito Pressprout",
+    "body": "Un amministratore del sito ha creato per te l'account Pressprout {{username}}. Apri questo link entro {{expires_hours}} ore per scegliere la tua password, poi accedi con quel nome utente.\n\n{{invite_link}}\n\nSe non te lo aspettavi, puoi ignorare questa e-mail. L'account non può essere usato finché non viene scelta una password."
+  },
   "account.password_changed": {
     "subject": "La tua password di Pressprout è stata modificata",
     "body": "La tua password di Pressprout è stata reimpostata e le sessioni precedenti sono state chiuse. Se non hai effettuato questa modifica, contatta il responsabile del sito."

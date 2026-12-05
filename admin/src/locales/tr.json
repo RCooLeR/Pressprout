@@ -115,7 +115,13 @@
     "Confirming…": "Onaylamak...",
     "Recovery address confirmed. Password reset links go to it from now on.": "Geri dönüş adresi onaylandı. Şifre yeniden yükleme bağlantıları şimdiye kadar gidin.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Bu doğrulama bağlantısı geçersizdir veya sona ermiştir. Profilinizde adresinizi tekrar girin.",
-    "The address could not be confirmed. Try again later.": "Adres doğrulanamadı. Daha sonra tekrar deneyin."
+    "The address could not be confirmed. Try again later.": "Adres doğrulanamadı. Daha sonra tekrar deneyin.",
+    "Password saved. Sign in with your username and new password.": "Parola kaydedildi. Kullanıcı adınız ve yeni parolanızla oturum açın.",
+    "Choose your password": "Parolanızı seçin",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Bu davet bağlantısı geçersiz veya süresi dolmuş. Site yöneticisinden sizi yeniden davet etmesini isteyin.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Hoş geldiniz! Davet edildiğiniz hesap için parolanızı seçin, ardından e-postadaki kullanıcı adıyla oturum açın.",
+    "Saving…": "Kaydediliyor…",
+    "Save password": "Parolayı kaydet"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "WordPress ACF metin dönüştürme",
@@ -4754,7 +4760,9 @@
     "{count} accounts were signed out.": {
       "one": "{count} hesabın oturumu kapatıldı.",
       "other": "{count} hesabın oturumu kapatıldı."
-    }
+    },
+    "Invited {username} by email": "{username} e-postayla davet edildi",
+    "Sent {username} a password reset link": "{username} kullanıcısına parola sıfırlama bağlantısı gönderildi"
   },
   "features/users/notification-messages": {
     "Notifications": "İletişim",
@@ -4989,7 +4997,25 @@
     "Signed out of {count} other sessions.": {
       "one": "Diğer {count} oturum kapatıldı.",
       "other": "Diğer {count} oturum kapatıldı."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Bu sunucu hesap e-postaları göndermez, bu yüzden bunun yerine bir ilk parola belirleyin.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Bir ekip arkadaşı için hesap oluşturun. Kendi parolasını seçmesi için onu e-postayla davet edin ya da bir ilk parola belirleyip özel bir kanaldan iletin.",
+    "First sign-in": "İlk oturum açma",
+    "Email an invitation to choose a password": "Parola seçmesi için e-postayla davet gönder",
+    "Set a first password now": "Şimdi bir ilk parola belirle",
+    "Email (required)": "E-posta (zorunlu)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Davet bağlantısı 72 saat çalışır. Bu adres parola sıfırlama bağlantılarını da alır.",
+    "Enter one email address such as name@example.org.": "Tek bir e-posta adresi girin, örneğin ad@example.org.",
+    "Add user and send invitation": "Kullanıcıyı ekle ve davet gönder",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Kullanıcı eklendi. Davet e-postası yolda; bağlantısı 72 saat çalışır.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Bu hesabın kurtarma adresine bir parola sıfırlama bağlantısı gönderin. Bağlantı bir kez, 30 dakika boyunca çalışır.",
+    "Reset link sent.": "Sıfırlama bağlantısı gönderildi.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Son 30 dakika içinde gönderilen bağlantı hâlâ çalışıyor. Kullanıcıdan e-postasını kontrol etmesini isteyin.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Bu hesabın kurtarma adresi yok. Hesap sahibinden profiline bir adres eklemesini isteyin.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Bu sunucu hesap e-postaları göndermez. pressprout user recover ile yeni bir parola belirleyin.",
+    "Could not send the reset link.": "Sıfırlama bağlantısı gönderilemedi.",
+    "Sending…": "Gönderiliyor…",
+    "Send password reset link": "Parola sıfırlama bağlantısı gönder"
   },
   "field-default": {
     "Enter valid text without null characters.": "Null karakterleri olmadan geçerli metin girin.",

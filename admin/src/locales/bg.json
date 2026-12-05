@@ -78,7 +78,13 @@
     "Confirming…": "Потвърждаване...",
     "Recovery address confirmed. Password reset links go to it from now on.": "Адресът за възстановяване е потвърден. Линковете за възстановяване на паролата отиват към него отсега нататък.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Тази връзка за потвърждение е невалидна или е изтекла. Въведете отново адреса в профила си.",
-    "The address could not be confirmed. Try again later.": "Адресът не може да бъде потвърден. Опитайте отново по-късно"
+    "The address could not be confirmed. Try again later.": "Адресът не може да бъде потвърден. Опитайте отново по-късно",
+    "Password saved. Sign in with your username and new password.": "Паролата е запазена. Влезте с потребителското си име и новата парола.",
+    "Choose your password": "Изберете парола",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Тази връзка за покана е невалидна или е изтекла. Помолете администратора на сайта да ви покани отново.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Добре дошли! Изберете парола за профила, към който сте поканени, и след това влезте с потребителското име от имейла.",
+    "Saving…": "Запазване…",
+    "Save password": "Запази паролата"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Конвертиране на WordPress ACF текст",
@@ -4717,7 +4723,9 @@
     "{count} accounts were signed out.": {
       "one": "{count} акаунт е излязъл от системата.",
       "other": "{count} акаунта са излезли от системата."
-    }
+    },
+    "Invited {username} by email": "{username} е поканен по имейл",
+    "Sent {username} a password reset link": "На {username} е изпратена връзка за нулиране на паролата"
   },
   "features/users/notification-messages": {
     "Notifications": "Известия",
@@ -4952,7 +4960,25 @@
     "Signed out of {count} other sessions.": {
       "one": "{count} друга сесия е прекратена.",
       "other": "{count} други сесии са прекратени."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Този сървър не изпраща имейли за профили, затова задайте първоначална парола.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Създайте профил за колега. Поканете го по имейл сам да избере парола или задайте първоначална парола и му я предайте по личен канал.",
+    "First sign-in": "Първо влизане",
+    "Email an invitation to choose a password": "Изпрати покана по имейл за избор на парола",
+    "Set a first password now": "Задай първоначална парола сега",
+    "Email (required)": "Имейл (задължително)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Връзката за покана работи 72 часа. На този адрес пристигат и връзките за нулиране на парола.",
+    "Enter one email address such as name@example.org.": "Въведете един имейл адрес, например name@example.org.",
+    "Add user and send invitation": "Добави потребител и изпрати покана",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Потребителят е добавен. Имейлът с покана е на път; връзката в него работи 72 часа.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Изпратете връзка за нулиране на паролата до адреса за възстановяване на този профил. Връзката работи веднъж, 30 минути.",
+    "Reset link sent.": "Връзката за нулиране е изпратена.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Връзка, изпратена през последните 30 минути, все още работи. Помолете потребителя да провери пощата си.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Този профил няма адрес за възстановяване. Помолете титуляря да добави такъв в профила си.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Този сървър не изпраща имейли за профили. Задайте нова парола с pressprout user recover.",
+    "Could not send the reset link.": "Връзката за нулиране не можа да бъде изпратена.",
+    "Sending…": "Изпращане…",
+    "Send password reset link": "Изпрати връзка за нулиране на паролата"
   },
   "field-default": {
     "Enter valid text without null characters.": "Въведете валиден текст без нулеви знаци.",

@@ -626,6 +626,7 @@ try {
                 if ($LASTEXITCODE -ne 0) { throw "Could not identify the server version for $imageName." }
                 Invoke-ManagedDatabaseContract storage.test TestUserTOTPContract -Required
                 Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryContract
+                Invoke-ManagedDatabaseContract storage.test TestAccountInvitationContract
                 Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryRestoreContract
                 Invoke-ManagedDatabaseContract app.test TestPasswordRecoveryHTTPAndSMTPContract
                 continue
@@ -1097,6 +1098,7 @@ try {
                     Invoke-ManagedDatabaseContract app.test TestPublicSiteSEOContract
                     Invoke-ManagedDatabaseContract app.test TestSelfAccountExportHTTPContract
                     Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestAccountInvitationContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryRestoreContract -Required
                     Invoke-ManagedDatabaseContract app.test TestPasswordRecoveryHTTPAndSMTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestAccountErasureCLIContract

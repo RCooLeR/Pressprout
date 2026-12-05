@@ -3,6 +3,10 @@
     "subject": "Pressproutのパスワードをリセット",
     "body": "Pressproutアカウントのパスワードリセットがリクエストされました。30分以内に次のリンクを開き、新しいパスワードを設定してください。\n\n{{reset_link}}\n\n心当たりがない場合は、このメールを無視してください。"
   },
+  "account.invitation": {
+    "subject": "Pressproutサイトに招待されました",
+    "body": "サイト管理者があなたのためにPressproutアカウント {{username}} を作成しました。{{expires_hours}}時間以内に次のリンクを開いてパスワードを設定し、そのユーザー名でサインインしてください。\n\n{{invite_link}}\n\n心当たりがない場合は、このメールを無視してください。パスワードを設定するまで、アカウントは使用できません。"
+  },
   "account.password_changed": {
     "subject": "Pressproutのパスワードが変更されました",
     "body": "Pressproutのパスワードがリセットされ、以前のセッションはログアウトされました。ご自身で変更していない場合は、サイト運営者に連絡してください。"

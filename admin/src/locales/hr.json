@@ -78,7 +78,13 @@
     "Confirming…": "Potvrditi...",
     "Recovery address confirmed. Password reset links go to it from now on.": "Potvrđena je adresa oporavka. Poveznice za ponavljanje lozinke od sada idu na njega.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Ovaj link za potvrdu je nevažeći ili je istekao. Upišite ponovno adresu na svom profilu.",
-    "The address could not be confirmed. Try again later.": "Adresa nije mogla biti potvrđena. Pokušajte ponovno kasnije."
+    "The address could not be confirmed. Try again later.": "Adresa nije mogla biti potvrđena. Pokušajte ponovno kasnije.",
+    "Password saved. Sign in with your username and new password.": "Lozinka je spremljena. Prijavite se svojim korisničkim imenom i novom lozinkom.",
+    "Choose your password": "Odaberite lozinku",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Ova poveznica za pozivnicu nije valjana ili je istekla. Zamolite administratora web-mjesta da vas ponovno pozove.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Dobro došli! Odaberite lozinku za račun na koji ste pozvani, a zatim se prijavite korisničkim imenom iz e-pošte.",
+    "Saving…": "Spremanje…",
+    "Save password": "Spremi lozinku"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Konvertirati WordPress ACF tekst",
@@ -4729,7 +4735,9 @@
       "one": "Odjavljeni računi: {count}.",
       "few": "Odjavljeni računi: {count}.",
       "other": "Odjavljeni računi: {count}."
-    }
+    },
+    "Invited {username} by email": "Korisnik {username} pozvan je e-poštom",
+    "Sent {username} a password reset link": "Korisniku {username} poslana je poveznica za ponovno postavljanje lozinke"
   },
   "features/users/notification-messages": {
     "Notifications": "Obavijesti",
@@ -4967,7 +4975,25 @@
       "one": "Završene ostale sesije: {count}.",
       "few": "Završene ostale sesije: {count}.",
       "other": "Završene ostale sesije: {count}."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Ovaj poslužitelj ne šalje e-poštu o računima, pa umjesto toga postavite prvu lozinku.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Izradite račun za člana tima. Pozovite ga e-poštom da sam odabere lozinku ili postavite prvu lozinku i predajte mu je privatnim kanalom.",
+    "First sign-in": "Prva prijava",
+    "Email an invitation to choose a password": "Pošalji e-poštom pozivnicu za odabir lozinke",
+    "Set a first password now": "Postavi prvu lozinku sada",
+    "Email (required)": "E-pošta (obavezno)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Poveznica za pozivnicu vrijedi 72 sata. Na ovu adresu stižu i poveznice za ponovno postavljanje lozinke.",
+    "Enter one email address such as name@example.org.": "Unesite jednu adresu e-pošte, na primjer ime@example.org.",
+    "Add user and send invitation": "Dodaj korisnika i pošalji pozivnicu",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Korisnik je dodan. E-poruka s pozivnicom je na putu; njezina poveznica vrijedi 72 sata.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Pošaljite poveznicu za ponovno postavljanje lozinke na adresu za oporavak ovog računa. Poveznica vrijedi jednom, 30 minuta.",
+    "Reset link sent.": "Poveznica za ponovno postavljanje poslana.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Poveznica poslana u posljednjih 30 minuta i dalje vrijedi. Zamolite korisnika da provjeri e-poštu.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Ovaj račun nema adresu za oporavak. Zamolite njegova vlasnika da je doda u profilu.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Ovaj poslužitelj ne šalje e-poštu o računima. Postavite novu lozinku naredbom pressprout user recover.",
+    "Could not send the reset link.": "Poveznicu za ponovno postavljanje nije moguće poslati.",
+    "Sending…": "Slanje…",
+    "Send password reset link": "Pošalji poveznicu za ponovno postavljanje lozinke"
   },
   "field-default": {
     "Enter valid text without null characters.": "Upišite valjan tekst bez null znakova.",

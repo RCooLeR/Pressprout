@@ -3,6 +3,10 @@
     "subject": "Réinitialisez votre mot de passe Pressprout",
     "body": "Une réinitialisation du mot de passe de votre compte Pressprout a été demandée. Ouvrez ce lien dans les 30 minutes pour choisir un nouveau mot de passe.\n\n{{reset_link}}\n\nSi vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet e-mail."
   },
+  "account.invitation": {
+    "subject": "Vous êtes invité sur un site Pressprout",
+    "body": "Un administrateur du site a créé pour vous le compte Pressprout {{username}}. Ouvrez ce lien dans les {{expires_hours}} heures pour choisir votre mot de passe, puis connectez-vous avec ce nom d'utilisateur.\n\n{{invite_link}}\n\nSi vous n'attendiez pas ce message, vous pouvez ignorer cet e-mail. Le compte ne peut pas être utilisé tant qu'un mot de passe n'a pas été choisi."
+  },
   "account.password_changed": {
     "subject": "Votre mot de passe Pressprout a été modifié",
     "body": "Votre mot de passe Pressprout a été réinitialisé et vos sessions précédentes ont été fermées. Si vous n'avez pas effectué cette modification, contactez le responsable de votre site."

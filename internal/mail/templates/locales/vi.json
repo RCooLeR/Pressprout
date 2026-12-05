@@ -3,6 +3,10 @@
     "subject": "Đặt lại mật khẩu Pressprout",
     "body": "Có người đã yêu cầu đặt lại mật khẩu cho tài khoản Pressprout của bạn. Mở liên kết này trong vòng 30 phút để chọn mật khẩu mới.\n\n{{reset_link}}\n\nNếu bạn không yêu cầu, bạn có thể bỏ qua email này."
   },
+  "account.invitation": {
+    "subject": "Bạn được mời tham gia một trang Pressprout",
+    "body": "Quản trị viên trang đã tạo tài khoản Pressprout {{username}} cho bạn. Mở liên kết này trong vòng {{expires_hours}} giờ để chọn mật khẩu, sau đó đăng nhập bằng tên người dùng đó.\n\n{{invite_link}}\n\nNếu bạn không mong đợi email này, hãy bỏ qua nó. Tài khoản không thể dùng cho đến khi mật khẩu được chọn."
+  },
   "account.password_changed": {
     "subject": "Mật khẩu Pressprout của bạn đã thay đổi",
     "body": "Mật khẩu Pressprout của bạn đã được đặt lại và các phiên trước đó đã bị đăng xuất. Nếu bạn không thực hiện thay đổi này, hãy liên hệ người quản lý trang web."

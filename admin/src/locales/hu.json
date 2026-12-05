@@ -78,7 +78,13 @@
     "Confirming…": "Megerősítve...",
     "Recovery address confirmed. Password reset links go to it from now on.": "A helyreállítási címet megerősítették. Jelszó visszaállítás linkek menjen hozzá mostantól.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Ez a megerősítő link érvénytelen vagy lejárt. Írja be újra a címet a profiljába.",
-    "The address could not be confirmed. Try again later.": "A címet nem lehetett megerősíteni. Próbálkozzon újra később."
+    "The address could not be confirmed. Try again later.": "A címet nem lehetett megerősíteni. Próbálkozzon újra később.",
+    "Password saved. Sign in with your username and new password.": "A jelszó mentve. Jelentkezzen be a felhasználónevével és az új jelszavával.",
+    "Choose your password": "Válassza ki a jelszavát",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Ez a meghívólink érvénytelen vagy lejárt. Kérje meg a webhely adminisztrátorát, hogy hívja meg újra.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Üdvözöljük! Válasszon jelszót ahhoz a fiókhoz, amelyre meghívták, majd jelentkezzen be az e-mailben szereplő felhasználónévvel.",
+    "Saving…": "Mentés…",
+    "Save password": "Jelszó mentése"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "WordPress ACF szöveg átalakítása",
@@ -4717,7 +4723,9 @@
     "{count} accounts were signed out.": {
       "one": "{count} fiók kijelentkeztetve.",
       "other": "{count} fiók kijelentkeztetve."
-    }
+    },
+    "Invited {username} by email": "{username} meghívva e-mailben",
+    "Sent {username} a password reset link": "Jelszó-visszaállítási hivatkozás elküldve neki: {username}"
   },
   "features/users/notification-messages": {
     "Notifications": "értesítések",
@@ -4952,7 +4960,25 @@
     "Signed out of {count} other sessions.": {
       "one": "Kijelentkezés {count} másik munkamenetből.",
       "other": "Kijelentkezés {count} másik munkamenetből."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Ez a kiszolgáló nem küld fiókokkal kapcsolatos e-maileket, ezért állítson be első jelszót.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Hozzon létre fiókot egy csapattagnak. Hívja meg e-mailben, hogy maga válasszon jelszót, vagy állítson be első jelszót, és adja át privát csatornán.",
+    "First sign-in": "Első bejelentkezés",
+    "Email an invitation to choose a password": "Meghívó küldése e-mailben jelszó választásához",
+    "Set a first password now": "Első jelszó beállítása most",
+    "Email (required)": "E-mail (kötelező)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "A meghívólink 72 óráig működik. Erre a címre érkeznek a jelszó-visszaállítási hivatkozások is.",
+    "Enter one email address such as name@example.org.": "Adjon meg egy e-mail-címet, például nev@example.org.",
+    "Add user and send invitation": "Felhasználó hozzáadása és meghívó küldése",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "A felhasználó hozzáadva. A meghívó e-mail úton van; a benne lévő hivatkozás 72 óráig működik.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Küldjön jelszó-visszaállítási hivatkozást a fiók helyreállítási címére. A hivatkozás egyszer használható, 30 percig.",
+    "Reset link sent.": "Visszaállítási hivatkozás elküldve.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Az elmúlt 30 percben küldött hivatkozás még működik. Kérje meg a felhasználót, hogy nézze meg a leveleit.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Ennek a fióknak nincs helyreállítási címe. Kérje meg a tulajdonosát, hogy adjon meg egyet a profiljában.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Ez a kiszolgáló nem küld fiókokkal kapcsolatos e-maileket. Állítson be új jelszót a pressprout user recover paranccsal.",
+    "Could not send the reset link.": "A visszaállítási hivatkozást nem sikerült elküldeni.",
+    "Sending…": "Küldés…",
+    "Send password reset link": "Jelszó-visszaállítási hivatkozás küldése"
   },
   "field-default": {
     "Enter valid text without null characters.": "Írja be a null karakterek nélküli érvényes szöveget.",

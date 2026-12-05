@@ -115,7 +115,13 @@
     "Confirming…": "Επιβεβαιώνοντας...",
     "Recovery address confirmed. Password reset links go to it from now on.": "Η διεύθυνση αποκατάστασης επιβεβαιώθηκε. Οι σύνδεσμοι επαναφοράς κωδικού πρόσβασης πηγαίνουν σε αυτό από δω και πέρα.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Αυτή η σύνδεση επιβεβαίωσης είναι άκυρη ή έχει λήξει. Εισάγετε ξανά τη διεύθυνση στο προφίλ σας.",
-    "The address could not be confirmed. Try again later.": "Η διεύθυνση δεν μπορούσε να επιβεβαιωθεί. Δοκιμάστε ξανά αργότερα."
+    "The address could not be confirmed. Try again later.": "Η διεύθυνση δεν μπορούσε να επιβεβαιωθεί. Δοκιμάστε ξανά αργότερα.",
+    "Password saved. Sign in with your username and new password.": "Ο κωδικός πρόσβασης αποθηκεύτηκε. Συνδεθείτε με το όνομα χρήστη και τον νέο κωδικό σας.",
+    "Choose your password": "Επιλέξτε τον κωδικό πρόσβασής σας",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Αυτός ο σύνδεσμος πρόσκλησης δεν είναι έγκυρος ή έχει λήξει. Ζητήστε από τον διαχειριστή του ιστότοπου να σας προσκαλέσει ξανά.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Καλώς ήρθατε! Επιλέξτε τον κωδικό πρόσβασης για τον λογαριασμό στον οποίο σας προσκάλεσαν και συνδεθείτε με το όνομα χρήστη από το email.",
+    "Saving…": "Αποθήκευση…",
+    "Save password": "Αποθήκευση κωδικού πρόσβασης"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Μετατροπή WordPress ACF κείμενο",
@@ -4754,7 +4760,9 @@
     "{count} accounts were signed out.": {
       "one": "{count} λογαριασμός αποσυνδέθηκε.",
       "other": "{count} λογαριασμοί αποσυνδέθηκαν."
-    }
+    },
+    "Invited {username} by email": "Ο χρήστης {username} προσκλήθηκε με email",
+    "Sent {username} a password reset link": "Στάλθηκε στον χρήστη {username} σύνδεσμος επαναφοράς κωδικού πρόσβασης"
   },
   "features/users/notification-messages": {
     "Notifications": "Ειδοποιήσεις",
@@ -4989,7 +4997,25 @@
     "Signed out of {count} other sessions.": {
       "one": "Έγινε αποσύνδεση από {count} άλλη συνεδρία.",
       "other": "Έγινε αποσύνδεση από {count} άλλες συνεδρίες."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Αυτός ο διακομιστής δεν στέλνει email λογαριασμών, οπότε ορίστε έναν πρώτο κωδικό πρόσβασης.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Δημιουργήστε λογαριασμό για έναν συνάδελφο. Προσκαλέστε τον με email να επιλέξει μόνος του κωδικό πρόσβασης ή ορίστε έναν πρώτο κωδικό και δώστε του τον μέσω ιδιωτικού καναλιού.",
+    "First sign-in": "Πρώτη σύνδεση",
+    "Email an invitation to choose a password": "Αποστολή πρόσκλησης με email για επιλογή κωδικού πρόσβασης",
+    "Set a first password now": "Ορισμός πρώτου κωδικού πρόσβασης τώρα",
+    "Email (required)": "Email (υποχρεωτικό)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Ο σύνδεσμος πρόσκλησης λειτουργεί για 72 ώρες. Σε αυτή τη διεύθυνση στέλνονται και οι σύνδεσμοι επαναφοράς κωδικού πρόσβασης.",
+    "Enter one email address such as name@example.org.": "Εισαγάγετε μία διεύθυνση email, για παράδειγμα name@example.org.",
+    "Add user and send invitation": "Προσθήκη χρήστη και αποστολή πρόσκλησης",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Ο χρήστης προστέθηκε. Το email πρόσκλησης είναι καθ' οδόν· ο σύνδεσμός του λειτουργεί για 72 ώρες.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Στείλτε σύνδεσμο επαναφοράς κωδικού πρόσβασης στη διεύθυνση ανάκτησης αυτού του λογαριασμού. Ο σύνδεσμος λειτουργεί μία φορά, για 30 λεπτά.",
+    "Reset link sent.": "Ο σύνδεσμος επαναφοράς στάλθηκε.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Ένας σύνδεσμος που στάλθηκε τα τελευταία 30 λεπτά εξακολουθεί να λειτουργεί. Ζητήστε από τον χρήστη να ελέγξει το email του.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Αυτός ο λογαριασμός δεν έχει διεύθυνση ανάκτησης. Ζητήστε από τον κάτοχό του να προσθέσει μία στο προφίλ του.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Αυτός ο διακομιστής δεν στέλνει email λογαριασμών. Ορίστε νέο κωδικό πρόσβασης με την εντολή pressprout user recover.",
+    "Could not send the reset link.": "Δεν ήταν δυνατή η αποστολή του συνδέσμου επαναφοράς.",
+    "Sending…": "Αποστολή…",
+    "Send password reset link": "Αποστολή συνδέσμου επαναφοράς κωδικού πρόσβασης"
   },
   "field-default": {
     "Enter valid text without null characters.": "Εισάγετε έγκυρο κείμενο χωρίς μηδενικούς χαρακτήρες.",
