@@ -17,7 +17,19 @@ func (a *API) authenticatorStatus(w http.ResponseWriter, r *http.Request, p acce
 		failure(w, err)
 		return
 	}
-	writeJSON(w, 200, map[string]bool{"enabled": enabled, "available": available})
+	status := struct {
+		Enabled   bool `json:"enabled"`
+		Available bool `json:"available"`
+		// RecoveryCodes counts the unused recovery codes of an enabled authenticator.
+		RecoveryCodes int `json:"recovery_codes_remaining"`
+	}{Enabled: enabled, Available: available}
+	if enabled {
+		if status.RecoveryCodes, err = a.identity.RecoveryCodesRemaining(r.Context(), p); err != nil {
+			failure(w, err)
+			return
+		}
+	}
+	writeJSON(w, 200, status)
 }
 
 func (a *API) beginAuthenticator(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -48,7 +60,7 @@ func (a *API) enableAuthenticator(w http.ResponseWriter, r *http.Request, p acce
 	if !decode(w, r, &in, 8<<10) {
 		return
 	}
-	err := a.identity.EnableAuthenticator(r.Context(), p, in.Password, in.Token, in.Code, httpserver.ClientIP(r).String())
+	codes, err := a.identity.EnableAuthenticator(r.Context(), p, in.Password, in.Token, in.Code, httpserver.ClientIP(r).String())
 	if limited, ok := errors.AsType[*access.RateLimitError](err); ok {
 		w.Header().Set("Retry-After", strconv.Itoa(int(limited.RetryAfter/time.Second)+1))
 		problem(w, 429, "rate-limit", "Too many sign-in attempts. Try again later.")
@@ -59,5 +71,38 @@ func (a *API) enableAuthenticator(w http.ResponseWriter, r *http.Request, p acce
 		return
 	}
 	a.setSession(w, "", time.Time{}, -1)
-	w.WriteHeader(http.StatusNoContent)
+	writeRecoveryCodes(w, codes)
+}
+
+// writeRecoveryCodes sends the codes the holder sees once. Like every desk
+// answer it is "private, no-store", so no cache keeps them.
+func writeRecoveryCodes(w http.ResponseWriter, codes []string) {
+	writeJSON(w, http.StatusOK, map[string][]string{"recovery_codes": codes})
+}
+
+// replaceRecoveryCodes gives the holder new recovery codes after the password
+// and a fresh authenticator code; the old ones stop working.
+func (a *API) replaceRecoveryCodes(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	var in struct {
+		Password string `json:"password"`
+		Code     string `json:"code"`
+	}
+	if !decode(w, r, &in, 8<<10) {
+		return
+	}
+	codes, err := a.identity.ReplaceRecoveryCodes(r.Context(), p, in.Password, in.Code, httpserver.ClientIP(r).String())
+	if limited, ok := errors.AsType[*access.RateLimitError](err); ok {
+		w.Header().Set("Retry-After", strconv.Itoa(int(limited.RetryAfter/time.Second)+1))
+		problem(w, 429, "rate-limit", "Too many sign-in attempts. Try again later.")
+		return
+	}
+	if errors.Is(err, access.ErrCredentials) {
+		problem(w, http.StatusForbidden, "password-check", "Check your password and authenticator code and try again.")
+		return
+	}
+	if err != nil {
+		accountChangeFailure(w, err)
+		return
+	}
+	writeRecoveryCodes(w, codes)
 }

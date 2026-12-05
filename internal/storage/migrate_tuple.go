@@ -411,6 +411,8 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		return d.dropEmptyManagedTable("wordpress_event_feed_imports", "retained WordPress Event feed data requires a verified pre-update backup")
 	case "-- require_empty_wordpress_event_feed_identities":
 		return d.dropEmptyManagedTable("wordpress_event_feed_identities", "retained WordPress Event feed data requires a verified pre-update backup")
+	case "-- require_empty_site_user_recovery_codes":
+		return d.dropEmptyManagedTable("site_user_recovery_codes", "reset the authenticators that have recovery codes before downgrading")
 	case "-- require_empty_site_user_totp":
 		return d.dropEmptyManagedTable("site_user_totp", "disable enrolled TOTP factors before downgrading")
 	case "-- require_empty_media_texts":

@@ -625,6 +625,8 @@ try {
                 docker exec $containerID sh -ec $version
                 if ($LASTEXITCODE -ne 0) { throw "Could not identify the server version for $imageName." }
                 Invoke-ManagedDatabaseContract storage.test TestUserTOTPContract -Required
+                Invoke-ManagedDatabaseContract storage.test TestUserRecoveryCodesContract -Required
+                Invoke-ManagedDatabaseContract httpapi.test TestRecoveryCodesHTTPContract -Required
                 Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryContract
                 Invoke-ManagedDatabaseContract storage.test TestAccountInvitationContract
                 Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryRestoreContract
@@ -1099,6 +1101,8 @@ try {
                     Invoke-ManagedDatabaseContract app.test TestSelfAccountExportHTTPContract
                     Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestAccountInvitationContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestUserRecoveryCodesContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestRecoveryCodesHTTPContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryRestoreContract -Required
                     Invoke-ManagedDatabaseContract app.test TestPasswordRecoveryHTTPAndSMTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestAccountErasureCLIContract

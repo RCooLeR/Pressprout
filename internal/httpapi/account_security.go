@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
 	"errors"
 	"math"
@@ -12,6 +13,7 @@ import (
 
 	"pressprout/internal/access"
 	"pressprout/internal/httpserver"
+	"pressprout/internal/storage"
 )
 
 // The holder's own sign-in settings on the profile screen: password, the
@@ -147,6 +149,37 @@ func (a *API) endOtherSessions(w http.ResponseWriter, r *http.Request, p access.
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]int64{"ended": ended})
+}
+
+// endAccountSession ends one other session of the account, named by the ID the
+// session list gave it. This session ends by signing out instead.
+func (a *API) endAccountSession(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	current, ok := a.currentSessionDigest(w, r)
+	if !ok {
+		return
+	}
+	id := r.PathValue("id")
+	sessions, err := a.store.UserSessions(r.Context(), a.siteID, p.UserID)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	for _, session := range sessions {
+		if subtle.ConstantTimeCompare([]byte(accountSessionID(session.Digest)), []byte(id)) != 1 {
+			continue
+		}
+		if session.Digest == current {
+			problem(w, http.StatusConflict, "current-session", "Sign out to end this session.")
+			return
+		}
+		if err := a.store.RevokeOwnUserSession(r.Context(), a.siteID, p.UserID, session.Digest); err != nil && !errors.Is(err, storage.ErrNotFound) {
+			failure(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	problem(w, http.StatusNotFound, "not-found", "The session has already ended.")
 }
 
 func (a *API) accountFederation(w http.ResponseWriter, r *http.Request, p access.Principal) {
