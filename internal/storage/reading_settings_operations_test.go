@@ -119,7 +119,7 @@ func TestReadingSettingsOperationsContract(t *testing.T) {
 	now = sharedMCPClock
 	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("reading-config")))
 	must(err)
-	oauth := issueAnalyticsOAuth(t, ctx, s, admin, config, "admin:read admin:write", "getReadingSettings", "setReadingSettings")
+	oauth := issueAnalyticsOAuth(t, ctx, s, admin, config, "getReadingSettings", "setReadingSettings")
 	a, err := s.LookupRemoteMCPOperation(ctx, oauth.authority, "setReadingSettings")
 	must(err)
 	changed, err := s.WriteOperationReadingSettings(ctx, a, host, 1, input)
@@ -143,7 +143,7 @@ func TestReadingSettingsOperationsContract(t *testing.T) {
 	if current.Version != 2 || current.PostsPerPage != 8 {
 		t.Fatal("expired issuing grant committed Reading save")
 	}
-	must(s.RevokeRemoteMCP(ctx, contractSite, admin.ActorID, oauth.id, admin.SessionDigest))
+	must(s.RevokeAgentConnection(ctx, admin, oauth.id))
 	denied(s.FenceOperationRelease(ctx, changed.Release))
 	key.Operation = "getReadingSettings"
 	release, err := s.PrepareSiteOperation(ctx, key, key.Operation)

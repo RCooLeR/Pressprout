@@ -36,7 +36,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Each operation needs one capability. Reading and previewing drafts, including revision history, come with content, SEO or publishing; saving article content needs content. A key with only SEO reads drafts and saves SEO fields, but cannot save article content. Choosing images while writing needs media or draft reading. Keys do not authorize MCP tools."
+                    "text": "Each operation needs one capability. Reading and previewing drafts, including revision history, come with content, SEO or publishing; saving article content needs content. A key with only SEO reads drafts and saves SEO fields, but cannot save article content. Choosing images while writing needs media or draft reading. A key can also serve an MCP client that cannot do OAuth; see Use a key with an MCP client."
                   }
                 ]
               }
@@ -291,6 +291,84 @@
         }
       },
       {
+        "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Use a key with an MCP client"
+        }
+      },
+      {
+        "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Some agents cannot do OAuth and send only fixed headers, such as the GitHub Copilot cloud agent. Such a client can call the site's remote MCP address, your desk address followed by "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization: Bearer <key>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " when remote MCP is configured. Over MCP a key reads and makes draft-only changes: creating and saving drafts, creating translations, restoring a revision as a draft, draft SEO and private focus, review requests and comments, drafts from form submissions, and private media uploads, imports and image generation when the key holds "
+                  },
+                  {
+                    "type": "text",
+                    "text": "media",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " without a language."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A key never publishes, unpublishes, schedules or trashes, never changes settings, menus, taxonomy, discussion or roles, and cannot ask for publication approval. Create the key with an expiry no more than 30 days after creation. A longer key keeps working over HTTP but is refused over MCP. Your current role still limits every call, and a key never holds the Connect AI agents capability. Prefer an agent connection for any agent that supports OAuth."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
         "type": "core.heading",
         "version": 1,
@@ -505,7 +583,7 @@
       }
     ]
   },
-  "facts_sha256": "cbc745a929b4432977098009137c662e925aeaeb12bdc8f9b5260e3be2709bbf",
+  "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
   "title": "Give a server integration a subset of your capabilities",
   "topic_id": "api.integration-keys"
 }

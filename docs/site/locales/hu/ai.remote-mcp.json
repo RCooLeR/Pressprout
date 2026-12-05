@@ -1,569 +1,1381 @@
 {
-  "status": "draft",
-  "locale": "hu",
-  "title": "Cikkek vagy elemzések MCP-n keresztül",
-  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "hu",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "3b45f6db-228b-4d55-8c29-01e12e4d56c5",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "3e513326-4698-4384-b38d-bf110eb037cc",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "A cikkek és az elemzések külön hozzáférése"
-        }
-      },
-      {
-        "id": "66b4e9a6-7ca7-4888-829a-2e2702577b53",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Cikk megosztásakor: "
-                  },
-                  {
-                    "type": "text",
-                    "text": "A távoli MCP-kapcsolat egy előre regisztrált nyilvános ügyfélnek hozzáférést ad egyetlen mentett cikkhez. A jóváhagyó felhasználó választja ki; a kapcsolat ehhez a cikkhez és az ellenőrzött aktuális verzióhoz kötődik. Nem választhat másik cikket, nem hozhat létre vagy fordíthat tartalmat, nem állíthat vissza verziót, és nem publikálhat. Ez nem teljes Desk-adminisztráció, személyes API-kulcs pedig nem használható a "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " végponton."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A cikkmegosztás külön mód. Külső módosítás csak a kiválasztott cikkhez kötött engedélyt érvényteleníti; az elemzési kapcsolat nem kötődik cikkhez."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "1033b5d4-35a2-4251-93c9-19f28b1608e7",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "A korábbi jogosultságok változatlanok"
-        }
-      },
-      {
-        "id": "30aaf15c-9403-455b-800b-1ff153f0a82f",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A "
-                  },
-                  {
-                    "type": "text",
-                    "text": "read_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " és "
-                  },
-                  {
-                    "type": "text",
-                    "text": "list_cover_images",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " eszközök, valamint a szöveg, SEO és megfelelő borítóképek korábbi, kifejezett megosztási választásai továbbra is ugyanúgy működnek. Ezekből nem következik teljes olvasási vagy mentési jog. A szerkesztő csak olyan jogosultságokat hagyhat jóvá, amelyeket az ügyfél ténylegesen kért."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "7ff266c2-d871-40d3-8f74-7a204c4db716",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "A bekapcsolás az üzemeltető feladata"
-        }
-      },
-      {
-        "id": "71a0ac41-b261-43bd-b7ae-77624d3640cb",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A JSON-konfigurációban regisztrálja az issuert, a resource-t és a nyilvános klienst. A selected-field eszközökhöz hagyja false értéken a shared_article_operations és shared_article_history beállítást. Teljes olvasás és piszkozatmentés felkínálásához kapcsolja true értékre a shared_article_operations beállítást; előzményekhez mindkettőt true értékre kell állítani. Először futtassa a pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\" parancsot, és jegyezze fel a generációt. Ezután a pontos generációval hajtsa végre a remote-mcp configure --site-id \"$PRESSPROUT_SITE_ID\" --expected-generation GENERATION --config-file CONFIG_FILE parancsot. Minden MCP-kérést kiszolgáló folyamatot indítson újra úgy, hogy a serve --remote-mcp-config-file CONFIG_FILE a felülvizsgált fájlt használja. A telepítés vagy indítás nem aktiválja automatikusan a beállításokat. Minden konfigurációs módosítás előrelépteti a generációt, és érvényteleníti a régi függő kéréseket és engedélyeket."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "6ee1f75a-3aa8-4b3b-9878-7a5f7cd4a41c",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Előre regisztrált, kompatibilis ügyfél"
-        }
-      },
-      {
-        "id": "6b646fab-5f57-4cd2-a890-dd8e6f2a73f0",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A hitelesítés csak az üzemeltető által előre regisztrált nyilvános ügyfelekkel működik. Az issuer és resource a Desk admin-originjét és a rögzített "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/oauth",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " és "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " útvonalat használja. A redirect URI-nak pontosan egyeznie kell; loopback címnél a port is része az egyezésnek. Az authorization code folyamathoz "
-                  },
-                  {
-                    "type": "text",
-                    "text": "S256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PKCE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " szükséges. Nincs dinamikus regisztráció, ügyfélmetaadat-felderítés, refresh token vagy tetszőleges callback port, és nem garantált minden MCP-ügyfél támogatása."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "af8cb925-a124-46be-955d-e5f07924b587",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "A jóváhagyás a jelenlegi jogokhoz kötött"
-        }
-      },
-      {
-        "id": "8c4510d1-a170-4c89-b6b4-7048b1972c31",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A teljes olvasás és mentés választása alapértelmezés szerint kikapcsolt. A Deskben a megfelelő jogosultságú felhasználó ellenőrzi a kliens nevét, fiókját, resource-át és callbackjét, majd kiválasztja a mentett cikket és annak aktuális verzióját. A kliensnek külön kell kérnie az article:full-read és article:save jogosultságot; a mentéshez teljes olvasás is kell. A csak olvasási jogú felhasználó teljes olvasást és előzményeket jóváhagyhat, mentést vagy szerkesztési jogosultságot igénylő régi műveletet nem. History-hozzáféréshez a konfigurációban a shared_article_history is legyen engedélyezve, a kliens kérje az article:full-read és article:history hatókört, a felhasználó pedig mindkettőt hagyja jóvá. Régi legacy, full-read vagy save engedély nem ad automatikusan history-hozzáférést."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "98defec7-54b0-4b44-aeea-adbc950a2559",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Piszkozat olvasása és mentése"
-        }
-      },
-      {
-        "id": "33b0d44f-210b-4a97-94ea-fbad21e847b7",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A get_saved_article eszközt üres {} bemenettel hívja: a kapcsolathoz már hozzá van kötve a kiválasztott cikk. A válasz egy TextContent elem; a benne lévő JSON article és etag mezőt tartalmaz. Tartsa együtt a teljes, a szerkesztési jogosultságok szerint látható piszkozatot és az idézőjeleket is tartalmazó erős ETag-et. Olvasáskor az etag aktuális előfeltétel, history-válaszból nem vehető át."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Mentési engedéllyel készítse elő a teljes szerkeszthető piszkozatot: módosítsa a kívánt mezőt, a többi módosítható adatot – például törzset, slugot, taxonómiát, mezőértékeket, elrendezést, kiemelt képet és modul-felülírásokat – őrizze meg, majd a teljes draft bemenetet küldje a save_draft eszközzel. Az if_match értékébe az olvasás pontos, idézőjeles ETag-je kerüljön. A natív mező- és elrendezés-ellenőrzések érvényesek; a mentés piszkozatot módosít, nem publikál. Siker után ugyanazon kapcsolaton olvassa vissza az eredményt; a kapcsolat a saját mentését követni tudja, és a kifejezetten megadott előzményjogot megtartja. Másik Desk-módosítás vagy kapcsolati mentés új jóváhagyást igényel. Bizonytalan válasz esetén először olvassa vissza az aktuális állapotot; ne próbálja automatikusan újra a mentést."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "946ddcac-be40-4e11-9d40-1c953b0c9dca",
-        "type": "core.paragraph",
-        "version": 1,
-        "attrs": {
-          "text": "Miután a felhasználó külön jóváhagyta az article:full-read és article:history jogosultságot, a kiválasztott cikkhez használja a list_article_revisions és get_article_revision eszközöket; egyik sem fogad article ID-t. A list_article_revisions például a {\"limit\":5} bemenettel hívható meg, és a legújabb összefoglalókkal kezd. A folytatáshoz a visszaadott next értéket kizáró before értékként küldje vissza. A before legyen pozitív, a limit 1–100 közötti; alapértelmezése 20. A listában szereplő pozitív revision értéket adja át a get_article_revision eszköznek. A legújabb megőrzött változat a jelenlegi piszkozatot is tartalmazhatja. A szerver a tárolt pillanatképet az aktuális séma és a mezők megtekintésére vonatkozó jelenlegi jogosultságok szerint szűri. Az előzményadatban nincs élő piszkozat-ETag, és az eszközök nem állítanak vissza vagy tesznek közzé változatot."
-        }
-      },
-      {
-        "id": "f8451615-fc74-458e-a85a-0b102b772a81",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Mezők és hivatkozások korlátai"
-        }
-      },
-      {
-        "id": "0ce017e1-e0da-497b-9ea3-6c591c4ad1f8",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A teljes olvasás csak a cikk native API-ja által engedélyezett mezőket mutatja. A rejtett mezők és a privát média továbbra sem érhető el; privát médiaválasztó nem kerül be. Új hivatkozásnak a kiválasztott cikk jogosultsági körén belül kell maradnia akkor is, ha a jóváhagyó másutt szélesebb joggal rendelkezik. A változatlan hivatkozásokra a natív piszkozat-szabályok vonatkoznak."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "fdf88778-7302-4a2b-825b-d8099672ecec",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Lejárat, kijelentkezés és visszaállítás"
-        }
-      },
-      {
-        "id": "38515e0e-ff29-45d6-8e8f-b5ebddc39686",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A függő jóváhagyási kérés öt perc, az authorization code legfeljebb egy perc, a kapcsolat pedig legfeljebb tizenöt perc után jár le, illetve korábban a Desk-munkamenettel. Kijelentkezés, jogosultságváltozás, visszavonás, lejárat, visszaállítás vagy új konfigurációs generáció előbb is megszüntetheti a hozzáférést. Refresh token nincs. A távoli kapcsolat letiltásához futtassa a pressprout remote-mcp disable --site-id \"$PRESSPROUT_SITE_ID\" --expected-generation CURRENT_GENERATION parancsot a jelenlegi generációval; letiltott webhely újraindítása előtt távolítsa el a serve kapcsolót, vagy tudatosan konfiguráljon új generációt. A native restore kikapcsolja az MCP-konfigurációt; az üzemeltetőnek ellenőriznie és kifejezetten újra beállítania kell."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "c789a600-4f35-4390-9623-0363b7b17cef",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Átvitel és kapacitás"
-        }
-      },
-      {
-        "id": "acb9bd65-9975-4fec-b8fa-55e233277865",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A végpont stateless Streamable HTTP-t használ. Támogatja a "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2024-11-05",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-03-26",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-06-18",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " és "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-11-25",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " protokollverziót, valamint a "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2026-07-28",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " server, discovery és metadata szemantikáját. Ez nem jelent minden ügyfélre vonatkozó kompatibilitási ígéretet. Régi transportok, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "SSE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " GET/DELETE és állapottartó munkamenetek nem támogatottak."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A kérések és native dokumentumok mérete, a feldolgozási idő és a framing korlátozott. A túlméretes vagy kétértelműen visszatükrözött metaadat elutasításra kerül, jogosulatlan kérés pedig nem indít nagy cikkolvasást. Folyamatonként egy aktív hely van nagy native payload számára. Egy majdnem maximális escaped válasz szintetikus terhelési tesztje körülbelül "
-                  },
-                  {
-                    "type": "text",
-                    "text": "1 GiB",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " csúcsot ért el. Tervezzen be további memóriát; a teljes SDK, adatbázis és böngésző csúcsterhelése nem ismert. Az egyetlen hely csak az egyidejűséget korlátozza."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "e5a047bc-d9c2-46e1-8ea3-01057a5125a0",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "text": "Hibaelhárítási ellenőrzések",
-          "level": 2
-        }
-      },
-      {
-        "id": "507ba98e-032e-4c87-8055-f69df9ba338c",
-        "type": "core.paragraph",
-        "version": 1,
-        "attrs": {
-          "text": "Ha a hitelesítés vagy az engedélyezés sikertelen, ellenőrizze, hogy minden szolgáló folyamat ugyanazt az aktív konfigurációs fájlt és generációt használja. Hasonlítsa össze az issuer és resource értékét a Desk HTTPS eredetével, a pontosan regisztrált redirect URI-t – loopbacknél a portot is –, az S256 PKCE támogatást, a kért hatóköröket és a jóváhagyó aktuális jogait. Ha egy eszköz hiányzik, külön ellenőrizze a három döntést: üzemeltetői konfiguráció, klienskérés és felhasználói hozzájárulás. A régi SSE GET/DELETE és állapottartó kliensek nem kompatibilisek; a végpont állapotmentes Streamable HTTP-t használ. Terhelési hibánál vegye figyelembe, hogy folyamatonként egy nagy natív payload futhat, és a szintetikus majdnem maximális válasz kb. 1 GiB memóriát ért el; egyetlen nagy kéréshez is hagyjon jelentős headroomot."
-        }
-      },
-      {
-        "id": "1f6b85cf-8080-4014-84fe-90557e945a8d",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Pontos elemzési műveletek jóváhagyása"
-        }
-      },
-      {
-        "id": "4d0a8a7f-e2e9-4d45-9e55-381eafb23d3d",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Az elemzés a független shared_site_operations beállítást és teljes webhelyre szóló, cikkválasztás nélküli kapcsolatot használ. Kérjen admin:read, admin:write vagy admin:transfer engedélyt; minden választás alapértelmezés szerint ki van kapcsolva, külön jóváhagyandó, rögzíti a pontos ID-ket és verziókat, és nem keverhető article:* scope-okkal. Nyolc eszköz szolgál jelentésre. getAnalyticsSettings/setAnalyticsSettings setting és etag mezőt ad vissza; íráskor enabled, not_found_monitor és if_match kell. Elavult írás conflict:true értéket és aktuális etaget ad. exportAnalytics strukturált report/from/to/columns/rows/total_rows/total_csv_bytes/next adatokat ad; alapértelmezés days, a mai nappal bezárólag az utolsó 30 webhely-naptári nap és limit 100. Folytatáskor next a cursor, kezdeti szűrők nélkül. Oldalanként 1–100 sor és 64 KiB cella, összesen 100 000 sor és 16 MiB. Az oldalak élő adatokat olvasnak; a HTTP-export CSV."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A beállításokhoz a tulajdonosnak teljes webhelyre szóló operátori joga szükséges."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A jelentési eszközök: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Jelentésekhez a tulajdonosnak teljes webhelyre szóló operator/editor/publisher joga vagy draft-read és edit vagy publish jogosultságú egyéni, teljes webhelyes szerepköre kell. Korlátozott fiókok, fordítók és általános piszkozatolvasók nem felelnek meg. A beállítások olvasásához és módosításához a tulajdonosnak teljes webhelyre szóló operátornak kell lennie."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "topic_id": "ai.remote-mcp"
+    "attrs": {
+     "level": 2,
+     "text": "Döntse el, hogyan csatlakozik a kliens"
+    }
+   },
+   {
+    "id": "8db9959c-6877-4bae-934f-f05a8b089f40",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Használjon ügynökkapcsolatot, ha valaki a saját ügynökéhez adja hozzá a webhelyet, például Claude, Claude Code, Codex, GitHub Copilot VS Code-ban vagy Antigravity esetén. Az ügynök az illető aktuális szerepkörével működik, az általa megadott hatókörökre korlátozva. Személyes integrációs kulcsot csak olyan ügynökhöz használjon, amely nem tud OAuth-ot, és statikus fejlécet küld; olvashat és menthet piszkozatokat, de soha nem tehet közzé. Kijelölt cikk megosztását akkor használja, ha az asszisztensnek egyetlen mentett cikket kell látnia, és semmi mást."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Az ügynökkapcsolathoz három dolog kell: a webhelykapcsoló be van kapcsolva, a személy szerepköre rendelkezik a Connect AI agents jogosultsággal, és az ügynök engedélyezett. Tekintse át, milyen adatokat és műveleteket küldhet az ügynök a modelljének. Az egyes ügynökök lépésenkénti beállítása a Csatlakoztassa az ügynökét útmutatóban található."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "d2697184-b9ca-46a1-b52a-8274b06148de",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Kliens engedélyezése"
+    }
+   },
+   {
+    "id": "4433812a-c070-4f92-bd5b-d8e0d419e6ff",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A legtöbb ügynök client ID metaadat-dokumentummal azonosítja magát, így regisztrációra nincs szükség. Egy adminisztrátor a Beállítások, Ügynökbeállítások, Engedélyezett ügynökhosztok alatt engedélyezi az ügynök hosztját. Az engedélyezési oldal megnevezi a hosztot, ha az még nincs engedélyezve. Bármely, https client ID metaadat-dokumentummal rendelkező ügynök engedélyezése lehetséges, de nem ajánlott."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ha saját maga akar klienst regisztrálni, vegye fel az üzemeltetés konfigurációs fájljába a pontos HTTPS átirányítási URI-kkal. A "
+         },
+         {
+          "type": "text",
+          "text": "native",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " jelölésű kliens bármely porton használhatja loopback átirányításait ("
+         },
+         {
+          "type": "text",
+          "text": "127.0.0.1",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "[::1]",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " vagy "
+         },
+         {
+          "type": "text",
+          "text": "localhost",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "), ami a parancssori ügynököknek megfelel. A kibocsátó az adminisztrációs eredet kiegészítve "
+         },
+         {
+          "type": "text",
+          "text": "/oauth",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "-tal, a védett erőforrás pedig ugyanez az eredet kiegészítve "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "-vel. Minden kliens nyilvános, és az authorization-code folyamatot használja S256 PKCE-vel. A dinamikus regisztráció nem érhető el. A távoli protokoll elutasítja a más eredetű böngésző-JavaScriptből érkező kéréseket; a böngésző azonban továbbra is navigálhat az engedélyezési oldalra, majd vissza a visszahívásra."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "566a5d69-386d-4c7a-98f8-c0f77b58352e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Az átnézett konfiguráció aktiválása"
+    }
+   },
+   {
+    "id": "84a4ed43-2f76-4d46-bf0a-e66237a23b0b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Mentse a kibocsátót, az erőforrást és az esetleges regisztrált klienseket az üzemeltetés JSON konfigurációs fájljába. A "
+         },
+         {
+          "type": "text",
+          "text": "clients",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " lista lehet üres. Az ügynökhatókörök, a frissítő tokenek és a client ID metaadat-dokumentumok mindig elérhetők. A megosztott cikk eszközeihez állítsa a "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " értékét true-ra a teljes olvasás és piszkozatmentés felkínálásához, és állítsa be a "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " értéket is az előzmények felkínálásához. Az eltávolított "
+         },
+         {
+          "type": "text",
+          "text": "shared_site_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " beállítás már nem fogadható el; az azt tartalmazó fájlt elutasítjuk."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Futtassa a "
+         },
+         {
+          "type": "text",
+          "text": "pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\"",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " parancsot. Olvassa le a generációját, majd pontosan ezt a generációt használja a "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp configure --expected-generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " és a "
+         },
+         {
+          "type": "text",
+          "text": "--config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " kapcsolóval. Indítson újra minden kiszolgáló folyamatot az átnézett fájllal, amelyet a "
+         },
+         {
+          "type": "text",
+          "text": "serve --remote-mcp-config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " kapcsolónak ad át. Indításkor ellenőrzi a rendszer az aktív konfiguráció ujjlenyomatát. Az újrakonfigurálás, akár egy korábbi fájlra is, növeli a generációt, és érvényteleníti a régi kéréseket, megadott jogosultságokat és ügynökkapcsolatokat."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "082131ef-95ca-4d7c-82c6-2e6701c3f84b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Az ügynökkapcsolatok bekapcsolása"
+    }
+   },
+   {
+    "id": "3a9f7f76-5e5d-404c-81ca-faf13d2f4ab4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A konfiguráció önmagában nem engedi, hogy bárki csatlakozzon. A Desk-ben az adminisztrátor megnyitja a Beállítások, Ügynökbeállítások oldalt, és bekapcsolja a Let agents connect kapcsolót. Új webhelyen ki van kapcsolva. Csak a settings jogosultságú felhasználó módosíthatja, és a kikapcsolása minden kapcsolatot a következő hívásnál leállít."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ugyanitt adja hozzá az Engedélyezett ügynökhosztok alatt azoknak az ügynököknek a hosztját, amelyek client ID metaadat-dokumentummal azonosítják magukat. Kisbetűs hosztneveket használjon, például "
+         },
+         {
+          "type": "text",
+          "text": "example.com",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", legfeljebb 32-t. Ezután adja meg a Connect AI agents jogosultságot minden olyan szerepkörnek, amelynek ügynököket kell csatlakoztatnia. A beépített admin szerepkör rendelkezik vele; az editor, a publisher és a translator nem. Ez a jogosultság soha nem OAuth-hatókör, és soha nem része a személyes kulcsnak."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "050dbf8c-a443-4db6-8775-89cfe974aac3",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ügynök csatlakoztatása és hatókörök kiválasztása"
+    }
+   },
+   {
+    "id": "f0618b1e-2975-4b37-a1c2-e4177f85fb28",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A felhasználó hozzáadja a webhely "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " címét az ügynökéhez. Az ügynök megnyit egy engedélyezési oldalt, amely a Desk-hez vezet. A felhasználó bejelentkezik, és látja az ügynök nevét, hogyan azonosította magát, hová tér vissza (megjegyzéssel, ha ez a saját számítógépén lévő helyi cím), a kért hatóköröket és az élettartamot. A hatókörök a területi jogosultságok: "
+         },
+         {
+          "type": "text",
+          "text": "content",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "seo",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "menus",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "taxonomy",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "discussion",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "forms",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "themes",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "downloads",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "users",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " és "
+         },
+         {
+          "type": "text",
+          "text": "settings",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". A képernyő csak azokat a hatóköröket engedélyezi, amelyeket a felhasználó szerepköre megadhat, és egyiket sem jelöli ki. A felhasználó választ és jóváhagy. A függőben lévő kérés öt perc után, az engedélyezési kód egy perc után lejár."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Minden hívásnál az ügynök csak azt teheti, amit a felhasználó aktuális szerepköre és a megadott hatókörök egyaránt megengednek, a felhasználó nyelvi korlátján belül. A szerepkörváltozás, az eltávolított jogosultság vagy a szűkített nyelv a következő hívásra érvényesül, és a kapcsolat által nem használható eszközök nincsenek felsorolva. A frissítés kevesebb hatókört is megnevezhet, ami véglegesen szűkíti a kapcsolatot."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "bbfa41cd-2a65-4e53-a286-7198093657ed",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ügynökkapcsolat lezárása vagy megújítása"
+    }
+   },
+   {
+    "id": "b32e9aa1-c1ef-4635-a56b-128a762b9bb2",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A kapcsolat a jóváhagyástól számítva legfeljebb nyolc óráig tart, a frissítésekkel együtt. A hozzáférési token legfeljebb 15 percig él. Minden frissítés lecseréli a frissítő tokent, és egy már felhasznált frissítő token bemutatása az egész kapcsolatot visszavonja. A kapcsolat akkor is véget ér, ha a felhasználó kijelentkezik a desk-ből vagy mindenhonnan, ha a felhasználó hitelesítő adatai vagy szerepköre megváltoznak, ha a felhasználó vagy egy felhasználókezelő visszavonja, ha a webhelykapcsolót kikapcsolják vagy az ügynök hosztját eltávolítják, valamint ha a konfiguráció generációja megváltozik vagy biztonsági mentést állítanak vissza."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A Desk Connected agents képernyője felsorolja a felhasználó kapcsolatait hatókörökkel, állapottal és utolsó használattal, és visszavonja őket. A users jogosultságú felhasználó a webhely összes kapcsolatát látja. Egy felhasználónak 25, egy webhelynek 1000 élő kapcsolata lehet. A folytatáshoz a kapcsolat megszűnése után a felhasználó újra csatlakozik."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3826a8e0-2497-41d8-9954-b6d02711d66f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Közzétételi kérés áttekintése"
+    }
+   },
+   {
+    "id": "d29239bf-c8e0-45a4-b2f2-2db8bef089d7",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Amikor egy ügynök a "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "unpublish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "schedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "cancelSchedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " vagy "
+         },
+         {
+          "type": "text",
+          "text": "trashArticle",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " műveletet hívja, még semmi nem fut le. Az eszköz "
+         },
+         {
+          "type": "text",
+          "text": "{\"status\":\"pending\",\"request_id\":...}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " választ ad, és a kérés megjelenik a Desk jóváhagyási postafiókjában. Az ügynök a "
+         },
+         {
+          "type": "text",
+          "text": "get_approval_request",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " eszközzel ellenőrizheti, amely "
+         },
+         {
+          "type": "text",
+          "text": "pending",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "approved",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "rejected",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "failed",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " vagy "
+         },
+         {
+          "type": "text",
+          "text": "expired",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " állapotot jelent."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A kérést az a személy hagyja jóvá vagy utasítja el, aki rendelkezik a művelet jogosultságával a cikk nyelvére. A jóváhagyás a jóváhagyó saját jogosultságával és a kérés pontos argumentumaival futtatja a műveletet, így a felülvizsgálati jóváhagyás, a verzióellenőrzések és minden más szabály továbbra is érvényes. Ha a cikk a kérés óta megváltozott, a jóváhagyás sikertelen, és az ügynöknek újra kell kérnie. A kérés hét napig vár. Egy felhasználókezelő engedélyezheti egy kapcsolatnak a közvetlen közzétételt a Connected agents oldalon az Allow publishing without approval beállítással; a felhasználónak ettől még szüksége van a publish jogosultságra és hatókörre."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "c9e6e786-22cf-4845-9c66-86b052af8c5a",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Az ügynökeszközök használata"
+    }
+   },
+   {
+    "id": "5288e040-87c6-4007-8d62-06afbefda6c3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Az ügynökkapcsolat a "
+         },
+         {
+          "type": "text",
+          "text": "get_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " és a "
+         },
+         {
+          "type": "text",
+          "text": "save_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " eszközt kínálja minden olyan cikkhez, amelyet a felhasználója olvashat és szerkeszthet. A mentés soha nem tesz közzé. Az ügynök által mentett változatok az ügynököt mutatják, amint a felhasználója nevében jár el, például Claude, on behalf of Olena, és a változatösszefoglalók tartalmazzák az "
+         },
+         {
+          "type": "text",
+          "text": "editor",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " és az "
+         },
+         {
+          "type": "text",
+          "text": "agent_name",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " mezőt."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A médiaeszközök: "
+         },
+         {
+          "type": "text",
+          "text": "upload_media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " legfeljebb 2 MiB-os, base64-ként küldött fájlokhoz, "
+         },
+         {
+          "type": "text",
+          "text": "import_media_from_url",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " nyilvános http vagy https fájlokhoz legfeljebb 32 MiB-ig (a privát hálózati címeket és az átirányításokat elutasítja), valamint ha a képgenerálás be van állítva, "
+         },
+         {
+          "type": "text",
+          "text": "create_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "get_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " és "
+         },
+         {
+          "type": "text",
+          "text": "cancel_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Ezekhez "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " hatókör és nyelvi korlát nélküli kapcsolat kell, és a fájlok privát fájlként kerülnek a könyvtárba."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8c2cce66-4531-475e-abcb-45e5bff8c835",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "A tartalmat kezelje megbízhatatlanként"
+    }
+   },
+   {
+    "id": "3853bc1c-9b62-4a12-a2f4-5a1ab4bfcd91",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A piszkozattartalmat, a megjegyzéseket és az importált fájlokat kezelje megbízhatatlan adatként. A kapcsolat ismételten hívhat írási eszközt anélkül, hogy minden alkalommal megkérdezne egy személyt, ezért csak azokat a hatóköröket adja meg, amelyeket szándékozik."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "36416dfd-9e9e-4d74-87ef-ad17704e2362",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Személyes kulcs használata, ha az OAuth nem elérhető"
+    }
+   },
+   {
+    "id": "679246d0-f9b0-48f9-a968-ee61fccd18ed",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Az az ügynök, amely nem tud OAuth-ot, például a GitHub Copilot cloud agent, küldhet "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " fejlécet személyes integrációs kulccsal az "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " címre. Hozzon létre olyan kulcsot, amely 30 napon belül lejár, és csak az ügynök számára szükséges jogosultságokat tartalmazza. MCP-n keresztül a kulcs olvashat és csak piszkozatot érintő módosításokat végezhet: piszkozatok létrehozása és mentése, fordítások, piszkozatként visszaállított változatok, piszkozat-SEO, felülvizsgálati kérések és megjegyzések, piszkozatok űrlapbeküldésekből és privát médiafeltöltések, ha a kulcs "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " jogosultsággal rendelkezik nyelv nélkül."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A kulcs soha nem tesz közzé, nem von vissza közzétételt, nem ütemez és nem helyez a kukába, nem módosít beállításokat, menüket, taxonómiát, vitát vagy szerepköröket, és soha nem rendelkezik az ügynökjogosultsággal. A 30 napnál tovább élő kulcs HTTP-n továbbra is működik, de MCP-n elutasításra kerül. A tulajdonos aktuális szerepköre továbbra is korlátoz minden hívást. Ha az ügynök támogatja az OAuth-ot, inkább ügynökkapcsolatot válasszon."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "da363535-4dbd-424b-aa4a-486469d6d647",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Kijelölt cikk kérésének jóváhagyása"
+    }
+   },
+   {
+    "id": "754dc814-beea-444c-80a5-57b5fa37377b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Nyissa meg a klienssel az engedélyezési URL-jét. A nyitóoldal a Desk-hez vezet. Jelentkezzen be, ellenőrizze a kliens nevét, a fiókot, az erőforrást és a visszahívást, majd válassza ki a mentett cikket. Csak a kért mezőket vagy műveleteket jelölje ki, és hagyja jóvá. A teljes olvasás, a mentés és az előzmények külön választások, amelyek kezdetben ki vannak kapcsolva. A jóváhagyás az aktuális mentett változathoz és a szerkesztő Desk-munkamenetéhez kötődik."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A megosztott cikk kérése öt percig, az engedélyezési kód legfeljebb egy percig, a kapcsolat a jóváhagyástól legfeljebb 15 percig tart. A jóváhagyó Desk-munkamenet korábban is lejárhat. A kijelentkezés, a visszavonás, a jogosultság- vagy konfigurációváltozás vagy a visszaállítás korábban megszüntetheti a hozzáférést. Ezek a hozzáférési tokenek nem frissíthetők. A megosztott cikk kapcsolatának megtekintéséhez vagy visszavonásához nyissa meg a Desk-ben a Connected clients oldalt."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e020cdb8-633e-5b31-83e1-8d64d9c64a0b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Tudja, mit futtathat egy kapcsolat"
+    }
+   },
+   {
+    "id": "1a1a4e85-d441-5eb2-90de-c573790164ee",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A kapcsolat csak azokat az eszközöket sorolja fel, amelyek jogosultságával a felhasználó aktuális szerepköre és a megadott hatókörök egyaránt rendelkeznek. Egy jelentéskészítő asszisztens kaphat csak "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " hatókört, és egy későbbi szerepkörváltozás a következő hívásnál csökkenti a listát. Az egész webhelyre vonatkozó műveletekhez nyelvi korlát nélküli felhasználó is kell. Szerkesztői munkánál minden célnak meg kell felelnie a felhasználó aktuális natív jogainak. A "
+         },
+         {
+          "type": "text",
+          "text": "content_id",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " argumentum egy cikket jelöl ki; nem további engedély."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Az eszközök nevei megegyeznek az adminisztrációs API műveletazonosítóival. A "
+         },
+         {
+          "type": "text",
+          "text": "tools/list",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " és az egyes eszközök bemeneti sémája mutatja az ebben a kiadásban kínált eszközöket; a teljes adminisztrációs paritást még bővítik."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "14c908b7-4b5c-5696-93b5-d6bd3b1e85cb",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Az egyes eszközök nyilvános hatásának megértése"
+    }
+   },
+   {
+    "id": "712a6810-abc3-5fd1-a05e-b5e8ab07b28e",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A vitamoderálási és szabályeszközök azonnal módosíthatják a nyilvános megjegyzéseket. A beállításeszközök megőrzik natív ellenőrzésüket és verzióelőfeltételeiket. A privát médiaeszközök, a "
+         },
+         {
+          "type": "text",
+          "text": "listMedia",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " és a "
+         },
+         {
+          "type": "text",
+          "text": "listMediaVersions",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", csak metaadatokat mutatnak, nem védett bájtokat vagy előnézeteket. A SEO-olvasások nem adnak SEO-írási jogot."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "6b1e819d-fdbe-41a8-b4e7-5be2f92ee838",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Elutasított kapcsolat vagy elfoglalt hívás diagnosztizálása"
+    }
+   },
+   {
+    "id": "5b7617c5-d8e9-42ee-95d7-0d05563257cb",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ha egy ügynök nem tud csatlakozni, ellenőrizze sorrendben: a Let agents connect webhelykapcsoló be van kapcsolva, a felhasználó szerepköre rendelkezik a Connect AI agents jogosultsággal, és az ügynök engedélyezett. Az engedélyezési oldal megnevezi az ügynök hosztját, ha az nincs az engedélyezettek listáján. Hasonlítsa össze az aktív generációt és fájlt minden kiszolgáló folyamattal, és ellenőrizze a kibocsátót, az erőforrást, a pontos visszahívást, a kliens PKCE-támogatását és a felhasználó aktuális jogait. A hiányzó eszköz azt jelenti, hogy a felhasználó szerepköre vagy a megadott hatókörök nem fedik le, vagy hogy nyelvi korlát nélküli felhasználót igénylő műveletet nyelvi korláttal rendelkező felhasználó hív."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A végpont állapot nélküli Streamable HTTP-t használ. Támogatja a 2024-11-05, 2025-03-26, 2025-06-18 és 2025-11-25 protokollverziókat, valamint a 2026-07-28 kiszolgáló-, felderítési és metaadat-szemantikáját. Az SSE GET átvitel vagy az állapottartó kliens nem kompatibilis. A kiszolgáló folyamat egyszerre egy nagy natív adatmennyiséget fogad; hagyjon tartalékot az SDK-nak, az adatbázisnak és más terheléseknek még egyidejűség mellett is."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "440119c7-99fd-4b6f-bce1-a3c5a705bb39",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Az integráció letiltása vagy helyreállítása"
+    }
+   },
+   {
+    "id": "49693791-65e7-4ec0-99dd-03c52282bc4c",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Használja a "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp disable",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " parancsot a webhelyazonosítóval és az aktuális várt generációval az aktív konfiguráció érvénytelenítéséhez. Távolítsa el a serve kapcsolót a letiltott webhely újraindítása előtt, vagy szándékosan konfiguráljon új generációt. A natív visszaállítás hatástalanítja a távoli MCP-t, visszavon minden ügynökkapcsolatot, és lejáratja a várakozó jóváhagyási kéréseket. Tekintse át a kliensregisztrációkat és az ügynökbeállításokat, kifejezetten konfigurálja a visszaállított webhelyet, és indítsa újra a kiszolgáló folyamatokat. A felhasználóknak újra kell csatlakoztatniuk az ügynökeiket."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "37fac9e1-e28a-5760-ad0f-eb69cc6d2210",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "A kliensek példáinak követése"
+    }
+   },
+   {
+    "id": "7b68175a-fe01-51b5-b0fd-2c816cc16200",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "A Csatlakoztassa az ügynökét útmutató minden ügynökhöz tartalmazza a lépéseket. A kísérő szerkesztői példák a pontos műveletneveket natív útvonalakhoz rendelik, és bemutatják a felderítés, létrehozás, felülvizsgálat, SEO, közzététel, ütemezés és navigáció munkafolyamatait. Az argumentum- és eredményburkolókhoz használja az MCP-eszközsémát."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "facts_sha256": "df797ef6541ba7f38e747b108efaefdf2cb838cc0056f16e5bd78d67cad3305b",
+ "title": "AI-ügynök csatlakoztatása távoli MCP-n keresztül",
+ "topic_id": "ai.remote-mcp"
 }

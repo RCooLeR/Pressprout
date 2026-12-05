@@ -44,12 +44,17 @@ func parseLifecycleInput(raw []byte) (lifecycleInput, int64, error) {
 	}
 	return *in, expected, nil
 }
-func (s *Server) lifecycleTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	a, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+func (s *Server) lifecycleTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	a, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("Article lifecycle operation is unavailable."), nil
 	}
-	in, expected, err := parseLifecycleInput(req.Params.Arguments)
+	return s.runLifecycle(ctx, a, op, req.Params.Arguments)
+}
+
+// runLifecycle trashes or restores an article with an already prepared authority.
+func (s *Server) runLifecycle(ctx context.Context, a storage.OperationAuthority, op string, raw []byte) (*mcp.CallToolResult, error) {
+	in, expected, err := parseLifecycleInput(raw)
 	if err != nil {
 		return toolFailure("Use an article ID and its current strong ETag."), nil
 	}

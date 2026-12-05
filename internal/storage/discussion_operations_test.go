@@ -39,7 +39,7 @@ func TestDiscussionOperationsContract(t *testing.T) {
 	_, err = s.ImportDiscussion(ctx, DiscussionSnapshot{SiteID: contractSite, SourceKey: input.SourceKey, ExternalID: 1, Comments: []DiscussionSourceComment{parent, child}})
 	must(err)
 	comment := discussionCommentID(article.ContentID, 11)
-	moderator := analyticsOperationSession(t, s, contractSite, "discussion-moderator", UserGrant{Role: "editor", Locale: "en"}, false)
+	moderator := analyticsOperationSession(t, s, contractSite, "discussion-moderator", UserGrant{Role: agentRole(t, s, contractSite, "editor"), Locale: "en"}, false)
 	translator := analyticsOperationSession(t, s, contractSite, "discussion-reader", UserGrant{Role: "translator", Locale: "en"}, false)
 	for _, op := range []string{"listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion"} {
 		release, err := s.PrepareDiscussionOperation(ctx, OperationAuthority(moderator), op, article.ContentID)
@@ -159,7 +159,7 @@ func TestDiscussionOperationsContract(t *testing.T) {
 	}
 	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("discussion-config")))
 	must(err)
-	oauth := issueAnalyticsOAuth(t, ctx, s, moderator, config, "admin:read admin:write", "listDiscussion", "moderateDiscussion")
+	oauth := issueAnalyticsOAuth(t, ctx, s, moderator, config, "listDiscussion", "moderateDiscussion")
 	a, err := s.LookupRemoteMCPOperation(ctx, oauth.authority, "moderateDiscussion")
 	must(err)
 	_, err = s.PrepareDiscussionOperation(ctx, a, a.Operation, other.ContentID)
@@ -196,7 +196,7 @@ func TestDiscussionOperationsContract(t *testing.T) {
 	}
 	must(s.VerifyRemoteMCPState(ctx))
 	must(s.VerifyPersonalKeys(ctx))
-	must(s.RevokeRemoteMCP(ctx, contractSite, moderator.ActorID, oauth.id, moderator.SessionDigest))
+	must(s.RevokeAgentConnection(ctx, moderator, oauth.id))
 	denied(s.FenceOperationRelease(ctx, saved.Release))
 	key.Operation = "listDiscussion"
 	release, err = s.PrepareDiscussionOperation(ctx, key, key.Operation, article.ContentID)
@@ -218,7 +218,7 @@ func TestDiscussionOperationsContract(t *testing.T) {
 	must(err)
 	denied(s.FenceOperationRelease(ctx, release))
 	// A general operator token also loses access when its real parent is trashed.
-	adminOAuth := issueAnalyticsOAuth(t, ctx, s, admin, config, "admin:read", "listDiscussion")
+	adminOAuth := issueAnalyticsOAuth(t, ctx, s, admin, config, "listDiscussion")
 	a, err = s.LookupRemoteMCPOperation(ctx, adminOAuth.authority, "listDiscussion")
 	must(err)
 	release, err = s.PrepareDiscussionOperation(ctx, a, a.Operation, article.ContentID)

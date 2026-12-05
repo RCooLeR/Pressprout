@@ -66,8 +66,8 @@ func parseTaxonomyInput(raw []byte) (string, error) {
 	}
 	return encoded, nil
 }
-func (s *Server) taxonomyTool(ctx context.Context, remote storage.RemoteMCPAuthority, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, "listTaxonomyTerms")
+func (s *Server) taxonomyTool(ctx context.Context, remote caller, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, "listTaxonomyTerms")
 	if err != nil {
 		return toolFailure("Taxonomy terms are unavailable."), nil
 	}

@@ -1,561 +1,589 @@
 {
-  "status": "draft",
-  "locale": "da",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "da",
+ "title": "Giv en serverintegration en delmængde af dine rettigheder",
+ "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "0a5e4113-8d7b-58b7-9f1d-dc8100db90df",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Afgrænsede artikelrettigheder"
-        }
-      },
-      {
-        "id": "3527ad38-eea6-51c2-8899-64eb65bcb3ce",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Til læsning af den aktuelle artikel eller dens gemte revisioner bruges nøglen som Bearer-legitimation; adgang til historik kræver udtrykkelig tilladelse til history. Den kan gemme et udkast, når både article og save er tilladt; gemning udgiver ikke artiklen. Nøglen opretter ikke udkast, gennemser ikke indholdsregistret, læser eller vælger ikke private medier, administrerer ikke nøgler via API og giver ikke adgang til MCP. Det er ikke en generel administratorkonto.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Tilladelsen history er uafhængig af article og save. En eksisterende nøgle med article eller save får ikke history ved at indsnævre rettighederne; udsted en ny nøgle med history. En nøgle med kun history kan ikke hente den aktuelle artikel med GET eller gemme et udkast med PUT. Den senest bevarede revision kan indeholde det aktuelle udkast, så historikadgang omfatter privat indhold.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Disse filtre gælder handlinger knyttet til et bestemt indhold: læsning og lagring af artikler, artikelhistorik og moderering af kommentarer til et bestemt element. Analysetilladelser gælder hele sitet, har ingen indholdsfilter og kan ikke kombineres med filtre, heller ikke i en blandet nøgle."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "f70b3bbb-60c6-5776-9193-714aecde84d3",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Ejerens aktuelle rettigheder gælder"
-        }
-      },
-      {
-        "id": "355c90f1-ad3e-5e7e-bcda-985a04b8e11d",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Nøglens læseoperationer kan være article, history eller begge. save kan kun tilføjes sammen med article, da gemning kræver artikeladgang. Mindst én operation skal være aktiv. En begrænsning kan fjerne operationer, men aldrig tilføje dem; udsted en separat nøgle for yderligere adgang. Hver anmodning kontrolleres mod ejerens aktuelle rolle og ressourceadgang, og det aktuelle skema, feltadgang, redigeringsregler og native validering gælder fortsat. Ændringer i ejerens rettigheder eller legitimationsgeneration kan gøre eksisterende nøgler ugyldige."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Brug GET eller HEAD på /api/v1/content/{id}/revisions til listen og GET eller HEAD på /api/v1/content/{id}/revisions/{revision} til en version. before er valgfri, men skal være positiv; limit er 1–100, som standard 20. Resuméer vises nyeste først med en eksklusiv næste markør; revision skal være positiv. Serveren returnerer den gemte revision efter dens lagrede skema og brugerens aktuelle rettigheder til at se felter. Svarene er private og må ikke cachelagres, indeholder ikke den aktuelle kladdes ETag, og HEAD har ingen body. Nøglen kan ikke gendanne eller udgive revisioner, læse private medier eller læse refererede artikler."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "ba5f4328-3ade-552a-8791-ee0fc2d7621d",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Filtre til indholdsspecifikke handlinger"
-        }
-      },
-      {
-        "id": "6b0e5341-40b8-5dd8-9b2e-6bbad3b14fcc",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Du kan vælge sprog, indholdstype og artikel. Alle angivne begrænsninger gælder samtidigt og skal passe til ejerens aktuelle rettigheder. Et tomt felt udvider ikke adgangen. Typebegrænsning gælder også nye artikelhenvisninger og forhindrer genbrugelige sektioner fra andre typer."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "ae298861-cfe1-508e-acd1-ac539e7d0cf3",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Private medier forbliver uden for rækkevidde"
-        }
-      },
-      {
-        "id": "7357907b-79db-5d06-a827-2e9f252c5517",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Nøglen kan ikke vælge en ny version af private medier eller læse dem, selv når ejeren er webstedsoperatør. Uændrede eksisterende mediehenvisninger følger de normale regler. Nye artikel- og sektionshenvisninger skal overholde begrænsningerne. Gemning bruger den eksisterende artikel-JSON og almindelige kontroller af felter, layout og version."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "d11868ab-cc08-5e3c-ae99-5d058d34385e",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Ejeren administrerer i Desk"
-        }
-      },
-      {
-        "id": "d76a32a3-d029-5750-97d9-78619f21c75f",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Brug sektionen Integrationsnøgler i din Desk-profil. Kun ejeren kan oprette, rotere eller begrænse egne nøgler. Operatører kan se begrænsede metadata på en brugerside og tilbagekalde brugerens nøgle, men ikke oprette, rotere eller begrænse den. Administration kræver Desk-session og CSRF-beskyttelse."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "55797e31-bdc0-56e8-8aa1-d08957aff195",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Administrationsruter"
-        }
-      },
-      {
-        "id": "7981f2df-e8c4-542d-a7ce-d332f48a3cf3",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Ejeren bruger GET og POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", PUT "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/policy",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/rotate",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " og DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Operatører har GET "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " og DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Ruterne bruger Desk-sessionen; de accepterer ikke integrationsnøgler."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "580d2832-31b0-5201-a231-f97d2963903e",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Hemmeligheden vises én gang"
-        }
-      },
-      {
-        "id": "ddcaf8a5-5388-583a-b2dc-c2b01f294a38",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Efter oprettelse eller rotation vises Bearer-hemmeligheden kun én gang. Lister viser hverken hemmeligheden eller dens verifier. Format: "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ppk1_<UUID>_<43-character base64url secret>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Gem den i en hemmelighedshåndtering på serveren. Læg den ikke i browserkode, URL’er, kildekode, skærmbilleder eller logfiler. En mistet hemmelighed kan ikke vises igen."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "1b320c54-5a7a-560c-b424-ad96163460e2",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Servertrafik og ændringer"
-        }
-      },
-      {
-        "id": "7c40ed9d-315f-50dc-9869-c8acfbd6d5e4",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Send "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Authorization: Bearer <credential>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " uden "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " og uden Desk-cookie. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "-bærende nøgleanmodninger og blanding af cookie og nøgle afvises. Den konfigurerede admin-origin skal bruge HTTPS; HTTP er kun en udtrykkelig localhost/loopback-undtagelse. Rotation erstatter nøglen straks uden overlap og bevarer omfang og udløb. Begrænsning kan kun mindske adgang. Ved 412 skal du genindlæse og gennemgå rettighederne. Mistet svar kan betyde, at ændringen blev gennemført; genindlæs før næste handling. Ændring af en eksisterende nøgle sender stærk "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " med versionen fra listen; oprettelse har ingen tidligere version. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " til kladde bruger "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " med artiklens aktuelle stærke "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " eller indholdsversion, ikke et revisions-id. Efter 412 skal du genindlæse nøgleoplysninger før en nøgleændring eller artiklens seneste tilstand og "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " før et bevidst nyt gem."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "3da01e4b-4b2e-4761-a97e-849440d9a1c6",
-        "type": "core.paragraph",
-        "version": 1,
-        "attrs": {
-          "text": "Ved en kladdeændring returnerer GET /api/v1/content/{id} den aktuelle artikelversion, alle redigerbare data og en stærk ETag i anførselstegn. Ret det tilsigtede felt, bevar de øvrige redigerbare værdier —slug, tekst, felter, layout og referencer— og send hele JSON-kladden med PUT og den præcise ETag i If-Match. Svaret identificerer den gemte revision; det offentlige valg ændres ikke. Ved 412 for artiklen hentes kladden igen og sammenlignes; ved 412 for nøglen genindlæses nøglelisten. Efter et mistet svar kontrolleres tilstanden før et nyt forsøg; et historisk revisionsnummer er ikke en aktuel skriveforudsætning."
-        }
-      },
-      {
-        "id": "d6774836-3b62-5676-922e-fbdfb1e844fd",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Udløb, gendannelse og audit"
-        }
-      },
-      {
-        "id": "cee6a703-827b-5261-b2e5-616c1bad08ef",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Vælg et udtrykkeligt udløb højst 90 dage frem. Optagsgrænsen er 25 ikke-tilbagekaldte nøglerækker pr. ejer og 1.000 pr. websted. Udløbne rækker og rækker, der er ugyldiggjort af en ændring i ejerens generation, tæller stadig indtil den begrænsede pensionering; udløb frigør altså ikke straks kapacitet. Pensionering frigør kun optagskapacitet, ikke kapacitet til bevarede rækker: grænserne er 250 pr. ejer og 10.000 pr. websted, indtil vedligeholdelse sletter gamle poster. En tilbagekaldt række kan slettes 90 dage efter tilbagekaldelsen; oprydningen er gradvis, og en præcis dato er ikke garanteret. Desk-logout tilbagekalder ikke nøglen. Rettighedsændringer, udløb og gendannelse gør den ugyldig; efter gendannelseskontrol skal du udstede en ny. Audit gemmer ikke hemmeligheder eller artikelindhold, kan blive fjernet tidligt under kapacitetspres og har ingen Desk-visning. Sidst brugt er kun observation, ikke forlængelse."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "d1f42629-731a-4c92-ad57-5a33f499159c",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Analyserettigheder for hele sitet"
-        }
-      },
-      {
-        "id": "17d91a4e-8d26-4838-a899-326ce1053d85",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Vælg kun de nødvendige af 11 handlinger: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings og exportAnalytics. Også getAnalyticsArticle kræver rettigheder for hele sitet. Ejeren skal være operatør, redaktør eller udgiver for hele sitet eller have en tilpasset rolle med draft-read samt edit eller publish; en afgrænset redaktør, oversætter eller almindelig kladdelæser er ikke nok. Indstillinger er adskilt: getAnalyticsSettings læser GET /api/v1/analytics/settings og ETag; setAnalyticsSettings skriver enabled og not_found_monitor med den præcise ETag i If-Match. HTTP 409 kræver genindlæsning og kontrol. exportAnalytics giver GET /api/v1/analytics/export.csv, højst 100.000 rækker og 16 MiB; CSV bevarer rækkefølge og escaping. JSON-rapporter er begrænset til 32 MiB."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Adgang til indstillinger kræver, at ejeren er operatør for hele sitet."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Forudindstillinger udfoldes ved udstedelse til de præcise aktuelle ID'er og semantiske versioner; nøglen gemmer dem i operation_versions. Rotation bevarer versionerne. En begrænsning kan ikke tilføje rettigheder eller udvide filtre. Senere udvidelse af en forudindstilling eller en ny semantisk version udvider ikke en eksisterende nøgle; udsted en ny nøgle for flere rettigheder."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "Nøgler til artikler og analyse",
-  "topic_id": "api.integration-keys"
+    "attrs": {
+     "level": 2,
+     "text": "Vælg, hvad nøglen må"
+    }
+   },
+   {
+    "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "En personlig nøgle rummer en delmængde af dine rettigheder: de samme områderettigheder som roller, fx content, seo, publish, media, analytics eller settings. Vælg kun de områder, tjenesten har brug for. Hver anmodning kræver desuden din aktuelle tildeling, så en nøgle aldrig kan mere, end din konto kan i det øjeblik."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Hver operation kræver én rettighed. At læse og forhåndsvise udkast, herunder revisionshistorik, hører under content, SEO eller udgivelse; at gemme artikelindhold kræver content. En nøgle med kun SEO læser udkast og gemmer SEO-felter, men kan ikke gemme artikelindhold. At vælge billeder under skrivning kræver media eller læsning af udkast. En nøgle kan også betjene en MCP-klient, der ikke kan OAuth; se „Brug en nøgle med en MCP-klient“."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Begræns nøglen til ét sprog"
+    }
+   },
+   {
+    "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "En nøgle kan begrænses til ét sprog. Den rummer så kun de rettigheder, der bruges inden for et sprog: indhold, SEO, udgivelse, diskussion og formularer. Har din egen tildeling et sprog, skal nøglens sprog passe til det."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Operationer for hele webstedet, fx indstillinger, analyse, menuer og mediemetadata, afviser en nøgle med sprog; brug en separat nøgle uden sprog til et job for hele webstedet. Oprettelse af en oversættelse skriver til et andet sprog og kræver derfor en konto og en nøgle uden sprog."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Udsted nøglen fra ejerens Desk-session"
+    }
+   },
+   {
+    "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Vælg et genkendeligt tjenestenavn, rettighederne, et valgfrit sprog og en udtrykkelig udløbsdato højst 90 dage frem. Udstedelsen afviser en rettighed, du ikke selv har. Opret nøglen, og overfør den engangsviste legitimation direkte til tjenestens hemmelighedsstyring på serversiden. Kun ejeren kan oprette, reducere eller rotere den. En webstedsoperatør kan se afgrænsede metadata og tilbagekalde en andens nøgle fra den pågældende brugers detaljeskærm."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Læs den gemte artikel, og behold dens version"
+    }
+   },
+   {
+    "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Lad tjenesten sende en enkelt "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "-header i en GET til "
+         },
+         {
+          "type": "text",
+          "text": "/api/v1/content/{id}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " på Desk-oprindelsen. Et vellykket svar indeholder den aktuelle artikel, de projicerede redigerbare data og en stærk "
+         },
+         {
+          "type": "text",
+          "text": "ETag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "-header i anførselstegn. Behold artiklen og dens tag fra det samme svar. HEAD er nyttig til at kontrollere versionen uden at modtage indholdet."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Behandl svaret som privat udkastindhold. Hold hemmeligheden ude af URL'er, browserkode, logge og gemte anmodningsoptagelser. Serveren beholder kun en verifikator. Når engangsvisningen er lukket, viser nøglelisten kun metadata og kan ikke gendanne legitimationen."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "988508db-e240-4802-88b0-3b30c1a3e1ac",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Gem en ændring af et udkast"
+    }
+   },
+   {
+    "id": "6153db98-8f95-423f-abf8-81aa31066b2a",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Send den redigerede artikel-JSON i en PUT med artiklens aktuelle stærke ETag i If-Match, ikke et revisions-ID. Gemningen bruger den native compare-and-swap, den aktuelle felt- og layoutvalidering og din aktuelle myndighed. Et vellykket svar angiver den gemte revision; en forældet gemning returnerer 412 med den aktuelle version. Ugyldig legitimation får hverken udkastindhold eller aktuel ETag, heller ikke ved HEAD eller en fejl."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Bevar referencer, og se tidligere revisioner"
+    }
+   },
+   {
+    "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Et gemt udkast kan beholde sine uændrede, tilladte referencer. En nøgle kan ikke vælge en ny version af privat medie, heller ikke når ejeren er webstedsoperatør. Den native felt- og layoutvalidering gælder stadig. Med rettigheden media viser listMedia og listMediaVersions metadata om private medier, ikke filbytes, forhåndsvisninger eller downloads."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Anmod om /api/v1/content/{id}/revisions?limit=10 for resuméer med de nyeste først. Giv den returnerede next med i næste kald som før. Standardsiden er 20, og den tilladte grænse er 1–100. Læs en opført positiv revision på /api/v1/content/{id}/revisions/{revision}. Detaljerne er private og har ingen ETag for det aktuelle udkast. Historikken giver hverken gendannelse eller adgang til de refererede medier eller artikler."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "983fd9fc-c5ea-4737-b0b7-6c27449bba2c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Læs analyserapporter og eksporter"
+    }
+   },
+   {
+    "id": "d10da1f0-59b8-4bbe-83f6-675b042240bd",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "En nøgle med rettigheden analytics læser rapporter, læser og ændrer analyseindstillinger og eksporterer CSV. Rapporter er private, no-store og bruger datoer efter webstedets kalender og live-tællere. En ændring af indstillingerne kræver den præcise ETag i If-Match; en autoriseret, men forældet skrivning returnerer 409 med den aktuelle ETag. Eksporter bevarer den native rækkefølge og regnearks-escaping og er begrænset til 100.000 rækker og 16 MiB; indsnævr perioden, hvis loftet overskrides."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Brug en nøgle med en MCP-klient"
+    }
+   },
+   {
+    "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Nogle agenter kan ikke OAuth og sender kun faste headere, fx GitHub Copilot cloud agent. En sådan klient kan kalde webstedets fjern-MCP-adresse, altså din Desk-adresse efterfulgt af "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", med "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer <key>",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", når fjern-MCP er konfigureret. Over MCP kan en nøgle læse og kun lave ændringer af udkast: oprette og gemme udkast, oprette oversættelser, gendanne en revision som udkast, SEO for udkast og privat fokus, gennemgangsanmodninger og kommentarer, udkast fra formularindsendelser samt private medieuploads, -importer og billedgenerering, når nøglen har "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " uden sprog."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "En nøgle udgiver, afpublicerer, planlægger eller flytter aldrig til papirkurven, ændrer aldrig indstillinger, menuer, taksonomi, diskussion eller roller og kan ikke bede om godkendelse af udgivelse. Opret nøglen med udløb senest 30 dage efter oprettelsen. En nøgle med længere levetid virker stadig over HTTP, men afvises over MCP. Din aktuelle rolle begrænser stadig hvert kald, og en nøgle har aldrig rettigheden „Forbind AI-agenter“. Foretræk en agentforbindelse til enhver agent, der understøtter OAuth."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Rotér, reducér eller tilbagekald"
+    }
+   },
+   {
+    "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Rotation erstatter legitimationen straks under samme nøgleidentitet. Koordinér opdateringen i hemmelighedsstyringen, for den gamle værdi holder op med at virke, så snart rotationen er gennemført. Rettigheder, sprog og udløb forbliver de samme. Reduktion kan fjerne rettigheder, tilføje et sprog til en nøgle uden sprog eller forkorte levetiden; den kan aldrig udvide en nøgle. Udsted en ny nøgle, hvis der er brug for mere adgang."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Desk bruger nøglens opførte version til livscykluændringer. En 412 ved en nøgleændring kræver, at nøglelisten genindlæses. En 412 ved gemning af et udkast kræver, at artiklen læses igen. Hvis svaret på en oprettelse eller rotation går tabt, så kontrollér først nøglelisten, og roter eller tilbagekald om nødvendigt den berørte nøgle."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Diagnosticér en afvist anmodning eller en udstedelsesgrænse"
+    }
+   },
+   {
+    "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Brug den konfigurerede HTTPS-administrationsoprindelse og en HTTP-klient på serversiden. Udelad browserens Origin-header og Desk-sessionscookies. Anmodninger med en Origin eller med flertydig legitimation afvises. En omvendt proxy skal annoncere den tilsigtede administrationsoprindelse. Eksplicit HTTP på localhost eller loopback er en undtagelse til udvikling."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Kontrollér udløb, tilbagekaldelse, den aktuelle ejer, nøglens rettigheder og dens sprog, før du antager, at UUID'et er forkert. Ved udstedelse er grænserne 25 ikke-tilbagekaldte nøgler pr. ejer og 1.000 pr. websted. Udløbne eller ugyldige rækker kan stadig tælle med, indtil de er udfasede. Separate grænser for opbevarede rækker er 250 pr. ejer og 10.000 pr. websted. Tilbagekaldte rækker kan slettes efter 90 dage, med gradvis oprydning. Grænser for anmodningshastighed gælder separat pr. betjenende proces."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Håndtér eksponering, logout og gendannelse"
+    }
+   },
+   {
+    "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Tilbagekald en eksponeret nøgle direkte. Når ejeren logges ud af Desk, forbliver en uafhængig nøgle aktiv. En native gendannelse rydder kopierede verifikatorer og ændrer gendannelsesepoken. Efter at have verificeret gendannelsen skal du logge ind med en ny Desk-session og udstede en ny nøgle til jobbet."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Tidspunktet for sidste brug er kun observerende og forlænger aldrig udløbet. Tjenesten registrerer afgrænsede driftsmetadata i separate begivenhedspuljer for livscyklus og anmodninger. Ved høj aktivitet kan begivenheder blive fortrængt før den gradvise 90-dages oprydning. Nøglelisten i Desk viser aktuelle metadata, men har ingen visning af begivenhedshistorik."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Opgradér et websted, der allerede har nøgler"
+    }
+   },
+   {
+    "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Opgraderingen, der indfører rettighedsbaserede nøgler, nægter at køre, så længe en nøgle stadig er aktiv. Tilbagekald aktive nøgler før opgraderingen, og udsted derefter nye nøgler til hvert job. Udfasede nøgler beholder deres metadata, men ingen rettigheder."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Brug de kørbare eksempler"
+    }
+   },
+   {
+    "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "De ledsagende eksempler viser opdagelse, oprettelse af udkast, gennemgange, SEO-ændringer, betinget udgivelse, planer og menuændringer. Opbevar eksempellegitimation i serverens miljøvariabler, og erstat eksempel-ID'er med gennemgåede værdier. Analysegennemgangen indeholder syntetiske Desk-skærmbilleder og rapportkode."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Kilde i kerne-repositoriet: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/editorial-api.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Kilde i kerne-repositoriet: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/integrations.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "api.integration-keys"
 }

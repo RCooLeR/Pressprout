@@ -98,7 +98,7 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 		t.Fatal("filter counts/choices ignored intersected scope")
 	}
 	// A language-restricted owner remains restricted even with an unselected key policy.
-	reader := analyticsOperationSession(t, s, contractSite, "collection-reader", UserGrant{Role: "translator", Locale: "uk"}, false)
+	reader := analyticsOperationSession(t, s, contractSite, "collection-reader", UserGrant{Role: agentRole(t, s, contractSite, "translator"), Locale: "uk"}, false)
 	scoped, err := s.PrepareContentCollection(ctx, OperationAuthority(reader), "listArticles")
 	must(err)
 	rows, err := s.EditorialList(ctx, scoped.Scope, uuid.Nil, 101)
@@ -109,7 +109,7 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 	// Per-call general OAuth uses the real consenting actor and owner scope.
 	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("collection-config")))
 	must(err)
-	delegated := issueAnalyticsOAuth(t, ctx, s, reader, config, "admin:read", "listArticles", "listArticleFilters")
+	delegated := issueAnalyticsOAuth(t, ctx, s, reader, config, "listArticles", "listArticleFilters")
 	oauth, err := s.LookupRemoteMCPOperation(ctx, delegated.authority, "listArticles")
 	must(err)
 	proof, err := s.PrepareContentCollection(ctx, oauth, oauth.Operation)
@@ -121,7 +121,7 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 	now = sharedMCPClock.Add(16 * time.Minute)
 	denied(s.FenceOperationRelease(ctx, proof.Release))
 	now = sharedMCPClock
-	must(s.RevokeRemoteMCP(ctx, contractSite, reader.ActorID, delegated.id, reader.SessionDigest))
+	must(s.RevokeAgentConnection(ctx, reader, delegated.id))
 	denied(s.FenceOperationRelease(ctx, proof.Release))
 	// Exact reductions and revocation fence already prepared collection metadata.
 	policy.ExpiresAt = policy.ExpiresAt.Add(-time.Minute)

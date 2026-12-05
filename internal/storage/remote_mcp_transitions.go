@@ -11,7 +11,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	"pressprout/internal/machineops"
 )
 
 const (
@@ -23,9 +22,10 @@ const (
 )
 
 // RemoteMCPPending contains validated protocol data, never a user identity or bearer.
+// Kind is "agent" for a request for capability scopes, else empty for a
+// shared-article request.
 type RemoteMCPPending struct {
 	Kind                                                        string
-	RequestedOperations                                         []machineops.Entry
 	Generation                                                  int64
 	SiteID, ID                                                  uuid.UUID
 	Configuration, BrowserDigest                                [32]byte
@@ -36,8 +36,6 @@ type RemoteMCPPending struct {
 
 // RemoteMCPApproval is constructed only from a live Desk session and explicit article selection.
 type RemoteMCPApproval struct {
-	Operations                                              []string
-	ExpectedEpoch                                           uuid.UUID
 	Generation                                              int64
 	SiteID, PendingID, ActorID, ContentID                   uuid.UUID
 	SessionDigest, BrowserDigest, Configuration, CodeDigest [32]byte
@@ -74,14 +72,18 @@ func validRemotePending(p RemoteMCPPending) bool {
 		}
 	}
 	scopes := map[string]bool{}
-	siteRequest := strings.HasPrefix(p.RequestedScopes, "admin:")
-	if siteRequest {
-		if _, err := machineops.Requested(p.RequestedScopes); err != nil {
+	agent := agentScopeRequest(p.RequestedScopes)
+	if agent {
+		if _, err := ParseAgentScopes(strings.Split(p.RequestedScopes, " ")); err != nil {
 			return false
 		}
 	}
+	clientLimit := 128
+	if agent {
+		clientLimit = 1024
+	}
 	for _, scope := range strings.Split(p.RequestedScopes, " ") {
-		if siteRequest {
+		if agent {
 			continue
 		}
 		if (scope != "article:text" && scope != "article:seo" && scope != "article:media" && scope != "article:full-read" && scope != "article:save" && scope != "article:history") || scopes[scope] {
@@ -92,7 +94,7 @@ func validRemotePending(p RemoteMCPPending) bool {
 	if (scopes["article:save"] || scopes["article:history"]) && !scopes["article:full-read"] {
 		return false
 	}
-	return p.SiteID != uuid.Nil && p.ID != uuid.Nil && p.Configuration != ([32]byte{}) && p.Generation > 0 && p.BrowserDigest != ([32]byte{}) && len(p.ClientID) > 0 && len(p.ClientID) <= 128 && len(p.RedirectURI) > 0 && len(p.RedirectURI) <= 1024 && len(p.Resource) > 0 && len(p.Resource) <= 1024 && len(p.Challenge) == 43 && len(p.RequestedScopes) > 0 && len(p.RequestedScopes) <= 512 && (p.State == nil || len(*p.State) <= 512)
+	return p.SiteID != uuid.Nil && p.ID != uuid.Nil && p.Configuration != ([32]byte{}) && p.Generation > 0 && p.BrowserDigest != ([32]byte{}) && len(p.ClientID) > 0 && len(p.ClientID) <= clientLimit && len(p.RedirectURI) > 0 && len(p.RedirectURI) <= 1024 && len(p.Resource) > 0 && len(p.Resource) <= 1024 && len(p.Challenge) == 43 && len(p.RequestedScopes) > 0 && len(p.RequestedScopes) <= 512 && (p.State == nil || len(*p.State) <= 512)
 }
 func (s *Store) lockRemoteMCPAdmission(ctx context.Context, tx *sql.Tx, site uuid.UUID) error {
 	if err := s.readyForRemoteMCPTx(ctx, tx); err != nil {
@@ -155,16 +157,8 @@ func (s *Store) CreateRemoteMCPPending(ctx context.Context, p RemoteMCPPending) 
 		now := s.now().UTC().Truncate(time.Microsecond)
 		p.CreatedAt, p.ExpiresAt = now, now.Add(remoteMCPPendingLifetime)
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO remote_mcp_pending(site_id,pending_id,config_digest,config_generation,browser_digest,client_id,redirect_uri,resource_uri,challenge,requested_scopes,client_state,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`), s.id(p.SiteID), s.id(p.ID), p.Configuration[:], p.Generation, p.BrowserDigest[:], p.ClientID, p.RedirectURI, p.Resource, p.Challenge, p.RequestedScopes, p.State, p.CreatedAt, p.ExpiresAt)
-		if err == nil && strings.HasPrefix(p.RequestedScopes, "admin:") {
-			requested, setErr := machineops.Requested(p.RequestedScopes)
-			if setErr != nil {
-				return ErrInvalid
-			}
-			if err := s.writeRemoteMCPOperations(ctx, tx, "remote_mcp_pending_operations", p.SiteID, p.ID, requested); err != nil {
-				return err
-			}
-			p.Kind = "site_operations"
-			p.RequestedOperations = requested.Entries()
+		if err == nil && agentScopeRequest(p.RequestedScopes) {
+			p.Kind = "agent"
 		}
 		if err == nil {
 			out = p
@@ -213,16 +207,8 @@ func (s *Store) ReadRemoteMCPPending(ctx context.Context, site, id uuid.UUID, br
 		if browser == ([32]byte{}) || subtle.ConstantTimeCompare(browser[:], p.BrowserDigest[:]) != 1 || subtle.ConstantTimeCompare(config[:], p.Configuration[:]) != 1 || generation != p.Generation || !s.now().Before(p.ExpiresAt) {
 			return ErrNotFound
 		}
-		if strings.HasPrefix(p.RequestedScopes, "admin:") {
-			requested, err := s.readRemoteMCPOperations(ctx, tx, "remote_mcp_pending_operations", site, id)
-			if err != nil {
-				return err
-			}
-			if !remoteSiteScopesAllow(requested, p.RequestedScopes) {
-				return ErrInvalid
-			}
-			p.Kind = "site_operations"
-			p.RequestedOperations = requested.Entries()
+		if agentScopeRequest(p.RequestedScopes) {
+			p.Kind = "agent"
 		}
 		out = p
 		return nil
@@ -261,9 +247,6 @@ func remoteScopeAllowed(scope EditorialMCPScope, requested string) bool {
 
 // ApproveRemoteMCP atomically consumes a browser-bound request and pins one saved article.
 func (s *Store) ApproveRemoteMCP(ctx context.Context, a RemoteMCPApproval) (uuid.UUID, error) {
-	if len(a.Operations) > 0 {
-		return s.approveRemoteMCPSite(ctx, a)
-	}
 	if a.SiteID == uuid.Nil || a.PendingID == uuid.Nil || a.ActorID == uuid.Nil || a.ContentID == uuid.Nil || a.SessionDigest == ([32]byte{}) || a.BrowserDigest == ([32]byte{}) || a.Configuration == ([32]byte{}) || a.CodeDigest == ([32]byte{}) || a.Generation < 1 || a.ContentVersion < 1 || a.DraftRevision < 1 {
 		return uuid.Nil, ErrInvalid
 	}
@@ -342,22 +325,14 @@ func (s *Store) ApproveRemoteMCP(ctx context.Context, a RemoteMCPApproval) (uuid
 
 // RemoteMCPExchangeResult contains the original grant deadline and actual approved fields.
 type RemoteMCPExchangeResult struct {
-	ExpiresAt  time.Time
-	Scope      EditorialMCPScope
-	Operations []machineops.Entry
+	ExpiresAt time.Time
+	Scope     EditorialMCPScope
 }
 
 // ExchangeRemoteMCP consumes the code and stores one token digest in the same transaction.
 func (s *Store) ExchangeRemoteMCP(ctx context.Context, in RemoteMCPExchange) (RemoteMCPExchangeResult, error) {
 	if in.SiteID == uuid.Nil || in.Configuration == ([32]byte{}) || in.Generation < 1 || in.CodeDigest == ([32]byte{}) || in.TokenDigest == ([32]byte{}) || len(in.Challenge) != 43 || len(in.ClientID) == 0 || len(in.ClientID) > 128 || len(in.RedirectURI) == 0 || len(in.RedirectURI) > 1024 || len(in.Resource) == 0 || len(in.Resource) > 1024 {
 		return RemoteMCPExchangeResult{}, ErrInvalid
-	}
-	shape, shapeErr := s.remoteMCPGrantShape(ctx, s.db, in.SiteID, "code_digest", in.CodeDigest[:])
-	if shapeErr != nil {
-		return RemoteMCPExchangeResult{}, shapeErr
-	}
-	if shape == remoteMCPSiteGrantFormat {
-		return s.exchangeRemoteMCPSite(ctx, in)
 	}
 	var result RemoteMCPExchangeResult
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
@@ -449,15 +424,13 @@ func (s *Store) ExchangeRemoteMCP(ctx context.Context, in RemoteMCPExchange) (Re
 
 // RemoteMCPConnection contains only operator-safe metadata for the granting account.
 type RemoteMCPConnection struct {
-	Kind       string             `json:"kind,omitempty"`
-	Operations []machineops.Entry `json:"operations,omitempty"`
-	ID         uuid.UUID          `json:"id"`
-	ContentID  uuid.UUID          `json:"content_id,omitzero"`
-	ClientID   string             `json:"client_id"`
-	Scope      EditorialMCPScope  `json:"scope,omitzero"`
-	ApprovedAt time.Time          `json:"approved_at"`
-	ExpiresAt  time.Time          `json:"expires_at"`
-	Revoked    bool               `json:"revoked"`
+	ID         uuid.UUID         `json:"id"`
+	ContentID  uuid.UUID         `json:"content_id,omitzero"`
+	ClientID   string            `json:"client_id"`
+	Scope      EditorialMCPScope `json:"scope,omitzero"`
+	ApprovedAt time.Time         `json:"approved_at"`
+	ExpiresAt  time.Time         `json:"expires_at"`
+	Revoked    bool              `json:"revoked"`
 }
 
 func (s *Store) RevokeRemoteMCP(ctx context.Context, site, actor, id uuid.UUID, session [32]byte) error {
@@ -478,18 +451,7 @@ func (s *Store) RevokeRemoteMCP(ctx context.Context, site, actor, id uuid.UUID, 
 		if !s.now().Before(expiry) {
 			return ErrNotFound
 		}
-		if err := s.verifyRemoteMCPCrossShapes(ctx, tx, &site); err != nil {
-			return err
-		}
-		shape, err := s.remoteMCPGrantShape(ctx, tx, site, "grant_id", s.id(id))
-		if err != nil {
-			return err
-		}
-		table := "remote_mcp_grants"
-		if shape == 4 {
-			table = "remote_mcp_site_grants"
-		}
-		result, err := tx.ExecContext(ctx, s.bind("UPDATE "+table+" SET revoked=TRUE WHERE site_id=? AND actor_id=? AND grant_id=?"), s.id(site), s.id(actor), s.id(id))
+		result, err := tx.ExecContext(ctx, s.bind("UPDATE remote_mcp_grants SET revoked=TRUE WHERE site_id=? AND actor_id=? AND grant_id=?"), s.id(site), s.id(actor), s.id(id))
 		if err != nil {
 			return err
 		}
@@ -526,18 +488,14 @@ func (s *Store) ListRemoteMCPConnections(ctx context.Context, site, actor uuid.U
 		if !s.now().Before(expiry) {
 			return ErrNotFound
 		}
-		if err := s.verifyRemoteMCPCrossShapes(ctx, tx, &site); err != nil {
-			return err
-		}
 		where := "site_id=? AND actor_id=?"
 		partArgs := []any{s.id(site), s.id(actor)}
 		if after != uuid.Nil {
 			where += " AND grant_id>?"
 			partArgs = append(partArgs, s.id(after))
 		}
-		q := "SELECT grant_id,content_id,client_id,share_text,share_seo,share_media,full_read,save_draft,read_history,approved_at,expires_at,revoked,1 AS kind FROM remote_mcp_grants WHERE " + where + " UNION ALL SELECT grant_id,NULL,client_id,FALSE,FALSE,FALSE,FALSE,FALSE,FALSE,approved_at,expires_at,revoked,4 AS kind FROM remote_mcp_site_grants WHERE " + where + " ORDER BY grant_id LIMIT ?"
-		args := append(append([]any{}, partArgs...), partArgs...)
-		args = append(args, limit+1)
+		q := "SELECT grant_id,content_id,client_id,share_text,share_seo,share_media,full_read,save_draft,read_history,approved_at,expires_at,revoked FROM remote_mcp_grants WHERE " + where + " ORDER BY grant_id LIMIT ?"
+		args := append(append([]any{}, partArgs...), limit+1)
 		rows, err := tx.QueryContext(ctx, s.bind(q), args...)
 		if err != nil {
 			return err
@@ -545,15 +503,11 @@ func (s *Store) ListRemoteMCPConnections(ctx context.Context, site, actor uuid.U
 		for rows.Next() {
 			var row RemoteMCPConnection
 			var content uuid.NullUUID
-			var kind int
-			if err := rows.Scan(&row.ID, &content, &row.ClientID, &row.Scope.ShareText, &row.Scope.ShareSEO, &row.Scope.ShareMedia, &row.Scope.ShareFullRead, &row.Scope.ShareSave, &row.Scope.ShareHistory, &row.ApprovedAt, &row.ExpiresAt, &row.Revoked, &kind); err != nil {
+			if err := rows.Scan(&row.ID, &content, &row.ClientID, &row.Scope.ShareText, &row.Scope.ShareSEO, &row.Scope.ShareMedia, &row.Scope.ShareFullRead, &row.Scope.ShareSave, &row.Scope.ShareHistory, &row.ApprovedAt, &row.ExpiresAt, &row.Revoked); err != nil {
 				rows.Close()
 				return err
 			}
 			row.ContentID = content.UUID
-			if kind == 4 {
-				row.Kind = "site_operations"
-			}
 			if len(items) == limit {
 				more = true
 				break
@@ -564,15 +518,6 @@ func (s *Store) ListRemoteMCPConnections(ctx context.Context, site, actor uuid.U
 		rows.Close()
 		if rowsErr != nil {
 			return rowsErr
-		}
-		for index := range items {
-			if items[index].Kind == "site_operations" {
-				operations, err := s.readRemoteMCPOperations(ctx, tx, "remote_mcp_site_grant_operations", site, items[index].ID)
-				if err != nil {
-					return err
-				}
-				items[index].Operations = operations.Entries()
-			}
 		}
 		if !s.now().Before(expiry) {
 			return ErrNotFound

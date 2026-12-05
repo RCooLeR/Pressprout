@@ -26,6 +26,7 @@ const (
 // the editor. Source content is never used as a public language fallback.
 type TranslationDraftInput struct {
 	SiteID, SourceContentID, OwnerID, EditorID uuid.UUID
+	AgentName                                  string
 	SourceRevision, ExpectedSourceVersion      int64
 	Locale, Title, Slug                        string
 	Body                                       json.RawMessage
@@ -463,7 +464,7 @@ func (s *Store) insertTranslationSource(ctx context.Context, tx *sql.Tx, site, c
 func (s *Store) createTranslationDraftFrom(ctx context.Context, tx *sql.Tx, in TranslationDraftInput, body revisionBody, source Snapshot) (Snapshot, error) {
 	typeID := source.TypeID
 	draft, err := s.createDraftFrom(ctx, tx, CreateDraftInput{SiteID: in.SiteID, TypeID: typeID,
-		TranslationGroupID: source.TranslationGroupID, OwnerID: in.OwnerID, EditorID: in.EditorID,
+		TranslationGroupID: source.TranslationGroupID, OwnerID: in.OwnerID, EditorID: in.EditorID, AgentName: in.AgentName,
 		Locale: in.Locale, Title: in.Title, Slug: in.Slug, LayoutKey: source.LayoutKey,
 		Values: in.Values, TermIDs: in.TermIDs, FeaturedImageVersionID: in.FeaturedImageVersionID,
 		ModuleOverrides: in.ModuleOverrides, ReferenceScope: in.ReferenceScope}, body, &source)

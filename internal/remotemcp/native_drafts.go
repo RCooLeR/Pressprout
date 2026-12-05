@@ -24,7 +24,7 @@ type nativeSaveInput struct {
 
 // Native tools expose one text representation. Returning the same large draft
 // in structuredContent as well would duplicate it in the SDK response.
-func (s *Server) registerNativeTools(server *mcp.Server, scope storage.EditorialMCPScope, remote storage.RemoteMCPAuthority) {
+func (s *Server) registerNativeTools(server *mcp.Server, scope storage.EditorialMCPScope, remote caller) {
 	s.registerHistoryTools(server, scope, remote)
 	service := editorialservice.Service{Store: s.Store, Layouts: s.Layouts}
 	schema := map[string]any{"type": "object", "additionalProperties": false, "properties": map[string]any{}}
@@ -37,7 +37,7 @@ func (s *Server) registerNativeTools(server *mcp.Server, scope storage.Editorial
 					return toolFailure("Invalid tool arguments."), nil
 				}
 			}
-			authority, id, err := s.Store.LookupRemoteMCPEditorial(ctx, remote, "article")
+			authority, id, err := s.Store.LookupRemoteMCPEditorial(ctx, remote.OAuth, "article")
 			if err != nil {
 				return toolFailure("The shared article is unavailable."), nil
 			}
@@ -73,7 +73,7 @@ func (s *Server) registerNativeTools(server *mcp.Server, scope storage.Editorial
 			if len(req.Params.Arguments) == 0 || jsonv2.Unmarshal(req.Params.Arguments, &input, jsonv2.RejectUnknownMembers(true)) != nil || input == nil || input.Draft == nil || input.IfMatch == "" {
 				return toolFailure("Invalid tool arguments."), nil
 			}
-			authority, id, err := s.Store.LookupRemoteMCPEditorial(ctx, remote, "save")
+			authority, id, err := s.Store.LookupRemoteMCPEditorial(ctx, remote.OAuth, "save")
 			if err != nil {
 				return toolFailure("The shared article is unavailable."), nil
 			}

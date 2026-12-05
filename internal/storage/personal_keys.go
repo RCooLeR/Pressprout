@@ -74,7 +74,8 @@ type personalKeyPolicy struct {
 
 func normalizePersonalKeyPolicy(in PersonalKeyPolicy, now time.Time) (personalKeyPolicy, error) {
 	capabilities, err := parseRoleCapabilities(in.Capabilities)
-	if err != nil || capabilities == 0 || in.ExpiresAt.IsZero() {
+	// A key works in areas; connecting agents is never delegated to one.
+	if err != nil || capabilities == 0 || capabilities&^areaCapabilities != 0 || in.ExpiresAt.IsZero() {
 		return personalKeyPolicy{}, ErrInvalid
 	}
 	out := personalKeyPolicy{capabilities: capabilities, locale: in.Locale, expires: in.ExpiresAt.UTC().Truncate(time.Microsecond)}

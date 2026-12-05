@@ -1,12 +1,24 @@
 # Connect a remote MCP client
 
-A site can offer an editor-approved MCP connection to a pre-registered public client. By default,
-its legacy tools share only selected text, search description or eligible cover images from one saved
-article. A deployment may explicitly enable native full-article read and versioned draft save. A deployment can separately enable site operations with exact per-operation approval, including draft creation, translation and publication where the current account permits them. Selected-article grants cannot broaden their article binding. The existing
-article-specific stdio connection and personal integration keys remain separate.
+A site offers remote MCP at `/mcp` on its desk origin. Three kinds of credential use it:
 
-The deployment owns a JSON configuration file with its canonical HTTPS desk origin and exact client
-redirects. For example, replace the example origins with those registered for the deployment:
+- **Agent connections** (OAuth): a user adds the site to their own agent, such as Claude, Claude Code,
+  Codex, GitHub Copilot in VS Code or Antigravity, and the agent acts with that user's own role,
+  limited to the capability scopes the user grants. [Connect your agent](site/locales/en/ai.connect-agent.json)
+  has the setup steps for each agent.
+- **Personal keys** for clients that cannot do OAuth and only send a static header, such as the
+  GitHub Copilot cloud agent: reading and draft-only changes, never publication. See
+  [Personal integration keys](personal-integration-keys.md#use-a-key-with-an-mcp-client).
+- **Shared-article grants** (OAuth, the older flow): an editor shares selected fields of one saved
+  article with a pre-registered client for at most 15 minutes. Described under
+  [Native saved-article tools](#native-saved-article-tools).
+
+The existing article-specific stdio connection stays separate.
+
+## Configure remote MCP
+
+The deployment owns a JSON configuration file with its canonical HTTPS desk origin and the clients
+it registers itself. For example, replace the example origins with those of the deployment:
 
 ```json
 {
@@ -14,22 +26,34 @@ redirects. For example, replace the example origins with those registered for th
   "resource": "https://desk.example.org/mcp",
   "shared_article_operations": false,
   "shared_article_history": false,
-  "shared_site_operations": false,
   "clients": [{
     "id": "editor-client",
     "name": "Editor client",
     "redirect_uris": ["https://client.example.org/callback"]
+  }, {
+    "id": "team-cli",
+    "name": "Team command-line agent",
+    "native": true,
+    "redirect_uris": ["http://127.0.0.1/callback", "http://localhost/callback"]
   }]
 }
 ```
 
-Issuer and resource must use the configured admin origin with exactly `/oauth` and `/mcp`. The
-configuration file contains no client secrets. This version supports pre-registered public clients,
-exact redirects including exact loopback ports, authorization code with required S256 PKCE and no
-refresh tokens. It does not fetch client metadata or provide dynamic client registration. Clients
-must support pre-registration with this site's authorization server. The protocol rejects requests
-from cross-origin browser JavaScript; use a native client or a same-origin browser application. A
-browser may navigate across origins to the authorization landing and registered client callback.
+Issuer and resource must use the configured admin origin with exactly `/oauth` and `/mcp`. The file
+holds no client secrets: every client is public and uses the authorization code flow with required
+S256 PKCE. A registered redirect is matched exactly, except that a client marked `"native": true` (an
+installed application, RFC 8252) may use its loopback redirects on any port, as command-line agents
+pick a free port at run time. Loopback redirects are accepted in production only for native clients.
+The clients list may be empty: agents can also identify themselves with a
+[client ID metadata document](#agents-that-identify-themselves) the site fetches. Dynamic client
+registration is not offered.
+
+Every configuration offers the agent scopes, refresh tokens and client ID metadata documents; the
+site switch in the desk decides whether any agent may connect. The authorization server metadata
+advertises `refresh_token` and `client_id_metadata_document_supported`, and an unauthenticated
+`/mcp` request answers 401 with `resource_metadata` and the agent `scope` list in
+`WWW-Authenticate`. The protocol rejects requests from cross-origin browser JavaScript; a browser may
+navigate across origins to the authorization landing and the client's callback.
 
 Initialize or change the active configuration with the current generation, then restart each serving
 process with the same file. For example:
@@ -40,42 +64,122 @@ pressprout remote-mcp configure --site-id <site-uuid> --expected-generation <gen
 pressprout serve --remote-mcp-config-file <path>
 ```
 
-`configure` advances the durable generation even when restoring an earlier file. Existing requests
-and grants no longer work. A serving process starts the remote feature only when its validated file
-matches the active stored fingerprint; it does not activate or rewrite configuration at startup.
-Omitting `shared_article_operations` or setting it to false preserves the exact legacy scope
-fingerprint. Setting it to true adds `article:full-read` and `article:save`; explicitly configure that
-file with the expected generation and restart every serving process. Switching it back off requires
-the same explicit generation change and restart. Either change invalidates the previous generation
-of outstanding requests and tokens; installing this release alone does not enable native writes.
-Restart all processes after changing configuration. `remote-mcp disable` takes the site ID and
-expected generation, immediately invalidating the old generation. Remove the serve flag or explicitly
-configure a fresh generation before restarting a disabled installation. The separate
-`--remote-mcp-allow-loopback-http` serve flag and `--allow-loopback-http` configure flag permit
-explicitly registered loopback HTTP development origins; do not use them for remote deployments.
+`configure` advances the durable generation even when restoring an earlier file. Existing requests,
+grants and agent connections no longer work. A serving process starts the remote feature only when
+its validated file matches the active stored fingerprint; it does not activate or rewrite
+configuration at startup. Setting `shared_article_operations` to true adds the shared-article scopes
+`article:full-read` and `article:save`, and `shared_article_history` adds `article:history`. Restart
+all processes after changing configuration. `remote-mcp disable` takes the site ID and expected
+generation and immediately invalidates the old generation. The separate
+`--remote-mcp-allow-loopback-http` serve flag and `--allow-loopback-http` configure flag permit an
+HTTP loopback desk origin for local development; do not use them for remote deployments.
 
-The client opens the authorization URL. The landing page is in English and asks the user to continue
-to the desk; it does not grant access. The editor signs in if needed, reviews the client, account,
-resource and redirect, selects a saved article and explicitly selects fields before allowing or
-denying the request. The approval is tied to that desk session and article revision. The request
-expires after five minutes; an authorization code lasts at most one minute. A granted connection lasts
-at most 15 minutes from approval and never outlives its approving desk session. Logging out, account
-recovery, permission changes, an external saved revision change, explicit revocation or expiration can stop it
-earlier. The desk's Connected clients screen lists the account's own retained connection metadata;
-its expiry and revoke fields are not a promise that access is currently valid.
+## Agent connections
 
-The authorization endpoint admits at most one request per second per serving process and the
-shared site retains at most 1,000 pending requests and 1,000 connection records. Expired pending
-requests and grants are reclaimed in small bounded batches during admission and approval, even if
-the worker is stopped. The worker also expires records in bounded batches. These are per-process
-admission and shared database limits; a multi-process deployment does not have one global rate
-limiter. Restore disarms the remote configuration and advances its generation before release; the
-operator must review and explicitly configure it again. The database stores digests of codes, browser flow credentials and access tokens; application logs do
-not contain those credentials.
+An agent connection acts for one user. Its rights on every call are the user's current role
+capabilities intersected with the scopes the user granted, inside the user's language limit if the
+grant has one. A role change, a removed capability or a narrowed language applies to the next call.
 
-A connection's tool results can be sent to the model chosen by its client. Treat draft content and
-client output as untrusted. See the [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+**Who may connect.** Three things must hold, and the server checks them again on every call:
+
+1. The site switch **Settings, Agent settings, Let agents connect** is on. It is off on a new site.
+   Turning it off ends every live connection for good; turning it on again does not revive them. Only
+   a user with the settings capability changes it. Removing a host, or turning off the any-client
+   option, likewise ends the connections it no longer allows.
+2. The user's role holds the **Connect AI agents** capability (`agents`). The built-in admin role holds
+   it; editor, publisher and translator do not. A custom role may include it. It is separate from
+   editing rights and is never an OAuth scope or part of a personal key.
+3. The agent is allowed: a client in the configuration file, or an agent whose client ID metadata
+   document host is on the site's allowlist (see below).
+
+**Scopes.** The scopes are the thirteen area capabilities: `content`, `seo`, `publish`, `media`, `menus`,
+`taxonomy`, `discussion`, `forms`, `themes`, `analytics`, `downloads`, `users` and `settings`. An agent
+usually asks for all of them; the consent screen lists them, enables only those the user's role can
+give, selects none, and the user chooses. The agent receives the operations whose capability both the
+role and the granted scopes hold; tools the connection cannot use are not listed. A refresh request
+may name fewer scopes, which narrows the connection for good.
+
+**Consent.** The agent opens the authorization URL. The landing page asks the user to continue to the
+desk, where they sign in if needed and see the agent's name, how it identified itself, where it
+returns (with a note when that is a local address on the user's computer), the requested scopes and
+the lifetime. The request expires after five minutes and an authorization code after one minute.
+
+**Lifetime.** A connection lives at most eight hours from approval, refreshes included. An access
+token lasts at most 15 minutes. Each refresh rotates the refresh token; presenting a refresh token
+that was already used revokes the whole connection, since someone else holds a copy. A replayed authorization code revokes the connection it opened. A connection
+ends earlier when the user signs out of the desk or signs out everywhere, when the user's credentials
+change (password, recovery, authenticator or role change), when the user or a user manager revokes
+it, when the site switch is turned off or the agent's host is removed, and when the configuration
+generation changes or a backup is restored. Session expiry alone does not end it.
+
+**Connected agents.** The desk screen lists the user's connections with their scopes, status, start,
+end and last use, and revokes them. A user with the users capability sees every connection on the
+site and may revoke any.
+
+**Publication waits for a person.** An agent's `publish`, `unpublish`, `schedule`, `cancelSchedule` and
+`trashArticle` calls create a request in the desk **Approval inbox** instead of running. The tool
+returns `{"status":"pending","request_id":...}`; `get_approval_request` reports `pending`, `approved`,
+`rejected`, `failed` or `expired` with the outcome. A user who holds the operation's capability for the
+article's language approves or rejects it. Approval runs the operation with the approver's own desk
+authority and the request's exact arguments, so review approval of the exact revision, version checks
+and every other native rule apply; if the article changed since the request, the approval fails and
+the agent asks again. An agent may ask to publish or schedule only the current draft revision, and
+revoking a connection expires its waiting requests. A request waits seven days. A user who holds the
+users and publish capabilities site-wide may let one connection run these
+operations directly (**Allow publishing without approval** on Connected agents); the user still needs
+the publish capability and scope. There is no MCP tool for theme activation, so none reaches the
+inbox.
+
+**Attribution.** Drafts an agent creates or saves record the agent's name with the revision. History
+shows "Claude, on behalf of Olena", and revision summaries carry `editor` and `agent_name`.
+
+**Agent tools.** Besides the site operations below, an agent connection offers `get_article` and
+`save_article` for any article its user can read and edit (saving never publishes), `upload_media`
+for files up to 2 MiB sent as base64, `import_media_from_url` for public http(s) files up to 32 MiB
+(private network addresses and redirects are refused), and, where image generation is configured,
+`create_image_generation`, `get_image_generation` and `cancel_image_generation`. Media tools need the
+media scope and a grant without a language limit; uploaded and generated files land as private
+library files.
+
+### Agents that identify themselves
+
+Many agents identify themselves with a client ID metadata document: their client ID is an https URL
+whose JSON document names the agent and its redirects. The site fetches such a document only when
+the switch is on and the document's host is on **Allowed agent hosts** in Agent settings (or the
+operator chose **Allow any agent with an https client ID metadata document**, which is not
+recommended). Hosts are lowercase names such as `claude.ai`, matched exactly, at most 32. The fetch
+goes only to public addresses, follows no redirect, reads at most 8 KiB within ten seconds and keeps a
+validated document for ten minutes. The document must describe a public client (`token_endpoint_auth_method`
+absent or `none`, no secret) using the authorization code flow; loopback http redirects in it make the
+agent native. When an agent's host is not allowed, the authorization page names the host so an
+administrator can add it.
+
+### Limits and storage
+
+The authorization endpoint admits at most one request per second per serving process, and the site
+retains at most 1,000 pending requests. A user may hold 25 live agent connections and a site 1,000;
+ended connections stay listed for a week. A connection may have 50 waiting approval requests and a site
+1,000. The database stores digests of codes, browser flow credentials, access and refresh tokens;
+logs never contain them. Restore revokes every agent connection, expires waiting requests and disarms
+the remote configuration until the operator configures it again. Schemas 321–330 add the agents
+capability bit, drop the per-operation site grants of schemas 299–302, widen pending client IDs for
+metadata document URLs, and add agent settings, connections, refresh tokens, approval requests and the
+revision agent name. Downgrades refuse while agent data remains.
+
+A connection's tool results go to the model its client chose. Treat draft content, comments, imported
+files and client output as untrusted data. See the
+[MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 and [Streamable HTTP requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
+
+## Shared-article grants
+
+The older flow shares one saved article. The editor signs in, reviews the client, account, resource
+and redirect, selects a saved article and selects fields before allowing or denying. The approval is
+tied to that desk session and article revision. A granted connection lasts at most 15 minutes from
+approval and never outlives its approving desk session. Logging out, account recovery, permission
+changes, an external saved revision change, explicit revocation or expiration stop it earlier. Only
+clients in the configuration file can use it. The desk's Connected clients screen lists these
+connections. The site retains at most 1,000 of them; expired ones are reclaimed in bounded batches.
 
 ## Native saved-article tools
 
@@ -119,7 +223,7 @@ rechecked immediately before private output. That fence cannot retract network b
 OAuth consent grants authority for the connection; it is not per-call human confirmation of a model's
 proposed edit. API keys are never accepted at /mcp, and the native OAuth bearer is not a general REST
 admin credential. These two tools cover native article read/save; history and site analytics
-have their own separately approved operations described in this guide.
+have their own operations described in this guide.
 
 Native grants use a separate single active large-request slot, with busy calls refused; legacy-only
 grants retain their 128 KiB input limit and existing bounded admission. Native input is bounded by the
@@ -143,23 +247,17 @@ there is no automatic permission downgrade. Restore verifies the grant format/sc
 then disarms its configuration generation and copied issuing sessions before release. Reusing the
 old configuration fingerprint in a later generation cannot reactivate an old token.
 
-## Explicit general CMS operations
+## Site operations
 
-Set `shared_site_operations` to true, explicitly configure the new generation and restart serving processes to offer the analytics, discussion, General date-convention, Reading, Search settings, media metadata and editorial collection tools listed in [Personal integration keys](personal-integration-keys.md#what-a-key-may-do). Omitting the flag or setting it to false preserves the previous article-only configuration fingerprint exactly. This option is independent of the article full-read/save/history flags.
-
-Clients request `admin:read`, `admin:write` or `admin:transfer` presets. These are request labels: pending creation freezes exact currently implemented operation IDs and semantic versions. A request cannot mix article and admin scopes. Desk shows the exact requested choices, selects none automatically, and approves only an explicit nonempty subset that the current owner can use. A later operation added to a group never expands existing consent. A read preset does not authorize settings write or export. Site settings read/write each require a live site operator and the corresponding explicit operation.
-
-Site grants use format 4 in separate grant/operation tables, with no fabricated selected article. Legacy formats 1/2/3 remain selected-article grants with their original wire shapes and permissions. General grants carry exact operations; each service resolves its own per-call targets and live owner rules. Analytics operations are whole-site; discussion edition operations resolve actual per-call targets. Other domains require their own explicit implemented authorization before they can enter the registry. Unknown or changed semantic versions fail closed at discovery/call. Metadata retains old granted versions for inspection and revocation.
+An agent connection or a personal key used over MCP gets the site tools whose machine operation it may run: the analytics, discussion, General date-convention, Reading, Search settings, media metadata, editorial collection and other tools listed in [Personal integration keys](personal-integration-keys.md#what-a-key-may-do) and below. Each operation names one capability; the connection needs it in both the user's current role and its granted scopes, and site-wide operations need a grant without a language limit. Tool names equal the API operation IDs. Each service resolves its own per-call targets and the live owner rules on every call, and discovery returns a private, zero-lifetime tool list that changes as the role does.
 
 Analytics MCP tool names equal the existing API operation IDs. Report JSON content matches the native HTTP DTO. `getAnalyticsSettings` returns `{setting,etag}`; `setAnalyticsSettings` accepts `{if_match,enabled,not_found_monitor}` and returns that envelope. A stale write returns an error containing only `{conflict:true,etag}` after the same final authority check. A committed write whose reply cannot be safely released has an unknown outcome; read before retrying.
 
 `exportAnalytics` returns structured CSV-equivalent `{report,from,to,columns,rows,total_rows,total_csv_bytes,next?}`, preserving native order, values and spreadsheet escaping. Optional initial arguments are `report` (default `days`), `from`, `to` (default the last 30 site-calendar days through today) and `limit` (1–100, default 100). Continue with `cursor` plus optional `limit`, without repeating filters. A page has at most 100 rows and 64 KiB of encoded cells. Every page checks the same full-transfer ceiling as HTTP CSV: 100000 data rows and 16 MiB. Continuations are bounded deterministic selectors, not credentials or immutable snapshots; calls re-read live counters and recheck authority. No arbitrary download URL or raw file bytes are put into tool context.
 
-Both grant tables share the existing 1000-record quota and expiry cleanup. Token lookup, code exchange, listing and revocation refuse ambiguous cross-format identifiers/digests; restore rejects ambiguity before disarming copied credentials. Schema296–302 adds bounded exact IDs/versions, request audit vocabulary, frozen pending entries and format4 storage/indexes. Downgrade refuses retained new policies, audit facts, requests or grants; use a verified pre-update backup. Restore verifies all formats, clears copied sessions/key verifiers and disables configuration for every site. Re-enabling configuration cannot revive old epoch/session-bound grants.
-
 ## Explicit discussion tools
 
-The same `shared_site_operations` deployment option enables the six exact discussion permissions in [Personal integration keys](personal-integration-keys.md#what-a-key-may-do). New requests freeze the currently implemented exact IDs; existing pending snapshots and approved grants gain no discussion authority. The published `kind: site_operations` discriminator and format-4 storage remain compatible, including for edition-targeted general operations. Native selected-article formats 1/2/3 retain their original permissions.
+An agent connection whose user and scopes hold discussion, or a personal key with discussion, gets the six discussion operations in [Personal integration keys](personal-integration-keys.md#what-a-key-may-do), including edition-targeted ones. Native selected-article formats 1/2/3 retain their original permissions.
 
 `listDiscussion`, `getDiscussionPolicy`, `setDiscussionPolicy` and `moderateDiscussion` require `content_id` on every call. The consenting owner's live draft-read and discussion-moderation grants must cover that actual edition, including locale and content restrictions. A general grant never invents a selected article. `getDiscussionSettings` and `setDiscussionSettings` remain operator-only, with no article argument. Consent starts with no operations selected, and moderation consent explicitly states that approving a comment can make it public when the parent is eligible.
 
@@ -169,7 +267,7 @@ Moderation's exact version-1 transition vocabulary is `approved`, `pending`, `sp
 
 ## Explicit General date-convention tools
 
-The same `shared_site_operations` option enables `getGeneralSettings` and `setGeneralSettings` for new exact requests. Both require the owner's live settings capability without a language and explicit consent for that operation. Existing pending requests, approved grants and selected-article permissions remain unchanged.
+Agent connections and keys get `getGeneralSettings` and `setGeneralSettings`. Both require the owner's live settings capability without a language and the settings scope. Existing pending requests, approved grants and selected-article permissions remain unchanged.
 
 `getGeneralSettings` takes `{}` and returns `{data,etag}`, where `data` contains only `version`, `time_zone`, `date_format`, `time_format` and `week_start`. `setGeneralSettings` takes `{if_match,time_zone,date_format,time_format,week_start}` and returns the same envelope. The administration email has no delegated input or output member: an `admin_email` argument is rejected even when null or empty. Delegated writes preserve its current stored value within the same locked native CAS transaction. Native Desk sessions retain email access and control.
 
@@ -177,7 +275,7 @@ The strong quoted `if_match` value is the native General settings version, inclu
 
 ## Explicit Reading settings tools
 
-`shared_site_operations` also offers `getReadingSettings` and `setReadingSettings` to new exact requests. Both require the consenting owner's live settings capability without a language and explicit permission for the selected operation. The public host is bound by the serving configuration; arguments cannot select site/host identities or supply administration email. Existing pending snapshots, approved grants and selected-article scopes do not expand.
+Agent connections and keys also get `getReadingSettings` and `setReadingSettings`. Both require the owner's live settings capability without a language and the settings scope. The public host is bound by the serving configuration; arguments cannot select site/host identities or supply administration email. Existing pending snapshots, approved grants and selected-article scopes do not expand.
 
 `getReadingSettings` accepts `{}` and returns `{data,etag}` with the native Reading settings DTO. `setReadingSettings` accepts `if_match`, required `default_locale` and `locales`, plus optional native `posts_per_page`, `feed_items` and `feed_content`. Locale entries require `locale` and may include `content_id`, `posts_page_id`, `site_title` and `tagline`. Omitting a homepage selects the locale archive. Omitted posts-page, branding and feed/page settings retain current values, resolved inside the locked CAS transaction; explicit `posts_page_id: null` clears that selection and empty branding strings clear their text. Other null values, unknown fields and duplicate members are rejected. New selections keep native public-host/locale validation and the posts-page `core/page` requirement. Target discovery requires its separate `listReadingTargets` permission.
 
@@ -185,7 +283,7 @@ A successful write returns `{data,etag}`. A stale strong `if_match` version retu
 
 ## Explicit Reading target discovery tool
 
-`listReadingTargets` independently delegates the native homepage/posts-page picker. It requires explicit exact consent and the owner's live settings capability without a language; existing `getReadingSettings` or `setReadingSettings` grants do not expand. Its host is fixed by the server. The tool accepts required `locale` and optional `q`, `after`, `limit`, `kind` and `content_id`. Unknown or null arguments, duplicate JSON members and caller site/host or administration-email fields are refused.
+`listReadingTargets` independently delegates the native homepage/posts-page picker. It requires the settings scope and the owner's live settings capability without a language; existing `getReadingSettings` or `setReadingSettings` grants do not expand. Its host is fixed by the server. The tool accepts required `locale` and optional `q`, `after`, `limit`, `kind` and `content_id`. Unknown or null arguments, duplicate JSON members and caller site/host or administration-email fields are refused.
 
 The native query grammar is preserved: empty `q` is allowed; `kind` can only be `posts-page`; a nonzero `content_id` cannot combine with `q` or `after`. UUID continuation uses `after`; page size defaults to 50 and positive values above 100 are clamped to 100. Search reads published revisions. Results include only current public, untrashed publications on the configured host in the requested canonical locale; posts-page candidates additionally require exact `core/page` identity.
 
@@ -193,7 +291,7 @@ The result is the native `{items:[{content_id,title,path}],next?}` projection, w
 
 ## Explicit editorial collection discovery tools
 
-`listArticles` and `listArticleFilters` use the same `shared_site_operations` deployment option and exact format-4 consent model. Each requires its own explicit permission and the owner's current draft-read grant. They do not reuse or expand selected-article grants. The owner's language and a personal key's language both apply. General OAuth collections use the real consenting actor and live owner restrictions; they never fabricate a selected article.
+`listArticles` and `listArticleFilters` need a draft-reading scope (content, seo or publish) and the owner's current draft-read grant. They do not reuse or expand selected-article grants. The owner's language and a personal key's language both apply. General OAuth collections use the real consenting actor and live owner restrictions; they never fabricate a selected article.
 
 `listArticles` accepts the native collection filters and returns the native typed page directly. Without `page`, use `after`, `limit`, optional `q`, `type_key`, `locale` and `state` (`active`, `trash` or `redirect-destinations`). Supplying `page` selects numbered mode with optional `per_page`, `status`, `author`, `category`, `month`, `orderby` and `order`. Mixed pagination is rejected. Native Trash/redirect-destination reads additionally require current publication rights. `listArticleFilters` accepts `type_key` and `locale` and returns the same scoped counts and choices as Desk. Mine counts use the consenting actor. No `{data,etag}` envelope is added to these native list/filter DTOs.
 
@@ -219,7 +317,7 @@ agent account or publish a site.
 
 ## Explicit Search settings tools
 
-`shared_site_operations` offers `getSearchSettings` and `setSearchSettings` only
+agent connections offers `getSearchSettings` and `setSearchSettings` only
 through fresh exact requests and explicit approval. Both require the consenting
 owner's current settings capability without a language. Existing grants and pending operation
 snapshots gain no new authority. The publication host and immutable runtime
@@ -250,12 +348,12 @@ retrying. No schema migration is required.
 
 ## Private media metadata
 
-`listMedia` and `listMediaVersions` are independent, explicitly approved read operations for the operator's private media metadata. They require the owner's current media capability without a language. `listMedia` accepts optional `before`, `limit`, `view`, `type`, `month`, `unattached` and `prefix`; `listMediaVersions` requires `file_id` and accepts the same filters except `view`. The site is fixed by the connection, pages contain at most 100 rows, and continuation uses the native `next` version ID. Unknown or null inputs are rejected. The results contain metadata, not private file bytes or previews, and are fenced before release.
+`listMedia` and `listMediaVersions` are independent, read operations for the operator's private media metadata. They require the owner's current media capability without a language. `listMedia` accepts optional `before`, `limit`, `view`, `type`, `month`, `unattached` and `prefix`; `listMediaVersions` requires `file_id` and accepts the same filters except `view`. The site is fixed by the connection, pages contain at most 100 rows, and continuation uses the native `next` version ID. Unknown or null inputs are rejected. The results contain metadata, not private file bytes or previews, and are fenced before release.
 
 
 ## Explicit navigation menu tools
 
-`listNavigationMenus`, `getNavigationMenu` and `saveNavigationMenu` are independent exact permissions requiring the consenting owner's current menus capability without a language. The connection fixes the site; `locale` and, for detail/save, `key` are per-call inputs. The list accepts optional `after` and `limit` and returns the native keyset page. A valid unsaved detail has version zero. Detail and successful save return `{data,etag}`; save requires `if_match`, `entries`, and an optional `name`. A stale save returns only `{conflict:true,etag}` after the authority fence. Entry validation, locale target locks, menu audit, versioning and public invalidation are shared with the native menu. A withheld save receipt means the outcome is unknown; read before retrying. Delete and location assignments are not exposed by these tools.
+`listNavigationMenus`, `getNavigationMenu` and `saveNavigationMenu` require the owner's current menus capability without a language and the menus scope. The connection fixes the site; `locale` and, for detail/save, `key` are per-call inputs. The list accepts optional `after` and `limit` and returns the native keyset page. A valid unsaved detail has version zero. Detail and successful save return `{data,etag}`; save requires `if_match`, `entries`, and an optional `name`. A stale save returns only `{conflict:true,etag}` after the authority fence. Entry validation, locale target locks, menu audit, versioning and public invalidation are shared with the native menu. A withheld save receipt means the outcome is unknown; read before retrying. Delete and location assignments are not exposed by these tools.
 
 
 Navigation list/detail arguments retain the 64 KiB parser limit. Only `saveNavigationMenu` accepts a native menu body up to 2 MiB plus 64 KiB of JSON-RPC framing, behind the authenticated native-document slot and bounded envelope check. Other tool parsers keep their own limits. Menu output is limited to 4 MiB and rechecks authority before reporting an encoding or size error.
@@ -265,7 +363,7 @@ MCP menu audits attribute the native save to the real locked consenting account.
 
 ## Explicit draft creation tool
 
-A format-4 operation grant can independently approve `createDraft` under `admin:write`. Existing selected-article grants and `save_draft` never gain creation. The tool accepts the same typed `CreateDraft` object as `POST /api/v1/content`, including explicit `type_id` and `locale`, and returns one JSON text representation of the native, field-projected Article receipt. It does not publish, translate, grant access to other articles or add a caller-selected identity/actor/site.
+An agent connection whose user and scopes hold content can run `createDraft`. Existing selected-article grants and `save_draft` never gain creation. The tool accepts the same typed `CreateDraft` object as `POST /api/v1/content`, including explicit `type_id` and `locale`, and returns one JSON text representation of the native, field-projected Article receipt. It does not publish, translate, grant access to other articles or add a caller-selected identity/actor/site.
 
 The owner's current capabilities, actual site type/schema, locale, reference scope and active-theme layout rules govern creation. New private-media selection is not inherited from an operator owner. Credential/grant/session expiry, revocation and restore are checked while the new identity is committed, then again against its real target and current schema before the receipt is released.
 
@@ -287,7 +385,7 @@ Module-field receipts recheck the exact compiled declarations and every relevant
 
 ## Explicit publication tools
 
-`publish` and `unpublish` are separately approved `admin:write` operations. Each accepts `content_id` and a strong `if_match`; `publish` additionally requires `revision`, `path` and `visibility` (`public` or `private`). They use the owner's current article read and publish permissions and the same native publication and review rules. Their JSON result is the native field-projected article receipt. These permissions do not grant password management or settings changes.
+`publish` and `unpublish` need the publish capability in the user's role and the connection's scopes; from an agent connection without direct execution they become approval requests. Each accepts `content_id` and a strong `if_match`; `publish` additionally requires `revision`, `path` and `visibility` (`public` or `private`). They use the owner's current article read and publish permissions and the same native publication and review rules. Their JSON result is the native field-projected article receipt. These permissions do not grant password management or settings changes.
 
 An uncertain commit or a withheld receipt can mean the publication changed. Inspect the article before retrying. A stale version is reported only after checking current authority, as are data-dependent rejection categories.
 
@@ -298,11 +396,11 @@ An uncertain commit or a withheld receipt can mean the publication changed. Insp
 
 `deleteNavigationMenu` takes `locale`, `key` and the exact strong `if_match` ETag. A stale result exposes only `{conflict:true,etag}` after authority fencing. Success returns `{deleted:true}` and performs the same native cascade, public invalidation and real-owner audit tombstone as HTTP 204. There is no implicit read, save, assignment or theme-management permission. Read/delete arguments retain 64 KiB; the existing shared native-document admission gate is unchanged.
 
-All three permissions require the owner's current menus capability without a language and independent exact consent. Location metadata is bounded to 4 MiB and checks the resolved immutable theme reference/generation, including missing/fallback availability transitions, with live credential authority before output or size/encoding errors. Writes retain credential/restore/expiry locks through commit; OAuth uses the earlier grant/session deadline and its actual consenting actor. An unacknowledged commit or rollback, or an unreleasable committed receipt, returns an explicit unknown outcome. Read state before retrying; uncertain commits never replay.
+All three permissions require the owner's current menus capability without a language and the menus scope. Location metadata is bounded to 4 MiB and checks the resolved immutable theme reference/generation, including missing/fallback availability transitions, with live credential authority before output or size/encoding errors. Writes retain credential/restore/expiry locks through commit; OAuth uses the earlier grant/session deadline and its actual consenting actor. An unacknowledged commit or rollback, or an unreleasable committed receipt, returns an explicit unknown outcome. Read state before retrying; uncertain commits never replay.
 
 ## Publication schedules
 
-`getSchedule`, `schedule` and `cancelSchedule` are independent exact permissions for a target article. The owner must currently be able to read and publish it, and the owner's language restriction applies. Read returns the current native schedule. Scheduling requires a strong article version and the expected schedule generation; cancellation uses only the expected schedule generation. The native revision approval, edition, time zone, action and publication-window rules apply. Existing credentials do not gain these permissions automatically.
+`getSchedule`, `schedule` and `cancelSchedule` work on a target article and need the publish scope; from an agent connection without direct execution `schedule` and `cancelSchedule` become approval requests. The owner must currently be able to read and publish it, and the owner's language restriction applies. Read returns the current native schedule. Scheduling requires a strong article version and the expected schedule generation; cancellation uses only the expected schedule generation. The native revision approval, edition, time zone, action and publication-window rules apply. Existing credentials do not gain these permissions automatically.
 
 A committed schedule retains the real owner's identity. At its due time the worker rechecks that owner's publication grant; later expiry or revocation of the key or delegated connection does not itself cancel the schedule. A lost commit acknowledgement or withheld write receipt means the schedule may have changed; read it before retrying.
 
@@ -321,7 +419,7 @@ Draft listings and overview intersect current owner restrictions with the key's 
 
 Draft queries accept only single nonempty `after`, `limit`, `locale` and `type` values; `type` is the native content type key. The native limit defaults to 50 and caps at 100. MCP uses these same named optional fields; focus requires canonical `content_id`. Other SEO tools take an empty object. API-key focus paths require a canonical UUID; API-key overview, focus and settings reject queries. Historical Desk focus/settings query acceptance is unchanged.
 
-Responses are private, no-store, with empty HEAD bodies; focus and site defaults retain their native strong ETags. MCP focus and settings return `{data, etag}`; the list and overview return the native JSON directly. The overview reads live data with the native 5000-draft ceiling and `complete` flag, rather than an immutable snapshot. Whole encoded responses are capped at 2 MiB for a draft page, 64 KiB for overview, 320 KiB for focus and 2 MiB for site defaults. Site defaults allow room for JSON escaping of all 256 per-type entries; the native settings request limit stays 512 KiB and the CLI file limit stays 16 KiB. Oversized output fails as a whole. Credentials, live owner rights, exact operation consent, restore epoch, active schemas and applicable target state are rechecked before buffered data or data-derived errors are released.
+Responses are private, no-store, with empty HEAD bodies; focus and site defaults retain their native strong ETags. MCP focus and settings return `{data, etag}`; the list and overview return the native JSON directly. The overview reads live data with the native 5000-draft ceiling and `complete` flag, rather than an immutable snapshot. Whole encoded responses are capped at 2 MiB for a draft page, 64 KiB for overview, 320 KiB for focus and 2 MiB for site defaults. Site defaults allow room for JSON escaping of all 256 per-type entries; the native settings request limit stays 512 KiB and the CLI file limit stays 16 KiB. Oversized output fails as a whole. Credentials, live owner rights, granted scopes, restore epoch, active schemas and applicable target state are rechecked before buffered data or data-derived errors are released.
 
 
 ## Article editorial review tools
@@ -365,7 +463,7 @@ All three tools reject unknown/null/foreign inputs and retain 64 KiB argument pa
 
 ## Reversible article Trash tools
 
-`trashArticle` and `restoreTrashedArticle` require independent exact consent and the current consenting user's native draft-read plus publication rights. Each takes only `content_id` and the strong article `if_match`, within a 64 KiB argument bound. Unknown, duplicate, null, actor, site, state, purge and private settings inputs are rejected. The account's language restriction still applies to the real target; neither permission implies publishing, scheduling or permanent deletion.
+`trashArticle` and `restoreTrashedArticle` need the publish scope and the current user's native draft-read plus publication rights; from an agent connection without direct execution `trashArticle` becomes an approval request. Each takes only `content_id` and the strong article `if_match`, within a 64 KiB argument bound. Unknown, duplicate, null, actor, site, state, purge and private settings inputs are rejected. The account's language restriction still applies to the real target; neither permission implies publishing, scheduling or permanent deletion.
 
 Each tool returns the native role-projected Article receipt with its new `version`; use its quoted version as the next ETag. Stale calls return only `{conflict:true,etag}` after live authority checks, and a same-state command conflicts. Trash withdraws publication, cancels pending schedules and revokes previews. Restore reopens only the retained draft and native quality work. It does not republish, reschedule or restore old preview links.
 
@@ -373,7 +471,7 @@ Schedule-before-credential/schema/item locking, actual OAuth actor audits and ex
 
 ## Current-source translation creation
 
-`createTranslation` is an independent exact `admin:write` operation for `POST /api/v1/content/{id}/translations` and the same-named MCP tool. Delegated creation supports the current source draft only: required `source_revision` must equal the source draft revision at commit, independently of the source version in HTTP `If-Match` or MCP `expected_version`. Retained-source creation remains native Desk/CLI functionality and deferred delegated work. Adding selected-article `history` consent does not widen this operation.
+`createTranslation` is the content operation behind `POST /api/v1/content/{id}/translations` and the same-named MCP tool. Delegated creation supports the current source draft only: required `source_revision` must equal the source draft revision at commit, independently of the source version in HTTP `If-Match` or MCP `expected_version`. Retained-source creation remains native Desk/CLI functionality and deferred delegated work. Adding selected-article `history` consent does not widen this operation.
 
 The live account needs source draft read and destination create/read rights. Locale- or article-restricted accounts cannot create another locale identity. A personal key narrowed to a language cannot create translations. The operation creates one unpublished identity in the source translation group; an occupied destination locale, including Trash, conflicts. It never restores, overwrites, publishes or adopts a newer shared edition.
 
@@ -386,7 +484,7 @@ The argument ceiling is `MaxFieldsDocumentBytes + MaxJSONBytes + 1 MiB`, matchin
 
 ## Restore a retained revision as a draft
 
-`restoreRevision` is an independent version-1 `admin:write` operation. HTTP uses `POST /api/v1/content/{id}/revisions/{revision}/restore` with the current strong article `If-Match`. The MCP tool accepts only `content_id`, a positive retained `revision`, and the strong current item `expected_version`. The native HTTP route ignores bodies and query input; neither can supply content overrides. Existing `article`, `save`, `history`, Trash or translation consent never implies restoration. This operation grants no separate history listing, draft-read endpoint, publishing or media delivery permission.
+`restoreRevision` is a version-1 content operation. HTTP uses `POST /api/v1/content/{id}/revisions/{revision}/restore` with the current strong article `If-Match`. The MCP tool accepts only `content_id`, a positive retained `revision`, and the strong current item `expected_version`. The native HTTP route ignores bodies and query input; neither can supply content overrides. Shared-article `article`, `save` or `history` consent never implies restoration. This operation grants no separate history listing, draft-read endpoint, publishing or media delivery permission.
 
 The actual consenting actor needs current draft-read and edit rights for the item. Account and key language restrictions intersect that target on every call. The server appends one new unpublished draft revision and advances the current item version. Existing publication pointers, publication generation and schedules remain unchanged; restoring a revision never makes it public or restores an item from Trash.
 
@@ -436,7 +534,7 @@ Call `createDraftFromFormSubmission` with `form_key`, the canonical `submission_
 
 The response contains only `content_id` (HTTP 201 for creation or 200 for the existing link). While the receipt link exists, an explicit repeat returns the linked content ID without changing its title, slug or values. The content may since have been published or trashed. Permanent purge clears the link, allowing a later promotion to create a new draft. The current compatible schema is enforced before creation. Commits are never internally replayed when their outcome is uncertain. After HTTP 503 `outcome-unknown` or the equivalent MCP `outcome: unknown`, inspect the current receipt in Desk or using a separate read grant before retrying. If purge or restore may have intervened, confirm that creating a new draft is intended before repeating promotion.
 
-Approve `listLayouts` under `admin:read` for a draft reader and pass an empty arguments object. The active theme supplies layout keys and labels, sorted by key. An empty `layouts` array can mean the theme offers only its default templates or that the account and credential restrictions leave no eligible editorial scope. This grant does not allow theme selection or editing.
+A draft reader's connection runs `listLayouts` with an empty arguments object. The active theme supplies layout keys and labels, sorted by key. An empty `layouts` array can mean the theme offers only its default templates or that the account and credential restrictions leave no eligible editorial scope. This grant does not allow theme selection or editing.
 
 ## Read localized media defaults
 

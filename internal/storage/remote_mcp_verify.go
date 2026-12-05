@@ -216,5 +216,18 @@ func (s *Store) VerifyRemoteMCPState(ctx context.Context) error {
 			return errors.New("invalid remote MCP configuration binding")
 		}
 	}
-	return s.verifyRemoteMCPOperationState(ctx)
+	return s.verifyAgentState(ctx)
+}
+
+// verifyAgentState checks agent connections before restore release: each is
+// bound to an existing configuration generation.
+func (s *Store) verifyAgentState(ctx context.Context) error {
+	var bad bool
+	if err := s.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM agent_connections r LEFT JOIN remote_mcp_admission c ON c.site_id=r.site_id WHERE c.site_id IS NULL OR r.config_generation>c.generation)").Scan(&bad); err != nil {
+		return err
+	}
+	if bad {
+		return errors.New("invalid agent connection configuration binding")
+	}
+	return nil
 }

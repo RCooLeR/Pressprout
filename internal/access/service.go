@@ -61,6 +61,9 @@ const (
 	Downloads  Capability = "downloads"
 	Users      Capability = "users"
 	Settings   Capability = "settings"
+	// Agents lets the user connect an AI agent over remote MCP. It is not an
+	// area and works inside the grant's language like the editorial areas.
+	Agents Capability = "agents"
 
 	// ReadDraft and Preview come with Content, SEO or Publish; no role holds
 	// them on their own.
@@ -257,6 +260,16 @@ func (s *Service) Revoke(ctx context.Context, siteID uuid.UUID, token string) er
 		return nil
 	}
 	return s.store.RevokeUserSession(ctx, siteID, digest)
+}
+
+// SignOut ends a session for a desk sign-out, which also disconnects the
+// account's agents.
+func (s *Service) SignOut(ctx context.Context, siteID uuid.UUID, token string) error {
+	digest, ok := tokenDigest(token)
+	if siteID == uuid.Nil || !ok {
+		return nil
+	}
+	return s.store.SignOutUserSession(ctx, siteID, digest)
 }
 
 func tokenDigest(token string) ([32]byte, bool) {

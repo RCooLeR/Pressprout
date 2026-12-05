@@ -54,8 +54,8 @@ func parseMediaTexts(raw []byte) (mediaTextsInput, uuid.UUID, int64, error) {
 	}
 	return *input, id, expected, nil
 }
-func (s *Server) mediaTextsWriteTool(ctx context.Context, remote storage.RemoteMCPAuthority, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, "setMediaTexts")
+func (s *Server) mediaTextsWriteTool(ctx context.Context, remote caller, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, "setMediaTexts")
 	if err != nil {
 		return toolFailure("The media text operation is unavailable."), nil
 	}

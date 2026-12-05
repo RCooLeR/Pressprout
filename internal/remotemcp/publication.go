@@ -51,12 +51,19 @@ func parsePublicationInput(op string, raw []byte) (publicationInput, error) {
 	}
 	return *in, nil
 }
-func (s *Server) publicationTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+func (s *Server) publicationTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("Publication is unavailable."), nil
 	}
-	in, err := parsePublicationInput(op, req.Params.Arguments)
+	return s.runPublication(ctx, authority, op, req.Params.Arguments)
+}
+
+// runPublication publishes or unpublishes with an already prepared authority:
+// the agent connection's own, or the desk session of the person approving
+// the agent's request.
+func (s *Server) runPublication(ctx context.Context, authority storage.OperationAuthority, op string, raw []byte) (*mcp.CallToolResult, error) {
+	in, err := parsePublicationInput(op, raw)
 	if err != nil {
 		return toolFailure("Invalid publication arguments."), nil
 	}

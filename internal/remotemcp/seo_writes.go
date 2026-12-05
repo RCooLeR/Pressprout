@@ -153,8 +153,8 @@ func parseSEOWriteArguments(op string, raw []byte) (uuid.UUID, int64, storage.SE
 	}
 	return target, expected, parsed, nil
 }
-func (s *Server) seoWriteTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+func (s *Server) seoWriteTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("The SEO operation is unavailable."), nil
 	}

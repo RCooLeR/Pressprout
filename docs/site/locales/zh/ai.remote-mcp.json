@@ -1,755 +1,1490 @@
 {
-  "status": "draft",
-  "locale": "zh",
-  "title": "通过明确同意文章或分析来连接 MCP 客户端",
-  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "zh",
+ "title": "通过远程 MCP 连接 AI 智能体",
+ "facts_sha256": "df797ef6541ba7f38e747b108efaefdf2cb838cc0056f16e5bd78d67cad3305b",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "3b45f6db-228b-4d55-8c29-01e12e4d56c5",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "094ecff1-b3b4-46fc-ac3a-c919a3e3d9b3",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "仅在选择文章共享时指定文章"
-        }
-      },
-      {
-        "id": "4101e346-823c-4266-bad1-8acc04ba4a32",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "文章 MCP 授权与全站分析连接采用不同的同意流程。article:* 和 admin:* 不能混用；文章筛选不会缩小分析权限。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "b35add58-fab8-4fe5-8c20-46a3858bbded",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "既有分享权限保持不变"
-        }
-      },
-      {
-        "id": "0b7c2da7-54fd-4383-ad74-e52ad2140366",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "read_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 和 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "list_cover_images",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 工具，以及原有的文本、SEO 和合格封面图片显式分享选项，均保持原有行为。仅有这些权限不会获得全文读取或保存能力。编辑者只能批准客户端实际请求的权限组合。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "12e56615-3d88-45ce-8d72-2e9e6c7201c3",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "由运维人员明确启用"
-        }
-      },
-      {
-        "id": "61245fae-40a4-4dc5-9413-b0fcac5a1b1e",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "JSON",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 配置中的 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "shared_article_operations",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 缺省或为 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "false",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 时，旧权限指纹保持不变。启用需由运维人员使用预期 generation 执行 compare-and-swap 明确修改配置，并使用同一文件重启每个服务进程。安装或启动不会自动启用。配置变更会使旧 generation 的待处理请求和授权失效。"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "启用 shared_article_history 的前提是 shared_article_operations=true。请使用预期配置代次显式修改设置，并重启所有提供 MCP 服务的进程。客户端必须同时请求 article:history 和 article:full-read，编辑者也必须分别批准；两者默认关闭。已有的 legacy、full-read 和 save 授权不包含历史权限。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "b3740ee8-e698-4f16-97b8-2c9b6183994a",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "仅支持预先登记的客户端"
-        }
-      },
-      {
-        "id": "ad792fcd-2a28-4f70-b8bb-ab089be4eb40",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "授权面向运维人员预先登记的公开客户端。issuer 和 resource 使用管理端 origin 以及固定路径 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/oauth",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 和 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "。redirect URI 必须完全匹配登记值；loopback 地址的端口也必须匹配。authorization code 流程要求 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "S256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PKCE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "。不提供动态客户端登记、客户端元数据发现、refresh token 或任意 callback 端口，也不承诺兼容所有 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 客户端。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "b5d927df-756a-4f47-ba32-2ea114a58d2f",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "授权取决于用户当前权限"
-        }
-      },
-      {
-        "id": "9a4294be-62ca-480a-87ae-aff4738d92c2",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "两项权限默认均为关闭。具有相应权限的 Desk 用户须明确批准所选文章及其当前版本。请求的权限范围标识符为"
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:full-read",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "和"
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "；保存必须同时具备全文读取权限。只有读取权限的用户可以批准全文读取，但不能批准保存或旧的编辑权限。连接不会扩大该用户当前的权限。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "4c7cd8c0-dc77-4ec0-866d-647d940218b1",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "读取并保存草稿"
-        }
-      },
-      {
-        "id": "cb12142a-b392-4934-a5fc-7423734fce42",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "get_saved_article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 返回一个 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "TextContent",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "，其中包含含 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "etag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 和 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 的 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "JSON",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 对象。由于连接已绑定文章，工具不接受文章选择参数。"
-                  },
-                  {
-                    "type": "text",
-                    "text": "保存时，调用"
-                  },
-                  {
-                    "type": "text",
-                    "text": "save_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "并传入"
-                  },
-                  {
-                    "type": "text",
-                    "text": " native 可编辑草稿字段和读取时返回的带引号强 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 原样放入 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "if_match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "。保存遵循 Desk 相同的 native 校验和 compare-and-swap，且绝不发布。连接可以读取自己刚保存的版本；外部编辑或另一连接的保存需要重新授权。若结果不确定，请重新连接并读取文章后再决定是否重试；不得自动重试。"
-                  },
-                  {
-                    "type": "text",
-                    "text": " 此规则仅适用于所选文章授权；全站分析连接不绑定文章。"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "list_article_revisions 和 get_article_revision 仅作用于已选定的文章，不接收文章 ID。列表接受可选的正数 before 和 1 至 100 的 limit（默认 20），按最新优先返回摘要及排除当前项的下一页游标；详情要求正数 revision。服务器按照修订留存的结构和批准用户当前的字段可见权限返回保留版本；最新修订可能包含当前草稿。这些工具不会返回当前草稿的 ETag，不会恢复或发布修订，不提供私密媒体，也不读取引用文章。此连接成功执行 save_draft 后，所选版本会前移，并保留明确授予的 history 权限。Desk 中的编辑（包括所有者本人所做的编辑）或其他连接的保存都属于外部变更，需要重新获得同意。"
-                  },
-                  {
-                    "type": "text",
-                    "text": " 此规则仅适用于所选文章授权；全站分析连接不绑定文章。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "170e2764-8c23-4bdb-b1d0-f69a9eea1af9",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "字段和引用的边界"
-        }
-      },
-      {
-        "id": "c255378c-ebca-4806-808e-08bc0b8d9e20",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "全文读取仅显示 native 文章 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "API",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 允许审批用户访问的字段。隐藏字段和私有媒体仍不可访问，也不会增加私有媒体选择器。新增引用必须处于所选文章的授权范围内，即使审批用户在其他地方拥有更广权限。未更改的引用遵循 native 草稿规则。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "a3ce023b-cd7d-4670-86b5-1b16e711332e",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "过期、退出和恢复"
-        }
-      },
-      {
-        "id": "8c2dc8b2-e88e-4491-8ce3-7349555b140d",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "待审批请求在五分钟后过期，authorization code 最迟一分钟失效，连接最多十五分钟有效且不会超过批准它的 Desk 会话。退出登录、权限变更、撤销、到期、恢复或配置 generation 变更都可能提前终止访问。没有 refresh token。native restore 会停用 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 配置，运维人员必须检查并明确重新配置。"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "要明确使当前配置失效，请使用站点 ID 和当前 expected generation 运行 remote-mcp disable。重启已停用站点前移除 serve flag 或设置新的 generation；检查客户端与权限，并在需要时重新取得批准。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "3907d046-2f15-45b2-97f1-81858c78ebe2",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "传输和资源容量"
-        }
-      },
-      {
-        "id": "d21c0032-4ea8-467c-9f20-6de3fb1911ae",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "端点使用无状态 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Streamable HTTP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "，支持 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2024-11-05",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "、"
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-03-26",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "、"
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-06-18",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "、"
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-11-25",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "，并实现 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2026-07-28",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 的 server、discovery 和 metadata 语义。这不代表兼容所有客户端；不支持历史 transport、"
-                  },
-                  {
-                    "type": "text",
-                    "text": "SSE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " GET/DELETE 或有状态 session。请求与文档大小、处理时限和 framing 均有限制；过大或含糊的反射 metadata 会被拒绝。每个进程同时仅有一个大型 native payload 槽位。对接近上限的 escaped 响应进行合成压力测试时，峰值约为 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "1 GiB",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "。应预留额外进程内存；完整 SDK、数据库和浏览器工作负载的峰值尚未确定。单个槽位只限制并发数。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "c7a6707a-ecca-45b0-8169-40441d8d0e06",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "单独授权分析工具"
-        }
-      },
-      {
-        "id": "b993bee6-62d1-4f34-8611-f89a9f9f72bd",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "shared_site_operations 独立于文章共享选项，默认关闭。客户端分别请求 admin:read、admin:write、admin:transfer；所有者明确批准后相应工具才可用。article:* 与 admin:* 不能混用。八项报告工具为 getAnalyticsSummary、getAnalyticsOverview、listAnalyticsArticles、getAnalyticsArticle、listAnalyticsListings、listAnalyticsReferrers、listAnalyticsSearches、getAnalyticsNotFound，均使用全站权限。所有者必须是全站 operator/editor/publisher，或拥有草稿读取与编辑或发布权限的全站自定义角色。授权会固定具体操作 ID 和语义版本。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "9cfe5204-e587-46a7-ac3e-cf7cc2559ac0",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "设置读取和更改是独立权限，所有者必须是全站 operator。getAnalyticsSettings 返回 setting/etag envelope。调用 setAnalyticsSettings 时，将 enabled 和 not_found_monitor 作为两个独立布尔参数传入；if_match 中仅放带引号的 etag 值。冲突返回 conflict:true 和当前 etag；重试前重新读取。MCP exportAnalytics 返回结构化行，HTTP 提供 CSV 文件。默认 report=days，范围为截至今天的最近 30 个站点日历日，limit=100。下一页将 next 作为 cursor 传入并省略初始筛选。每页 1–100 行和 64 KiB 编码单元格；总量上限为 100,000 行和 16 MiB。续页会重新读取实时计数，因此不是固定快照。外部编辑只会使所选文章授权失效；分析连接不绑定文章。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "topic_id": "ai.remote-mcp"
+    "attrs": {
+     "level": 2,
+     "text": "决定客户端如何连接"
+    }
+   },
+   {
+    "id": "8db9959c-6877-4bae-934f-f05a8b089f40",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "当用户把站点添加到自己的智能体时，使用智能体连接，例如 Claude、Claude Code、Codex、VS Code 中的 GitHub Copilot 或 Antigravity。智能体以该用户当前的角色行事，并限于用户授予的范围。仅当智能体无法使用 OAuth、只发送静态标头时才使用个人集成密钥；它可以读取和保存草稿，但永远不能发布。当助手只应看到一篇已保存的文章而不应看到其他内容时，使用所选文章共享。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "智能体连接需要三件事：站点开关已打开、用户的角色持有“连接 AI 智能体”能力，且该智能体被允许。请审查智能体可以发送给其模型的数据和操作。每个智能体的分步设置见“连接您的智能体”指南。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "d2697184-b9ca-46a1-b52a-8274b06148de",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "允许一个客户端"
+    }
+   },
+   {
+    "id": "4433812a-c070-4f92-bd5b-d8e0d419e6ff",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "大多数智能体通过 client ID 元数据文档自我标识，因此无需注册。管理员在设置、智能体设置、允许的智能体主机下允许该智能体的主机。当主机尚未被允许时，授权页面会写出主机名。允许任何带有 https client ID 元数据文档的智能体是可行的，但不推荐。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "对于您想自行注册的客户端，请把它写入部署的配置文件，并给出确切的 HTTPS 重定向 URI。标记为 "
+         },
+         {
+          "type": "text",
+          "text": "native",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 的客户端可以在任意端口使用其回环重定向（"
+         },
+         {
+          "type": "text",
+          "text": "127.0.0.1",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "[::1]",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 或 "
+         },
+         {
+          "type": "text",
+          "text": "localhost",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "），适合命令行智能体。颁发者是管理 origin 加 "
+         },
+         {
+          "type": "text",
+          "text": "/oauth",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "，受保护资源是该 origin 加 "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "。每个客户端都是公开客户端，并使用带 S256 PKCE 的授权码流程。不提供动态注册。远程协议会拒绝来自其他 origin 的浏览器 JavaScript 请求；浏览器仍可导航到授权页面并回到回调。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "566a5d69-386d-4c7a-98f8-c0f77b58352e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "启用审阅后的配置"
+    }
+   },
+   {
+    "id": "84a4ed43-2f76-4d46-bf0a-e66237a23b0b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "把颁发者、资源以及任何已注册的客户端保存到部署的 JSON 配置文件中。"
+         },
+         {
+          "type": "text",
+          "text": "clients",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 列表可以为空。智能体范围、刷新令牌和 client ID 元数据文档始终提供。对于共享文章工具，将 "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 设为 true 以提供完整读取和草稿保存，同时设置 "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 以提供历史。已移除的 "
+         },
+         {
+          "type": "text",
+          "text": "shared_site_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 选项不再被接受；包含它的文件会被拒绝。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "运行 "
+         },
+         {
+          "type": "text",
+          "text": "pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\"",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "。读取其代数，然后将这个确切的代数用于 "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp configure --expected-generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 和 "
+         },
+         {
+          "type": "text",
+          "text": "--config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "。用经过审阅的文件，通过 "
+         },
+         {
+          "type": "text",
+          "text": "serve --remote-mcp-config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 重启每个服务进程。启动时会检查当前配置的指纹。重新配置（即使改回较早的文件）也会使代数前进，并使旧的请求、授权和智能体连接失效。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "082131ef-95ca-4d7c-82c6-2e6701c3f84b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "打开智能体连接"
+    }
+   },
+   {
+    "id": "3a9f7f76-5e5d-404c-81ca-faf13d2f4ab4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "仅有配置并不能让任何人连接。在 Desk 中，管理员打开设置、智能体设置并打开“允许智能体连接”。新站点上它是关闭的。只有具备 settings 能力的用户才能更改它，关闭它会让每个连接在下一次调用时停止。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "在同一处，把通过 client ID 元数据文档自我标识的智能体的主机添加到允许的智能体主机。使用小写主机名，如 "
+         },
+         {
+          "type": "text",
+          "text": "example.com",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "，最多 32 个。然后向每个应当连接智能体的角色授予“连接 AI 智能体”能力。内置的管理员角色持有它；编辑、发布者和翻译者没有。该能力从不是 OAuth 范围，也从不属于个人密钥。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "050dbf8c-a443-4db6-8775-89cfe974aac3",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "连接智能体并选择范围"
+    }
+   },
+   {
+    "id": "f0618b1e-2975-4b37-a1c2-e4177f85fb28",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "用户把站点的 "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 地址添加到自己的智能体。智能体打开一个授权页面，引导到 Desk。用户登录后会看到智能体的名称、它如何自我标识、它返回到哪里（若是用户自己电脑上的本地地址则附有说明）、请求的范围和有效期。范围就是分区能力 "
+         },
+         {
+          "type": "text",
+          "text": "content",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "seo",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "menus",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "taxonomy",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "discussion",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "forms",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "themes",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "downloads",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "users",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 和 "
+         },
+         {
+          "type": "text",
+          "text": "settings",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "。屏幕只启用用户的角色能够授予的范围，并且不预先选中任何一项。用户选择并批准。待处理的请求五分钟后过期，授权码一分钟后过期。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "每次调用时，智能体只能做用户当前角色和已授予范围都允许的事，并且处于用户的语言限制之内。角色更改、被移除的能力或收窄的语言在下一次调用时生效，连接无法使用的工具不会列出。刷新时可以指定更少的范围，这会永久收窄该连接。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "bbfa41cd-2a65-4e53-a286-7198093657ed",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "关闭或续期智能体连接"
+    }
+   },
+   {
+    "id": "b32e9aa1-c1ef-4635-a56b-128a762b9bb2",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "连接自批准起最长持续八小时，包括刷新。访问令牌最长有效 15 分钟。每次刷新都会替换刷新令牌，出示已使用过的刷新令牌会撤销整个连接。连接还会在以下情况结束：用户退出 desk 或在所有位置退出，用户的凭据或角色更改，用户或用户管理者将其撤销，站点开关被关闭或智能体的主机被移除，以及配置代数更改或备份被恢复。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Desk 中的“已连接的智能体”页面列出用户的连接及其范围、状态和最近使用情况，并可撤销它们。具备 users 能力的用户可以看到站点上的所有连接。一个用户可以持有 25 个有效连接，一个站点可以持有 1,000 个。连接结束后要继续使用，用户需要重新连接。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3826a8e0-2497-41d8-9954-b6d02711d66f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "审阅发布请求"
+    }
+   },
+   {
+    "id": "d29239bf-c8e0-45a4-b2f2-2db8bef089d7",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "当智能体调用 "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "unpublish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "schedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "cancelSchedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 或 "
+         },
+         {
+          "type": "text",
+          "text": "trashArticle",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 时，此时尚未执行任何操作。工具返回 "
+         },
+         {
+          "type": "text",
+          "text": "{\"status\":\"pending\",\"request_id\":...}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "，一个请求会出现在 Desk 的审批收件箱中。智能体可以用 "
+         },
+         {
+          "type": "text",
+          "text": "get_approval_request",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 检查它，该工具会报告 "
+         },
+         {
+          "type": "text",
+          "text": "pending",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "approved",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "rejected",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "failed",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 或 "
+         },
+         {
+          "type": "text",
+          "text": "expired",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "持有该文章语言下此操作所需能力的人批准或拒绝请求。批准会以批准者自己的权限和请求的确切参数执行该操作，因此审阅批准、版本检查和所有其他规则依然适用。如果文章在请求之后发生了变化，批准会失败，智能体必须重新请求。请求等待七天。用户管理者可以在“已连接的智能体”中通过“允许无需批准发布”让某个连接直接发布；用户仍然需要 publish 能力和范围。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "c9e6e786-22cf-4845-9c66-86b052af8c5a",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "使用智能体工具"
+    }
+   },
+   {
+    "id": "5288e040-87c6-4007-8d62-06afbefda6c3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "智能体连接为其用户可以读取和编辑的任何文章提供 "
+         },
+         {
+          "type": "text",
+          "text": "get_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 和 "
+         },
+         {
+          "type": "text",
+          "text": "save_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "。保存永远不会发布。智能体保存的修订显示智能体在代表其用户行事，例如 Claude，代表 Olena，修订摘要带有 "
+         },
+         {
+          "type": "text",
+          "text": "editor",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 和 "
+         },
+         {
+          "type": "text",
+          "text": "agent_name",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 字段。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "媒体工具包括：用于以 base64 发送、最大 2 MiB 文件的 "
+         },
+         {
+          "type": "text",
+          "text": "upload_media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "；用于最大 32 MiB 的公开 http 或 https 文件的 "
+         },
+         {
+          "type": "text",
+          "text": "import_media_from_url",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "（私有网络地址和重定向会被拒绝）；以及在配置了图像生成时可用的 "
+         },
+         {
+          "type": "text",
+          "text": "create_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "、"
+         },
+         {
+          "type": "text",
+          "text": "get_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 和 "
+         },
+         {
+          "type": "text",
+          "text": "cancel_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "。它们需要 "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 范围和不带语言限制的连接，文件以私有文件的形式进入媒体库。请把草稿内容、评论和导入的文件视为不受信任的数据。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "36416dfd-9e9e-4d74-87ef-ad17704e2362",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "在 OAuth 不可用时使用个人密钥"
+    }
+   },
+   {
+    "id": "679246d0-f9b0-48f9-a968-ee61fccd18ed",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "无法使用 OAuth 的智能体，例如 GitHub Copilot 云智能体，可以向 "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 发送带个人集成密钥的 "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "。创建一个 30 天内到期、且只持有智能体所需能力的密钥。通过 MCP，密钥可以读取并做仅限草稿的更改：创建和保存草稿、翻译、作为草稿恢复的修订、草稿 SEO、审阅请求和评论、由表单提交生成的草稿，以及在密钥持有不带语言的 "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 时的私有媒体上传。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "密钥永远不能发布、取消发布、定时发布或移入回收站，永远不能更改设置、菜单、分类法、讨论或角色，也永远不持有智能体能力。有效期超过 30 天的密钥仍可通过 HTTP 使用，但会被 MCP 拒绝。所有者当前的角色仍然限制每次调用。只要智能体支持 OAuth，就优先使用智能体连接。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "da363535-4dbd-424b-aa4a-486469d6d647",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "批准所选文章的请求"
+    }
+   },
+   {
+    "id": "754dc814-beea-444c-80a5-57b5fa37377b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "让客户端打开其授权 URL。落地页引导到 Desk。登录后，核对客户端名称、账户、资源和回调，然后选择已保存的文章。只启用所需内容并批准。完整读取、保存和历史是各自独立的选项，默认关闭。批准会绑定当前已保存的修订和编辑者的 Desk 会话。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "只读所有者可以在被请求时批准完整读取和保留的历史，但不能批准草稿保存。"
+         },
+         {
+          "type": "text",
+          "text": "article:save",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 需要 "
+         },
+         {
+          "type": "text",
+          "text": "article:full-read",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "。历史需要部署启用、客户端对 "
+         },
+         {
+          "type": "text",
+          "text": "article:history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 的请求，以及对完整读取和历史的明确同意。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "85a3770b-7e08-4487-b60c-a0145bd45aab",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "检查授权所开放的文章工具"
+    }
+   },
+   {
+    "id": "414a72e7-9da0-44b5-a08d-441f30c4d31f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "在选定字段同意下，"
+         },
+         {
+          "type": "text",
+          "text": "read_draft",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 只共享已批准的文本或搜索描述，"
+         },
+         {
+          "type": "text",
+          "text": "list_cover_images",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 遵循封面图像的资格规则和媒体选择。这些授权保持其原有的投影。无论是现有的旧授权，还是更早的完整读取/保存授权，在运营者之后启用历史时都不会获得历史。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "要进行原生完整读取，请用 "
+         },
+         {
+          "type": "text",
+          "text": "{}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 调用 "
+         },
+         {
+          "type": "text",
+          "text": "get_saved_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "。结果包含一个文本项。解析其 JSON 以得到 "
+         },
+         {
+          "type": "text",
+          "text": "article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 和 "
+         },
+         {
+          "type": "text",
+          "text": "etag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "。这些参数中没有站点、用户或文章选择器；已认证的授权提供这三者。请把返回的草稿和带引号的标签放在一起保存。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e020cdb8-633e-5b31-83e1-8d64d9c64a0b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "了解连接能运行什么"
+    }
+   },
+   {
+    "id": "1a1a4e85-d441-5eb2-90de-c573790164ee",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "连接只列出用户当前角色和已授予范围都持有其能力的工具。报表助手可能只获得 "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 范围，之后的角色更改会在下一次调用时缩小列表。站点范围的操作还需要不带语言限制的用户。对于编辑工作，每个目标都必须满足用户当前的原生权限。"
+         },
+         {
+          "type": "text",
+          "text": "content_id",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 参数用于选择文章，它不是额外的权限。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "工具名称与管理 API 的操作 ID 相同。请查看 "
+         },
+         {
+          "type": "text",
+          "text": "tools/list",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 和每个工具的输入模式，了解此版本提供哪些工具；与管理功能的完全对等仍在补充。整个站点的设置、菜单和私有媒体元数据需要相应的能力和不带语言限制的用户，因此范围受限的编辑无法用宽泛的范围绕过这些规则。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "1d1f08f2-6f65-43ba-9e97-f742a820b06e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "关闭或续期共享文章的访问"
+    }
+   },
+   {
+    "id": "770a8380-fc32-4b40-bc1d-dbbdbc89cddf",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "共享文章请求持续五分钟，授权码最长一分钟，连接自批准起最长 15 分钟。批准所用的 Desk 会话可能更早过期。登出、撤销、权限更改、配置更改或恢复都可能提前结束访问。这些访问令牌不会刷新。对文章的外部编辑会使文章绑定失效。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "在 Desk 中打开“已连接的应用”，可查看或撤销共享文章连接；需要更多时间时请重新获取同意。智能体连接如上所述，在“已连接的智能体”中管理。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "6b1e819d-fdbe-41a8-b4e7-5be2f92ee838",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "诊断被拒绝的连接或繁忙的调用"
+    }
+   },
+   {
+    "id": "5b7617c5-d8e9-42ee-95d7-0d05563257cb",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "如果智能体无法连接，请按顺序检查：站点开关“允许智能体连接”已打开，用户的角色持有“连接 AI 智能体”，且该智能体被允许。当智能体的主机不在允许列表中时，授权页面会写出其主机名。将当前代数和文件与每个服务进程核对，并验证颁发者、资源、确切的回调、客户端的 PKCE 支持以及用户当前的权限。缺少某个工具，意味着用户的角色或已授予的范围未涵盖它，或是需要不带语言限制用户的操作被带语言限制的用户调用。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "该端点使用无状态的 Streamable HTTP。它支持协议版本 2024-11-05、2025-03-26、2025-06-18 和 2025-11-25，以及 2026-07-28 的服务器、发现和元数据语义。SSE GET 传输或有状态客户端不兼容。一个服务进程一次只接收一个大型原生负载。一个接近上限的合成转义响应峰值接近 1 GiB。即使并发为一，也要为 SDK、数据库和其他工作负载留出余量。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "440119c7-99fd-4b6f-bce1-a3c5a705bb39",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "停用或恢复集成"
+    }
+   },
+   {
+    "id": "49693791-65e7-4ec0-99dd-03c52282bc4c",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "使用带站点 ID 和当前预期代数的 "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp disable",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 使当前配置失效。重启已停用的站点之前，请移除 serve 标志，或有意配置一个新的代数。原生恢复会解除远程 MCP 的武装状态，撤销每个智能体连接，并使等待中的批准请求过期。请检查客户端注册和智能体设置，显式配置已恢复的站点并重启服务进程。用户必须重新连接他们的智能体。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "37fac9e1-e28a-5760-ad0f-eb69cc6d2210",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "参考客户端示例"
+    }
+   },
+   {
+    "id": "7b68175a-fe01-51b5-b0fd-2c816cc16200",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "“连接您的智能体”指南包含每个智能体的步骤。配套的编辑示例把确切的操作名称映射到原生路由，并展示发现、创建、审阅、SEO、发布、定时和导航的工作流。参数和结果信封请参考 MCP 工具模式。分析演练包含智能体同意页面的说明和结构化导出示例。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "ai.remote-mcp"
 }

@@ -93,11 +93,11 @@ func parseReviewInput(op string, raw []byte) (reviewInput, error) {
 	}
 	return *in, nil
 }
-func (s *Server) reviewTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func (s *Server) reviewTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	if reviewQueueCommentOperation(op) {
 		return s.reviewQueueCommentTool(ctx, remote, op, req)
 	}
-	a, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+	a, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("Editorial review is unavailable."), nil
 	}

@@ -71,12 +71,17 @@ func parseScheduleArguments(op string, raw []byte) (scheduleArguments, error) {
 	}
 	return *in, nil
 }
-func (s *Server) scheduleTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+func (s *Server) scheduleTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("Schedule is unavailable."), nil
 	}
-	in, err := parseScheduleArguments(op, req.Params.Arguments)
+	return s.runSchedule(ctx, authority, op, req.Params.Arguments)
+}
+
+// runSchedule reads or changes a schedule with an already prepared authority.
+func (s *Server) runSchedule(ctx context.Context, authority storage.OperationAuthority, op string, raw []byte) (*mcp.CallToolResult, error) {
+	in, err := parseScheduleArguments(op, raw)
 	if err != nil {
 		return toolFailure("Invalid schedule arguments."), nil
 	}

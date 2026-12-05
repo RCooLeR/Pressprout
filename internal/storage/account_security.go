@@ -106,8 +106,11 @@ func (s *Store) RevokeOtherUserSessions(ctx context.Context, siteID, userID uuid
 			site, user, keep[:], version, now).Scan(&ended); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id=? AND token_digest<>?`), site, user, keep[:])
-		return err
+		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id=? AND token_digest<>?`), site, user, keep[:]); err != nil {
+			return err
+		}
+		// Signing out everywhere ends the account's agent connections too (D1).
+		return s.revokeUserAgentConnections(ctx, tx, siteID, userID)
 	})
 	if err != nil {
 		return 0, err

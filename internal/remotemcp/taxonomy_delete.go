@@ -11,8 +11,8 @@ import (
 	"pressprout/internal/storage"
 )
 
-func (s *Server) taxonomyDeleteTool(ctx context.Context, remote storage.RemoteMCPAuthority, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, "deleteTaxonomyTerm")
+func (s *Server) taxonomyDeleteTool(ctx context.Context, remote caller, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, "deleteTaxonomyTerm")
 	if err != nil {
 		return toolFailure("Taxonomy deletion is unavailable."), nil
 	}

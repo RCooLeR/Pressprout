@@ -17,6 +17,11 @@ type RevisionSummary struct {
 	CreatedAt              time.Time  `json:"created_at"`
 	SharedEditionID        *uuid.UUID `json:"shared_edition_id,omitempty"`
 	FeaturedImageVersionID *uuid.UUID `json:"featured_image_version_id,omitempty"`
+	// Editor is the account that saved the revision, empty once erased.
+	// AgentName names the agent that saved it for Editor, if any: the desk
+	// shows "Claude, on behalf of Olena".
+	Editor    string `json:"editor,omitempty"`
+	AgentName string `json:"agent_name,omitempty"`
 }
 
 func (s *Store) revisionScope(scope EditorialScope, id uuid.UUID) (string, []any, error) {
@@ -55,9 +60,10 @@ func (s *Store) editorialRevisions(ctx context.Context, reader interface {
 		where += " AND a.revision<?"
 		args = append(args, before)
 	}
-	rows, err := reader.QueryContext(ctx, s.bind(`SELECT a.revision,a.schema_version,a.title,a.created_at,e.edition_id,a.featured_image_version_id
+	rows, err := reader.QueryContext(ctx, s.bind(`SELECT a.revision,a.schema_version,a.title,a.created_at,e.edition_id,a.featured_image_version_id,u.username,a.agent_name
 		FROM content_items i JOIN article_revisions a ON a.content_id=i.content_id AND a.type_id=i.type_id
 		LEFT JOIN revision_shared_editions e ON e.content_id=a.content_id AND e.revision=a.revision
+		LEFT JOIN site_users u ON u.site_id=i.site_id AND u.user_id=a.editor_id
 		WHERE `+where+" ORDER BY a.revision DESC LIMIT ?"), append(args, limit)...)
 	if err != nil {
 		return nil, err
@@ -67,9 +73,11 @@ func (s *Store) editorialRevisions(ctx context.Context, reader interface {
 	for rows.Next() {
 		var item RevisionSummary
 		var edition, featuredImage uuid.NullUUID
-		if err = rows.Scan(&item.Revision, &item.SchemaVersion, &item.Title, &item.CreatedAt, &edition, &featuredImage); err != nil {
+		var editor, agent sql.NullString
+		if err = rows.Scan(&item.Revision, &item.SchemaVersion, &item.Title, &item.CreatedAt, &edition, &featuredImage, &editor, &agent); err != nil {
 			return nil, err
 		}
+		item.Editor, item.AgentName = editor.String, agent.String
 		item.CreatedAt, item.SharedEditionID = item.CreatedAt.UTC(), uuidPointer(edition)
 		item.FeaturedImageVersionID = uuidPointer(featuredImage)
 		items = append(items, item)
@@ -93,6 +101,7 @@ func (s *Store) EditorialRevision(ctx context.Context, scope EditorialScope, id 
 type RestoreRevisionInput struct {
 	Scope               EditorialScope
 	ContentID, EditorID uuid.UUID
+	AgentName           string
 	Revision            int64
 	ExpectedVersion     int64
 }
@@ -146,10 +155,10 @@ func (s *Store) restoreRevisionFrom(ctx context.Context, tx *sql.Tx, in RestoreR
 		}
 	}
 	restored, err := s.saveDraftWithEdition(ctx, tx, SaveDraftInput{ContentID: in.ContentID, TypeID: typeID,
-		EditorID: in.EditorID, ExpectedVersion: current, Title: snapshot.Title, Slug: snapshot.Slug,
+		EditorID: in.EditorID, AgentName: in.AgentName, ExpectedVersion: current, Title: snapshot.Title, Slug: snapshot.Slug,
 		LayoutKey: &snapshot.LayoutKey, Values: snapshot.Values, TermIDs: snapshot.TermIDs,
 		FeaturedImageVersionID: &featuredImage, attribution: &snapshot.Attribution,
-		ReferenceScope:          &in.Scope,
+		ReferenceScope:          &in.Scope,
 		restoredModuleOverrides: snapshot.ModuleOverrides}, body, snapshot.SharedEditionID, true)
 	restored.DroppedTermIDs = dropped
 	return restored, err

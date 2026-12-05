@@ -1,556 +1,1381 @@
 {
-  "status": "draft",
-  "locale": "fi",
-  "title": "Artikkelit tai analytiikka MCP:n kautta",
-  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "fi",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "3b45f6db-228b-4d55-8c29-01e12e4d56c5",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "cc7fb857-eacd-4eb1-97fc-56b357ce0d90",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Artikkelit ja analytiikka erillään"
-        }
-      },
-      {
-        "id": "2f7e1085-8393-492c-b33c-22badd1ea4ce",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Artikkelia jaettaessa: "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Etä-MCP-yhteys antaa ennalta rekisteröidylle asiakkaalle pääsyn yhteen tallennettuun artikkeliin, jonka muokkaaja valitsee hyväksymisen yhteydessä. Yhteys on sidottu tähän artikkeliin ja tarkistettuun nykyiseen versioon. Sillä ei voi valita toista artikkelia, luoda tai kääntää sisältöä, palauttaa versiota eikä julkaista. Kyse ei ole täydestä Desk-hallintaoikeudesta, eikä henkilökohtaisia API-avaimia hyväksytä /mcp-osoitteessa."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Artikkelin jakaminen on erillinen yhteystapa. Ulkoinen muokkaus mitätöi vain valittuun artikkeliin sidotun luvan; analytiikkayhteyttä ei ole sidottu artikkeliin."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "f19ce157-1d16-40f5-bc4e-5cdcb86e7317",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Vanhat valinnat säilyvät"
-        }
-      },
-      {
-        "id": "fbf7fb71-0062-4e0b-8f82-c3f3245b85f6",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Työkalut "
-                  },
-                  {
-                    "type": "text",
-                    "text": "read_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ja "
-                  },
-                  {
-                    "type": "text",
-                    "text": "list_cover_images",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " sekä vanhat nimenomaiset tekstin, SEO-tietojen ja sallittujen kansikuvien jakamisvalinnat pysyvät ennallaan. Ne eivät itsessään anna oikeutta koko artikkelin lukemiseen tai tallentamiseen. Muokkaaja voi hyväksyä vain yhdistelmän, jota asiakas todella pyysi."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "63dbab53-afff-41f9-925e-de77738165e7",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Käyttöönotto on operaattorin tehtävä"
-        }
-      },
-      {
-        "id": "e43f73d2-734f-49bb-809e-f156d57d3050",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Rekisteröi julkinen asiakas sekä issuer ja resource käyttöönoton JSON-asetustiedostoon. Jätä shared_article_operations ja shared_article_history arvoon false, kun käytetään vain valittujen kenttien työkaluja. Aseta shared_article_operations=true, kun täysi luku ja luonnoksen tallennus halutaan tarjolle; historia vaatii molemmat asetukset true-arvoon. Suorita ensin pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\" ja kirjaa sukupolvi. Suorita sitten remote-mcp configure --site-id \"$PRESSPROUT_SITE_ID\" --expected-generation GENERATION --config-file CONFIG_FILE juuri tuota sukupolvea vasten. Käynnistä jokainen MCP-pyyntöjä palveleva prosessi uudelleen siten, että serve --remote-mcp-config-file CONFIG_FILE käyttää tarkistettua asetustiedostoa. Asennus tai tavallinen käynnistys ei aktivoi asetusta. Jokainen muutos kasvattaa sukupolvea ja mitätöi vanhat odottavat pyynnöt sekä valtuudet."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "bff2caeb-21f7-4ffa-a164-35aa5e121f39",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Rekisteröi yhteensopiva asiakas"
-        }
-      },
-      {
-        "id": "7401099b-d968-436c-9796-5c0f0735e01a",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Valtuutus toimii operaattorin etukäteen rekisteröimille julkisille asiakkaille. Issuer ja resource käyttävät hallintapalvelun originia sekä kiinteitä polkuja "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/oauth",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ja "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Redirect URI:n on vastattava rekisteröityä arvoa täsmälleen, myös loopback-osoitteen portin. Authorization code -virta vaatii "
-                  },
-                  {
-                    "type": "text",
-                    "text": "S256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " PKCE:n. Palvelu ei tarjoa dynaamista rekisteröintiä, asiakasmetatietojen hakua, refresh tokeneita eikä mielivaltaisia callback-portteja. Kaikkien MCP-asiakkaiden toimivuutta ei luvata."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "20fedb78-f8ec-4ca4-994c-783044d3005e",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Hyväksynnän tekee oikeutettu käyttäjä"
-        }
-      },
-      {
-        "id": "3aa67205-a317-477b-97ed-fbf6d799abe4",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Täyden lukemisen ja tallennuksen valinnat ovat oletuksena poissa käytöstä. Deskissä oikeutettu käyttäjä tarkistaa asiakkaan nimen, tilin, resourcen ja callbackin ja valitsee sitten tallennetun artikkelin nykyisen version. Asiakkaan on pyydettävä erikseen article:full-read- ja article:save-oikeutta; tallennus vaatii täyden lukemisen. Pelkän lukuoikeuden käyttäjä voi hyväksyä täyden lukemisen ja historian, mutta ei tallennusta tai vanhoja muokkausoikeuksia vaativia valintoja. Historia edellyttää, että shared_article_history on asetettu, asiakas pyytää article:full-read- ja article:history-oikeudet ja käyttäjä hyväksyy molemmat. Aiempi legacy-, full-read- tai save-oikeus ei sisällä history-oikeutta."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "62155162-45e0-4045-bb66-c1585e09576d",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Lue ja tallenna luonnos"
-        }
-      },
-      {
-        "id": "7f87aac9-c992-4e67-80ea-fc8608bed854",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Kutsu get_saved_article tyhjillä {}-argumenteilla: yhteys on jo sidottu valittuun artikkeliin. Vastaus sisältää yhden TextContent-viestin, jonka JSONissa ovat article ja etag. Säilytä yhdessä koko nykyinen oikeuksien mukainen luonnos ja lukemisen vahva ETag täsmälleen lainauksineen. Se on nykyisen tallennuksen ennakkoehto; historiallisen version ETag ei käy."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Kun tallennusoikeus on myönnetty, valmistele koko muokattava luonnos: muuta haluttua kenttää ja säilytä muut arvot, kuten runko, slug, termit, kenttäarvot, asettelu, featured image ja moduulin ohitukset. Lähetä täydellinen draft save_draft-työkalulla ja kopioi if_match-kenttään lukemisen tarkka ETag lainausmerkkeineen. Natiivit kenttä- ja asettelutarkistukset pätevät; tallennus muuttaa luonnosta eikä julkaise sitä. Lue onnistunut tulos saman yhteyden kautta; se voi seurata omaa tallennustaan ja säilyttää erikseen myönnetyn history-oikeuden. Deskissä tehty muutos tai toisen yhteyden tallennus vaatii uuden hyväksynnän. Jos tulos on epävarma, lue ensin nykytila äläkä yritä tallennusta automaattisesti uudelleen."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "55c359f9-ac4e-4023-90ef-f21291e856c2",
-        "type": "core.paragraph",
-        "version": 1,
-        "attrs": {
-          "text": "Kun käyttäjä on erikseen hyväksynyt article:full-read- ja article:history-oikeudet, käytä valittuun artikkeliin työkaluja list_article_revisions ja get_article_revision. Kumpikaan ei ota article ID:tä. Kutsu esimerkiksi list_article_revisions syötteellä {\"limit\":5}; tulokset ovat uusimmasta vanhimpaan. Jatka käyttämällä palautettua next-arvoa yksinomaisena before-arvona. before-arvon on oltava positiivinen; limit on 1–100 ja oletusarvo 20. Anna listasta saatu positiivinen revision get_article_revision-työkalulle. Uusin säilytetty versio voi sisältää myös nykyisen luonnoksen. Palvelin suodattaa tallennetun tilannekuvan voimassa olevan skeeman ja nykyisten kenttien katseluoikeuksien mukaan. Historiatiedoissa ei ole nykyisen luonnoksen ETag-arvoa eikä niillä voi palauttaa tai julkaista versiota."
-        }
-      },
-      {
-        "id": "ea59f63d-4d18-478f-b80c-f2fd3653278c",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Kentät ja viitteet pysyvät rajattuina"
-        }
-      },
-      {
-        "id": "64f26a0e-9f7d-47e6-bd05-9aa634a4530d",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Koko artikkelin luku näyttää vain natiivin artikkeli-API:n sallimat kentät. Piilotetut kentät ja yksityinen media pysyvät saavuttamattomina, eikä käyttöön lisätä yksityisen median valitsinta. Uusien viitteiden on kuuluttava valitun artikkelin toimivallan piiriin, vaikka hyväksyvällä käyttäjällä olisi muualla laajemmat oikeudet. Muuttumattomat viitteet noudattavat natiiveja luonnossääntöjä."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "dc44e198-2aa7-44a1-b0fe-87ff37b928a4",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Vanhentuminen ja palautus"
-        }
-      },
-      {
-        "id": "2588c043-2766-4a5a-b4b7-a93a720ae559",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Odottava pyyntö vanhenee viidessä minuutissa, valtuutuskoodi viimeistään minuutissa ja yhteys viimeistään viidessätoista minuutissa tai sitä hyväksyneen Desk-istunnon päättyessä. Uloskirjautuminen, lupien muutos, peruutus, vanheneminen, palautus tai asetusten version muutos katkaisee käyttöoikeuden aiemmin. Refresh tokeneita ei ole. Poista yhteys käytöstä ajamalla pressprout remote-mcp disable --site-id \"$PRESSPROUT_SITE_ID\" --expected-generation CURRENT_GENERATION nykyistä sukupolvea vasten; ennen käytöstä poistetun sivuston käynnistämistä poista serve-valitsin tai määritä tietoisesti uusi sukupolvi. Natiivi palautus poistaa etä-MCP-asetuksen käytöstä; operaattorin on tarkistettava ja määritettävä se uudelleen."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "d8dbbffe-593d-47cc-ab59-d68062e00ce5",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Protokolla ja kapasiteetti"
-        }
-      },
-      {
-        "id": "b2ebb14c-13b3-43be-a131-3f09311f41b1",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Päätepiste käyttää tilatonta "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Streamable HTTP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " -kuljetusta. Se tukee versioita "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2024-11-05",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-03-26",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-06-18",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ja "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-11-25",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " sekä version "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2026-07-28",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " server-, discovery- ja metadata-semanttiikkaa. Tämä ei takaa kaikkien asiakkaiden yhteensopivuutta. Vanhoja kuljetuksia, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "SSE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " GET/DELETE-pyyntöjä tai istunnollisia yhteyksiä ei tueta."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Pyynnön ja native-asiakirjan koko, suoritusaika ja framing on rajattu. Liian suuret tai moniselitteiset vastausmetatiedot hylätään, eikä tunnistamaton pyyntö käynnistä suuren artikkelin lukua. Prosessissa on yksi aktiivinen paikka suurelle native-payloadille. Lähes enimmäiskokoisen escaped-vastauksen synteettisessä rasitustestissä muistihuippu oli noin "
-                  },
-                  {
-                    "type": "text",
-                    "text": "1 GiB",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Varaa prosessille lisämuistia; koko SDK:n, tietokantatyön ja selaimen huippukulutusta ei ole selvitetty. Yksi paikka rajoittaa vain samanaikaisuutta."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "867ef0ed-9187-45da-974d-970676a87f85",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "text": "Yhteysvirheiden vianmääritys",
-          "level": 2
-        }
-      },
-      {
-        "id": "fd4ea522-17e6-44a0-90b0-b8cd36a7ead4",
-        "type": "core.paragraph",
-        "version": 1,
-        "attrs": {
-          "text": "Jos valtuutus epäonnistuu, varmista, että jokainen palveleva prosessi käyttää samaa aktiivista asetustiedostoa ja sukupolvea. Vertaa issuer- ja resource-arvoja Desk-palvelun HTTPS-alkuperään, täsmällisesti rekisteröityyn redirect URI:in (myös loopback-porttiin), S256 PKCE -tukeen, pyydettyihin oikeuksiin ja hyväksyjän nykyisiin valtuuksiin. Jos työkalu puuttuu, tarkista kolme erillistä päätöstä: käyttöönoton asetukset, asiakkaan pyyntö ja käyttäjän suostumus. Vanhat SSE GET/DELETE- ja istunnolliset asiakkaat eivät ole yhteensopivia; päätepiste käyttää tilatonta Streamable HTTP:tä. Kuormitusvirheissä muista, että prosessissa on vain yksi suuri natiivi payload-paikka. Lähes enimmäiskokoisen synteettisen vastauksen testissä muistihuippu oli noin 1 GiB, joten varaa reilusti muistia jo yksittäiselle toiminnolle."
-        }
-      },
-      {
-        "id": "1e7dda2f-ce15-4106-83d8-2f4ec28cbdd9",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Hyväksy tarkat analytiikkatoiminnot"
-        }
-      },
-      {
-        "id": "bde8d3c7-6638-4c6a-a911-4491c5a83a78",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Analytiikka käyttää erillistä shared_site_operations-asetusta ja koko sivuston yhteyttä ilman artikkelivalintaa. Pyydä admin:read, admin:write tai admin:transfer; valinnat ovat oletuksena pois, hyväksytään erikseen, lukitsevat tarkat ID:t ja versiot eivätkä yhdisty article:*-scopeihin. Raporttityökaluja on kahdeksan. getAnalyticsSettings/setAnalyticsSettings palauttavat setting- ja etag-arvot; kirjoitus käyttää enabled-, not_found_monitor- ja if_match-arvoja. Vanhentunut kirjoitus palauttaa conflict:true ja nykyisen etagin. exportAnalytics palauttaa report/from/to/columns/rows/total_rows/total_csv_bytes/next; oletuksena days, viimeiset 30 sivuston kalenteripäivää ja limit 100. Jatko käyttää next-arvoa cursorina ilman alun suodattimia. Sivulla 1–100 riviä ja enintään 64 KiB soluja; yhteensä 100 000 riviä ja 16 MiB. Sivut ovat live-dataa; HTTP-vienti on CSV."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Asetusten käyttö edellyttää, että omistajalla on operaattorin oikeudet koko sivustoon."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Raportointityökalut ovat: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Raportointi edellyttää omistajalta koko sivuston oikeuksia operaattorina, editorina tai julkaisijana tai mukautettua koko sivuston roolia, jossa ovat draft-read sekä edit tai publish. Rajatut tilit, kääntäjät ja yleiset luonnosten lukijat eivät täytä ehtoa. Asetusten luku ja muutos edellyttävät koko sivuston operaattoriomistajaa."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "topic_id": "ai.remote-mcp"
+    "attrs": {
+     "level": 2,
+     "text": "Päätä, miten asiakas yhdistetään"
+    }
+   },
+   {
+    "id": "8db9959c-6877-4bae-934f-f05a8b089f40",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Käytä agenttiyhteyttä, kun henkilö lisää sivuston omaan agenttiinsa, kuten Claude, Claude Code, Codex, GitHub Copilot VS Codessa tai Antigravity. Agentti toimii kyseisen henkilön nykyisellä roolilla, rajattuna hänen myöntämiinsä laajuuksiin. Käytä henkilökohtaista integraatioavainta vain agentille, joka ei osaa OAuthia ja lähettää staattisen otsakkeen; se voi lukea ja tallentaa luonnoksia mutta ei koskaan julkaista. Käytä valitun artikkelin jakamista, kun avustajan pitää nähdä yksi tallennettu artikkeli eikä mitään muuta."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Agenttiyhteys vaatii kolme asiaa: sivuston kytkin on päällä, henkilön roolilla on Connect AI agents -oikeus ja agentti on sallittu. Tarkista, mitä tietoja ja toimintoja agentti saa lähettää mallilleen. Kunkin agentin vaiheittainen käyttöönotto on oppaassa Yhdistä agenttisi."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "d2697184-b9ca-46a1-b52a-8274b06148de",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Salli asiakas"
+    }
+   },
+   {
+    "id": "4433812a-c070-4f92-bd5b-d8e0d419e6ff",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Useimmat agentit tunnistautuvat client ID -metatietodokumentilla, joten rekisteröintiä ei tarvita. Ylläpitäjä sallii agentin isännän kohdassa Asetukset, Agenttiasetukset, Sallitut agentti-isännät. Valtuutussivu nimeää isännän, kun sitä ei vielä ole sallittu. Minkä tahansa agentin salliminen, jolla on https-client ID -metatietodokumentti, on mahdollista mutta ei suositeltavaa."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Jos haluat rekisteröidä asiakkaan itse, listaa se käyttöönoton asetustiedostoon tarkkoine HTTPS-uudelleenohjaus-URI:neen. Asiakas, joka on merkitty "
+         },
+         {
+          "type": "text",
+          "text": "native",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", voi käyttää loopback-uudelleenohjauksiaan ("
+         },
+         {
+          "type": "text",
+          "text": "127.0.0.1",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "[::1]",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " tai "
+         },
+         {
+          "type": "text",
+          "text": "localhost",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ") millä tahansa portilla, mikä sopii komentoriviagenteille. Myöntäjä on hallintalähde jatkettuna "
+         },
+         {
+          "type": "text",
+          "text": "/oauth",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ja suojattu resurssi on sama lähde jatkettuna "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Jokainen asiakas on julkinen ja käyttää valtuutuskoodivuota S256 PKCE:llä. Dynaaminen rekisteröinti ei ole käytettävissä. Etäprotokolla hylkää pyynnöt, jotka tulevat toisen lähteen selaimen JavaScriptistä; selain voi silti siirtyä valtuutussivulle ja takaisin paluuosoitteeseen."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "566a5d69-386d-4c7a-98f8-c0f77b58352e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ota tarkistettu määritys käyttöön"
+    }
+   },
+   {
+    "id": "84a4ed43-2f76-4d46-bf0a-e66237a23b0b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Tallenna myöntäjä, resurssi ja mahdolliset rekisteröidyt asiakkaat käyttöönoton JSON-asetustiedostoon. Luettelo "
+         },
+         {
+          "type": "text",
+          "text": "clients",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " voi olla tyhjä. Agenttilaajuudet, päivitystunnisteet ja client ID -metatietodokumentit ovat aina tarjolla. Jaetun artikkelin työkaluja varten aseta "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " arvoon true tarjotaksesi täyden lukemisen ja luonnoksen tallennuksen, ja aseta myös "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " tarjotaksesi historian. Poistettua asetusta "
+         },
+         {
+          "type": "text",
+          "text": "shared_site_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ei enää hyväksytä; sen sisältävä tiedosto hylätään."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Suorita "
+         },
+         {
+          "type": "text",
+          "text": "pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\"",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Lue sen sukupolvi ja käytä juuri sitä sukupolvea komennoissa "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp configure --expected-generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ja "
+         },
+         {
+          "type": "text",
+          "text": "--config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Käynnistä jokainen palveluprosessi uudelleen tarkistetulla tiedostolla, joka annetaan lipulle "
+         },
+         {
+          "type": "text",
+          "text": "serve --remote-mcp-config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Käynnistyksessä tarkistetaan aktiivisen määrityksen sormenjälki. Uudelleenmääritys, vaikka aiempaan tiedostoon, kasvattaa sukupolvea ja mitätöi vanhat pyynnöt, valtuutukset ja agenttiyhteydet."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "082131ef-95ca-4d7c-82c6-2e6701c3f84b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ota agenttiyhteydet käyttöön"
+    }
+   },
+   {
+    "id": "3a9f7f76-5e5d-404c-81ca-faf13d2f4ab4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Pelkkä määritys ei vielä anna kenenkään yhdistää. Deskissä ylläpitäjä avaa Asetukset, Agenttiasetukset ja kytkee päälle Let agents connect. Se on uudella sivustolla pois päältä. Vain käyttäjä, jolla on settings-oikeus, voi muuttaa sitä, ja sen kytkeminen pois pysäyttää jokaisen yhteyden seuraavalla kutsulla."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Lisää samassa paikassa client ID -metatietodokumentilla tunnistautuvien agenttien isännät kohtaan Sallitut agentti-isännät. Käytä pienillä kirjaimilla kirjoitettuja isäntänimiä, kuten "
+         },
+         {
+          "type": "text",
+          "text": "example.com",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", enintään 32. Anna sitten Connect AI agents -oikeus jokaiselle roolille, jonka pitää voida yhdistää agentteja. Sisäänrakennettu admin-rooli sisältää sen; editor, publisher ja translator eivät. Oikeus ei ole koskaan OAuth-laajuus eikä osa henkilökohtaista avainta."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "050dbf8c-a443-4db6-8775-89cfe974aac3",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Yhdistä agentti ja valitse laajuudet"
+    }
+   },
+   {
+    "id": "f0618b1e-2975-4b37-a1c2-e4177f85fb28",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Käyttäjä lisää sivuston "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "-osoitteen agenttiinsa. Agentti avaa valtuutussivun, joka johtaa Deskiin. Käyttäjä kirjautuu sisään ja näkee agentin nimen, miten se tunnistautui, minne se palaa (huomautuksella, kun kyseessä on paikallinen osoite hänen omalla tietokoneellaan), pyydetyt laajuudet ja keston. Laajuudet ovat aluekohtaiset oikeudet "
+         },
+         {
+          "type": "text",
+          "text": "content",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "seo",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "menus",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "taxonomy",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "discussion",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "forms",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "themes",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "downloads",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "users",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ja "
+         },
+         {
+          "type": "text",
+          "text": "settings",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Näkymä ottaa käyttöön vain ne laajuudet, jotka käyttäjän rooli voi antaa, eikä valitse yhtään. Käyttäjä valitsee ja hyväksyy. Odottava pyyntö vanhenee viidessä minuutissa ja valtuutuskoodi minuutissa."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Jokaisella kutsulla agentti saa tehdä vain sen, minkä sekä käyttäjän nykyinen rooli että myönnetyt laajuudet sallivat, käyttäjän kielirajauksen sisällä. Roolin muutos, poistettu oikeus tai kaventunut kieli tulee voimaan seuraavalla kutsulla, eikä työkaluja, joita yhteys ei voi käyttää, listata. Päivitys voi nimetä vähemmän laajuuksia, mikä kaventaa yhteyttä pysyvästi."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "bbfa41cd-2a65-4e53-a286-7198093657ed",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Päätä tai uusi agenttiyhteys"
+    }
+   },
+   {
+    "id": "b32e9aa1-c1ef-4635-a56b-128a762b9bb2",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Yhteys kestää enintään kahdeksan tuntia hyväksynnästä, päivitykset mukaan lukien. Käyttötunniste kestää enintään 15 minuuttia. Jokainen päivitys korvaa päivitystunnisteen, ja jo käytetyn päivitystunnisteen esittäminen peruuttaa koko yhteyden. Yhteys päättyy myös, kun käyttäjä kirjautuu ulos deskistä tai kaikkialta, kun käyttäjän tunnukset tai rooli muuttuvat, kun käyttäjä tai käyttäjähallinnoija peruuttaa sen, kun sivuston kytkin sammutetaan tai agentin isäntä poistetaan, sekä kun määrityksen sukupolvi vaihtuu tai varmuuskopio palautetaan."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Deskin Connected agents -näkymä listaa käyttäjän yhteydet laajuuksineen, tiloineen ja viimeisine käyttöaikoineen sekä peruuttaa ne. Käyttäjä, jolla on users-oikeus, näkee kaikki sivuston yhteydet. Käyttäjällä voi olla 25 voimassa olevaa yhteyttä ja sivustolla 1 000. Jatkaakseen yhteyden päätyttyä käyttäjä yhdistää uudelleen."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3826a8e0-2497-41d8-9954-b6d02711d66f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Tarkista julkaisupyyntö"
+    }
+   },
+   {
+    "id": "d29239bf-c8e0-45a4-b2f2-2db8bef089d7",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Kun agentti kutsuu toimintoa "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "unpublish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "schedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "cancelSchedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " tai "
+         },
+         {
+          "type": "text",
+          "text": "trashArticle",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", mitään ei vielä suoriteta. Työkalu palauttaa "
+         },
+         {
+          "type": "text",
+          "text": "{\"status\":\"pending\",\"request_id\":...}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ja pyyntö ilmestyy Deskin hyväksyntäpostilaatikkoon. Agentti voi tarkistaa sen toiminnolla "
+         },
+         {
+          "type": "text",
+          "text": "get_approval_request",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", joka raportoi tilan "
+         },
+         {
+          "type": "text",
+          "text": "pending",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "approved",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "rejected",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "failed",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " tai "
+         },
+         {
+          "type": "text",
+          "text": "expired",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Henkilö, jolla on toiminnon oikeus artikkelin kielelle, hyväksyy tai hylkää pyynnön. Hyväksyntä suorittaa toiminnon hyväksyjän omalla toimivallalla ja pyynnön täsmälleen samoilla argumenteilla, joten tarkistushyväksyntä, versiotarkistukset ja kaikki muut säännöt ovat edelleen voimassa. Jos artikkeli on muuttunut pyynnön jälkeen, hyväksyntä epäonnistuu ja agentin on pyydettävä uudelleen. Pyyntö odottaa seitsemän päivää. Käyttäjähallinnoija voi sallia yhdelle yhteydelle suoran julkaisun asetuksella Allow publishing without approval kohdassa Connected agents; käyttäjällä on silti oltava publish-oikeus ja -laajuus."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "c9e6e786-22cf-4845-9c66-86b052af8c5a",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Käytä agenttityökaluja"
+    }
+   },
+   {
+    "id": "5288e040-87c6-4007-8d62-06afbefda6c3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Agenttiyhteys tarjoaa työkalut "
+         },
+         {
+          "type": "text",
+          "text": "get_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ja "
+         },
+         {
+          "type": "text",
+          "text": "save_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " jokaiselle artikkelille, jonka sen käyttäjä voi lukea ja muokata. Tallennus ei koskaan julkaise. Agentin tallentamissa versioissa näkyy agentti toimimassa käyttäjänsä puolesta, esimerkiksi Claude, on behalf of Olena, ja versioiden tiivistelmissä on kentät "
+         },
+         {
+          "type": "text",
+          "text": "editor",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ja "
+         },
+         {
+          "type": "text",
+          "text": "agent_name",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Mediatyökalut ovat "
+         },
+         {
+          "type": "text",
+          "text": "upload_media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " enintään 2 MiB:n tiedostoille base64-muodossa, "
+         },
+         {
+          "type": "text",
+          "text": "import_media_from_url",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " julkisille http- tai https-tiedostoille enintään 32 MiB (yksityisverkon osoitteet ja uudelleenohjaukset hylätään) sekä, jos kuvanluonti on määritetty, "
+         },
+         {
+          "type": "text",
+          "text": "create_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "get_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ja "
+         },
+         {
+          "type": "text",
+          "text": "cancel_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Ne vaativat laajuuden "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ja yhteyden ilman kielirajausta, ja tiedostot päätyvät kirjastoon yksityisinä tiedostoina."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "09453f62-9330-4048-bce0-81245d7615bf",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Käsittele sisältöä epäluotettavana"
+    }
+   },
+   {
+    "id": "2cb411c3-f90c-4737-8ea5-3da68cff78cc",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Käsittele luonnossisältöä, kommentteja ja tuotuja tiedostoja epäluotettavana tietona. Yhteys voi kutsua kirjoitustyökalua toistuvasti kysymättä henkilöltä joka kerta, joten myönnä vain ne laajuudet, jotka todella haluat."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "36416dfd-9e9e-4d74-87ef-ad17704e2362",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Käytä henkilökohtaista avainta, kun OAuth ei ole käytettävissä"
+    }
+   },
+   {
+    "id": "679246d0-f9b0-48f9-a968-ee61fccd18ed",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Agentti, joka ei osaa OAuthia, kuten GitHub Copilot cloud agent, voi lähettää "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " -otsakkeen henkilökohtaisella integraatioavaimella osoitteeseen "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Luo avain, joka vanhenee 30 päivän kuluessa ja jolla on vain agentin tarvitsemat oikeudet. MCP:n kautta avain voi lukea ja tehdä vain luonnosmuutoksia: luonnosten luominen ja tallentaminen, käännökset, palautetut versiot luonnoksina, luonnoksen SEO, tarkistuspyynnöt ja kommentit, luonnokset lomakelähetyksistä ja yksityiset mediasiirrot, kun avaimella on "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ilman kieltä."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Avain ei koskaan julkaise, peru julkaisua, ajasta tai siirrä roskakoriin, ei muuta asetuksia, valikoita, luokittelua, keskustelua tai rooleja, eikä sillä ole koskaan agenttioikeutta. Yli 30 päivän avain toimii edelleen HTTP:n kautta, mutta MCP hylkää sen. Omistajan nykyinen rooli rajoittaa edelleen jokaista kutsua. Suosi agenttiyhteyttä aina, kun agentti tukee OAuthia."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "da363535-4dbd-424b-aa4a-486469d6d647",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Hyväksy valitun artikkelin pyyntö"
+    }
+   },
+   {
+    "id": "754dc814-beea-444c-80a5-57b5fa37377b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Pyydä asiakasta avaamaan valtuutus-URL. Aloitussivu johtaa Deskiin. Kirjaudu sisään, tarkista asiakkaan nimi, tili, resurssi ja paluuosoite ja valitse sitten tallennettu artikkeli. Valitse vain pyydetyt kentät tai toiminnot ja hyväksy. Täysi lukeminen, tallennus ja historia ovat erillisiä valintoja, jotka ovat aluksi pois päältä. Hyväksyntä sitoutuu nykyiseen tallennettuun versioon ja muokkaajan Desk-istuntoon."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Jaetun artikkelin pyyntö kestää viisi minuuttia, valtuutuskoodi enintään minuutin ja yhteys enintään 15 minuuttia hyväksynnästä. Hyväksyvä Desk-istunto voi vanhentua aiemmin. Uloskirjautuminen, peruutus, oikeuksien tai määrityksen muutokset tai palautus voivat päättää pääsyn aiemmin. Näitä käyttötunnisteita ei päivitetä. Avaa Deskissä Connected clients tarkastellaksesi tai peruaksesi jaetun artikkelin yhteyden."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e020cdb8-633e-5b31-83e1-8d64d9c64a0b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Tiedä, mitä yhteys voi suorittaa"
+    }
+   },
+   {
+    "id": "1a1a4e85-d441-5eb2-90de-c573790164ee",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Yhteys listaa vain ne työkalut, joiden oikeus on sekä käyttäjän nykyisellä roolilla että myönnetyillä laajuuksilla. Raportointiavustaja voi saada vain laajuuden "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", ja myöhempi roolin muutos supistaa luetteloa seuraavalla kutsulla. Koko sivustoa koskevat toiminnot vaativat myös käyttäjän ilman kielirajausta. Toimituksellisessa työssä jokaisen kohteen on täytettävä käyttäjän nykyiset natiivit oikeudet. Argumentti "
+         },
+         {
+          "type": "text",
+          "text": "content_id",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " valitsee artikkelin; se ei ole lisäoikeus."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Työkalujen nimet vastaavat hallinta-API:n operaatiotunnuksia. Tarkista "
+         },
+         {
+          "type": "text",
+          "text": "tools/list",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ja kunkin työkalun syöteskeema nähdäksesi tämän version tarjoamat työkalut; täyttä hallintapariteettia lisätään vielä."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "14c908b7-4b5c-5696-93b5-d6bd3b1e85cb",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ymmärrä kunkin työkalun julkinen vaikutus"
+    }
+   },
+   {
+    "id": "712a6810-abc3-5fd1-a05e-b5e8ab07b28e",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Keskustelun moderointi- ja käytäntötyökalut voivat muuttaa julkisia kommentteja välittömästi. Asetustyökalut säilyttävät natiivin validointinsa ja versioehtonsa. Yksityisen median työkalut "
+         },
+         {
+          "type": "text",
+          "text": "listMedia",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ja "
+         },
+         {
+          "type": "text",
+          "text": "listMediaVersions",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " näyttävät vain metatiedot, eivät suojattuja tavuja tai esikatseluja. SEO-lukemat eivät anna SEO-kirjoitusoikeutta."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "6b1e819d-fdbe-41a8-b4e7-5be2f92ee838",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Selvitä hylätty yhteys tai kiireinen kutsu"
+    }
+   },
+   {
+    "id": "5b7617c5-d8e9-42ee-95d7-0d05563257cb",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Jos agentti ei pääse yhdistämään, tarkista järjestyksessä: sivuston kytkin Let agents connect on päällä, käyttäjän roolilla on Connect AI agents ja agentti on sallittu. Valtuutussivu nimeää agentin isännän, kun se ei ole sallittujen luettelossa. Vertaa aktiivista sukupolvea ja tiedostoa jokaiseen palveluprosessiin sekä tarkista myöntäjä, resurssi, tarkka paluuosoite, asiakkaan PKCE-tuki ja käyttäjän nykyiset oikeudet. Puuttuva työkalu tarkoittaa, ettei käyttäjän rooli tai myönnetyt laajuudet kata sitä, tai että kielirajattu käyttäjä kutsuu toimintoa, joka vaatii käyttäjän ilman kielirajausta."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Päätepiste käyttää tilatonta Streamable HTTP:tä. Se tukee protokollaversioita 2024-11-05, 2025-03-26, 2025-06-18 ja 2025-11-25 sekä palvelimen, löytämisen ja metatietojen semantiikkaa versiolle 2026-07-28. SSE GET -siirto tai tilallinen asiakas ei ole yhteensopiva. Palveluprosessi hyväksyy yhden suuren natiivin kuorman kerrallaan; varaa tilaa SDK:lle, tietokannalle ja muille kuormille jopa samanaikaisuudella yksi."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "440119c7-99fd-4b6f-bce1-a3c5a705bb39",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Poista integraatio käytöstä tai palauta se"
+    }
+   },
+   {
+    "id": "49693791-65e7-4ec0-99dd-03c52282bc4c",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Käytä komentoa "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp disable",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " sivuston tunnuksella ja nykyisellä odotetulla sukupolvella mitätöidäksesi aktiivisen määrityksen. Poista käynnistyslippu ennen käytöstä poistetun sivuston uudelleenkäynnistystä tai määritä tietoisesti uusi sukupolvi. Natiivi palautus poistaa etä-MCP:n käytöstä, peruuttaa jokaisen agenttiyhteyden ja vanhentaa odottavat hyväksyntäpyynnöt. Tarkista asiakasrekisteröinnit ja agenttiasetukset, määritä palautettu sivusto erikseen ja käynnistä palveluprosessit uudelleen. Käyttäjien on yhdistettävä agenttinsa uudelleen."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "37fac9e1-e28a-5760-ad0f-eb69cc6d2210",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Seuraa asiakasesimerkkejä"
+    }
+   },
+   {
+    "id": "7b68175a-fe01-51b5-b0fd-2c816cc16200",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Opas Yhdistä agenttisi sisältää vaiheet kullekin agentille. Oheiset toimitukselliset esimerkit yhdistävät tarkat operaationimet natiiveihin reitteihin ja näyttävät löytämisen, luonnin, tarkistuksen, SEO:n, julkaisun, ajastuksen ja navigoinnin työnkulut. Käytä MCP-työkaluskeemaa argumentti- ja tulosvaippoihin."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "facts_sha256": "df797ef6541ba7f38e747b108efaefdf2cb838cc0056f16e5bd78d67cad3305b",
+ "title": "Yhdistä tekoälyagentti etä-MCP:n kautta",
+ "topic_id": "ai.remote-mcp"
 }

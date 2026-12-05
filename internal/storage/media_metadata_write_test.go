@@ -121,7 +121,7 @@ func TestMediaMetadataWriteAuthorityCASAndReceipt(t *testing.T) {
 	}
 	config, err := s.ConfigureRemoteMCP(ctx, site, 0, true, sha256.Sum256([]byte("media-write-fixture")))
 	must(err)
-	oauth := issueAnalyticsOAuth(t, ctx, s, owner, config, "admin:write", "saveMediaRights")
+	oauth := issueAnalyticsOAuth(t, ctx, s, owner, config, "saveMediaRights")
 	remote, err := s.LookupRemoteMCPOperation(ctx, oauth.authority, "saveMediaRights")
 	must(err)
 	remote.ActorID = uuid.Nil

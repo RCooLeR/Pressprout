@@ -189,6 +189,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 		report := api.crawlerReadinessInfo
 		api.remoteMCP.CrawlerReadiness = &report
 		api.registerRemoteMCP()
+		api.registerAgents()
 	}
 	api.federation = c.Federation
 	api.mux.HandleFunc("GET /api/v1/federation", api.federationStatus)
@@ -754,8 +755,8 @@ func sessionCapabilities(p access.Principal) []string {
 		capability := access.Capability(name)
 		switch {
 		case editorial[capability] && p.Allows(capability, p.Locale):
-		case capability == access.Forms && p.Allows(capability, p.Locale):
-		case !editorial[capability] && capability != access.Forms && p.Allows(capability, ""):
+		case (capability == access.Forms || capability == access.Agents) && p.Allows(capability, p.Locale):
+		case !editorial[capability] && capability != access.Forms && capability != access.Agents && p.Allows(capability, ""):
 		default:
 			continue
 		}
@@ -827,7 +828,7 @@ func (a *API) signIn(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) signOut(w http.ResponseWriter, r *http.Request, _ access.Principal) {
 	cookie, _ := r.Cookie(a.cookie)
-	if err := a.identity.Revoke(r.Context(), a.siteID, cookie.Value); err != nil {
+	if err := a.identity.SignOut(r.Context(), a.siteID, cookie.Value); err != nil {
 		failure(w, err)
 		return
 	}

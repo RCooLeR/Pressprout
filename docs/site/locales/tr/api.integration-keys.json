@@ -1,543 +1,589 @@
 {
-  "status": "draft",
-  "locale": "tr",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "tr",
+ "title": "Sunucu entegrasyonuna yeteneklerinizin bir alt kümesini verin",
+ "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "21f49ab5-3b69-5d06-a175-85b5efd03135",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Sınırlı makale erişimi"
-        }
-      },
-      {
-        "id": "768a189b-e8af-5ea7-a394-026d8447cd7a",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Anahtarlar makale işleri veya site raporları içindir. Dil, tür ve makale seçicileri makale işlemlerini ve içerik başına yorum izinlerini daraltabilir. Ancak getAnalyticsArticle dâhil tüm analiz izinleri site genelinde yetki verir; makale veya yorum izinleri birlikte seçilse bile makale seçicileriyle birleştirilemez."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "7e37aaed-9efa-5096-9d71-31d827b8d46d",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Sahibin mevcut izinleri geçerlidir"
-        }
-      },
-      {
-        "id": "39981da8-4375-570c-b7e6-4a7cc87d9d4d",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Güncel makaleyi veya saklanan sürümleri okumak için anahtarın okuma izinleri article, history ya da ikisini içerebilir. Yalnızca belirlenen seçicilerle eşleşen içerik için geçerlidir."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "Liste için /api/v1/content/{id}/revisions yoluna GET veya HEAD, ayrıntı için /api/v1/content/{id}/revisions/{revision} yoluna GET veya HEAD gönderin. before isteğe bağlıdır ancak pozitif olmalıdır; limit 1–100, varsayılan 20’dir. Özetler en yeniden eskiye sıralanır ve sonraki imleç dışlayıcıdır; ayrıntıda revision pozitif olmalıdır. Sunucu saklanan sürümü, kaydedilmiş şemasına ve istekte bulunanın alanları görmeye ilişkin güncel izinlerine göre döndürür. Yanıtlar private/no-store niteliğindedir, güncel taslağın ETag değerini içermez ve HEAD gövde döndürmez. Anahtar sürümü geri yükleyemez veya yayımlayamaz, özel medyayı ya da atıf yapılan makaleleri okuyamaz.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "bcdb3107-0cae-5052-8a27-5feb264a0965",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Kısıtlar birlikte uygulanır"
-        }
-      },
-      {
-        "id": "40a8eedd-3e49-556f-b861-419e6ee2a0e7",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Dili, içerik türünü ve makaleyi sınırlayabilirsiniz. Belirlenen tüm kısıtlar istekle eşleşmeli ve sahibin güncel izinleri içinde kalmalıdır. Boş kısıt erişimi genişletmez. Tür kısıtı yeni makale referanslarına da uygulanır ve başka türden yeniden kullanılabilir bölüm eklenmesini engeller."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "0e68a8ce-3fbb-5046-81da-ebf1c66faa49",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Özel medya kapsam dışındadır"
-        }
-      },
-      {
-        "id": "d92a522d-cdd0-50d8-a703-f53b697d66b9",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Sahibi site operatörü olsa bile anahtar yeni bir özel medya sürümü seçemez; özel medyayı okuma veya seçme yetkisi de vermez. Değişmeyen mevcut medya referansları olağan taslak kurallarına tabidir. Yeni referanslar kısıtları karşılamalıdır. Kaydetme, mevcut makale JSON’unu ve olağan alan, düzen ve sürüm kontrollerini kullanır."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "f6e86f15-05e1-5c44-b62c-75aec2d2f253",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Sahip Desk üzerinden yönetir"
-        }
-      },
-      {
-        "id": "a32dd190-d568-54b5-8423-112157df01b5",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Kendi anahtarlarınızı görmek veya oluşturmak için Desk profilinizdeki entegrasyon anahtarları bölümünü açın. Anahtarı yalnızca sahibi oluşturabilir, döndürebilir veya daraltabilir. Operatörler kullanıcı sayfasındaki sınırlı üstveriyi görebilir ve anahtarı iptal edebilir; ancak başka biri adına veremez, döndüremez veya daraltamaz. Yönetim Desk oturumu ve CSRF koruması gerektirir."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "caa22438-4b19-5bde-9a20-2eded9d7eebb",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Yönetim rotaları"
-        }
-      },
-      {
-        "id": "3c928260-6026-50b3-b212-19d021b569b6",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Sahip, Desk oturumuyla GET ve POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", PUT "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/policy",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/rotate",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ve DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " kullanır. Operatörler GET "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ve DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " kullanabilir. Bu rotalar entegrasyon anahtarını kimlik bilgisi olarak kabul etmez."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "0e00d05a-4f1c-5b1d-818c-9c962e819057",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Gizli değer yalnızca bir kez gösterilir"
-        }
-      },
-      {
-        "id": "ce01283c-2674-5214-9770-283940e458c1",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Başarılı oluşturma veya döndürme sonrasında Bearer gizli değeri bir kez gösterilir. Listeler değeri veya doğrulayıcısını döndürmez. Biçim "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ppk1_<UUID>_<43-character base64url secret>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " şeklindedir. Sunucudaki hizmetin sır yöneticisine kaydedin. Tarayıcı koduna, URL’ye, kaynak denetimine, ekran görüntüsüne veya günlüğe koymayın. Kaybolan gizli değer tekrar görüntülenemez."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "df3e5157-3913-59aa-8037-47b013ee0946",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Güvenli taşıma ve kontrollü değişiklik"
-        }
-      },
-      {
-        "id": "ce5ce9dc-1561-5af7-90b0-d3b906e1dcda",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Sunucudan Authorization: Bearer <credential> gönderin; "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ve Desk oturum çerezini eklemeyin. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " içeren veya çerezle anahtarı belirsiz biçimde birleştiren istekler reddedilir. Yapılandırılmış yönetim origin’i HTTPS kullanmalıdır; HTTP yalnızca açıkça izin verilmiş localhost/loopback geliştirmesinde geçerlidir. Döndürme eski gizliyi hemen devre dışı bırakır; örtüşme olmaz, kapsam ve son kullanma tarihi korunur. Daraltma erişimi genişletemez. 412 sonrasında yeniden yükleyip izinleri inceleyin. Yanıt kaybolduysa başka işlemden önce anahtarları yükleyin. Mevcut anahtar değişikliğinde listede görünen anahtar sürümü güçlü "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ile gönderilir; oluşturma işleminde önceki sürüm yoktur. Taslağı kaydeden "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ile makalenin güncel güçlü "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " veya içerik sürümünü gönderir; revizyon kimliği kullanmaz. 412 sonrasında anahtar değişikliğinden önce bilgileri, taslak kaydını yeniden denemeden önce de makalenin son durumunu ve "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " değerini yeniden yükleyin."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "bf10ed2a-170f-5f9f-9203-6e1dcd07185f",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Süre, kotalar ve geri yükleme"
-        }
-      },
-      {
-        "id": "644a0cd2-5d40-5673-a08f-95283595cfe1",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "En fazla 90 gün sonrasına açık bir son kullanma tarihi belirleyin. Kabul sınırı, sahip başına iptal edilmemiş 25 anahtar satırı ve site başına 1.000 satırdır. Süresi dolan veya sahip neslindeki değişiklik nedeniyle geçersiz kalan satırlar sınırlı bakım tarafından emekliye ayrılana kadar sayılmaya devam eder; bu nedenle süre sonu kabul kapasitesini hemen boşaltmaz. Emekliye ayırma yalnızca kabul kapasitesini boşaltır, saklanan satır kapasitesini değil: eski satırlar bakım tarafından silinene kadar sınırlar sahip başına 250, site başına 10.000’dir. İptal edilen satırlar iptalden 90 gün sonra silinmeye uygun olur; temizlik kademeli olduğundan kesin gün garanti edilmez. Desk’ten çıkış anahtarı iptal etmez. İzin değişikliği, süre sonu veya geri yükleme anahtarı geçersiz kılabilir; geri yükleme doğrulamasından sonra yenisini oluşturun. Denetim kayıtları gizli değer veya makale içeriği tutmaz; kapasite baskısında erken silinebilir ve Desk ekranı yoktur. Son kullanım zamanı süreyi uzatmaz."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "En fazla 90 gün sonrasına açık bir sona erme tarihi belirleyin. Sahip başına iptal edilmemiş en çok 25, site başına 1.000 anahtar olabilir. Saklanan kayıt sınırları ayrıdır: sahip başına 250 ve site başına 10.000. Süre sonu veya generation değişikliği kabul kapasitesini hemen boşaltmaz; sınırlı bakım kayıtları kademeli siler. İptal edilen kayıt 90 gün sonra silinmeye uygun olur, ancak tam o gün silinmesi garanti edilmez. Listeler sırrı veya digest değerini göstermez; son kullanım zamanı gözlemseldir ve anahtar süresini uzatmaz."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "77f752c5-5b0e-4735-a3de-9342a0514c6f",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Site genelinde analiz erişimi"
-        }
-      },
-      {
-        "id": "baa280df-b6b0-42bc-80b0-67d572a5854e",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "11 işlemden yalnızca gerekenleri seçin: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings ve exportAnalytics. Sahip site genelinde operator/editor/publisher veya taslak okuma ve düzenleme ya da yayımlama yetkili özel role sahip olmalıdır. Seçilen işlem kimlikleri ve sürümleri sabitlenir."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Analiz izni içeren bir anahtar, makale izinleri de seçilmiş olsa bile makale seçicisi kullanamaz. Kesin işlem kimlikleri ve sürümleri operation_versions içinde tutulur."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "b4310e7a-6642-4392-9bee-1b0a32dd7469",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Analiz ayarlarını hem okumak hem değiştirmek için sahip site genelinde operatör olmalıdır. getAnalyticsSettings ve setAnalyticsSettings ayrı izinlerdir; ilki okuma, ikincisi değişiklik içindir. PUT /api/v1/analytics/settings JSON gövdesinde enabled ve not_found_monitor değerlerini iki boolean olarak gönderin; If-Match içinde yalnızca tırnaklı güçlü ETag bulunsun. HTTP 409 ayarın değiştiğini gösterir; yeniden okuyup inceleyin. CSV için ayrı exportAnalytics gerekir. Sınır 100.000 satır ve 16 MiB; rapor JSON’u 32 MiB ile sınırlıdır. CSV dışa aktarma, yukarıdaki analiz raporlarını okuma uygunluğuna bağlıdır; ayar izninden ayrıdır."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "Makale veya analiz erişimini açıkça belirleyen hizmet anahtarı",
-  "topic_id": "api.integration-keys"
+    "attrs": {
+     "level": 2,
+     "text": "Anahtarın neler yapabileceğini seçin"
+    }
+   },
+   {
+    "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Kişisel anahtar, yeteneklerinizin bir alt kümesini taşır: rollerdeki alan yetenekleriyle aynıdır; örneğin content, seo, publish, media, analytics veya settings. Yalnızca hizmetin ihtiyaç duyduğu alanları seçin. Her istek ayrıca sizin güncel yetkinizi de gerektirir; bu yüzden anahtar, hesabınızın o anda yapabileceğinden fazlasını asla yapamaz."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Her işlem tek bir yetenek gerektirir. Taslakları okuma ve önizleme, revizyon geçmişi dahil, content, SEO veya yayımlama ile gelir; makale içeriğini kaydetmek content gerektirir. Yalnızca SEO yeteneği olan anahtar taslakları okur ve SEO alanlarını kaydeder, ancak makale içeriğini kaydedemez. Yazarken görsel seçmek media veya taslak okuma gerektirir. Anahtar, OAuth kullanamayan bir MCP istemcisine de hizmet edebilir; bkz. “Anahtarı bir MCP istemcisiyle kullanın”."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Anahtarı tek bir dille sınırlayın"
+    }
+   },
+   {
+    "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Anahtar tek bir dille sınırlanabilir. Bu durumda yalnızca bir dil içinde kullanılan yetenekleri taşır: içerik, SEO, yayımlama, tartışma ve formlar. Kendi yetkinizin bir dili varsa anahtarın dili onunla eşleşmelidir."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ayarlar, analiz, menüler ve medya üst verileri gibi site genelindeki işlemler dili olan anahtarı reddeder; site genelindeki bir iş için dili olmayan ayrı bir anahtar kullanın. Çeviri oluşturmak başka bir dile yazar, bu nedenle bir hesap ve dili olmayan bir anahtar gerekir."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Anahtarı sahibin Desk oturumundan oluşturun"
+    }
+   },
+   {
+    "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Tanınabilir bir hizmet adı, yetenekler, isteğe bağlı bir dil ve en fazla 90 gün sonrasına açık bir son kullanma tarihi seçin. Oluşturma, sahip olmadığınız bir yeteneği reddeder. Anahtarı oluşturun ve tek seferlik kimlik bilgisini doğrudan hizmetin sunucu tarafındaki gizli bilgi yöneticisine aktarın. Anahtarı yalnızca sahibi oluşturabilir, azaltabilir veya döndürebilir. Site operatörü sınırlı üst verileri inceleyebilir ve başkasının anahtarını o kullanıcının ayrıntı ekranından iptal edebilir."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Kaydedilmiş makaleyi okuyun ve sürümünü saklayın"
+    }
+   },
+   {
+    "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Hizmetin, Desk origin’ine "
+         },
+         {
+          "type": "text",
+          "text": "/api/v1/content/{id}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " adresine yapılan bir GET isteğinde tek bir "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " üst bilgisi göndermesini sağlayın. Başarılı yanıt güncel makaleyi, yansıtılan düzenlenebilir verileri ve tırnak içinde güçlü bir "
+         },
+         {
+          "type": "text",
+          "text": "ETag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " üst bilgisini içerir. Makaleyi ve etiketini aynı yanıttan saklayın. HEAD, gövdeyi almadan sürümü denetlemek için yararlıdır."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Yanıtı özel taslak içeriği olarak ele alın. Gizli bilgiyi URL’lerden, tarayıcı kodundan, günlüklerden ve kaydedilmiş istek yakalamalarından uzak tutun. Sunucu yalnızca bir doğrulayıcı saklar. Tek seferlik gösterim kapandıktan sonra anahtar listesi üst verileri gösterir ve kimlik bilgisini geri getiremez."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "988508db-e240-4802-88b0-3b30c1a3e1ac",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Taslak değişikliğini kaydedin"
+    }
+   },
+   {
+    "id": "6153db98-8f95-423f-abf8-81aa31066b2a",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Düzenlenmiş makale JSON’unu, makalenin güncel güçlü ETag değeri If-Match içinde olacak şekilde (revizyon kimliği değil) bir PUT isteğinde gönderin. Kayıt, yerel karşılaştır-ve-değiştir işlemini, güncel alan ve yerleşim doğrulamasını ve güncel yetkinizi kullanır. Başarılı yanıt işlenen revizyonu belirtir; eskimiş bir kayıt güncel sürümle birlikte 412 döndürür. Geçersiz kimlik bilgileri, HEAD veya hata durumunda bile taslak gövdesini ya da güncel ETag’i almaz."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Başvuruları koruyun ve önceki revizyonları inceleyin"
+    }
+   },
+   {
+    "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Kaydedilmiş bir taslak, değişmemiş uygun başvurularını koruyabilir. Anahtar, sahibi site operatörü olsa bile özel medyanın yeni bir sürümünü seçemez. Yerel alan ve yerleşim doğrulaması yine geçerlidir. media yeteneğiyle listMedia ve listMediaVersions, dosya baytlarını, önizlemeleri veya indirmeleri değil, özel medya üst verilerini gösterir."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "En yeniden başlayan özetler için /api/v1/content/{id}/revisions?limit=10 isteğinde bulunun. Sonraki çağrıda dönen next değerini before olarak iletin. Varsayılan sayfa 20, izin verilen sınır 1–100’dür. Listelenen pozitif bir revizyonu /api/v1/content/{id}/revisions/{revision} adresinden okuyun. Ayrıntılar özeldir ve güncel taslak ETag’i taşımaz. Geçmiş, geri yüklemeyi ya da başvurulan medya veya makalelere erişimi sağlamaz."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "983fd9fc-c5ea-4737-b0b7-6c27449bba2c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Analiz raporlarını ve dışa aktarmaları okuyun"
+    }
+   },
+   {
+    "id": "d10da1f0-59b8-4bbe-83f6-675b042240bd",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "analytics yeteneğine sahip anahtar raporları okur, analiz ayarlarını okur ve değiştirir, CSV dışa aktarır. Raporlar özeldir, önbelleğe alınmaz, site takvimine göre tarihler ve canlı sayaçlar kullanır. Bir ayar değişikliği If-Match içinde tam ETag gerektirir; yetkili ama eskimiş bir yazma, güncel ETag ile 409 döndürür. Dışa aktarmalar yerel sıralamayı ve elektronik tablo kaçışını korur ve 100.000 satır ile 16 MiB ile sınırlıdır; sınır aşılırsa aralığı daraltın."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Anahtarı bir MCP istemcisiyle kullanın"
+    }
+   },
+   {
+    "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Bazı ajanlar OAuth kullanamaz ve yalnızca sabit üst bilgiler gönderir; GitHub Copilot bulut ajanı gibi. Böyle bir istemci, uzak MCP yapılandırıldığında sitenin uzak MCP adresini, yani desk adresiniz ve ardından "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " değerini, "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer <key>",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ile çağırabilir. MCP üzerinden anahtar yalnızca okur ve taslak olarak kalan değişiklikler yapar: taslak oluşturma ve kaydetme, çeviri oluşturma, bir revizyonu taslak olarak geri yükleme, taslak SEO ve özel odak, inceleme istekleri ve yorumlar, form gönderimlerinden taslaklar, ayrıca anahtar dil olmadan "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " yeteneğine sahipse özel medya yüklemeleri, içe aktarmalar ve görsel üretimi."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Anahtar asla yayımlamaz, yayından kaldırmaz, zamanlamaz veya çöp kutusuna taşımaz; ayarları, menüleri, sınıflandırmayı, tartışmayı veya rolleri asla değiştirmez ve yayımlama onayı isteyemez. Anahtarı, oluşturulduktan sonra en fazla 30 gün içinde sona erecek şekilde oluşturun. Daha uzun ömürlü anahtar HTTP üzerinden çalışmaya devam eder ama MCP üzerinden reddedilir. Güncel rolünüz her çağrıyı yine sınırlar ve anahtar hiçbir zaman “Yapay zekâ ajanlarını bağlama” yeteneğine sahip olmaz. OAuth destekleyen her ajan için ajan bağlantısını tercih edin."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Döndürün, azaltın veya iptal edin"
+    }
+   },
+   {
+    "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Döndürme, kimlik bilgisini aynı anahtar kimliği altında hemen değiştirir. Eski değer döndürme işlendiği anda çalışmayı bıraktığından gizli bilgi yöneticisi güncellemesini eşgüdümlü yapın. Yetenekler, dil ve son kullanma aynı kalır. Azaltma yetenekleri kaldırabilir, dili olmayan bir anahtara dil ekleyebilir veya ömrü kısaltabilir; anahtarı genişletemez. Daha fazla erişim için yeni bir anahtar oluşturun."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Desk, yaşam döngüsü değişiklikleri için anahtarın listelenen sürümünü kullanır. Anahtar değişikliğinde 412, anahtar listesinin yeniden yüklenmesini gerektirir. Taslak kaydında 412, makalenin yeniden okunmasını gerektirir. Oluşturma veya döndürme yanıtı kaybolursa önce anahtar listesini inceleyin, gerekirse etkilenen anahtarı döndürün veya iptal edin."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Reddedilen bir isteği veya oluşturma sınırını teşhis edin"
+    }
+   },
+   {
+    "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Yapılandırılmış HTTPS yönetici origin’ini ve bir sunucu HTTP istemcisini kullanın. Tarayıcı Origin üst bilgisini ve Desk oturum çerezlerini atlayın. Origin içeren veya kimlik bilgileri belirsiz olan istekler reddedilir. Ters proxy, amaçlanan yönetici origin’ini bildirmelidir. Açık localhost veya loopback HTTP, geliştirme için bir istisnadır."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "UUID’nin yanlış olduğunu varsaymadan önce son kullanmayı, iptali, güncel sahibi, anahtarın yeteneklerini ve dilini denetleyin. Oluşturma için sınırlar, sahip başına 25 iptal edilmemiş anahtar ve site başına 1.000’dir. Süresi dolmuş veya geçersiz satırlar kaldırılana kadar sayılmaya devam edebilir. Ayrı saklanan satır sınırları sahip başına 250 ve site başına 10.000’dir. İptal edilen satırlar 90 gün sonra kademeli temizlikle silinmeye uygun hale gelir. İstek hızı sınırları her sunucu işlemi için ayrı uygulanır."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Sızıntıyı, oturum kapatmayı ve geri yüklemeyi yönetin"
+    }
+   },
+   {
+    "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Sızdırılmış anahtarı doğrudan iptal edin. Sahibinin Desk oturumunu kapatmak bağımsız bir anahtarı etkin bırakır. Yerel geri yükleme kopyalanmış doğrulayıcıları siler ve geri yükleme dönemini değiştirir. Geri yüklemeyi doğruladıktan sonra yeni bir Desk oturumuyla giriş yapın ve iş için yeni bir anahtar oluşturun."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Son kullanım zamanı yalnızca gözlemseldir ve son kullanma tarihini asla uzatmaz. Hizmet, sınırlı işletim üst verilerini yaşam döngüsü ve istek olayları için ayrı havuzlara kaydeder. Yoğun etkinlik, kademeli 90 günlük temizlikten önce olayları dışarı itebilir. Desk anahtar listesi güncel üst verileri sunar; olay geçmişi görüntüleyicisi yoktur."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Zaten anahtarları olan bir siteyi yükseltin"
+    }
+   },
+   {
+    "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Yetenek tabanlı anahtarları getiren yükseltme, bir anahtar hâlâ etkinken çalışmayı reddeder. Yükseltmeden önce etkin anahtarları iptal edin, sonra her iş için yeni anahtarlar oluşturun. Kullanımdan kaldırılan anahtarlar üst verilerini korur ama yetenekleri kalmaz."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Çalıştırılabilir örnekleri kullanın"
+    }
+   },
+   {
+    "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Eşlik eden örnekler keşfi, taslak oluşturmayı, incelemeleri, SEO değişikliklerini, koşullu yayımlamayı, zamanlamaları ve menü değişikliklerini gösterir. Örnek kimlik bilgilerini sunucu ortam değişkenlerinde tutun ve fikstür kimliklerini gözden geçirilmiş değerlerle değiştirin. Analiz adım adım anlatımı, sentetik Desk ekran görüntüleri ve raporlama kodu içerir."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Çekirdek depo kaynağı: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/editorial-api.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Çekirdek depo kaynağı: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/integrations.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "api.integration-keys"
 }

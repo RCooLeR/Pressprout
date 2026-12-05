@@ -89,8 +89,8 @@ func parseMediaMetadataWrite(raw []byte, operation string) (mediaMetadataWriteIn
 func mediaMetadataToolUnknown() *mcp.CallToolResult {
 	return toolFailure(`{"outcome":"unknown","message":"The media metadata may have been saved. Read it before retrying."}`)
 }
-func (s *Server) mediaMetadataWriteTool(ctx context.Context, remote storage.RemoteMCPAuthority, operation string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, operation)
+func (s *Server) mediaMetadataWriteTool(ctx context.Context, remote caller, operation string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, operation)
 	if err != nil {
 		return toolFailure("The media metadata operation is unavailable."), nil
 	}

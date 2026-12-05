@@ -6,8 +6,8 @@ Keep personal keys out of browser bundles and theme assets.
 
 Start with the [key permission reference](../../personal-integration-keys.md)
 and [MCP reference](../../remote-mcp.md). A personal key runs an operation when
-it holds the operation's capability; an MCP client approves each operation
-separately. The reference lists the capability of every operation:
+it holds the operation's capability; an MCP agent connection runs an operation
+when both the user's role and the granted scopes hold it. The reference lists the capability of every operation:
 
 | Task | Exact permission | HTTP request |
 | --- | --- | --- |
@@ -94,9 +94,9 @@ field visibility; discovering module fields also needs the content capability.
 Language restrictions apply to reads before pagination.
 
 Navigation operations need the menus capability and a key without a language.
-Use a separate key when the editorial job is limited to one language. An MCP
-approval of one operation does not add any of the others, and existing MCP
-grants never inherit newly introduced operations.
+Use a separate key when the editorial job is limited to one language. Over MCP these
+tools need the menus scope, and a connection lists only the tools its user's
+role and granted scopes allow.
 
 ## Supply credentials on the server
 
@@ -135,8 +135,8 @@ returned by list endpoints; a cursor is neither a snapshot nor a permission.
 These reads need the users capability and a key without a language. To
 count accounts by role, use `countManagedUsers`. To see names and
 assignments, use `listManagedUsers`. To inspect one account, use
-`getManagedUser`. MCP uses `admin:read` and separate tool approvals, so
-approve only the reads the job needs.
+`getManagedUser`. MCP needs the `users` scope; grant it only when the job
+needs these reads.
 
 ```javascript
 const accountCounts = {
@@ -187,7 +187,7 @@ A role definition can change while an account keeps the same role ID.
 To check who changed a custom role, use `listAccountActivity`. To compare
 the grants assigned to one live account, use `listManagedUserGrantHistory`.
 Both need the users capability and a key without a language. MCP uses the
-exact approved tool under `admin:read`.
+same tool with the `users` scope.
 
 ```javascript
 function roleActivity(role, before) {
@@ -232,8 +232,8 @@ The reports do not include credentials or recovery addresses.
 
 ## Compare built-in and custom roles
 
-Both reads need the users capability and a key without a language. MCP
-approves each read separately. The two reads expose role definitions. They grant no access
+Both reads need the users capability and a key without a language. In MCP they need the `users`
+scope. The two reads expose role definitions. They grant no access
 to individual accounts and cannot change assignments or roles.
 
 Use the server-side `request` helper above. Call only the function for the
@@ -261,7 +261,7 @@ async function* customRoles() {
 }
 ```
 
-For MCP, approve the corresponding tools under `admin:read`. These are
+For MCP, use the corresponding tools with the `users` scope. These are
 separate `tools/call` parameter objects.
 
 ```json
@@ -285,8 +285,8 @@ Stop when `next` is absent. The built-in matrix needs no cursor.
 
 ## Create, rename or delete a custom role
 
-Use the users capability without a language. In MCP, approve only the
-operation needed for each change. Neither the HTTP key nor the MCP client
+Use the users capability without a language. In MCP the writes need the `users` scope.
+Call only the operation needed for each change. Neither the HTTP key nor the MCP client
 can change built-in roles. A custom role holds any subset of the area
 capabilities `content`, `seo`, `publish`, `media`, `menus`, `taxonomy`,
 `discussion`, `forms`, `themes`, `analytics`, `downloads`, `users` and
@@ -295,8 +295,8 @@ Reading drafts comes with `content`, `seo` or `publish`.
 
 The following example prepares equivalent HTTP and MCP requests for one
 training role without sending them. Choose one transport for an approved
-change. Use the server-side `request` helper above for HTTP, or approve the
-exact MCP tool under `admin:write` and pass `tool` as the `tools/call`
+change. Use the server-side `request` helper above for HTTP, or call the
+MCP tool with the `users` scope and pass `tool` as the `tools/call`
 parameters. Keep the colon in the HTTP role path literal.
 
 ```javascript
@@ -375,16 +375,16 @@ or delete returns 412. Read the current version and reconsider the change.
 If the connection drops, HTTP returns 503 with `outcome-unknown`, or the
 MCP error reports `"outcome":"unknown"`, the change may have committed.
 Do not replay it automatically. Inspect the role in Desk or page through
-`listManagedUserRoles` with a separate read grant. Compare the ID, label,
+`listManagedUserRoles`. Compare the ID, label,
 capabilities and version before deciding whether any change remains.
 
 ## Read type settings and private field definitions
 
 To inspect the editor and archive settings for one active content type,
-grant `getTypeSettings`. To inspect one named field group outside a content
-type, grant `getFieldGroup`. The reads need the settings capability and a key
+use `getTypeSettings`. To inspect one named field group outside a content
+type, use `getFieldGroup`. The reads need the settings capability and a key
 without a language.
-Use the exact approved tool under `admin:read` for MCP.
+For MCP, use the same tool with the `settings` scope.
 
 ```javascript
 function typeSettings(type_id) {
@@ -439,7 +439,8 @@ async function findArticleLayout(wantedKey) {
 }
 ```
 
-For MCP, approve `listLayouts` under `admin:read`. Use these `tools/call`
+For MCP, call `listLayouts`; draft reading comes with the `content`, `seo` or
+`publish` scope. Use these `tools/call`
 parameters.
 
 ```json
@@ -646,13 +647,13 @@ can reject a replay; the request ID grants no continuing access.
 The MCP operations use the same names. For append, send `content_id`, positive
 `revision`, the persisted `request_id` and `body` as the tool arguments. Neither
 an article-read grant nor review-decision permission implicitly adds comment
-access. Discover the approved tool schema before constructing the call.
+access. Discover the tool schema before constructing the call.
 
 ## Compare database and crawler settings with the deployment
 
 `getSiteHealth` and `getCrawlerReadiness` need the settings capability and a
-key without a language. MCP approves each independently. Send the GET path without query parameters or a trailing
-`?`. For MCP, approve the exact tool under `admin:read` and pass an empty
+key without a language. In MCP they need the `settings` scope. Send the GET path without query parameters or a trailing
+`?`. For MCP, call the tool with an empty
 argument object.
 
 ```javascript
@@ -703,7 +704,7 @@ Use `listSiteRedirects` to find exact article aliases and
 `listPrefixRedirects` to review wildcard rules. Both use the publication
 host configured on the server. Both need the seo capability and a key without
 a language.
-For MCP, approve the selected tools under `admin:read`.
+For MCP, use the selected tools with the `seo` scope.
 
 ```javascript
 function exactAliases(after) {
@@ -755,7 +756,7 @@ Its default limit is 50 and its cap is 100. The overview is live, not a frozen
 export; inspect its `complete` flag because it has a 5,000-draft ceiling.
 Overview, focus and site-default key requests accept no query parameters.
 
-An approved MCP client can read focus phrases with this placeholder request:
+An MCP agent connection with the `seo` scope can read focus phrases with this placeholder request:
 
 ```json
 {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"getArticleSEOFocus","arguments":{"content_id":"00000000-0000-4000-8000-000000000001"}}}
@@ -764,7 +765,7 @@ An approved MCP client can read focus phrases with this placeholder request:
 Focus and site-default MCP responses contain `data` and `etag`; HTTP returns the
 native JSON plus an ETag header. The tag belongs to that resource, not the
 article draft or a review. Each read is independent and grants no SEO write or
-publication. Discover approved tools and their schemas with `tools/list`.
+publication. Discover the tools and their schemas with `tools/list`.
 
 ## Change SEO with the correct version
 
@@ -836,8 +837,8 @@ Host: desk.example
 If-Match: "9"
 ```
 
-Alternatively, approve `restoreRevision` through a general MCP connection
-requesting `admin:write`. Use the current version as a number. A selected
+Alternatively, call `restoreRevision` through an MCP agent connection with the
+`content` scope. Use the current version as a number. A selected
 article’s history permission cannot authorize this call.
 
 ```json
@@ -973,9 +974,9 @@ before retrying.
 
 ## Discover translations without widening access
 
-An MCP client with an approved `listTranslations` operation can use this request
+An MCP agent connection with the `content` scope can use this request
 body after initialization. Replace the example UUID with a readable source
-article. Personal integration keys do not authenticate MCP; use its OAuth flow.
+article. A personal key can also call it over MCP if the client cannot do OAuth.
 
 ```json
 {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"listTranslations","arguments":{"content_id":"00000000-0000-4000-8000-000000000001","limit":25}}}
@@ -987,9 +988,9 @@ belong to different locales. This operation discovers existing content;
 it neither translates text nor creates translations.
 
 The schema and creation MCP tools use the exact names in the table. Discover
-approved tools with `tools/list` first. `typeSchema` returns `{data,etag}`;
-`createDraft` returns the native Article JSON. Legacy selected-article MCP grants
-remain separate from these per-call permissions.
+the available tools with `tools/list` first. `typeSchema` returns `{data,etag}`;
+`createDraft` returns the native Article JSON. Shared-article MCP grants
+remain separate from these per-call tools.
 
 ## Create a linked translation draft
 
@@ -1023,8 +1024,8 @@ API key authorization and the exact source header `If-Match: "7"`.
 ```
 
 A successful request returns HTTP 201. Retain the new article ID, Location and
-ETag separately from the source. For MCP, request `admin:write` and have the
-owner approve `createTranslation`. Use numeric `expected_version` with the
+ETag separately from the source. For MCP, call `createTranslation` with the `content`
+scope. Use numeric `expected_version` with the
 source `content_id` in the arguments.
 
 ```json
@@ -1066,7 +1067,7 @@ to check Desk before trying again.
 
 `getMeasurementSettings` and `setMeasurementSettings` need the settings
 capability and a credential without a language. Use a separate credential
-from any job limited to one language. MCP approves each independently.
+from any job limited to one language. In MCP they need the `settings` scope.
 
 This example reads the saved destination and prepares a conditional change.
 The caller chooses when to submit it. The ID stays available for later use
@@ -1096,8 +1097,7 @@ For HTTP, use `const pause = await prepareMeasurementPause()`. Review the
 destination, then submit `request("/api/v1/measurement/settings", pause.http)`
 once. For MCP, call `getMeasurementSettings` with `{}` and parse the text
 result. Use `pauseMeasurement(result.data, result.etag).mcp` as the `params`
-of one `tools/call` request. Approve the read under `admin:read` and the
-change under `admin:write`.
+of one `tools/call` request. Both calls need the `settings` scope.
 
 Use the measurement settings' own strong ETag, including the quotes. On HTTP
 409 or an MCP conflict, reread the settings. On a 503 with `outcome-unknown`
@@ -1155,16 +1155,14 @@ Choose one transport for the entire edit.
 - **MCP** uses `getConsentSettings` with `{}`. Parse its text as JSON and pass
   `result.data` and `result.etag` to `consentProposal` along with the new
   lifetime. Use `proposal.mcp` as the `params` of one `tools/call` request.
-  Request `admin:read` for the read and `admin:write` for the replacement,
-  then approve the exact tools.
+  Both tools need the `settings` scope.
 
 Inspect the new ETag and policy on success. On HTTP 409 or an MCP conflict,
 read the latest settings and reconsider the change. If the result is
 uncertain, check the current state before sending another write. Use the
 measurement settings to change GA4.
 
-For a history-only job, approve `getConsentPolicies` or `getConsentReceipts`
-separately. Use the corresponding GET route in the table or call the tool
+For a history-only job, use `getConsentPolicies` or `getConsentReceipts`. Use the corresponding GET route in the table or call the tool
 with `{}`. The results contain up to 128 recent policy snapshots or 50 recent
 receipt summaries, subject to an 8 MiB response limit. Receipt summaries omit
 page URLs and client identifiers.
@@ -1181,8 +1179,7 @@ the taxonomy capability and no language, using `counts=1` over HTTP or
 
 Creation and updates with `createTaxonomyTerm` and `updateTaxonomyTerm` need
 the taxonomy capability and a credential without a language.
-MCP uses `admin:read` for discovery and `admin:write` for either change.
-Approve the exact tools the job needs. A client generated from the native
+In MCP, discovery uses `listTaxonomyTerms` with the `content` scope and either change needs the `taxonomy` scope. A client generated from the native
 OpenAPI document may call the POST operation `saveTaxonomyTerm`. The
 delegated create permission and tool name are `createTaxonomyTerm`.
 
@@ -1235,7 +1232,7 @@ current terms before retrying, especially after a create.
 ## Inspect a term before changing it
 
 Each inspection needs the taxonomy capability and a credential without a
-language. In MCP, select only the matching tools under `admin:read`.
+language. In MCP they need the `taxonomy` scope.
 
 For example, before removing the English localization of a category, check
 which other languages exist, which old English slugs still lead to it and
@@ -1285,7 +1282,7 @@ None of the three inspections grants a change.
 ## Remove a category or tag from one language
 
 `deleteTaxonomyTerm` needs the taxonomy capability and a credential without a
-language. MCP uses `admin:write`. Review the term in Desk with its attached articles,
+language. MCP needs the `taxonomy` scope. Review the term in Desk with its attached articles,
 scheduled publications and menu links. Removing the term can republish live
 articles and change schedules and menus. Removing the last localization can
 move the term's children to its parent.
@@ -1325,7 +1322,7 @@ authority changed after a commit. Never retry deletion automatically.
 ## Review a private form response
 
 Use `listFormSubmissions` for the inbox and `getFormSubmission` for detail.
-Both need the forms capability; MCP approves them separately. The key does
+Both need the forms capability; In MCP they need the `forms` scope. The key does
 not need access to article drafts. A language on the account or the key
 narrows review to that language.
 
@@ -1352,8 +1349,8 @@ function receiptDetail({form_key, submission_id}) {
 
 Start with `const page = await receiptPage()`. For another page, pass
 `page.next_cursor` to `receiptPage` only when the cursor is present. The
-default page size is 50 and the maximum is 100. With MCP, approve the same
-reads under `admin:read` and use `limit` and `after` with
+default page size is 50 and the maximum is 100. With MCP, use the same
+reads with the `forms` scope and `limit` and `after` with
 `listFormSubmissions`.
 
 Given a selected member of `page.items`, call `receiptDetail(selected)`.
@@ -1367,7 +1364,7 @@ draft without granting permission to read it.
 ## Create a draft from a reviewed response
 
 `createDraftFromFormSubmission` needs the forms capability, and the owner also
-needs the content capability. For MCP, approve it under `admin:write`. The
+needs the content capability. For MCP, it needs the `forms` and `content` scopes. The
 active schema must allow the submitted values. Account and key language
 restrictions intersect.
 
@@ -1421,8 +1418,8 @@ intervened, confirm that a new draft is wanted before promoting again.
 ## Find an image and refresh selected versions
 
 Use `listMediaSelections` to browse the Desk picker. Use
-`mediaSelectionSummaries` when you already have version IDs. Grant each
-read separately in MCP under `admin:read`. A personal key needs the media
+`mediaSelectionSummaries` when you already have version IDs. In MCP they need the `media` scope
+or draft reading. A personal key needs the media
 capability or draft reading, and no language. A draft reader sees versions
 shared with editors. The media capability also shows private versions.
 
@@ -1475,9 +1472,8 @@ delivers the file or grants permission to publish it.
 ## Edit library metadata without replacing the file
 
 These operations need the media capability and a credential without a
-language. In MCP each row in the permission table requires its own grant;
-request `admin:read` for reads and `admin:write` for changes. A write grant alone cannot read current terms.
-Use an immutable `version_id` from an approved `listMedia` or
+language. In MCP these tools need the `media` scope. A write tool alone cannot read current terms.
+Use an immutable `version_id` from a `listMedia` or
 `listMediaVersions` result. The logical `file_id` identifies a group of
 versions and cannot select one version's metadata.
 
@@ -1560,7 +1556,7 @@ async function readLibraryText(versionId, locale) {
 }
 ```
 
-For MCP, approve `getMediaTexts` under `admin:read` and supply only these
+For MCP, call `getMediaTexts` with the `media` scope and supply only these
 two arguments in `tools/call`.
 
 ```json
@@ -1588,7 +1584,7 @@ request and send an empty caption. For HTTP use
 {"alt":"Oak trees around a pond","caption":""}
 ```
 
-For MCP, approve `setMediaTexts` under `admin:write`. The equivalent
+For MCP, call `setMediaTexts` with the `media` scope. The equivalent
 `tools/call` parameters include the quoted revision.
 
 ```json
@@ -1644,5 +1640,5 @@ old ETag cannot silently delete the replacement.
 
 These examples use placeholder identities and authored sample text. They are
 syntax-checked integration templates, not requests executed against a live site.
-The [illustrated integration guide](integrations.md) shows the key and MCP consent
-screens; its screenshots use synthetic data.
+The [illustrated integration guide](integrations.md) shows the key screens and the
+agent consent walkthrough; its screenshots use synthetic data.

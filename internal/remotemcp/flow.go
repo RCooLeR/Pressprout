@@ -3,8 +3,11 @@ package remotemcp
 import (
 	"context"
 	"crypto/subtle"
+	"errors"
 	"fmt"
+	"html"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -42,6 +45,19 @@ func FlowCookie(r *http.Request, secure bool) (uuid.UUID, [32]byte, error) {
 	}
 	return id, digest, nil
 }
+
+// refuseAgent explains a refused agent on a page of its own: the redirect
+// address of an unknown client is never followed.
+func refuseAgent(w http.ResponseWriter, message, client string) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusForbidden)
+	detail := ""
+	if u, err := url.Parse(client); err == nil && oauthserver.IsClientIDMetadataURL(client) {
+		detail = `<p>Agent host: <code>` + html.EscapeString(u.Hostname()) + `</code></p>`
+	}
+	_, _ = fmt.Fprint(w, `<!doctype html><html lang="en"><meta charset="utf-8"><title>Agent not connected</title><h1>Agent not connected</h1><p>`+html.EscapeString(message)+`</p>`+detail+`</html>`)
+}
+
 func (s *Server) AuthorizationHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.allowRequest(w, r) {
@@ -51,11 +67,6 @@ func (s *Server) AuthorizationHandler() http.Handler {
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
 		if r.Method != http.MethodGet || r.URL.ForceQuery {
-			http.Error(w, "invalid request", http.StatusBadRequest)
-			return
-		}
-		request, err := s.Protocol.Authorization(r.URL.RawQuery)
-		if err != nil {
 			http.Error(w, "invalid request", http.StatusBadRequest)
 			return
 		}
@@ -81,6 +92,32 @@ func (s *Server) AuthorizationHandler() http.Handler {
 		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 		defer cancel()
 		r = r.WithContext(ctx)
+		request, err := s.Protocol.AuthorizationContext(ctx, r.URL.RawQuery)
+		if errors.Is(err, storage.ErrAgentClient) {
+			refuseAgent(w, "This agent is not on the site's list of allowed agents. An administrator can allow its host under Settings, Agents.", r.URL.Query().Get("client_id"))
+			return
+		}
+		if err != nil {
+			http.Error(w, "invalid request", http.StatusBadRequest)
+			return
+		}
+		requested := strings.Join(request.Scopes, " ")
+		agent := !strings.Contains(requested, ":")
+		if !agent && (oauthserver.IsClientIDMetadataURL(request.ClientID) || strings.Count(requested, ":") != len(request.Scopes)) {
+			http.Error(w, "invalid request", http.StatusBadRequest)
+			return
+		}
+		if agent {
+			settings, err := s.Store.AgentSettings(ctx, s.Site)
+			if err != nil {
+				http.Error(w, "temporarily unavailable", http.StatusServiceUnavailable)
+				return
+			}
+			if !settings.ConnectionsEnabled {
+				refuseAgent(w, "Agent connections are turned off on this site. An administrator can turn them on under Settings, Agents.", "")
+				return
+			}
+		}
 		secret, digest, err := oauthserver.NewSecret(nil)
 		if err != nil {
 			http.Error(w, "unavailable", http.StatusServiceUnavailable)
@@ -91,7 +128,7 @@ func (s *Server) AuthorizationHandler() http.Handler {
 		if request.HasState {
 			state = &request.State
 		}
-		_, err = s.Store.CreateRemoteMCPPending(r.Context(), storage.RemoteMCPPending{SiteID: s.Site, ID: id, Configuration: s.Protocol.Fingerprint(), Generation: s.Generation, BrowserDigest: digest, ClientID: request.ClientID, RedirectURI: request.RedirectURI, Resource: request.Resource, Challenge: request.Challenge, RequestedScopes: strings.Join(request.Scopes, " "), State: state})
+		_, err = s.Store.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: s.Site, ID: id, Configuration: s.Protocol.Fingerprint(), Generation: s.Generation, BrowserDigest: digest, ClientID: request.ClientID, RedirectURI: request.RedirectURI, Resource: request.Resource, Challenge: request.Challenge, RequestedScopes: strings.Join(request.Scopes, " "), State: state})
 		if err != nil {
 			http.Error(w, "temporarily unavailable", http.StatusServiceUnavailable)
 			return

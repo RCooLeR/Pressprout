@@ -14,6 +14,9 @@ type UserGrant struct {
 	Role         string
 	Locale       string
 	Capabilities RoleCapabilities
+	// scope, when nonzero, narrows the grant to an agent connection's
+	// granted scopes. Only agent authority sets it.
+	scope RoleCapabilities
 }
 
 // AllowsPublication reports whether the grant can publish in the locale.
@@ -24,10 +27,14 @@ func (g UserGrant) AllowsPublication(locale string) bool {
 // Held is the grant's capability set: a built-in role's fixed set, or a custom
 // role's own.
 func (g UserGrant) Held() RoleCapabilities {
+	held := builtInRoles[g.Role]
 	if IsCustomRole(g.Role) {
-		return g.Capabilities
+		held = g.Capabilities
 	}
-	return builtInRoles[g.Role]
+	if g.scope != 0 {
+		held &= g.scope
+	}
+	return held
 }
 
 // CapabilityNames names the capabilities the grant holds, in a stable order.
@@ -273,11 +280,32 @@ func (s *Store) UserForSession(ctx context.Context, siteID uuid.UUID, digest [32
 	return user, err
 }
 
-// RevokeUserSession deletes one site-local session. Repeated calls are safe.
+// RevokeUserSession deletes one site-local session, as when a new sign-in
+// replaces it. Repeated calls are safe.
 func (s *Store) RevokeUserSession(ctx context.Context, siteID uuid.UUID, digest [32]byte) error {
 	_, err := s.db.ExecContext(ctx, s.bind("DELETE FROM user_sessions WHERE site_id=? AND token_digest=?"),
 		s.id(siteID), digest[:])
 	return err
+}
+
+// SignOutUserSession deletes one session for a desk sign-out and ends the
+// agent connections of its user: signing out disconnects the user's agents
+// (D1). Repeated calls are safe.
+func (s *Store) SignOutUserSession(ctx context.Context, siteID uuid.UUID, digest [32]byte) error {
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		var user uuid.UUID
+		err := tx.QueryRowContext(ctx, s.bind("SELECT user_id FROM user_sessions WHERE site_id=? AND token_digest=?"), s.id(siteID), digest[:]).Scan(&user)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM user_sessions WHERE site_id=? AND token_digest=?"), s.id(siteID), digest[:]); err != nil {
+			return err
+		}
+		return s.revokeUserAgentConnections(ctx, tx, siteID, user)
+	})
 }
 
 // Lock the current user and issuing session until the operation commits. Session

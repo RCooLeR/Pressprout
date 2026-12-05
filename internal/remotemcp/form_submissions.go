@@ -61,8 +61,8 @@ func parseFormSubmissionInput(op string, raw []byte) (formSubmissionInput, error
 	return in, nil
 }
 
-func (s *Server) formSubmissionTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+func (s *Server) formSubmissionTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("The form submission operation is unavailable."), nil
 	}

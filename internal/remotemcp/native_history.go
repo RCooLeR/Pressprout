@@ -19,7 +19,7 @@ type nativeHistoryRevisionInput struct {
 	Revision int64 `json:"revision"`
 }
 
-func (s *Server) registerHistoryTools(server *mcp.Server, scope storage.EditorialMCPScope, remote storage.RemoteMCPAuthority) {
+func (s *Server) registerHistoryTools(server *mcp.Server, scope storage.EditorialMCPScope, remote caller) {
 	if !scope.ShareFullRead || !scope.ShareHistory {
 		return
 	}
@@ -65,7 +65,7 @@ func (s *Server) registerHistoryTools(server *mcp.Server, scope storage.Editoria
 				return toolFailure("Invalid tool arguments."), nil
 			}
 		}
-		authority, id, err := s.Store.LookupRemoteMCPEditorial(ctx, remote, storage.PersonalKeyHistory)
+		authority, id, err := s.Store.LookupRemoteMCPEditorial(ctx, remote.OAuth, storage.PersonalKeyHistory)
 		if err != nil {
 			return toolFailure("The shared article is unavailable."), nil
 		}
@@ -89,7 +89,7 @@ func (s *Server) registerHistoryTools(server *mcp.Server, scope storage.Editoria
 		if len(req.Params.Arguments) == 0 || jsonv2.Unmarshal(req.Params.Arguments, &input, jsonv2.RejectUnknownMembers(true)) != nil || input == nil || input.Revision < 1 {
 			return toolFailure("Invalid tool arguments."), nil
 		}
-		authority, id, err := s.Store.LookupRemoteMCPEditorial(ctx, remote, storage.PersonalKeyHistory)
+		authority, id, err := s.Store.LookupRemoteMCPEditorial(ctx, remote.OAuth, storage.PersonalKeyHistory)
 		if err != nil {
 			return toolFailure("The shared article is unavailable."), nil
 		}

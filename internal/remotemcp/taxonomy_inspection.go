@@ -76,8 +76,8 @@ func parseTaxonomyInspection(raw []byte, operation string) (uuid.UUID, string, e
 	}
 	return id, query, nil
 }
-func (s *Server) taxonomyInspectionTool(ctx context.Context, remote storage.RemoteMCPAuthority, operation string, request *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, operation)
+func (s *Server) taxonomyInspectionTool(ctx context.Context, remote caller, operation string, request *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, operation)
 	if err != nil {
 		return toolFailure("Taxonomy inspection is unavailable."), nil
 	}

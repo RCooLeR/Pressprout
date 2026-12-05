@@ -60,13 +60,13 @@ func TestAnalyticsOperationDeskContract(t *testing.T) {
 	origin := "http://" + server.Listener.Addr().String()
 	dir := t.TempDir()
 	configuration, err := json.Marshal(map[string]any{
-		"issuer": origin + "/oauth", "resource": origin + "/mcp", "shared_site_operations": true,
+		"issuer": origin + "/oauth", "resource": origin + "/mcp",
 		"clients": []map[string]any{{"id": "analytics-browser", "name": "Analytics browser", "redirect_uris": []string{clientOrigin + "/cb"}}},
 	})
 	must(err)
 	configFile := filepath.Join(dir, "oauth.json")
 	must(os.WriteFile(configFile, configuration, 0600))
-	protocol, err := loadRemoteMCPFile(configFile, true)
+	protocol, err := loadRemoteMCPFile(configFile, true, nil)
 	must(err)
 	_, err = store.ConfigureRemoteMCP(ctx, site, 0, true, protocol.Fingerprint())
 	must(err)

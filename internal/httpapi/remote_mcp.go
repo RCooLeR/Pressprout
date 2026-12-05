@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
@@ -46,8 +47,8 @@ func (a *API) remoteMCPPending(w http.ResponseWriter, r *http.Request, principal
 	if !ok {
 		return
 	}
-	client, ok := a.remoteMCP.Protocol.Client(p.ClientID)
-	if !ok {
+	client, err := a.remoteMCP.LookupClient(r.Context(), p.ClientID)
+	if err != nil {
 		problem(w, 404, "not-found", "The client request is unavailable.")
 		return
 	}
@@ -61,17 +62,8 @@ func (a *API) remoteMCPPending(w http.ResponseWriter, r *http.Request, principal
 		failure(w, err)
 		return
 	}
-	if p.Kind == "site_operations" {
-		authority, ok := a.draftAuthority(w, r, principal)
-		if !ok {
-			return
-		}
-		permissions, err := a.store.ReadRemoteMCPSiteConsentOperations(r.Context(), authority, p)
-		if err != nil {
-			failure(w, err)
-			return
-		}
-		writeJSON(w, 200, map[string]any{"kind": "site_operations", "account": principal.Username, "review_context": remoteMCPReviewContext(digest, p.ID), "pending_id": p.ID, "client_name": client.Name, "client_id": client.ID, "redirect_uri": p.RedirectURI, "resource": p.Resource, "requested_scopes": strings.Split(p.RequestedScopes, " "), "requested_operations": permissions.Requested, "eligible_operations": permissions.Eligible, "expires_at": p.ExpiresAt})
+	if p.Kind == "agent" {
+		a.agentConsent(w, r, principal, p, client, digest)
 		return
 	}
 	permissions, err := a.store.ReadRemoteMCPConsentPermissions(r.Context(), storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: a.siteID, ActorID: principal.UserID, SessionDigest: digest}, a.remoteMCP.Protocol.Fingerprint(), a.remoteMCP.Generation)
@@ -99,13 +91,13 @@ func (a *API) matchesRemoteReview(r *http.Request, pending uuid.UUID, provided s
 	expected := remoteMCPReviewContext(digest, pending)
 	return digest, hmac.Equal([]byte(expected), []byte(provided))
 }
-func (a *API) remoteFlowRedirect(p storage.RemoteMCPPending, code string, denied bool) (string, error) {
+func (a *API) remoteFlowRedirect(ctx context.Context, p storage.RemoteMCPPending, code string, denied bool) (string, error) {
 	request := oauthserver.AuthorizationRequest{ClientID: p.ClientID, RedirectURI: p.RedirectURI, Resource: p.Resource}
 	if p.State != nil {
 		request.HasState = true
 		request.State = *p.State
 	}
-	return a.remoteMCP.Protocol.AuthorizationResponse(request, code, denied)
+	return a.remoteMCP.Protocol.AuthorizationResponseContext(ctx, request, code, denied)
 }
 func (a *API) clearRemoteFlow(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{Name: remotemcp.FlowCookieName(a.origin.Scheme == "https"), Path: "/", HttpOnly: true, Secure: a.origin.Scheme == "https", SameSite: http.SameSiteLaxMode, MaxAge: -1})
@@ -115,8 +107,8 @@ func (a *API) remoteMCPApprove(w http.ResponseWriter, r *http.Request, p access.
 	if !ok {
 		return
 	}
-	if pending.Kind == "site_operations" {
-		a.remoteMCPSiteApprove(w, r, p, pending, browser)
+	if pending.Kind == "agent" {
+		a.agentApprove(w, r, p, pending, browser)
 		return
 	}
 	var in struct {
@@ -154,7 +146,7 @@ func (a *API) remoteMCPApprove(w http.ResponseWriter, r *http.Request, p access.
 		failure(w, err)
 		return
 	}
-	redirect, err := a.remoteFlowRedirect(pending, code, false)
+	redirect, err := a.remoteFlowRedirect(r.Context(), pending, code, false)
 	if err != nil {
 		failure(w, err)
 		return
@@ -186,7 +178,7 @@ func (a *API) remoteMCPDeny(w http.ResponseWriter, r *http.Request, _ access.Pri
 		failure(w, err)
 		return
 	}
-	redirect, err := a.remoteFlowRedirect(pending, "", true)
+	redirect, err := a.remoteFlowRedirect(r.Context(), pending, "", true)
 	if err != nil {
 		failure(w, err)
 		return

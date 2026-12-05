@@ -59,8 +59,8 @@ func parseSchemaConfiguration(operation string, raw []byte) (schemaservice.Confi
 	}
 	return target, nil
 }
-func (s *Server) schemaConfigurationTool(ctx context.Context, remote storage.RemoteMCPAuthority, operation string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, operation)
+func (s *Server) schemaConfigurationTool(ctx context.Context, remote caller, operation string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, operation)
 	if err != nil {
 		return toolFailure("Schema configuration is unavailable."), nil
 	}

@@ -1,569 +1,589 @@
 {
-  "status": "draft",
-  "locale": "hr",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "hr",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "23354ff4-ab7a-51e6-b4ab-cf43b19c5f18",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Ograničena prava za članke"
-        }
-      },
-      {
-        "id": "a4af0aaa-d799-5684-9ecb-29218ffcab97",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Za čitanje trenutačnog članka ili njegovih sačuvanih verzija ključ služi kao Bearer vjerodajnica; pristup povijesti zahtijeva izričito pravo history. Nacrt može spremiti samo ako su dopušteni i article i save; spremanje nikada ne objavljuje članak. Ključ ne stvara nacrte, ne pregledava registar sadržaja, ne čita ni ne odabire privatne medije, ne upravlja ključevima putem API-ja i ne daje pristup MCP-u. To nije opći administratorski pristup.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Pravo history odvojeno je od prava article i save. Suzivanjem postojećeg ključa article ili save ne dodaje se history; za to izdajte novi ključ koji ga izričito uključuje. Ključ koji ima samo history ne može metodom GET čitati trenutačni članak ni metodom PUT spremiti nacrt. Najnovija sačuvana verzija može sadržavati trenutačni nacrt pa je pristup povijesti pristup privatnom sadržaju.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Ovi se filtri primjenjuju na operacije vezane uz određeni sadržaj: čitanje i spremanje članka, povijest članka te moderiranje komentara za određenu stavku. Analitička prava vrijede za cijelo web-mjesto, nemaju filtar sadržaja i ne mogu se kombinirati s filtrima, ni u mješovitom ključu."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "8fa46e8c-282b-5561-99f5-77f916b8fa0c",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Prava vlasnika i dalje vrijede"
-        }
-      },
-      {
-        "id": "a61640c7-6684-5fb4-97c4-8be98969e770",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Dozvole za čitanje ključa mogu obuhvatiti article, history ili oboje. save se može dodati samo uz article jer spremanje zahtijeva pristup članku. Barem jedna operacija mora ostati uključena. Suzivanje dozvola može ukloniti operacije, ali ih ne može dodati; za širi pristup izdajte zaseban ključ. Svaki se zahtjev provjerava prema trenutačnoj ulozi vlasnika i njegovim ovlastima nad resursima, a važeća shema, vidljivost polja, pravila uređivanja i izvorna provjera i dalje se primjenjuju. Promjena vlasnikovih ovlasti ili generacije vjerodajnica može poništiti postojeće ključeve.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Popis zatražite metodom GET ili HEAD na /api/v1/content/{id}/revisions, a pojedinosti metodom GET ili HEAD na /api/v1/content/{id}/revisions/{revision}. before je neobavezan, ali mora biti pozitivan; limit je od 1 do 100, zadano 20. Sažeci su poredani od najnovijih, uz isključivi sljedeći pokazivač; revision mora biti pozitivan. Poslužitelj vraća sačuvanu verziju prema njezinoj spremljenoj shemi i trenutačnim ovlastima podnositelja za pregled polja. Odgovori su privatni i ne spremaju se u predmemoriju, ne sadrže ETag trenutačnog nacrta, a HEAD nema tijelo. Ključ ne može vratiti ni objaviti verziju, čitati privatne medije ili povezane članke.",
-                    "type": "text"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "80b25e96-3edd-557f-8d24-fa426c82b954",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Filtri za operacije vezane uz određeni sadržaj"
-        }
-      },
-      {
-        "id": "aa4ea7a7-7a0e-5d22-b54f-99b8655b1707",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Ključ možete ograničiti jezikom, vrstom sadržaja i člankom. Svako postavljeno ograničenje mora odgovarati, a pristup ostaje unutar aktualnih prava vlasnika. Prazno polje ne proširuje pristup. Ograničenje vrste vrijedi i za nove reference članaka te sprječava dodavanje ponovno uporabljivog odjeljka druge vrste."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "b83759af-2964-5461-a8c7-fece1ecdedfa",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Privatni mediji nisu dostupni"
-        }
-      },
-      {
-        "id": "09ff6fa7-4f33-50d5-8964-fb911d9b1e86",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Ključ ne može odabrati novu verziju privatnog medija niti ga čitati ili birati, čak ni ako je vlasnik operater web-mjesta. Nepromijenjene postojeće reference slijede uobičajena pravila nacrta. Nove reference moraju zadovoljiti ograničenja. Spremanje koristi postojeći JSON članka i izvorne provjere polja, rasporeda i verzije."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "26e8ecac-9d3b-5c64-82f6-6f9e47914654",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Vlasnik upravlja u Desk-u"
-        }
-      },
-      {
-        "id": "4b7e435a-9afc-5df4-b948-4dea71f2ebf6",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "U profilu Desk otvorite odjeljak integracijskih ključeva da biste pregledali ili izradili vlastite. Samo vlasnik može izraditi, zamijeniti ili ograničiti ključ. Operateri mogu pregledati ograničene metapodatke na stranici korisnika i opozvati njegov ključ, ali ga ne mogu izdati, zamijeniti ni ograničiti. Upravljanje zahtijeva Desk sesiju i CSRF zaštitu."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "97282103-ced4-5039-8e21-50252293cc1f",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Rute za upravljanje"
-        }
-      },
-      {
-        "id": "ddbfe064-6cc3-56e4-ad6a-16c4aca17d98",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Vlasnik koristi GET i POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", PUT "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/policy",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/rotate",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " te DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Operateri imaju GET "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " i DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Sve zahtijevaju Desk sesiju; nijedna ne prima integracijski ključ."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "48bc9576-ac5f-5d85-a4c9-b7a8e3336802",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Tajna se prikazuje jednom"
-        }
-      },
-      {
-        "id": "e393f098-416d-55ad-91a6-42831504e60b",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Nakon uspješne izrade ili zamjene Bearer tajna prikazuje se jedanput. Popisi ne vraćaju tajnu ni njezinu provjeru. Format je "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ppk1_<UUID>_<43-character base64url secret>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Pohranite je u poslužiteljski upravitelj tajni. Nemojte je stavljati u kôd preglednika, URL, izvorni kod, snimku zaslona ni zapisnik. Izgubljenu tajnu nije moguće ponovno prikazati."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "dbd74ebe-def2-5248-b9b1-a56147e6bb4b",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Siguran prijenos i promjene"
-        }
-      },
-      {
-        "id": "910594b8-4f28-5b9b-93ea-184b4084d063",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Sa servera pošaljite "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Authorization: Bearer <credential>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " bez "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " i Desk kolačića. Zahtjevi s "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "om ili nejasna kombinacija kolačića i ključa odbijaju se. Postavljeno administrativno ishodište mora koristiti HTTPS; HTTP vrijedi samo za izričito dopušten razvoj na localhostu ili loopbacku. Zamjena odmah prekida stari ključ bez preklapanja i zadržava opseg i istek. Ograničenje ne može proširiti pristup. Nakon 412 ponovno učitajte i provjerite. Ako odgovor izostane, ponovno učitajte prije sljedeće promjene. Promjena postojećeg ključa šalje snažni "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " s verzijom s popisa; stvaranje nema prethodnu verziju. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " za spremanje nacrta šalje "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " s trenutačnim snažnim "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "om ili verzijom sadržaja članka, a ne ID-jem revizije. Nakon 412 ponovno učitajte podatke o ključu prije njegove promjene ili najnovije stanje članka i "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " prije namjernog ponovnog spremanja."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "705a4392-fb5f-41a3-bade-cf9266099e40",
-        "type": "core.paragraph",
-        "version": 1,
-        "attrs": {
-          "text": "Primjer tijeka: usluga čita trenutačni nacrt putem GET /api/v1/content/{id}, zadržava jaki ETag iz odgovora, mijenja samo naslov i metodom PUT ponovno šalje sva sačuvana uređiva polja u JSON tijelu. Uspješan odgovor označava novu reviziju; javni članak ostaje na već odabranoj reviziji. Nakon 412 ponovno učitajte i usporedite stanje prije namjernog ponovnog spremanja. Ako odgovor nedostaje, provjerite stanje članka prije novog pokušaja."
-        }
-      },
-      {
-        "id": "caf2e879-9c9d-53e1-97c5-ef8298104604",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Istek, obnova i zapis događaja"
-        }
-      },
-      {
-        "id": "22be0295-a86c-5ea5-b063-b3abea1075cf",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Postavite izričit istek najviše 90 dana unaprijed. Granica prihvata iznosi 25 redaka ključeva koji nisu opozvani po vlasniku i 1.000 po web-mjestu. Redci kojima je istekao rok ili su poništeni promjenom generacije vlasnika i dalje se broje do ograničenog povlačenja; sam istek ne oslobađa kapacitet odmah. Povlačenje oslobađa samo kapacitet za prihvat, ne i za zadržane retke: granice su 250 po vlasniku i 10.000 po web-mjestu dok održavanje ne izbriše stare retke. Opozvani redak može se izbrisati 90 dana nakon opoziva; čišćenje je postupno i točan dan nije zajamčen. Odjava iz Desk-a ne opoziva ključ. Promjena prava, istek ili obnova mogu ga poništiti; nakon provjere obnove izdajte novi. Zapis događaja ne sadrži tajne ni tekst članaka, može se ranije ukloniti pod pritiskom kapaciteta i nema prikaz u Desk-u. Zadnja uporaba ne produljuje trajanje."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "c53ed7e6-5f8f-4dc5-9ac2-67db29a039d0",
-        "type": "core.paragraph",
-        "version": 1,
-        "attrs": {
-          "text": "Revizijski događaji sadrže ograničene metapodatke o web-mjestu, ključu, akteru, vlasniku, radnji, ishodu, verziji, cilju, korelaciji i vremenu. Ne uključuju tajne, sažetke provjere, oznake, tijela članaka ni sirove zahtjeve i pogreške. Zasebni skupovi po web-mjestu čuvaju 2.000 lifecycle i 8.000 request događaja; pritisak kapaciteta može ih ranije izbaciti, a postupno čišćenje nakon 90 dana ne jamči minimalno čuvanje. Desk nema pregled povijesti događaja. Last-used je samo informativan, ažurira se najviše otprilike jednom u minuti nakon slanja odgovora i ne produljuje ključ."
-        }
-      },
-      {
-        "id": "66a961c5-ffba-42fe-ac1b-6bc49e940132",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Analitička prava za cijelo web-mjesto"
-        }
-      },
-      {
-        "id": "f9f04f7e-b951-4be4-ac0c-02b1c9feb22c",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Omogućite samo potrebne od 11 operacija: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings i exportAnalytics. I getAnalyticsArticle traži prava za cijelo web-mjesto. Vlasnik mora imati ulogu operatora, urednika ili izdavača za cijelo web-mjesto ili prilagođenu ulogu s draft-read i edit ili publish; ograničeni urednik, prevoditelj i opći čitatelj skica nisu dovoljni. Postavke su zasebne: getAnalyticsSettings čita GET /api/v1/analytics/settings i ETag; setAnalyticsSettings zapisuje enabled i not_found_monitor s točnim ETag-om u If-Match. HTTP 409 traži ponovno učitavanje i provjeru. exportAnalytics omogućuje GET /api/v1/analytics/export.csv, do 100 000 redaka i 16 MiB; CSV čuva redoslijed i escaping. JSON izvješća imaju granicu 32 MiB."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Za pristup postavkama vlasnik mora biti operator za cijelo web-mjesto."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Predlošci se pri izdavanju razrješavaju u točne trenutačne ID-jeve operacija i semantičke verzije; ključ ih sprema u operation_versions. Rotacija čuva te verzije. Smanjivanje prava ne može dodati prava ni proširiti filtre. Kasnije proširenje predloška ili nova semantička verzija ne proširuje postojeći ključ; za dodatna prava izradite novi."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "Ključevi za članke i analitiku",
-  "topic_id": "api.integration-keys"
+    "attrs": {
+     "level": 2,
+     "text": "Odaberite što ključ smije raditi"
+    }
+   },
+   {
+    "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Osobni ključ sadrži podskup vaših ovlasti: iste ovlasti po područjima kao i uloge, na primjer content, seo, publish, media, analytics ili settings. Odaberite samo područja koja usluga treba. Svaki zahtjev traži i vaše trenutačno odobrenje, pa ključ nikada ne može više od vašeg računa u tom trenutku."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Svaka operacija traži jednu ovlast. Čitanje i pregled skica, uključujući povijest revizija, dolaze uz content, SEO ili objavljivanje; spremanje sadržaja članka traži content. Ključ samo sa SEO-om čita skice i sprema SEO polja, ali ne može spremiti sadržaj članka. Odabir slika tijekom pisanja traži media ili čitanje skica. Ključ može služiti i MCP klijentu koji ne podržava OAuth; pogledajte Upotreba ključa s MCP klijentom."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ograničite ključ na jedan jezik"
+    }
+   },
+   {
+    "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ključ se može ograničiti na jedan jezik. Tada sadrži samo ovlasti koje se koriste unutar jezika: sadržaj, SEO, objavljivanje, raspravu i obrasce. Ako vaše vlastito odobrenje ima jezik, jezik ključa mora mu odgovarati."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Operacije za cijelo web-mjesto, poput postavki, analitike, izbornika i metapodataka medija, odbijaju ključ s jezikom; za posao na razini cijelog mjesta upotrijebite zaseban ključ bez jezika. Izrada prijevoda piše u drugi jezik, pa traži račun i ključ bez jezika."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Izdajte ključ iz Desk sesije vlasnika"
+    }
+   },
+   {
+    "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Odaberite prepoznatljiv naziv usluge, ovlasti, neobavezni jezik i izričit rok isteka do 90 dana unaprijed. Izdavanje odbija ovlast koju ne posjedujete. Izradite ključ i jednokratno prikazanu vjerodajnicu prenesite izravno u upravitelj tajni na poslužiteljskoj strani usluge. Samo vlasnik može ga izraditi, smanjiti ili rotirati. Operator mjesta može pregledati ograničene metapodatke i opozvati tuđi ključ na zaslonu s pojedinostima tog korisnika."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Pročitajte spremljeni članak i zadržite njegovu verziju"
+    }
+   },
+   {
+    "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Neka usluga pošalje jedno zaglavlje "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " u GET zahtjevu na "
+         },
+         {
+          "type": "text",
+          "text": "/api/v1/content/{id}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " na Desk izvoru. Uspješan odgovor sadrži trenutačni članak, projicirane podatke za uređivanje i jako zaglavlje "
+         },
+         {
+          "type": "text",
+          "text": "ETag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " u navodnicima. Zadržite članak i njegovu oznaku iz istog odgovora. HEAD je koristan za provjeru verzije bez primanja tijela."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Odgovor obrađujte kao privatni sadržaj skice. Tajnu držite izvan URL-ova, koda preglednika, zapisnika i spremljenih snimki zahtjeva. Poslužitelj zadržava samo verifikator. Kad se jednokratni prikaz zatvori, popis ključeva prikazuje metapodatke i ne može vratiti vjerodajnicu."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "988508db-e240-4802-88b0-3b30c1a3e1ac",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Spremite promjenu skice"
+    }
+   },
+   {
+    "id": "6153db98-8f95-423f-abf8-81aa31066b2a",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Pošaljite uređeni JSON članka u PUT zahtjevu s trenutačnim jakim ETag-om članka u If-Match, a ne ID revizije. Spremanje koristi izvornu usporedbu i zamjenu, trenutačnu provjeru polja i rasporeda te vašu trenutačnu ovlast. Uspješan odgovor identificira potvrđenu reviziju; zastarjelo spremanje vraća 412 s trenutačnom verzijom. Nevaljane vjerodajnice ne dobivaju tijelo skice ni trenutačni ETag, čak ni za HEAD ili pogrešku."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Sačuvajte reference i pregledajte ranije revizije"
+    }
+   },
+   {
+    "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Spremljena skica može zadržati svoje nepromijenjene prihvatljive reference. Ključ ne može odabrati novu verziju privatnog medija, čak ni kad je vlasnik operator mjesta. Izvorna provjera polja i rasporeda i dalje vrijedi. Uz ovlast media, listMedia i listMediaVersions otkrivaju metapodatke privatnih medija, a ne bajtove datoteka, preglede ni preuzimanja."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Zatražite /api/v1/content/{id}/revisions?limit=10 za sažetke od najnovijeg prema starijem. Vraćeni next proslijedite u sljedećem pozivu kao i prije. Zadana stranica je 20, a dopušteni limit je 1–100. Navedenu pozitivnu reviziju pročitajte na /api/v1/content/{id}/revisions/{revision}. Pojedinosti su privatne i nemaju ETag trenutačne skice. Povijest ne daje ni vraćanje ni pristup referenciranim medijima ili člancima."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "983fd9fc-c5ea-4737-b0b7-6c27449bba2c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Čitajte analitička izvješća i izvoze"
+    }
+   },
+   {
+    "id": "d10da1f0-59b8-4bbe-83f6-675b042240bd",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ključ s ovlasti analytics čita izvješća, čita i mijenja postavke analitike te izvozi CSV. Izvješća su privatna, no-store i koriste datume kalendara mjesta te žive brojače. Promjena postavki traži točan ETag u If-Match; ovlašteno, ali zastarjelo pisanje vraća 409 s trenutačnim ETag-om. Izvozi zadržavaju izvorni redoslijed i escapeanje za proračunske tablice, a ograničeni su na 100.000 redaka i 16 MiB; sužite raspon ako se taj limit prijeđe."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Upotreba ključa s MCP klijentom"
+    }
+   },
+   {
+    "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Neki agenti ne podržavaju OAuth i šalju samo fiksna zaglavlja, kao GitHub Copilot cloud agent. Takav klijent može pozvati adresu udaljenog MCP-a mjesta, adresu vašeg desk-a s dodatkom "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", sa zaglavljem "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer <key>",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " kad je udaljeni MCP konfiguriran. Preko MCP-a ključ čita i radi samo promjene u skicama: izrada i spremanje skica, izrada prijevoda, vraćanje revizije kao skice, SEO skice i privatni fokus, zahtjevi za pregled i komentari, skice iz poslanih obrazaca te privatni prijenosi medija, uvozi i generiranje slika kad ključ ima "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " bez jezika."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ključ nikada ne objavljuje, ne povlači objavu, ne zakazuje niti stavlja u smeće, ne mijenja postavke, izbornike, taksonomiju, raspravu ni uloge i ne može tražiti odobrenje objave. Izradite ključ s istekom najviše 30 dana nakon izrade. Dulji ključ i dalje radi preko HTTP-a, ali ga MCP odbija. Vaša trenutačna uloga i dalje ograničava svaki poziv, a ključ nikada nema ovlast Connect AI agents. Za svakog agenta koji podržava OAuth radije odaberite vezu agenta."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Rotirajte, smanjite ili opozovite"
+    }
+   },
+   {
+    "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Rotacija odmah zamjenjuje vjerodajnicu pod istim identitetom ključa. Uskladite ažuriranje upravitelja tajni jer stara vrijednost prestaje raditi čim se rotacija potvrdi. Ovlasti, jezik i istek ostaju isti. Smanjenje može ukloniti ovlasti, dodati jezik ključu bez njega ili skratiti vijek trajanja; ne može proširiti ključ. Za veći pristup izdajte novi ključ."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Desk za promjene životnog ciklusa koristi navedenu verziju ključa. 412 pri promjeni ključa zahtijeva ponovno učitavanje popisa ključeva. 412 pri spremanju skice zahtijeva ponovno čitanje članka. Ako se odgovor na izradu ili rotaciju izgubi, prvo pregledajte popis ključeva, a zatim po potrebi rotirajte ili opozovite dotični ključ."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Dijagnosticirajte odbijeni zahtjev ili ograničenje izdavanja"
+    }
+   },
+   {
+    "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Koristite konfigurirani HTTPS administratorski izvor i HTTP klijent na poslužitelju. Izostavite zaglavlje Origin preglednika i kolačiće Desk sesije. Zahtjevi s Origin zaglavljem ili dvosmislenim vjerodajnicama se odbijaju. Obrnuti proxy mora oglašavati predviđeni administratorski izvor. Izričiti localhost ili loopback HTTP je razvojna iznimka."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Provjerite istek, opoziv, trenutačnog vlasnika, ovlasti ključa i njegov jezik prije nego što pretpostavite da je UUID pogrešan. Za izdavanje, ograničenja su 25 neopozvanih ključeva po vlasniku i 1.000 po mjestu. Istekli ili nevaljani retci mogu se i dalje brojati dok se ne povuku. Zasebna ograničenja zadržanih redaka su 250 po vlasniku i 10.000 po mjestu. Opozvani retci postaju prihvatljivi za brisanje nakon 90 dana, uz postupno čišćenje. Ograničenja učestalosti zahtjeva primjenjuju se zasebno po procesu koji poslužuje."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Postupanje kod izloženosti, odjave i vraćanja"
+    }
+   },
+   {
+    "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Izravno opozovite izloženi ključ. Odjava vlasnika iz Desk-a ostavlja neovisan ključ aktivnim. Izvorno vraćanje briše kopirane verifikatore i mijenja epohu vraćanja. Nakon provjere vraćanja prijavite se novom Desk sesijom i izdajte novi ključ za posao."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Vrijeme zadnje uporabe samo je informativno i nikada ne produljuje istek. Usluga bilježi ograničene operativne metapodatke u odvojenim skupovima događaja životnog ciklusa i zahtjeva. Velika aktivnost može istisnuti događaje prije postupnog čišćenja nakon 90 dana. Popis ključeva u Desk-u prikazuje trenutačne metapodatke, bez preglednika povijesti događaja."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Nadogradite mjesto koje već ima ključeve"
+    }
+   },
+   {
+    "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Nadogradnja koja uvodi ključeve temeljene na ovlastima odbija se izvršiti dok je ijedan ključ još aktivan. Opozovite aktivne ključeve prije nadogradnje, a zatim izdajte nove ključeve za svaki posao. Povučeni ključevi zadržavaju metapodatke, ali nemaju ovlasti."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Koristite izvršive primjere"
+    }
+   },
+   {
+    "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Prateći primjeri prikazuju otkrivanje, izradu skica, preglede, SEO promjene, uvjetnu objavu, rasporede i promjene izbornika. Uzorke vjerodajnica držite u varijablama okoline poslužitelja, a ID-ove iz primjera zamijenite provjerenim vrijednostima. Analitički vodič uključuje sintetičke snimke zaslona Desk-a i kod za izvješćivanje."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Izvor u glavnom repozitoriju: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/editorial-api.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Izvor u glavnom repozitoriju: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/integrations.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+ "title": "Dajte poslužiteljskoj integraciji podskup svojih ovlasti",
+ "topic_id": "api.integration-keys"
 }

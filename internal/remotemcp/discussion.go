@@ -124,8 +124,8 @@ func discussionMutationResult[T any](ctx context.Context, s *Server, result disc
 	}
 	return out, nil
 }
-func (s *Server) discussionTool(ctx context.Context, remote storage.RemoteMCPAuthority, operation string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	a, err := s.Store.LookupRemoteMCPOperation(ctx, remote, operation)
+func (s *Server) discussionTool(ctx context.Context, remote caller, operation string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	a, err := s.operation(ctx, remote, operation)
 	if err != nil {
 		return toolFailure("The discussion operation is unavailable."), nil
 	}

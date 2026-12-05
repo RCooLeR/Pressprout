@@ -20,7 +20,7 @@ func TestPublicationDelegatedAuthorityContract(t *testing.T) {
 		}
 	}
 	admin := analyticsOperationSession(t, s, contractSite, "publication-admin", UserGrant{Role: "admin"}, true)
-	publisher := analyticsOperationSession(t, s, contractSite, "publication-owner", UserGrant{Role: "publisher"}, false)
+	publisher := analyticsOperationSession(t, s, contractSite, "publication-owner", UserGrant{Role: agentRole(t, s, contractSite, "publisher")}, false)
 	reviewer := analyticsOperationSession(t, s, contractSite, "publication-reviewer", UserGrant{Role: "publisher"}, false)
 	must(s.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "publication", Key: "article", Label: "Article"}))
 	makeDraft := func(title string) Snapshot {
@@ -56,7 +56,7 @@ func TestPublicationDelegatedAuthorityContract(t *testing.T) {
 	}
 	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("publication-audit")))
 	must(err)
-	oauth := issueAnalyticsOAuth(t, ctx, s, publisher, config, "admin:write", "publish")
+	oauth := issueAnalyticsOAuth(t, ctx, s, publisher, config, "publish")
 	delegated, err := s.LookupRemoteMCPOperation(ctx, oauth.authority, "publish")
 	must(err)
 	otherInput := PublicationOperationInput{ContentID: other.ContentID, ExpectedVersion: other.Version, HostID: contractHost, Revision: other.Revision, Path: "/en/oauth-public", Visibility: "public"}

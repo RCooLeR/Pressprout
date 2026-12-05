@@ -60,6 +60,10 @@ func (s migrationScripts) Open(name string) (fs.File, error) {
 			name = "migrations/mariadb/000311_area_role_capability_range.up.sql"
 		case "migrations/mysql/000311_area_role_capability_range.down.sql":
 			name = "migrations/mariadb/000311_area_role_capability_range.down.sql"
+		case "migrations/mysql/000321_agents_capability.up.sql":
+			name = "migrations/mariadb/000321_agents_capability.up.sql"
+		case "migrations/mysql/000321_agents_capability.down.sql":
+			name = "migrations/mariadb/000321_agents_capability.down.sql"
 		}
 	}
 	return s.FS.Open(name)

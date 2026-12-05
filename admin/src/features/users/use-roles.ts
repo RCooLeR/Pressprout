@@ -66,6 +66,7 @@ export function useCapabilityLabel() {
       case "downloads": return t("Manage downloads");
       case "users": return t("Manage users");
       case "settings": return t("Manage settings");
+      case "agents": return t("Connect AI agents");
       default: return capability;
     }
   }, [t]);

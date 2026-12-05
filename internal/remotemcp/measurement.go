@@ -56,8 +56,8 @@ func parseMeasurementInput(op string, raw []byte) (measurementInput, error) {
 	}
 	return *input, nil
 }
-func (s *Server) measurementTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+func (s *Server) measurementTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("The measurement operation is unavailable."), nil
 	}

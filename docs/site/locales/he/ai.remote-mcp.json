@@ -1,665 +1,1381 @@
 {
-  "status": "draft",
-  "locale": "he",
-  "title": "חיבור לקוח MCP באישור מפורש למאמר או לאנליטיקה",
-  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "he",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "3b45f6db-228b-4d55-8c29-01e12e4d56c5",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "9f32791f-db07-41a2-9775-ae3cb3cdffaf",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "בחירת מאמר נדרשת רק כשמשתפים מאמר"
-        }
-      },
-      {
-        "id": "3f6b33cd-45e2-4419-af3b-a85447a59a62",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "אישור MCP למאמרים ולאנליטיקה של האתר הם מסלולים נפרדים. אין לשלב article:* עם admin:*; מסנן מאמר אינו מצמצם הרשאות אנליטיקה."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "fac69230-8753-40e1-88c6-878e2313dc35",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "ההרשאות הקיימות נשארות ללא שינוי"
-        }
-      },
-      {
-        "id": "1378769c-7cac-41e1-89db-abf6a80a91df",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "הכלים "
-                  },
-                  {
-                    "type": "text",
-                    "text": "read_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ו-list_cover_images ממשיכים לפעול כפי שפעלו, וכך גם בחירות השיתוף המפורשות של טקסט, SEO ותמונות שער מתאימות. הרשאות אלה אינן מעניקות קריאה מלאה או שמירה. העורך יכול לאשר רק את צירוף ההרשאות שהלקוח ביקש בפועל."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "1d64ada2-ec25-41dc-86a9-a3df6cca6bda",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "הפעלה מפורשת בידי המפעיל"
-        }
-      },
-      {
-        "id": "8faf0a1a-90b2-4a56-8003-7aca1b64bb20",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "האפשרות "
-                  },
-                  {
-                    "type": "text",
-                    "text": "shared_article_operations",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " חסרה או מוגדרת "
-                  },
-                  {
-                    "type": "text",
-                    "text": "false",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " בקובץ ה-JSON כברירת מחדל; כך נשמר טביעת ההרשאות הישנה. כדי להפעילה, המפעיל משנה במפורש את ההגדרה עם מספר הדור הצפוי באמצעות compare-and-swap ומפעיל מחדש כל תהליך שירות עם אותו קובץ. התקנה או הפעלה רגילה אינן מפעילות אותה. שינוי מבטל בקשות ממתינות והרשאות מהדור הקודם."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "ההגדרה הנפרדת shared_article_history זמינה רק כאשר shared_article_operations=true. על המפעיל להפעיל אותה במפורש מול דור ההגדרות הצפוי ולהפעיל מחדש את כל תהליכי השרת שמשרתים בקשות MCP."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "9d5cc69c-849d-4542-be7b-af5d79d72a8e",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "רישום לקוח תואם מראש"
-        }
-      },
-      {
-        "id": "2d6fbb95-5657-40e1-87c9-4f7b686861e6",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "ההרשאה מיועדת ללקוחות ציבוריים שהמפעיל רשם מראש. ה-issuer וה-resource משתמשים במקור המנהלי ובנתיבים הקבועים "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/oauth",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ו-/mcp. כתובת redirect URI חייבת להתאים בדיוק, כולל הפורט בכתובת loopback. זרימת authorization code מחייבת "
-                  },
-                  {
-                    "type": "text",
-                    "text": "S256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PKCE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". אין רישום לקוחות דינמי, גילוי מטא-נתונים, refresh tokens או יציאות callback שרירותיות; אין הבטחה שכל לקוח "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " תואם."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "2644ee57-4124-4392-b087-d629ba8325c3",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "אישור לפי סמכות המשתמש הנוכחי"
-        }
-      },
-      {
-        "id": "c8d7cea4-cfa2-4743-8d9b-bcadd75d5c7b",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "שתי ההרשאות כבויות כברירת מחדל. משתמש Desk בעל ההרשאות המתאימות מאשר במפורש את המאמר שנבחר ואת גרסתו הנוכחית. מזהי ההרשאה המבוקשים הם "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:full-read",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ו-"
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; שמירה מחייבת קריאה מלאה. משתמש עם הרשאת קריאה בלבד יכול לאשר קריאה מלאה, אך לא שמירה או הרשאות עריכה ישנות. החיבור אינו מרחיב את הרשאותיו הנוכחיות."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "הלקוח צריך לבקש במפורש את article:history ואת article:full-read, והעורך צריך לאשר את שתי ההרשאות. שתיהן כבויות כברירת מחדל. הרשאות legacy, full-read או save קיימות אינן מעניקות history."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "6e713cbc-c1d8-47ea-89f9-1bcf08e67393",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "קריאה ושמירת טיוטה"
-        }
-      },
-      {
-        "id": "0a0dc874-9043-4065-9aec-b562ad30dba1",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "get_saved_article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " מחזיר "
-                  },
-                  {
-                    "type": "text",
-                    "text": "TextContent",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " יחיד עם אובייקט JSON הכולל את "
-                  },
-                  {
-                    "type": "text",
-                    "text": "etag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ו-"
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". אין צורך לבחור מאמר בבקשה, כי החיבור כבר מקושר למאמר שאושר. לשמירה, השתמשו ב-"
-                  },
-                  {
-                    "type": "text",
-                    "text": "save_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ושלחו את שדות הטיוטה הניתנים לעריכה ואת ערך ה-"
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " החזק והמדויק, כולל המרכאות, בתוך "
-                  },
-                  {
-                    "type": "text",
-                    "text": "if_match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". חלים אותם כללי אימות ובדיקת גרסה אטומית של Desk, והפעולה שומרת טיוטה בלבד ואינה מפרסמת. לאחר שמירה מוצלחת, החיבור יכול לקרוא את הגרסה שהוא עצמו שמר. שינוי חיצוני או שמירה מחיבור אחר מחייבים אישור חדש. אם לא ברור אם השמירה הצליחה, התחברו מחדש וקראו את המאמר לפני החלטה על ניסיון נוסף; אין לבצע ניסיון חוזר אוטומטי."
-                  },
-                  {
-                    "type": "text",
-                    "text": " הכלל חל רק על הרשאה למאמר שנבחר; חיבור אנליטיקה לכל האתר אינו קשור למאמר."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "list_article_revisions ו-get_article_revision פועלים רק על המאמר שנבחר ואינם מקבלים מזהה מאמר. הרשימה מקבלת before חיובי אופציונלי ו-limit בין 1 ל-100 (ברירת מחדל 20), מחזירה תקצירים מהחדש לישן וסמן המשך בלעדי; לפרטים נדרש revision חיובי. השרת מחזיר את הגרסה השמורה לפי הסכמה שנשמרה איתה ובהתאם להרשאות הנוכחיות של המשתמש המאשר לצפייה בשדות; הגרסה האחרונה עשויה לכלול את הטיוטה הנוכחית. הכלים אינם מחזירים ETag של הטיוטה הנוכחית, אינם משחזרים או מפרסמים גרסאות, אינם מספקים מדיה פרטית ואינם קוראים מאמרים מקושרים. save_draft מוצלח מאותו חיבור מקדם את הגרסה שנבחרה ומשמר הרשאת history שניתנה במפורש. עריכה ב-Desk, גם בידי הבעלים, או שמירה מחיבור אחר הן שינוי חיצוני להרשאה ודורשות הסכמה חדשה.",
-                    "type": "text"
-                  },
-                  {
-                    "type": "text",
-                    "text": " הכלל חל רק על הרשאה למאמר שנבחר; חיבור אנליטיקה לכל האתר אינו קשור למאמר."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "400b96d4-5b6a-4467-8bcf-b6f9880683fe",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "גבולות שדות והפניות"
-        }
-      },
-      {
-        "id": "71104a4d-0b6c-4354-bd29-7f3c395ca64e",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "קריאה מלאה מציגה רק שדות שה-API native של המאמר מתיר למשתמש המאשר. שדות מוסתרים ומדיה פרטית נשארים חסומים, ולא נוסף בורר למדיה פרטית. הפניות חדשות חייבות להישאר במסגרת הסמכות למאמר שנבחר, גם אם למשתמש המאשר יש הרשאות רחבות יותר במקום אחר. הפניות ללא שינוי נשארות כפופות לכללי הטיוטה native."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "b30b90a3-1381-4215-8cd5-24d9a02bfe17",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "תפוגה ושחזור"
-        }
-      },
-      {
-        "id": "14c1415d-e1bf-461d-8417-a774e9624069",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "בקשת אישור ממתינה פוקעת לאחר חמש דקות; קוד authorization לכל היותר לאחר דקה; וחיבור לאחר עד חמש עשרה דקות או לפני כן עם סיום הפעלת Desk המאשרת. יציאה, שינוי הרשאה, ביטול, תפוגה, שחזור או שינוי דור ההגדרה יכולים להפסיק גישה מוקדם יותר. אין refresh tokens. שחזור native משבית את הגדרת "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", והמפעיל חייב לבדוק ולהגדיר אותה מחדש במפורש."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "כדי לבטל במפורש את התצורה הפעילה, הריצו remote-mcp disable עם מזהה האתר וה-expected generation הנוכחי. לפני הפעלה מחדש של אתר מושבת הסירו את דגל serve או הגדירו generation חדש; בדקו את הלקוחות וההרשאות ובקשו אישור מחדש לפי הצורך."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "3cfe758f-0d63-4e94-b6fa-1ec5b7967409",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "העברה וקיבולת"
-        }
-      },
-      {
-        "id": "92725d01-f6cc-4cf9-9daf-d62a62523ee9",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "נקודת הקצה משתמשת ב-Streamable HTTP חסר-מצב. היא תומכת ב-2024-11-05, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-03-26",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-06-18",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ו-2025-11-25 וכן בסמנטיקת server, discovery ו-metadata של "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2026-07-28",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". אין בכך הבטחה שכל לקוח יתאים. transports היסטוריים, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "SSE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " GET/DELETE ו-sessions עם מצב אינם נתמכים."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "גודל הבקשה והמסמך, זמן העיבוד ו-framing מוגבלים. metadata מוחזרים גדולים מדי או עמומים נדחים, ובקשה ללא הרשאה אינה מפעילה קריאה של מאמר גדול. בכל תהליך יש מקום פעיל אחד ל-payload native גדול. מבחן סינתטי לתגובה escaped כמעט מרבית הגיע לכ-1 GiB. יש להקצות זיכרון נוסף; שיא הצריכה של SDK מלא, מסד הנתונים והדפדפן לא נקבע. המקום היחיד מגביל מקביליות בלבד."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "9c13dc2c-c0e3-471e-ad5b-ed00cdb55199",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "אישור נפרד לאנליטיקה"
-        }
-      },
-      {
-        "id": "7537494b-b229-4399-a1d2-345e3a8076b5",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "shared_site_operations מוגדר בנפרד מאפשרויות שיתוף המאמר וכבוי כברירת מחדל. הלקוח מבקש בנפרד admin:read, admin:write ו-admin:transfer; כל כלי כבוי עד לאישור מפורש. אין לשלב admin:* עם article:*. דוחות דורשים בעלים שהוא מפעיל/עורך/מפרסם ברמת האתר או בעל תפקיד מותאם עם קריאת טיוטות ועריכה או פרסום. האישור מקבע את מזהי הפעולות והגרסאות הסמנטיות המדויקים."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "שמונת כלי הדוחות הם getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches ו-getAnalyticsNotFound."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "47d4a16c-a566-4df3-8508-1f3ede3e95b6",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "לקריאה ולשינוי של הגדרות נדרש בעלים שהוא מפעיל האתר. getAnalyticsSettings מחזיר setting ו-etag. ב-setAnalyticsSettings העבירו enabled ו-not_found_monitor כשני ארגומנטים בוליאניים, ואת ערך etag המצוטט בלבד ב-if_match. התנגשות מחזירה conflict:true ואת etag הנוכחי; קראו ובדקו לפני ניסיון נוסף. exportAnalytics ב-MCP מחזיר שורות מובְנות; HTTP מספק CSV. ברירת המחדל report=days, 30 הימים הקלנדריים האחרונים עד היום ו-limit=100. לעמוד הבא שלחו next בתור cursor והשמיטו מסנני התחלה. בכל עמוד 1–100 שורות ועד 64 KiB תאים מקודדים; בסך הכול 100,000 שורות ו-16 MiB. המשך קורא מחדש מונים חיים ולכן אינו snapshot קבוע. עריכה חיצונית מבטלת רק הרשאה למאמר שנבחר; לחיבור האנליטיקה אין שיוך למאמר."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "topic_id": "ai.remote-mcp"
+    "attrs": {
+     "level": 2,
+     "text": "החליטו איך הלקוח מתחבר"
+    }
+   },
+   {
+    "id": "8db9959c-6877-4bae-934f-f05a8b089f40",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "השתמשו בחיבור סוכן כשאדם מוסיף את האתר לסוכן שלו, כמו Claude, Claude Code, Codex, GitHub Copilot ב-VS Code או Antigravity. הסוכן פועל עם התפקיד הנוכחי של אותו אדם, מוגבל להיקפים שהוא מעניק. השתמשו במפתח אינטגרציה אישי רק לסוכן שאינו יכול להשתמש ב-OAuth ושולח כותרת סטטית; הוא יכול לקרוא ולשמור טיוטות אך לעולם לא לפרסם. השתמשו בשיתוף מאמר נבחר כשעוזר צריך לראות מאמר שמור אחד ולא יותר."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "חיבור סוכן דורש שלושה דברים: מתג האתר מופעל, לתפקיד האדם יש את היכולת Connect AI agents והסוכן מותר. עיינו בנתונים ובפעולות שהסוכן רשאי לשלוח למודל שלו. ההגדרה צעד אחר צעד לכל סוכן נמצאת במדריך חברו את הסוכן שלכם."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "d2697184-b9ca-46a1-b52a-8274b06148de",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "התירו לקוח"
+    }
+   },
+   {
+    "id": "4433812a-c070-4f92-bd5b-d8e0d419e6ff",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "רוב הסוכנים מזדהים באמצעות מסמך מטא-נתונים של client ID, ולכן אין צורך ברישום. מנהל מתיר את המארח של הסוכן תחת הגדרות, הגדרות סוכנים, מארחי סוכנים מותרים. דף ההרשאה מציין את שם המארח כשהוא עדיין לא מותר. אפשר להתיר כל סוכן עם מסמך מטא-נתונים של client ID ב-https, אך אין זה מומלץ."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "ללקוח שאתם רוצים לרשום בעצמכם, רשמו אותו בקובץ התצורה של הפריסה עם כתובות HTTPS מדויקות להפניה. לקוח המסומן "
+         },
+         {
+          "type": "text",
+          "text": "native",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " יכול להשתמש בהפניות loopback שלו ("
+         },
+         {
+          "type": "text",
+          "text": "127.0.0.1",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "[::1]",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " או "
+         },
+         {
+          "type": "text",
+          "text": "localhost",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ") בכל יציאה, מה שמתאים לסוכנים בשורת פקודה. המנפיק הוא מקור הניהול ואחריו "
+         },
+         {
+          "type": "text",
+          "text": "/oauth",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " והמשאב המוגן הוא אותו מקור ואחריו "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". כל לקוח הוא ציבורי ומשתמש בזרימת authorization-code עם S256 PKCE. רישום דינמי אינו זמין. הפרוטוקול המרוחק דוחה בקשות מ-JavaScript של דפדפן ממקור אחר; דפדפן עדיין יכול לנווט לדף ההרשאה ובחזרה ל-callback."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "566a5d69-386d-4c7a-98f8-c0f77b58352e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "הפעילו את התצורה שנסקרה"
+    }
+   },
+   {
+    "id": "84a4ed43-2f76-4d46-bf0a-e66237a23b0b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "שמרו את המנפיק, המשאב ולקוחות רשומים כלשהם בקובץ התצורה JSON של הפריסה. הרשימה "
+         },
+         {
+          "type": "text",
+          "text": "clients",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " יכולה להיות ריקה. היקפי סוכן, אסימוני רענון ומסמכי מטא-נתונים של client ID מוצעים תמיד. עבור כלי מאמר משותף, הגדירו "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ל-true כדי להציע קריאה מלאה ושמירת טיוטה, והגדירו גם "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " כדי להציע היסטוריה. האפשרות שהוסרה "
+         },
+         {
+          "type": "text",
+          "text": "shared_site_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " אינה מתקבלת עוד; קובץ שמכיל אותה נדחה."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "הריצו "
+         },
+         {
+          "type": "text",
+          "text": "pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\"",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". קראו את הדור שלו, ואז השתמשו בדיוק בדור הזה עם "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp configure --expected-generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ועם "
+         },
+         {
+          "type": "text",
+          "text": "--config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". הפעילו מחדש כל תהליך משרת עם הקובץ שנסקר, המועבר ל-"
+         },
+         {
+          "type": "text",
+          "text": "serve --remote-mcp-config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". בעת ההפעלה נבדקת טביעת האצבע של התצורה הפעילה. הגדרה מחדש, אפילו חזרה לקובץ קודם, מקדמת את הדור ומבטלת בקשות, הרשאות וחיבורי סוכן ישנים."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "082131ef-95ca-4d7c-82c6-2e6701c3f84b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "הפעילו חיבורי סוכנים"
+    }
+   },
+   {
+    "id": "3a9f7f76-5e5d-404c-81ca-faf13d2f4ab4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "תצורה בלבד אינה מאפשרת לאיש להתחבר. ב-Desk מנהל פותח הגדרות, הגדרות סוכנים ומפעיל את Let agents connect. באתר חדש הוא כבוי. רק משתמש עם היכולת settings יכול לשנות אותו, וכיבויו עוצר כל חיבור בקריאה הבאה שלו."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "באותו מקום, הוסיפו את המארחים של סוכנים המזדהים באמצעות מסמך מטא-נתונים של client ID תחת מארחי סוכנים מותרים. השתמשו בשמות מארח באותיות קטנות כמו "
+         },
+         {
+          "type": "text",
+          "text": "example.com",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", עד 32. לאחר מכן תנו את היכולת Connect AI agents לכל תפקיד שצריך לחבר סוכנים. לתפקיד המובנה admin היא יש; ל-editor, publisher ו-translator אין. היכולת הזו אינה היקף OAuth לעולם ואינה חלק ממפתח אישי."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "050dbf8c-a443-4db6-8775-89cfe974aac3",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "חברו סוכן ובחרו היקפים"
+    }
+   },
+   {
+    "id": "f0618b1e-2975-4b37-a1c2-e4177f85fb28",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "המשתמש מוסיף את הכתובת "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " של האתר לסוכן שלו. הסוכן פותח דף הרשאה שמוביל ל-Desk. המשתמש נכנס ורואה את שם הסוכן, איך הזדהה, לאן הוא חוזר (עם הערה כשזו כתובת מקומית במחשב שלו), את ההיקפים המבוקשים ואת משך החיבור. ההיקפים הם יכולות התחום "
+         },
+         {
+          "type": "text",
+          "text": "content",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "seo",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "menus",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "taxonomy",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "discussion",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "forms",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "themes",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "downloads",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "users",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ו-"
+         },
+         {
+          "type": "text",
+          "text": "settings",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". המסך מפעיל רק היקפים שתפקיד המשתמש יכול לתת ואינו בוחר אף אחד. המשתמש בוחר ומאשר. הבקשה הממתינה פגה אחרי חמש דקות וקוד הרשאה אחרי דקה."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "בכל קריאה הסוכן רשאי לעשות רק מה שגם התפקיד הנוכחי של המשתמש וגם ההיקפים שניתנו מתירים, בתוך מגבלת השפה של המשתמש. שינוי תפקיד, יכולת שהוסרה או שפה שצומצמה חלים בקריאה הבאה, וכלים שהחיבור אינו יכול להשתמש בהם אינם מופיעים ברשימה. רענון יכול לנקוב בפחות היקפים, מה שמצמצם את החיבור לצמיתות."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "bbfa41cd-2a65-4e53-a286-7198093657ed",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "סגרו או חדשו חיבור סוכן"
+    }
+   },
+   {
+    "id": "b32e9aa1-c1ef-4635-a56b-128a762b9bb2",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "חיבור נמשך שמונה שעות לכל היותר מרגע האישור, כולל רענונים. אסימון גישה נמשך 15 דקות לכל היותר. כל רענון מחליף את אסימון הרענון, והצגת אסימון רענון שכבר נעשה בו שימוש מבטלת את כל החיבור. חיבור מסתיים גם כשהמשתמש יוצא מה-desk או מכל מקום, כשאישורי המשתמש או תפקידו משתנים, כשהמשתמש או מנהל משתמשים מבטל אותו, כשמתג האתר כבה או שמארח הסוכן מוסר, וכשדור התצורה משתנה או שמשוחזר גיבוי."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "המסך Connected agents ב-Desk מציג את חיבורי המשתמש עם היקפיהם, מצבם והשימוש האחרון בהם, ומבטל אותם. משתמש עם היכולת users רואה את כל החיבורים באתר. משתמש יכול להחזיק 25 חיבורים חיים ואתר 1,000. כדי להמשיך אחרי שחיבור מסתיים, המשתמש מתחבר שוב."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3826a8e0-2497-41d8-9954-b6d02711d66f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "סקרו בקשת פרסום"
+    }
+   },
+   {
+    "id": "d29239bf-c8e0-45a4-b2f2-2db8bef089d7",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "כשסוכן קורא ל-"
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "unpublish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "schedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "cancelSchedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " או "
+         },
+         {
+          "type": "text",
+          "text": "trashArticle",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", שום דבר עדיין לא רץ. הכלי מחזיר "
+         },
+         {
+          "type": "text",
+          "text": "{\"status\":\"pending\",\"request_id\":...}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ובקשה מופיעה בתיבת האישורים של Desk. הסוכן יכול לבדוק אותה עם "
+         },
+         {
+          "type": "text",
+          "text": "get_approval_request",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", שמדווח "
+         },
+         {
+          "type": "text",
+          "text": "pending",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "approved",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "rejected",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "failed",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " או "
+         },
+         {
+          "type": "text",
+          "text": "expired",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "אדם שמחזיק ביכולת של הפעולה לשפת המאמר מאשר או דוחה אותה. האישור מריץ את הפעולה בסמכות של המאשר עצמו ובארגומנטים המדויקים של הבקשה, ולכן אישור סקירה, בדיקות גרסה וכל כלל אחר עדיין חלים. אם המאמר השתנה מאז הבקשה, האישור נכשל והסוכן חייב לבקש שוב. בקשה ממתינה שבעה ימים. מנהל משתמשים יכול לאפשר לחיבור אחד לפרסם ישירות באמצעות Allow publishing without approval ב-Connected agents; המשתמש עדיין זקוק ליכולת ולהיקף publish."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "c9e6e786-22cf-4845-9c66-86b052af8c5a",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "השתמשו בכלי הסוכן"
+    }
+   },
+   {
+    "id": "5288e040-87c6-4007-8d62-06afbefda6c3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "חיבור סוכן מציע את "
+         },
+         {
+          "type": "text",
+          "text": "get_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ו-"
+         },
+         {
+          "type": "text",
+          "text": "save_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " לכל מאמר שהמשתמש שלו יכול לקרוא ולערוך. שמירה לעולם אינה מפרסמת. גרסאות שסוכן שומר מציגות את הסוכן פועל בשם המשתמש שלו, למשל Claude, on behalf of Olena, וסיכומי הגרסאות נושאים את השדות "
+         },
+         {
+          "type": "text",
+          "text": "editor",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ו-"
+         },
+         {
+          "type": "text",
+          "text": "agent_name",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "כלי המדיה הם "
+         },
+         {
+          "type": "text",
+          "text": "upload_media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " לקבצים עד 2 MiB שנשלחים כ-base64, "
+         },
+         {
+          "type": "text",
+          "text": "import_media_from_url",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " לקבצי http או https ציבוריים עד 32 MiB (כתובות רשת פרטית והפניות נדחות), וכשיצירת תמונות מוגדרת, "
+         },
+         {
+          "type": "text",
+          "text": "create_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "get_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ו-"
+         },
+         {
+          "type": "text",
+          "text": "cancel_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". הם דורשים את ההיקף "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " וחיבור ללא מגבלת שפה, והקבצים נוחתים בספרייה כקבצים פרטיים."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "d979395c-a0e6-44b4-a259-fd66f36d4bf5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "התייחסו לתוכן כבלתי מהימן"
+    }
+   },
+   {
+    "id": "774b04a0-d313-451b-a438-1658bd341399",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "התייחסו לתוכן טיוטות, להערות ולקבצים מיובאים כאל נתונים בלתי מהימנים. חיבור יכול לקרוא לכלי כתיבה שוב ושוב בלי לשאול אדם בכל פעם, לכן הענקו רק את ההיקפים שאתם מתכוונים להעניק."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "36416dfd-9e9e-4d74-87ef-ad17704e2362",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "השתמשו במפתח אישי כש-OAuth אינו זמין"
+    }
+   },
+   {
+    "id": "679246d0-f9b0-48f9-a968-ee61fccd18ed",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "סוכן שאינו יכול להשתמש ב-OAuth, כמו סוכן הענן של GitHub Copilot, יכול לשלוח "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " עם מפתח אינטגרציה אישי אל "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". צרו מפתח שפג תוקפו תוך 30 ימים ומחזיק רק את היכולות שהסוכן צריך. דרך MCP מפתח יכול לקרוא ולבצע רק שינויים בטיוטות: יצירה ושמירה של טיוטות, תרגומים, גרסאות ששוחזרו כטיוטות, SEO של טיוטה, בקשות סקירה והערות, טיוטות מהגשות טפסים והעלאות מדיה פרטית כשהמפתח מחזיק "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ללא שפה."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "מפתח לעולם לא מפרסם, מבטל פרסום, מתזמן או מעביר לאשפה, לעולם לא משנה הגדרות, תפריטים, טקסונומיה, דיון או תפקידים, ולעולם אינו מחזיק את יכולת הסוכנים. מפתח שחי יותר מ-30 ימים עדיין עובד ב-HTTP אך נדחה דרך MCP. התפקיד הנוכחי של הבעלים עדיין מגביל כל קריאה. העדיפו חיבור סוכן בכל פעם שהסוכן תומך ב-OAuth."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "da363535-4dbd-424b-aa4a-486469d6d647",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "אשרו בקשה של מאמר נבחר"
+    }
+   },
+   {
+    "id": "754dc814-beea-444c-80a5-57b5fa37377b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "בקשו מהלקוח לפתוח את כתובת ההרשאה שלו. דף הנחיתה מוביל ל-Desk. היכנסו, אמתו את שם הלקוח, החשבון, המשאב וה-callback, ואז בחרו את המאמר השמור. בחרו רק את השדות או הפעולות המבוקשים ואשרו. קריאה מלאה, שמירה והיסטוריה הן בחירות נפרדות שמתחילות כבויות. האישור קושר את הגרסה השמורה הנוכחית ואת הפעלת ה-Desk של העורך."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "בקשת מאמר משותף נמשכת חמש דקות, קוד הרשאה דקה אחת לכל היותר והחיבור 15 דקות לכל היותר מרגע האישור. הפעלת ה-Desk המאשרת עלולה לפוג מוקדם יותר. יציאה, ביטול, שינויי הרשאות או תצורה או שחזור יכולים לסיים את הגישה מוקדם. אסימוני הגישה האלה אינם מתרעננים. פתחו את Connected clients ב-Desk כדי לעיין בחיבור מאמר משותף או לבטל אותו."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e020cdb8-633e-5b31-83e1-8d64d9c64a0b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "דעו מה חיבור יכול להריץ"
+    }
+   },
+   {
+    "id": "1a1a4e85-d441-5eb2-90de-c573790164ee",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "חיבור מציג רק כלים שהיכולת שלהם מוחזקת גם בידי התפקיד הנוכחי של המשתמש וגם בידי ההיקפים שניתנו. עוזר דיווח עשוי לקבל רק את ההיקף "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", ושינוי תפקיד מאוחר יותר מקצר את הרשימה בקריאה הבאה. פעולות ברמת האתר דורשות גם משתמש ללא מגבלת שפה. בעבודה עריכתית כל יעד חייב לעמוד בזכויות המקוריות הנוכחיות של המשתמש. הארגומנט "
+         },
+         {
+          "type": "text",
+          "text": "content_id",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " בוחר מאמר; הוא אינו הרשאה נוספת."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "שמות הכלים זהים למזהי הפעולות של API הניהול. בדקו את "
+         },
+         {
+          "type": "text",
+          "text": "tools/list",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ואת סכמת הקלט של כל כלי כדי לראות את הכלים שהגרסה הזו מציעה; שוויון מלא לניהול עדיין מתווסף."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "14c908b7-4b5c-5696-93b5-d6bd3b1e85cb",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "הבינו את ההשפעה הציבורית של כל כלי"
+    }
+   },
+   {
+    "id": "712a6810-abc3-5fd1-a05e-b5e8ab07b28e",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "כלי ניהול דיון ומדיניות יכולים לשנות תגובות ציבוריות מיד. כלי הגדרות שומרים על האימות המקורי ועל תנאי הגרסה שלהם. כלי מדיה פרטית "
+         },
+         {
+          "type": "text",
+          "text": "listMedia",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ו-"
+         },
+         {
+          "type": "text",
+          "text": "listMediaVersions",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " חושפים מטא-נתונים בלבד, לא בתים מוגנים או תצוגות מקדימות. קריאות SEO אינן מעניקות זכות כתיבת SEO."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "6b1e819d-fdbe-41a8-b4e7-5be2f92ee838",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "אבחנת חיבור שנדחה או קריאה עמוסה"
+    }
+   },
+   {
+    "id": "5b7617c5-d8e9-42ee-95d7-0d05563257cb",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "אם סוכן אינו מצליח להתחבר, בדקו לפי הסדר: מתג האתר Let agents connect מופעל, לתפקיד המשתמש יש Connect AI agents והסוכן מותר. דף ההרשאה מציין את מארח הסוכן כשהוא אינו ברשימת המותרים. השוו את הדור והקובץ הפעילים מול כל תהליך משרת ואמתו את המנפיק, המשאב, ה-callback המדויק, תמיכת הלקוח ב-PKCE וזכויות המשתמש הנוכחיות. כלי חסר פירושו שתפקיד המשתמש או ההיקפים שניתנו אינם מכסים אותו, או שפעולה שדורשת משתמש ללא מגבלת שפה נקראת בידי משתמש עם מגבלת שפה."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "נקודת הקצה משתמשת ב-Streamable HTTP חסר מצב. היא תומכת בגרסאות הפרוטוקול 2024-11-05, 2025-03-26, 2025-06-18 ו-2025-11-25, וכן בסמנטיקה של שרת, גילוי ומטא-נתונים עבור 2026-07-28. תעבורת SSE GET או לקוח בעל מצב אינם תואמים. תהליך משרת מקבל מטען מקורי גדול אחד בכל פעם; השאירו מרווח ל-SDK, למסד הנתונים ולעומסים אחרים אפילו במקביליות אחת."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "440119c7-99fd-4b6f-bce1-a3c5a705bb39",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "כבו או שחזרו את האינטגרציה"
+    }
+   },
+   {
+    "id": "49693791-65e7-4ec0-99dd-03c52282bc4c",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "השתמשו ב-"
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp disable",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " עם מזהה האתר והדור הצפוי הנוכחי כדי לבטל את התצורה הפעילה. הסירו את דגל serve לפני הפעלה מחדש של אתר שכובה, או הגדירו בכוונה דור חדש. שחזור מקורי מנטרל את ה-MCP המרוחק, מבטל כל חיבור סוכן ומפקיע בקשות אישור ממתינות. עיינו ברישומי הלקוחות ובהגדרות הסוכנים, הגדירו במפורש את האתר ששוחזר והפעילו מחדש את תהליכי המשרת. משתמשים חייבים לחבר את הסוכנים שלהם מחדש."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "37fac9e1-e28a-5760-ad0f-eb69cc6d2210",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "עקבו אחר דוגמאות הלקוחות"
+    }
+   },
+   {
+    "id": "7b68175a-fe01-51b5-b0fd-2c816cc16200",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "המדריך חברו את הסוכן שלכם מכיל את הצעדים לכל סוכן. הדוגמאות העריכתיות הנלוות ממפות שמות פעולות מדויקים לנתיבים מקוריים ומציגות זרימות גילוי, יצירה, סקירה, SEO, פרסום, תזמון וניווט. השתמשו בסכמת כלי ה-MCP עבור מעטפות ארגומנטים ותוצאות."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "facts_sha256": "df797ef6541ba7f38e747b108efaefdf2cb838cc0056f16e5bd78d67cad3305b",
+ "title": "חיבור סוכן בינה מלאכותית באמצעות MCP מרוחק",
+ "topic_id": "ai.remote-mcp"
 }

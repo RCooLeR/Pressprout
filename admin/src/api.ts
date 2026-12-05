@@ -74,9 +74,9 @@ export async function api<T>(path: string, method = "GET", body?: unknown, versi
 
 export function errorText(error: unknown) { return error instanceof Error ? error.message : "The request could not be completed."; }
 
-/** An area capability. Each holds its whole area. */
+/** An area capability, each holding its whole area, or agents: connecting an AI agent. */
 export type Capability = "content" | "seo" | "publish" | "media" | "menus" | "taxonomy" | "discussion" | "forms" | "themes" |
-  "analytics" | "downloads" | "users" | "settings";
+  "analytics" | "downloads" | "users" | "settings" | "agents";
 
 /** Whether the session can use a capability. */
 export function can(session: {capabilities?: readonly string[]} | null | undefined, capability: Capability): boolean {

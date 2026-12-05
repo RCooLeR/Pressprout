@@ -33,7 +33,7 @@ func TestSEOWriteAuthorityContract(t *testing.T) {
 		}
 	}
 	admin := analyticsOperationSession(t, s, contractSite, "seo-write-admin", UserGrant{Role: "admin"}, true)
-	editor := analyticsOperationSession(t, s, contractSite, "seo-writer", UserGrant{Role: "editor"}, false)
+	editor := analyticsOperationSession(t, s, contractSite, "seo-writer", UserGrant{Role: agentRole(t, s, contractSite, "editor")}, false)
 	a, b, hidden := uuid.New(), uuid.New(), uuid.New()
 	var err error
 	must(s.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: a, Namespace: "alpha", Key: "post", Label: "A", Fields: []FieldDefinition{{ID: hidden, Key: "private", Kind: "text"}}}))
@@ -130,7 +130,7 @@ func TestSEOWriteAuthorityContract(t *testing.T) {
 	}
 	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("seo-write-config")))
 	must(err)
-	delegated := issueAnalyticsOAuth(t, ctx, s, editor, config, "admin:write", articleOps...)
+	delegated := issueAnalyticsOAuth(t, ctx, s, editor, config, articleOps...)
 	oauth, err := s.LookupRemoteMCPOperation(ctx, delegated.authority, "setArticleSEOFocus")
 	must(err)
 	focusResult, err := s.WriteSEOOperation(ctx, oauth, "setArticleSEOFocus", first.ContentID, 0, SEOWriteInput{Focus: SEOFocusGroups{Phrases: []string{"Actual actor"}}})
@@ -149,7 +149,7 @@ func TestSEOWriteAuthorityContract(t *testing.T) {
 	if saved.EditorID != editor.ActorID {
 		t.Fatal("OAuth SEO revision lost actual actor")
 	}
-	must(s.RevokeRemoteMCP(ctx, contractSite, editor.ActorID, delegated.id, editor.SessionDigest))
+	must(s.RevokeAgentConnection(ctx, editor, delegated.id))
 	denied(s.FenceOperationRelease(ctx, focusResult.Release))
 	denied(s.FenceOperationRelease(ctx, oauthPatch.Release))
 	// Revocation, live demotion, schema changes and restore invalidate prepared output.

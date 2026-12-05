@@ -1,634 +1,1610 @@
 {
-  "status": "draft",
-  "locale": "el",
-  "title": "Κοινοποίηση άρθρων ή αναλυτικών στοιχείων μέσω MCP",
-  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "el",
+ "title": "Σύνδεση πράκτορα AI μέσω απομακρυσμένου MCP",
+ "facts_sha256": "df797ef6541ba7f38e747b108efaefdf2cb838cc0056f16e5bd78d67cad3305b",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "3b45f6db-228b-4d55-8c29-01e12e4d56c5",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "26bfc161-4ff6-4919-b134-29d09bfb481f",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Ξεχωριστή πρόσβαση σε άρθρα και αναλύσεις"
-        }
-      },
-      {
-        "id": "90263370-3c13-4493-a29b-30492a79b5a0",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Κατά την κοινοποίηση άρθρου: "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Η απομακρυσμένη σύνδεση "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " δίνει σε προεγγεγραμμένο πελάτη πρόσβαση σε ένα μόνο αποθηκευμένο άρθρο. Ο χρήστης που εγκρίνει επιλέγει το άρθρο και η σύνδεση δεσμεύεται στην τρέχουσα έκδοση που ελέγχθηκε. Δεν μπορεί να επιλέξει άλλο άρθρο, να δημιουργήσει ή να μεταφράσει περιεχόμενο, να επαναφέρει έκδοση ή να δημοσιεύσει. Δεν παρέχει πλήρη διαχειριστική πρόσβαση στο Desk και τα προσωπικά "
-                  },
-                  {
-                    "type": "text",
-                    "text": "API",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " keys δεν γίνονται δεκτά στο "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Η κοινοποίηση άρθρου είναι ξεχωριστή λειτουργία. Εξωτερική αλλαγή ακυρώνει μόνο την έγκριση για επιλεγμένο άρθρο· η σύνδεση αναλυτικών στοιχείων δεν συνδέεται με άρθρο."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "5059e65c-919e-4e15-a768-13fa9ea07fac",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Οι παλιές επιλογές παραμένουν"
-        }
-      },
-      {
-        "id": "11614e7f-7aa6-4655-98bd-c8797eb3203d",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Τα "
-                  },
-                  {
-                    "type": "text",
-                    "text": "read_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " και "
-                  },
-                  {
-                    "type": "text",
-                    "text": "list_cover_images",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " διατηρούν την υπάρχουσα συμπεριφορά, μαζί με τις ρητές επιλογές κοινοποίησης κειμένου, SEO και επιλέξιμων εικόνων εξωφύλλου. Καμία παλιά άδεια δεν συνεπάγεται πλήρη ανάγνωση ή αποθήκευση. Ο συντάκτης εγκρίνει μόνο τον συνδυασμό που ζήτησε πράγματι ο πελάτης."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "7add8f35-b0fa-4d5c-8298-460ea5659b21",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Ενεργοποίηση από διαχειριστή"
-        }
-      },
-      {
-        "id": "7491d8b3-3e91-4620-9124-69962c979d68",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Στο JSON διαμόρφωσης καταχωρίστε issuer, resource και τον δημόσιο client. Για τα εργαλεία επιλεγμένων πεδίων, αφήστε false τα shared_article_operations και shared_article_history. Για να προσφερθούν πλήρης ανάγνωση και αποθήκευση προσχεδίου, ορίστε shared_article_operations=true· για ιστορικό απαιτούνται και οι δύο επιλογές true. Εκτελέστε πρώτα pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\" και σημειώστε τη γενιά. Έπειτα εκτελέστε remote-mcp configure --site-id \"$PRESSPROUT_SITE_ID\" --expected-generation GENERATION --config-file CONFIG_FILE με αυτήν ακριβώς τη γενιά. Επανεκκινήστε κάθε διεργασία που εξυπηρετεί MCP, περνώντας στο serve --remote-mcp-config-file CONFIG_FILE το αρχείο που ελέγχθηκε. Η εγκατάσταση ή η εκκίνηση δεν ενεργοποιεί αυτόματα τις ρυθμίσεις. Κάθε αλλαγή προχωρά τη γενιά και ακυρώνει παλιά αιτήματα και εγκρίσεις."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "e9d05815-5253-43cf-bf9a-80c04b61f513",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Προεγγραφή κατάλληλου πελάτη"
-        }
-      },
-      {
-        "id": "62a7848b-466c-400a-8e92-7a2b7d3c5b52",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Η εξουσιοδότηση είναι για δημόσιους πελάτες που έχει προεγγράψει ο διαχειριστής. Τα issuer και resource χρησιμοποιούν το admin origin με σταθερές διαδρομές "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/oauth",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " και "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Το redirect URI πρέπει να ταιριάζει ακριβώς· στο loopback περιλαμβάνεται και η θύρα. Το authorization code απαιτεί "
-                  },
-                  {
-                    "type": "text",
-                    "text": "S256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PKCE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Δεν υπάρχουν δυναμική εγγραφή πελάτη, αναζήτηση μεταδεδομένων, refresh tokens ή αυθαίρετες θύρες callback, ούτε υπόσχεση συμβατότητας με κάθε "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " πελάτη."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "6a3bf60e-f31c-4c29-a128-62e07504da91",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Η έγκριση ακολουθεί τα τρέχοντα δικαιώματα"
-        }
-      },
-      {
-        "id": "5b783440-4fe9-445b-9c82-42042e588e7a",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Οι επιλογές πλήρους ανάγνωσης και αποθήκευσης είναι απενεργοποιημένες από προεπιλογή. Στο Desk, χρήστης με τα κατάλληλα δικαιώματα ελέγχει το όνομα client, τον λογαριασμό, το resource και το callback, έπειτα επιλέγει το αποθηκευμένο άρθρο και την τρέχουσα έκδοσή του. Ο client πρέπει να ζητήσει χωριστά article:full-read και article:save· η αποθήκευση απαιτεί και πλήρη ανάγνωση. Χρήστης μόνο για ανάγνωση μπορεί να εγκρίνει πλήρη ανάγνωση και ιστορικό, όχι αποθήκευση ή παλιές επιλογές που απαιτούν επεξεργασία. Για history, η shared_article_history πρέπει να είναι ενεργή στη διαμόρφωση, ο client να ζητήσει article:full-read και article:history και ο χρήστης να εγκρίνει και τα δύο. Παλιά legacy, full-read ή save δικαιώματα δεν δίνουν από μόνα τους history."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "b89f6df9-1480-4dc0-9a3c-d051aad92553",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Ανάγνωση και αποθήκευση προσχεδίου"
-        }
-      },
-      {
-        "id": "0bccb795-10df-473e-9243-21d2b1e3d957",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Καλέστε get_saved_article με κενά ορίσματα {}: η σύνδεση είναι ήδη δεσμευμένη στο επιλεγμένο άρθρο. Η απάντηση έχει ένα TextContent· το JSON του περιέχει article και etag. Κρατήστε μαζί το πλήρες προσχέδιο που είναι ορατό με τα τρέχοντα δικαιώματα και την ισχυρή ETag της ανάγνωσης, μαζί με τα εισαγωγικά της. Αυτή είναι η τρέχουσα προϋπόθεση για save· η ETag ιστορικού δεν είναι κατάλληλη."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Με δικαίωμα αποθήκευσης, προετοιμάστε το πλήρες επεξεργάσιμο προσχέδιο: αλλάξτε το επιδιωκόμενο πεδίο και διατηρήστε τα υπόλοιπα, όπως σώμα, slug, όρους, τιμές πεδίων, διάταξη, featured image και module overrides. Στείλτε όλο το draft στο save_draft και αντιγράψτε στο if_match την ακριβή ETag της ανάγνωσης, με τα εισαγωγικά. Ισχύουν οι εγγενείς κανόνες πεδίων και διάταξης· αποθηκεύεται προσχέδιο και δεν γίνεται δημοσίευση. Μετά από επιτυχία, διαβάστε το αποτέλεσμα από την ίδια σύνδεση· αυτή μπορεί να ακολουθεί τη δική της αποθήκευση και διατηρεί τη ρητή άδεια history. Αλλαγή στο Desk ή αποθήκευση από άλλη σύνδεση απαιτεί νέα έγκριση. Αν το αποτέλεσμα είναι αβέβαιο, διαβάστε πρώτα την τρέχουσα κατάσταση· μην επαναλαμβάνετε αυτόματα την αποθήκευση."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "4ddcf0c2-cbf2-4219-a083-85e8f93f2079",
-        "type": "core.paragraph",
-        "version": 1,
-        "attrs": {
-          "text": "Με ρητή συναίνεση για article:full-read και article:history, χρησιμοποιήστε τα list_article_revisions και get_article_revision για το ήδη επιλεγμένο άρθρο· κανένα από τα δύο εργαλεία δεν δέχεται article ID. Καλέστε το list_article_revisions, για παράδειγμα με {\"limit\":5}: επιστρέφει πρώτα τις νεότερες περιλήψεις. Συνεχίστε με την αποκλειστική τιμή next ως before· το before πρέπει να είναι θετικό και το limit από 1 έως 100 (προεπιλογή 20). Περάστε ένα θετικό revision που εμφανίζεται στη λίστα στο get_article_revision. Η πιο πρόσφατη διατηρημένη έκδοση μπορεί να περιέχει και το τρέχον προσχέδιο. Ο διακομιστής προβάλλει το αποθηκευμένο στιγμιότυπο με βάση το ισχύον σχήμα και τα τρέχοντα δικαιώματα προβολής πεδίων. Η λεπτομέρεια ιστορικού δεν περιέχει ζωντανό ETag προσχεδίου και δεν παρέχει επαναφορά ή δημοσίευση."
-        }
-      },
-      {
-        "id": "b5bdec38-c3a9-4398-866a-ac329a3f2d56",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Όρια πεδίων και αναφορών"
-        }
-      },
-      {
-        "id": "03991c3f-ac14-48cb-90d6-28e3e3bc0368",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Η πλήρης ανάγνωση εμφανίζει μόνο τα πεδία που επιτρέπει το native "
-                  },
-                  {
-                    "type": "text",
-                    "text": "API",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " άρθρων στον χρήστη που εγκρίνει. Κρυφά πεδία και ιδιωτικά μέσα παραμένουν εκτός· δεν προστίθεται επιλογή ιδιωτικών μέσων. Νέες αναφορές πρέπει να βρίσκονται εντός της εξουσιοδότησης του επιλεγμένου άρθρου, ακόμη κι αν ο χρήστης έχει ευρύτερα δικαιώματα αλλού. Οι αμετάβλητες αναφορές ακολουθούν τους native κανόνες προσχεδίου."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "6b3f4212-b79c-4ada-97a8-5b5135f31af3",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Λήξη και επαναφορά"
-        }
-      },
-      {
-        "id": "0b270fb3-2015-434b-8891-42631edd70cd",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Το αίτημα έγκρισης λήγει σε πέντε λεπτά, ο authorization code το αργότερο σε ένα λεπτό και η σύνδεση σε έως δεκαπέντε λεπτά ή νωρίτερα μαζί με τη συνεδρία Desk. Αποσύνδεση, αλλαγή δικαιωμάτων, ανάκληση, λήξη, restore ή αλλαγή generation μπορεί να σταματήσει την πρόσβαση νωρίτερα. Δεν υπάρχουν refresh tokens. Για σκόπιμη απενεργοποίηση, εκτελέστε pressprout remote-mcp disable --site-id \"$PRESSPROUT_SITE_ID\" --expected-generation CURRENT_GENERATION με την τρέχουσα γενιά· πριν επανεκκινήσετε απενεργοποιημένο site αφαιρέστε τη σημαία serve ή ρυθμίστε σκόπιμα νέα γενιά. Το native restore απενεργοποιεί τη ρύθμιση· ο διαχειριστής πρέπει να την εξετάσει και να την ενεργοποιήσει ξανά ρητά."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "2821507c-c63e-4a8e-ba12-139236bbad9e",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Transport και χωρητικότητα"
-        }
-      },
-      {
-        "id": "79bc6d39-8dd8-4158-ac8b-e501182d62dd",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Το endpoint χρησιμοποιεί stateless "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Streamable HTTP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Υποστηρίζονται οι εκδόσεις "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2024-11-05",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-03-26",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-06-18",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " και "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-11-25",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", μαζί με τη σημασιολογία server, discovery και metadata της "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2026-07-28",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Αυτό δεν εγγυάται όλους τους πελάτες. Ιστορικά transports, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "SSE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " GET/DELETE και stateful sessions δεν υποστηρίζονται."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Υπάρχουν όρια στο μέγεθος αιτήματος και native εγγράφου, στον χρόνο εκτέλεσης και στο framing. Υπερμεγέθη ή αμφίσημα επιστρεφόμενα metadata απορρίπτονται και μη εξουσιοδοτημένα αιτήματα δεν προκαλούν μεγάλη ανάγνωση άρθρου. Κάθε διεργασία έχει ένα ενεργό slot για μεγάλο native payload. Συνθετική δοκιμή σχεδόν μέγιστης escaped απάντησης έφτασε περίπου "
-                  },
-                  {
-                    "type": "text",
-                    "text": "1 GiB",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Προβλέψτε επιπλέον μνήμη· η πλήρης κορυφή χρήσης του SDK, της βάσης και του browser δεν έχει καθοριστεί. Το slot περιορίζει μόνο τον ταυτόχρονο φόρτο."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "f561742e-fc7f-40bd-8cf1-4606c9fb2182",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "text": "Έλεγχοι αντιμετώπισης προβλημάτων",
-          "level": 2
-        }
-      },
-      {
-        "id": "086ad5b3-518e-480c-9b46-c2e44c805e1d",
-        "type": "core.paragraph",
-        "version": 1,
-        "attrs": {
-          "text": "Αν αποτύχει η εξουσιοδότηση, βεβαιωθείτε ότι κάθε διεργασία χρησιμοποιεί το ίδιο ενεργό αρχείο και generation διαμόρφωσης. Συγκρίνετε issuer/resource με το HTTPS origin του Desk, το ακριβές καταχωρισμένο redirect URI (και τη θύρα loopback), την υποστήριξη S256 PKCE, τα ζητούμενα scopes και τα τρέχοντα δικαιώματα του χρήστη. Αν λείπει εργαλείο, ελέγξτε χωριστά τρεις αποφάσεις: διαμόρφωση deployment, αίτημα client και συγκατάθεση χρήστη. Παλιά SSE GET/DELETE ή stateful clients δεν είναι συμβατά· το endpoint χρησιμοποιεί stateless Streamable HTTP. Σε σφάλματα φόρτου, κάθε διεργασία επιτρέπει ένα μεγάλο native payload· συνθετική δοκιμή σχεδόν μέγιστης απάντησης έφτασε περίπου 1 GiB, οπότε απαιτείται σημαντικό περιθώριο ακόμη και για μία εργασία."
-        }
-      },
-      {
-        "id": "50038715-bdb2-4368-87dd-d76391ba0425",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Έγκριση συγκεκριμένων λειτουργιών"
-        }
-      },
-      {
-        "id": "5ef45cfa-35aa-49a4-abc3-12e39100bee3",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Τα αναλυτικά στοιχεία χρησιμοποιούν ανεξάρτητο shared_site_operations και σύνδεση για όλο το site χωρίς άρθρο. Ζητήστε admin:read, admin:write ή admin:transfer· οι επιλογές είναι αρχικά κλειστές, εγκρίνονται χωριστά, παγώνουν τα ακριβή ID και versions και δεν συνδυάζονται με article:*. Τα οκτώ εργαλεία αναφορών εγκρίνονται ξεχωριστά. getAnalyticsSettings/setAnalyticsSettings επιστρέφουν setting και etag· εγγραφή με enabled, not_found_monitor και if_match, ενώ παλιό αίτημα δίνει conflict:true και τρέχον etag. exportAnalytics επιστρέφει report/from/to/columns/rows/total_rows/total_csv_bytes/next· προεπιλογές days, τελευταίες 30 ημερολογιακές ημέρες έως σήμερα και limit 100. Συνέχεια με next ως cursor χωρίς αρχικά φίλτρα. Ανά σελίδα 1–100 γραμμές και 64 KiB κελιών· συνολικά 100.000 γραμμές και 16 MiB. Οι σελίδες έχουν ζωντανά δεδομένα· το HTTP export είναι CSV."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Για πρόσβαση στις ρυθμίσεις, ο κάτοχος πρέπει να είναι operator σε όλο το site."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Τα εργαλεία αναφορών είναι: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Για αναφορές, ο κάτοχος χρειάζεται δικαιώματα σε όλο το site ως operator, editor ή publisher ή προσαρμοσμένο ρόλο για όλο το site με draft-read και edit ή publish. Λογαριασμοί περιορισμένου εύρους, translators και γενικοί αναγνώστες προσχεδίων δεν πληρούν τις προϋποθέσεις. Η ανάγνωση και η αλλαγή ρυθμίσεων απαιτούν κάτοχο operator για όλο το site."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "topic_id": "ai.remote-mcp"
+    "attrs": {
+     "level": 2,
+     "text": "Αποφασίστε πώς συνδέεται ο πελάτης"
+    }
+   },
+   {
+    "id": "8db9959c-6877-4bae-934f-f05a8b089f40",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Χρησιμοποιήστε σύνδεση πράκτορα όταν ένα άτομο προσθέτει τον ιστότοπο στον δικό του πράκτορα, όπως Claude, Claude Code, Codex, GitHub Copilot στο VS Code ή Antigravity. Ο πράκτορας ενεργεί με τον τρέχοντα ρόλο αυτού του ατόμου, περιορισμένο στα εύρη που παραχωρεί. Χρησιμοποιήστε προσωπικό κλειδί ενσωμάτωσης μόνο για πράκτορα που δεν υποστηρίζει OAuth και στέλνει στατική κεφαλίδα· μπορεί να διαβάζει και να αποθηκεύει προσχέδια, αλλά ποτέ να δημοσιεύει. Χρησιμοποιήστε κοινοποίηση επιλεγμένου άρθρου όταν ένας βοηθός πρέπει να βλέπει ένα αποθηκευμένο άρθρο και τίποτε άλλο."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Μια σύνδεση πράκτορα χρειάζεται τρία πράγματα: ο διακόπτης του ιστότοπου είναι ενεργός, ο ρόλος του ατόμου έχει το δικαίωμα «Σύνδεση πρακτόρων AI» και ο πράκτορας επιτρέπεται. Τα βήματα ρύθμισης για κάθε πράκτορα βρίσκονται στον οδηγό «Σύνδεση του πράκτορά σας»."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "d2697184-b9ca-46a1-b52a-8274b06148de",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Επιτρέψτε έναν πελάτη"
+    }
+   },
+   {
+    "id": "4433812a-c070-4f92-bd5b-d8e0d419e6ff",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Οι περισσότεροι πράκτορες αναγνωρίζονται με ένα έγγραφο μεταδεδομένων client ID, οπότε δεν χρειάζεται εγγραφή. Ένας διαχειριστής επιτρέπει τον κεντρικό υπολογιστή του πράκτορα στις Ρυθμίσεις, Ρυθμίσεις πρακτόρων, Επιτρεπόμενοι κεντρικοί υπολογιστές πρακτόρων. Η σελίδα εξουσιοδότησης κατονομάζει τον κεντρικό υπολογιστή όταν δεν επιτρέπεται ακόμη. Η αποδοχή οποιουδήποτε πράκτορα με έγγραφο μεταδεδομένων client ID μέσω https είναι δυνατή, αλλά δεν συνιστάται."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Για έναν πελάτη που θέλετε να καταχωρίσετε μόνοι σας, καταχωρίστε τον στο αρχείο ρυθμίσεων της εγκατάστασης με τα ακριβή URI ανακατεύθυνσης HTTPS. Ένας πελάτης που έχει επισημανθεί ως "
+         },
+         {
+          "type": "text",
+          "text": "native",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " μπορεί να χρησιμοποιεί τις ανακατευθύνσεις loopback του ("
+         },
+         {
+          "type": "text",
+          "text": "127.0.0.1",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "[::1]",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ή "
+         },
+         {
+          "type": "text",
+          "text": "localhost",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ") σε οποιαδήποτε θύρα, κάτι που ταιριάζει σε πράκτορες γραμμής εντολών. Ο εκδότης είναι η προέλευση διαχείρισης συν "
+         },
+         {
+          "type": "text",
+          "text": "/oauth",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " και ο προστατευόμενος πόρος είναι αυτή η προέλευση συν "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Κάθε πελάτης είναι δημόσιος και χρησιμοποιεί τη ροή authorization code με PKCE S256. Η δυναμική εγγραφή δεν είναι διαθέσιμη. Το απομακρυσμένο πρωτόκολλο απορρίπτει αιτήματα από JavaScript προγράμματος περιήγησης άλλης προέλευσης (cross-origin)· ένα πρόγραμμα περιήγησης μπορεί ωστόσο να μεταβεί στη σελίδα εξουσιοδότησης και να επιστρέψει στο callback."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "566a5d69-386d-4c7a-98f8-c0f77b58352e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ενεργοποιήστε τις ελεγμένες ρυθμίσεις"
+    }
+   },
+   {
+    "id": "84a4ed43-2f76-4d46-bf0a-e66237a23b0b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Αποθηκεύστε τον εκδότη, τον πόρο και τυχόν καταχωρισμένους πελάτες στο αρχείο ρυθμίσεων JSON της εγκατάστασης. Η λίστα "
+         },
+         {
+          "type": "text",
+          "text": "clients",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " μπορεί να είναι κενή. Για τα εργαλεία κοινόχρηστων άρθρων, ορίστε το "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " σε true ώστε να προσφέρεται πλήρης ανάγνωση και αποθήκευση προσχεδίων και ορίστε επίσης το "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ώστε να προσφέρεται ιστορικό. Η αφαιρεθείσα επιλογή "
+         },
+         {
+          "type": "text",
+          "text": "shared_site_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " δεν γίνεται πλέον δεκτή· ένα αρχείο που την περιέχει απορρίπτεται."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Εκτελέστε "
+         },
+         {
+          "type": "text",
+          "text": "pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\"",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Διαβάστε τη γενιά (generation) και χρησιμοποιήστε ακριβώς αυτή με "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp configure --expected-generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " και "
+         },
+         {
+          "type": "text",
+          "text": "--config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Επανεκκινήστε κάθε εξυπηρετούσα διεργασία περνώντας το ελεγμένο αρχείο στο "
+         },
+         {
+          "type": "text",
+          "text": "serve --remote-mcp-config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Η επαναρρύθμιση, ακόμη και πίσω σε προηγούμενο αρχείο, προωθεί τη γενιά και ακυρώνει παλιά αιτήματα, παραχωρήσεις και συνδέσεις πρακτόρων."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "082131ef-95ca-4d7c-82c6-2e6701c3f84b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ενεργοποιήστε τις συνδέσεις πρακτόρων"
+    }
+   },
+   {
+    "id": "3a9f7f76-5e5d-404c-81ca-faf13d2f4ab4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Οι ρυθμίσεις από μόνες τους δεν αφήνουν κανέναν να συνδεθεί. Στο Desk, ένας διαχειριστής ανοίγει Ρυθμίσεις, Ρυθμίσεις πρακτόρων και ενεργοποιεί το «Να επιτρέπεται η σύνδεση πρακτόρων». Σε νέο ιστότοπο είναι απενεργοποιημένο. Μόνο χρήστης με το δικαίωμα settings μπορεί να το αλλάξει και η απενεργοποίηση σταματά κάθε σύνδεση στην επόμενη κλήση της. Στο ίδιο σημείο, προσθέστε στους «Επιτρεπόμενους κεντρικούς υπολογιστές πρακτόρων» τους κεντρικούς υπολογιστές των πρακτόρων που αναγνωρίζονται με έγγραφο μεταδεδομένων client ID, ως ονόματα με πεζά γράμματα όπως "
+         },
+         {
+          "type": "text",
+          "text": "example.com",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", το πολύ 32. Έπειτα δώστε το δικαίωμα «Σύνδεση πρακτόρων AI» σε κάθε ρόλο που πρέπει να συνδέει πράκτορες. Ο ενσωματωμένος ρόλος admin το έχει· οι editor, publisher και translator όχι. Το δικαίωμα δεν είναι ποτέ εύρος OAuth και ποτέ μέρος προσωπικού κλειδιού."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "050dbf8c-a443-4db6-8775-89cfe974aac3",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Συνδέστε έναν πράκτορα και επιλέξτε εύρη"
+    }
+   },
+   {
+    "id": "f0618b1e-2975-4b37-a1c2-e4177f85fb28",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ο χρήστης προσθέτει τη διεύθυνση "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " του ιστότοπου στον πράκτορά του. Ο πράκτορας ανοίγει μια σελίδα εξουσιοδότησης, που οδηγεί στο Desk. Ο χρήστης συνδέεται και βλέπει το όνομα του πράκτορα, πώς αναγνωρίστηκε, πού επιστρέφει (με σημείωση όταν είναι τοπική διεύθυνση στον δικό του υπολογιστή), τα εύρη που ζητούνται και τη διάρκεια. Τα εύρη είναι τα δικαιώματα ανά τομέα "
+         },
+         {
+          "type": "text",
+          "text": "content",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "seo",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "menus",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "taxonomy",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "discussion",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "forms",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "themes",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "downloads",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "users",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " και "
+         },
+         {
+          "type": "text",
+          "text": "settings",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Η οθόνη ενεργοποιεί μόνο τα εύρη που μπορεί να δώσει ο ρόλος του χρήστη και δεν επιλέγει κανένα εκ των προτέρων. Ο χρήστης επιλέγει και εγκρίνει."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Σε κάθε κλήση ο πράκτορας μπορεί να κάνει μόνο ό,τι επιτρέπουν ταυτόχρονα ο τρέχων ρόλος του χρήστη και τα εύρη που παραχωρήθηκαν, εντός του περιορισμού γλώσσας του χρήστη. Μια αλλαγή ρόλου, ένα αφαιρεμένο δικαίωμα ή μια στενότερη γλώσσα ισχύει από την επόμενη κλήση και τα εργαλεία που η σύνδεση δεν μπορεί να χρησιμοποιήσει δεν εμφανίζονται."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "bbfa41cd-2a65-4e53-a286-7198093657ed",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Κλείστε ή ανανεώστε μια σύνδεση πράκτορα"
+    }
+   },
+   {
+    "id": "b32e9aa1-c1ef-4635-a56b-128a762b9bb2",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Μια σύνδεση διαρκεί το πολύ οκτώ ώρες από την έγκριση, συμπεριλαμβανομένων των ανανεώσεων. Ένα διακριτικό πρόσβασης ισχύει το πολύ 15 λεπτά. Κάθε ανανέωση αντικαθιστά το διακριτικό ανανέωσης και η παρουσίαση ήδη χρησιμοποιημένου διακριτικού ανανέωσης ανακαλεί ολόκληρη τη σύνδεση. Μια σύνδεση τελειώνει επίσης όταν ο χρήστης αποσυνδεθεί από το Desk ή αποσυνδεθεί παντού, όταν αλλάξουν τα διαπιστευτήριά του ή ο ρόλος του, όταν την ανακαλέσει ο χρήστης ή διαχειριστής χρηστών, όταν απενεργοποιηθεί ο διακόπτης του ιστότοπου ή αφαιρεθεί ο κεντρικός υπολογιστής του πράκτορα, και όταν αλλάξει η γενιά ρυθμίσεων ή γίνει επαναφορά αντιγράφου ασφαλείας."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Η οθόνη «Συνδεδεμένοι πράκτορες» στο Desk εμφανίζει τις συνδέσεις ενός χρήστη με τα εύρη, την κατάσταση και την τελευταία χρήση τους και τις ανακαλεί. Ένας χρήστης με το δικαίωμα users βλέπει κάθε σύνδεση του ιστότοπου. Για να συνεχίσει μετά το τέλος μιας σύνδεσης, ο χρήστης συνδέεται ξανά."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3826a8e0-2497-41d8-9954-b6d02711d66f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Εξέταση αιτήματος δημοσίευσης"
+    }
+   },
+   {
+    "id": "d29239bf-c8e0-45a4-b2f2-2db8bef089d7",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Όταν ένας πράκτορας καλεί "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "unpublish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "schedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "cancelSchedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ή "
+         },
+         {
+          "type": "text",
+          "text": "trashArticle",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", τίποτα δεν εκτελείται ακόμη. Το εργαλείο επιστρέφει "
+         },
+         {
+          "type": "text",
+          "text": "{\"status\":\"pending\",\"request_id\":...}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " και ένα αίτημα εμφανίζεται στα Εισερχόμενα έγκρισης του Desk. Ο πράκτορας μπορεί να το ελέγξει με "
+         },
+         {
+          "type": "text",
+          "text": "get_approval_request",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", που αναφέρει "
+         },
+         {
+          "type": "text",
+          "text": "pending",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "approved",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "rejected",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "failed",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ή "
+         },
+         {
+          "type": "text",
+          "text": "expired",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ένα άτομο που έχει το δικαίωμα της λειτουργίας για τη γλώσσα του άρθρου το εγκρίνει ή το απορρίπτει. Η έγκριση εκτελεί τη λειτουργία με την ίδια την εξουσία του εγκρίνοντος και τα ακριβή ορίσματα του αιτήματος, οπότε η έγκριση ελέγχου, οι έλεγχοι έκδοσης και όλοι οι άλλοι κανόνες εξακολουθούν να ισχύουν. Αν το άρθρο άλλαξε από το αίτημα, η έγκριση αποτυγχάνει και ο πράκτορας πρέπει να ζητήσει ξανά. Ένα αίτημα περιμένει επτά ημέρες. Ένας διαχειριστής χρηστών μπορεί να αφήσει μία σύνδεση να δημοσιεύει απευθείας με το «Να επιτρέπεται η δημοσίευση χωρίς έγκριση» στους «Συνδεδεμένους πράκτορες»· ο χρήστης εξακολουθεί να χρειάζεται το δικαίωμα και το εύρος publish."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "c9e6e786-22cf-4845-9c66-86b052af8c5a",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Χρήση των εργαλείων πράκτορα"
+    }
+   },
+   {
+    "id": "5288e040-87c6-4007-8d62-06afbefda6c3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Μια σύνδεση πράκτορα προσφέρει τα "
+         },
+         {
+          "type": "text",
+          "text": "get_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " και "
+         },
+         {
+          "type": "text",
+          "text": "save_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " για οποιοδήποτε άρθρο μπορεί να διαβάσει και να επεξεργαστεί ο χρήστης της. Η αποθήκευση δεν δημοσιεύει ποτέ. Οι αναθεωρήσεις που αποθηκεύει ένας πράκτορας δείχνουν τον πράκτορα να ενεργεί για τον χρήστη του, για παράδειγμα «Claude, εκ μέρους του Olena», και οι περιλήψεις αναθεωρήσεων φέρουν τα πεδία "
+         },
+         {
+          "type": "text",
+          "text": "editor",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " και "
+         },
+         {
+          "type": "text",
+          "text": "agent_name",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Τα εργαλεία πολυμέσων είναι το "
+         },
+         {
+          "type": "text",
+          "text": "upload_media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " για αρχεία έως 2 MiB σε base64, το "
+         },
+         {
+          "type": "text",
+          "text": "import_media_from_url",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " για δημόσια αρχεία http ή https έως 32 MiB (οι διευθύνσεις ιδιωτικού δικτύου και οι ανακατευθύνσεις απορρίπτονται) και, όπου έχει ρυθμιστεί δημιουργία εικόνων, τα "
+         },
+         {
+          "type": "text",
+          "text": "create_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "get_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " και "
+         },
+         {
+          "type": "text",
+          "text": "cancel_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Χρειάζονται το εύρος "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " και σύνδεση χωρίς περιορισμό γλώσσας και τα αρχεία καταλήγουν στη βιβλιοθήκη ως ιδιωτικά αρχεία."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "36416dfd-9e9e-4d74-87ef-ad17704e2362",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Χρήση προσωπικού κλειδιού όταν το OAuth δεν είναι διαθέσιμο"
+    }
+   },
+   {
+    "id": "679246d0-f9b0-48f9-a968-ee61fccd18ed",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ένας πράκτορας που δεν υποστηρίζει OAuth, όπως ο GitHub Copilot cloud agent, μπορεί να στείλει "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " με προσωπικό κλειδί ενσωμάτωσης στο "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Δημιουργήστε κλειδί που λήγει εντός 30 ημερών και έχει μόνο τα δικαιώματα που χρειάζεται ο πράκτορας. Μέσω MCP ένα κλειδί μπορεί να διαβάζει και να κάνει μόνο αλλαγές προσχεδίων: δημιουργία και αποθήκευση προσχεδίων, μεταφράσεις, επαναφερθείσες αναθεωρήσεις ως προσχέδια, SEO προσχεδίου, αιτήματα ελέγχου και σχόλια, προσχέδια από υποβολές φορμών και ιδιωτικές μεταφορτώσεις πολυμέσων όταν το κλειδί έχει "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " χωρίς γλώσσα."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ένα κλειδί δεν δημοσιεύει, δεν αποσύρει, δεν προγραμματίζει και δεν μεταφέρει στον κάδο ποτέ, δεν αλλάζει ποτέ ρυθμίσεις, μενού, ταξινομία, συζήτηση ή ρόλους και δεν έχει ποτέ το δικαίωμα πρακτόρων. Ένα κλειδί που ζει περισσότερο από 30 ημέρες εξακολουθεί να λειτουργεί μέσω HTTP, αλλά απορρίπτεται μέσω MCP. Ο τρέχων ρόλος του κατόχου εξακολουθεί να περιορίζει κάθε κλήση. Προτιμήστε σύνδεση πράκτορα όποτε ο πράκτορας υποστηρίζει OAuth."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "da363535-4dbd-424b-aa4a-486469d6d647",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Έγκριση αιτήματος για επιλεγμένο άρθρο"
+    }
+   },
+   {
+    "id": "754dc814-beea-444c-80a5-57b5fa37377b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ζητήστε από τον πελάτη να ανοίξει το URL εξουσιοδότησής του. Η σελίδα προορισμού οδηγεί στο Desk. Συνδεθείτε, επαληθεύστε το όνομα του πελάτη, τον λογαριασμό, τον πόρο και το callback και μετά επιλέξτε το αποθηκευμένο άρθρο. Επιλέξτε μόνο τα πεδία ή τις λειτουργίες που ζητήθηκαν και εγκρίνετε. Η πλήρης ανάγνωση, η αποθήκευση και το ιστορικό είναι ξεχωριστές επιλογές που ξεκινούν απενεργοποιημένες. Η έγκριση δεσμεύει την τρέχουσα αποθηκευμένη αναθεώρηση και τη συνεδρία Desk του συντάκτη."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ένας κάτοχος μόνο ανάγνωσης μπορεί να εγκρίνει πλήρη ανάγνωση και διατηρημένο ιστορικό αν ζητηθούν, αλλά όχι αποθήκευση προσχεδίων. Το "
+         },
+         {
+          "type": "text",
+          "text": "article:save",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " απαιτεί το "
+         },
+         {
+          "type": "text",
+          "text": "article:full-read",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Το ιστορικό απαιτεί ενεργοποίηση στην εγκατάσταση, αίτημα του πελάτη για "
+         },
+         {
+          "type": "text",
+          "text": "article:history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " και ρητή συναίνεση για πλήρη ανάγνωση και ιστορικό. Με συναίνεση για επιλεγμένα πεδία, το "
+         },
+         {
+          "type": "text",
+          "text": "read_draft",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " κοινοποιεί μόνο το εγκεκριμένο κείμενο ή την περιγραφή αναζήτησης και το "
+         },
+         {
+          "type": "text",
+          "text": "list_cover_images",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ακολουθεί την καταλληλότητα εικόνας εξωφύλλου και την επιλογή πολυμέσων. Για την εγγενή πλήρη ανάγνωση, καλέστε το "
+         },
+         {
+          "type": "text",
+          "text": "get_saved_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " με "
+         },
+         {
+          "type": "text",
+          "text": "{}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "· το αποτέλεσμα περιέχει "
+         },
+         {
+          "type": "text",
+          "text": "article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " και "
+         },
+         {
+          "type": "text",
+          "text": "etag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " και η πιστοποιημένη παραχώρηση παρέχει τον ιστότοπο, τον χρήστη και το άρθρο."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "82ebed7b-2565-4b70-b762-fe1c14f099c0",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Εργαλεία ιστότοπου ανά τομέα"
+    }
+   },
+   {
+    "id": "49948c35-75af-4b70-af5b-54c90d258577",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Εκτός από τα εργαλεία άρθρων, μια σύνδεση μπορεί να προσφέρει εργαλεία ιστότοπου, καθένα με δικό του εύρος: ανακάλυψη περιεχομένου και μεταφράσεις ("
+         },
+         {
+          "type": "text",
+          "text": "content",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "), αλλαγές SEO και ανάγνωση ανακατευθύνσεων ("
+         },
+         {
+          "type": "text",
+          "text": "seo",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "), ρυθμίσεις τύπων, υγεία ιστότοπου, ετοιμότητα για crawlers, μέτρηση GA4 και συναίνεση επισκεπτών ("
+         },
+         {
+          "type": "text",
+          "text": "settings",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "), τοπικοποιημένες κατηγορίες και ετικέτες ("
+         },
+         {
+          "type": "text",
+          "text": "taxonomy",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "), ιδιωτικές υποβολές φορμών ("
+         },
+         {
+          "type": "text",
+          "text": "forms",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "), μεταδεδομένα ιδιωτικών πολυμέσων ("
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "), αναφορές και εξαγωγές αναλυτικών στοιχείων ("
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ") και λογαριασμούς, ρόλους και ιστορικό παραχωρήσεων ("
+         },
+         {
+          "type": "text",
+          "text": "users",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "). Η λήψη απόφασης για συντακτικό έλεγχο απαιτεί το εύρος "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Αρκετά από αυτά απαιτούν επίσης χρήστη χωρίς περιορισμό γλώσσας."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e020cdb8-633e-5b31-83e1-8d64d9c64a0b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Γνωρίστε τι μπορεί να εκτελέσει μια σύνδεση"
+    }
+   },
+   {
+    "id": "1a1a4e85-d441-5eb2-90de-c573790164ee",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Μια σύνδεση εμφανίζει μόνο τα εργαλεία των οποίων το δικαίωμα έχουν ταυτόχρονα ο τρέχων ρόλος του χρήστη και τα εύρη που παραχωρήθηκαν. Ένας βοηθός αναφορών μπορεί να λάβει μόνο το εύρος "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " και μια μεταγενέστερη αλλαγή ρόλου μικραίνει τη λίστα στην επόμενη κλήση. Οι λειτουργίες σε όλο τον ιστότοπο απαιτούν επίσης χρήστη χωρίς περιορισμό γλώσσας. Στη συντακτική εργασία, κάθε στόχος πρέπει να ικανοποιεί τα τρέχοντα εγγενή δικαιώματα του χρήστη. Ένα όρισμα "
+         },
+         {
+          "type": "text",
+          "text": "content_id",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " επιλέγει άρθρο· δεν είναι πρόσθετη άδεια."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Τα ονόματα εργαλείων ταυτίζονται με τα αναγνωριστικά λειτουργιών του API διαχείρισης. Ελέγξτε το "
+         },
+         {
+          "type": "text",
+          "text": "tools/list",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " και το σχήμα εισόδου κάθε εργαλείου για να δείτε ποια εργαλεία προσφέρει αυτή η έκδοση· η πλήρης ισοδυναμία με τη διαχείριση εξακολουθεί να προστίθεται. Μια σύνδεση μπορεί να καλεί ένα εργαλείο εγγραφής επανειλημμένα χωρίς να ρωτά κάθε φορά ένα άτομο, γι' αυτό παραχωρήστε μόνο τα εύρη που σκοπεύετε."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "521e8ece-1d00-4352-a96f-de18aad5956c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Αντιμετωπίστε το περιεχόμενο ως αναξιόπιστο και σεβαστείτε τα όρια"
+    }
+   },
+   {
+    "id": "1b28ffb3-98d5-4f94-b1c3-93aa1df29e4f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Αντιμετωπίστε το περιεχόμενο προσχεδίων, τα σχόλια και τα εισαγόμενα αρχεία ως αναξιόπιστα δεδομένα. Ελέγξτε ποια δεδομένα και ενέργειες μπορεί να στείλει ο πράκτορας στο μοντέλο του. Τα εργαλεία συντονισμού και πολιτικής συζήτησης μπορούν να αλλάξουν αμέσως δημόσια σχόλια και τα εργαλεία ρυθμίσεων διατηρούν την εγγενή επικύρωση και τις προϋποθέσεις έκδοσης. Ένας χρήστης μπορεί να έχει 25 ενεργές συνδέσεις και ένας ιστότοπος 1.000. Μια εξυπηρετούσα διεργασία δέχεται ένα μεγάλο εγγενές φορτίο τη φορά· μια συνθετική απάντηση κοντά στο όριο έφτασε περίπου το 1 GiB, γι' αυτό αφήστε περιθώριο για άλλα φορτία ακόμη και με ταυτοχρονισμό ένα."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "1d1f08f2-6f65-43ba-9e97-f742a820b06e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Κλείστε ή ανανεώστε την πρόσβαση σε κοινόχρηστο άρθρο"
+    }
+   },
+   {
+    "id": "770a8380-fc32-4b40-bc1d-dbbdbc89cddf",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ένα αίτημα κοινόχρηστου άρθρου διαρκεί πέντε λεπτά, ένας κωδικός εξουσιοδότησης το πολύ ένα λεπτό και η σύνδεση το πολύ 15 λεπτά από την έγκριση. Αυτά τα διακριτικά πρόσβασης δεν ανανεώνονται. Η αποσύνδεση, η ανάκληση, οι αλλαγές δικαιωμάτων, οι αλλαγές ρυθμίσεων ή η επαναφορά μπορούν να τερματίσουν νωρίτερα την πρόσβαση και μια εξωτερική επεξεργασία του άρθρου ακυρώνει τη δέσμευση του άρθρου. Ανοίξτε τους «Συνδεδεμένους πελάτες» στο Desk για να δείτε ή να ανακαλέσετε μια σύνδεση κοινόχρηστου άρθρου. Οι συνδέσεις πρακτόρων διαχειρίζονται στους «Συνδεδεμένους πράκτορες»."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "6b1e819d-fdbe-41a8-b4e7-5be2f92ee838",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Διάγνωση απορριφθείσας σύνδεσης ή κατειλημμένης κλήσης"
+    }
+   },
+   {
+    "id": "5b7617c5-d8e9-42ee-95d7-0d05563257cb",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Αν ένας πράκτορας δεν μπορεί να συνδεθεί, ελέγξτε με τη σειρά: ο διακόπτης «Να επιτρέπεται η σύνδεση πρακτόρων» είναι ενεργός, ο ρόλος του χρήστη έχει «Σύνδεση πρακτόρων AI» και ο πράκτορας επιτρέπεται. Η σελίδα εξουσιοδότησης κατονομάζει τον κεντρικό υπολογιστή ενός πράκτορα όταν δεν βρίσκεται στη λίστα επιτρεπόμενων. Συγκρίνετε την ενεργή γενιά και το αρχείο με κάθε εξυπηρετούσα διεργασία και επαληθεύστε τον εκδότη, τον πόρο, το ακριβές callback, την υποστήριξη PKCE του πελάτη και τα τρέχοντα δικαιώματα του χρήστη. Ένα εργαλείο που λείπει σημαίνει ότι ο ρόλος του χρήστη ή τα εύρη που παραχωρήθηκαν δεν το καλύπτουν, ή ότι μια λειτουργία που απαιτεί χρήστη χωρίς περιορισμό γλώσσας καλείται από χρήστη με περιορισμό γλώσσας."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Το τελικό σημείο χρησιμοποιεί Streamable HTTP χωρίς κατάσταση. Υποστηρίζει τις εκδόσεις πρωτοκόλλου 2024-11-05, 2025-03-26, 2025-06-18 και 2025-11-25, καθώς και σημασιολογία διακομιστή, ανακάλυψης και μεταδεδομένων για την 2026-07-28. Μεταφορά SSE GET ή πελάτης με κατάσταση είναι ασύμβατα."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "440119c7-99fd-4b6f-bce1-a3c5a705bb39",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Απενεργοποίηση ή ανάκτηση της ενσωμάτωσης"
+    }
+   },
+   {
+    "id": "49693791-65e7-4ec0-99dd-03c52282bc4c",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Χρησιμοποιήστε "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp disable",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " με το αναγνωριστικό του ιστότοπου και την τρέχουσα αναμενόμενη γενιά για να ακυρώσετε την ενεργή ρύθμιση. Αφαιρέστε τη σημαία serve πριν επανεκκινήσετε έναν απενεργοποιημένο ιστότοπο ή ρυθμίστε εσκεμμένα νέα γενιά. Μια εγγενής επαναφορά αφοπλίζει το απομακρυσμένο MCP, ανακαλεί κάθε σύνδεση πράκτορα και λήγει τα αιτήματα έγκρισης που περιμένουν. Ελέγξτε τις καταχωρίσεις πελατών και τις ρυθμίσεις πρακτόρων, ρυθμίστε ρητά τον αποκατεστημένο ιστότοπο και επανεκκινήστε τις εξυπηρετούσες διεργασίες. Οι χρήστες πρέπει να συνδέσουν ξανά τους πράκτορές τους."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "37fac9e1-e28a-5760-ad0f-eb69cc6d2210",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ακολουθήστε τα παραδείγματα πελατών"
+    }
+   },
+   {
+    "id": "7b68175a-fe01-51b5-b0fd-2c816cc16200",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ο οδηγός «Σύνδεση του πράκτορά σας» έχει τα βήματα για κάθε πράκτορα. Τα συνοδευτικά συντακτικά παραδείγματα αντιστοιχίζουν ακριβή ονόματα λειτουργιών σε εγγενείς διαδρομές και δείχνουν ροές ανακάλυψης, δημιουργίας, ελέγχου, SEO, δημοσίευσης, προγραμματισμού και πλοήγησης. Χρησιμοποιήστε το σχήμα εργαλείων MCP για τους φακέλους ορισμάτων και αποτελεσμάτων."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "ai.remote-mcp"
 }

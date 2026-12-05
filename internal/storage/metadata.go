@@ -51,17 +51,17 @@ func (s *Store) readRevision(ctx context.Context, q revisionReader, contentID, t
 	var editor, group, edition, featuredImage uuid.NullUUID
 	var author uuid.NullUUID
 	var published sql.NullTime
-	var overrides sql.NullString
+	var overrides, agent sql.NullString
 	var body, fields []byte
 	var hasTerms bool
 	err := q.QueryRowContext(ctx, s.bind(`SELECT a.schema_version,a.title,a.slug,COALESCE(a.layout_key,''),a.body,a.fields,a.editor_id,a.created_at,i.translation_group_id,e.edition_id,
 		EXISTS (SELECT 1 FROM term_assignments t WHERE t.content_id=a.content_id AND t.revision=a.revision),a.featured_image_version_id,
-		w.author_id,w.source_published_at,a.module_overrides
+		w.author_id,w.source_published_at,a.module_overrides,a.agent_name
 		FROM article_revisions a JOIN content_items i ON i.content_id=a.content_id AND i.type_id=a.type_id
 		LEFT JOIN revision_shared_editions e ON e.content_id=a.content_id AND e.revision=a.revision
 		LEFT JOIN wordpress_revision_attribution w ON w.content_id=a.content_id AND w.revision=a.revision
 		WHERE a.content_id=? AND a.revision=? AND a.type_id=?`), s.id(contentID), revision, s.id(typeID)).
-		Scan(&snap.SchemaVersion, &snap.Title, &snap.Slug, &snap.LayoutKey, &body, &fields, &editor, &snap.CreatedAt, &group, &edition, &hasTerms, &featuredImage, &author, &published, &overrides)
+		Scan(&snap.SchemaVersion, &snap.Title, &snap.Slug, &snap.LayoutKey, &body, &fields, &editor, &snap.CreatedAt, &group, &edition, &hasTerms, &featuredImage, &author, &published, &overrides, &agent)
 	if err == sql.ErrNoRows {
 		return Snapshot{}, ErrNotFound
 	}
@@ -69,6 +69,7 @@ func (s *Store) readRevision(ctx context.Context, q revisionReader, contentID, t
 		return Snapshot{}, err
 	}
 	snap.EditorID = editor.UUID
+	snap.AgentName = agent.String
 	snap.Body = body
 	snap.TranslationGroupID = group.UUID
 	snap.SharedEditionID = edition.UUID

@@ -51,11 +51,11 @@ func parseTaxonomyWrite(raw []byte, op string) (contentservice.TaxonomyWriteInpu
 	}
 	return *in, nil
 }
-func (s *Server) taxonomyWriteTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func (s *Server) taxonomyWriteTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	if op == "deleteTaxonomyTerm" {
 		return s.taxonomyDeleteTool(ctx, remote, req)
 	}
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+	authority, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("Taxonomy operation is unavailable."), nil
 	}

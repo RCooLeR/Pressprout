@@ -204,6 +204,8 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 			more, reportErr := store.PruneNotFound(work, siteID)
 			expired, grantErr := store.CleanupEditorialMCP(work, siteID, grantBatch)
 			expiredRemote, remoteErr := store.CleanupRemoteMCP(work, siteID, grantBatch)
+			expiredAgents, agentErr := store.CleanupAgentConnections(work, siteID, grantBatch)
+			_, requestErr := store.ExpireAgentRequests(work, siteID)
 			moreLimits, limitErr := store.PruneSignInLimits(work, siteID)
 			moreStatistics, statisticsErr := store.PruneAnalytics(work, siteID)
 			// Retained mail data, remembered browsers, security events and
@@ -215,7 +217,7 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 			moreSecurity, securityErr := store.PruneSecurityEvents(work, siteID)
 			moreKeys, keyErr := store.PrunePersonalKeyHistory(work, siteID)
 			cancel()
-			pruneErr := errors.Join(reportErr, grantErr, remoteErr, limitErr, statisticsErr, mailErr, postmarkErr, deviceErr, securityErr, keyErr, consentErr)
+			pruneErr := errors.Join(reportErr, grantErr, remoteErr, agentErr, requestErr, limitErr, statisticsErr, mailErr, postmarkErr, deviceErr, securityErr, keyErr, consentErr)
 			switch {
 			case ctx.Err() != nil:
 				return nil
@@ -225,7 +227,7 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 				}
 				slog.WarnContext(ctx, "could not expire site data", "error", pruneErr)
 				nextPrune = time.Now().Add(time.Minute)
-			case more || expired == grantBatch || expiredRemote >= grantBatch/2 || moreLimits || moreStatistics || moreMail || morePostmark || moreDevices || moreSecurity || moreKeys || moreConsent:
+			case more || expired == grantBatch || expiredRemote >= grantBatch/2 || expiredAgents == grantBatch || moreLimits || moreStatistics || moreMail || morePostmark || moreDevices || moreSecurity || moreKeys || moreConsent:
 				progress = true
 			default:
 				nextPrune = time.Now().Add(10 * time.Minute)

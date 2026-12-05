@@ -38,8 +38,8 @@ func parseRevisionRestoration(raw []byte) (revisionRestorationInput, error) {
 	return *in, nil
 }
 
-func (s *Server) restoreRevisionTool(ctx context.Context, remote storage.RemoteMCPAuthority, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	a, err := s.Store.LookupRemoteMCPOperation(ctx, remote, "restoreRevision")
+func (s *Server) restoreRevisionTool(ctx context.Context, remote caller, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	a, err := s.operation(ctx, remote, "restoreRevision")
 	if err != nil {
 		return toolFailure("Revision restoration is unavailable."), nil
 	}

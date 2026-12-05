@@ -1,561 +1,589 @@
 {
-  "status": "draft",
-  "locale": "fr",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "fr",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "97b11bf8-5be2-5b4e-98a3-fecff56a4a10",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Droits limités pour les articles"
-        }
-      },
-      {
-        "id": "ed1e8b2c-be1b-597b-ba8d-1cacebe2170c",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Pour lire l’article actuel ou ses révisions conservées, la clé sert d’identifiant Bearer ; l’accès à l’historique exige le droit explicite history. Elle ne peut enregistrer un brouillon que si article et save sont autorisés ; cet enregistrement ne publie jamais l’article. Elle ne crée pas de brouillons, ne parcourt pas le registre de contenu, ne lit ni ne sélectionne de médias privés, ne gère pas les clés par API et n’autorise pas MCP. Ce n’est pas un accès administrateur général.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "L’accès aux articles et à leur historique est régi par des autorisations distinctes. Réduire la politique n’ajoute pas history à une ancienne clé article ou save ; créez une nouvelle clé avec history. Une clé limitée à history ne peut ni lire l’article courant par GET ni enregistrer un brouillon par PUT. La dernière révision conservée peut contenir le brouillon courant et reste donc privée.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Ces filtres s’appliquent aux opérations visant un contenu précis : lecture et enregistrement d’articles, historique d’article et modération des commentaires d’un élément donné. Les droits statistiques couvrent tout le site, n’ont pas de filtre de contenu et ne se combinent pas avec des filtres, même dans une clé mixte."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "39cd942c-c09d-5949-92aa-d652f4969f98",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Les droits actuels du propriétaire restent applicables"
-        }
-      },
-      {
-        "id": "6c7736c6-01da-5c76-b1a1-c1ecb47f012c",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Choisissez article, history ou les deux comme opérations de lecture de la clé. Ajoutez save uniquement avec article, car l’enregistrement exige l’accès à l’article. Au moins une opération doit rester activée. Réduire une clé peut retirer des opérations, jamais en ajouter ; créez une autre clé pour élargir l’accès. Chaque requête est vérifiée selon le rôle et les droits actuels du propriétaire ; le schéma, la visibilité des champs, les règles d’édition et la validation native en vigueur continuent de s’appliquer. Les changements pertinents des droits du propriétaire ou de la génération d’identifiants invalident les clés existantes.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Demandez la liste par GET ou HEAD sur /api/v1/content/{id}/revisions et un détail par GET ou HEAD sur /api/v1/content/{id}/revisions/{revision}. before est facultatif mais doit être positif ; limit va de 1 à 100 (20 par défaut). Les résumés sont du plus récent au plus ancien, avec un curseur suivant exclusif ; revision doit être positif. Le serveur renvoie la révision conservée selon son schéma enregistré et les droits actuels du demandeur concernant la visibilité des champs. Les réponses sont privées et sans mise en cache, omettent l’ETag du brouillon courant, et HEAD ne renvoie pas de corps. Ces clés ne peuvent ni restaurer ni publier une révision, ni lire un média privé ou un article référencé.",
-                    "type": "text"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "c4a5c726-a48f-53c9-a410-63a7d671032b",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Filtres pour les opérations liées à un contenu précis"
-        }
-      },
-      {
-        "id": "55797ed7-fdd4-5845-8e7e-564652395891",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Vous pouvez limiter par langue, type de contenu et article. Tout filtre renseigné doit correspondre, en plus des droits actuels du propriétaire. Un champ vide ne donne pas davantage d’accès. Le filtre de type s’applique également aux nouvelles références d’articles et exclut l’ajout d’une section réutilisable d’un autre type."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "e26342f3-a44f-5476-8973-9679b6a5ced9",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Pas d’accès aux médias privés"
-        }
-      },
-      {
-        "id": "95b8f76d-d423-5855-8cfd-9af9dd74dbcc",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "La clé ne peut pas sélectionner une nouvelle version de média privé, même si son propriétaire administre le site, ni lire ou choisir ces médias. Les références existantes inchangées suivent les règles habituelles des brouillons. Toute nouvelle référence doit respecter les filtres applicables. L’enregistrement utilise le JSON d’article existant et ses validations de champs, de mise en page et de version."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "62b7ba8f-d7f2-5c39-9937-21233925ca40",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Le propriétaire gère ses clés dans Desk"
-        }
-      },
-      {
-        "id": "3a19368c-4046-5baf-b17a-6b7808de6ceb",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Dans votre profil Desk, ouvrez la section des clés d’intégration pour consulter ou créer vos clés. Seul le propriétaire peut créer, renouveler ou réduire une clé. Les opérateurs peuvent consulter des métadonnées limitées depuis la fiche utilisateur et révoquer sa clé, mais pas l’émettre, la renouveler ou la réduire. Les actions de gestion exigent une session Desk et la protection CSRF."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "4bc14983-6edd-5532-8b66-32d3568e937f",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Routes de gestion"
-        }
-      },
-      {
-        "id": "d0ac7ba2-db66-5f64-afbb-75aa4d04f489",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Le propriétaire utilise GET et POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", PUT "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/policy",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/rotate",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " et DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Les opérateurs disposent de GET "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " et DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Ces routes exigent une session Desk et n’acceptent pas de clé d’intégration."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "869d14a3-492c-5cc9-a80b-4384b30959b0",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Le secret ne s’affiche qu’une fois"
-        }
-      },
-      {
-        "id": "b8b8d095-e71d-5b38-b3c4-97684a08443a",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Après une création ou un renouvellement réussi, le secret Bearer s’affiche une fois. Les listes ne renvoient ni le secret ni son vérificateur. Format : "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ppk1_<UUID>_<43-character base64url secret>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Conservez-le dans le gestionnaire de secrets côté serveur. Ne le mettez ni dans du code navigateur, des URL, le contrôle de version, des captures d’écran ou des journaux. Un secret perdu ne peut pas être affiché à nouveau."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "fffea1fc-5fa3-5d03-ac8b-35f3074e02d0",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Transport et changements prudents"
-        }
-      },
-      {
-        "id": "503fdf6d-8c77-5c39-b2b9-cd1446286653",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Depuis un serveur, envoyez "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Authorization: Bearer <credential>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " sans en-tête "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ni cookie de session Desk. Les requêtes avec "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ou combinant de manière ambiguë cookie et clé sont refusées. L’origine d’administration configurée doit être en HTTPS ; HTTP n’est admis que pour le développement local explicitement autorisé sur localhost ou loopback. Le renouvellement remplace immédiatement le secret, sans chevauchement, et conserve portée et expiration. Une réduction ne peut qu’enlever des droits. Après 412, rechargez et vérifiez avant de réessayer. Après une réponse perdue, rechargez avant toute autre action. Une modification de clé existante envoie "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " fort avec la version affichée ; une création n’a pas de version antérieure. Le "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " du brouillon envoie "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " avec l’"
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " fort ou la version de contenu actuelle de l’article, pas un identifiant de révision. Après 412, rechargez les métadonnées de la clé avant de la modifier, ou le dernier état de l’article et son "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " avant de réessayer volontairement l’enregistrement."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "a2bcd693-8afc-4bdd-a1d6-a2861a6b4e63",
-        "type": "core.paragraph",
-        "version": 1,
-        "attrs": {
-          "text": "Pour modifier un brouillon, GET /api/v1/content/{id} renvoie l’article actuel, ses données éditables complètes et son ETag fort entre guillemets. Changez le champ voulu, conservez les autres valeurs modifiables — slug, texte, champs, mise en page et références — puis envoyez le brouillon JSON complet avec PUT et cet ETag exact dans If-Match. La réponse identifie la révision enregistrée ; la sélection publique ne change pas. Pour un 412 sur l’article, relisez le brouillon et comparez les changements ; pour un 412 sur la clé, rechargez la liste des clés. Après une réponse perdue, vérifiez d’abord l’état avant de réessayer ; un numéro de révision historique n’est pas une précondition d’écriture actuelle."
-        }
-      },
-      {
-        "id": "bd2ec36c-8f0f-52c7-8629-67b8ded43897",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Expiration, quotas et historique"
-        }
-      },
-      {
-        "id": "daa3df9c-7f98-5510-8e35-90c3bd3fd2f5",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Fixez une expiration explicite au plus 90 jours à l’avance. La limite d’admission est de 25 lignes de clés non révoquées par propriétaire et de 1 000 par site. Les lignes expirées ou invalidées par un changement de génération du propriétaire continuent de compter jusqu’à leur retrait par la maintenance limitée ; l’expiration ne libère donc pas immédiatement de capacité. Le retrait libère uniquement la capacité d’admission, pas celle des lignes conservées : les plafonds sont de 250 par propriétaire et de 10 000 par site jusqu’à la suppression des anciennes lignes par la maintenance. Une ligne révoquée devient supprimable 90 jours après sa révocation ; le nettoyage est progressif et aucune date exacte n’est garantie. La déconnexion Desk ne révoque pas une clé. Les changements de droits, l’expiration et la restauration peuvent l’invalider ; après vérification de la restauration, créez-en une nouvelle. L’audit exclut secrets et articles, peut perdre des événements avant 90 jours sous pression de capacité et n’a pas de vue dans Desk. La dernière utilisation ne prolonge pas la clé."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "6d51025d-39ad-4c55-9566-a3a8fe2e5a24",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Droits statistiques sur tout le site"
-        }
-      },
-      {
-        "id": "71aacf53-2bf0-44de-a089-6bed1d6d8a7c",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "N’accordez que les opérations nécessaires parmi les 11 : getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings et exportAnalytics. Même getAnalyticsArticle exige des droits sur tout le site. Le propriétaire doit être opérateur, éditeur ou publisher sur tout le site, ou avoir un rôle personnalisé avec draft-read et edit ou publish ; un éditeur limité, un traducteur ou un lecteur générique ne suffit pas. Les réglages sont séparés : getAnalyticsSettings lit GET /api/v1/analytics/settings et l’ETag ; setAnalyticsSettings écrit enabled et not_found_monitor avec l’ETag exact dans If-Match. HTTP 409 impose de relire et vérifier. exportAnalytics autorise GET /api/v1/analytics/export.csv, jusqu’à 100 000 lignes et 16 MiB ; le CSV garde ordre et échappement. Les rapports JSON sont limités à 32 MiB."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Pour accéder aux réglages, le propriétaire doit être opérateur sur tout le site."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Les présélections sont résolues, lors de l’émission, en identifiants et versions sémantiques exacts du moment ; la clé les conserve dans operation_versions. La rotation préserve ces versions. Une réduction ne peut ajouter de droits ni élargir les filtres. L’extension ultérieure d’une présélection ou une nouvelle version sémantique n’élargit pas une clé existante ; émettez-en une nouvelle pour ajouter des droits."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "Clés pour articles et statistiques",
-  "topic_id": "api.integration-keys"
+    "attrs": {
+     "level": 2,
+     "text": "Choisir ce que la clé peut faire"
+    }
+   },
+   {
+    "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Une clé personnelle détient un sous-ensemble de vos capacités : les mêmes capacités par domaine que les rôles, comme content, seo, publish, media, analytics ou settings. Choisissez uniquement les domaines dont le service a besoin. Chaque requête exige aussi votre autorisation actuelle : une clé ne peut donc jamais faire plus que votre compte à cet instant."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Chaque opération exige une capacité. La lecture et l’aperçu des brouillons, historique des révisions compris, relèvent de content, SEO ou publication ; l’enregistrement du contenu d’un article exige content. Une clé limitée au SEO lit les brouillons et enregistre les champs SEO, mais ne peut pas enregistrer le contenu d’un article. Choisir des images pendant la rédaction exige media ou la lecture des brouillons. Une clé peut aussi servir un client MCP qui ne gère pas OAuth ; voir Utiliser une clé avec un client MCP."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Limiter la clé à une langue"
+    }
+   },
+   {
+    "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Une clé peut être limitée à une langue. Elle ne détient alors que les capacités utilisées au sein d’une langue : contenu, SEO, publication, discussion et formulaires. Si votre propre autorisation porte sur une langue, celle de la clé doit correspondre."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Les opérations qui concernent tout le site, comme les réglages, les statistiques, les menus et les métadonnées des médias, refusent une clé associée à une langue ; utilisez une clé distincte, sans langue, pour une tâche à l’échelle du site. Créer une traduction écrit dans une autre langue : il faut donc un compte et une clé sans langue."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Émettre la clé depuis la session Desk du propriétaire"
+    }
+   },
+   {
+    "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Choisissez un nom de service reconnaissable, les capacités, une langue facultative et une expiration explicite d’au plus 90 jours. L’émission refuse une capacité que vous ne détenez pas. Créez la clé et transférez l’identifiant à affichage unique directement vers le gestionnaire de secrets côté serveur du service. Seul le propriétaire peut la créer, la réduire ou la renouveler. Un opérateur du site peut consulter des métadonnées limitées et révoquer la clé d’un autre utilisateur depuis l’écran de détail de cet utilisateur."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Lire l’article enregistré et conserver sa version"
+    }
+   },
+   {
+    "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Faites envoyer par le service un seul en-tête "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " dans une requête GET vers "
+         },
+         {
+          "type": "text",
+          "text": "/api/v1/content/{id}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " sur l’origine de Desk. Une réponse réussie contient l’article actuel, les données modifiables projetées et un en-tête "
+         },
+         {
+          "type": "text",
+          "text": "ETag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " fort entre guillemets. Conservez l’article et son ETag issus de la même réponse. HEAD permet de vérifier la version sans recevoir le corps."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Traitez la réponse comme un contenu de brouillon privé. Gardez le secret hors des URL, du code du navigateur, des journaux et des captures de requêtes enregistrées. Le serveur ne conserve qu’un vérificateur. Une fois l’affichage unique fermé, la liste des clés montre des métadonnées et ne permet pas de retrouver l’identifiant."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "988508db-e240-4802-88b0-3b30c1a3e1ac",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Enregistrer une modification de brouillon"
+    }
+   },
+   {
+    "id": "6153db98-8f95-423f-abf8-81aa31066b2a",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Envoyez le JSON de l’article modifié dans une requête PUT, avec l’ETag fort actuel de l’article dans If-Match, et non un identifiant de révision. L’enregistrement utilise la comparaison avec échange natif, la validation actuelle des champs et de la mise en page, ainsi que votre autorité actuelle. Une réponse réussie identifie la révision validée ; un enregistrement périmé renvoie 412 avec la version actuelle. Des identifiants invalides ne reçoivent ni corps de brouillon ni ETag actuel, même pour HEAD ou une erreur."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Conserver les références et consulter les révisions précédentes"
+    }
+   },
+   {
+    "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Un brouillon enregistré peut conserver ses références éligibles inchangées. Une clé ne peut pas sélectionner une nouvelle version de média privé, même si le propriétaire est opérateur du site. La validation native des champs et de la mise en page s’applique toujours. Avec la capacité media, listMedia et listMediaVersions exposent les métadonnées des médias privés, pas les octets des fichiers, les aperçus ni les téléchargements."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Demandez /api/v1/content/{id}/revisions?limit=10 pour obtenir les résumés, du plus récent au plus ancien. Transmettez le next renvoyé à l’appel suivant, comme précédemment. La page par défaut compte 20 éléments et la limite permise va de 1 à 100. Lisez une révision positive listée à /api/v1/content/{id}/revisions/{revision}. Les détails sont privés et ne portent pas d’ETag de brouillon actuel. L’historique n’accorde ni restauration ni accès aux médias ou articles référencés."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "983fd9fc-c5ea-4737-b0b7-6c27449bba2c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Lire les rapports et les exports d’analytique"
+    }
+   },
+   {
+    "id": "d10da1f0-59b8-4bbe-83f6-675b042240bd",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Une clé dotée de la capacité analytics lit les rapports, lit et modifie les réglages d’analytique et exporte en CSV. Les rapports sont privés, no-store, utilisent les dates du calendrier du site et des compteurs en direct. Une modification de réglages exige l’ETag exact dans If-Match ; une écriture périmée mais autorisée renvoie 409 avec l’ETag actuel. Les exports conservent l’ordre natif et l’échappement pour tableur, et sont limités à 100 000 lignes et 16 MiB ; réduisez la période si ce plafond est dépassé."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Utiliser une clé avec un client MCP"
+    }
+   },
+   {
+    "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Certains agents ne gèrent pas OAuth et n’envoient que des en-têtes fixes, comme l’agent cloud GitHub Copilot. Un tel client peut appeler l’adresse MCP distante du site, l’adresse de votre desk suivie de "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", avec "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer <key>",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " lorsque le MCP distant est configuré. Via MCP, une clé lit et n’effectue que des modifications limitées aux brouillons : création et enregistrement de brouillons, création de traductions, restauration d’une révision comme brouillon, SEO de brouillon et focus privé, demandes de relecture et commentaires, brouillons issus de soumissions de formulaires, ainsi que téléversements, imports et génération d’images privés lorsque la clé détient "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " sans langue."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Une clé ne publie, ne dépublie, ne planifie ni ne met jamais à la corbeille, ne modifie jamais les réglages, menus, taxonomies, discussions ni rôles, et ne peut pas demander l’approbation d’une publication. Créez la clé avec une expiration d’au plus 30 jours après sa création. Une clé plus longue continue de fonctionner en HTTP mais est refusée via MCP. Votre rôle actuel limite toujours chaque appel, et une clé ne détient jamais la capacité Connect AI agents. Préférez une connexion d’agent pour tout agent qui gère OAuth."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Renouveler, réduire ou révoquer"
+    }
+   },
+   {
+    "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Le renouvellement remplace immédiatement l’identifiant sous la même identité de clé. Coordonnez la mise à jour du gestionnaire de secrets, car l’ancienne valeur cesse de fonctionner dès que le renouvellement est validé. Les capacités, la langue et l’expiration restent identiques. Une réduction peut retirer des capacités, ajouter une langue à une clé qui n’en a pas ou raccourcir la durée de vie ; elle ne peut pas élargir une clé. Émettez une nouvelle clé pour plus d’accès."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Desk utilise la version listée de la clé pour les changements de cycle de vie. Un 412 sur une modification de clé impose de recharger la liste des clés. Un 412 sur l’enregistrement d’un brouillon impose de relire l’article. Si la réponse d’une création ou d’un renouvellement est perdue, consultez d’abord la liste des clés, puis renouvelez ou révoquez la clé concernée si nécessaire."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Diagnostiquer une requête rejetée ou une limite d’émission"
+    }
+   },
+   {
+    "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Utilisez l’origine d’administration HTTPS configurée et un client HTTP côté serveur. Omettez l’en-tête Origin du navigateur et les cookies de session Desk. Les requêtes avec un Origin ou des identifiants ambigus sont refusées. Un proxy inverse doit annoncer l’origine d’administration prévue. Un HTTP explicite vers localhost ou loopback est une exception de développement."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Vérifiez l’expiration, la révocation, le propriétaire actuel, les capacités de la clé et sa langue avant de supposer que l’UUID est faux. Pour l’émission, les limites sont de 25 clés non révoquées par propriétaire et de 1 000 par site. Les lignes expirées ou invalides peuvent encore compter jusqu’à leur retrait. Des limites distinctes de lignes conservées s’appliquent : 250 par propriétaire et 10 000 par site. Les lignes révoquées deviennent éligibles à la suppression après 90 jours, avec un nettoyage progressif. Les limites de débit s’appliquent séparément par processus de service."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Gérer l’exposition, la déconnexion et la restauration"
+    }
+   },
+   {
+    "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Révoquez directement une clé exposée. Déconnecter le propriétaire de Desk laisse active une clé indépendante. Une restauration native efface les vérificateurs copiés et modifie l’époque de restauration. Après avoir vérifié la restauration, connectez-vous avec une nouvelle session Desk et émettez une nouvelle clé pour la tâche."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "La dernière utilisation est indicative et ne prolonge jamais l’expiration. Le service enregistre des métadonnées opérationnelles limitées dans des réserves distinctes d’événements de cycle de vie et de requêtes. Une forte activité peut évincer des événements avant le nettoyage progressif de 90 jours. La liste des clés de Desk fournit les métadonnées actuelles, sans visionneuse d’historique des événements."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Mettre à niveau un site qui a déjà des clés"
+    }
+   },
+   {
+    "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "La mise à niveau qui introduit les clés fondées sur les capacités refuse de s’exécuter tant qu’une clé est active. Révoquez les clés actives avant la mise à niveau, puis émettez de nouvelles clés pour chaque tâche. Les clés retirées conservent leurs métadonnées mais n’ont plus aucune capacité."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Utiliser les exemples exécutables"
+    }
+   },
+   {
+    "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Les exemples associés montrent la découverte, la création de brouillons, les relectures, les modifications SEO, la publication conditionnelle, les planifications et les changements de menu. Gardez les identifiants d’exemple dans des variables d’environnement du serveur et remplacez les identifiants de test par des valeurs vérifiées. La démonstration d’analytique comprend des captures d’écran synthétiques de Desk et du code de rapport."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Source du dépôt principal : "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/editorial-api.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Source du dépôt principal : "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/integrations.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+ "title": "Donner à une intégration serveur un sous-ensemble de vos capacités",
+ "topic_id": "api.integration-keys"
 }

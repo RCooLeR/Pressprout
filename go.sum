@@ -10,6 +10,8 @@ github.com/RCooLeR/kit v0.0.0-20261202064412-79b67892cd34 h1:nN3DWkK/6O1n3ZlZx46
 github.com/RCooLeR/kit v0.0.0-20261202064412-79b67892cd34/go.mod h1:920ibhi3c//YWdAZ3f02dxAPiLWoSHMJYwTnZyRrDrY=
 github.com/RCooLeR/kit v0.0.0-20261205081222-f388f64ed595 h1:XuKY+GcbGzMuDTOISveKIWxu6I7NH3usRmn0lcPENpU=
 github.com/RCooLeR/kit v0.0.0-20261205081222-f388f64ed595/go.mod h1:920ibhi3c//YWdAZ3f02dxAPiLWoSHMJYwTnZyRrDrY=
+github.com/RCooLeR/kit v0.0.0-20261205193016-e2b5f16c42d5 h1:C05mQ8AN2ZFGNaHajQpeJR8EzmemcUORyjS4Cu6BDY4=
+github.com/RCooLeR/kit v0.0.0-20261205193016-e2b5f16c42d5/go.mod h1:920ibhi3c//YWdAZ3f02dxAPiLWoSHMJYwTnZyRrDrY=
 github.com/aws/aws-sdk-go-v2 v1.48.1 h1:j6ro6IvbxUe8BCulc/6uWMrhmx6+i5HNIc1GZEJRT9k=
 github.com/aws/aws-sdk-go-v2 v1.48.1/go.mod h1:HP8Jzg1FDurJomtx40YM0eiLoJrwjjZ9X+4BNpy4OXc=
 github.com/aws/aws-sdk-go-v2/config v1.33.21 h1:NY1d3yXmplUSYnUAue0sR88svD+SJiaI+YJGp8TxSNg=

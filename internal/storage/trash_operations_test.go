@@ -49,7 +49,7 @@ func TestLifecycleOperationsAuthorityContract(t *testing.T) {
 		}
 	}
 	owner := analyticsOperationSession(t, s, contractSite, "lifecycle-owner", UserGrant{Role: "admin"}, true)
-	actor := analyticsOperationSession(t, s, contractSite, "lifecycle-publisher", UserGrant{Role: "publisher", Locale: "en"}, false)
+	actor := analyticsOperationSession(t, s, contractSite, "lifecycle-publisher", UserGrant{Role: agentRole(t, s, contractSite, "publisher"), Locale: "en"}, false)
 	hidden, visible := uuid.New(), uuid.New()
 	must(s.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "lifecycle", Key: "article", Label: "Article", Fields: []FieldDefinition{{ID: hidden, Key: "hidden", Kind: "text"}, {ID: visible, Key: "visible", Kind: "text"}}}))
 	draft := func(locale string) Snapshot {
@@ -183,7 +183,7 @@ func TestLifecycleOperationsAuthorityContract(t *testing.T) {
 	// OAuth uses the actual consenting publisher, never the retained article owner.
 	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("lifecycle-config")))
 	must(err)
-	delegated := issueAnalyticsOAuth(t, ctx, s, actor, config, "admin:write", "trashArticle", "restoreTrashedArticle")
+	delegated := issueAnalyticsOAuth(t, ctx, s, actor, config, "trashArticle", "restoreTrashedArticle")
 	oauth, err := s.LookupRemoteMCPOperation(ctx, delegated.authority, "trashArticle")
 	must(err)
 	oauthDraft := draft("en")
@@ -198,7 +198,7 @@ func TestLifecycleOperationsAuthorityContract(t *testing.T) {
 	now = sharedMCPClock.Add(16 * time.Minute)
 	want(s.FenceLifecycleRelease(ctx, oauthMoved.Access), ErrEditorialCredentials)
 	now = sharedMCPClock
-	must(s.RevokeRemoteMCP(ctx, contractSite, actor.ActorID, delegated.id, actor.SessionDigest))
+	must(s.RevokeAgentConnection(ctx, actor, delegated.id))
 	want(s.FenceLifecycleRelease(ctx, oauthMoved.Access), ErrEditorialCredentials)
 	prepared, err := s.PrepareLifecycleOperation(ctx, key, "restoreTrashedArticle", first.ContentID)
 	must(err)

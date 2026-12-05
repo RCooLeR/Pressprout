@@ -51,8 +51,8 @@ func parseFormPromotion(raw []byte) (string, string, formservice.PromotionInput,
 	return in.FormKey, in.ID, formservice.PromotionInput{Title: in.Title, Slug: in.Slug, Locale: in.Locale}, nil
 }
 
-func (s *Server) formPromotionTool(ctx context.Context, remote storage.RemoteMCPAuthority, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, "createDraftFromFormSubmission")
+func (s *Server) formPromotionTool(ctx context.Context, remote caller, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	authority, err := s.operation(ctx, remote, "createDraftFromFormSubmission")
 	if err != nil {
 		return toolFailure("Form submission promotion is unavailable."), nil
 	}

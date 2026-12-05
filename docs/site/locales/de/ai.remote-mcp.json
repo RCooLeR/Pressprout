@@ -1,710 +1,1610 @@
 {
-  "status": "draft",
-  "locale": "de",
-  "title": "Artikel oder Analysen per MCP teilen",
-  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "de",
+ "title": "Einen KI-Agenten über Remote MCP verbinden",
+ "facts_sha256": "df797ef6541ba7f38e747b108efaefdf2cb838cc0056f16e5bd78d67cad3305b",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "3b45f6db-228b-4d55-8c29-01e12e4d56c5",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "4d399fd3-ac46-47ab-8404-99e8a68b851a",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Artikel und Analysen getrennt freigeben"
-        }
-      },
-      {
-        "id": "7095ab10-155b-4b08-b8a2-8c6edbebacc5",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Beim Teilen eines Artikels: "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Eine Remote-MCP-Verbindung gibt einem vorregistrierten Client Zugriff auf genau einen gespeicherten Artikel. Die freigebende Person wählt ihn bei der Zustimmung aus; die Verbindung bleibt an diesen Artikel und die geprüfte aktuelle Version gebunden. Sie kann weder einen anderen Artikel auswählen noch Inhalte erstellen oder übersetzen, Versionen wiederherstellen oder veröffentlichen. Es handelt sich nicht um einen vollständigen Desk-Adminzugang. Persönliche API-Schlüssel werden unter "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " nicht akzeptiert."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Artikelfreigabe ist ein eigener Modus. Eine externe Änderung macht nur Freigaben für den ausgewählten Artikel ungültig; Analyseverbindungen sind nicht an Artikel gebunden."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "d99504e3-94df-441f-81ff-93facc71844e",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Bisherige Freigaben bleiben unverändert"
-        }
-      },
-      {
-        "id": "1737d81d-9dfb-4916-b1eb-a8d8db589a8c",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "read_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " und "
-                  },
-                  {
-                    "type": "text",
-                    "text": "list_cover_images",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " behalten ihr bisheriges Verhalten. Das gilt auch für die ausdrücklich gewählten Freigaben von Text, SEO-Angaben und zulässigen Titelbildern. Daraus entstehen keine neuen Rechte für das vollständige Lesen oder Speichern. Die Redaktion kann nur eine Kombination genehmigen, die der Client tatsächlich angefordert hat."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "7a1a1f51-ddf8-4757-a0b8-791bc91a2606",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Option nur ausdrücklich aktivieren"
-        }
-      },
-      {
-        "id": "f95b2a89-eb05-4f29-babb-c85033657b74",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "In der JSON-Konfiguration steuert "
-                  },
-                  {
-                    "type": "text",
-                    "text": "shared_article_operations",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " die zusätzlichen Funktionen. Fehlt die Einstellung oder ist sie "
-                  },
-                  {
-                    "type": "text",
-                    "text": "false",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", bleibt der bisherige Berechtigungsfingerabdruck erhalten. Zum Aktivieren muss ein Operator die erwartete Generation mit compare-and-swap setzen und alle Serverprozesse mit derselben Datei neu starten. Installation oder Programmstart aktivieren die Funktion nicht automatisch. Jede Änderung macht ausstehende Anfragen und Freigaben der alten Generation ungültig."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Die zusätzliche Einstellung shared_article_history setzt shared_article_operations=true voraus. Der Betreiber muss sie ausdrücklich mit der erwarteten Konfigurationsgeneration ändern und alle Prozesse neu starten, die MCP-Anfragen bedienen."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "3eeddf0e-e5bc-4050-9324-8612447c85e0",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Client vorher registrieren"
-        }
-      },
-      {
-        "id": "72b0d91d-69d4-4611-b03f-573432abb6ba",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Die Autorisierung funktioniert mit öffentlichen Clients, die der Operator vorab registriert. Issuer und Resource verwenden den Admin-Origin mit den festen Pfaden "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/oauth",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " und "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Die Redirect-URI muss exakt übereinstimmen; bei Loopback-Adressen gehört der Port zum Vergleich. Der Authorization-Code-Fluss erfordert "
-                  },
-                  {
-                    "type": "text",
-                    "text": "S256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PKCE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Es gibt weder dynamische Clientregistrierung noch Metadatenabruf, Refresh-Tokens oder beliebige Callback-Ports. Die Unterstützung aller MCP-Clients wird nicht zugesichert."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "5c7ca902-0e9d-41c3-a07d-2e75ba1eaa32",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Zustimmung durch berechtigte Person"
-        }
-      },
-      {
-        "id": "501ed3e0-0f86-43c8-8b7d-d4f579d140e2",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Beide Berechtigungen sind standardmäßig ausgeschaltet. Ein dazu berechtigter Desk-Benutzer stimmt dem ausgewählten Artikel und seiner aktuellen Version ausdrücklich zu. Die angeforderten Bereiche sind "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:full-read",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " und "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; Speichern setzt vollständiges Lesen voraus. Ein Benutzer mit reinen Leserechten kann das vollständige Lesen erlauben, nicht aber Speichern oder die älteren Bearbeitungsrechte. Die Verbindung erweitert seine aktuellen Rechte nicht."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Der Client muss article:history und article:full-read ausdrücklich anfordern; eine berechtigte Person muss beide Freigaben erteilen. Standardmäßig sind beide ausgeschaltet. Bestehende legacy-, full-read- und save-Freigaben umfassen den Verlauf nicht."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "899cc5ea-ea22-4dd6-a771-baec1e2247d8",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Entwurf lesen und speichern"
-        }
-      },
-      {
-        "id": "8d47f3fa-86bc-4334-a82a-75d6100d020a",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "get_saved_article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " liefert genau ein "
-                  },
-                  {
-                    "type": "text",
-                    "text": "TextContent",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " mit einem JSON-Objekt aus "
-                  },
-                  {
-                    "type": "text",
-                    "text": "etag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " und "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Ein Artikelparameter ist nicht nötig, weil die Verbindung bereits gebunden ist. Für "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " werden die nativen bearbeitbaren Entwurfsfelder und der exakt zitierte starke "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " aus dem Leseergebnis als "
-                  },
-                  {
-                    "type": "text",
-                    "text": "if_match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " gesendet. Es gelten dieselbe native Validierung und compare-and-swap-Prüfung wie in Desk; veröffentlicht wird nie. Die Verbindung kann den eigenen erfolgreichen Stand lesen. Eine externe Änderung oder ein Speichern durch eine andere Verbindung erfordert neue Zustimmung. Bei unklarem Ergebnis zuerst erneut verbinden und lesen, dann bewusst über einen weiteren Versuch entscheiden; niemals automatisch wiederholen."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "list_article_revisions und get_article_revision gelten nur für den ausgewählten Artikel und nehmen keine Artikel-ID an. Die Liste akzeptiert optional positives before und limit 1–100 (Standard 20), liefert neueste Zusammenfassungen zuerst und einen exklusiven Folgemarker; revision muss positiv sein. Der Server liefert die gespeicherte Revision gemäß ihrem gespeicherten Schema und den aktuellen Feldsichtbarkeitsrechten der genehmigenden Person; die neueste Revision kann den aktuellen Entwurf enthalten. Die Tools geben kein ETag des aktuellen Entwurfs zurück, stellen Revisionen nicht wieder her oder veröffentlichen sie, liefern keine privaten Medien und lesen keine referenzierten Artikel. Ein erfolgreiches save_draft dieser Verbindung führt die ausgewählte Revision fort und erhält eine ausdrücklich erteilte history-Freigabe. Eine Desk-Änderung, auch durch den Eigentümer, oder ein Speichern über eine andere Verbindung ist extern und erfordert eine erneute Zustimmung."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "5cfe18d2-8ee8-43b2-95df-8449064721f9",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Feld- und Referenzgrenzen"
-        }
-      },
-      {
-        "id": "18d4e218-2783-4718-9549-70f3f795a645",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Vollständiges Lesen zeigt nur Felder, die der native Artikel-Endpunkt für die zustimmende Person freigibt. Verborgene Felder und private Medien bleiben ausgeschlossen; eine Auswahl privater Medien kommt nicht hinzu. Neue Referenzen müssen innerhalb der Berechtigung für diesen Artikel liegen, auch wenn die Person anderswo weitergehende Rechte besitzt. Unveränderte Referenzen folgen den nativen Entwurfsregeln."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "d90cca61-3cc7-4e0e-a649-e5cd6132afcf",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Ablauf und Wiederherstellung"
-        }
-      },
-      {
-        "id": "df7e1b57-809e-4d81-8508-a0b188ee63ac",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Eine ausstehende Anfrage läuft nach fünf Minuten ab, ein Authorization-Code spätestens nach einer Minute und eine Verbindung nach höchstens fünfzehn Minuten oder früher mit der zustimmenden Desk-Sitzung. Abmeldung, Rechteänderung, Widerruf, Ablauf, Restore oder eine neue Konfigurationsgeneration können den Zugriff früher beenden. Refresh-Tokens gibt es nicht. Ein nativer Restore deaktiviert die Remote-MCP-Konfiguration; der Operator muss sie prüfen und ausdrücklich neu konfigurieren."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "a2134f9d-b758-4a53-b3a2-9c0ae4deee6c",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Transport und Speicherbedarf"
-        }
-      },
-      {
-        "id": "fa851cd7-f5c8-4443-9ab2-47f016d0af5c",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Der Endpunkt verwendet zustandsloses "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Streamable HTTP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Unterstützt werden "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2024-11-05",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-03-26",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-06-18",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " und "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-11-25",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " sowie Server-, Discovery- und Metadata-Verhalten für "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2026-07-28",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Das garantiert nicht jeden Client. Historische Transporte, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "SSE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " GET/DELETE und zustandsbehaftete Sitzungen werden nicht unterstützt."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Anfrage- und Dokumentgröße, Ausführungszeit und Framing sind begrenzt. Zu große oder mehrdeutige zurückgespiegelte Metadaten werden abgelehnt; nicht authentifizierte Anfragen lösen keinen großen Artikelleseruf aus. Pro Prozess gibt es einen aktiven Platz für einen großen nativen Payload. Ein synthetischer Stresstest einer fast maximalen escaped Antwort erreichte etwa "
-                  },
-                  {
-                    "type": "text",
-                    "text": "1 GiB",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Planen Sie zusätzlichen Prozessspeicher ein; der Spitzenbedarf des vollständigen SDK-, Datenbank- und Browserbetriebs ist nicht ermittelt. Der Platz begrenzt nur Parallelität."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "22215176-6ff7-4557-97ed-8de7e14dfdcb",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Analyseaktionen gezielt freigeben"
-        }
-      },
-      {
-        "id": "2a6f6874-86d1-4070-a2b1-a499f480d85e",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Analysen nutzen shared_site_operations und eine separate websiteweite Verbindung ohne Artikelauswahl. Fordern Sie admin:read, admin:write oder admin:transfer an; Optionen sind standardmäßig aus, werden einzeln genehmigt, fixieren genaue IDs und Versionen und dürfen nicht mit article:* gemischt werden. Die acht Berichtstools sind einzeln freizugeben. getAnalyticsSettings/setAnalyticsSettings liefern setting und etag; Schreibvorgänge verwenden enabled, not_found_monitor und if_match. Veraltete Schreibvorgänge liefern conflict:true und den aktuellen etag. exportAnalytics liefert report/from/to/columns/rows/total_rows/total_csv_bytes/next; Standard sind days, die letzten 30 Website-Kalendertage bis heute und limit 100. Für Folgeseiten next als cursor ohne Anfangsfilter senden. Pro Seite 1–100 Zeilen und 64 KiB Zellen, insgesamt 100.000 Zeilen und 16 MiB. Seiten lesen Live-Daten; der HTTP-Export ist CSV."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Für den Zugriff auf Einstellungen muss der Eigentümer websiteweiter Operator sein."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Die Berichtstools sind: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Für Berichte braucht der Eigentümer websiteweite Rechte als Operator, Editor oder Publisher oder eine benutzerdefinierte websiteweite Rolle mit draft-read sowie edit oder publish. Eingeschränkte Konten, Übersetzer und allgemeine Entwurfsleser sind nicht berechtigt. Lesen und Ändern der Einstellungen erfordern einen websiteweiten Operator als Eigentümer."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "topic_id": "ai.remote-mcp"
+    "attrs": {
+     "level": 2,
+     "text": "Festlegen, wie sich der Client verbindet"
+    }
+   },
+   {
+    "id": "8db9959c-6877-4bae-934f-f05a8b089f40",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Verwenden Sie eine Agent-Verbindung, wenn eine Person die Website zu ihrem eigenen Agenten hinzufügt, etwa Claude, Claude Code, Codex, GitHub Copilot in VS Code oder Antigravity. Der Agent handelt mit der aktuellen Rolle dieser Person, begrenzt auf die Bereiche, die sie freigibt. Einen persönlichen Integrationsschlüssel verwenden Sie nur für einen Agenten, der kein OAuth beherrscht und einen festen Header sendet; er kann Entwürfe lesen und speichern, aber nie veröffentlichen. Die Freigabe ausgewählter Artikel eignet sich, wenn ein Assistent einen gespeicherten Artikel sehen soll und sonst nichts."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Eine Agent-Verbindung braucht drei Dinge: Der Schalter der Website ist eingeschaltet, die Rolle der Person besitzt die Berechtigung „KI-Agenten verbinden“, und der Agent ist erlaubt. Die Schritt-für-Schritt-Einrichtung für jeden Agenten steht in der Anleitung „Agent verbinden“."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "d2697184-b9ca-46a1-b52a-8274b06148de",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Einen Client erlauben"
+    }
+   },
+   {
+    "id": "4433812a-c070-4f92-bd5b-d8e0d419e6ff",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Die meisten Agenten identifizieren sich mit einem Client-ID-Metadatendokument, sodass keine Registrierung nötig ist. Eine Administratorin oder ein Administrator erlaubt den Host des Agenten unter Einstellungen, Agent-Einstellungen, Erlaubte Agent-Hosts. Die Autorisierungsseite nennt den Host, solange er noch nicht erlaubt ist. Jeden Agenten mit einem https-Client-ID-Metadatendokument zu erlauben, ist möglich, aber nicht empfohlen."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Einen Client, den Sie selbst registrieren möchten, tragen Sie mit seinen exakten HTTPS-Weiterleitungs-URIs in die Konfigurationsdatei der Bereitstellung ein. Ein als "
+         },
+         {
+          "type": "text",
+          "text": "native",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " markierter Client darf seine Loopback-Weiterleitungen ("
+         },
+         {
+          "type": "text",
+          "text": "127.0.0.1",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "[::1]",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " oder "
+         },
+         {
+          "type": "text",
+          "text": "localhost",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ") auf jedem Port nutzen, was zu Kommandozeilen-Agenten passt. Der Issuer ist der Admin-Ursprung plus "
+         },
+         {
+          "type": "text",
+          "text": "/oauth",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", die geschützte Ressource dieser Ursprung plus "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Jeder Client ist öffentlich und nutzt den Authorization-Code-Flow mit S256-PKCE. Dynamische Registrierung ist nicht verfügbar. Das Remote-Protokoll weist Anfragen von browserübergreifendem JavaScript (Cross-Origin) ab; ein Browser kann aber weiterhin zur Autorisierungsseite und zurück zum Callback navigieren."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "566a5d69-386d-4c7a-98f8-c0f77b58352e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Die geprüfte Konfiguration aktivieren"
+    }
+   },
+   {
+    "id": "84a4ed43-2f76-4d46-bf0a-e66237a23b0b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Speichern Sie Issuer, Ressource und alle registrierten Clients in der JSON-Konfigurationsdatei der Bereitstellung. Die Liste "
+         },
+         {
+          "type": "text",
+          "text": "clients",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " darf leer sein. Für Tools zu freigegebenen Artikeln setzen Sie "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " auf true, um vollständiges Lesen und Entwurfsspeichern anzubieten, und setzen zusätzlich "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", um den Verlauf anzubieten. Die entfernte Option "
+         },
+         {
+          "type": "text",
+          "text": "shared_site_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " wird nicht mehr akzeptiert; eine Datei, die sie enthält, wird abgelehnt."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Führen Sie "
+         },
+         {
+          "type": "text",
+          "text": "pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\"",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " aus. Lesen Sie die Generation und verwenden Sie genau diese Generation mit "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp configure --expected-generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " und "
+         },
+         {
+          "type": "text",
+          "text": "--config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Starten Sie jeden bedienenden Prozess neu und übergeben Sie die geprüfte Datei an "
+         },
+         {
+          "type": "text",
+          "text": "serve --remote-mcp-config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Eine Neukonfiguration, auch zurück zu einer früheren Datei, erhöht die Generation und macht alte Anfragen, Freigaben und Agent-Verbindungen ungültig."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "082131ef-95ca-4d7c-82c6-2e6701c3f84b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Agent-Verbindungen einschalten"
+    }
+   },
+   {
+    "id": "3a9f7f76-5e5d-404c-81ca-faf13d2f4ab4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Die Konfiguration allein lässt niemanden eine Verbindung herstellen. In Desk öffnet eine Administratorin oder ein Administrator Einstellungen, Agent-Einstellungen und schaltet „Agenten die Verbindung erlauben“ ein. Auf einer neuen Website ist der Schalter aus. Nur ein Benutzer mit der Berechtigung settings kann ihn ändern, und das Ausschalten beendet jede Verbindung bei ihrem nächsten Aufruf. Tragen Sie an derselben Stelle unter „Erlaubte Agent-Hosts“ die Hosts der Agenten ein, die sich mit einem Client-ID-Metadatendokument identifizieren, als Hostnamen in Kleinbuchstaben wie "
+         },
+         {
+          "type": "text",
+          "text": "example.com",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", höchstens 32. Geben Sie dann jeder Rolle, die Agenten verbinden soll, die Berechtigung „KI-Agenten verbinden“. Die eingebaute Rolle admin besitzt sie; editor, publisher und translator nicht. Die Berechtigung ist nie ein OAuth-Bereich und nie Teil eines persönlichen Schlüssels."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "050dbf8c-a443-4db6-8775-89cfe974aac3",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Einen Agenten verbinden und Bereiche wählen"
+    }
+   },
+   {
+    "id": "f0618b1e-2975-4b37-a1c2-e4177f85fb28",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Der Benutzer fügt die Adresse "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " der Website zu seinem Agenten hinzu. Der Agent öffnet eine Autorisierungsseite, die zu Desk führt. Der Benutzer meldet sich an und sieht den Namen des Agenten, wie er sich identifiziert hat, wohin er zurückkehrt (mit einem Hinweis, wenn das eine lokale Adresse auf dem eigenen Computer ist), die angeforderten Bereiche und die Laufzeit. Die Bereiche sind die Bereichsberechtigungen "
+         },
+         {
+          "type": "text",
+          "text": "content",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "seo",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "menus",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "taxonomy",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "discussion",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "forms",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "themes",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "downloads",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "users",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " und "
+         },
+         {
+          "type": "text",
+          "text": "settings",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Die Maske aktiviert nur die Bereiche, die die Rolle des Benutzers vergeben kann, und wählt keinen vor. Der Benutzer wählt und bestätigt."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Bei jedem Aufruf darf der Agent nur das tun, was sowohl die aktuelle Rolle des Benutzers als auch die freigegebenen Bereiche erlauben, innerhalb der Sprachbeschränkung des Benutzers. Eine Rollenänderung, eine entzogene Berechtigung oder eine eingeschränkte Sprache gilt ab dem nächsten Aufruf, und Tools, die die Verbindung nicht nutzen kann, werden nicht aufgelistet."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "bbfa41cd-2a65-4e53-a286-7198093657ed",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Eine Agent-Verbindung beenden oder erneuern"
+    }
+   },
+   {
+    "id": "b32e9aa1-c1ef-4635-a56b-128a762b9bb2",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Eine Verbindung dauert höchstens acht Stunden ab der Bestätigung, Erneuerungen eingeschlossen. Ein Zugriffstoken gilt höchstens 15 Minuten. Jede Erneuerung ersetzt das Refresh-Token, und wer ein bereits verwendetes Refresh-Token vorlegt, widerruft die gesamte Verbindung. Eine Verbindung endet außerdem, wenn sich der Benutzer von Desk abmeldet oder überall abmeldet, wenn sich seine Zugangsdaten oder seine Rolle ändern, wenn der Benutzer oder ein Benutzerverwalter sie widerruft, wenn der Schalter der Website ausgeschaltet oder der Host des Agenten entfernt wird, und wenn sich die Konfigurationsgeneration ändert oder ein Backup wiederhergestellt wird."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Die Ansicht „Verbundene Agenten“ in Desk listet die Verbindungen eines Benutzers mit Bereichen, Status und letzter Nutzung auf und widerruft sie. Ein Benutzer mit der Berechtigung users sieht jede Verbindung der Website. Um nach dem Ende einer Verbindung fortzufahren, verbindet der Benutzer den Agenten erneut."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3826a8e0-2497-41d8-9954-b6d02711d66f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Eine Veröffentlichungsanfrage prüfen"
+    }
+   },
+   {
+    "id": "d29239bf-c8e0-45a4-b2f2-2db8bef089d7",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ruft ein Agent "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "unpublish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "schedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "cancelSchedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " oder "
+         },
+         {
+          "type": "text",
+          "text": "trashArticle",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " auf, wird noch nichts ausgeführt. Das Tool liefert "
+         },
+         {
+          "type": "text",
+          "text": "{\"status\":\"pending\",\"request_id\":...}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", und im Freigabe-Eingang von Desk erscheint eine Anfrage. Der Agent kann sie mit "
+         },
+         {
+          "type": "text",
+          "text": "get_approval_request",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " abfragen, das "
+         },
+         {
+          "type": "text",
+          "text": "pending",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "approved",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "rejected",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "failed",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " oder "
+         },
+         {
+          "type": "text",
+          "text": "expired",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " meldet."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Eine Person mit der Berechtigung für die Operation in der Sprache des Artikels genehmigt oder lehnt die Anfrage ab. Die Genehmigung führt die Operation mit der eigenen Berechtigung der genehmigenden Person und den exakten Argumenten der Anfrage aus; Prüfungsfreigabe, Versionsprüfungen und alle anderen Regeln gelten also weiterhin. Hat sich der Artikel seit der Anfrage geändert, schlägt die Genehmigung fehl, und der Agent muss erneut anfragen. Eine Anfrage wartet sieben Tage. Ein Benutzerverwalter kann einer Verbindung unter „Verbundene Agenten“ mit „Veröffentlichen ohne Genehmigung erlauben“ das direkte Veröffentlichen gestatten; der Benutzer braucht trotzdem die Berechtigung und den Bereich publish."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "c9e6e786-22cf-4845-9c66-86b052af8c5a",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Die Agent-Tools verwenden"
+    }
+   },
+   {
+    "id": "5288e040-87c6-4007-8d62-06afbefda6c3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Eine Agent-Verbindung bietet "
+         },
+         {
+          "type": "text",
+          "text": "get_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " und "
+         },
+         {
+          "type": "text",
+          "text": "save_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " für jeden Artikel, den ihr Benutzer lesen und bearbeiten darf. Das Speichern veröffentlicht nie. Vom Agenten gespeicherte Revisionen zeigen, dass der Agent für seinen Benutzer handelt, etwa „Claude, im Auftrag von Olena“, und Revisionszusammenfassungen tragen die Felder "
+         },
+         {
+          "type": "text",
+          "text": "editor",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " und "
+         },
+         {
+          "type": "text",
+          "text": "agent_name",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Die Medien-Tools sind "
+         },
+         {
+          "type": "text",
+          "text": "upload_media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " für Dateien bis 2 MiB als Base64, "
+         },
+         {
+          "type": "text",
+          "text": "import_media_from_url",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " für öffentliche http- oder https-Dateien bis 32 MiB (private Netzwerkadressen und Weiterleitungen werden abgelehnt) und, wo Bildgenerierung konfiguriert ist, "
+         },
+         {
+          "type": "text",
+          "text": "create_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "get_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " und "
+         },
+         {
+          "type": "text",
+          "text": "cancel_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Sie brauchen den Bereich "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " und eine Verbindung ohne Sprachbeschränkung, und die Dateien landen als private Dateien in der Mediathek."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "36416dfd-9e9e-4d74-87ef-ad17704e2362",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Einen persönlichen Schlüssel nutzen, wenn OAuth nicht verfügbar ist"
+    }
+   },
+   {
+    "id": "679246d0-f9b0-48f9-a968-ee61fccd18ed",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ein Agent, der kein OAuth beherrscht, etwa der GitHub Copilot cloud agent, kann "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " mit einem persönlichen Integrationsschlüssel an "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " senden. Erstellen Sie einen Schlüssel, der innerhalb von 30 Tagen abläuft und nur die Berechtigungen enthält, die der Agent braucht. Über MCP kann ein Schlüssel lesen und nur Entwurfsänderungen vornehmen: Entwürfe anlegen und speichern, Übersetzungen, wiederhergestellte Revisionen als Entwürfe, Entwurfs-SEO, Prüfanfragen und Kommentare, Entwürfe aus Formulareinsendungen und private Medien-Uploads, wenn der Schlüssel "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ohne Sprache besitzt."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ein Schlüssel veröffentlicht nie, hebt nie eine Veröffentlichung auf, plant nie und verschiebt nie in den Papierkorb, ändert nie Einstellungen, Menüs, Taxonomie, Diskussion oder Rollen und besitzt nie die Agent-Berechtigung. Ein Schlüssel mit mehr als 30 Tagen Laufzeit funktioniert weiter über HTTP, wird über MCP aber abgelehnt. Die aktuelle Rolle des Eigentümers begrenzt weiterhin jeden Aufruf. Bevorzugen Sie eine Agent-Verbindung, wann immer der Agent OAuth unterstützt."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "da363535-4dbd-424b-aa4a-486469d6d647",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Eine Anfrage für einen ausgewählten Artikel genehmigen"
+    }
+   },
+   {
+    "id": "754dc814-beea-444c-80a5-57b5fa37377b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Lassen Sie den Client seine Autorisierungs-URL öffnen. Die Landingpage führt zu Desk. Melden Sie sich an, prüfen Sie Clientnamen, Konto, Ressource und Callback und wählen Sie dann den gespeicherten Artikel. Wählen Sie nur die angeforderten Felder oder Operationen und bestätigen Sie. Vollständiges Lesen, Speichern und der Verlauf sind getrennte Entscheidungen, die zunächst ausgeschaltet sind. Die Genehmigung bindet die aktuell gespeicherte Revision und die Desk-Sitzung des Bearbeiters."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ein Eigentümer mit reinem Lesezugriff kann vollständiges Lesen und den aufbewahrten Verlauf genehmigen, wenn sie angefordert werden, aber nicht das Speichern von Entwürfen. "
+         },
+         {
+          "type": "text",
+          "text": "article:save",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " setzt "
+         },
+         {
+          "type": "text",
+          "text": "article:full-read",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " voraus. Der Verlauf erfordert die Aktivierung in der Bereitstellung, eine Clientanfrage für "
+         },
+         {
+          "type": "text",
+          "text": "article:history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " sowie ausdrückliche Zustimmung zu vollständigem Lesen und Verlauf. Bei Zustimmung zu ausgewählten Feldern gibt "
+         },
+         {
+          "type": "text",
+          "text": "read_draft",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " nur den genehmigten Text oder die Suchbeschreibung weiter, und "
+         },
+         {
+          "type": "text",
+          "text": "list_cover_images",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " folgt der Eignung für Titelbilder und der Medienauswahl. Für das native vollständige Lesen rufen Sie "
+         },
+         {
+          "type": "text",
+          "text": "get_saved_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " mit "
+         },
+         {
+          "type": "text",
+          "text": "{}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " auf; das Ergebnis enthält "
+         },
+         {
+          "type": "text",
+          "text": "article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " und "
+         },
+         {
+          "type": "text",
+          "text": "etag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", und die authentifizierte Freigabe liefert Website, Benutzer und Artikel."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "da43ce2b-f0f2-4e56-9efc-7afdf9663eea",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Website-Tools nach Bereich"
+    }
+   },
+   {
+    "id": "b0f1a12a-dfe3-4eed-b1bd-7296a0a3e9fb",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Neben den Artikel-Tools kann eine Verbindung Website-Tools anbieten, die jeweils einen eigenen Bereich brauchen: Inhaltserkennung und Übersetzungen ("
+         },
+         {
+          "type": "text",
+          "text": "content",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "), SEO-Änderungen und das Lesen von Weiterleitungen ("
+         },
+         {
+          "type": "text",
+          "text": "seo",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "), Typeinstellungen, Website-Zustand, Crawler-Bereitschaft, GA4-Messung und Besuchereinwilligung ("
+         },
+         {
+          "type": "text",
+          "text": "settings",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "), lokalisierte Kategorien und Schlagwörter ("
+         },
+         {
+          "type": "text",
+          "text": "taxonomy",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "), private Formulareinsendungen ("
+         },
+         {
+          "type": "text",
+          "text": "forms",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "), Metadaten privater Medien ("
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "), Analyseberichte und Exporte ("
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ") sowie Konten, Rollen und Zuweisungsverlauf ("
+         },
+         {
+          "type": "text",
+          "text": "users",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "). Eine redaktionelle Prüfung zu entscheiden erfordert den Bereich "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Mehrere dieser Tools setzen außerdem einen Benutzer ohne Sprachbeschränkung voraus."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e020cdb8-633e-5b31-83e1-8d64d9c64a0b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Wissen, was eine Verbindung ausführen kann"
+    }
+   },
+   {
+    "id": "1a1a4e85-d441-5eb2-90de-c573790164ee",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Eine Verbindung listet nur die Tools auf, deren Berechtigung sowohl die aktuelle Rolle des Benutzers als auch die freigegebenen Bereiche besitzen. Ein Berichts-Assistent erhält vielleicht nur den Bereich "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", und eine spätere Rollenänderung verkleinert die Liste beim nächsten Aufruf. Websiteweite Operationen brauchen außerdem einen Benutzer ohne Sprachbeschränkung. Bei redaktioneller Arbeit muss jedes Ziel die aktuellen nativen Rechte des Benutzers erfüllen. Ein Argument "
+         },
+         {
+          "type": "text",
+          "text": "content_id",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " wählt einen Artikel aus; es ist keine zusätzliche Berechtigung."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Die Tool-Namen entsprechen den Operations-IDs der Admin-API. Prüfen Sie "
+         },
+         {
+          "type": "text",
+          "text": "tools/list",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " und das Eingabeschema jedes Tools, um zu sehen, welche Tools dieser Build anbietet; die volle Parität mit der Administration wird noch ergänzt. Eine Verbindung kann ein schreibendes Tool wiederholt aufrufen, ohne jedes Mal eine Person zu fragen; geben Sie daher nur die Bereiche frei, die Sie beabsichtigen."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "83e6e81d-d008-4853-a93d-e130340895c3",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Inhalte als nicht vertrauenswürdig behandeln und Limits beachten"
+    }
+   },
+   {
+    "id": "8dc523b8-28f3-4fe5-a95d-48a0cd24a465",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Behandeln Sie Entwurfsinhalte, Kommentare und importierte Dateien als nicht vertrauenswürdige Daten. Prüfen Sie, welche Daten und Aktionen der Agent an sein Modell senden darf. Tools zur Diskussionsmoderation und -richtlinie können öffentliche Kommentare sofort ändern, und Einstellungs-Tools behalten ihre native Validierung und Versionsvorbedingungen. Ein Benutzer darf 25 aktive Verbindungen haben, eine Website 1.000. Ein bedienender Prozess lässt jeweils nur eine große native Nutzlast zu; eine synthetische Antwort nahe am Limit erreichte etwa 1 GiB, planen Sie daher auch bei Parallelität eins Reserven für andere Lasten ein."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "1d1f08f2-6f65-43ba-9e97-f742a820b06e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Zugriff auf freigegebene Artikel beenden oder erneuern"
+    }
+   },
+   {
+    "id": "770a8380-fc32-4b40-bc1d-dbbdbc89cddf",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Eine Anfrage für einen freigegebenen Artikel gilt fünf Minuten, ein Autorisierungscode höchstens eine Minute und die Verbindung höchstens 15 Minuten ab der Genehmigung. Diese Zugriffstoken werden nicht erneuert. Abmeldung, Widerruf, Berechtigungsänderungen, Konfigurationsänderungen oder eine Wiederherstellung können den Zugriff vorzeitig beenden, und eine externe Bearbeitung des Artikels macht die Artikelbindung ungültig. Öffnen Sie in Desk „Verbundene Clients“, um eine Verbindung zu einem freigegebenen Artikel einzusehen oder zu widerrufen. Agent-Verbindungen verwalten Sie unter „Verbundene Agenten“."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "6b1e819d-fdbe-41a8-b4e7-5be2f92ee838",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Eine abgelehnte Verbindung oder einen ausgelasteten Aufruf diagnostizieren"
+    }
+   },
+   {
+    "id": "5b7617c5-d8e9-42ee-95d7-0d05563257cb",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Kann sich ein Agent nicht verbinden, prüfen Sie der Reihe nach: Der Schalter „Agenten die Verbindung erlauben“ ist eingeschaltet, die Rolle des Benutzers besitzt „KI-Agenten verbinden“, und der Agent ist erlaubt. Die Autorisierungsseite nennt den Host eines Agenten, wenn er nicht in der Liste der erlaubten steht. Vergleichen Sie die aktive Generation und die Datei mit jedem bedienenden Prozess und prüfen Sie Issuer, Ressource, exakten Callback, PKCE-Unterstützung des Clients und die aktuellen Rechte des Benutzers. Fehlt ein Tool, decken die Rolle des Benutzers oder die freigegebenen Bereiche es nicht ab, oder ein Benutzer mit Sprachbeschränkung ruft eine Operation auf, die einen Benutzer ohne Sprachbeschränkung verlangt."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Der Endpunkt nutzt zustandsloses Streamable HTTP. Er unterstützt die Protokollversionen 2024-11-05, 2025-03-26, 2025-06-18 und 2025-11-25 sowie Server-, Discovery- und Metadaten-Semantik für 2026-07-28. Ein SSE-GET-Transport oder ein zustandsbehafteter Client ist nicht kompatibel."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "440119c7-99fd-4b6f-bce1-a3c5a705bb39",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Die Integration deaktivieren oder wiederherstellen"
+    }
+   },
+   {
+    "id": "49693791-65e7-4ec0-99dd-03c52282bc4c",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Verwenden Sie "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp disable",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " mit der Website-ID und der aktuell erwarteten Generation, um die aktive Konfiguration ungültig zu machen. Entfernen Sie das serve-Flag, bevor Sie eine deaktivierte Website neu starten, oder konfigurieren Sie bewusst eine neue Generation. Eine native Wiederherstellung entschärft Remote MCP, widerruft jede Agent-Verbindung und lässt wartende Freigabeanfragen ablaufen. Prüfen Sie die Client-Registrierungen und Agent-Einstellungen, konfigurieren Sie die wiederhergestellte Website ausdrücklich und starten Sie die bedienenden Prozesse neu. Benutzer müssen ihre Agenten erneut verbinden."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "37fac9e1-e28a-5760-ad0f-eb69cc6d2210",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Den Client-Beispielen folgen"
+    }
+   },
+   {
+    "id": "7b68175a-fe01-51b5-b0fd-2c816cc16200",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Die Anleitung „Agent verbinden“ enthält die Schritte für jeden Agenten. Die begleitenden redaktionellen Beispiele ordnen exakte Operationsnamen nativen Routen zu und zeigen Abläufe für Erkennung, Erstellung, Prüfung, SEO, Veröffentlichung, Zeitplanung und Navigation. Verwenden Sie das MCP-Tool-Schema für Argument- und Ergebnis-Envelopes."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "ai.remote-mcp"
 }

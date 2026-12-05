@@ -6,14 +6,12 @@ import (
 	"github.com/google/uuid"
 )
 
-// A single oldest-first budget covers pending, article and operation grants.
-// Small cleanup calls cannot permanently starve a later table.
+// A single oldest-first budget covers pending requests and shared-article
+// grants. Small cleanup calls cannot permanently starve a later table. Agent
+// connections have their own cleanup.
 func (s *Store) cleanupRemoteMCPExpirations(ctx context.Context, tx *sql.Tx, site uuid.UUID, limit int) (int, error) {
-	if err := s.verifyRemoteMCPCrossShapes(ctx, tx, &site); err != nil {
-		return 0, err
-	}
 	now := s.now().UTC()
-	rows, err := tx.QueryContext(ctx, s.bind("SELECT 0 AS kind,pending_id AS item_id,expires_at FROM remote_mcp_pending WHERE site_id=? AND expires_at<=? UNION ALL SELECT 1 AS kind,grant_id AS item_id,expires_at FROM remote_mcp_grants WHERE site_id=? AND expires_at<=? UNION ALL SELECT 4 AS kind,grant_id AS item_id,expires_at FROM remote_mcp_site_grants WHERE site_id=? AND expires_at<=? ORDER BY expires_at,kind,item_id LIMIT ?"), s.id(site), now, s.id(site), now, s.id(site), now, limit)
+	rows, err := tx.QueryContext(ctx, s.bind("SELECT 0 AS kind,pending_id AS item_id,expires_at FROM remote_mcp_pending WHERE site_id=? AND expires_at<=? UNION ALL SELECT 1 AS kind,grant_id AS item_id,expires_at FROM remote_mcp_grants WHERE site_id=? AND expires_at<=? ORDER BY expires_at,kind,item_id LIMIT ?"), s.id(site), now, s.id(site), now, limit)
 	if err != nil {
 		return 0, err
 	}
@@ -44,8 +42,6 @@ func (s *Store) cleanupRemoteMCPExpirations(ctx context.Context, tx *sql.Tx, sit
 			table, column = "remote_mcp_pending", "pending_id"
 		case 1:
 			table, column = "remote_mcp_grants", "grant_id"
-		case 4:
-			table, column = "remote_mcp_site_grants", "grant_id"
 		default:
 			return 0, ErrInvalid
 		}

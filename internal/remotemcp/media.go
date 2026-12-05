@@ -82,11 +82,11 @@ func parseMediaInput(op string, raw []byte) (storage.MediaLibraryQuery, error) {
 	}
 	return query, nil
 }
-func (s *Server) mediaTool(ctx context.Context, remote storage.RemoteMCPAuthority, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func (s *Server) mediaTool(ctx context.Context, remote caller, op string, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	if mediaMetadataOperation(op) {
 		return s.mediaMetadataTool(ctx, remote, op, req)
 	}
-	authority, err := s.Store.LookupRemoteMCPOperation(ctx, remote, op)
+	authority, err := s.operation(ctx, remote, op)
 	if err != nil {
 		return toolFailure("The media operation is unavailable."), nil
 	}

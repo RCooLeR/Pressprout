@@ -13,6 +13,9 @@ const messages = defineMessages("history", [
   "Image unavailable",
   "Untitled article",
   "Revision {revision} · {title} · {date}",
+  "Revision {revision} · {title} · {date} · {actor}",
+  "{agent}, on behalf of {editor}",
+  "{agent}, on behalf of a removed account",
   "Selected revision",
   "Compare with saved draft",
   "Saved draft",
@@ -72,6 +75,10 @@ interface RevisionSummary {
   created_at: string;
   shared_edition_id?: string;
   featured_image_version_id?: string | null;
+  /** The account that saved the revision; absent once the account is erased. */
+  editor?: string;
+  /** The agent that saved it for the editor, shown as "Claude, on behalf of Olena". */
+  agent_name?: string;
 }
 
 interface Revision extends RevisionSummary {
@@ -169,8 +176,13 @@ function RevisionComparison({article, blocked, canRestore, layoutName, reference
   // in the menus until the editor picks new ones.
   const revisions = new Map(page.items.map(item => [String(item.revision), item]));
   for (const item of [selected, compared]) if (item && !revisions.has(String(item.revision))) revisions.set(String(item.revision), item);
+  const actor = (item: RevisionSummary) => item.agent_name
+    ? (item.editor ? t("{agent}, on behalf of {editor}", {agent: item.agent_name, editor: item.editor}) : t("{agent}, on behalf of a removed account", {agent: item.agent_name}))
+    : item.editor ?? "";
   const options = [...revisions].map(([id, item]) => <option key={id} value={id}>
-    {t("Revision {revision} · {title} · {date}", {revision: id, title: item.title || t("Untitled article"), date: new Date(item.created_at).toLocaleString(locale)})}
+    {actor(item)
+      ? t("Revision {revision} · {title} · {date} · {actor}", {revision: id, title: item.title || t("Untitled article"), date: new Date(item.created_at).toLocaleString(locale), actor: actor(item)})
+      : t("Revision {revision} · {title} · {date}", {revision: id, title: item.title || t("Untitled article"), date: new Date(item.created_at).toLocaleString(locale)})}
   </option>);
   const firstLabel = compared ? t("Selected revision") : t("Compare with saved draft");
   const restoreTargets = compared && !sameSelection ? [first.detail, second.detail] : [first.detail];

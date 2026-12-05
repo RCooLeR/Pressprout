@@ -31,35 +31,101 @@ func analyticsOperationSession(t *testing.T, s *Store, site uuid.UUID, name stri
 type analyticsOAuthFixture struct {
 	id        uuid.UUID
 	authority RemoteMCPAuthority
-	code      [32]byte
+	access    [32]byte
 	pending   RemoteMCPPending
+	tokens    AgentTokens
 }
 
-func issueAnalyticsOAuth(t *testing.T, ctx context.Context, s *Store, session EditorialAuthority, config RemoteMCPConfig, scopes string, operations ...string) analyticsOAuthFixture {
+// agentRole is a custom role holding a built-in role's capabilities and the
+// agents capability, for users who connect agents.
+func agentRole(t *testing.T, s *Store, site uuid.UUID, base string) string {
 	t.Helper()
+	id := "custom:agent-" + base
+	if _, err := s.SetSiteRole(t.Context(), site, id, "Agent "+base, append(BuiltInRoleCapabilities(base), "agents"), 0); err != nil && !errors.Is(err, ErrConflict) {
+		t.Fatal(err)
+	}
+	return id
+}
+
+// agentOperator is a desk session of a site administrator who turns agent
+// connections on and decides direct publication.
+func agentOperator(t *testing.T, ctx context.Context, s *Store, site uuid.UUID) EditorialAuthority {
+	t.Helper()
+	credential, err := s.SiteUserCredential(ctx, site, "agent-operator")
+	if err != nil {
+		return analyticsOperationSession(t, s, site, "agent-operator", UserGrant{Role: "admin"}, false)
+	}
+	digest := sha256.Sum256([]byte(uuid.NewString()))
+	if err := s.CreateUserSession(ctx, site, credential.UserID, credential.Version, digest, s.now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	epoch, err := s.RuntimeEpoch(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return EditorialAuthority{Kind: EditorialSession, SiteID: site, ActorID: credential.UserID, SessionDigest: digest, ExpectedEpoch: epoch}
+}
+
+// enableAgentConnections turns the site switch on once.
+func enableAgentConnections(t *testing.T, ctx context.Context, s *Store, operator EditorialAuthority) {
+	t.Helper()
+	current, err := s.AgentSettings(ctx, operator.SiteID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if current.ConnectionsEnabled {
+		return
+	}
+	if _, err := s.SetAgentSettings(ctx, operator, current.Version, AgentSettings{ConnectionsEnabled: true}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// approveAnalyticsAgent approves and exchanges one agent connection for the
+// given scopes. It returns the connection without checking what it may do.
+func approveAnalyticsAgent(t *testing.T, ctx context.Context, s *Store, session EditorialAuthority, config RemoteMCPConfig, scopes []string) (analyticsOAuthFixture, error) {
+	t.Helper()
+	enableAgentConnections(t, ctx, s, agentOperator(t, ctx, s, session.SiteID))
 	browser := sha256.Sum256([]byte(uuid.NewString()))
-	p, err := s.CreateRemoteMCPPending(ctx, RemoteMCPPending{SiteID: session.SiteID, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "analytics-client", RedirectURI: "https://client.example/callback", Resource: "https://desk.example/mcp", Challenge: strings.Repeat("A", 43), RequestedScopes: scopes})
+	p, err := s.CreateRemoteMCPPending(ctx, RemoteMCPPending{SiteID: session.SiteID, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "analytics-client", RedirectURI: "https://client.example/callback", Resource: "https://desk.example/mcp", Challenge: strings.Repeat("A", 43), RequestedScopes: strings.Join(AgentScopeNames(), " ")})
 	if err != nil {
 		t.Fatal(err)
 	}
 	code := sha256.Sum256([]byte(uuid.NewString()))
-	id, err := s.ApproveRemoteMCP(ctx, RemoteMCPApproval{SiteID: session.SiteID, PendingID: p.ID, ActorID: session.ActorID, SessionDigest: session.SessionDigest, ExpectedEpoch: session.ExpectedEpoch, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: code, Operations: operations})
+	id, err := s.ApproveAgentConnection(ctx, AgentApproval{SiteID: session.SiteID, PendingID: p.ID, ActorID: session.ActorID, SessionDigest: session.SessionDigest, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: code, ClientName: "Analytics client", Scopes: scopes})
+	if err != nil {
+		return analyticsOAuthFixture{}, err
+	}
+	access, refresh := sha256.Sum256([]byte(uuid.NewString())), sha256.Sum256([]byte(uuid.NewString()))
+	exchange := AgentExchange{SiteID: session.SiteID, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: code, AccessDigest: access, RefreshHash: refresh, ClientID: p.ClientID, RedirectURI: p.RedirectURI, Resource: p.Resource, Challenge: p.Challenge}
+	tokens, err := s.ExchangeAgentCode(ctx, exchange)
 	if err != nil {
 		t.Fatal(err)
 	}
-	token := sha256.Sum256([]byte(uuid.NewString()))
-	exchange := RemoteMCPExchange{SiteID: session.SiteID, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: code, TokenDigest: token, ClientID: p.ClientID, RedirectURI: p.RedirectURI, Resource: p.Resource, Challenge: p.Challenge}
-	result, err := s.ExchangeRemoteMCP(ctx, exchange)
+	if tokens.ConnectionID != id {
+		t.Fatal("exchange returned another connection")
+	}
+	// A replayed code would revoke this connection; TestAgentConnectionContract covers it.
+	return analyticsOAuthFixture{id, RemoteMCPAuthority{SiteID: session.SiteID, TokenDigest: access, Configuration: config.Fingerprint, Generation: config.Generation, Resource: p.Resource}, access, p, tokens}, nil
+}
+
+// issueAnalyticsOAuth connects an agent holding the capability scopes the
+// operations need. Operations that change what the public sees run directly.
+func issueAnalyticsOAuth(t *testing.T, ctx context.Context, s *Store, session EditorialAuthority, config RemoteMCPConfig, operations ...string) analyticsOAuthFixture {
+	t.Helper()
+	fixture, err := approveAnalyticsAgent(t, ctx, s, session, config, keyCapabilities(operations))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(result.Operations) != len(operations) {
-		t.Fatal("approval subset changed")
+	for _, operation := range operations {
+		if AgentNeedsApproval(operation) {
+			if err := s.SetAgentDirectPublication(ctx, agentOperator(t, ctx, s, session.SiteID), fixture.id, true); err != nil {
+				t.Fatal(err)
+			}
+			break
+		}
 	}
-	if _, err := s.ExchangeRemoteMCP(ctx, exchange); err == nil {
-		t.Fatal("site code replay accepted")
-	}
-	return analyticsOAuthFixture{id, RemoteMCPAuthority{SiteID: session.SiteID, TokenDigest: token, Configuration: config.Fingerprint, Generation: config.Generation, Resource: p.Resource}, code, p}
+	return fixture
 }
 
 func TestAnalyticsOperationsContract(t *testing.T) {
@@ -78,7 +144,7 @@ func TestAnalyticsOperationsContract(t *testing.T) {
 		}
 	}
 	admin := analyticsOperationSession(t, s, contractSite, "analytics-admin", UserGrant{Role: "admin"}, true)
-	if _, err := s.SetSiteRole(ctx, contractSite, "custom:analyst", "Analyst", []string{"analytics"}, 0); err != nil {
+	if _, err := s.SetSiteRole(ctx, contractSite, "custom:analyst", "Analyst", []string{"analytics", "agents"}, 0); err != nil {
 		t.Fatal(err)
 	}
 	reader := analyticsOperationSession(t, s, contractSite, "analytics-reader", UserGrant{Role: "custom:analyst"}, false)
@@ -180,53 +246,73 @@ func TestAnalyticsOperationsContract(t *testing.T) {
 	must(s.FenceOperationRelease(ctx, stale.Release))
 	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("analytics config")))
 	must(err)
-	oauth := issueAnalyticsOAuth(t, ctx, s, reader, config, "admin:read admin:transfer", "getAnalyticsSummary", "exportAnalytics")
+	oauth := issueAnalyticsOAuth(t, ctx, s, reader, config, "getAnalyticsSummary", "exportAnalytics")
+	// The analytics scope covers every analytics operation the role allows.
 	permissions, err := s.RemoteMCPSitePermissions(ctx, oauth.authority)
 	must(err)
-	if !permissions.Has("getAnalyticsSummary") || permissions.Has("getAnalyticsOverview") || permissions.Has("getAnalyticsSettings") {
-		t.Fatal("site preset expanded selected approval")
+	for _, operation := range []string{"getAnalyticsSummary", "getAnalyticsOverview", "exportAnalytics", "getAnalyticsSettings", "setAnalyticsSettings"} {
+		if !permissions.Has(operation) {
+			t.Fatalf("analytics scope lost %s", operation)
+		}
+	}
+	if permissions.Has("listArticles") || permissions.Has("getGeneralSettings") {
+		t.Fatal("analytics scope reached another capability")
+	}
+	if len(oauth.tokens.Scopes) != 1 || oauth.tokens.Scopes[0] != "analytics" {
+		t.Fatal("exchange changed the granted scopes")
 	}
 	a, err := s.LookupRemoteMCPOperation(ctx, oauth.authority, "getAnalyticsSummary")
 	must(err)
 	release, err = s.PrepareSiteOperation(ctx, a, "getAnalyticsSummary")
 	must(err)
-	_, err = s.LookupRemoteMCPOperation(ctx, oauth.authority, "setAnalyticsSettings")
+	// A scope the user's role does not hold cannot be granted.
+	_, err = approveAnalyticsAgent(t, ctx, s, reader, config, []string{"content"})
 	denied(err)
 	wrong := oauth.authority
 	wrong.Resource = "https://other.example/mcp"
 	_, err = s.RemoteMCPSitePermissions(ctx, wrong)
 	denied(err)
-	list, _, err := s.ListRemoteMCPConnections(ctx, contractSite, reader.ActorID, reader.SessionDigest, uuid.Nil, 50)
+	list, _, err := s.ListAgentConnections(ctx, reader, false, uuid.Nil, 50)
 	must(err)
-	if len(list) != 1 || list[0].Kind != "site_operations" || list[0].ContentID != uuid.Nil || len(list[0].Operations) != 2 {
-		t.Fatal("site connection metadata manufactured an article binding")
+	if len(list) != 1 || list[0].ID != oauth.id || list[0].Status != "active" || len(list[0].Scopes) != 1 || list[0].Scopes[0] != "analytics" {
+		t.Fatal("agent connection metadata changed")
+	}
+	// Shared-article grants never list agent connections.
+	shared, _, err := s.ListRemoteMCPConnections(ctx, contractSite, reader.ActorID, reader.SessionDigest, uuid.Nil, 50)
+	must(err)
+	if len(shared) != 0 {
+		t.Fatal("agent connection listed as a shared-article grant")
 	}
 	must(s.VerifyRemoteMCPState(ctx))
 	must(s.VerifyPersonalKeys(ctx))
-	must(s.RevokeRemoteMCP(ctx, contractSite, reader.ActorID, oauth.id, reader.SessionDigest))
+	must(s.RevokeAgentConnection(ctx, reader, oauth.id))
 	denied(s.FenceOperationRelease(ctx, release))
-	// Shared schema downgrade guards refuse persisted site grants/exact policies.
-	for _, migration := range []string{"000297_personal_key_exact_event_operations", "000298_personal_key_operation_event_actions", "000300_remote_mcp_site_grants", "000301_remote_mcp_site_grant_operations"} {
+	// Shared schema downgrade guards refuse persisted exact policies.
+	for _, migration := range []string{"000297_personal_key_exact_event_operations", "000298_personal_key_operation_event_actions"} {
 		checkGuardedDowngrade(t, s, migration, "verified pre-update backup")
 	}
-	// Explicitly read-only OAuth never gets the operator's settings write.
-	readOnly := issueAnalyticsOAuth(t, ctx, s, admin, config, "admin:read", "getAnalyticsSettings")
-	_, err = s.LookupRemoteMCPOperation(ctx, readOnly.authority, "setAnalyticsSettings")
+	// A connection without the analytics scope never gets analytics operations,
+	// even for an administrator whose role holds them.
+	unscoped, err := approveAnalyticsAgent(t, ctx, s, admin, config, []string{"content"})
+	must(err)
+	_, err = s.LookupRemoteMCPOperation(ctx, unscoped.authority, "setAnalyticsSettings")
 	denied(err)
-	_, _, err = s.LookupRemoteMCPEditorial(ctx, readOnly.authority, PersonalKeyArticle)
+	_, err = s.LookupRemoteMCPOperation(ctx, unscoped.authority, "getAnalyticsSummary")
+	denied(err)
+	_, _, err = s.LookupRemoteMCPEditorial(ctx, unscoped.authority, PersonalKeyArticle)
 	if err == nil {
 		t.Fatal("site token entered selected-article binding")
 	}
-	must(s.RevokeUserSession(ctx, contractSite, admin.SessionDigest))
-	_, err = s.RemoteMCPSitePermissions(ctx, readOnly.authority)
+	must(s.SignOutUserSession(ctx, contractSite, admin.SessionDigest))
+	_, err = s.RemoteMCPSitePermissions(ctx, unscoped.authority)
 	denied(err)
 	if !errors.Is(s.FenceOperationRelease(ctx, release), ErrEditorialCredentials) {
 		t.Fatal("revoked OAuth release not fenced")
 	}
 }
 
-// The approving session can outlive its delegated grant. The earlier expiry
-// must fence a settings transaction even after its authority lock succeeded.
+// An access token can expire while a settings transaction runs. The expiry
+// must fence it even after its authority lock succeeded.
 func TestAnalyticsOperationGrantCommitExpiry(t *testing.T) {
 	ctx, s, _, _ := contractStore(t, false)
 	now := sharedMCPClock
@@ -240,7 +326,7 @@ func TestAnalyticsOperationGrantCommitExpiry(t *testing.T) {
 	owner := analyticsOperationSession(t, s, contractSite, "analytics-commit-expiry", UserGrant{Role: "admin"}, true)
 	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("analytics-commit-expiry")))
 	must(err)
-	delegated := issueAnalyticsOAuth(t, ctx, s, owner, config, "admin:write", "setAnalyticsSettings")
+	delegated := issueAnalyticsOAuth(t, ctx, s, owner, config, "setAnalyticsSettings")
 	authority, err := s.LookupRemoteMCPOperation(ctx, delegated.authority, "setAnalyticsSettings")
 	must(err)
 	before, err := s.GetAnalyticsSetting(ctx, contractSite)
@@ -255,7 +341,7 @@ func TestAnalyticsOperationGrantCommitExpiry(t *testing.T) {
 	s.provisionHook = nil
 	now = sharedMCPClock
 	if !errors.Is(err, ErrEditorialCredentials) || result.Release.Committed() {
-		t.Fatal("expired delegated grant committed analytics settings")
+		t.Fatal("expired access token committed analytics settings")
 	}
 	after, err := s.GetAnalyticsSetting(ctx, contractSite)
 	must(err)

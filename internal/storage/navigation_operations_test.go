@@ -105,7 +105,7 @@ func TestNavigationTargetAndExpiryContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	delegated := issueAnalyticsOAuth(t, ctx, s, owner, config, "admin:write", "saveNavigationMenu")
+	delegated := issueAnalyticsOAuth(t, ctx, s, owner, config, "saveNavigationMenu")
 	authority, err := s.LookupRemoteMCPOperation(ctx, delegated.authority, "saveNavigationMenu")
 	if err != nil {
 		t.Fatal(err)

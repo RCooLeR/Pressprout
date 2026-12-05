@@ -1,561 +1,589 @@
 {
-  "status": "draft",
-  "locale": "es",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "es",
+ "title": "Dar a una integración de servidor un subconjunto de sus capacidades",
+ "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "56df2c32-debb-5da8-9fad-5399a32bd4a0",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Una credencial de alcance reducido"
-        }
-      },
-      {
-        "id": "9c16fea9-beb3-5147-b844-0c81db9f04b9",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Para leer el artículo actual o sus revisiones conservadas, la clave sirve como credencial bearer; el historial requiere el permiso explícito history. Puede guardar un borrador solo si tiene article y save; guardar nunca publica el artículo. La clave no crea borradores, consulta el registro de contenido, lee ni selecciona medios privados, administra claves por API ni autoriza MCP. No es una credencial general de administración.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "El acceso a artículos y el historial de revisiones son permisos independientes. Reducir la política no añade history a una clave antigua de article o save; emita una nueva clave con history. Una clave con solo history no puede leer el artículo actual con GET ni guardar un borrador con PUT, y la última revisión conservada puede contener el borrador actual, que sigue siendo privado.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Estos filtros se aplican a operaciones sobre contenido concreto: leer y guardar artículos, consultar su historial y moderar comentarios de un elemento específico. Los permisos de analítica abarcan todo el sitio, no tienen selector de contenido y no se pueden combinar con filtros, ni siquiera en una clave mixta."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "5a81577a-affc-5b28-a5db-69ba97006d7a",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Se mantienen los permisos del propietario"
-        }
-      },
-      {
-        "id": "5616434e-56d7-5ba4-8a1a-b58bf92a1c88",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Elija article, history o ambos como operaciones de lectura de la clave. Puede añadir save solo junto con article, porque guardar requiere acceso al artículo. Debe quedar al menos una operación habilitada. Reducir una clave puede quitar operaciones, pero nunca añadirlas; para ampliar el acceso, emita otra clave. Cada solicitud se comprueba con el rol y los permisos de recursos actuales del propietario, y siguen aplicándose el esquema, la visibilidad de campos, las reglas de edición y la validación nativa actuales. Los cambios relevantes en los permisos o la generación de credenciales del propietario invalidan las claves existentes.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Solicite la lista con GET o HEAD en /api/v1/content/{id}/revisions y el detalle con GET o HEAD en /api/v1/content/{id}/revisions/{revision}. before es opcional, pero debe ser positivo; limit va de 1 a 100 y vale 20 por defecto. Los resúmenes aparecen primero los más recientes, con un cursor siguiente exclusivo; revision debe ser positivo. El servidor devuelve la revisión conservada con su esquema almacenado y los permisos actuales del solicitante para ver campos. Las respuestas son privadas y no almacenables, omiten el ETag del borrador actual y HEAD no devuelve cuerpo. Estas claves no pueden restaurar ni publicar revisiones, leer medios privados ni artículos referenciados.",
-                    "type": "text"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "2c5e7383-d343-51bb-8206-a76cadef6a4f",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Filtros para operaciones sobre contenido específico"
-        }
-      },
-      {
-        "id": "d42ca91b-0069-51c1-b693-c0834a8c7712",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Puedes restringir por idioma, tipo de contenido y artículo. Todos los filtros indicados deben coincidir y el acceso siempre queda dentro de los permisos actuales del propietario. Dejar un filtro vacío conserva el alcance existente; no amplía los permisos. El filtro de tipo también limita nuevas referencias y no permite añadir secciones reutilizables de otro tipo."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "31f8b887-008b-5564-9e5e-eb0ecb3afd03",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Los medios privados siguen excluidos"
-        }
-      },
-      {
-        "id": "e28a146a-288d-5e88-bc66-68088f46a7f9",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "La clave no puede seleccionar una nueva versión de medios privados ni leerlos o abrir su selector, aunque el propietario opere el sitio. Las referencias existentes que no cambian siguen las reglas normales de borradores. Las referencias nuevas deben respetar los filtros. El guardado utiliza el JSON, las validaciones de campos y diseño, y el control de versión nativos."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "0270c6f0-d16a-58bc-a5b4-74f1b362401a",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "El propietario gestiona desde Desk"
-        }
-      },
-      {
-        "id": "81122623-ceaf-501f-8146-b2c14d56230a",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "En tu perfil de Desk puedes consultar y crear tus propias claves. Solo el propietario puede crear, rotar o reducir una clave. Los operadores pueden consultar metadatos limitados en la ficha de una persona y revocar su clave, pero no crearla, rotarla ni reducirla. Estas operaciones requieren sesión Desk y protección CSRF."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "515d6753-1425-574c-8899-d82d3671ba9f",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Rutas de gestión"
-        }
-      },
-      {
-        "id": "6bb76c7e-71da-574a-a3f6-a47f2f9a09a9",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "El propietario usa GET y POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", PUT "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/policy",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/rotate",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " y DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Para operadores hay GET "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " y DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Todas requieren sesión Desk; ninguna admite una clave de integración."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "b7307b16-515e-5fab-bd9a-4103216f34bd",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Guarda el secreto de una sola vez"
-        }
-      },
-      {
-        "id": "9a421054-41fa-5d69-8249-d1d7439ea766",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Tras crear o rotar, el secreto bearer se muestra una única vez. Los listados no devuelven ni el secreto ni su verificador. Formato: "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ppk1_<UUID>_<43-character base64url secret>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Guárdalo en el gestor de secretos del servicio en el servidor. No lo pongas en código del navegador, URL, control de versiones, capturas ni registros. Si se pierde, no se puede volver a ver."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "20b1e773-0227-5d96-8b9f-79c1cd124468",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Transporte seguro y cambios"
-        }
-      },
-      {
-        "id": "cb9280a0-22e0-5886-95bd-04f154b8badf",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Envía "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Authorization: Bearer <credential>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " desde el servidor, sin "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ni cookie de Desk. Se rechazan solicitudes con "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " o que mezclen cookie y clave. El origen configurado debe usar HTTPS; HTTP solo se admite en localhost o loopback autorizados para desarrollo. Rotar reemplaza el secreto de inmediato sin solapamiento y mantiene filtros y caducidad. Reducir nunca amplía. Ante 412, recarga y revisa. Si la respuesta se pierde, recarga antes de otra acción; no reintentes a ciegas. El cambio de una clave existente envía "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " fuerte con la versión de la lista; la creación no tiene versión previa. El "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " del borrador envía "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " con el "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " fuerte o la versión de contenido actual del artículo, no un ID de revisión. Ante 412, vuelve a cargar los datos de la clave antes de cambiarla, o el estado y "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " más recientes del artículo antes de reintentar el borrador deliberadamente."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "8de2c8aa-a378-4336-909d-d67a4aa29c07",
-        "type": "core.paragraph",
-        "version": 1,
-        "attrs": {
-          "text": "Para cambiar un borrador, GET /api/v1/content/{id} devuelve el artículo actual, sus datos editables completos y un ETag fuerte entre comillas. Cambia el campo previsto, conserva los demás valores editables —slug, cuerpo, campos, diseño y referencias— y envía el borrador JSON completo mediante PUT con ese ETag exacto en If-Match. La respuesta identifica la revisión guardada; la selección pública no cambia. Si el 412 corresponde al artículo, vuelve a leer el borrador y compara; si corresponde a la clave, vuelve a cargar la lista de claves. Tras perder una respuesta, comprueba primero el estado antes de reintentar; una revisión histórica no sirve como precondición de escritura actual."
-        }
-      },
-      {
-        "id": "2154e2b9-1011-568f-8217-137f320099a3",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Límites, restauración e historial"
-        }
-      },
-      {
-        "id": "bf32cc78-2ba5-59aa-bdf0-1c57b4e8a1f9",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Fija una caducidad explícita de hasta 90 días. El límite de admisión es de 25 filas de claves no revocadas por propietario y 1.000 por sitio. Las filas caducadas o invalidadas por un cambio en la generación del propietario siguen contando hasta su retirada mediante mantenimiento limitado; por tanto, caducar no libera capacidad de inmediato. La retirada solo libera capacidad de admisión, no de registros retenidos: los límites retenidos son 250 por propietario y 10.000 por sitio hasta que el mantenimiento elimine los registros antiguos. Los registros revocados pueden eliminarse 90 días después de la revocación; la limpieza es gradual y no se garantiza una fecha exacta. Cerrar sesión en Desk no revoca la clave. Cambios de permisos, caducidad o restauración la invalidan; después de verificar la restauración, crea otra. La auditoría excluye secretos y contenido, puede perder eventos antes de 90 días por presión de capacidad y no tiene vista en Desk. La última fecha de uso no prolonga la clave."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "9605f82c-f5c7-4d73-aaf6-9843705bbc3e",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Permisos de analítica para todo el sitio"
-        }
-      },
-      {
-        "id": "42aaec77-8cb3-4b98-b9a4-c7bc0cfff778",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Concede solo las operaciones necesarias de estas 11: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings y exportAnalytics. Incluso getAnalyticsArticle requiere permisos de todo el sitio. El propietario necesita rol de operador, editor o publicador en todo el sitio, o un rol personalizado con draft-read y edit o publish; un editor limitado, traductor o lector general de borradores no basta. La configuración es independiente: getAnalyticsSettings lee GET /api/v1/analytics/settings y su ETag; setAnalyticsSettings escribe enabled y not_found_monitor con el ETag exacto en If-Match. HTTP 409 exige recargar y revisar. exportAnalytics permite GET /api/v1/analytics/export.csv, hasta 100.000 filas y 16 MiB; CSV conserva orden y escapado. Los informes JSON tienen un límite de 32 MiB."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Para acceder a la configuración, el propietario debe ser operador de todo el sitio."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Los conjuntos predefinidos se resuelven al emitir la clave en los ID y versiones semánticas exactos del momento; la clave los guarda en operation_versions. La rotación conserva esas versiones. Reducir permisos no puede añadirlos ni ampliar filtros. Una ampliación posterior del conjunto o una nueva versión semántica no amplía una clave existente; emite otra para conceder más acceso."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "Claves para artículos y analítica",
-  "topic_id": "api.integration-keys"
+    "attrs": {
+     "level": 2,
+     "text": "Elegir qué puede hacer la clave"
+    }
+   },
+   {
+    "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Una clave personal contiene un subconjunto de sus capacidades: las mismas capacidades por área que usan los roles, como content, seo, publish, media, analytics o settings. Elija solo las áreas que necesita el servicio. Cada solicitud necesita además su concesión actual, de modo que una clave nunca puede hacer más de lo que su cuenta puede hacer en ese momento."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Cada operación necesita una capacidad. Leer y previsualizar borradores, incluido el historial de revisiones, va con content, SEO o publicación; guardar el contenido de un artículo necesita content. Una clave solo con SEO lee borradores y guarda campos SEO, pero no puede guardar el contenido del artículo. Elegir imágenes al escribir necesita media o la lectura de borradores. Una clave también puede servir a un cliente MCP que no admite OAuth; consulte «Usar una clave con un cliente MCP»."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Limitar la clave a un idioma"
+    }
+   },
+   {
+    "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Una clave puede limitarse a un idioma. Entonces solo contiene las capacidades que se usan dentro de un idioma: contenido, SEO, publicación, debate y formularios. Si su propia concesión tiene un idioma, el de la clave debe coincidir con él."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Las operaciones de todo el sitio, como ajustes, analítica, menús y metadatos de medios, rechazan una clave con idioma; para una tarea de todo el sitio use una clave aparte sin idioma. Crear una traducción escribe en otro idioma, por lo que necesita una cuenta y una clave sin idioma."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Emitir la clave desde la sesión de Desk del propietario"
+    }
+   },
+   {
+    "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Elija un nombre de servicio reconocible, las capacidades, un idioma opcional y una caducidad explícita de hasta 90 días. La emisión rechaza una capacidad que usted no tenga. Cree la clave y transfiera la credencial de un solo uso directamente al gestor de secretos del servidor del servicio. Solo el propietario puede crearla, reducirla o rotarla. Un operador del sitio puede consultar metadatos acotados y revocar la clave de otra persona desde la pantalla de detalle de ese usuario."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Leer el artículo guardado y conservar su versión"
+    }
+   },
+   {
+    "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Haga que el servicio envíe una sola cabecera "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " en una petición GET a "
+         },
+         {
+          "type": "text",
+          "text": "/api/v1/content/{id}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " en el origen de Desk. Una respuesta correcta incluye el artículo actual, los datos editables proyectados y una cabecera "
+         },
+         {
+          "type": "text",
+          "text": "ETag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " fuerte entrecomillada. Conserve el artículo y su etiqueta de la misma respuesta. HEAD sirve para comprobar la versión sin recibir el cuerpo."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Trate la respuesta como contenido de borrador privado. Mantenga el secreto fuera de las URL, del código del navegador, de los registros y de las capturas de solicitudes guardadas. El servidor conserva solo un verificador. Cuando se cierra la visualización única, la lista de claves muestra metadatos y no puede recuperar la credencial."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "988508db-e240-4802-88b0-3b30c1a3e1ac",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Guardar un cambio de borrador"
+    }
+   },
+   {
+    "id": "6153db98-8f95-423f-abf8-81aa31066b2a",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Envíe el JSON del artículo editado en un PUT con el ETag fuerte actual del artículo en If-Match, no un ID de revisión. El guardado usa el compare-and-swap nativo, la validación actual de campos y diseño y su autoridad actual. Una respuesta correcta identifica la revisión confirmada; un guardado obsoleto devuelve 412 con la versión actual. Las credenciales no válidas no reciben cuerpo de borrador ni ETag actual, ni siquiera con HEAD o en un error."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Conservar referencias y consultar revisiones anteriores"
+    }
+   },
+   {
+    "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Un borrador guardado puede conservar sus referencias admisibles sin cambios. Una clave no puede seleccionar una nueva versión de medio privado, tampoco cuando el propietario es operador del sitio. La validación nativa de campos y diseño sigue aplicándose. Con la capacidad media, listMedia y listMediaVersions muestran metadatos de medios privados, no bytes de archivo, vistas previas ni descargas."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Solicite /api/v1/content/{id}/revisions?limit=10 para obtener resúmenes, los más recientes primero. Pase el next devuelto en la llamada siguiente, como antes. La página predeterminada es de 20 y el límite permitido va de 1 a 100. Lea una revisión positiva listada en /api/v1/content/{id}/revisions/{revision}. Los detalles son privados y no llevan ETag del borrador actual. El historial no concede ni restaurar ni acceso a los medios o artículos a los que hace referencia."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "983fd9fc-c5ea-4737-b0b7-6c27449bba2c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Leer informes y exportaciones de analítica"
+    }
+   },
+   {
+    "id": "d10da1f0-59b8-4bbe-83f6-675b042240bd",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Una clave con la capacidad analytics lee informes, lee y cambia los ajustes de analítica y exporta CSV. Los informes son privados, no-store y usan fechas del calendario del sitio y contadores en vivo. Un cambio de ajustes necesita el ETag exacto en If-Match; una escritura autorizada pero obsoleta devuelve 409 con el ETag actual. Las exportaciones conservan el orden nativo y el escape para hojas de cálculo y están limitadas a 100.000 filas y 16 MiB; acote el intervalo si se supera ese tope."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Usar una clave con un cliente MCP"
+    }
+   },
+   {
+    "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Algunos agentes no admiten OAuth y envían solo cabeceras fijas, como el GitHub Copilot cloud agent. Un cliente así puede llamar a la dirección MCP remota del sitio, la dirección de su Desk seguida de "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", con "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer <key>",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " cuando el MCP remoto está configurado. Por MCP, una clave lee y hace solo cambios de borrador: crear y guardar borradores, crear traducciones, restaurar una revisión como borrador, SEO de borrador y foco privado, solicitudes de revisión y comentarios, borradores a partir de envíos de formularios, y cargas, importaciones y generación de imágenes privadas cuando la clave tiene "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " sin idioma."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Una clave nunca publica, despublica, programa ni envía a la papelera, nunca cambia ajustes, menús, taxonomía, debate ni roles y no puede pedir aprobación de publicación. Cree la clave con una caducidad de 30 días como máximo desde su creación. Una clave con mayor duración sigue funcionando por HTTP, pero se rechaza por MCP. Su rol actual sigue limitando cada llamada, y una clave nunca tiene la capacidad «Conectar agentes de IA». Prefiera una conexión de agente para cualquier agente que admita OAuth."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Rotar, reducir o revocar"
+    }
+   },
+   {
+    "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "La rotación sustituye la credencial de inmediato bajo la misma identidad de clave. Coordine la actualización en el gestor de secretos, porque el valor anterior deja de funcionar en cuanto se confirma la rotación. Las capacidades, el idioma y la caducidad no cambian. La reducción puede quitar capacidades, añadir un idioma a una clave que no lo tenía o acortar la vida útil; no puede ampliar una clave. Para más acceso, emita una clave nueva."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Desk usa la versión listada de la clave para los cambios de ciclo de vida. Un 412 en un cambio de clave obliga a recargar la lista de claves. Un 412 al guardar un borrador obliga a volver a leer el artículo. Si se pierde la respuesta de una creación o rotación, consulte primero la lista de claves y, si es necesario, rote o revoque la clave afectada."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Diagnosticar una solicitud rechazada o un límite de emisión"
+    }
+   },
+   {
+    "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Use el origen de administración HTTPS configurado y un cliente HTTP de servidor. Omita la cabecera Origin del navegador y las cookies de sesión de Desk. Se rechazan las solicitudes con un Origin o con credenciales ambiguas. Un proxy inverso debe anunciar el origen de administración previsto. El HTTP explícito en localhost o loopback es una excepción para desarrollo."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Compruebe la caducidad, la revocación, el propietario actual, las capacidades de la clave y su idioma antes de suponer que el UUID es incorrecto. En la emisión, los límites son 25 claves no revocadas por propietario y 1.000 por sitio. Las filas caducadas o no válidas pueden seguir contando hasta que se retiren. Los límites separados de filas conservadas son 250 por propietario y 10.000 por sitio. Las filas revocadas pueden eliminarse a los 90 días, con limpieza gradual. Los límites de frecuencia de solicitudes se aplican por separado en cada proceso que atiende."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Gestionar exposición, cierre de sesión y restauración"
+    }
+   },
+   {
+    "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Revoque directamente una clave expuesta. Cerrar la sesión del propietario en Desk deja activa una clave independiente. Una restauración nativa borra los verificadores copiados y cambia la época de restauración. Tras verificar la restauración, inicie sesión con una sesión de Desk nueva y emita una clave nueva para la tarea."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "La hora del último uso es solo informativa y nunca prolonga la caducidad. El servicio registra metadatos operativos acotados en grupos de eventos separados para el ciclo de vida y las solicitudes. Con mucha actividad, los eventos pueden desalojarse antes de la limpieza gradual de 90 días. La lista de claves de Desk ofrece metadatos actuales, sin visor del historial de eventos."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Actualizar un sitio que ya tiene claves"
+    }
+   },
+   {
+    "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "La actualización que introduce las claves basadas en capacidades se niega a ejecutarse mientras haya una clave activa. Revoque las claves activas antes de actualizar y emita después claves nuevas para cada tarea. Las claves retiradas conservan sus metadatos, pero no sus capacidades."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Usar los ejemplos ejecutables"
+    }
+   },
+   {
+    "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Los ejemplos adjuntos muestran descubrimiento, creación de borradores, revisiones, cambios SEO, publicación condicional, programaciones y cambios de menú. Guarde las credenciales de ejemplo en variables de entorno del servidor y sustituya los ID de ejemplo por valores revisados. El recorrido de analítica incluye capturas de Desk sintéticas y código de informes."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Fuente en el repositorio del núcleo: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/editorial-api.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Fuente en el repositorio del núcleo: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/integrations.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "api.integration-keys"
 }

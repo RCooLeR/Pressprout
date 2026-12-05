@@ -44,7 +44,7 @@ func TestAnalyticsOperationsRestoreSource(t *testing.T) {
 		for _, scope := range []EditorialMCPScope{{ShareText: true}, {ShareFullRead: true, ShareSave: true}, {ShareFullRead: true, ShareHistory: true}} {
 			issueSharedMCPFixture(t, ctx, s, a, draft.ContentID, config, scope, [32]byte{})
 		}
-		issueAnalyticsOAuth(t, ctx, s, a, config, "admin:read admin:write admin:transfer", "getAnalyticsSummary", "setAnalyticsSettings", "exportAnalytics")
+		issueAnalyticsOAuth(t, ctx, s, a, config, "getAnalyticsSummary", "setAnalyticsSettings", "exportAnalytics")
 	}
 	must(s.VerifyPersonalKeys(ctx))
 	must(s.VerifyRemoteMCPState(ctx))
@@ -61,11 +61,11 @@ func TestAnalyticsOperationsRestored(t *testing.T) {
 	}
 	must(s.VerifyPersonalKeys(ctx))
 	must(s.VerifyRemoteMCPState(ctx))
-	for _, query := range []string{"SELECT COUNT(*) FROM remote_mcp_site_grants WHERE grant_format=4", "SELECT COUNT(*) FROM site_api_key_operations WHERE operation_id='exportAnalytics' AND semantic_version=1", "SELECT COUNT(*) FROM site_api_key_events WHERE action='operation_committed'", "SELECT COUNT(*) FROM remote_mcp_grants WHERE grant_format=1", "SELECT COUNT(*) FROM remote_mcp_grants WHERE grant_format=2", "SELECT COUNT(*) FROM remote_mcp_grants WHERE grant_format=3"} {
+	for _, query := range []string{"SELECT COUNT(*) FROM agent_connections WHERE revoked_at IS NULL", "SELECT COUNT(*) FROM site_api_key_operations WHERE operation_id='exportAnalytics' AND semantic_version=1", "SELECT COUNT(*) FROM site_api_key_events WHERE action='operation_committed'", "SELECT COUNT(*) FROM remote_mcp_grants WHERE grant_format=1", "SELECT COUNT(*) FROM remote_mcp_grants WHERE grant_format=2", "SELECT COUNT(*) FROM remote_mcp_grants WHERE grant_format=3"} {
 		var n int
 		must(s.db.QueryRowContext(ctx, query).Scan(&n))
 		if n < 2 {
-			t.Fatal("native restore lost populated legacy/site authority or audit state")
+			t.Fatal("native restore lost populated shared-article/agent authority or audit state")
 		}
 	}
 	epoch := uuid.New()
@@ -109,24 +109,19 @@ func TestAnalyticsOperationsRestored(t *testing.T) {
 		}
 		connections, _, err := s.ListRemoteMCPConnections(ctx, site, a.ActorID, fresh, uuid.Nil, 50)
 		must(err)
-		if len(connections) != 4 {
-			t.Fatal("restore lost grant formats1/2/3/4")
+		if len(connections) != 3 {
+			t.Fatal("restore lost shared-article grant formats 1/2/3")
 		}
-		for _, connection := range connections {
-			if connection.Kind != "site_operations" {
-				continue
-			}
-			if connection.ContentID != uuid.Nil || len(connection.Operations) != 3 {
-				t.Fatal("site grant gained a dummy article binding")
-			}
-			var token []byte
-			must(s.db.QueryRowContext(ctx, s.bind("SELECT token_digest FROM remote_mcp_site_grants WHERE site_id=? AND grant_id=?"), s.id(site), s.id(connection.ID)).Scan(&token))
-			var digest [32]byte
-			copy(digest[:], token)
-			old := RemoteMCPAuthority{SiteID: site, TokenDigest: digest, Configuration: sha256.Sum256([]byte("analytics restore config")), Generation: 1, Resource: "https://desk.example/mcp"}
-			if _, err := s.RemoteMCPSitePermissions(ctx, old); err == nil {
-				t.Fatal("restore revived site OAuth token")
-			}
+		// Restore ends every copied agent connection and forgets its tokens.
+		agents, _, err := s.ListAgentConnections(ctx, a, false, uuid.Nil, 50)
+		must(err)
+		if len(agents) != 1 || agents[0].Status != "revoked" || agents[0].RevokedReason != AgentRevokedRestore || len(agents[0].Scopes) != 1 {
+			t.Fatal("restore left an agent connection usable")
+		}
+		var live int
+		must(s.db.QueryRowContext(ctx, s.bind("SELECT COUNT(*) FROM agent_connections WHERE site_id=? AND (revoked_at IS NULL OR access_digest IS NOT NULL)"), s.id(site)).Scan(&live))
+		if live != 0 {
+			t.Fatal("restored agent connection kept a token")
 		}
 		setting, err := s.GetAnalyticsSetting(ctx, site)
 		must(err)

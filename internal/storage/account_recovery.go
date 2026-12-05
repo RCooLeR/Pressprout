@@ -237,6 +237,14 @@ func (s *Store) ClearRestoredAccountAccess(ctx context.Context) error {
 		if _, err = tx.ExecContext(ctx, "DELETE FROM user_sessions"); err != nil {
 			return err
 		}
+		// Agent connections and their waiting requests belong to the original
+		// installation; users connect their agents again.
+		if _, err = tx.ExecContext(ctx, s.bind("UPDATE agent_connections SET revoked_at=?,revoked_reason=?,access_digest=NULL,access_expires_at=NULL,code_consumed=FALSE WHERE revoked_at IS NULL"), s.now().UTC(), AgentRevokedRestore); err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, s.bind("UPDATE agent_requests SET status='expired',decided_at=?,outcome='restore' WHERE status='pending'"), s.now().UTC()); err != nil {
+			return err
+		}
 		// A saved provider callback belongs to the original installation.
 		// Keep the user's binding but require a new browser sign-in ceremony.
 		if _, err = tx.ExecContext(ctx, "DELETE FROM federated_attempts"); err != nil {

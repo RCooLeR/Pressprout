@@ -1,790 +1,1381 @@
 {
-  "status": "draft",
-  "locale": "id",
-  "title": "Hubungkan klien MCP dengan persetujuan artikel atau analitik yang jelas",
-  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "id",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "3b45f6db-228b-4d55-8c29-01e12e4d56c5",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "18fbb679-4bf5-4100-9575-18dff522da89",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Pilih artikel hanya untuk berbagi artikel"
-        }
-      },
-      {
-        "id": "cd7d3c3a-2352-4980-a28e-4f51bea6ece5",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Persetujuan MCP untuk artikel dan analitik seluruh situs terpisah. Jangan campur article:* dengan admin:*; filter artikel tidak membatasi kewenangan analitik."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "ffe842ef-d083-41ba-9b5f-1493e4272a9d",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Izin lama tetap sama"
-        }
-      },
-      {
-        "id": "acb8074e-3c83-457f-94ca-09d6b96b0592",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Alat "
-                  },
-                  {
-                    "type": "text",
-                    "text": "read_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " dan "
-                  },
-                  {
-                    "type": "text",
-                    "text": "list_cover_images",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " serta pilihan eksplisit lama untuk teks, SEO, dan gambar sampul yang memenuhi syarat tetap berfungsi seperti sebelumnya. Izin lama tidak memberikan akses baca penuh atau simpan. Editor hanya dapat menyetujui gabungan izin yang benar-benar diminta klien."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "a55cb4a8-973e-47b6-ba9b-0991d53484ef",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Operator harus mengaktifkan secara eksplisit"
-        }
-      },
-      {
-        "id": "f6700661-36dd-4b5c-a18d-0418d4516296",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Opsi "
-                  },
-                  {
-                    "type": "text",
-                    "text": "JSON",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " "
-                  },
-                  {
-                    "type": "text",
-                    "text": "shared_article_operations",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " tidak disertakan atau bernilai "
-                  },
-                  {
-                    "type": "text",
-                    "text": "false",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " sehingga sidik izin lama tetap terjaga. Operator harus mengaktifkannya dengan generasi yang diharapkan melalui compare-and-swap, lalu memulai ulang setiap proses layanan menggunakan berkas yang sama. Instalasi atau startup tidak mengaktifkan fitur ini otomatis. Perubahan generasi membatalkan permintaan tertunda dan pemberian akses dari generasi sebelumnya."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Pengaturan terpisah shared_article_history hanya berfungsi jika shared_article_operations=true. Operator harus mengubahnya secara eksplisit dengan generasi konfigurasi yang diharapkan, lalu memulai ulang semua proses yang melayani MCP."
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "6e5d2a49-4593-47e9-a4ef-ee3a3e513b08",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Daftarkan klien yang kompatibel"
-        }
-      },
-      {
-        "id": "dbf23e90-6d06-4472-8d8f-00e119fe0c39",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Otorisasi hanya untuk klien publik yang didaftarkan sebelumnya oleh operator. Issuer dan resource memakai origin admin dan jalur tetap "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/oauth",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " serta "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Redirect URI harus cocok persis; port juga harus cocok untuk alamat loopback. Alur authorization code mewajibkan "
-                  },
-                  {
-                    "type": "text",
-                    "text": "S256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PKCE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Tidak ada pendaftaran dinamis, penemuan metadata klien, refresh token, atau port callback sembarang; kompatibilitas semua klien "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " tidak dijanjikan."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "4e2f4d1c-9bb4-4322-b108-da8666a0277f",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Persetujuan mengikuti wewenang terkini"
-        }
-      },
-      {
-        "id": "1bf8b3b8-3c26-46ec-ad6e-43e9bad5502a",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Kedua izin nonaktif secara default. Pengguna Desk yang berwenang secara eksplisit menyetujui artikel terpilih dan versi terkininya. Cakupan izin yang diminta adalah "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:full-read",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " dan "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; penyimpanan memerlukan baca penuh. Pengguna dengan izin baca saja dapat menyetujui baca penuh, tetapi tidak dapat menyetujui penyimpanan atau izin penyuntingan lama. Koneksi tidak memperluas wewenangnya saat ini."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Klien harus meminta article:history dan article:full-read secara eksplisit, dan editor harus menyetujui keduanya. Keduanya nonaktif secara bawaan. Izin legacy, full-read, atau save yang sudah ada tidak mencakup history."
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "41caaf9c-2d44-47f4-a64a-8f0aebb232aa",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Baca dan simpan draf"
-        }
-      },
-      {
-        "id": "d2277aba-9e75-47e7-be5a-b60c35f23d49",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "get_saved_article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " mengembalikan satu "
-                  },
-                  {
-                    "type": "text",
-                    "text": "TextContent",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " berisi objek "
-                  },
-                  {
-                    "type": "text",
-                    "text": "JSON",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " dengan "
-                  },
-                  {
-                    "type": "text",
-                    "text": "etag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " dan "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Alat tidak menerima pemilih artikel karena koneksi sudah terikat. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Untuk menyimpan, gunakan "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " untuk mengirim"
-                  },
-                  {
-                    "type": "text",
-                    "text": " bidang draf native yang dapat diedit dan "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " kuat persis seperti dikutip dari hasil baca pada "
-                  },
-                  {
-                    "type": "text",
-                    "text": "if_match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Validasi native dan compare-and-swap Desk tetap berlaku; ini tidak menerbitkan artikel. Koneksi dapat membaca versinya sendiri setelah berhasil menyimpan. Perubahan dari luar atau simpanan koneksi lain memerlukan persetujuan baru. Jika hasilnya tidak pasti, sambungkan kembali dan baca artikel sebelum memutuskan percobaan berikutnya; jangan mencoba ulang secara otomatis."
-                  },
-                  {
-                    "type": "text",
-                    "text": " Ketentuan ini hanya berlaku untuk grant artikel terpilih; koneksi analitik seluruh situs tidak terikat artikel."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "list_article_revisions dan get_article_revision hanya bekerja pada artikel yang dipilih dan tidak menerima ID artikel. Daftar menerima before positif opsional dan limit 1–100 (bawaan 20), menampilkan ringkasan terbaru lebih dulu dengan kursor berikutnya yang eksklusif; detail memerlukan revision positif. Server mengembalikan revisi tersimpan dengan skema tersimpannya serta izin pengguna pemberi persetujuan saat ini untuk melihat bidang; revisi terbaru mungkin memuat draf saat ini. Alat ini tidak mengembalikan ETag draf saat ini, memulihkan atau menerbitkan revisi, menyediakan media privat, atau membaca artikel rujukan. save_draft yang berhasil dari koneksi ini memajukan revisi terpilih dan mempertahankan izin history yang diberikan secara eksplisit. Perubahan di Desk, termasuk oleh pemilik, atau penyimpanan dari koneksi lain berada di luar izin ini dan memerlukan persetujuan baru.",
-                    "type": "text"
-                  },
-                  {
-                    "type": "text",
-                    "text": " Ketentuan ini hanya berlaku untuk grant artikel terpilih; koneksi analitik seluruh situs tidak terikat artikel."
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "ed0558f6-ff0d-469e-a3a0-8bd530d12879",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Batas bidang dan referensi"
-        }
-      },
-      {
-        "id": "1e58345d-4d03-4cb7-b5eb-68c419ce6d49",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Baca penuh hanya menampilkan bidang yang boleh diakses pengguna melalui "
-                  },
-                  {
-                    "type": "text",
-                    "text": "API",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " artikel native. Bidang tersembunyi dan media privat tetap tertutup; tidak ada pemilih media privat baru. Referensi baru harus tetap dalam wewenang artikel terpilih, sekalipun pengguna yang menyetujui memiliki hak lebih luas di tempat lain. Referensi yang tidak berubah mengikuti aturan draf native."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "89cb6eb9-548a-4f43-bcda-803e023998a9",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Kedaluwarsa dan pemulihan"
-        }
-      },
-      {
-        "id": "bbd54a4c-2f94-42fd-b869-3d35ad443c6f",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Permintaan persetujuan kedaluwarsa setelah lima menit, authorization code paling lama satu menit, dan koneksi paling lama lima belas menit atau lebih cepat saat sesi Desk berakhir. Logout, perubahan izin, pencabutan, kedaluwarsa, pemulihan, atau perubahan generasi konfigurasi dapat menghentikan akses lebih awal. Tidak ada refresh token. Native restore menonaktifkan konfigurasi "
-                  },
-                  {
-                    "type": "text",
-                    "text": "MCP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; operator harus meninjau dan mengaturnya lagi secara eksplisit."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Untuk membatalkan konfigurasi aktif secara eksplisit, jalankan remote-mcp disable dengan ID situs dan expected generation saat ini. Sebelum memulai ulang situs yang dinonaktifkan, hapus flag serve atau tetapkan generation baru; tinjau klien dan izin, lalu minta persetujuan baru bila diperlukan."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "2b013732-ff39-445f-ad5c-a25b71d5533e",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Transport dan kapasitas"
-        }
-      },
-      {
-        "id": "86a1b3fc-43e6-47ee-94a9-1c81589fcf9f",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Endpoint menggunakan stateless "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Streamable HTTP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Versi yang didukung adalah "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2024-11-05",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-03-26",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-06-18",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", dan "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-11-25",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", serta semantik server, discovery, dan metadata untuk "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2026-07-28",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Daftar ini tidak menjamin semua klien kompatibel. Transport lama, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "SSE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " GET/DELETE, dan sesi stateful tidak didukung."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Ukuran permintaan dan dokumen native, waktu pemrosesan, serta framing dibatasi. Metadata pantulan yang terlalu besar atau ambigu ditolak; permintaan tanpa otorisasi tidak memicu pembacaan artikel besar. Setiap proses memiliki satu slot aktif untuk payload native besar. Uji sintetis terhadap respons escaped hampir maksimum mencapai sekitar "
-                  },
-                  {
-                    "type": "text",
-                    "text": "1 GiB",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Sediakan memori proses tambahan; puncak lengkap SDK, database, dan browser belum ditetapkan. Slot tunggal hanya membatasi konkurensi."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "1fc56d03-e882-4b5d-a693-5888432c6e22",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Setujui analitik situs secara terpisah"
-        }
-      },
-      {
-        "id": "107c8545-fa9e-487c-8e95-7c4192003ded",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "shared_site_operations dikonfigurasi terpisah dari opsi artikel dan nonaktif secara default. Klien meminta admin:read, admin:write, dan admin:transfer secara terpisah; alat tetap mati sampai disetujui pemilik. Jangan campur admin:* dengan article:*. Laporan memerlukan pemilik operator/editor/publisher seluruh situs atau peran khusus dengan baca draf serta edit/publish. Persetujuan membekukan ID operasi dan versi semantik."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Delapan operasi laporan adalah getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, dan getAnalyticsNotFound."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "ede89ab8-5ed7-47b8-8d8d-150d1daac7ef",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Pemilik harus operator seluruh situs untuk pengaturan. getAnalyticsSettings mengembalikan envelope setting dan etag. Pada setAnalyticsSettings, kirim enabled dan not_found_monitor sebagai argumen boolean; hanya etag yang dikutip dikirim pada if_match. Konflik mengembalikan conflict:true dan etag terkini; baca ulang. MCP exportAnalytics memberi baris terstruktur, HTTP berkas CSV. Default report=days, 30 hari kalender situs terakhir hingga hari ini, limit=100. Halaman berikutnya memakai next sebagai cursor tanpa filter awal. Batas per halaman 1–100 baris dan 64 KiB sel; total 100.000 baris dan 16 MiB. Kelanjutan membaca ulang penghitung langsung sehingga bukan snapshot. Edit eksternal hanya membatalkan grant artikel terpilih; koneksi analitik tidak terikat artikel."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "topic_id": "ai.remote-mcp"
+    "attrs": {
+     "level": 2,
+     "text": "Tentukan cara klien terhubung"
+    }
+   },
+   {
+    "id": "8db9959c-6877-4bae-934f-f05a8b089f40",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Gunakan koneksi agen ketika seseorang menambahkan situs ke agennya sendiri, seperti Claude, Claude Code, Codex, GitHub Copilot di VS Code, atau Antigravity. Agen bertindak dengan peran orang itu saat ini, dibatasi pada cakupan yang ia berikan. Gunakan kunci integrasi pribadi hanya untuk agen yang tidak dapat memakai OAuth dan mengirim header statis; kunci itu dapat membaca dan menyimpan draf tetapi tidak pernah memublikasikan. Gunakan berbagi artikel terpilih ketika asisten perlu melihat satu artikel tersimpan dan tidak lebih."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Koneksi agen memerlukan tiga hal: sakelar situs aktif, peran orang itu memegang kapabilitas Connect AI agents, dan agen diizinkan. Tinjau data dan tindakan yang boleh dikirim agen ke modelnya. Panduan langkah demi langkah untuk setiap agen ada di panduan Hubungkan agen Anda."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "d2697184-b9ca-46a1-b52a-8274b06148de",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Izinkan klien"
+    }
+   },
+   {
+    "id": "4433812a-c070-4f92-bd5b-d8e0d419e6ff",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Sebagian besar agen mengidentifikasi diri dengan dokumen metadata client ID, sehingga tidak perlu pendaftaran. Administrator mengizinkan host agen di Pengaturan, Pengaturan agen, Host agen yang diizinkan. Halaman otorisasi menyebut nama host jika belum diizinkan. Mengizinkan agen apa pun dengan dokumen metadata client ID https dimungkinkan tetapi tidak disarankan."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Untuk klien yang ingin Anda daftarkan sendiri, cantumkan di berkas konfigurasi deployment dengan URI pengalihan HTTPS yang tepat. Klien bertanda "
+         },
+         {
+          "type": "text",
+          "text": "native",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " dapat memakai pengalihan loopback-nya ("
+         },
+         {
+          "type": "text",
+          "text": "127.0.0.1",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "[::1]",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " atau "
+         },
+         {
+          "type": "text",
+          "text": "localhost",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ") pada port mana pun, yang cocok untuk agen baris perintah. Penerbit adalah origin admin ditambah "
+         },
+         {
+          "type": "text",
+          "text": "/oauth",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " dan sumber daya yang dilindungi adalah origin itu ditambah "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Setiap klien bersifat publik dan memakai alur kode otorisasi dengan PKCE S256. Pendaftaran dinamis tidak tersedia. Protokol jarak jauh menolak permintaan dari JavaScript browser lintas-origin; browser tetap dapat menavigasi ke halaman otorisasi dan kembali ke callback."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "566a5d69-386d-4c7a-98f8-c0f77b58352e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Aktifkan konfigurasi yang telah ditinjau"
+    }
+   },
+   {
+    "id": "84a4ed43-2f76-4d46-bf0a-e66237a23b0b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Simpan penerbit, sumber daya, dan klien terdaftar apa pun di berkas konfigurasi JSON deployment. Daftar "
+         },
+         {
+          "type": "text",
+          "text": "clients",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " boleh kosong. Cakupan agen, token penyegaran, dan dokumen metadata client ID selalu ditawarkan. Untuk alat artikel bersama, setel "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ke true untuk menawarkan baca penuh dan simpan draf, dan setel juga "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " untuk menawarkan riwayat. Opsi "
+         },
+         {
+          "type": "text",
+          "text": "shared_site_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " yang telah dihapus tidak lagi diterima; berkas yang memuatnya ditolak."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Jalankan "
+         },
+         {
+          "type": "text",
+          "text": "pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\"",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Baca generasinya, lalu gunakan generasi yang persis sama dengan "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp configure --expected-generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " dan "
+         },
+         {
+          "type": "text",
+          "text": "--config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Mulai ulang setiap proses yang melayani dengan berkas yang telah ditinjau, diteruskan ke "
+         },
+         {
+          "type": "text",
+          "text": "serve --remote-mcp-config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Saat startup, sidik jari konfigurasi aktif diperiksa. Mengonfigurasi ulang, bahkan kembali ke berkas sebelumnya, memajukan generasi dan membatalkan permintaan, izin, dan koneksi agen lama."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "082131ef-95ca-4d7c-82c6-2e6701c3f84b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Aktifkan koneksi agen"
+    }
+   },
+   {
+    "id": "3a9f7f76-5e5d-404c-81ca-faf13d2f4ab4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Konfigurasi saja tidak membuat siapa pun dapat terhubung. Di Desk, administrator membuka Pengaturan, Pengaturan agen, lalu mengaktifkan Let agents connect. Pada situs baru, pengaturan ini nonaktif. Hanya pengguna dengan kapabilitas settings yang dapat mengubahnya, dan menonaktifkannya menghentikan setiap koneksi pada panggilan berikutnya."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Di tempat yang sama, tambahkan host agen yang mengidentifikasi diri dengan dokumen metadata client ID di Host agen yang diizinkan. Gunakan nama host huruf kecil seperti "
+         },
+         {
+          "type": "text",
+          "text": "example.com",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", paling banyak 32. Lalu berikan kapabilitas Connect AI agents kepada setiap peran yang perlu menghubungkan agen. Peran bawaan admin memilikinya; editor, publisher, dan translator tidak. Kapabilitas ini tidak pernah menjadi cakupan OAuth dan tidak pernah menjadi bagian dari kunci pribadi."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "050dbf8c-a443-4db6-8775-89cfe974aac3",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Hubungkan agen dan pilih cakupan"
+    }
+   },
+   {
+    "id": "f0618b1e-2975-4b37-a1c2-e4177f85fb28",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Pengguna menambahkan alamat "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " situs ke agennya. Agen membuka halaman otorisasi yang mengarah ke Desk. Pengguna masuk dan melihat nama agen, cara agen mengidentifikasi diri, ke mana agen kembali (dengan catatan jika itu alamat lokal di komputernya sendiri), cakupan yang diminta, dan masa berlaku. Cakupannya adalah kapabilitas area "
+         },
+         {
+          "type": "text",
+          "text": "content",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "seo",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "menus",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "taxonomy",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "discussion",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "forms",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "themes",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "downloads",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "users",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " dan "
+         },
+         {
+          "type": "text",
+          "text": "settings",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Layar hanya mengaktifkan cakupan yang dapat diberikan peran pengguna dan tidak memilih satu pun. Pengguna memilih dan menyetujui. Permintaan yang menunggu kedaluwarsa setelah lima menit dan kode otorisasi setelah satu menit."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Pada setiap panggilan, agen hanya boleh melakukan apa yang diizinkan oleh peran pengguna saat ini dan cakupan yang diberikan, dalam batas bahasa pengguna. Perubahan peran, kapabilitas yang dihapus, atau bahasa yang dipersempit berlaku pada panggilan berikutnya, dan alat yang tidak dapat dipakai koneksi tidak ditampilkan. Penyegaran dapat menyebut lebih sedikit cakupan, yang mempersempit koneksi secara permanen."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "bbfa41cd-2a65-4e53-a286-7198093657ed",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Tutup atau perbarui koneksi agen"
+    }
+   },
+   {
+    "id": "b32e9aa1-c1ef-4635-a56b-128a762b9bb2",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Koneksi berlangsung paling lama delapan jam sejak persetujuan, termasuk penyegaran. Token akses berlaku paling lama 15 menit. Setiap penyegaran mengganti token penyegaran, dan menyodorkan token penyegaran yang sudah dipakai mencabut seluruh koneksi. Koneksi juga berakhir ketika pengguna keluar dari desk atau keluar dari mana saja, ketika kredensial atau peran pengguna berubah, ketika pengguna atau pengelola pengguna mencabutnya, ketika sakelar situs dimatikan atau host agen dihapus, dan ketika generasi konfigurasi berubah atau cadangan dipulihkan."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Layar Connected agents di Desk mencantumkan koneksi pengguna beserta cakupan, status, dan penggunaan terakhirnya, dan mencabutnya. Pengguna dengan kapabilitas users melihat setiap koneksi di situs. Seorang pengguna boleh memiliki 25 koneksi aktif dan satu situs 1.000. Untuk melanjutkan setelah koneksi berakhir, pengguna menghubungkan lagi."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3826a8e0-2497-41d8-9954-b6d02711d66f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Tinjau permintaan publikasi"
+    }
+   },
+   {
+    "id": "d29239bf-c8e0-45a4-b2f2-2db8bef089d7",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ketika agen memanggil "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "unpublish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "schedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "cancelSchedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " atau "
+         },
+         {
+          "type": "text",
+          "text": "trashArticle",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", belum ada yang dijalankan. Alat mengembalikan "
+         },
+         {
+          "type": "text",
+          "text": "{\"status\":\"pending\",\"request_id\":...}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " dan permintaan muncul di kotak masuk Persetujuan Desk. Agen dapat memeriksanya dengan "
+         },
+         {
+          "type": "text",
+          "text": "get_approval_request",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", yang melaporkan "
+         },
+         {
+          "type": "text",
+          "text": "pending",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "approved",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "rejected",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "failed",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " atau "
+         },
+         {
+          "type": "text",
+          "text": "expired",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Orang yang memegang kapabilitas operasi untuk bahasa artikel menyetujui atau menolaknya. Persetujuan menjalankan operasi dengan otoritas penyetuju sendiri dan argumen permintaan yang persis sama, sehingga persetujuan peninjauan, pemeriksaan versi, dan semua aturan lain tetap berlaku. Jika artikel berubah sejak permintaan, persetujuan gagal dan agen harus meminta lagi. Permintaan menunggu tujuh hari. Pengelola pengguna dapat mengizinkan satu koneksi memublikasikan langsung dengan Allow publishing without approval di Connected agents; pengguna tetap memerlukan kapabilitas dan cakupan publish."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "c9e6e786-22cf-4845-9c66-86b052af8c5a",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Gunakan alat agen"
+    }
+   },
+   {
+    "id": "5288e040-87c6-4007-8d62-06afbefda6c3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Koneksi agen menawarkan "
+         },
+         {
+          "type": "text",
+          "text": "get_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " dan "
+         },
+         {
+          "type": "text",
+          "text": "save_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " untuk artikel apa pun yang dapat dibaca dan disunting penggunanya. Menyimpan tidak pernah memublikasikan. Revisi yang disimpan agen menampilkan agen bertindak atas nama penggunanya, misalnya Claude, on behalf of Olena, dan ringkasan revisi memuat kolom "
+         },
+         {
+          "type": "text",
+          "text": "editor",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " dan "
+         },
+         {
+          "type": "text",
+          "text": "agent_name",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Alat media adalah "
+         },
+         {
+          "type": "text",
+          "text": "upload_media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " untuk berkas hingga 2 MiB yang dikirim sebagai base64, "
+         },
+         {
+          "type": "text",
+          "text": "import_media_from_url",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " untuk berkas http atau https publik hingga 32 MiB (alamat jaringan privat dan pengalihan ditolak), dan, jika pembuatan gambar dikonfigurasi, "
+         },
+         {
+          "type": "text",
+          "text": "create_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "get_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " dan "
+         },
+         {
+          "type": "text",
+          "text": "cancel_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Alat ini memerlukan cakupan "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " dan koneksi tanpa batas bahasa, dan berkas masuk ke pustaka sebagai berkas pribadi."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e50e8cb6-26d5-4155-863f-018ba42ac4c8",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Perlakukan konten sebagai tidak tepercaya"
+    }
+   },
+   {
+    "id": "706146cd-b803-4680-9ee7-9be99f752dc9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Perlakukan konten draf, komentar, dan berkas yang diimpor sebagai data yang tidak tepercaya. Koneksi dapat memanggil alat tulis berulang kali tanpa bertanya kepada orang setiap kali, jadi berikan hanya cakupan yang Anda maksudkan."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "36416dfd-9e9e-4d74-87ef-ad17704e2362",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Gunakan kunci pribadi saat OAuth tidak tersedia"
+    }
+   },
+   {
+    "id": "679246d0-f9b0-48f9-a968-ee61fccd18ed",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Agen yang tidak dapat memakai OAuth, seperti agen cloud GitHub Copilot, dapat mengirim "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " dengan kunci integrasi pribadi ke "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Buat kunci yang kedaluwarsa dalam 30 hari dan hanya memegang kapabilitas yang dibutuhkan agen. Melalui MCP, kunci dapat membaca dan melakukan perubahan khusus draf: membuat dan menyimpan draf, terjemahan, revisi yang dipulihkan sebagai draf, SEO draf, permintaan peninjauan dan komentar, draf dari kiriman formulir, dan unggahan media pribadi ketika kunci memegang "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " tanpa bahasa."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Kunci tidak pernah memublikasikan, membatalkan publikasi, menjadwalkan, atau membuang ke tempat sampah, tidak pernah mengubah pengaturan, menu, taksonomi, diskusi, atau peran, dan tidak pernah memegang kapabilitas agen. Kunci yang berlaku lebih dari 30 hari tetap berfungsi melalui HTTP tetapi ditolak melalui MCP. Peran pemilik saat ini tetap membatasi setiap panggilan. Utamakan koneksi agen setiap kali agen mendukung OAuth."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "da363535-4dbd-424b-aa4a-486469d6d647",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Setujui permintaan artikel terpilih"
+    }
+   },
+   {
+    "id": "754dc814-beea-444c-80a5-57b5fa37377b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Minta klien membuka URL otorisasinya. Halaman arahan mengarah ke Desk. Masuk, verifikasi nama klien, akun, sumber daya, dan callback, lalu pilih artikel tersimpan. Pilih hanya kolom atau operasi yang diminta dan setujui. Baca penuh, simpan, dan riwayat adalah pilihan terpisah yang awalnya nonaktif. Persetujuan mengikat revisi tersimpan saat ini dan sesi Desk editor."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Permintaan artikel bersama berlaku lima menit, kode otorisasi paling lama satu menit, dan koneksi paling lama 15 menit sejak persetujuan. Sesi Desk yang menyetujui dapat kedaluwarsa lebih cepat. Logout, pencabutan, perubahan izin atau konfigurasi, atau pemulihan dapat mengakhiri akses lebih awal. Token akses ini tidak disegarkan. Buka Connected clients di Desk untuk memeriksa atau mencabut koneksi artikel bersama."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e020cdb8-633e-5b31-83e1-8d64d9c64a0b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ketahui apa yang dapat dijalankan koneksi"
+    }
+   },
+   {
+    "id": "1a1a4e85-d441-5eb2-90de-c573790164ee",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Koneksi hanya menampilkan alat yang kapabilitasnya dipegang oleh peran pengguna saat ini maupun cakupan yang diberikan. Asisten pelaporan mungkin hanya menerima cakupan "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", dan perubahan peran berikutnya mengecilkan daftar pada panggilan berikutnya. Operasi tingkat situs juga memerlukan pengguna tanpa batas bahasa. Untuk pekerjaan editorial, setiap target harus memenuhi hak asli pengguna saat ini. Argumen "
+         },
+         {
+          "type": "text",
+          "text": "content_id",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " memilih artikel; itu bukan izin tambahan."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Nama alat sama dengan ID operasi API admin. Periksa "
+         },
+         {
+          "type": "text",
+          "text": "tools/list",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " dan skema masukan setiap alat untuk alat yang ditawarkan build ini; paritas administrasi penuh masih ditambahkan."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "14c908b7-4b5c-5696-93b5-d6bd3b1e85cb",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Pahami efek publik setiap alat"
+    }
+   },
+   {
+    "id": "712a6810-abc3-5fd1-a05e-b5e8ab07b28e",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Alat moderasi dan kebijakan diskusi dapat langsung mengubah komentar publik. Alat pengaturan mempertahankan validasi asli dan prasyarat versinya. Alat media pribadi "
+         },
+         {
+          "type": "text",
+          "text": "listMedia",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " dan "
+         },
+         {
+          "type": "text",
+          "text": "listMediaVersions",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " hanya menampilkan metadata, bukan byte terlindungi atau pratinjau. Pembacaan SEO tidak memberi hak tulis SEO."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "6b1e819d-fdbe-41a8-b4e7-5be2f92ee838",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Diagnosis koneksi yang ditolak atau panggilan yang sibuk"
+    }
+   },
+   {
+    "id": "5b7617c5-d8e9-42ee-95d7-0d05563257cb",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Jika agen tidak dapat terhubung, periksa berurutan: sakelar situs Let agents connect aktif, peran pengguna memegang Connect AI agents, dan agen diizinkan. Halaman otorisasi menyebut host agen jika tidak ada dalam daftar yang diizinkan. Bandingkan generasi dan berkas aktif dengan setiap proses yang melayani, lalu verifikasi penerbit, sumber daya, callback yang tepat, dukungan PKCE klien, dan hak pengguna saat ini. Alat yang hilang berarti peran pengguna atau cakupan yang diberikan tidak mencakupnya, atau operasi yang memerlukan pengguna tanpa batas bahasa dipanggil oleh pengguna dengan batas bahasa."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Endpoint memakai Streamable HTTP tanpa status. Endpoint mendukung versi protokol 2024-11-05, 2025-03-26, 2025-06-18 dan 2025-11-25, ditambah semantik server, penemuan, dan metadata untuk 2026-07-28. Transport SSE GET atau klien berstatus tidak kompatibel. Satu proses yang melayani menerima satu muatan asli besar pada satu waktu; sediakan ruang cadangan untuk SDK, basis data, dan beban kerja lain bahkan pada konkurensi satu."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "440119c7-99fd-4b6f-bce1-a3c5a705bb39",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Nonaktifkan atau pulihkan integrasi"
+    }
+   },
+   {
+    "id": "49693791-65e7-4ec0-99dd-03c52282bc4c",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Gunakan "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp disable",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " dengan ID situs dan generasi yang diharapkan saat ini untuk membatalkan konfigurasi aktif. Hapus flag serve sebelum memulai ulang situs yang dinonaktifkan, atau sengaja konfigurasikan generasi baru. Pemulihan asli melucuti MCP jarak jauh, mencabut setiap koneksi agen, dan mengakhiri permintaan persetujuan yang menunggu. Tinjau pendaftaran klien dan pengaturan agen, konfigurasikan situs yang dipulihkan secara eksplisit, dan mulai ulang proses yang melayani. Pengguna harus menghubungkan agen mereka lagi."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "37fac9e1-e28a-5760-ad0f-eb69cc6d2210",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Ikuti contoh klien"
+    }
+   },
+   {
+    "id": "7b68175a-fe01-51b5-b0fd-2c816cc16200",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Panduan Hubungkan agen Anda berisi langkah-langkah untuk setiap agen. Contoh editorial pendamping memetakan nama operasi yang tepat ke rute asli dan menunjukkan alur kerja penemuan, pembuatan, peninjauan, SEO, publikasi, penjadwalan, dan navigasi. Gunakan skema alat MCP untuk amplop argumen dan hasil."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "facts_sha256": "df797ef6541ba7f38e747b108efaefdf2cb838cc0056f16e5bd78d67cad3305b",
+ "title": "Hubungkan agen AI melalui MCP jarak jauh",
+ "topic_id": "ai.remote-mcp"
 }

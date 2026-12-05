@@ -1,602 +1,589 @@
 {
-  "status": "draft",
-  "locale": "ro",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "ro",
+ "title": "Oferiți unei integrări de server un subset al capacităților dvs.",
+ "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "6ae7ab86-ce05-58d8-ad19-73291e25f929",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Acces limitat la articole"
-        }
-      },
-      {
-        "id": "0261e3b8-ea49-5ca3-9476-5f779cfb4def",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Cheile sunt pentru sarcini cu articole sau rapoarte ale site-ului. Filtrele pentru limbă, tip și articol pot restrânge operațiile asupra articolelor și permisiunile de comentarii pentru fiecare conținut. Orice permisiune de analiză, inclusiv getAnalyticsArticle, se aplică întregului site și nu poate fi combinată cu filtrele de articol, nici când cheia include permisiuni pentru articole sau comentarii."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "6cd0e231-5dd0-5f3f-a1b9-693658ee8cde",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Se aplică drepturile curente ale proprietarului"
-        }
-      },
-      {
-        "id": "b7e69642-e595-5a12-a0cd-c0d0a2f8eeb6",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Pentru citirea articolului curent sau a versiunilor păstrate, permisiunile de citire ale cheii pot include article, history sau ambele. Se aplică doar conținutului care corespunde filtrelor configurate."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Cereți lista prin GET sau HEAD la /api/v1/content/{id}/revisions și detaliile prin GET sau HEAD la /api/v1/content/{id}/revisions/{revision}. before este opțional, dar trebuie să fie pozitiv; limit este 1–100, implicit 20. Rezumatele sunt afișate de la cel mai nou, cu un cursor următor exclusiv; revision trebuie să fie pozitiv. Serverul returnează versiunea păstrată conform schemei ei salvate și drepturilor actuale ale solicitantului de a vedea câmpurile. Răspunsurile sunt private și nu se stochează în cache, nu includ ETag-ul schiței curente, iar HEAD nu are corp. Cheia nu poate restaura sau publica versiuni, citi media private ori articole referite."
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "ce102349-611c-5271-ab3f-567a4f741527",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Filtrele se aplică împreună"
-        }
-      },
-      {
-        "id": "da021a8c-022f-575f-bd0e-198ffc21d0b4",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Poți restrânge după limbă, tip de conținut și articol. Toate filtrele completate trebuie să corespundă, fără a depăși drepturile curente ale proprietarului. Un filtru gol nu extinde accesul. Restricția de tip se aplică și noilor referințe de articole și împiedică adăugarea unei secțiuni reutilizabile din alt tip."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "596d13fb-8b2b-591d-9381-5e07217b275e",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Media privată rămâne în afara domeniului"
-        }
-      },
-      {
-        "id": "6f8d5b48-109c-5e7e-b7c5-5b0e4f0cf77c",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Cheia nu poate selecta o versiune nouă de media privată și nici nu oferă drept de citire sau selecție, chiar dacă proprietarul administrează site-ul. Referințele existente nemodificate urmează regulile normale ale ciornelor. Referințele noi trebuie să respecte filtrele. Salvarea folosește JSON-ul existent al articolului și verificările obișnuite pentru câmpuri, aspect și versiune."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "1e2fb621-c210-5e35-8e61-d3a2f636bafb",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Proprietarul gestionează cheile în Desk"
-        }
-      },
-      {
-        "id": "80f3844a-77f3-575d-a6b6-456e34655d2e",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Deschide secțiunea de chei de integrare din profilul Desk pentru a-ți vedea sau crea propriile chei. Numai proprietarul poate crea, roti sau restrânge o cheie. Operatorii pot consulta metadate limitate din pagina utilizatorului și pot revoca cheia, dar nu o pot emite, roti sau restrânge. Gestionarea necesită sesiune Desk și protecție CSRF."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "595974b9-5099-5dd9-a716-177135e55b6b",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Rute de administrare"
-        }
-      },
-      {
-        "id": "306e7a00-58d1-5da6-8a4b-878da94db3be",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Proprietarul folosește GET și POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", PUT "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/policy",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/rotate",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " și DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Operatorii au GET "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " și DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Rutele folosesc sesiunea Desk și nu acceptă chei de integrare."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "d8047382-a66d-536a-92f9-cb2e201667f4",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Secretul apare o singură dată"
-        }
-      },
-      {
-        "id": "2138538c-ba7b-59b4-9ae4-3e5933addf42",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "După crearea sau rotirea reușită, secretul Bearer este afișat o singură dată. Listele nu returnează secretul sau verificatorul lui. Format: "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ppk1_<UUID>_<43-character base64url secret>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Păstrează-l în managerul de secrete al serviciului de pe server. Nu îl pune în codul browserului, URL-uri, controlul surselor, capturi de ecran sau jurnale. Dacă se pierde, nu poate fi afișat din nou."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "3c1c7248-1961-5d4c-b8e7-4633d945b068",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Transport sigur și modificări deliberate"
-        }
-      },
-      {
-        "id": "261facef-5dc9-571c-b17d-2615ef0edd5a",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Trimite de pe server "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Authorization: Bearer <credential>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " fără "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " și fără cookie-ul de sesiune Desk. Cererile cu "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " sau combinația ambiguă cookie-cheie sunt refuzate. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "ea administrativă configurată trebuie să folosească HTTPS; HTTP este permis doar pentru dezvoltare localhost/loopback aprobată explicit. Rotirea înlocuiește imediat secretul, fără suprapunere, și păstrează domeniul și expirarea. Restrângerea nu poate extinde accesul. După 412, reîncarcă și verifică. Dacă răspunsul s-a pierdut, reîncarcă înainte de altă schimbare. Modificarea unei chei existente trimite "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " puternic cu versiunea afișată; crearea nu are versiune anterioară. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "-ul de salvare a schiței trimite "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " cu "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "-ul puternic sau versiunea curentă a conținutului articolului, nu un ID de revizie. După 412, reîncarcă metadatele cheii înainte de a o modifica sau starea cea mai recentă a articolului și "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "-ul înainte de a reîncerca intenționat salvarea."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "18def38b-8f08-41f4-b4f6-707dfc12205e",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Exemplu de flux: un serviciu citește ciorna curentă cu GET /api/v1/content/{id}, păstrează ETag-ul puternic din răspuns, schimbă doar titlul și retrimite toate câmpurile editabile păstrate în corpul JSON prin PUT. Un răspuns reușit identifică revizia nouă; articolul public rămâne pe revizia deja selectată. La 412, reîncarcă și compară starea înainte de o nouă salvare intenționată. Dacă răspunsul lipsește, verifică starea articolului înainte de retry."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "131483e3-5186-5269-abb3-bfdd9df237fb",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Expirare, limite și restaurare"
-        }
-      },
-      {
-        "id": "8cdfe57c-64b9-5979-9913-a2c7b366b1f1",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Setează o expirare explicită în cel mult 90 de zile. Limita de admitere este de 25 de rânduri de chei nerevocate per proprietar și 1.000 per site. Rândurile expirate sau invalidate de o schimbare a generației proprietarului continuă să fie numărate până la retragerea prin mentenanță limitată; simpla expirare nu eliberează imediat capacitate de admitere. Retragerea eliberează doar capacitatea de admitere, nu și capacitatea de păstrare: limitele sunt 250 per proprietar și 10.000 per site până când mentenanța șterge rândurile vechi. Un rând revocat devine eligibil pentru ștergere după 90 de zile de la revocare; curățarea este treptată și nu se garantează o dată exactă. Deconectarea din Desk nu revocă cheia. Schimbarea drepturilor, expirarea sau restaurarea o pot invalida; emite alta după verificarea restaurării. Auditul nu păstrează secrete sau conținut de articol, poate pierde evenimente mai devreme sub presiunea capacității și nu are vizualizare în Desk. Ultima utilizare nu prelungește cheia."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "6108d182-7446-47a4-a024-27344afd75ca",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Evenimentele de audit conțin metadate limitate despre site, cheie, actor, proprietar, acțiune, rezultat, versiune, țintă, corelație și timp. Nu includ secretele, digesturile verificatoarelor, etichetele, corpurile articolelor ori cereri și erori brute. Pool-urile separate per site păstrează 2.000 de evenimente lifecycle și 8.000 de request; presiunea capacității poate evacua evenimente mai devreme, iar curățarea graduală de 90 de zile nu garantează retenție minimă. Desk nu are vizualizator de istoric al evenimentelor. Last-used este doar observațional, se actualizează cel mult aproximativ o dată pe minut după trimiterea răspunsului și nu prelungește cheia."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "a9c3dccb-1960-4603-a8e9-91b87f79236b",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Acces de analiză la nivel de site"
-        }
-      },
-      {
-        "id": "024f9792-e33b-454b-a869-4d7b2530bb28",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Alegeți doar operațiile necesare dintre cele 11: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings și exportAnalytics. Proprietarul trebuie să fie operator/editor/publisher la nivel de site ori să aibă citire de ciorne și editare sau publicare. ID-urile și versiunile alese se fixează în cheie."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "O cheie cu orice permisiune de analiză nu poate folosi filtre de articol, nici când include și drepturi pentru articole. ID-urile exacte și versiunile operațiilor sunt păstrate în operation_versions."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "8cd4ce28-b82e-4c53-a838-927bf4df5104",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Atât citirea, cât și modificarea setărilor de analiză necesită un proprietar operator la nivelul întregului site. getAnalyticsSettings și setAnalyticsSettings sunt permisiuni separate: prima pentru citire, a doua pentru modificare. Trimiteți enabled și not_found_monitor ca două valori booleene în corpul JSON al PUT către /api/v1/analytics/settings, iar în If-Match doar ETag-ul puternic între ghilimele. HTTP 409 înseamnă că setarea s-a schimbat; recitiți și verificați înainte de retrimitere. CSV necesită exportAnalytics separat: max. 100.000 rânduri și 16 MiB; JSON-ul rapoartelor max. 32 MiB. Exportul CSV urmează eligibilitatea pentru citirea rapoartelor de analiză de mai sus, nu permisiunea pentru setări."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "Cheie de serviciu cu acces explicit la articole sau analize",
-  "topic_id": "api.integration-keys"
+    "attrs": {
+     "level": 2,
+     "text": "Alegeți ce poate face cheia"
+    }
+   },
+   {
+    "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "O cheie personală deține un subset al capacităților dvs.: aceleași capacități pe domenii ca la roluri, de exemplu content, seo, publish, media, analytics sau settings. Alegeți doar domeniile de care are nevoie serviciul. Fiecare cerere necesită și permisiunea dvs. curentă, deci o cheie nu poate face niciodată mai mult decât poate contul dvs. în acel moment."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Fiecare operațiune necesită o singură capacitate. Citirea și previzualizarea ciornelor, inclusiv istoricul reviziilor, vin cu content, SEO sau publicare; salvarea conținutului unui articol necesită content. O cheie doar cu SEO citește ciorne și salvează câmpurile SEO, dar nu poate salva conținutul articolului. Alegerea imaginilor în timpul redactării necesită media sau citirea ciornelor. O cheie poate deservi și un client MCP care nu poate folosi OAuth; vedeți secțiunea „Folosiți o cheie cu un client MCP”."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Limitați cheia la o singură limbă"
+    }
+   },
+   {
+    "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "O cheie poate fi limitată la o singură limbă. Atunci ea deține doar capacitățile folosite în interiorul unei limbi: conținut, SEO, publicare, discuții și formulare. Dacă permisiunea dvs. are o limbă, limba cheii trebuie să coincidă cu ea."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Operațiunile la nivel de site, precum setările, analiza, meniurile și metadatele media, refuză o cheie cu limbă; pentru o sarcină la nivel de site folosiți o cheie separată, fără limbă. Crearea unei traduceri scrie într-o altă limbă, deci necesită un cont și o cheie fără limbă."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Emiteți cheia din sesiunea Desk a proprietarului"
+    }
+   },
+   {
+    "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Alegeți un nume de serviciu ușor de recunoscut, capacitățile, opțional o limbă și o expirare explicită, de cel mult 90 de zile. Emiterea refuză o capacitate pe care nu o dețineți. Creați cheia și transferați acreditarea unică direct în managerul de secrete de pe server al serviciului. Numai proprietarul poate crea, reduce sau roti cheia. Un operator de site poate consulta metadate limitate și poate revoca cheia altcuiva din ecranul de detalii al acelui utilizator."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Citiți articolul salvat și păstrați versiunea lui"
+    }
+   },
+   {
+    "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Serviciul trebuie să trimită un singur antet "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " într-un GET către "
+         },
+         {
+          "type": "text",
+          "text": "/api/v1/content/{id}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " pe originea Desk. Un răspuns reușit include articolul curent, datele editabile proiectate și un antet "
+         },
+         {
+          "type": "text",
+          "text": "ETag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " puternic, între ghilimele. Păstrați articolul și eticheta lui din același răspuns. HEAD este util pentru a verifica versiunea fără a primi corpul."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Tratați răspunsul ca pe conținut privat de ciornă. Țineți secretul departe de URL-uri, de codul din browser, de jurnale și de capturile salvate ale cererilor. Serverul păstrează doar un verificator. După ce afișarea unică se închide, lista de chei arată metadate și nu poate recupera acreditarea."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "988508db-e240-4802-88b0-3b30c1a3e1ac",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Salvați o modificare a ciornei"
+    }
+   },
+   {
+    "id": "6153db98-8f95-423f-abf8-81aa31066b2a",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Trimiteți JSON-ul articolului editat într-un PUT, cu ETag-ul puternic curent al articolului în If-Match, nu cu un ID de revizie. Salvarea folosește comparația și înlocuirea nativă, validarea curentă a câmpurilor și a aspectului și autoritatea dvs. curentă. Un răspuns reușit identifică revizia comisă; o salvare depășită returnează 412 cu versiunea curentă. Acreditările nevalide nu primesc nici corpul ciornei, nici ETag-ul curent, nici măcar la HEAD sau într-o eroare."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Păstrați referințele și consultați reviziile anterioare"
+    }
+   },
+   {
+    "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "O ciornă salvată poate păstra referințele eligibile nemodificate. O cheie nu poate selecta o versiune nouă de media privată, nici atunci când proprietarul este operator de site. Validarea nativă a câmpurilor și a aspectului se aplică în continuare. Cu capacitatea media, listMedia și listMediaVersions expun metadate ale mediei private, nu octeți de fișier, previzualizări sau descărcări."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Cereți /api/v1/content/{id}/revisions?limit=10 pentru rezumate de la cele mai noi. Transmiteți next-ul returnat ca before la apelul următor. Pagina implicită este 20, iar limita permisă este 1–100. Citiți o revizie pozitivă din listă la /api/v1/content/{id}/revisions/{revision}. Detaliile sunt private și nu poartă ETag-ul ciornei curente. Istoricul nu oferă nici restaurare, nici acces la media sau la articolele referite."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "983fd9fc-c5ea-4737-b0b7-6c27449bba2c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Citiți rapoarte și exporturi de analiză"
+    }
+   },
+   {
+    "id": "d10da1f0-59b8-4bbe-83f6-675b042240bd",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "O cheie cu capacitatea analytics citește rapoarte, citește și modifică setările de analiză și exportă CSV. Rapoartele sunt private, fără stocare în cache, folosesc date după calendarul site-ului și contoare în timp real. O modificare a setărilor cere ETag-ul exact în If-Match; o scriere autorizată, dar depășită, returnează 409 cu ETag-ul curent. Exporturile păstrează ordinea nativă și escaparea pentru foi de calcul și sunt limitate la 100.000 de rânduri și 16 MiB; restrângeți intervalul dacă plafonul este depășit."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Folosiți o cheie cu un client MCP"
+    }
+   },
+   {
+    "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Unii agenți nu pot folosi OAuth și trimit doar antete fixe, cum este agentul cloud GitHub Copilot. Un astfel de client poate apela adresa MCP la distanță a site-ului, adică adresa desk urmată de "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", cu "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer <key>",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", când MCP la distanță este configurat. Prin MCP o cheie citește și face doar modificări care rămân ciorne: crearea și salvarea ciornelor, crearea traducerilor, restaurarea unei revizii ca ciornă, SEO în ciornă și focus privat, cereri de revizuire și comentarii, ciorne din trimiteri de formulare, precum și încărcări private de media, importuri și generare de imagini când cheia deține "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " fără limbă."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "O cheie nu publică, nu retrage din publicare, nu programează și nu mută la Coș, nu modifică setările, meniurile, taxonomia, discuțiile sau rolurile și nu poate cere aprobarea publicării. Creați cheia cu o expirare de cel mult 30 de zile după creare. O cheie mai lungă continuă să funcționeze prin HTTP, dar este refuzată prin MCP. Rolul dvs. curent limitează în continuare fiecare apel, iar o cheie nu deține niciodată capacitatea „Conectarea agenților AI”. Pentru orice agent care acceptă OAuth, preferați o conexiune de agent."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Rotiți, reduceți sau revocați"
+    }
+   },
+   {
+    "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Rotirea înlocuiește imediat acreditarea, sub aceeași identitate de cheie. Coordonați actualizarea managerului de secrete, deoarece vechea valoare nu mai funcționează îndată ce rotirea este comisă. Capacitățile, limba și expirarea rămân aceleași. Reducerea poate elimina capacități, poate adăuga o limbă unei chei fără limbă sau poate scurta durata de viață; nu poate lărgi o cheie. Emiteți o cheie nouă pentru mai mult acces."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Desk folosește versiunea listată a cheii pentru modificările ciclului de viață. Un 412 la o modificare a cheii cere reîncărcarea listei de chei. Un 412 la salvarea unei ciorne cere recitirea articolului. Dacă se pierde un răspuns de creare sau de rotire, consultați mai întâi lista de chei, apoi rotiți sau revocați, dacă e nevoie, cheia afectată."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Diagnosticați o cerere respinsă sau o limită de emitere"
+    }
+   },
+   {
+    "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Folosiți originea de administrare HTTPS configurată și un client HTTP de pe server. Omiteți antetul Origin al browserului și cookie-urile de sesiune Desk. Cererile cu Origin sau cu acreditări ambigue sunt refuzate. Un proxy invers trebuie să anunțe originea de administrare dorită. HTTP explicit pe localhost sau loopback este o excepție pentru dezvoltare."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Verificați expirarea, revocarea, proprietarul curent, capacitățile cheii și limba ei înainte de a presupune că UUID-ul este greșit. La emitere, limitele sunt 25 de chei nerevocate per proprietar și 1.000 per site. Rândurile expirate sau nevalide pot conta încă până la retragere. Limitele separate pentru rândurile păstrate sunt 250 per proprietar și 10.000 per site. Rândurile revocate devin eligibile pentru ștergere după 90 de zile, cu curățare treptată. Limitele ratei de cereri se aplică separat pentru fiecare proces de servire."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Gestionați expunerea, deconectarea și restaurarea"
+    }
+   },
+   {
+    "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Revocați direct o cheie expusă. Deconectarea proprietarului din Desk lasă activă o cheie independentă. O restaurare nativă șterge verificatoarele copiate și schimbă epoca de restaurare. După verificarea restaurării, autentificați-vă cu o sesiune Desk nouă și emiteți o cheie nouă pentru sarcină."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Ora ultimei utilizări este doar orientativă și nu prelungește niciodată expirarea. Serviciul înregistrează metadate operaționale limitate în fonduri separate de evenimente de ciclu de viață și de cereri. O activitate intensă poate elimina evenimente înainte de curățarea treptată de 90 de zile. Lista de chei din Desk oferă metadate curente, fără vizualizator al istoricului evenimentelor."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Actualizați un site care are deja chei"
+    }
+   },
+   {
+    "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Actualizarea care introduce cheile bazate pe capacități refuză să ruleze cât timp o cheie este încă activă. Revocați cheile active înainte de actualizare, apoi emiteți chei noi pentru fiecare sarcină. Cheile retrase își păstrează metadatele, dar nu au capacități."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Folosiți exemplele executabile"
+    }
+   },
+   {
+    "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Exemplele însoțitoare arată descoperirea, crearea ciornelor, revizuirile, modificările SEO, publicarea condiționată, programările și modificările de meniu. Păstrați acreditările de probă în variabile de mediu ale serverului și înlocuiți ID-urile din fixturi cu valori verificate. Ghidul de analiză include capturi de ecran Desk sintetice și cod de raportare."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Sursa din depozitul nucleului: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/editorial-api.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Sursa din depozitul nucleului: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/integrations.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "api.integration-keys"
 }

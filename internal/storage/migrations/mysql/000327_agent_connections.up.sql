@@ -1,0 +1,38 @@
+-- An agent connection acts for one user with the capabilities granted as
+-- scopes, intersected on every call with the user's current role. It lives at
+-- most eight hours from approval. Only digests of codes and tokens are kept.
+CREATE TABLE agent_connections (
+ site_id BINARY(16) NOT NULL,
+ connection_id BINARY(16) NOT NULL,
+ actor_id BINARY(16) NOT NULL,
+ credential_version BIGINT NOT NULL CHECK (credential_version > 0),
+ restore_epoch BINARY(16),
+ config_digest BINARY(32) NOT NULL,
+ config_generation BIGINT NOT NULL CHECK (config_generation > 0),
+ client_id VARCHAR(1024) NOT NULL,
+ client_name VARCHAR(128) NOT NULL,
+ redirect_uri VARCHAR(1024) NOT NULL,
+ resource_uri VARCHAR(1024) NOT NULL,
+ challenge CHAR(43) NOT NULL,
+ capabilities BIGINT NOT NULL CHECK (capabilities BETWEEN 1 AND 8191),
+ direct_publication BOOLEAN NOT NULL,
+ code_digest BINARY(32) NOT NULL,
+ code_expires_at DATETIME(6) NOT NULL,
+ code_consumed BOOLEAN NOT NULL,
+ access_digest BINARY(32),
+ access_expires_at DATETIME(6),
+ approved_at DATETIME(6) NOT NULL,
+ expires_at DATETIME(6) NOT NULL,
+ last_used_at DATETIME(6),
+ revoked_at DATETIME(6),
+ revoked_reason VARCHAR(32),
+ PRIMARY KEY (site_id,connection_id),
+ UNIQUE KEY agent_connections_code (site_id,code_digest),
+ UNIQUE KEY agent_connections_access (site_id,access_digest),
+ KEY agent_connections_actor (site_id,actor_id,approved_at),
+ KEY agent_connections_expiry (site_id,expires_at,connection_id),
+ FOREIGN KEY (site_id,actor_id) REFERENCES site_users(site_id,user_id) ON DELETE CASCADE,
+ CHECK (code_expires_at > approved_at AND expires_at >= code_expires_at),
+ CHECK ((code_consumed AND access_digest IS NOT NULL AND access_expires_at IS NOT NULL) OR (NOT code_consumed AND access_digest IS NULL AND access_expires_at IS NULL)),
+ CHECK ((revoked_at IS NULL AND revoked_reason IS NULL) OR (revoked_at IS NOT NULL AND revoked_reason IS NOT NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

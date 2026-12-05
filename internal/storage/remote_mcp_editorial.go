@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"pressprout/internal/machineops"
 )
 
 // LookupRemoteMCPEditorial resolves only a candidate identity and trusted epoch.
@@ -36,7 +37,33 @@ func (s *Store) LookupRemoteMCPEditorial(ctx context.Context, a RemoteMCPAuthori
 
 // remoteMCPEditorialProof is request-local and comparable. It never contains a
 // raw bearer; changing any authority/projection binding invalidates release.
-type remoteMCPEditorialProof struct{ grant remoteMCPGrant }
+// agent is set instead of grant for an agent connection, which may read and
+// save any article its user can.
+type remoteMCPEditorialProof struct {
+	grant remoteMCPGrant
+	agent agentGrant
+}
+
+// actor is the user an OAuth proof acts for.
+func (p remoteMCPEditorialProof) actor() uuid.UUID {
+	if p.agent.id != uuid.Nil {
+		return p.agent.actor
+	}
+	return p.grant.actor
+}
+
+// LookupAgentEditorial prepares an agent connection's authority to read, save
+// or list the history of any article its user can. It authorizes nothing.
+func (s *Store) LookupAgentEditorial(ctx context.Context, a RemoteMCPAuthority, operation string) (EditorialAuthority, error) {
+	if !a.valid() || (operation != PersonalKeyArticle && operation != PersonalKeySave && operation != PersonalKeyHistory) {
+		return EditorialAuthority{}, ErrEditorialCredentials
+	}
+	epoch, err := s.RuntimeEpoch(ctx)
+	if err != nil {
+		return EditorialAuthority{}, err
+	}
+	return EditorialAuthority{Kind: EditorialOAuth, SiteID: a.SiteID, ExpectedEpoch: epoch, Operation: operation, OAuth: a}, nil
+}
 
 func (g remoteMCPGrant) scope() EditorialMCPScope {
 	return EditorialMCPScope{ShareText: g.text, ShareSEO: g.seo, ShareMedia: g.media, ShareFullRead: g.full, ShareSave: g.save, ShareHistory: g.history}
@@ -107,6 +134,21 @@ func remoteMCPEditorialError(err error) error {
 	return err
 }
 func (s *Store) lockRemoteMCPEditorial(ctx context.Context, tx *sql.Tx, a EditorialAuthority) (UserGrant, time.Time, remoteMCPEditorialProof, error) {
+	var agent bool
+	if err := tx.QueryRowContext(ctx, s.bind("SELECT EXISTS(SELECT 1 FROM agent_connections WHERE site_id=? AND access_digest=?)"), s.id(a.SiteID), a.OAuth.TokenDigest[:]).Scan(&agent); err != nil {
+		return UserGrant{}, time.Time{}, remoteMCPEditorialProof{}, err
+	}
+	if agent {
+		grant, expiry, g, err := s.lockAgentConnection(ctx, tx, a.OAuth)
+		if err != nil {
+			return UserGrant{}, time.Time{}, remoteMCPEditorialProof{}, remoteMCPEditorialError(err)
+		}
+		definition, _ := machineops.Lookup(a.Operation)
+		if !holdsOperation(grant.Held(), definition) || g.epoch != a.ExpectedEpoch {
+			return UserGrant{}, time.Time{}, remoteMCPEditorialProof{}, ErrEditorialCredentials
+		}
+		return grant, expiry, remoteMCPEditorialProof{agent: g}, nil
+	}
 	grant, sessionExpiry, g, err := s.lockRemoteMCPState(ctx, tx, a.OAuth)
 	if err != nil {
 		return UserGrant{}, time.Time{}, remoteMCPEditorialProof{}, remoteMCPEditorialError(err)

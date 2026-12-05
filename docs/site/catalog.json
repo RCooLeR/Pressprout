@@ -98,6 +98,16 @@
       ]
     },
     {
+      "id": "ai.connect-agent",
+      "facts": "facts/ai.connect-agent.json",
+      "editions": [
+        {
+          "locale": "en",
+          "file": "locales/en/ai.connect-agent.json"
+        }
+      ]
+    },
+    {
       "id": "writing.articles",
       "facts": "facts/writing.articles.json",
       "editions": [

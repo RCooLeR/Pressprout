@@ -1,543 +1,589 @@
 {
-  "status": "draft",
-  "locale": "ja",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "ja",
+ "title": "サーバー連携に自分の権限の一部だけを与える",
+ "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "d0a0ec1d-810b-5a2a-ae76-da9f5ae77ac0",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "サーバーから使う限定キー"
-        }
-      },
-      {
-        "id": "daa3614c-a9fd-5972-b789-1bf45788a67e",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "キーは記事作業またはサイトレポートに使います。言語・種類・記事のセレクターは、記事操作とコンテンツ単位のコメント権限を絞り込めます。一方、getAnalyticsArticle を含む分析権限はサイト全体に及び、記事やコメントの権限と併用する場合もセレクターとは組み合わせられません。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "d5a15bf7-8d01-5b9d-9848-f1866576f56c",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "所有者の現在の権限が適用される"
-        }
-      },
-      {
-        "id": "387ca499-8505-599f-a216-ec691c06056a",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "現在の記事または保持された改訂版を読む場合、キーの読取権限は article、history、またはその両方を指定できます。指定されたセレクターに一致するコンテンツだけが対象です。"
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "一覧にはGETまたはHEADで/api/v1/content/{id}/revisions、詳細にはGETまたはHEADで/api/v1/content/{id}/revisions/{revision}を使います。beforeは任意ですが正の値、limitは1〜100（既定20）です。要約は新しい順に並び、次のカーソルは排他的です。詳細のrevisionも正の値が必要です。サーバーは保存時のスキーマと、呼び出し元に現在適用されるフィールド表示権限に従って保持済みの版を返します。応答は非公開でキャッシュされず、現在の草稿のETagを含みません。HEADに本文はありません。このキーでは版の復元や公開、非公開メディアや参照先記事の読み取りはできません。",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "8ce82855-942c-5068-93b1-ab2b443e86ba",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "指定した条件はすべて適用"
-        }
-      },
-      {
-        "id": "22986fce-a86a-5600-9c76-25d9cddc5eb4",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "言語、コンテンツタイプ、記事の条件は任意に指定できます。複数を指定した場合、要求された記事はそのすべてに一致する必要があり、アクセス範囲は所有者の現在の権限内にとどまります。条件を空にしてもロールの範囲は広がらず、アカウントの既存範囲が使われます。タイプを指定したキーでは、新しい記事参照もそのタイプに制限され、別タイプの再利用セクションを追加できません。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "8065b0cb-0056-520e-bf8a-cd45f544b1ad",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "非公開メディアと下書き"
-        }
-      },
-      {
-        "id": "d2321330-964a-505a-9a18-f3712a836547",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "所有者がサイト管理者であっても、キーで新しい非公開メディアを選ぶことはできません。非公開メディアを読む権限や選択画面を使う権限もありません。変更されていない既存メディア参照は通常の下書き規則に従います。新しい記事や再利用セクションへの参照には、該当するキー条件が適用されます。保存には既存の記事 JSON 形式と標準のフィールド、レイアウト、バージョン検査が使われ、編集の仕組みを迂回しません。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "5c926888-f4d3-5c4f-b791-ca4acd82afb1",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Desk からキーを管理"
-        }
-      },
-      {
-        "id": "6a132714-de12-5d33-8350-9fba0f8e0751",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Desk のプロフィールにある連携キー画面で、自分のキーを一覧表示または作成します。作成、ローテーション、権限の縮小を行えるのは所有者だけです。運用担当者はユーザー詳細から限定されたメタデータを確認し、そのユーザーのキーを失効させられますが、代理で発行、ローテーション、縮小はできません。管理ルートには通常の Desk セッションと CSRF 保護が必要で、連携キー自体は受け付けません。"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "所有者は Desk セッションで管理します。"
-                  },
-                  {
-                    "type": "text",
-                    "text": "GET",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " と POST は /api/v1/session/integration-keys、"
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " は /api/v1/session/integration-keys/{key}/policy、POST は /api/v1/session/integration-keys/{key}/rotate、DELETE は /api/v1/session/integration-keys/{key} です。運用担当者は "
-                  },
-                  {
-                    "type": "text",
-                    "text": "GET",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " /api/v1/users/{id}/integration-keys と DELETE /api/v1/users/{id}/integration-keys/{key} を使えます。いずれのルートも連携キーを受け付けません。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "3fae0520-1292-5e7b-966a-0a784c5b23da",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "一度だけ表示される秘密を保管"
-        }
-      },
-      {
-        "id": "4d0a2cf7-bba4-5a3e-9ad7-12d922ba3431",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "作成またはローテーションに成功すると、Bearer 秘密値が一度だけ表示されます。一覧には資格情報も検証用ハッシュも返りません。形式は ppk1_<UUID>_<43-character base64url secret> です。連携するサーバーのシークレット管理機能へ直接保存してください。ブラウザーコード、URL、ソース管理、画面キャプチャ、ログに入れてはいけません。サーバーが保持するのは検証用の値であり、秘密そのものを紛失後に再表示することはできません。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "30318795-5b23-57dc-860c-88e71d5f708c",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "保護された通信で送る"
-        }
-      },
-      {
-        "id": "b594b64a-ff7a-5f5d-b3f6-cc2545ceaf26",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "サーバーから "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Authorization: Bearer <credential>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " を一つだけ送り、"
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ヘッダーと Desk セッション Cookie は付けません。"
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " を含むキー要求と、Cookie とキーが混在する曖昧な要求は拒否されます。設定済みの管理サイトのオリジンには HTTPS が必要です。明示的に許可された localhost または loopback の開発時だけ HTTP を例外とします。TLS を終端するプロキシの背後では公開サイトではなく、Desk 管理用オリジンを設定します。非 loopback の Desk が HTTP の場合、キーの作成、ローテーション、利用はできませんが、既存キーの確認、縮小、失効は可能です。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "da616168-0fe7-51c6-b965-45ca92fe4c8a",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "変更は状態を確認して実行"
-        }
-      },
-      {
-        "id": "92cee3f0-8fb7-5311-9c16-ecb5e61994ed",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "ローテーションは同じキー ID の秘密を即時に置き換えます。 旧秘密との併用期間はなく、条件と有効期限は引き継がれます。 権限の縮小では保存権限の削除、条件の絞り込み、有効期限の短縮ができますが、拡張はできません。 追加権限が必要なら別のキーを作成します。 412 を受け取ったら一覧を再取得して確認してから意図的に再試行してください。 応答が失われても変更済みの可能性があります。 次の変更前に一覧を読み直し、秘密を失った場合はキーを失効または再ローテーションしてください。 既存キーの変更では一覧に表示されたキーのバージョンを強い "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " で送ります。新規作成には以前のバージョンはありません。下書き保存の "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " では記事の現在の強い "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " またはコンテンツバージョンを "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " に指定し、リビジョン ID は使いません。412 の場合、キー情報または記事の最新状態と "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " を読み直してから意図的に再試行します。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "b0cdc99a-36f6-5213-8020-b99c69664e01",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "有効期限、上限、履歴"
-        }
-      },
-      {
-        "id": "8837e358-9dcb-582c-850b-468bf7268217",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "有効期限は明示し、90日以内に設定します。受付上限は、取り消されていないキー行が所有者ごとに25件、サイトごとに1,000件です。期限切れや所有者世代の変更で無効になった行も、限定的な退役処理まで数に含まれるため、期限切れだけでは受付枠はすぐに空きません。退役で空くのは受付枠だけで、保持行の枠は空きません。保持上限は所有者ごとに250件、サイトごとに10,000件で、保守処理が古い行を削除するまで計上されます。失効した行は失効から90日後に削除可能になりますが、削除は段階的で正確な日付は保証されません。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "4144df11-e663-5581-a013-8d1f06c9fbfa",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "ログアウト、復元、監査"
-        }
-      },
-      {
-        "id": "189c10e3-26fa-5ba0-8fb3-0fc96c0806ef",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Desk から通常ログアウトしても個人連携キーは失効しません。漏えいが疑われる場合はキーを直接失効させます。所有者の関連資格情報世代の変更、有効期限切れ、復元時の無効化はキーを使えなくします。標準復元では保持中の全サイトの複製済み検証値を消去し、新しい全体復元エポックを使います。復元確認後に新しいセッションでログインし、新しいキーを発行してください。監査イベントには限定的な運用メタデータのみが記録され、秘密、検証値、キー名、記事本文、未加工のエラー詳細は含みません。ライフサイクルと要求の履歴は別枠ですが、容量逼迫で90日前に削除されることがあります。90日保持は段階的な上限で、最低保証ではありません。Desk にイベント履歴画面はありません。最終使用時刻は観測用で、キーの期限を延ばしません。"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "有効期限は90日以内で明示的に設定します。未失効キーは所有者ごとに最大25件、サイトごとに最大1,000件です。保持行数の上限は別で、所有者ごとに250件、サイトごとに10,000件です。期限切れや generation の変更だけでは新規発行枠はすぐに空かず、上限付きの保守処理で段階的に整理されます。失効した行は90日後に削除対象になりますが、その日に削除される保証はありません。一覧に secret や digest は表示されず、最終使用時刻は観測情報でキー期限を延長しません。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "77aa5584-206b-4ead-add4-3bb82683cbca",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "サイト全体の分析権限"
-        }
-      },
-      {
-        "id": "0aa1af68-74e7-4e14-a3d6-f7a63dbb75b9",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "必要な11操作だけを選びます: getAnalyticsSummary、getAnalyticsOverview、listAnalyticsArticles、getAnalyticsArticle、listAnalyticsListings、listAnalyticsReferrers、listAnalyticsSearches、getAnalyticsNotFound、getAnalyticsSettings、setAnalyticsSettings、exportAnalytics。所有者はサイト全体の operator/editor/publisher、または下書き読取と編集か公開を持つカスタムロールが必要です。IDとバージョンは固定されます。"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "分析権限を1つでも含むキーでは記事セレクターを使えません。記事権限との併用時も同じです。選択した操作 ID とバージョンは operation_versions に保存されます。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "7da25ba9-121e-4f89-b6a9-a0e9ff4619ee",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "分析設定の読取と変更のどちらにも、サイト全体の operator 権限を持つ所有者が必要です。getAnalyticsSettings と setAnalyticsSettings は別権限で、それぞれ読取と変更に使います。PUT /api/v1/analytics/settings の JSON 本文には enabled と not_found_monitor の2つの真偽値を入れ、If-Match には引用符付きの強い ETag だけを指定します。HTTP 409 は設定変更を示すため、再読込して確認します。CSV には別途 exportAnalytics が必要です。上限は100,000行・16 MiB、レポートJSONは32 MiBです。 CSV の利用条件は上記の分析レポート読取権限に従い、設定権限とは別です。"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "記事または分析への権限を明示するサーバー連携キー",
-  "topic_id": "api.integration-keys"
+    "attrs": {
+     "level": 2,
+     "text": "キーにできることを選ぶ"
+    }
+   },
+   {
+    "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "個人キーは、自分の権限の一部を持ちます。ロールと同じ領域別の権限で、content、seo、publish、media、analytics、settings などがあります。サービスに必要な領域だけを選んでください。すべてのリクエストでは現在のあなたの付与も必要になるため、キーがその時点のアカウントにできること以上を行うことはありません。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "各操作には1つの権限が必要です。下書きの読み取りとプレビュー（リビジョン履歴を含む）は content、SEO、公開のいずれかに含まれ、記事内容の保存には content が必要です。SEO だけを持つキーは下書きを読み取って SEO フィールドを保存できますが、記事内容は保存できません。執筆中の画像選択には media または下書きの読み取りが必要です。OAuth を扱えない MCP クライアントにキーを使うこともできます。「MCP クライアントでキーを使う」を参照してください。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "キーを1つの言語に限定する"
+    }
+   },
+   {
+    "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "キーは1つの言語に限定できます。その場合、キーが持つのは言語内で使う権限（content、SEO、公開、ディスカッション、フォーム）だけです。自分の付与に言語がある場合、キーの言語はそれと一致している必要があります。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "設定、analytics、メニュー、メディアメタデータなどサイト全体に及ぶ操作は、言語を持つキーを拒否します。サイト全体の作業には、言語を持たない別のキーを使ってください。翻訳の作成は別の言語に書き込むため、アカウントと言語を持たないキーが必要です。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "所有者の Desk セッションからキーを発行する"
+    }
+   },
+   {
+    "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "わかりやすいサービス名、権限、任意の言語、最長90日先までの明示的な有効期限を選びます。自分が持っていない権限は発行時に拒否されます。キーを作成したら、一度だけ表示される認証情報をサービスのサーバー側シークレットマネージャーへ直接移してください。作成、縮小、ローテーションができるのは所有者だけです。サイト運用者は、そのユーザーの詳細画面で限定されたメタデータを確認し、他人のキーを失効できます。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "保存済みの記事を読み取りバージョンを保持する"
+    }
+   },
+   {
+    "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "サービスから Desk のオリジンの "
+         },
+         {
+          "type": "text",
+          "text": "/api/v1/content/{id}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " へ、1つだけの "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ヘッダーを付けて GET を送らせます。成功したレスポンスには、現在の記事、投影された編集可能データ、引用符付きの強い "
+         },
+         {
+          "type": "text",
+          "text": "ETag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " ヘッダーが含まれます。同じレスポンスから記事とそのタグを保持してください。HEAD は、本文を受け取らずにバージョンを確認するのに便利です。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "レスポンスは非公開の下書きコンテンツとして扱ってください。シークレットを URL、ブラウザーのコード、ログ、保存したリクエストキャプチャに含めないでください。サーバーが保持するのは検証用データだけです。一度きりの表示を閉じた後は、キー一覧にメタデータが表示されるだけで、認証情報を復元することはできません。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "988508db-e240-4802-88b0-3b30c1a3e1ac",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "下書きの変更を保存する"
+    }
+   },
+   {
+    "id": "6153db98-8f95-423f-abf8-81aa31066b2a",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "編集した記事の JSON を PUT で送り、If-Match にはリビジョン ID ではなく記事の現在の強い ETag を指定します。保存では、ネイティブの compare-and-swap、現在のフィールドとレイアウトの検証、現在のあなたの権限が使われます。成功したレスポンスはコミットされたリビジョンを示し、古い内容での保存は現在のバージョンとともに 412 を返します。無効な認証情報には、HEAD やエラーの場合でも下書き本文や現在の ETag は返されません。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "参照を保持し、過去のリビジョンを確認する"
+    }
+   },
+   {
+    "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "保存済みの下書きは、変更されていない有効な参照を保持できます。キーは、所有者がサイト運用者であっても、新しい非公開メディアのバージョンを選択できません。ネイティブのフィールドとレイアウトの検証は引き続き適用されます。media 権限があれば、listMedia と listMediaVersions で非公開メディアのメタデータを取得できますが、ファイルのバイト列、プレビュー、ダウンロードは含まれません。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "新しい順の概要を得るには /api/v1/content/{id}/revisions?limit=10 をリクエストします。次の呼び出しでは、返された next を before として渡します。既定のページは20件、指定できる limit は1〜100です。一覧にある正のリビジョンは /api/v1/content/{id}/revisions/{revision} で読み取れます。詳細は非公開で、現在の下書きの ETag は含まれません。履歴は、復元や、参照先のメディア・記事へのアクセスを許可しません。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "983fd9fc-c5ea-4737-b0b7-6c27449bba2c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "analytics のレポートとエクスポートを読み取る"
+    }
+   },
+   {
+    "id": "d10da1f0-59b8-4bbe-83f6-675b042240bd",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "analytics 権限を持つキーは、レポートの読み取り、analytics 設定の読み取りと変更、CSV のエクスポートができます。レポートは非公開で no-store、サイトのカレンダーの日付とリアルタイムのカウンターを使います。設定の変更には If-Match に正確な ETag が必要で、権限はあるが古い内容での書き込みは現在の ETag とともに 409 を返します。エクスポートはネイティブの並び順とスプレッドシート用エスケープを保ち、100,000行と16 MiBが上限です。上限を超えた場合は範囲を狭めてください。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "MCP クライアントでキーを使う"
+    }
+   },
+   {
+    "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "GitHub Copilot クラウドエージェントのように、OAuth を扱えず固定ヘッダーだけを送るエージェントがあります。そのようなクライアントは、リモート MCP が設定されていれば、サイトのリモート MCP アドレス（Desk のアドレスに "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " を付けたもの）を "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer <key>",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " 付きで呼び出せます。MCP 経由では、キーは読み取りと下書きのみの変更を行えます。下書きの作成と保存、翻訳の作成、リビジョンの下書きとしての復元、下書きの SEO と非公開フォーカス、レビュー依頼とコメント、フォーム送信からの下書き、そしてキーが言語なしの "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " を持つ場合の非公開メディアのアップロード、インポート、画像生成です。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "キーは公開、非公開化、スケジュール、ゴミ箱への移動を行えず、設定、メニュー、タクソノミー、ディスカッション、ロールも変更できません。公開承認の依頼もできません。キーの有効期限は作成から30日以内にしてください。それより長いキーは HTTP では動作し続けますが、MCP では拒否されます。現在のロールがすべての呼び出しを制限し、キーが AI エージェントの接続の権限を持つことはありません。OAuth に対応するエージェントには、エージェント接続を優先してください。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "ローテーション、縮小、失効"
+    }
+   },
+   {
+    "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "ローテーションでは、同じキーの ID のまま認証情報がすぐに置き換わります。ローテーションが確定すると古い値は直ちに使えなくなるため、シークレットマネージャーの更新を調整してください。権限、言語、有効期限は変わりません。縮小では、権限の削除、言語のないキーへの言語の追加、有効期間の短縮ができますが、キーを広げることはできません。より多くのアクセスが必要なら新しいキーを発行してください。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Desk はライフサイクルの変更に、一覧に表示されたキーのバージョンを使います。キーの変更で 412 が返ったら、キー一覧を読み込み直してください。下書きの保存で 412 が返ったら、記事を読み直してください。作成やローテーションのレスポンスが失われた場合は、まずキー一覧を確認し、必要に応じて対象のキーをローテーションまたは失効してください。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "拒否されたリクエストや発行上限の原因を調べる"
+    }
+   },
+   {
+    "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "設定済みの HTTPS の管理用オリジンとサーバーの HTTP クライアントを使ってください。ブラウザーの Origin ヘッダーと Desk のセッション Cookie は付けないでください。Origin や曖昧な認証情報があるリクエストは拒否されます。リバースプロキシは意図した管理用オリジンを通知する必要があります。localhost やループバックでの明示的な HTTP は開発用の例外です。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "UUID が間違っていると考える前に、有効期限、失効、現在の所有者、キーの権限と言語を確認してください。発行の上限は、所有者あたり未失効のキー25個、サイト全体で1,000個です。期限切れや無効な行も、廃止されるまで数えられることがあります。別に保持される行の上限は、所有者あたり250、サイト全体で10,000です。失効した行は90日後に削除の対象となり、段階的に整理されます。リクエストレート制限は、提供プロセスごとに別々に適用されます。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "漏えい、ログアウト、復元に対応する"
+    }
+   },
+   {
+    "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "漏えいしたキーは直接失効してください。所有者を Desk からサインアウトさせても、独立したキーは有効なままです。ネイティブの復元ではコピーされた検証用データが消去され、復元エポックが変わります。復元を確認した後は、新しい Desk セッションでサインインし、その作業用に新しいキーを発行してください。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "最終使用時刻は参考情報であり、有効期限を延ばすことはありません。サービスは、ライフサイクルとリクエストのイベントプールを分けて、限定された運用メタデータを記録します。アクティビティが多いと、90日間の段階的な整理より前にイベントが押し出されることがあります。Desk のキー一覧には現在のメタデータが表示され、イベント履歴のビューアーはありません。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "すでにキーがあるサイトをアップグレードする"
+    }
+   },
+   {
+    "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "権限ベースのキーを導入するアップグレードは、有効なキーが残っている間は実行を拒否します。アップグレードの前に有効なキーを失効し、その後、作業ごとに新しいキーを発行してください。廃止されたキーはメタデータを保持しますが、権限は持ちません。"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "実行可能な例を使う"
+    }
+   },
+   {
+    "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "付属の例では、探索、下書きの作成、レビュー、SEO の変更、条件付き公開、スケジュール、メニューの変更を示しています。サンプルの認証情報はサーバーの環境変数に置き、サンプルの ID は確認済みの値に置き換えてください。analytics のチュートリアルには、合成の Desk のスクリーンショットとレポート用コードが含まれます。"
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "コアリポジトリのソース: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/editorial-api.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "コアリポジトリのソース: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/integrations.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "api.integration-keys"
 }

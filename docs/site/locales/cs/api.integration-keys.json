@@ -1,591 +1,589 @@
 {
-  "status": "draft",
-  "locale": "cs",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "cs",
+ "title": "Dejte serverové integraci podmnožinu svých oprávnění",
+ "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "46226be3-0767-5161-ba60-d44a2f7fbd0d",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Úzce vymezené použití"
-        }
-      },
-      {
-        "id": "daed5104-efa3-5f60-97cd-635bf9718b62",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "text": "Pro čtení aktuálního článku nebo jeho uchovaných verzí slouží klíč jako Bearer přihlašovací údaj; přístup k historii vyžaduje výslovné oprávnění history. Koncept může uložit jen při povoleních article i save; uložením se článek nepublikuje. Klíč nezakládá koncepty, neprochází registr obsahu, nečte ani nevybírá soukromá média, nespravuje klíče přes API a neopravňuje k MCP. Nejde o obecné přístupové údaje správce.",
-                    "type": "text"
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Tyto selektory se vztahují na operace s konkrétním obsahem: čtení a ukládání článku, historii článku a moderování komentářů u konkrétní položky. Analytická oprávnění platí pro celý web, nemají selektor obsahu a nelze je kombinovat se selektory, ani ve smíšeném klíči."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "08bd855a-aa93-584a-9504-c92f43315d52",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Stále rozhodují oprávnění vlastníka"
-        }
-      },
-      {
-        "id": "73a22376-d27c-5064-b493-f4aadcfaefe7",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Operace čtení klíče mohou zahrnovat article, history nebo obojí. save lze přidat pouze k article, protože ukládání vyžaduje přístup k článku. Alespoň jedna operace musí zůstat zapnutá. Omezení klíče může operace odebrat, nikdy přidat; pro širší přístup vydejte samostatný klíč. Každý požadavek se kontroluje podle aktuální role vlastníka a jeho práv k prostředkům; nadále platí aktivní schéma, viditelnost polí, pravidla úprav i nativní validace. Změny oprávnění vlastníka nebo generace přihlašovacích údajů mohou zneplatnit stávající klíče."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "Oprávnění history je nezávislé na article i save. Zúžením práv starého klíče article nebo save nelze přidat history; vydejte nový klíč s history. Klíč pouze s history nemůže přes GET číst aktuální článek ani přes PUT ukládat koncept. Nejnovější uchovaná verze může obsahovat aktuální koncept, takže historie zpřístupňuje soukromý obsah.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Seznam načtete metodou GET nebo HEAD na /api/v1/content/{id}/revisions, detail také metodou GET nebo HEAD na /api/v1/content/{id}/revisions/{revision}. before je nepovinné, ale musí být kladné; limit je 1–100 (výchozí 20). Souhrny jsou od nejnovějších a další kurzor je výlučný; revision pro detail musí být kladné. Server vrací uchovanou verzi podle její uložené struktury a aktuálních práv žadatele k zobrazení polí. Odpovědi jsou soukromé a bez mezipaměti, neobsahují ETag aktuálního konceptu a HEAD nemá tělo. Klíč nemůže verzi obnovit ani zveřejnit, číst soukromá média nebo odkazované články."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "095728fa-aa4c-51ac-9f4c-176c8181ab95",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Selektory pro operace s konkrétním obsahem"
-        }
-      },
-      {
-        "id": "c00efb47-2e64-57ac-8aa4-46b69826bb0f",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Volitelně určete jazyk, typ obsahu a konkrétní článek. Jsou-li zadány, požadovaný článek musí splnit všechna omezení současně a zůstat v rámci aktuálních oprávnění vlastníka. Prázdné omezení nerozšíří roli; zachová stávající rozsah účtu. Omezení podle typu platí také pro nově vybrané odkazy na články a brání přidání opakovaně použitelné části z jiného typu."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "8d0dca59-526f-5787-88c1-1cac7ac12663",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Soukromá média a koncepty"
-        }
-      },
-      {
-        "id": "520d90fe-4d93-5a86-b6d4-a3d1a0e65344",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Klíč nemůže vybrat novou verzi soukromého média, ani když je jeho vlastník správcem webu. Nedává ani oprávnění soukromá média číst či vybírat. Nezměněné existující odkazy na média se řídí běžnými pravidly konceptů. Nové odkazy na články a opakovaně použitelné části musí splnit odpovídající omezení klíče. Ukládání používá stávající JSON reprezentaci článku a nativní kontroly polí, rozvržení a verze."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "0cfa1283-f860-4a89-9fc2-29e7e17dd835",
-        "type": "core.paragraph",
-        "version": 1,
-        "attrs": {
-          "text": "Aktuální uložený článek načtěte přes GET /api/v1/content/{id}; HEAD ověří verzi bez těla. Odpověď obsahuje článek a silný ETag v uvozovkách. Uložení pošlete jako PUT na stejnou cestu a tento ETag beze změny vložte do If-Match. Odešlete úplná upravitelná data: změňte zamýšlené pole, ale ponechte nezměněné slug, body, field values, terms, layout, featured image a module overrides. Číslo revision z historie není podmínkou pro uložení. Po 412 načtěte nejnovější koncept a porovnejte změny; pokud se ztratila odpověď, nejdřív ověřte výsledek, protože uložení už mohlo proběhnout."
-        }
-      },
-      {
-        "id": "d0dcca67-13c8-5eee-94fd-9e57edc831c4",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Správa v Desk"
-        }
-      },
-      {
-        "id": "7ac47ae6-9a76-55db-b895-22a60111aa2f",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Ve svém profilu v Desk otevřete sekci integračních klíčů a zobrazte či vytvořte vlastní klíče. Vlastník jako jediný může klíč vytvořit, vyměnit nebo omezit. Operátoři mohou zobrazit omezená metadata a odvolat uživatelův klíč na jeho detailu, nemohou ho však vytvořit, vyměnit ani omezit. Správa vyžaduje běžnou relaci Desk a ochranu CSRF; integrační klíč se pro tyto trasy nepřijímá."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "f35adb6a-2348-546b-ae51-50f635143f8f",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Správcovské trasy"
-        }
-      },
-      {
-        "id": "75c57d43-0ff8-5e80-ae51-fe576d38a5f3",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Vlastník používá relaci Desk: GET a POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", PUT "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/policy",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", POST "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}/rotate",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " a DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/session/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Operátoři mohou použít GET "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " a DELETE "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/users/{id}/integration-keys/{key}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Tyto trasy integrační klíče nepřijímají."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "61ba9684-d492-5713-88f3-f7098c561f57",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Tajný údaj se zobrazí jednou"
-        }
-      },
-      {
-        "id": "ad8486fc-b963-5ebb-bce5-6fb6f48a7090",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Po úspěšném vytvoření nebo výměně se bearer tajný údaj zobrazí pouze jednou. Výpisy nevracejí přihlašovací údaj ani jeho ověřovací otisk. Formát je "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ppk1_<UUID>_<43-character base64url secret>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Uložte jej rovnou do správce tajných údajů integrační služby na serveru. Nedávejte ho do kódu prohlížeče, URL, správy zdrojového kódu, snímků obrazovky ani protokolů. Server uchovává ověřovací hodnotu, ne samotný údaj; ztracený údaj nelze znovu zobrazit."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "1933b4ac-d729-5ecb-b741-119c3ac89ed5",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Bezpečný přenos ze serveru"
-        }
-      },
-      {
-        "id": "4406855d-6d51-587b-bcb6-a6403e2f86be",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Ze serveru odešlete jedinou hlavičku "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Authorization: Bearer <credential>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", bez "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " a bez cookie relace Desk. Požadavek s "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " i nejednoznačná kombinace cookie a klíče se odmítají. Nakonfigurovaný administrační původ musí používat HTTPS; HTTP je výslovně dovoleno pouze pro místní vývoj na localhost nebo loopback. Za TLS proxy nastavte administrační původ Desk, nikoli původ veřejného webu. Pokud Desk mimo loopback běží přes HTTP, nelze klíče vytvářet, měnit ani používat; metadata stávajících klíčů lze stále prohlížet, omezovat a odvolávat."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "88c0cfe2-73ba-50fc-92f2-719d25fb0f99",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Změny provádějte po kontrole"
-        }
-      },
-      {
-        "id": "2fbcde81-c285-5a30-a12b-6c65c1e0731d",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Výměna okamžitě nahradí tajný údaj pod stejnou identitou klíče. Starý přestane fungovat bez překryvu; rozsah a platnost zůstanou stejné. Omezením lze odebrat právo ukládat, zúžit selektory nebo zkrátit platnost, nikdy přístup rozšířit. Pro další práva vytvořte jiný klíč. Po 412 znovu načtěte stav a zkontrolujte práva, teprve potom opakujte akci vědomě. Ztracená odpověď může znamenat, že se změna provedla; před dalším krokem znovu načtěte klíče. Ztracený tajný údaj znamená klíč odvolat nebo vyměnit, ne požadavek naslepo opakovat. Změna existujícího klíče posílá silný "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " s verzí ze seznamu; vytvoření nemá předchozí verzi. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " konceptu použije "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " s aktuálním silným "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " v uvozovkách z odpovědi GET; číslo revision není podmínkou If-Match. Po 412 znovu načtěte metadata klíče před jeho změnou, nebo nejnovější stav článku a "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " před vědomým opakováním uložení."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "b938d94e-0d83-5a6c-aea0-331c696a6a36",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Platnost, limity a audit"
-        }
-      },
-      {
-        "id": "3594881b-609c-59f5-b6d7-842e9067c088",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Nastavte výslovnou platnost nejvýše 90 dní dopředu. Limit přijetí je 25 neodvolaných řádků klíčů na vlastníka a 1 000 na web. Prošlé řádky i řádky zneplatněné změnou generace vlastníka se počítají až do omezeného vyřazení; samotné vypršení platnosti tedy kapacitu neuvolní hned. Vyřazení uvolní pouze kapacitu limitu přijetí, nikoli uchovávaných řádků: těch je nejvýše 250 na vlastníka a 10 000 na web, dokud údržba nesmaže zestárlé záznamy. Odvolaný řádek lze smazat po 90 dnech od odvolání; úklid je postupný a přesný den není zaručen. Běžné odhlášení z Desk klíč neodvolá. Změna oprávnění, vypršení platnosti či obnova ho může zneplatnit; obnova vymaže kopírované ověřovací hodnoty a použije novou globální epochu. Po ověření obnovy vytvořte nový klíč. Auditní historie neobsahuje tajné údaje, názvy ani obsah článků, odděluje životní cyklus od požadavků a při tlaku na kapacitu může být zkrácena. Devadesát dní je postupný strop, nikoli minimální záruka; v Desk není prohlížeč historie."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "96170430-b205-4144-bac5-9fc26615db9b",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Analytická oprávnění pro celý web"
-        }
-      },
-      {
-        "id": "d12e16cd-1411-40e9-8893-ca3fd038576a",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Udělujte jen potřebné z 11 operací: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound, getAnalyticsSettings, setAnalyticsSettings a exportAnalytics. I getAnalyticsArticle vyžaduje práva pro celý web. Vlastník musí být operátorem, editorem či vydavatelem pro celý web, nebo mít vlastní roli s draft-read a edit či publish; editor s omezeným rozsahem, překladatel ani obecný čtenář konceptů nestačí. Nastavení je oddělené: getAnalyticsSettings čte GET /api/v1/analytics/settings a ETag; setAnalyticsSettings zapisuje enabled a not_found_monitor s přesným ETag v If-Match. HTTP 409 vyžaduje nové načtení a kontrolu. exportAnalytics zpřístupní GET /api/v1/analytics/export.csv, nejvýše 100 000 řádků a 16 MiB; CSV zachovává pořadí a escapování. JSON přehledy mají limit 32 MiB."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Přístup k nastavení vyžaduje, aby vlastník byl operátorem pro celý web."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Předvolby operací se při vydání převedou na přesná aktuální ID a sémantické verze; klíč je ukládá v operation_versions. Rotace tyto verze zachová. Omezení nemůže přidat oprávnění ani rozšířit selektory. Pozdější rozšíření předvolby nebo nová sémantická verze stávající klíč nerozšíří; pro další oprávnění vydejte nový."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "facts_sha256": "c511a9e2a2b0b8dac736ddfa60aa7f36c010c835ae581d170ecf47184996346c",
-  "title": "Klíče pro články a analytiku",
-  "topic_id": "api.integration-keys"
+    "attrs": {
+     "level": 2,
+     "text": "Zvolte, co smí klíč dělat"
+    }
+   },
+   {
+    "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Osobní klíč obsahuje podmnožinu vašich oprávnění: stejná oprávnění po oblastech jako u rolí, například content, seo, publish, media, analytics nebo settings. Vyberte jen oblasti, které služba potřebuje. Každý požadavek navíc potřebuje vaše aktuální přidělení, takže klíč nikdy nesmí víc, než může váš účet v daném okamžiku."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Každá operace potřebuje jedno oprávnění. Čtení a náhled konceptů, včetně historie revizí, patří k content, SEO nebo publikování; uložení obsahu článku vyžaduje content. Klíč jen se SEO čte koncepty a ukládá pole SEO, ale nemůže uložit obsah článku. Výběr obrázků při psaní vyžaduje media nebo čtení konceptů. Klíč může také obsluhovat klienta MCP, který neumí OAuth; viz „Použití klíče s klientem MCP“."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Zúžení klíče na jeden jazyk"
+    }
+   },
+   {
+    "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Klíč lze zúžit na jeden jazyk. Pak obsahuje jen oprávnění používaná uvnitř jazyka: obsah, SEO, publikování, diskusi a formuláře. Pokud má jazyk i vaše vlastní přidělení, musí s ním jazyk klíče souhlasit."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Operace pro celý web, například nastavení, analytika, menu a metadata médií, klíč s jazykem odmítnou; pro úlohu na úrovni celého webu použijte samostatný klíč bez jazyka. Vytvoření překladu zapisuje do dalšího jazyka, proto vyžaduje účet a klíč bez jazyka."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Vydání klíče z relace Desk vlastníka"
+    }
+   },
+   {
+    "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Zvolte rozpoznatelný název služby, oprávnění, volitelný jazyk a výslovné vypršení nejvýše 90 dní dopředu. Vydání odmítne oprávnění, které nemáte. Vytvořte klíč a jednorázově zobrazené přihlašovací údaje přeneste přímo do správce tajemství na straně serveru služby. Vytvořit, omezit nebo rotovat klíč může jen vlastník. Provozovatel webu může zobrazit omezená metadata a zrušit cizí klíč z obrazovky podrobností tohoto uživatele."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Čtení uloženého článku a uchování jeho verze"
+    }
+   },
+   {
+    "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Služba má poslat jedinou hlavičku "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " v požadavku GET na "
+         },
+         {
+          "type": "text",
+          "text": "/api/v1/content/{id}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " na původu Desk. Úspěšná odpověď obsahuje aktuální článek, promítnutá upravitelná data a silnou hlavičku "
+         },
+         {
+          "type": "text",
+          "text": "ETag",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " v uvozovkách. Článek i jeho značku uchovejte ze stejné odpovědi. HEAD se hodí ke kontrole verze bez přijetí těla."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "S odpovědí zacházejte jako se soukromým obsahem konceptu. Tajný údaj nedávejte do URL, kódu prohlížeče, logů ani uložených záznamů požadavků. Server uchovává jen ověřovací hodnotu. Po zavření jednorázového zobrazení seznam klíčů ukáže metadata a přihlašovací údaje obnovit nelze."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "988508db-e240-4802-88b0-3b30c1a3e1ac",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Uložení změny konceptu"
+    }
+   },
+   {
+    "id": "6153db98-8f95-423f-abf8-81aa31066b2a",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Pošlete upravený JSON článku v požadavku PUT s aktuálním silným ETag článku v If-Match, ne s ID revize. Uložení používá nativní compare-and-swap, aktuální ověření polí a rozvržení a vaši aktuální pravomoc. Úspěšná odpověď označí potvrzenou revizi; zastaralé uložení vrátí 412 s aktuální verzí. Neplatné přihlašovací údaje nedostanou tělo konceptu ani aktuální ETag, ani u HEAD či v chybě."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Zachování odkazů a prohlížení dřívějších revizí"
+    }
+   },
+   {
+    "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Uložený koncept může zachovat své nezměněné přípustné odkazy. Klíč nemůže vybrat novou verzi soukromého média, ani když je vlastník provozovatelem webu. Nativní ověření polí a rozvržení platí dál. S oprávněním media zobrazují listMedia a listMediaVersions metadata soukromých médií, nikoli bajty souborů, náhledy ani stahování."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Vyžádejte /api/v1/content/{id}/revisions?limit=10 pro souhrny od nejnovějších. Vrácené next předejte při dalším volání jako dříve. Výchozí stránka má 20 položek a povolený limit je 1–100. Uvedenou kladnou revizi přečtěte na /api/v1/content/{id}/revisions/{revision}. Podrobnosti jsou soukromé a nenesou ETag aktuálního konceptu. Historie neposkytuje obnovení ani přístup k odkazovaným médiím či článkům."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "983fd9fc-c5ea-4737-b0b7-6c27449bba2c",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Čtení analytických přehledů a exportů"
+    }
+   },
+   {
+    "id": "d10da1f0-59b8-4bbe-83f6-675b042240bd",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Klíč s oprávněním analytics čte přehledy, čte a mění nastavení analytiky a exportuje CSV. Přehledy jsou soukromé, no-store a používají data podle kalendáře webu a živé čítače. Změna nastavení vyžaduje přesný ETag v If-Match; oprávněný, ale zastaralý zápis vrátí 409 s aktuálním ETag. Exporty zachovávají nativní pořadí a escapování pro tabulky a jsou omezeny na 100 000 řádků a 16 MiB; při překročení stropu zúžte rozsah."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "ca0a9cef-8405-4499-88d6-f1f6d9160f3b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Použití klíče s klientem MCP"
+    }
+   },
+   {
+    "id": "a8a95d4d-d686-4eb4-abc0-5e9ce1a7ea5d",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Někteří agenti neumějí OAuth a posílají jen pevné hlavičky, například GitHub Copilot cloud agent. Takový klient může volat adresu vzdáleného MCP webu, tedy adresu vašeho Desk následovanou "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", s "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer <key>",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", pokud je vzdálené MCP nakonfigurováno. Přes MCP klíč čte a provádí jen změny konceptů: vytváření a ukládání konceptů, vytváření překladů, obnovení revize jako konceptu, SEO konceptu a soukromé zaměření, žádosti o kontrolu a komentáře, koncepty z odeslaných formulářů a soukromé nahrávání, importy a generování obrázků, pokud klíč drží "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " bez jazyka."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Klíč nikdy nepublikuje, nezruší publikaci, neplánuje ani nepřesouvá do koše, nikdy nemění nastavení, menu, taxonomii, diskusi ani role a nemůže požádat o schválení publikace. Vytvořte klíč s vypršením nejvýše 30 dní po vytvoření. Klíč s delší platností dál funguje přes HTTP, ale přes MCP je odmítnut. Vaše aktuální role dál omezuje každé volání a klíč nikdy nemá oprávnění „Připojovat AI agenty“. Pro každého agenta, který podporuje OAuth, upřednostněte připojení agenta."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Rotace, omezení nebo zrušení"
+    }
+   },
+   {
+    "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Rotace okamžitě nahradí přihlašovací údaje pod stejnou identitou klíče. Aktualizaci ve správci tajemství koordinujte, protože stará hodnota přestane fungovat, jakmile se rotace potvrdí. Oprávnění, jazyk i vypršení zůstávají stejné. Omezení může oprávnění odebrat, přidat jazyk klíči bez jazyka nebo zkrátit životnost; klíč nikdy nerozšíří. Pro širší přístup vydejte nový klíč."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Desk používá pro změny životního cyklu uvedenou verzi klíče. Chyba 412 při změně klíče vyžaduje znovu načíst seznam klíčů. Chyba 412 při uložení konceptu vyžaduje znovu přečíst článek. Pokud se ztratí odpověď na vytvoření nebo rotaci, nejprve zkontrolujte seznam klíčů a podle potřeby dotčený klíč rotujte nebo zrušte."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Diagnostika odmítnutého požadavku a limitu vydávání"
+    }
+   },
+   {
+    "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Použijte nakonfigurovaný administrační původ HTTPS a serverového klienta HTTP. Vynechte hlavičku Origin prohlížeče a cookies relace Desk. Požadavky s hlavičkou Origin nebo s nejednoznačnými přihlašovacími údaji jsou odmítnuty. Reverzní proxy musí oznamovat zamýšlený administrační původ. Výslovné HTTP na localhost nebo loopback je výjimka pro vývoj."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Než usoudíte, že UUID je špatné, zkontrolujte vypršení, zrušení, aktuálního vlastníka, oprávnění klíče a jeho jazyk. U vydávání platí limity 25 nezrušených klíčů na vlastníka a 1 000 na web. Prošlé nebo neplatné řádky se mohou započítávat, dokud nejsou vyřazeny. Samostatné limity uchovávaných řádků jsou 250 na vlastníka a 10 000 na web. Zrušené řádky lze po 90 dnech smazat, úklid probíhá postupně. Limity četnosti požadavků platí zvlášť pro každý obsluhující proces."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Řešení úniku, odhlášení a obnovy"
+    }
+   },
+   {
+    "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Uniklý klíč zrušte přímo. Odhlášení vlastníka z Desk ponechá nezávislý klíč aktivní. Nativní obnova vymaže zkopírované ověřovací hodnoty a změní epochu obnovy. Po ověření obnovy se přihlaste novou relací Desk a pro úlohu vydejte nový klíč."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Čas posledního použití je jen informativní a nikdy neprodlužuje vypršení. Služba zaznamenává omezená provozní metadata do oddělených fondů událostí životního cyklu a požadavků. Při vysoké aktivitě mohou být události vytlačeny před postupným 90denním úklidem. Seznam klíčů v Desk poskytuje aktuální metadata, ale žádné zobrazení historie událostí."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Aktualizace webu, který už má klíče"
+    }
+   },
+   {
+    "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Aktualizace, která zavádí klíče založené na oprávněních, odmítne běžet, dokud je některý klíč aktivní. Aktivní klíče před aktualizací zrušte a pak pro každou úlohu vydejte nové. Vyřazené klíče si ponechají metadata, ale žádná oprávnění."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Použití spustitelných příkladů"
+    }
+   },
+   {
+    "id": "079a4fe6-cf23-5f1d-a377-8ed55769c15f",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Doprovodné příklady ukazují zjišťování, vytváření konceptů, kontroly, změny SEO, podmíněné publikování, plány a změny menu. Ukázkové přihlašovací údaje držte v proměnných prostředí serveru a ukázková ID nahraďte ověřenými hodnotami. Průvodce analytikou obsahuje syntetické snímky obrazovky Desk a kód pro přehledy."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Zdroj v repozitáři jádra: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/editorial-api.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Zdroj v repozitáři jádra: "
+         },
+         {
+          "type": "text",
+          "text": "docs/site/examples/integrations.md",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "api.integration-keys"
 }

@@ -1,704 +1,1421 @@
 {
-  "status": "draft",
-  "locale": "nl",
-  "title": "Artikelen of analyses via MCP",
-  "facts_sha256": "e3e05c58d3f5720569061ec40ad92a81f52f094c457df33bbf498e8ae5a25a14",
-  "body": {
-    "format": "pressprout.blocks",
+ "status": "draft",
+ "locale": "nl",
+ "title": "Een AI-agent verbinden via externe MCP",
+ "facts_sha256": "df797ef6541ba7f38e747b108efaefdf2cb838cc0056f16e5bd78d67cad3305b",
+ "body": {
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [
+   {
+    "id": "3b45f6db-228b-4d55-8c29-01e12e4d56c5",
+    "type": "core.heading",
     "version": 1,
-    "blocks": [
-      {
-        "id": "5baaf6c3-ff7a-4034-91a0-45808ff0f40e",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Aparte toegang voor artikelen en analyses"
-        }
-      },
-      {
-        "id": "478fae0f-9fdf-4f0b-b76b-6b7bb416b616",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Bij het delen van een artikel: "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Een externe MCP-verbinding geeft een vooraf geregistreerde publieke client toegang tot één opgeslagen artikel. De goedkeurende gebruiker kiest het artikel; de verbinding blijft gekoppeld aan dat artikel en de gecontroleerde huidige versie. De verbinding kan geen ander artikel kiezen, inhoud maken of vertalen, een versie herstellen of publiceren. Dit is geen volledige Desk-beheerderstoegang en persoonlijke API-sleutels worden niet geaccepteerd op "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Artikelen delen is een aparte modus. Een externe wijziging maakt alleen rechten voor het geselecteerde artikel ongeldig; de analyseverbinding is niet aan een artikel gekoppeld."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "36507b2e-aeb7-46d0-bf5d-ec4b1cf23978",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Bestaande keuzes blijven werken"
-        }
-      },
-      {
-        "id": "6799de9c-4749-4f3d-82b4-677c174e6af8",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "De tools "
-                  },
-                  {
-                    "type": "text",
-                    "text": "read_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " en "
-                  },
-                  {
-                    "type": "text",
-                    "text": "list_cover_images",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " en de bestaande expliciete keuzes voor tekst, SEO en geschikte omslagafbeeldingen behouden hun gedrag. Die rechten geven geen volledige lees- of opslagtoegang. De redacteur kan uitsluitend de combinatie goedkeuren die de client daadwerkelijk heeft aangevraagd."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "fc26f73c-3f66-48af-92f7-3c0d2356b97b",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "De operator schakelt dit bewust in"
-        }
-      },
-      {
-        "id": "77de14af-4878-4ada-acf1-9658de1bc556",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "De JSON-instelling "
-                  },
-                  {
-                    "type": "text",
-                    "text": "shared_article_operations",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ontbreekt of is "
-                  },
-                  {
-                    "type": "text",
-                    "text": "false",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", zodat de oude rechtenfingerprint behouden blijft. De operator moet de instelling expliciet wijzigen met de verwachte generatie via compare-and-swap en elke serverprocedure opnieuw starten met hetzelfde bestand. Installatie of opstarten schakelt niets automatisch in. Een wijziging maakt openstaande verzoeken en eerder verleende rechten ongeldig."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "text": "shared_article_history vereist shared_article_operations=true. Stel dit expliciet in met de verwachte generatie en herstart alle processen die MCP aanbieden. De client vraagt article:history en article:full-read aan; een editor moet beide goedkeuren. Beide staan standaard uit. Bestaande legacy-, full-read- en save-toestemmingen geven geen geschiedenisrechten.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "eec17f09-f688-42df-ba46-03dcacd0ead1",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Vooraf een compatibele client registreren"
-        }
-      },
-      {
-        "id": "74a107eb-dfa0-452b-af2a-ce1c809b6173",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Autorisatie is bedoeld voor publieke clients die de operator vooraf registreert. Issuer en resource gebruiken de beheer-origin en vaste paden "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/oauth",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " en "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/mcp",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". De redirect URI moet exact overeenkomen; bij loopback-adressen telt de poort mee. De authorization-codeflow vereist "
-                  },
-                  {
-                    "type": "text",
-                    "text": "S256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PKCE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Dynamische clientregistratie, clientmetadata ophalen, refresh tokens en willekeurige callback-poorten zijn niet beschikbaar. Compatibiliteit met elke MCP-client wordt niet beloofd."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "f82df745-51f0-4993-8f9c-95dbe7a63ffe",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Goedkeuring volgt de actuele bevoegdheid"
-        }
-      },
-      {
-        "id": "24a325d9-59b9-46c8-a235-a5beb7f0b664",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Beide machtigingen staan standaard uit. Een bevoegde Desk-gebruiker keurt het geselecteerde artikel en de huidige versie uitdrukkelijk goed. De gevraagde machtigingen zijn "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:full-read",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " en "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; opslaan vereist volledige leestoegang. Een gebruiker met alleen leesrechten kan volledige leestoegang goedkeuren, maar niet opslaan of de oudere bewerkingsrechten. De verbinding verruimt de huidige rechten niet."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "c09c2d61-8e3a-4e37-88bf-344b8ff15414",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Een concept lezen en opslaan"
-        }
-      },
-      {
-        "id": "a42c2046-33ca-4014-a3bb-ba9db26a51d0",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "get_saved_article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " geeft één "
-                  },
-                  {
-                    "type": "text",
-                    "text": "TextContent",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " terug met een JSON-object met "
-                  },
-                  {
-                    "type": "text",
-                    "text": "etag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " en "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Het instrument vraagt geen artikelkeuze, want die ligt al vast in de verbinding. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Gebruik "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " om de client de"
-                  },
-                  {
-                    "type": "text",
-                    "text": " native bewerkbare conceptvelden en de exacte, geciteerde sterke "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " uit de leesactie mee in "
-                  },
-                  {
-                    "type": "text",
-                    "text": "if_match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Dezelfde native controles en compare-and-swap als in Desk gelden; er wordt nooit gepubliceerd. De verbinding kan de eigen opgeslagen versie lezen. Een externe wijziging of een opslag via een andere verbinding vereist nieuwe toestemming. Is de uitkomst onzeker, verbind dan opnieuw en lees eerst het artikel voordat je bewust beslist over een nieuwe poging; nooit automatisch herhalen."
-                  }
-                ]
-              },
-              {
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "list_article_revisions en get_article_revision werken alleen op het geselecteerde artikel en nemen geen artikel-ID aan. De lijst accepteert optioneel een positieve before en limit 1–100 (standaard 20), toont nieuwste samenvattingen eerst en geeft een exclusieve volgende cursor; voor details moet revision positief zijn. De server retourneert de bewaarde revisie volgens het opgeslagen schema en de actuele veldzichtbaarheidsrechten van de goedkeurende gebruiker; de nieuwste revisie kan het huidige concept bevatten. Deze tools geven geen ETag van het huidige concept terug, herstellen of publiceren geen revisies, leveren geen privémedia en lezen geen verwezen artikelen. Een geslaagde save_draft vanaf deze verbinding schuift de geselecteerde revisie op en behoudt de uitdrukkelijke history-toestemming. Een Desk-bewerking, ook door de eigenaar, of een opslag vanaf een andere verbinding valt buiten deze toestemming en vereist nieuwe instemming."
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "b1af307c-8286-4318-8234-7fcab27ee39b",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Grenzen voor velden en verwijzingen"
-        }
-      },
-      {
-        "id": "c2429694-12fa-4dc7-b4c8-39950a54200d",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Volledig lezen toont alleen velden die de native artikel-API toestaat aan de goedkeurende gebruiker. Verborgen velden en privémedia blijven afgeschermd; er komt geen keuze voor privémedia bij. Nieuwe verwijzingen moeten binnen de bevoegdheid voor het geselecteerde artikel vallen, ook als de gebruiker elders ruimere rechten heeft. Ongewijzigde verwijzingen volgen de native conceptregels."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "e212e5a5-465d-42df-8a0d-c231f4db7d06",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Verloop en herstel"
-        }
-      },
-      {
-        "id": "ff65a69d-808f-4854-a25a-e482d4e69a12",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Een wachtend verzoek verloopt na vijf minuten, een authorization code na maximaal één minuut en een verbinding na uiterlijk vijftien minuten of eerder met de Desk-sessie. Uitloggen, rechtenwijzigingen, intrekking, verloop, herstel of een nieuwe configuratiegeneratie kan de toegang eerder beëindigen. Refresh tokens zijn er niet. Native restore schakelt de MCP-configuratie uit; de operator moet deze opnieuw beoordelen en uitdrukkelijk instellen."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "216ac1cf-7da3-4c21-a520-f96c5b1ec81e",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Transport en capaciteit"
-        }
-      },
-      {
-        "id": "5fdc9e3f-4476-4a9f-8ee8-e0b653da43d7",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Het endpoint gebruikt stateless "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Streamable HTTP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Versies "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2024-11-05",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-03-26",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-06-18",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " en "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2025-11-25",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " worden ondersteund, plus server-, discovery- en metadata-semantiek voor "
-                  },
-                  {
-                    "type": "text",
-                    "text": "2026-07-28",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Dit garandeert niet dat elke client werkt; historische transports, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "SSE",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " GET/DELETE en stateful sessies ontbreken. Grootte van verzoeken en documenten, uitvoeringstijd en framing zijn begrensd; te grote of dubbelzinnige teruggekaatste metadata wordt geweigerd. Per proces is één grote native payload tegelijk actief. Een synthetische stresstest van een bijna maximale escaped response piekte rond "
-                  },
-                  {
-                    "type": "text",
-                    "text": "1 GiB",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Reserveer extra geheugen; de volledige piek van SDK, database en browser is niet vastgesteld. De ene plaats begrenst alleen gelijktijdigheid."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "355c3fce-5e8f-4799-a2fd-f37e7e9875ca",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Keur specifieke analysebewerkingen goed"
-        }
-      },
-      {
-        "id": "5a66511f-1075-4c68-8ce1-7330738052c1",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Analyses gebruiken het onafhankelijke shared_site_operations en een aparte sitebrede verbinding zonder artikelkeuze. Vraag admin:read, admin:write of admin:transfer aan; opties staan standaard uit, worden apart goedgekeurd, leggen exacte ID’s en versies vast en worden niet gecombineerd met article:*. De acht tools leveren rapporten. getAnalyticsSettings/setAnalyticsSettings geven setting en etag terug; schrijven gebruikt enabled, not_found_monitor en if_match. Verouderde wijzigingen geven conflict:true en de huidige etag. exportAnalytics retourneert report/from/to/columns/rows/total_rows/total_csv_bytes/next; standaard days, de laatste 30 sitekalenderdagen tot vandaag en limit 100. Voor een volgende pagina gebruik je next als cursor zonder beginfilters. Per pagina 1–100 rijen en 64 KiB cellen; totaal 100.000 rijen en 16 MiB. Pagina’s lezen live data; HTTP-export is CSV."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Voor toegang tot instellingen moet de eigenaar sitebreed operator zijn."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "De rapportagetools zijn: getAnalyticsSummary, getAnalyticsOverview, listAnalyticsArticles, getAnalyticsArticle, listAnalyticsListings, listAnalyticsReferrers, listAnalyticsSearches, getAnalyticsNotFound. Voor rapporten moet de eigenaar sitebrede rechten hebben als operator, editor of publisher, of een sitebrede aangepaste rol met draft-read en edit of publish. Accounts met beperkte toegang, vertalers en algemene conceptlezers voldoen niet. Instellingen lezen of wijzigen vereist een sitebrede operator als eigenaar."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      }
-    ]
-  },
-  "topic_id": "ai.remote-mcp"
+    "attrs": {
+     "level": 2,
+     "text": "Bepaal hoe de client verbinding maakt"
+    }
+   },
+   {
+    "id": "8db9959c-6877-4bae-934f-f05a8b089f40",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Gebruik een agentverbinding wanneer iemand de site toevoegt aan zijn of haar eigen agent, zoals Claude, Claude Code, Codex, GitHub Copilot in VS Code of Antigravity. De agent handelt met de huidige rol van die persoon, beperkt tot de scopes die die persoon toekent. Gebruik een persoonlijke integratiesleutel alleen voor een agent die geen OAuth ondersteunt en een statische header verstuurt; die kan concepten lezen en opslaan, maar nooit publiceren. Gebruik delen van een geselecteerd artikel wanneer een assistent één opgeslagen artikel moet zien en niets anders."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Een agentverbinding vereist drie dingen: de siteschakelaar staat aan, de rol van de persoon heeft het recht AI-agents verbinden en de agent is toegestaan. Stapsgewijze instructies per agent staan in de handleiding Connect your agent."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "d2697184-b9ca-46a1-b52a-8274b06148de",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Een client toestaan"
+    }
+   },
+   {
+    "id": "4433812a-c070-4f92-bd5b-d8e0d419e6ff",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "De meeste agents identificeren zich met een metadatadocument voor de client-ID, dus registratie is niet nodig. Een beheerder staat de host van de agent toe onder Instellingen, Agentinstellingen, Toegestane agenthosts. De autorisatiepagina noemt de host wanneer die nog niet is toegestaan. Elke agent met een https-metadatadocument voor de client-ID toestaan is mogelijk, maar wordt afgeraden."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Een client die je zelf registreert, wordt opgenomen in het configuratiebestand van de deployment met zijn exacte HTTPS-redirect-URI's. Een client die als "
+         },
+         {
+          "type": "text",
+          "text": "native",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " is gemarkeerd, mag loopback-redirects ("
+         },
+         {
+          "type": "text",
+          "text": "127.0.0.1",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "[::1]",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " of "
+         },
+         {
+          "type": "text",
+          "text": "localhost",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ") op elke poort gebruiken, wat past bij opdrachtregelagents. De issuer is de adminorigin plus "
+         },
+         {
+          "type": "text",
+          "text": "/oauth",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " en de beschermde resource is die origin plus "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Elke client is publiek en gebruikt de authorization-code-flow met S256 PKCE. Dynamische registratie is niet beschikbaar."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "566a5d69-386d-4c7a-98f8-c0f77b58352e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "De gecontroleerde configuratie activeren"
+    }
+   },
+   {
+    "id": "84a4ed43-2f76-4d46-bf0a-e66237a23b0b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Sla de issuer, de resource en eventuele geregistreerde clients op in het JSON-configuratiebestand van de deployment. Agent-scopes, refresh-tokens en metadatadocumenten voor client-ID's worden altijd aangeboden. Voor tools voor gedeelde artikelen zet je "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " op true om volledig lezen en het opslaan van concepten aan te bieden, en zet je ook "
+         },
+         {
+          "type": "text",
+          "text": "shared_article_history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " om geschiedenis aan te bieden. De verwijderde optie "
+         },
+         {
+          "type": "text",
+          "text": "shared_site_operations",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " wordt niet meer geaccepteerd; een bestand dat die bevat, wordt geweigerd."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Voer "
+         },
+         {
+          "type": "text",
+          "text": "pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\"",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " uit, lees de generatie en gebruik precies die generatie met "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp configure --expected-generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " en "
+         },
+         {
+          "type": "text",
+          "text": "--config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Herstart elk serverproces met het gecontroleerde bestand doorgegeven aan "
+         },
+         {
+          "type": "text",
+          "text": "serve --remote-mcp-config-file",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Opnieuw configureren verhoogt de generatie en maakt oude verzoeken, toekenningen en agentverbindingen ongeldig."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "082131ef-95ca-4d7c-82c6-2e6701c3f84b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Agentverbindingen inschakelen"
+    }
+   },
+   {
+    "id": "3a9f7f76-5e5d-404c-81ca-faf13d2f4ab4",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Configuratie alleen laat niemand verbinden. In Desk opent een beheerder Instellingen, Agentinstellingen en zet Agents laten verbinden aan. Op een nieuwe site staat dit uit. Alleen een gebruiker met het recht settings kan dit wijzigen en uitzetten stopt elke verbinding bij de volgende aanroep."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Voeg op dezelfde plek onder Toegestane agenthosts de hosts toe van agents die zich identificeren met een metadatadocument voor de client-ID (hostnamen in kleine letters zoals "
+         },
+         {
+          "type": "text",
+          "text": "example.com",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", maximaal 32). Geef daarna elke rol die agents mag verbinden het recht AI-agents verbinden. De ingebouwde rol admin heeft het; editor, publisher en translator niet. Het recht is nooit een OAuth-scope en nooit onderdeel van een persoonlijke sleutel."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "050dbf8c-a443-4db6-8775-89cfe974aac3",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Een agent verbinden en scopes kiezen"
+    }
+   },
+   {
+    "id": "f0618b1e-2975-4b37-a1c2-e4177f85fb28",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "De gebruiker voegt het "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "-adres van de site toe aan zijn agent. De agent opent een autorisatiepagina die naar Desk leidt. De gebruiker logt in en ziet de naam van de agent, hoe die zich heeft geïdentificeerd, waar die naartoe terugkeert, de gevraagde scopes en de looptijd. De scopes zijn de gebiedsrechten "
+         },
+         {
+          "type": "text",
+          "text": "content",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "seo",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "menus",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "taxonomy",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "discussion",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "forms",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "themes",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "downloads",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "users",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " en "
+         },
+         {
+          "type": "text",
+          "text": "settings",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Het scherm schakelt alleen de scopes in die de rol van de gebruiker kan geven en selecteert er geen. De gebruiker kiest en keurt goed. Het openstaande verzoek verloopt na vijf minuten en een autorisatiecode na één minuut."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Bij elke aanroep mag de agent alleen doen wat zowel de huidige rol van de gebruiker als de toegekende scopes toestaan, binnen de taalbeperking van de gebruiker. Een rolwijziging, een ingetrokken recht of een beperktere taal geldt vanaf de volgende aanroep, en tools die de verbinding niet kan gebruiken, worden niet vermeld. Een refresh mag minder scopes noemen, waardoor de verbinding blijvend wordt beperkt."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "bbfa41cd-2a65-4e53-a286-7198093657ed",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Een agentverbinding beëindigen of verlengen"
+    }
+   },
+   {
+    "id": "b32e9aa1-c1ef-4635-a56b-128a762b9bb2",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Een verbinding duurt maximaal acht uur vanaf goedkeuring, refreshes inbegrepen. Een access token duurt maximaal 15 minuten. Elke refresh vervangt het refresh-token en het aanbieden van een refresh-token dat al is gebruikt, trekt de hele verbinding in. Een verbinding eindigt ook wanneer de gebruiker uitlogt bij Desk of overal uitlogt, wanneer de inloggegevens of rol van de gebruiker veranderen, wanneer de gebruiker of een gebruikersbeheerder de verbinding intrekt, wanneer de siteschakelaar wordt uitgezet of de host van de agent wordt verwijderd, en wanneer de configuratiegeneratie verandert of een back-up wordt hersteld."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Het scherm Verbonden agents in Desk toont de verbindingen van een gebruiker met hun scopes, status en laatste gebruik, en laat ze intrekken. Een gebruiker met het recht users ziet alle verbindingen van de site. Een gebruiker mag 25 actieve verbindingen hebben en een site 1.000. Om door te gaan nadat een verbinding is beëindigd, verbindt de gebruiker opnieuw."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "3826a8e0-2497-41d8-9954-b6d02711d66f",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Een publicatieverzoek beoordelen"
+    }
+   },
+   {
+    "id": "d29239bf-c8e0-45a4-b2f2-2db8bef089d7",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Wanneer een agent "
+         },
+         {
+          "type": "text",
+          "text": "publish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "unpublish",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "schedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "cancelSchedule",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " of "
+         },
+         {
+          "type": "text",
+          "text": "trashArticle",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " aanroept, wordt er nog niets uitgevoerd. De tool geeft "
+         },
+         {
+          "type": "text",
+          "text": "{\"status\":\"pending\",\"request_id\":...}",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " terug en er verschijnt een verzoek in de Goedkeuringsinbox van Desk. De agent kan het controleren met "
+         },
+         {
+          "type": "text",
+          "text": "get_approval_request",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", dat "
+         },
+         {
+          "type": "text",
+          "text": "pending",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "approved",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "rejected",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "failed",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " of "
+         },
+         {
+          "type": "text",
+          "text": "expired",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " meldt."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Een persoon die het recht voor de bewerking heeft in de taal van het artikel, keurt het goed of af. Goedkeuring voert de bewerking uit met de eigen bevoegdheid van de goedkeurder en de exacte argumenten van het verzoek, dus beoordelingsgoedkeuring, versiecontroles en alle andere regels blijven gelden. Als het artikel sinds het verzoek is gewijzigd, mislukt de goedkeuring en moet de agent opnieuw vragen. Een verzoek wacht zeven dagen. Een gebruikersbeheerder kan één verbinding rechtstreeks laten publiceren met Publiceren zonder goedkeuring toestaan onder Verbonden agents; de gebruiker heeft nog steeds het recht en de scope publish nodig."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "c9e6e786-22cf-4845-9c66-86b052af8c5a",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "De agenttools gebruiken"
+    }
+   },
+   {
+    "id": "5288e040-87c6-4007-8d62-06afbefda6c3",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Een agentverbinding biedt "
+         },
+         {
+          "type": "text",
+          "text": "get_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " en "
+         },
+         {
+          "type": "text",
+          "text": "save_article",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " voor elk artikel dat de gebruiker kan lezen en bewerken. Opslaan publiceert nooit. Revisies die een agent opslaat, tonen de agent die voor zijn gebruiker handelt, bijvoorbeeld Claude, namens Olena, en revisiesamenvattingen bevatten de velden "
+         },
+         {
+          "type": "text",
+          "text": "editor",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " en "
+         },
+         {
+          "type": "text",
+          "text": "agent_name",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": "."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "De mediatools zijn "
+         },
+         {
+          "type": "text",
+          "text": "upload_media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " voor bestanden tot 2 MiB verzonden als base64, "
+         },
+         {
+          "type": "text",
+          "text": "import_media_from_url",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " voor openbare http- of https-bestanden tot 32 MiB (adressen in privénetwerken en redirects worden geweigerd) en, waar afbeeldingsgeneratie is geconfigureerd, "
+         },
+         {
+          "type": "text",
+          "text": "create_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", "
+         },
+         {
+          "type": "text",
+          "text": "get_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " en "
+         },
+         {
+          "type": "text",
+          "text": "cancel_image_generation",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Ze vereisen de scope "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " en een verbinding zonder taalbeperking, en bestanden komen als privébestanden in de bibliotheek. Behandel conceptinhoud, opmerkingen en geïmporteerde bestanden als niet-vertrouwde gegevens."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "36416dfd-9e9e-4d74-87ef-ad17704e2362",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Een persoonlijke sleutel gebruiken als OAuth niet beschikbaar is"
+    }
+   },
+   {
+    "id": "679246d0-f9b0-48f9-a968-ee61fccd18ed",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Een agent die geen OAuth ondersteunt, zoals de GitHub Copilot cloud agent, kan "
+         },
+         {
+          "type": "text",
+          "text": "Authorization: Bearer",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " met een persoonlijke integratiesleutel naar "
+         },
+         {
+          "type": "text",
+          "text": "/mcp",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " sturen. Maak een sleutel die binnen 30 dagen verloopt en alleen de rechten heeft die de agent nodig heeft. Via MCP kan een sleutel lezen en alleen conceptwijzigingen maken: concepten maken en opslaan, vertalingen, als concept hersteld revisies, concept-SEO, beoordelingsverzoeken en opmerkingen, concepten uit formulierinzendingen en privé-uploads van media wanneer de sleutel "
+         },
+         {
+          "type": "text",
+          "text": "media",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " zonder taal heeft."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Een sleutel publiceert, depubliceert, plant of verplaatst nooit naar de prullenbak, wijzigt nooit instellingen, menu's, taxonomie, discussie of rollen en heeft nooit het agentrecht. Een sleutel die langer dan 30 dagen geldig is, werkt nog via HTTP maar wordt via MCP geweigerd. De huidige rol van de eigenaar beperkt nog steeds elke aanroep. Geef de voorkeur aan een agentverbinding wanneer de agent OAuth ondersteunt."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "da363535-4dbd-424b-aa4a-486469d6d647",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Een verzoek voor een geselecteerd artikel goedkeuren"
+    }
+   },
+   {
+    "id": "754dc814-beea-444c-80a5-57b5fa37377b",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Laat de client zijn autorisatie-URL openen. De landingspagina leidt naar Desk. Log in, controleer de clientnaam, het account, de resource en de callback en kies dan het opgeslagen artikel. Selecteer alleen de gevraagde velden en keur goed. Volledig lezen, opslaan en geschiedenis zijn aparte keuzes die standaard uit staan. De goedkeuring bindt de huidige opgeslagen revisie en de Desk-sessie van de redacteur."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "article:save",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " vereist "
+         },
+         {
+          "type": "text",
+          "text": "article:full-read",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ". Geschiedenis vereist dat de deployment dit heeft ingeschakeld, een clientverzoek om "
+         },
+         {
+          "type": "text",
+          "text": "article:history",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " en uitdrukkelijke toestemming voor volledig lezen en geschiedenis."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "e020cdb8-633e-5b31-83e1-8d64d9c64a0b",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Weten wat een verbinding kan uitvoeren"
+    }
+   },
+   {
+    "id": "1a1a4e85-d441-5eb2-90de-c573790164ee",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Een verbinding toont alleen tools waarvan zowel de huidige rol van de gebruiker als de toegekende scopes het recht hebben. Een rapportageassistent krijgt misschien alleen de scope "
+         },
+         {
+          "type": "text",
+          "text": "analytics",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": ", en een latere rolwijziging verkleint de lijst bij de volgende aanroep. Bewerkingen voor de hele site vereisen ook een gebruiker zonder taalbeperking. Voor redactioneel werk moet elk doel voldoen aan de huidige ingebouwde rechten van de gebruiker. Een argument "
+         },
+         {
+          "type": "text",
+          "text": "content_id",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " selecteert een artikel; het is geen extra toestemming."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Toolnamen zijn gelijk aan de bewerkings-ID's van de admin-API. Bekijk "
+         },
+         {
+          "type": "text",
+          "text": "tools/list",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " en het invoerschema van elke tool voor de tools die deze build aanbiedt; volledige pariteit met de administratie wordt nog toegevoegd."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "14c908b7-4b5c-5696-93b5-d6bd3b1e85cb",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Het publieke effect van elke tool begrijpen"
+    }
+   },
+   {
+    "id": "712a6810-abc3-5fd1-a05e-b5e8ab07b28e",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Tools voor discussiemoderatie en -beleid kunnen openbare opmerkingen onmiddellijk wijzigen. Instellingentools behouden hun ingebouwde validatie en versievoorwaarden. Een verbinding kan een schrijftool herhaaldelijk aanroepen zonder telkens een persoon te vragen, dus geef alleen de scopes die je bedoelt."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "De privémediatools "
+         },
+         {
+          "type": "text",
+          "text": "listMedia",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " en "
+         },
+         {
+          "type": "text",
+          "text": "listMediaVersions",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " tonen alleen metadata, geen beschermde bytes of voorbeelden."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "1d1f08f2-6f65-43ba-9e97-f742a820b06e",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Toegang tot een gedeeld artikel beëindigen of verlengen"
+    }
+   },
+   {
+    "id": "770a8380-fc32-4b40-bc1d-dbbdbc89cddf",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Een verzoek voor een gedeeld artikel duurt vijf minuten, een autorisatiecode hoogstens één minuut en de verbinding hoogstens 15 minuten vanaf goedkeuring. De Desk-sessie die goedkeurde, kan eerder verlopen. Uitloggen, intrekking, wijzigingen in rechten, configuratiewijzigingen of herstel kunnen de toegang vroegtijdig beëindigen. Deze access tokens worden niet ververst. Een externe bewerking van het artikel maakt de artikelbinding ongeldig."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Open Verbonden apps in Desk om een verbinding voor een gedeeld artikel te bekijken of in te trekken; vraag nieuwe toestemming wanneer meer tijd nodig is. Agentverbindingen worden beheerd onder Verbonden agents, zoals hierboven beschreven."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "6b1e819d-fdbe-41a8-b4e7-5be2f92ee838",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "Een geweigerde verbinding of drukke aanroep onderzoeken"
+    }
+   },
+   {
+    "id": "5b7617c5-d8e9-42ee-95d7-0d05563257cb",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Als een agent niet kan verbinden, controleer dan in volgorde: de siteschakelaar Agents laten verbinden staat aan, de rol van de gebruiker heeft AI-agents verbinden en de agent is toegestaan. De autorisatiepagina noemt de host van een agent wanneer die niet op de lijst met toegestane staat. Vergelijk de actieve generatie en het bestand met elk serverproces en controleer de issuer, resource, exacte callback, PKCE-ondersteuning van de client en de huidige rechten van de gebruiker. Een ontbrekende tool betekent dat de rol van de gebruiker of de toegekende scopes die niet dekken, of dat een bewerking die een gebruiker zonder taalbeperking vereist, wordt aangeroepen door een gebruiker met taalbeperking."
+         }
+        ]
+       },
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Het eindpunt gebruikt stateless Streamable HTTP. Het ondersteunt protocolversies 2024-11-05, 2025-03-26, 2025-06-18 en 2025-11-25, plus server-, discovery- en metadatasemantiek voor 2026-07-28. Een SSE GET-transport of een stateful client is niet compatibel. Een serverproces laat één grote ingebouwde payload tegelijk toe. Houd ruimte vrij voor de SDK, de database en andere workloads, zelfs bij concurrency één."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "440119c7-99fd-4b6f-bce1-a3c5a705bb39",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "De integratie uitschakelen of herstellen"
+    }
+   },
+   {
+    "id": "49693791-65e7-4ec0-99dd-03c52282bc4c",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Gebruik "
+         },
+         {
+          "type": "text",
+          "text": "remote-mcp disable",
+          "marks": [
+           {
+            "type": "code"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " met de site-ID en de huidige verwachte generatie om de actieve configuratie ongeldig te maken. Verwijder de serve-vlag voordat je een uitgeschakelde site herstart, of configureer bewust een nieuwe generatie. Een ingebouwd herstel schakelt externe MCP uit, trekt elke agentverbinding in en laat wachtende goedkeuringsverzoeken verlopen. Controleer de clientregistraties en agentinstellingen, configureer de herstelde site expliciet en herstart de serverprocessen. Gebruikers moeten hun agents opnieuw verbinden."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "37fac9e1-e28a-5760-ad0f-eb69cc6d2210",
+    "type": "core.heading",
+    "version": 1,
+    "attrs": {
+     "level": 2,
+     "text": "De clientvoorbeelden volgen"
+    }
+   },
+   {
+    "id": "7b68175a-fe01-51b5-b0fd-2c816cc16200",
+    "type": "core.rich-text",
+    "version": 1,
+    "attrs": {
+     "document": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "De handleiding Connect your agent bevat de stappen voor elke agent. De bijbehorende redactionele voorbeelden koppelen exacte bewerkingsnamen aan ingebouwde routes en tonen workflows voor ontdekking, aanmaken, beoordelen, SEO, publiceren, plannen en navigatie. Gebruik het MCP-toolschema voor argument- en resultaatstructuren."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "topic_id": "ai.remote-mcp"
 }

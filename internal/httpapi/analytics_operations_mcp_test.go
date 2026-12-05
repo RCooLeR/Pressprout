@@ -18,7 +18,6 @@ import (
 	"pressprout/internal/remotemcp"
 	"pressprout/internal/storage"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -51,7 +50,7 @@ func TestAnalyticsOperationsMCPContract(t *testing.T) {
 	today := now.Format(time.DateOnly)
 	from := now.AddDate(0, 0, -2).Format(time.DateOnly)
 	must(t, store.RecordAnalyticsDay(ctx, site, host, storage.AnalyticsDayBatch{At: now, Totals: storage.AnalyticsTotals{Views: 7, ListingViews: 3, Searches: 7, EmptySearches: 1}, Articles: []storage.AnalyticsArticleCount{{ContentID: draft.ContentID, Locale: "en", Views: 7}}, Listings: []storage.AnalyticsListingCount{{Kind: storage.ListingHome, Locale: "en", Views: 1}, {Kind: storage.ListingHome, Locale: "uk", Views: 1}, {Kind: storage.ListingHome, Locale: "pl", Views: 1}}, Searches: []storage.AnalyticsSearchCount{{Locale: "en", Term: "=garden", Searches: 4, Empty: 1}, {Locale: "uk", Term: "насіння", Searches: 3}}, Referrers: []storage.AnalyticsReferrerCount{{Host: "www.google.com", Views: 3}, {Host: "example.org", Views: 2}}}))
-	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: []string{"admin:read", "admin:write", "admin:transfer"}, Clients: []oauthserver.Client{{ID: "client", Name: "Analytics client", RedirectURIs: []string{"https://client.example/cb"}}}})
+	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: storage.AgentScopeNames(), RefreshTokens: true, Clients: []oauthserver.Client{{ID: "client", Name: "Analytics client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(t, err)
 	config, err := store.ConfigureRemoteMCP(ctx, site, 0, true, protocol.Fingerprint())
 	must(t, err)
@@ -63,17 +62,17 @@ func TestAnalyticsOperationsMCPContract(t *testing.T) {
 	}
 	issued, err := store.CreatePersonalKey(ctx, authority, "analytics protocol reports", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), ExpiresAt: time.Now().Add(time.Hour)})
 	must(t, err)
-	issue := func(operations []string, scopes string) (string, uuid.UUID) {
+	issue := func(scopes []string) (string, uuid.UUID) {
 		t.Helper()
 		browser := sha256.Sum256([]byte(uuid.NewString()))
 		verifier := strings.Repeat("A", 43)
 		challenge, err := oauthserver.PKCEChallenge(verifier)
 		must(t, err)
-		pending, err := store.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: scopes})
+		pending, err := store.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: site, ID: uuid.New(), Generation: config.Generation, Configuration: config.Fingerprint, BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: strings.Join(storage.AgentScopeNames(), " ")})
 		must(t, err)
 		code, codeDigest, err := oauthserver.NewSecret(nil)
 		must(t, err)
-		id, err := store.ApproveRemoteMCP(ctx, storage.RemoteMCPApproval{SiteID: site, PendingID: pending.ID, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: codeDigest, Operations: operations})
+		id, err := approveAgentScopes(ctx, store, authority, storage.AgentApproval{SiteID: site, PendingID: pending.ID, ActorID: actor, SessionDigest: digest, BrowserDigest: browser, Generation: config.Generation, Configuration: config.Fingerprint, CodeDigest: codeDigest, ClientName: "Test client"}, scopes)
 		must(t, err)
 		form := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "client_id": {"client"}, "redirect_uri": {"https://client.example/cb"}, "resource": {"https://desk.example/mcp"}, "code_verifier": {verifier}}
 		r := httptest.NewRequest("POST", "https://desk.example/oauth/token", strings.NewReader(form.Encode()))
@@ -93,8 +92,9 @@ func TestAnalyticsOperationsMCPContract(t *testing.T) {
 		}
 		return out.AccessToken, id
 	}
-	token, grantID := issue(all, "admin:read admin:write admin:transfer")
-	readOnly, _ := issue([]string{"getAnalyticsSummary", "getAnalyticsSettings"}, "admin:read")
+	token, grantID := issue(keyCapabilities(all))
+	// A connection without the analytics scope sees no analytics tool.
+	unscoped, _ := issue([]string{"content"})
 	origin, _ := url.Parse("https://desk.example")
 	api, err := New(Config{SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: origin})
 	must(t, err)
@@ -222,12 +222,8 @@ func TestAnalyticsOperationsMCPContract(t *testing.T) {
 			for _, tool := range tools {
 				names = append(names, tool.Name)
 			}
-			wanted := slices.Clone(all)
-			slices.Sort(wanted)
-			slices.Sort(names)
-			if !slices.Equal(names, wanted) {
-				t.Fatal("exact approved discovery changed")
-			}
+			assertAgentTools(t, names, all)
+
 			for _, route := range machineops.AnalyticsRoutes() {
 				if route.ID == "setAnalyticsSettings" || route.ID == "exportAnalytics" {
 					continue
@@ -311,13 +307,13 @@ func TestAnalyticsOperationsMCPContract(t *testing.T) {
 				t.Fatal("MCP settings CAS changed")
 			}
 			call(t, version, token, "setAnalyticsSettings", map[string]any{"if_match": settings.ETag, "enabled": true, "not_found_monitor": true}, true)
-			denied(t, version, readOnly, "setAnalyticsSettings", map[string]any{"if_match": updated.ETag, "enabled": true, "not_found_monitor": true})
-			denied(t, version, readOnly, "exportAnalytics", map[string]any{})
+			denied(t, version, unscoped, "setAnalyticsSettings", map[string]any{"if_match": updated.ETag, "enabled": true, "not_found_monitor": true})
+			denied(t, version, unscoped, "exportAnalytics", map[string]any{})
 			call(t, version, token, "getAnalyticsSummary", map[string]any{"site_id": uuid.NewString()}, true)
 			call(t, version, token, "exportAnalytics", map[string]any{"cursor": "invalid"}, true)
 		})
 	}
-	must(t, store.RevokeRemoteMCP(ctx, site, actor, grantID, digest))
+	must(t, store.RevokeAgentConnection(ctx, authority, grantID))
 	_, _ = rpc(t, "2025-11-25", token, "tools/list", nil, 401)
 }
 

@@ -10,22 +10,28 @@ import (
 
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/urfave/cli/v3"
+	"pressprout/internal/storage"
 )
 
 type remoteMCPFile struct {
 	SharedArticleOperations bool   `json:"shared_article_operations"`
 	SharedArticleHistory    bool   `json:"shared_article_history"`
-	SharedSiteOperations    bool   `json:"shared_site_operations"`
 	Issuer                  string `json:"issuer"`
 	Resource                string `json:"resource"`
 	Clients                 []struct {
 		ID           string   `json:"id"`
 		Name         string   `json:"name"`
 		RedirectURIs []string `json:"redirect_uris"`
+		Native       bool     `json:"native"`
 	} `json:"clients"`
 }
 
-func loadRemoteMCPFile(path string, loopback bool) (*oauthserver.Server, error) {
+// loadRemoteMCPFile reads the operator's remote MCP file. Agent connections
+// are always offered: the capability scopes, refresh tokens and client ID
+// metadata documents; the site switch in the desk decides whether anyone may
+// connect. resolve finds metadata-document clients at serve time and may be
+// nil for the configure command, since it is not part of the fingerprint.
+func loadRemoteMCPFile(path string, loopback bool, resolve func(context.Context, string) (oauthserver.Client, error)) (*oauthserver.Server, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, errors.New("cannot read remote MCP configuration")
@@ -42,18 +48,22 @@ func loadRemoteMCPFile(path string, loopback bool) (*oauthserver.Server, error) 
 	if file.SharedArticleHistory && !file.SharedArticleOperations {
 		return nil, errors.New("shared_article_history requires shared_article_operations")
 	}
-	cfg := oauthserver.Config{Issuer: file.Issuer, Resource: file.Resource, Scopes: []string{"article:text", "article:seo", "article:media"}, AllowLoopbackHTTP: loopback}
+	cfg := oauthserver.Config{Issuer: file.Issuer, Resource: file.Resource, Scopes: []string{"article:text", "article:seo", "article:media"}, AllowLoopbackHTTP: loopback,
+		RefreshTokens: true, ClientIDMetadataDocuments: true, ResolveClient: resolve}
+	if resolve == nil {
+		cfg.ResolveClient = func(context.Context, string) (oauthserver.Client, error) {
+			return oauthserver.Client{}, oauthserver.ErrInvalid
+		}
+	}
 	if file.SharedArticleOperations {
 		cfg.Scopes = append(cfg.Scopes, "article:full-read", "article:save")
 	}
 	if file.SharedArticleHistory {
 		cfg.Scopes = append(cfg.Scopes, "article:history")
 	}
-	if file.SharedSiteOperations {
-		cfg.Scopes = append(cfg.Scopes, "admin:read", "admin:write", "admin:transfer")
-	}
+	cfg.Scopes = append(cfg.Scopes, storage.AgentScopeNames()...)
 	for _, c := range file.Clients {
-		cfg.Clients = append(cfg.Clients, oauthserver.Client{ID: c.ID, Name: c.Name, RedirectURIs: c.RedirectURIs})
+		cfg.Clients = append(cfg.Clients, oauthserver.Client{ID: c.ID, Name: c.Name, RedirectURIs: c.RedirectURIs, Native: c.Native})
 	}
 	server, err := oauthserver.New(cfg)
 	if err != nil {
@@ -88,7 +98,7 @@ func remoteMCPCommand(output io.Writer) *cli.Command {
 			if err != nil {
 				return err
 			}
-			server, err := loadRemoteMCPFile(c.String("config-file"), c.Bool("allow-loopback-http"))
+			server, err := loadRemoteMCPFile(c.String("config-file"), c.Bool("allow-loopback-http"), nil)
 			if err != nil {
 				return err
 			}
