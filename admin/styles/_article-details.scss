@@ -21,6 +21,25 @@
     user-select: all;
   }
 
+  // Recovery codes show once: two columns of monospace codes, easy to copy by hand.
+  .ps-recovery-codes {
+    display: grid;
+    gap: .5rem;
+    margin-block: .5rem;
+    h3 { margin: 0; font-size: 1rem; }
+  }
+  .ps-recovery-code-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: .35rem 1.5rem;
+    margin: 0;
+    padding: .75rem 1rem .75rem 2.25rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .4rem;
+    background: var(--ps-rail);
+    code { font-size: .95rem; letter-spacing: .04em; user-select: all; }
+  }
+
   .ps-theme-design-layout {
     display: flex;
     flex-wrap: wrap;

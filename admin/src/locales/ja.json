@@ -121,7 +121,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "この招待リンクは無効か、期限が切れています。サイト管理者に再度招待を依頼してください。",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "ようこそ。招待されたアカウントのパスワードを設定し、メールに記載のユーザー名でサインインしてください。",
     "Saving…": "保存中…",
-    "Save password": "パスワードを保存"
+    "Save password": "パスワードを保存",
+    "Save your recovery codes": "リカバリーコードを保存してください",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "認証アプリを使えないときに、各コードで一度だけサインインできます。端末とは別の安全な場所に保管してください。",
+    "Copy codes": "コードをコピー",
+    "Codes copied.": "コードをコピーしました。",
+    "Download codes": "コードをダウンロード",
+    "I saved my recovery codes": "リカバリーコードを保存しました",
+    "Pressprout recovery codes": "Pressprout リカバリーコード",
+    "Use a recovery code": "リカバリーコードを使用",
+    "Use your authenticator app": "認証アプリを使用",
+    "Recovery code": "リカバリーコード"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "変換 WordPress ACF テキスト",
@@ -4912,7 +4922,10 @@
       "other": "{count}件のアカウントをログアウトしました。"
     },
     "Invited {username} by email": "{username} さんをメールで招待しました",
-    "Sent {username} a password reset link": "{username} さんにパスワードリセットリンクを送信しました"
+    "Sent {username} a password reset link": "{username} さんにパスワードリセットリンクを送信しました",
+    "{username} made new recovery codes": "{username} さんが新しいリカバリーコードを作成しました",
+    "{username} signed in with a recovery code": "{username} さんがリカバリーコードでサインインしました",
+    "Unused recovery codes left: {count}": "未使用のリカバリーコードの残り: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "通知",
@@ -5162,7 +5175,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "このサーバーはアカウント関連のメールを送信しません。pressprout user recover で新しいパスワードを設定してください。",
     "Could not send the reset link.": "リセットリンクを送信できませんでした。",
     "Sending…": "送信中…",
-    "Send password reset link": "パスワードリセットリンクを送信"
+    "Send password reset link": "パスワードリセットリンクを送信",
+    "Recovery codes": "リカバリーコード",
+    "Unused recovery codes: {count}": "未使用のリカバリーコード: {count}",
+    "Few recovery codes are left. Make new ones.": "リカバリーコードの残りが少なくなっています。新しく作成してください。",
+    "Make new recovery codes": "新しいリカバリーコードを作成",
+    "Your current recovery codes stop working when you make new ones.": "新しいリカバリーコードを作成すると、現在のリカバリーコードは使えなくなります。",
+    "Could not make new recovery codes.": "新しいリカバリーコードを作成できませんでした。",
+    "Sign out": "ログアウト",
+    "Sign out of this session": "このセッションからログアウト",
+    "Signed out of the session.": "セッションからログアウトしました。",
+    "Could not sign out of the session.": "セッションからログアウトできませんでした。"
   },
   "field-default": {
     "Enter valid text without null characters.": "無効文字の正しいテキストを入力します。",

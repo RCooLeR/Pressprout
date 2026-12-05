@@ -84,7 +84,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Esta ligação de convite é inválida ou expirou. Peça ao administrador do site que o convide novamente.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Bem-vindo! Escolha a palavra-passe da conta para a qual foi convidado e depois inicie sessão com o nome de utilizador do e-mail.",
     "Saving…": "A guardar…",
-    "Save password": "Guardar palavra-passe"
+    "Save password": "Guardar palavra-passe",
+    "Save your recovery codes": "Guarde os seus códigos de recuperação",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Cada código permite-lhe iniciar sessão uma vez quando não puder usar a aplicação de autenticação. Guarde-os num local seguro, separado do seu dispositivo.",
+    "Copy codes": "Copiar códigos",
+    "Codes copied.": "Códigos copiados.",
+    "Download codes": "Transferir códigos",
+    "I saved my recovery codes": "Guardei os meus códigos de recuperação",
+    "Pressprout recovery codes": "Códigos de recuperação do Pressprout",
+    "Use a recovery code": "Usar um código de recuperação",
+    "Use your authenticator app": "Usar a sua aplicação de autenticação",
+    "Recovery code": "Código de recuperação"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Converter texto WordPress ACF",
@@ -4899,7 +4909,10 @@
       "other": "{count} contas foram desconectadas."
     },
     "Invited {username} by email": "{username} convidado por e-mail",
-    "Sent {username} a password reset link": "Ligação de reposição da palavra-passe enviada a {username}"
+    "Sent {username} a password reset link": "Ligação de reposição da palavra-passe enviada a {username}",
+    "{username} made new recovery codes": "{username} criou novos códigos de recuperação",
+    "{username} signed in with a recovery code": "{username} iniciou sessão com um código de recuperação",
+    "Unused recovery codes left: {count}": "Códigos de recuperação não utilizados restantes: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "Notificações",
@@ -5155,7 +5168,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Este servidor não envia e-mails da conta. Defina uma nova palavra-passe com pressprout user recover.",
     "Could not send the reset link.": "Não foi possível enviar a ligação de reposição.",
     "Sending…": "A enviar…",
-    "Send password reset link": "Enviar ligação de reposição da palavra-passe"
+    "Send password reset link": "Enviar ligação de reposição da palavra-passe",
+    "Recovery codes": "Códigos de recuperação",
+    "Unused recovery codes: {count}": "Códigos de recuperação não utilizados: {count}",
+    "Few recovery codes are left. Make new ones.": "Restam poucos códigos de recuperação. Crie novos.",
+    "Make new recovery codes": "Criar novos códigos de recuperação",
+    "Your current recovery codes stop working when you make new ones.": "Os seus códigos de recuperação atuais deixam de funcionar quando criar novos.",
+    "Could not make new recovery codes.": "Não foi possível criar novos códigos de recuperação.",
+    "Sign out": "Terminar sessão",
+    "Sign out of this session": "Terminar esta sessão",
+    "Signed out of the session.": "Sessão terminada.",
+    "Could not sign out of the session.": "Não foi possível terminar a sessão."
   },
   "field-default": {
     "Enter valid text without null characters.": "Introduza texto válido sem caracteres nulos.",

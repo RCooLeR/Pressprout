@@ -38,6 +38,7 @@ export function AuthenticatorDialog({enabled, mayLeave, onEnabled, close}: {
   const [code, setCode] = useState("");
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
+  const [codes, setCodes] = useState<string[]>();
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
@@ -61,11 +62,12 @@ export function AuthenticatorDialog({enabled, mayLeave, onEnabled, close}: {
     setBusy(true);
     setProblem("");
     try {
-      await api(endpoint, "POST", {password, setup_token: enrollment.setup_token, code});
+      const {recovery_codes} = await api<{recovery_codes: string[]}>(endpoint, "POST", {password, setup_token: enrollment.setup_token, code});
       setEnrollment(undefined);
       setPassword("");
       setCode("");
-      onEnabled();
+      // The account signs in again afterwards; the codes show once, before that.
+      setCodes(recovery_codes);
     } catch (error) {
       setCode("");
       if (error instanceof APIError && error.status === 401) setPassword("");
@@ -75,10 +77,13 @@ export function AuthenticatorDialog({enabled, mayLeave, onEnabled, close}: {
     }
   };
   return <dialog ref={dialog} className="ps-panel ps-authenticator" aria-labelledby={headingID}
-    onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
+    onCancel={event => { event.preventDefault(); if (!busy && !codes) close(); }}>
     <h2 id={headingID}>{t("Authenticator app")}</h2>
     {problem && <p role="alert" className="ps-notice">{isAccountMessage(problem) ? t(problem) : problem}</p>}
-    {enabled ? <p>{t("Your authenticator app is enabled.")}</p> : enrollment ?
+    {codes ? <>
+      <RecoveryCodes codes={codes}/>
+      <button type="button" className="ps-primary" onClick={onEnabled}>{t("I saved my recovery codes")}</button>
+    </> : enabled ? <p>{t("Your authenticator app is enabled.")}</p> : enrollment ?
       <form onSubmit={event => void enable(event)}>
         <p>{t("Add a time-based account in your authenticator app and enter this setup key.")}</p>
         <p><code className="ps-authenticator-key">{enrollment.secret}</code></p>
@@ -91,6 +96,25 @@ export function AuthenticatorDialog({enabled, mayLeave, onEnabled, close}: {
         <p>{t("Add a second step to password sign-in using a code from an authenticator app.")}</p>
         <button type="button" className="ps-primary" disabled={busy} onClick={() => void setup()}>{t("Set up authenticator")}</button>
       </>}
-    <button type="button" className="ps-quiet" disabled={busy} onClick={close}>{t("Close")}</button>
+    {!codes && <button type="button" className="ps-quiet" disabled={busy} onClick={close}>{t("Close")}</button>}
   </dialog>;
+}
+
+/** Recovery codes shown once, with ways to keep them: copy and a text file. */
+export function RecoveryCodes({codes}: {codes: readonly string[]}) {
+  const t = useMessages(accountMessages);
+  const headingID = useId();
+  const [copied, setCopied] = useState(false);
+  const text = [t("Pressprout recovery codes"), "", ...codes, ""].join("\n");
+  return <section className="ps-recovery-codes" aria-labelledby={headingID}>
+    <h3 id={headingID}>{t("Save your recovery codes")}</h3>
+    <p>{t("Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.")}</p>
+    <ol className="ps-recovery-code-list">{codes.map(code => <li key={code}><code>{code}</code></li>)}</ol>
+    <div className="ps-actions">
+      <button type="button" className="rc-button" onClick={() => void navigator.clipboard?.writeText(text).then(() => setCopied(true), () => setCopied(false))}>
+        {t("Copy codes")}</button>
+      <a className="rc-button" download="pressprout-recovery-codes.txt" href={"data:text/plain;charset=utf-8," + encodeURIComponent(text)}>{t("Download codes")}</a>
+    </div>
+    {copied && <p role="status">{t("Codes copied.")}</p>}
+  </section>;
 }

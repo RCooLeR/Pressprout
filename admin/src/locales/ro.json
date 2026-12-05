@@ -121,7 +121,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Acest link de invitație este nevalid sau a expirat. Rugați administratorul site-ului să vă invite din nou.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Bun venit! Alegeți parola pentru contul la care ați fost invitat, apoi conectați-vă cu numele de utilizator din e-mail.",
     "Saving…": "Se salvează…",
-    "Save password": "Salvează parola"
+    "Save password": "Salvează parola",
+    "Save your recovery codes": "Salvează-ți codurile de recuperare",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Fiecare cod te autentifică o singură dată atunci când nu poți folosi aplicația de autentificare. Păstrează-le într-un loc sigur, separat de dispozitiv.",
+    "Copy codes": "Copiază codurile",
+    "Codes copied.": "Codurile au fost copiate.",
+    "Download codes": "Descarcă codurile",
+    "I saved my recovery codes": "Mi-am salvat codurile de recuperare",
+    "Pressprout recovery codes": "Coduri de recuperare Pressprout",
+    "Use a recovery code": "Folosește un cod de recuperare",
+    "Use your authenticator app": "Folosește aplicația de autentificare",
+    "Recovery code": "Cod de recuperare"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Convertire WordPress text ACF",
@@ -4936,7 +4946,10 @@
       "other": "Conturi deconectate: {count}."
     },
     "Invited {username} by email": "{username} a fost invitat prin e-mail",
-    "Sent {username} a password reset link": "I s-a trimis lui {username} un link de resetare a parolei"
+    "Sent {username} a password reset link": "I s-a trimis lui {username} un link de resetare a parolei",
+    "{username} made new recovery codes": "{username} a generat coduri de recuperare noi",
+    "{username} signed in with a recovery code": "{username} s-a autentificat cu un cod de recuperare",
+    "Unused recovery codes left: {count}": "Coduri de recuperare nefolosite rămase: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "Notificări",
@@ -5192,7 +5205,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Acest server nu trimite e-mailuri despre conturi. Setați o parolă nouă cu pressprout user recover.",
     "Could not send the reset link.": "Linkul de resetare nu a putut fi trimis.",
     "Sending…": "Se trimite…",
-    "Send password reset link": "Trimite link de resetare a parolei"
+    "Send password reset link": "Trimite link de resetare a parolei",
+    "Recovery codes": "Coduri de recuperare",
+    "Unused recovery codes: {count}": "Coduri de recuperare nefolosite: {count}",
+    "Few recovery codes are left. Make new ones.": "Au rămas puține coduri de recuperare. Generează altele noi.",
+    "Make new recovery codes": "Generează coduri de recuperare noi",
+    "Your current recovery codes stop working when you make new ones.": "Codurile de recuperare actuale nu vor mai funcționa după ce generezi altele noi.",
+    "Could not make new recovery codes.": "Nu s-au putut genera coduri de recuperare noi.",
+    "Sign out": "Deconectare",
+    "Sign out of this session": "Deconectează această sesiune",
+    "Signed out of the session.": "Sesiunea a fost deconectată.",
+    "Could not sign out of the session.": "Sesiunea nu a putut fi deconectată."
   },
   "field-default": {
     "Enter valid text without null characters.": "Introduceți text valabil fără caractere null.",

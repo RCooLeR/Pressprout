@@ -66,6 +66,9 @@ export function AccountActivity({title, filter, revision, deny}: {
       case "account.recovery_email_requested": return ti("{username} asked to use a new recovery address", {username: who});
       case "account.recovery_email_confirmed": return ti("{username} confirmed a recovery address", {username: who});
       case "account.recovery_email_removed": return ti("{username} removed their recovery address", {username: who});
+      case "account.recovery_codes_generated": return ti("{username} made new recovery codes", {username: who});
+      case "account.recovery_code_used": return <>{ti("{username} signed in with a recovery code", {username: who})}
+        <div>{ti("Unused recovery codes left: {count}", {count: String(entry.details.remaining ?? 0)})}</div></>;
       case "account.invited": return ti("Invited {username} by email", {username: who});
       case "account.password_reset_sent": return ti("Sent {username} a password reset link", {username: who});
       default: return entry.action;

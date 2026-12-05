@@ -68,6 +68,17 @@ export const accountMessages = defineMessages("account-messages", [
   "Recovery address confirmed. Password reset links go to it from now on.",
   "This confirmation link is invalid or has expired. Enter the address on your profile again.",
   "The address could not be confirmed. Try again later.",
+  // Recovery codes
+  "Save your recovery codes",
+  "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.",
+  "Copy codes",
+  "Codes copied.",
+  "Download codes",
+  "I saved my recovery codes",
+  "Pressprout recovery codes",
+  "Use a recovery code",
+  "Use your authenticator app",
+  "Recovery code",
 ]);
 
 export type AccountMessage = keyof typeof accountMessages;

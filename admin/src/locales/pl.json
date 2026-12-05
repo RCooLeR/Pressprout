@@ -84,7 +84,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Ten link z zaproszeniem jest nieprawidłowy lub wygasł. Poproś administratora witryny o ponowne zaproszenie.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Witamy! Wybierz hasło do konta, do którego zostałeś zaproszony, a następnie zaloguj się, używając nazwy użytkownika z wiadomości e-mail.",
     "Saving…": "Zapisywanie…",
-    "Save password": "Zapisz hasło"
+    "Save password": "Zapisz hasło",
+    "Save your recovery codes": "Zapisz swoje kody odzyskiwania",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Każdy kod pozwala zalogować się jednorazowo, gdy nie możesz użyć aplikacji uwierzytelniającej. Przechowuj je w bezpiecznym miejscu, osobno od urządzenia.",
+    "Copy codes": "Kopiuj kody",
+    "Codes copied.": "Skopiowano kody.",
+    "Download codes": "Pobierz kody",
+    "I saved my recovery codes": "Zapisałem(-am) kody odzyskiwania",
+    "Pressprout recovery codes": "Kody odzyskiwania Pressprout",
+    "Use a recovery code": "Użyj kodu odzyskiwania",
+    "Use your authenticator app": "Użyj aplikacji uwierzytelniającej",
+    "Recovery code": "Kod odzyskiwania"
   },
   "ai-image-messages": {
     "Featured image": "Obraz wyróżniający",
@@ -4404,7 +4414,10 @@
       "other": "Wylogowano {count} konta."
     },
     "Invited {username} by email": "Zaproszono użytkownika {username} e-mailem",
-    "Sent {username} a password reset link": "Wysłano użytkownikowi {username} link do resetowania hasła"
+    "Sent {username} a password reset link": "Wysłano użytkownikowi {username} link do resetowania hasła",
+    "{username} made new recovery codes": "{username} utworzył(a) nowe kody odzyskiwania",
+    "{username} signed in with a recovery code": "{username} zalogował(a) się kodem odzyskiwania",
+    "Unused recovery codes left: {count}": "Pozostałe niewykorzystane kody odzyskiwania: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "Powiadomienia",
@@ -4663,7 +4676,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Ten serwer nie wysyła wiadomości e-mail dotyczących kont. Ustaw nowe hasło poleceniem pressprout user recover.",
     "Could not send the reset link.": "Nie udało się wysłać linku do resetowania.",
     "Sending…": "Wysyłanie…",
-    "Send password reset link": "Wyślij link do resetowania hasła"
+    "Send password reset link": "Wyślij link do resetowania hasła",
+    "Recovery codes": "Kody odzyskiwania",
+    "Unused recovery codes: {count}": "Niewykorzystane kody odzyskiwania: {count}",
+    "Few recovery codes are left. Make new ones.": "Zostało niewiele kodów odzyskiwania. Utwórz nowe.",
+    "Make new recovery codes": "Utwórz nowe kody odzyskiwania",
+    "Your current recovery codes stop working when you make new ones.": "Obecne kody odzyskiwania przestaną działać po utworzeniu nowych.",
+    "Could not make new recovery codes.": "Nie udało się utworzyć nowych kodów odzyskiwania.",
+    "Sign out": "Wyloguj",
+    "Sign out of this session": "Wyloguj z tej sesji",
+    "Signed out of the session.": "Wylogowano z sesji.",
+    "Could not sign out of the session.": "Nie udało się wylogować z sesji."
   },
   "form-submissions": {
     "Contributions": "Zgłoszenia czytelników",

@@ -84,7 +84,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Тази връзка за покана е невалидна или е изтекла. Помолете администратора на сайта да ви покани отново.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Добре дошли! Изберете парола за профила, към който сте поканени, и след това влезте с потребителското име от имейла.",
     "Saving…": "Запазване…",
-    "Save password": "Запази паролата"
+    "Save password": "Запази паролата",
+    "Save your recovery codes": "Запазете кодовете си за възстановяване",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Всеки код ви вписва веднъж, когато не можете да използвате приложението си за удостоверяване. Съхранявайте ги на сигурно място, отделно от устройството си.",
+    "Copy codes": "Копиране на кодовете",
+    "Codes copied.": "Кодовете са копирани.",
+    "Download codes": "Изтегляне на кодовете",
+    "I saved my recovery codes": "Запазих кодовете си за възстановяване",
+    "Pressprout recovery codes": "Кодове за възстановяване на Pressprout",
+    "Use a recovery code": "Използване на код за възстановяване",
+    "Use your authenticator app": "Използване на приложението за удостоверяване",
+    "Recovery code": "Код за възстановяване"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Конвертиране на WordPress ACF текст",
@@ -4887,7 +4897,10 @@
       "other": "{count} акаунта са излезли от системата."
     },
     "Invited {username} by email": "{username} е поканен по имейл",
-    "Sent {username} a password reset link": "На {username} е изпратена връзка за нулиране на паролата"
+    "Sent {username} a password reset link": "На {username} е изпратена връзка за нулиране на паролата",
+    "{username} made new recovery codes": "{username} създаде нови кодове за възстановяване",
+    "{username} signed in with a recovery code": "{username} влезе с код за възстановяване",
+    "Unused recovery codes left: {count}": "Оставащи неизползвани кодове за възстановяване: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "Известия",
@@ -5140,7 +5153,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Този сървър не изпраща имейли за профили. Задайте нова парола с pressprout user recover.",
     "Could not send the reset link.": "Връзката за нулиране не можа да бъде изпратена.",
     "Sending…": "Изпращане…",
-    "Send password reset link": "Изпрати връзка за нулиране на паролата"
+    "Send password reset link": "Изпрати връзка за нулиране на паролата",
+    "Recovery codes": "Кодове за възстановяване",
+    "Unused recovery codes: {count}": "Неизползвани кодове за възстановяване: {count}",
+    "Few recovery codes are left. Make new ones.": "Остават малко кодове за възстановяване. Създайте нови.",
+    "Make new recovery codes": "Създаване на нови кодове за възстановяване",
+    "Your current recovery codes stop working when you make new ones.": "Текущите ви кодове за възстановяване спират да работят, когато създадете нови.",
+    "Could not make new recovery codes.": "Новите кодове за възстановяване не можаха да бъдат създадени.",
+    "Sign out": "Изход",
+    "Sign out of this session": "Изход от тази сесия",
+    "Signed out of the session.": "Излязохте от сесията.",
+    "Could not sign out of the session.": "Не можа да се излезе от сесията."
   },
   "field-default": {
     "Enter valid text without null characters.": "Въведете валиден текст без нулеви знаци.",

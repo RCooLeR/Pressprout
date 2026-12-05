@@ -84,7 +84,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Ova poveznica za pozivnicu nije valjana ili je istekla. Zamolite administratora web-mjesta da vas ponovno pozove.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Dobro došli! Odaberite lozinku za račun na koji ste pozvani, a zatim se prijavite korisničkim imenom iz e-pošte.",
     "Saving…": "Spremanje…",
-    "Save password": "Spremi lozinku"
+    "Save password": "Spremi lozinku",
+    "Save your recovery codes": "Spremite svoje kodove za oporavak",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Svaki kod prijavljuje vas jednom kada ne možete koristiti aplikaciju za autentifikaciju. Čuvajte ih na sigurnom mjestu, odvojeno od svog uređaja.",
+    "Copy codes": "Kopiraj kodove",
+    "Codes copied.": "Kodovi su kopirani.",
+    "Download codes": "Preuzmi kodove",
+    "I saved my recovery codes": "Kodovi za oporavak su spremljeni",
+    "Pressprout recovery codes": "Pressprout kodovi za oporavak",
+    "Use a recovery code": "Upotrijebi kod za oporavak",
+    "Use your authenticator app": "Upotrijebi aplikaciju za autentifikaciju",
+    "Recovery code": "Kod za oporavak"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Konvertirati WordPress ACF tekst",
@@ -4899,7 +4909,10 @@
       "other": "Odjavljeni računi: {count}."
     },
     "Invited {username} by email": "Korisnik {username} pozvan je e-poštom",
-    "Sent {username} a password reset link": "Korisniku {username} poslana je poveznica za ponovno postavljanje lozinke"
+    "Sent {username} a password reset link": "Korisniku {username} poslana je poveznica za ponovno postavljanje lozinke",
+    "{username} made new recovery codes": "{username}: izrađeni su novi kodovi za oporavak",
+    "{username} signed in with a recovery code": "{username}: prijava kodom za oporavak",
+    "Unused recovery codes left: {count}": "Preostali neiskorišteni kodovi za oporavak: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "Obavijesti",
@@ -5155,7 +5168,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Ovaj poslužitelj ne šalje e-poštu o računima. Postavite novu lozinku naredbom pressprout user recover.",
     "Could not send the reset link.": "Poveznicu za ponovno postavljanje nije moguće poslati.",
     "Sending…": "Slanje…",
-    "Send password reset link": "Pošalji poveznicu za ponovno postavljanje lozinke"
+    "Send password reset link": "Pošalji poveznicu za ponovno postavljanje lozinke",
+    "Recovery codes": "Kodovi za oporavak",
+    "Unused recovery codes: {count}": "Neiskorišteni kodovi za oporavak: {count}",
+    "Few recovery codes are left. Make new ones.": "Preostalo je malo kodova za oporavak. Izradite nove.",
+    "Make new recovery codes": "Izradi nove kodove za oporavak",
+    "Your current recovery codes stop working when you make new ones.": "Vaši trenutačni kodovi za oporavak prestaju vrijediti kada izradite nove.",
+    "Could not make new recovery codes.": "Nije moguće izraditi nove kodove za oporavak.",
+    "Sign out": "Odjava",
+    "Sign out of this session": "Odjava iz ove sesije",
+    "Signed out of the session.": "Odjavljeno iz sesije.",
+    "Could not sign out of the session.": "Nije moguće odjaviti sesiju."
   },
   "field-default": {
     "Enter valid text without null characters.": "Upišite valjan tekst bez null znakova.",

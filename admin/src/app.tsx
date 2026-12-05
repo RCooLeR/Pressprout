@@ -35,6 +35,8 @@ function Login({start, initialError, notice, recoveryEnabled, allowPassive}: {
   const [password, setPassword] = useState("");
   const [requiresCode, setRequiresCode] = useState(false);
   const [code, setCode] = useState("");
+  // A recovery code stands in for the authenticator code once.
+  const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const [problem, setProblem] = useState(initialError);
   const [busy, setBusy] = useState(false);
   const [requestRecovery, setRequestRecovery] = useState(false);
@@ -45,7 +47,7 @@ function Login({start, initialError, notice, recoveryEnabled, allowPassive}: {
   const codeInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (requiresCode) codeInput.current?.focus();
-  }, [requiresCode]);
+  }, [requiresCode, useRecoveryCode]);
   useEffect(() => {
     const request = new AbortController();
     api<{enabled: boolean; passive?: boolean; social_providers?: unknown}>("/federation", "GET", undefined, undefined, request.signal)
@@ -87,7 +89,8 @@ function Login({start, initialError, notice, recoveryEnabled, allowPassive}: {
     localChoice.current = true;
     reservePassiveSignIn();
     setBusy(true); setProblem("");
-    try { start(await api<Session>("/session", "POST", {username, password, code: requiresCode ? code : undefined})); }
+    const factor = !requiresCode ? {} : useRecoveryCode ? {recovery_code: code} : {code};
+    try { start(await api<Session>("/session", "POST", {username, password, ...factor})); }
     catch (error) {
       const payload = error instanceof APIError ? error.payload as {type?: string} | null : null;
       if (error instanceof APIError && error.status === 401 && payload?.type === "urn:pressprout:problem:authenticator-required") {
@@ -113,11 +116,18 @@ function Login({start, initialError, notice, recoveryEnabled, allowPassive}: {
       <label>{t("Username")}<input autoComplete="username" autoCapitalize="none" required value={username} onChange={event => {
         setUsername(event.target.value);
         setRequiresCode(false);
+        setUseRecoveryCode(false);
         setCode("");
       }} /></label>
       <label>{t("Password")}<input autoComplete="current-password" required type="password" value={password} onChange={event => setPassword(event.target.value)} /></label>
-      {requiresCode && <label>{t("Authenticator code")}<input ref={codeInput} autoComplete="one-time-code"
+      {requiresCode && !useRecoveryCode && <label>{t("Authenticator code")}<input ref={codeInput} autoComplete="one-time-code"
         inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={event => setCode(event.target.value)} /></label>}
+      {requiresCode && useRecoveryCode && <label>{t("Recovery code")}<input ref={codeInput} autoComplete="off" autoCapitalize="none"
+        spellCheck={false} maxLength={16} required value={code} onChange={event => setCode(event.target.value)} /></label>}
+      {requiresCode && <button type="button" className="ps-quiet" disabled={busy} onClick={() => {
+        setUseRecoveryCode(!useRecoveryCode);
+        setCode("");
+      }}>{t(useRecoveryCode ? "Use your authenticator app" : "Use a recovery code")}</button>}
       <button className="ps-primary" type="submit" disabled={busy}>{t(busy ? "Signing in…" : "Sign in")}</button>
       {sharedLogin && <button type="button" aria-disabled={busy || passivePending} onClick={() => void startSharedLogin()}>{t("Sign in with your organization")}</button>}
       {socialProviders.map(provider =>

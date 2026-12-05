@@ -121,7 +121,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "이 초대 링크가 유효하지 않거나 만료되었습니다. 사이트 관리자에게 다시 초대해 달라고 요청하세요.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "환영합니다! 초대받은 계정의 비밀번호를 선택한 다음, 이메일에 있는 사용자 이름으로 로그인하세요.",
     "Saving…": "저장 중…",
-    "Save password": "비밀번호 저장"
+    "Save password": "비밀번호 저장",
+    "Save your recovery codes": "복구 코드를 저장하세요",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "인증 앱을 사용할 수 없을 때 각 코드로 한 번씩 로그인할 수 있습니다. 기기와 떨어진 안전한 곳에 보관하세요.",
+    "Copy codes": "코드 복사",
+    "Codes copied.": "코드를 복사했습니다.",
+    "Download codes": "코드 다운로드",
+    "I saved my recovery codes": "복구 코드를 저장했습니다",
+    "Pressprout recovery codes": "Pressprout 복구 코드",
+    "Use a recovery code": "복구 코드 사용",
+    "Use your authenticator app": "인증 앱 사용",
+    "Recovery code": "복구 코드"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "변환 WordPress ACF 텍스트",
@@ -4912,7 +4922,10 @@
       "other": "계정 {count}개를 로그아웃했습니다."
     },
     "Invited {username} by email": "{username} 님을 이메일로 초대했습니다",
-    "Sent {username} a password reset link": "{username} 님에게 비밀번호 재설정 링크를 보냈습니다"
+    "Sent {username} a password reset link": "{username} 님에게 비밀번호 재설정 링크를 보냈습니다",
+    "{username} made new recovery codes": "{username}님이 새 복구 코드를 만들었습니다",
+    "{username} signed in with a recovery code": "{username}님이 복구 코드로 로그인했습니다",
+    "Unused recovery codes left: {count}": "남은 미사용 복구 코드: {count}개"
   },
   "features/users/notification-messages": {
     "Notifications": "통지",
@@ -5162,7 +5175,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "이 서버는 계정 메일을 보내지 않습니다. pressprout user recover로 새 비밀번호를 설정하세요.",
     "Could not send the reset link.": "재설정 링크를 보내지 못했습니다.",
     "Sending…": "보내는 중…",
-    "Send password reset link": "비밀번호 재설정 링크 보내기"
+    "Send password reset link": "비밀번호 재설정 링크 보내기",
+    "Recovery codes": "복구 코드",
+    "Unused recovery codes: {count}": "사용하지 않은 복구 코드: {count}개",
+    "Few recovery codes are left. Make new ones.": "남은 복구 코드가 얼마 없습니다. 새로 만드세요.",
+    "Make new recovery codes": "새 복구 코드 만들기",
+    "Your current recovery codes stop working when you make new ones.": "새 복구 코드를 만들면 현재 복구 코드는 더 이상 작동하지 않습니다.",
+    "Could not make new recovery codes.": "새 복구 코드를 만들지 못했습니다.",
+    "Sign out": "로그아웃",
+    "Sign out of this session": "이 세션 로그아웃",
+    "Signed out of the session.": "세션에서 로그아웃했습니다.",
+    "Could not sign out of the session.": "세션에서 로그아웃하지 못했습니다."
   },
   "field-default": {
     "Enter valid text without null characters.": "null 문자 없이 유효한 텍스트를 입력합니다.",

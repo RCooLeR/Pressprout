@@ -121,7 +121,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Liên kết lời mời này không hợp lệ hoặc đã hết hạn. Hãy nhờ quản trị viên trang mời bạn lại.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Chào mừng! Hãy chọn mật khẩu cho tài khoản bạn được mời, rồi đăng nhập bằng tên người dùng trong email.",
     "Saving…": "Đang lưu…",
-    "Save password": "Lưu mật khẩu"
+    "Save password": "Lưu mật khẩu",
+    "Save your recovery codes": "Lưu mã khôi phục của bạn",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Mỗi mã cho phép bạn đăng nhập một lần khi không thể dùng ứng dụng xác thực. Hãy cất giữ chúng ở nơi an toàn, tách biệt với thiết bị của bạn.",
+    "Copy codes": "Sao chép mã",
+    "Codes copied.": "Đã sao chép mã.",
+    "Download codes": "Tải mã xuống",
+    "I saved my recovery codes": "Tôi đã lưu mã khôi phục",
+    "Pressprout recovery codes": "Mã khôi phục Pressprout",
+    "Use a recovery code": "Dùng mã khôi phục",
+    "Use your authenticator app": "Dùng ứng dụng xác thực của bạn",
+    "Recovery code": "Mã khôi phục"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Chuyển đổi WordPress ACF văn bản",
@@ -4912,7 +4922,10 @@
       "other": "Đã đăng xuất {count} tài khoản."
     },
     "Invited {username} by email": "Đã mời {username} qua email",
-    "Sent {username} a password reset link": "Đã gửi liên kết đặt lại mật khẩu cho {username}"
+    "Sent {username} a password reset link": "Đã gửi liên kết đặt lại mật khẩu cho {username}",
+    "{username} made new recovery codes": "{username} đã tạo mã khôi phục mới",
+    "{username} signed in with a recovery code": "{username} đã đăng nhập bằng mã khôi phục",
+    "Unused recovery codes left: {count}": "Số mã khôi phục chưa dùng còn lại: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "Thông báo",
@@ -5162,7 +5175,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Máy chủ này không gửi email về tài khoản. Hãy đặt mật khẩu mới bằng pressprout user recover.",
     "Could not send the reset link.": "Không thể gửi liên kết đặt lại.",
     "Sending…": "Đang gửi…",
-    "Send password reset link": "Gửi liên kết đặt lại mật khẩu"
+    "Send password reset link": "Gửi liên kết đặt lại mật khẩu",
+    "Recovery codes": "Mã khôi phục",
+    "Unused recovery codes: {count}": "Mã khôi phục chưa dùng: {count}",
+    "Few recovery codes are left. Make new ones.": "Sắp hết mã khôi phục. Hãy tạo mã mới.",
+    "Make new recovery codes": "Tạo mã khôi phục mới",
+    "Your current recovery codes stop working when you make new ones.": "Các mã khôi phục hiện tại sẽ ngừng hoạt động khi bạn tạo mã mới.",
+    "Could not make new recovery codes.": "Không thể tạo mã khôi phục mới.",
+    "Sign out": "Đăng xuất",
+    "Sign out of this session": "Đăng xuất khỏi phiên này",
+    "Signed out of the session.": "Đã đăng xuất khỏi phiên.",
+    "Could not sign out of the session.": "Không thể đăng xuất khỏi phiên."
   },
   "field-default": {
     "Enter valid text without null characters.": "Nhập văn bản hợp lệ mà không có ký tự null.",

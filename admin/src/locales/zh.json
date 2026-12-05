@@ -121,7 +121,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "此邀请链接无效或已过期。请联系站点管理员重新邀请您。",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "欢迎！请为受邀加入的账户选择密码，然后使用邮件中的用户名登录。",
     "Saving…": "正在保存…",
-    "Save password": "保存密码"
+    "Save password": "保存密码",
+    "Save your recovery codes": "保存您的恢复码",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "当您无法使用身份验证器应用时，每个恢复码可用于登录一次。请将它们妥善保存在与设备分开的安全位置。",
+    "Copy codes": "复制恢复码",
+    "Codes copied.": "恢复码已复制。",
+    "Download codes": "下载恢复码",
+    "I saved my recovery codes": "我已保存恢复码",
+    "Pressprout recovery codes": "Pressprout 恢复码",
+    "Use a recovery code": "使用恢复码",
+    "Use your authenticator app": "使用您的身份验证器应用",
+    "Recovery code": "恢复码"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "转换 WordPress ACF 文本",
@@ -4912,7 +4922,10 @@
       "other": "已将 {count} 个账户退出登录。"
     },
     "Invited {username} by email": "已通过邮件邀请 {username}",
-    "Sent {username} a password reset link": "已向 {username} 发送密码重置链接"
+    "Sent {username} a password reset link": "已向 {username} 发送密码重置链接",
+    "{username} made new recovery codes": "{username} 生成了新的恢复码",
+    "{username} signed in with a recovery code": "{username} 使用恢复码登录",
+    "Unused recovery codes left: {count}": "剩余未使用的恢复码：{count}"
   },
   "features/users/notification-messages": {
     "Notifications": "通知",
@@ -5162,7 +5175,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "此服务器不发送账户邮件。请使用 pressprout user recover 设置新密码。",
     "Could not send the reset link.": "无法发送重置链接。",
     "Sending…": "正在发送…",
-    "Send password reset link": "发送密码重置链接"
+    "Send password reset link": "发送密码重置链接",
+    "Recovery codes": "恢复码",
+    "Unused recovery codes: {count}": "未使用的恢复码：{count}",
+    "Few recovery codes are left. Make new ones.": "剩余的恢复码不多了。请生成新的恢复码。",
+    "Make new recovery codes": "生成新的恢复码",
+    "Your current recovery codes stop working when you make new ones.": "生成新的恢复码后，您当前的恢复码将失效。",
+    "Could not make new recovery codes.": "无法生成新的恢复码。",
+    "Sign out": "退出登录",
+    "Sign out of this session": "退出此会话",
+    "Signed out of the session.": "已退出该会话。",
+    "Could not sign out of the session.": "无法退出该会话。"
   },
   "field-default": {
     "Enter valid text without null characters.": "输入无 null 字符的有效文本。",

@@ -53,6 +53,7 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
     let enabled = false;
     let signedIn = true;
     const loginRequests = [];
+    const recoveryCodes = ["abcde-fghjk", "bcdef-ghjkm", "cdefg-hjkmn", "defgh-jkmnp", "efghj-kmnpq", "fghjk-mnpqr", "ghjkm-npqrs", "hjkmn-pqrst", "jkmnp-qrstu", "kmnpq-rstuv"];
     const enableRequests = [];
     await page.route("**/api/v1/**", async route => {
       const request = route.request();
@@ -62,7 +63,7 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
       case "/api/v1/session":
         if (method === "POST") {
           loginRequests.push(request.postDataJSON());
-          if (!request.postDataJSON().code) {
+          if (!request.postDataJSON().code && !request.postDataJSON().recovery_code) {
             return route.fulfill({status: 401, json: {type: "urn:pressprout:problem:authenticator-required", title: "Enter your authenticator code."}});
           }
           if (request.postDataJSON().code !== "012345") {
@@ -76,7 +77,7 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
         enableRequests.push(request.postDataJSON());
         enabled = true;
         signedIn = false;
-        return route.fulfill({status: 204});
+        return route.fulfill({json: {recovery_codes: recoveryCodes}});
       case "/api/v1/session/authenticator/setup":
         return route.fulfill({json: setup});
       case "/api/v1/types":
@@ -104,12 +105,18 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
     await field("Password").fill("local test password");
     await field("Authenticator code").fill("010203");
     await button("Enable authenticator").click();
+    // The recovery codes show once, before signing in again.
+    const codes = page.getByRole("region", {name: "Save your recovery codes", exact: true});
+    assert.deepEqual(await codes.getByRole("listitem").allTextContents(), recoveryCodes);
+    assert.equal(await codes.getByRole("link", {name: "Download codes", exact: true}).getAttribute("download"), "pressprout-recovery-codes.txt");
+    await button("I saved my recovery codes").click();
     await page.getByRole("status").filter({hasText: "Authenticator enabled."}).waitFor();
+    assert.equal(await page.getByText(recoveryCodes[0]).count(), 0);
     assert.deepEqual(enableRequests, [{password: "local test password", setup_token: setup.setup_token, code: "010203"}]);
     assert.equal(await page.getByText(setup.secret).count(), 0);
     assert.equal(page.url(), desk);
     const storage = await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]));
-    assert.equal(storage.includes(setup.secret) || storage.includes(setup.setup_token), false);
+    assert.equal(storage.includes(setup.secret) || storage.includes(setup.setup_token) || storage.includes(recoveryCodes[0]), false);
 
     await field("Username").fill("editor");
     await field("Password").fill("local test password");
@@ -121,6 +128,13 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
     await button("Sign in").click();
     await page.getByRole("alert").filter({hasText: "Sign in with a valid account."}).waitFor();
     assert.equal(await field("Authenticator code").inputValue(), "");
+    // A recovery code stands in for the authenticator code.
+    await button("Use a recovery code").click();
+    assert.equal(await field("Recovery code").evaluate(input => document.activeElement === input && input.autocomplete === "off"), true);
+    await field("Recovery code").fill("zzzzz-zzzzz");
+    await button("Sign in").click();
+    await page.getByRole("alert").filter({hasText: "Sign in with a valid account."}).waitFor();
+    await button("Use your authenticator app").click();
     await field("Authenticator code").fill("012345");
     await button("Sign in").click();
     await page.locator(".ps-account-menu > summary").click();
@@ -129,6 +143,7 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
     assert.deepEqual(loginRequests, [
       {username: "editor", password: "local test password"},
       {username: "editor", password: "local test password", code: "123456"},
+      {username: "editor", password: "local test password", recovery_code: "zzzzz-zzzzz"},
       {username: "editor", password: "local test password", code: "012345"},
     ]);
   } finally {

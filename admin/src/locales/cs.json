@@ -84,7 +84,17 @@
     "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Tento odkaz na pozvánku je neplatný nebo vypršel. Požádejte správce webu, aby vás pozval znovu.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Vítejte! Zvolte heslo k účtu, do kterého jste byli pozváni, a poté se přihlaste uživatelským jménem z e-mailu.",
     "Saving…": "Ukládání…",
-    "Save password": "Uložit heslo"
+    "Save password": "Uložit heslo",
+    "Save your recovery codes": "Uložte si kódy pro obnovení",
+    "Each code signs you in once when you cannot use your authenticator app. Keep them somewhere safe, apart from your device.": "Každý kód vás jednou přihlásí, když nemůžete použít ověřovací aplikaci. Uložte si je na bezpečné místo mimo své zařízení.",
+    "Copy codes": "Kopírovat kódy",
+    "Codes copied.": "Kódy byly zkopírovány.",
+    "Download codes": "Stáhnout kódy",
+    "I saved my recovery codes": "Kódy pro obnovení mám uložené",
+    "Pressprout recovery codes": "Kódy pro obnovení Pressprout",
+    "Use a recovery code": "Použít kód pro obnovení",
+    "Use your authenticator app": "Použít ověřovací aplikaci",
+    "Recovery code": "Kód pro obnovení"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Převést WordPress ACF text",
@@ -4911,7 +4921,10 @@
       "other": "Odhlášené účty: {count}."
     },
     "Invited {username} by email": "Uživatel {username} byl pozván e-mailem",
-    "Sent {username} a password reset link": "Uživateli {username} byl odeslán odkaz pro obnovení hesla"
+    "Sent {username} a password reset link": "Uživateli {username} byl odeslán odkaz pro obnovení hesla",
+    "{username} made new recovery codes": "{username} vytvořil nové kódy pro obnovení",
+    "{username} signed in with a recovery code": "{username} se přihlásil kódem pro obnovení",
+    "Unused recovery codes left: {count}": "Zbývající nepoužité kódy pro obnovení: {count}"
   },
   "features/users/notification-messages": {
     "Notifications": "Oznámení",
@@ -5170,7 +5183,17 @@
     "This server does not send account mail. Set a new password with pressprout user recover.": "Tento server neposílá e-maily k účtům. Nové heslo nastavte příkazem pressprout user recover.",
     "Could not send the reset link.": "Odkaz pro obnovení se nepodařilo odeslat.",
     "Sending…": "Odesílání…",
-    "Send password reset link": "Odeslat odkaz pro obnovení hesla"
+    "Send password reset link": "Odeslat odkaz pro obnovení hesla",
+    "Recovery codes": "Kódy pro obnovení",
+    "Unused recovery codes: {count}": "Nepoužité kódy pro obnovení: {count}",
+    "Few recovery codes are left. Make new ones.": "Zbývá málo kódů pro obnovení. Vytvořte nové.",
+    "Make new recovery codes": "Vytvořit nové kódy pro obnovení",
+    "Your current recovery codes stop working when you make new ones.": "Vaše stávající kódy pro obnovení přestanou fungovat, jakmile vytvoříte nové.",
+    "Could not make new recovery codes.": "Nové kódy pro obnovení se nepodařilo vytvořit.",
+    "Sign out": "Odhlásit",
+    "Sign out of this session": "Odhlásit z této relace",
+    "Signed out of the session.": "Relace byla odhlášena.",
+    "Could not sign out of the session.": "Relaci se nepodařilo odhlásit."
   },
   "field-default": {
     "Enter valid text without null characters.": "Zadejte platný text bez nulových znaků.",
