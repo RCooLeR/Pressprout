@@ -204,8 +204,14 @@ func TestAccountIdentityHTTPContract(t *testing.T) {
 		}
 		decode(res, &setup)
 		now := time.Now()
-		d.request("POST", "/api/v1/session/authenticator", token, "", map[string]string{"password": password, "setup_token": setup.Token,
-			"code": totpAt(t, setup.Secret, now.Add(-30*time.Second))}, 204)
+		var confirmed struct {
+			RecoveryCodes []string `json:"recovery_codes"`
+		}
+		decode(d.request("POST", "/api/v1/session/authenticator", token, "", map[string]string{"password": password, "setup_token": setup.Token,
+			"code": totpAt(t, setup.Secret, now.Add(-30*time.Second))}, 200), &confirmed)
+		if len(confirmed.RecoveryCodes) != 10 {
+			t.Fatalf("authenticator confirmation returned %d recovery codes", len(confirmed.RecoveryCodes))
+		}
 		return setup.Secret, now
 	}
 
