@@ -112,6 +112,35 @@ The installer migrates the database and records the site, publication host and b
 
 On an initialized site, `pressprout worker`, `pressprout backup` and `pressprout restore finish` also read the site ID from the database. The backup includes the installation record, so after recovery the same server command finds the restored publications.
 
+### Run the site and desk from one container
+
+One process can serve the public site, the desk and private previews on a single port. This suits a small site with one owner behind a reverse proxy, for example on a NAS. Use the static Linux executable from [Build and install Pressprout](#build-and-install-pressprout) and give the container these settings:
+
+| Setting | Value |
+| --- | --- |
+| `PRESSPROUT_DB_ENGINE`, `PRESSPROUT_DB_DSN_FILE` | The database engine and a mounted private file that holds its DSN |
+| `PRESSPROUT_LISTEN` | `0.0.0.0:8080`; the default `127.0.0.1:8080` is unreachable from outside the container |
+| `PRESSPROUT_PUBLIC_ORIGIN` | The address readers use, such as `https://example.org` |
+| `PRESSPROUT_ADMIN_ORIGIN`, `PRESSPROUT_PREVIEW_ORIGIN` | `public`, so the desk and previews share that origin |
+| `PRESSPROUT_PRIVATE_FILES_DIR`, `PRESSPROUT_THEMES_DIR` | Directories on a persistent volume for private files and installed theme releases |
+| `PRESSPROUT_TRUSTED_PROXIES` | The address or network of the reverse proxy, so sign-in limits see the reader's address |
+
+Run three commands in the container's entrypoint. `site init` migrates the database and creates the owner on the first start; on later starts it changes nothing, so it is safe to repeat. The worker publishes scheduled articles and sends mail, including password reset links.
+
+```sh
+#!/bin/sh
+set -e
+pressprout site init --username owner --password-file /run/secrets/pressprout-owner
+pressprout worker &
+exec pressprout serve
+```
+
+Start the container with an init process, such as `docker run --init`, so the worker also receives the stop signal. The operations listener stays on `127.0.0.1:8081` inside the container; use `GET /healthz` and `GET /readyz` there for health checks.
+
+Configure the reverse proxy to pass the original `Host` header and terminate HTTPS. The desk answers only for the configured origin: a request for another host name gets 404, and every desk write must carry an `Origin` header equal to `PRESSPROUT_PUBLIC_ORIGIN`. Over HTTPS the session cookie is `__Host-pressprout` with `Secure`; a plain `http://` origin, for a LAN test, uses a separate cookie without `Secure`. The shared desk reserves `/admin/` and `/api/v1/`, previews reserve `/preview/`, and the public site keeps every other path. Read the trade-off of a shared origin in [Open the publishing desk](#open-the-publishing-desk) before adding third-party scripts to the theme.
+
+To let the owner reset a forgotten password by mail, also set `PRESSPROUT_ACCOUNT_RECOVERY_KEY_FILE`, `PRESSPROUT_ACCOUNT_RECOVERY_FROM` and the SMTP settings on both processes, as described in [Recover access to the publishing desk](#recover-access-to-the-publishing-desk). Without mail, an operator with shell access runs `pressprout user recover` in the container.
+
 ### Choose what readers see on the homepage
 
 Open the public site at `http://localhost:8080/`. A fresh installation lists the latest English articles there, including when there are none yet. To change it, sign into the desk as a site operator and open **Reading settings**.
