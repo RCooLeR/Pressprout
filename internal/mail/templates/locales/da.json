@@ -3,6 +3,10 @@
     "subject": "Nulstil din Pressprout-adgangskode",
     "body": "Nogen har anmodet om at nulstille adgangskoden til din Pressprout-konto. Åbn dette link inden for 30 minutter for at vælge en ny adgangskode.\n\n{{reset_link}}\n\nHvis du ikke har anmodet om nulstillingen, kan du ignorere denne e-mail."
   },
+  "account.invitation": {
+    "subject": "Du er inviteret til et Pressprout-websted",
+    "body": "En administrator af webstedet har oprettet Pressprout-kontoen {{username}} til dig. Åbn dette link inden for {{expires_hours}} timer for at vælge din adgangskode, og log derefter ind med det brugernavn.\n\n{{invite_link}}\n\nHvis du ikke forventede dette, kan du ignorere denne mail. Kontoen kan ikke bruges, før der er valgt en adgangskode."
+  },
   "account.password_changed": {
     "subject": "Din Pressprout-adgangskode er ændret",
     "body": "Din Pressprout-adgangskode er nulstillet, og dine tidligere sessioner er logget ud. Kontakt den ansvarlige for dit websted, hvis du ikke foretog ændringen."

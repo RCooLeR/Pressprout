@@ -78,7 +78,13 @@
     "Confirming…": "Bevestigen...",
     "Recovery address confirmed. Password reset links go to it from now on.": "Recovery adres bevestigd. Password reset links gaan naar het vanaf nu.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Deze bevestigingslink is ongeldig of is verlopen. Voer het adres opnieuw in in je profiel.",
-    "The address could not be confirmed. Try again later.": "Het adres kon niet worden bevestigd. Probeer het later opnieuw."
+    "The address could not be confirmed. Try again later.": "Het adres kon niet worden bevestigd. Probeer het later opnieuw.",
+    "Password saved. Sign in with your username and new password.": "Wachtwoord opgeslagen. Meld je aan met je gebruikersnaam en nieuwe wachtwoord.",
+    "Choose your password": "Kies je wachtwoord",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Deze uitnodigingslink is ongeldig of verlopen. Vraag de sitebeheerder je opnieuw uit te nodigen.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Welkom! Kies het wachtwoord voor het account waarvoor je bent uitgenodigd en meld je daarna aan met de gebruikersnaam uit de e-mail.",
+    "Saving…": "Opslaan…",
+    "Save password": "Wachtwoord opslaan"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Converteer WordPress ACF tekst",
@@ -4717,7 +4723,9 @@
     "{count} accounts were signed out.": {
       "one": "{count} account is afgemeld.",
       "other": "{count} accounts zijn afgemeld."
-    }
+    },
+    "Invited {username} by email": "{username} per e-mail uitgenodigd",
+    "Sent {username} a password reset link": "Link om het wachtwoord opnieuw in te stellen naar {username} gestuurd"
   },
   "features/users/notification-messages": {
     "Notifications": "kennisgevingen",
@@ -4952,7 +4960,25 @@
     "Signed out of {count} other sessions.": {
       "one": "Afgemeld bij {count} andere sessie.",
       "other": "Afgemeld bij {count} andere sessies."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Deze server verstuurt geen accountmails, stel daarom een eerste wachtwoord in.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Maak een account aan voor een teamgenoot. Nodig diegene per e-mail uit om zelf een wachtwoord te kiezen, of stel een eerste wachtwoord in en geef het door via een privékanaal.",
+    "First sign-in": "Eerste aanmelding",
+    "Email an invitation to choose a password": "Uitnodiging per e-mail sturen om een wachtwoord te kiezen",
+    "Set a first password now": "Nu een eerste wachtwoord instellen",
+    "Email (required)": "E-mailadres (verplicht)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "De uitnodigingslink werkt 72 uur. Dit adres ontvangt ook links om het wachtwoord opnieuw in te stellen.",
+    "Enter one email address such as name@example.org.": "Voer één e-mailadres in, zoals naam@example.org.",
+    "Add user and send invitation": "Gebruiker toevoegen en uitnodiging sturen",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Gebruiker toegevoegd. De uitnodigingsmail is onderweg; de link werkt 72 uur.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Stuur een link om het wachtwoord opnieuw in te stellen naar het hersteladres van dit account. De link werkt één keer, 30 minuten lang.",
+    "Reset link sent.": "Resetlink verzonden.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Een link die de afgelopen 30 minuten is verstuurd, werkt nog. Vraag de gebruiker de mail te controleren.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Dit account heeft geen hersteladres. Vraag de houder er een toe te voegen op zijn profiel.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Deze server verstuurt geen accountmails. Stel een nieuw wachtwoord in met pressprout user recover.",
+    "Could not send the reset link.": "De resetlink kon niet worden verzonden.",
+    "Sending…": "Verzenden…",
+    "Send password reset link": "Link om wachtwoord opnieuw in te stellen sturen"
   },
   "field-default": {
     "Enter valid text without null characters.": "Voer een geldige tekst in zonder nultekens.",

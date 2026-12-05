@@ -78,7 +78,13 @@
     "Confirming…": "Potwierdzanie…",
     "Recovery address confirmed. Password reset links go to it from now on.": "Adres odzyskiwania został potwierdzony. Linki do resetowania hasła będą odtąd wysyłane na ten adres.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Ten link potwierdzający jest nieprawidłowy lub wygasł. Wpisz adres ponownie w swoim profilu.",
-    "The address could not be confirmed. Try again later.": "Nie udało się potwierdzić adresu. Spróbuj ponownie później."
+    "The address could not be confirmed. Try again later.": "Nie udało się potwierdzić adresu. Spróbuj ponownie później.",
+    "Password saved. Sign in with your username and new password.": "Hasło zapisane. Zaloguj się, używając nazwy użytkownika i nowego hasła.",
+    "Choose your password": "Wybierz hasło",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Ten link z zaproszeniem jest nieprawidłowy lub wygasł. Poproś administratora witryny o ponowne zaproszenie.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Witamy! Wybierz hasło do konta, do którego zostałeś zaproszony, a następnie zaloguj się, używając nazwy użytkownika z wiadomości e-mail.",
+    "Saving…": "Zapisywanie…",
+    "Save password": "Zapisz hasło"
   },
   "ai-image-messages": {
     "Featured image": "Obraz wyróżniający",
@@ -4234,7 +4240,9 @@
       "few": "Wylogowano {count} konta.",
       "many": "Wylogowano {count} kont.",
       "other": "Wylogowano {count} konta."
-    }
+    },
+    "Invited {username} by email": "Zaproszono użytkownika {username} e-mailem",
+    "Sent {username} a password reset link": "Wysłano użytkownikowi {username} link do resetowania hasła"
   },
   "features/users/notification-messages": {
     "Notifications": "Powiadomienia",
@@ -4475,7 +4483,25 @@
     "These accounts need a language to become translators: {names}": "Aby zostać tłumaczami, te konta potrzebują języka: {names}",
     "The site must keep a site-wide administrator, so these accounts kept their role: {names}": "Witryna musi zachować administratora całej witryny, więc te konta zachowały rolę: {names}",
     "These accounts changed since the list loaded. Review them and try again: {names}": "Te konta zmieniły się po wczytaniu listy. Przejrzyj je i spróbuj ponownie: {names}",
-    "The change stopped.": "Zmiana została przerwana."
+    "The change stopped.": "Zmiana została przerwana.",
+    "This server does not send account mail, so set a first password instead.": "Ten serwer nie wysyła wiadomości e-mail dotyczących kont, więc ustaw pierwsze hasło.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Utwórz konto dla członka zespołu. Zaproś go e-mailem, aby sam wybrał hasło, albo ustaw pierwsze hasło i przekaż je prywatnym kanałem.",
+    "First sign-in": "Pierwsze logowanie",
+    "Email an invitation to choose a password": "Wyślij e-mailem zaproszenie do wyboru hasła",
+    "Set a first password now": "Ustaw teraz pierwsze hasło",
+    "Email (required)": "E-mail (wymagany)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Link z zaproszeniem działa przez 72 godziny. Na ten adres trafiają też linki do resetowania hasła.",
+    "Enter one email address such as name@example.org.": "Wpisz jeden adres e-mail, na przykład imie@example.org.",
+    "Add user and send invitation": "Dodaj użytkownika i wyślij zaproszenie",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Dodano użytkownika. Wiadomość z zaproszeniem jest w drodze; jej link działa przez 72 godziny.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Wyślij link do resetowania hasła na adres odzyskiwania tego konta. Link działa jednorazowo przez 30 minut.",
+    "Reset link sent.": "Link do resetowania został wysłany.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Link wysłany w ciągu ostatnich 30 minut nadal działa. Poproś użytkownika o sprawdzenie poczty.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "To konto nie ma adresu odzyskiwania. Poproś jego właściciela o dodanie go w profilu.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Ten serwer nie wysyła wiadomości e-mail dotyczących kont. Ustaw nowe hasło poleceniem pressprout user recover.",
+    "Could not send the reset link.": "Nie udało się wysłać linku do resetowania.",
+    "Sending…": "Wysyłanie…",
+    "Send password reset link": "Wyślij link do resetowania hasła"
   },
   "form-submissions": {
     "Contributions": "Zgłoszenia czytelników",

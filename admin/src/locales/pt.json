@@ -78,7 +78,13 @@
     "Confirming…": "Confirmação...",
     "Recovery address confirmed. Password reset links go to it from now on.": "Endereço de recuperação confirmado. Os links de reset de senha vão para ele a partir de agora.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Este link de confirmação é inválido ou expirou. Insira o endereço no seu perfil novamente.",
-    "The address could not be confirmed. Try again later.": "O endereço não foi confirmado. Tente novamente mais tarde."
+    "The address could not be confirmed. Try again later.": "O endereço não foi confirmado. Tente novamente mais tarde.",
+    "Password saved. Sign in with your username and new password.": "Palavra-passe guardada. Inicie sessão com o seu nome de utilizador e a nova palavra-passe.",
+    "Choose your password": "Escolha a sua palavra-passe",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Esta ligação de convite é inválida ou expirou. Peça ao administrador do site que o convide novamente.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Bem-vindo! Escolha a palavra-passe da conta para a qual foi convidado e depois inicie sessão com o nome de utilizador do e-mail.",
+    "Saving…": "A guardar…",
+    "Save password": "Guardar palavra-passe"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Converter texto WordPress ACF",
@@ -4729,7 +4735,9 @@
       "one": "{count} conta foi desconectada.",
       "many": "{count} contas foram desconectadas.",
       "other": "{count} contas foram desconectadas."
-    }
+    },
+    "Invited {username} by email": "{username} convidado por e-mail",
+    "Sent {username} a password reset link": "Ligação de reposição da palavra-passe enviada a {username}"
   },
   "features/users/notification-messages": {
     "Notifications": "Notificações",
@@ -4967,7 +4975,25 @@
       "one": "Foi encerrada {count} outra sessão.",
       "many": "Foram encerradas {count} outras sessões.",
       "other": "Foram encerradas {count} outras sessões."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Este servidor não envia e-mails da conta, por isso defina uma primeira palavra-passe.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Crie uma conta para um colega. Convide-o por e-mail para escolher a sua própria palavra-passe, ou defina uma primeira palavra-passe e entregue-a por um canal privado.",
+    "First sign-in": "Primeiro início de sessão",
+    "Email an invitation to choose a password": "Enviar por e-mail um convite para escolher a palavra-passe",
+    "Set a first password now": "Definir agora uma primeira palavra-passe",
+    "Email (required)": "E-mail (obrigatório)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "A ligação de convite funciona durante 72 horas. Este endereço também recebe as ligações de reposição da palavra-passe.",
+    "Enter one email address such as name@example.org.": "Introduza um endereço de e-mail, como nome@example.org.",
+    "Add user and send invitation": "Adicionar utilizador e enviar convite",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Utilizador adicionado. O e-mail de convite está a caminho; a sua ligação funciona durante 72 horas.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Envie uma ligação de reposição da palavra-passe para o endereço de recuperação desta conta. A ligação funciona uma só vez, durante 30 minutos.",
+    "Reset link sent.": "Ligação de reposição enviada.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Uma ligação enviada nos últimos 30 minutos continua a funcionar. Peça à pessoa que verifique o correio.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Esta conta não tem endereço de recuperação. Peça ao titular que adicione um no perfil.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Este servidor não envia e-mails da conta. Defina uma nova palavra-passe com pressprout user recover.",
+    "Could not send the reset link.": "Não foi possível enviar a ligação de reposição.",
+    "Sending…": "A enviar…",
+    "Send password reset link": "Enviar ligação de reposição da palavra-passe"
   },
   "field-default": {
     "Enter valid text without null characters.": "Introduza texto válido sem caracteres nulos.",

@@ -411,6 +411,13 @@ func (s *Store) ReadManagedSiteUser(ctx context.Context, siteID, actorID, userID
 // current site-wide operator. The username must already be lower case; a login
 // another live account holds is a conflict.
 func (s *Store) CreateManagedSiteUser(ctx context.Context, siteID, actorID uuid.UUID, username, verifier string, grant UserGrant) (ManagedSiteUser, error) {
+	return s.createManagedSiteUser(ctx, siteID, actorID, username, verifier, grant, nil)
+}
+
+// createManagedSiteUser runs after, when set, in the creating transaction once
+// the account and its first grant exist.
+func (s *Store) createManagedSiteUser(ctx context.Context, siteID, actorID uuid.UUID, username, verifier string, grant UserGrant,
+	after func(tx *sql.Tx, user ManagedSiteUser) error) (ManagedSiteUser, error) {
 	if siteID == uuid.Nil || actorID == uuid.Nil || username == "" || username != strings.ToLower(username) || !validUserListKey(username) || verifier == "" {
 		return ManagedSiteUser{}, ErrInvalid
 	}
@@ -447,7 +454,10 @@ func (s *Store) CreateManagedSiteUser(ctx context.Context, siteID, actorID uuid.
 		if err != nil {
 			return err
 		}
-		return s.notifyUserCreatedTx(ctx, tx, siteID, actorID, userID, username, result.Role)
+		if err = s.notifyUserCreatedTx(ctx, tx, siteID, actorID, userID, username, result.Role); err != nil || after == nil {
+			return err
+		}
+		return after(tx, result)
 	})
 	if err != nil {
 		return ManagedSiteUser{}, err

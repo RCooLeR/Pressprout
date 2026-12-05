@@ -115,7 +115,13 @@
     "Confirming…": "确认...",
     "Recovery address confirmed. Password reset links go to it from now on.": "恢复地址已确认。密码重置链接从现在开始。",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "此确认链接无效或已过期。再次输入您的个人资料的地址。",
-    "The address could not be confirmed. Try again later.": "地址无法确认。稍后再试一次。"
+    "The address could not be confirmed. Try again later.": "地址无法确认。稍后再试一次。",
+    "Password saved. Sign in with your username and new password.": "密码已保存。请使用您的用户名和新密码登录。",
+    "Choose your password": "选择您的密码",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "此邀请链接无效或已过期。请联系站点管理员重新邀请您。",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "欢迎！请为受邀加入的账户选择密码，然后使用邮件中的用户名登录。",
+    "Saving…": "正在保存…",
+    "Save password": "保存密码"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "转换 WordPress ACF 文本",
@@ -4742,7 +4748,9 @@
     },
     "{count} accounts were signed out.": {
       "other": "已将 {count} 个账户退出登录。"
-    }
+    },
+    "Invited {username} by email": "已通过邮件邀请 {username}",
+    "Sent {username} a password reset link": "已向 {username} 发送密码重置链接"
   },
   "features/users/notification-messages": {
     "Notifications": "通知",
@@ -4974,7 +4982,25 @@
     },
     "Signed out of {count} other sessions.": {
       "other": "已退出其他 {count} 个会话。"
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "此服务器不发送账户邮件，请改为设置初始密码。",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "为团队成员创建账户。可以通过邮件邀请对方自行选择密码，也可以设置初始密码并通过私密渠道告知对方。",
+    "First sign-in": "首次登录",
+    "Email an invitation to choose a password": "通过邮件发送选择密码的邀请",
+    "Set a first password now": "立即设置初始密码",
+    "Email (required)": "邮箱（必填）",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "邀请链接 72 小时内有效。密码重置链接也会发送到此地址。",
+    "Enter one email address such as name@example.org.": "请输入一个邮箱地址，例如 name@example.org。",
+    "Add user and send invitation": "添加用户并发送邀请",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "用户已添加。邀请邮件正在发送，链接 72 小时内有效。",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "向此账户的恢复邮箱发送密码重置链接。链接仅可使用一次，30 分钟内有效。",
+    "Reset link sent.": "重置链接已发送。",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "最近 30 分钟内发送的链接仍然有效。请让对方查看邮箱。",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "此账户没有恢复邮箱。请让账户持有人在个人资料中添加。",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "此服务器不发送账户邮件。请使用 pressprout user recover 设置新密码。",
+    "Could not send the reset link.": "无法发送重置链接。",
+    "Sending…": "正在发送…",
+    "Send password reset link": "发送密码重置链接"
   },
   "field-default": {
     "Enter valid text without null characters.": "输入无 null 字符的有效文本。",

@@ -115,7 +115,13 @@
     "Confirming…": "การยืนยัน...",
     "Recovery address confirmed. Password reset links go to it from now on.": "การกู้คืนที่อยู่ได้รับการยืนยัน รหัสผ่านการรีเซ็ตลิงก์ไปที่มันจากตอนนี้",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "เชื่อมโยงยืนยันนี้ไม่ถูกต้องหรือหมดอายุ ป้อนที่อยู่ในโปรไฟล์ของคุณอีกครั้ง",
-    "The address could not be confirmed. Try again later.": "ที่อยู่ไม่สามารถยืนยันได้ ลองอีกครั้งหลังจากนั้น"
+    "The address could not be confirmed. Try again later.": "ที่อยู่ไม่สามารถยืนยันได้ ลองอีกครั้งหลังจากนั้น",
+    "Password saved. Sign in with your username and new password.": "บันทึกรหัสผ่านแล้ว ลงชื่อเข้าใช้ด้วยชื่อผู้ใช้และรหัสผ่านใหม่ของคุณ",
+    "Choose your password": "เลือกรหัสผ่านของคุณ",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "ลิงก์คำเชิญนี้ไม่ถูกต้องหรือหมดอายุแล้ว โปรดขอให้ผู้ดูแลไซต์เชิญคุณอีกครั้ง",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "ยินดีต้อนรับ! เลือกรหัสผ่านสำหรับบัญชีที่คุณได้รับเชิญ แล้วลงชื่อเข้าใช้ด้วยชื่อผู้ใช้จากอีเมล",
+    "Saving…": "กำลังบันทึก…",
+    "Save password": "บันทึกรหัสผ่าน"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "แปลง WordPress ACF ภาษา",
@@ -4742,7 +4748,9 @@
     },
     "{count} accounts were signed out.": {
       "other": "ออกจากระบบแล้ว {count} บัญชี"
-    }
+    },
+    "Invited {username} by email": "เชิญ {username} ทางอีเมลแล้ว",
+    "Sent {username} a password reset link": "ส่งลิงก์รีเซ็ตรหัสผ่านให้ {username} แล้ว"
   },
   "features/users/notification-messages": {
     "Notifications": "การแจ้งเตือน",
@@ -4974,7 +4982,25 @@
     },
     "Signed out of {count} other sessions.": {
       "other": "ออกจากระบบในเซสชันอื่นแล้ว {count} เซสชัน"
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "เซิร์ฟเวอร์นี้ไม่ส่งอีเมลเกี่ยวกับบัญชี โปรดตั้งรหัสผ่านแรกแทน",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "สร้างบัญชีให้เพื่อนร่วมทีม เชิญเขาทางอีเมลเพื่อเลือกรหัสผ่านเอง หรือตั้งรหัสผ่านแรกแล้วส่งให้ผ่านช่องทางส่วนตัว",
+    "First sign-in": "การลงชื่อเข้าใช้ครั้งแรก",
+    "Email an invitation to choose a password": "ส่งคำเชิญให้เลือกรหัสผ่านทางอีเมล",
+    "Set a first password now": "ตั้งรหัสผ่านแรกตอนนี้",
+    "Email (required)": "อีเมล (จำเป็น)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "ลิงก์คำเชิญใช้ได้ 72 ชั่วโมง ที่อยู่นี้จะได้รับลิงก์รีเซ็ตรหัสผ่านด้วย",
+    "Enter one email address such as name@example.org.": "ป้อนที่อยู่อีเมลหนึ่งรายการ เช่น name@example.org",
+    "Add user and send invitation": "เพิ่มผู้ใช้และส่งคำเชิญ",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "เพิ่มผู้ใช้แล้ว อีเมลคำเชิญกำลังถูกส่ง ลิงก์ใช้ได้ 72 ชั่วโมง",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "ส่งลิงก์รีเซ็ตรหัสผ่านไปยังที่อยู่กู้คืนของบัญชีนี้ ลิงก์ใช้ได้ครั้งเดียวภายใน 30 นาที",
+    "Reset link sent.": "ส่งลิงก์รีเซ็ตแล้ว",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "ลิงก์ที่ส่งภายใน 30 นาทีที่ผ่านมายังใช้ได้อยู่ โปรดขอให้เขาตรวจสอบอีเมล",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "บัญชีนี้ไม่มีที่อยู่กู้คืน โปรดขอให้เจ้าของบัญชีเพิ่มในโปรไฟล์",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "เซิร์ฟเวอร์นี้ไม่ส่งอีเมลเกี่ยวกับบัญชี ตั้งรหัสผ่านใหม่ด้วย pressprout user recover",
+    "Could not send the reset link.": "ส่งลิงก์รีเซ็ตไม่ได้",
+    "Sending…": "กำลังส่ง…",
+    "Send password reset link": "ส่งลิงก์รีเซ็ตรหัสผ่าน"
   },
   "field-default": {
     "Enter valid text without null characters.": "ใส่ข้อความที่ถูกต้องโดยไม่มีตัวอักษร null",

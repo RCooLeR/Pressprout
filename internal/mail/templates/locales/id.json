@@ -3,6 +3,10 @@
     "subject": "Atur ulang kata sandi Pressprout Anda",
     "body": "Seseorang meminta pengaturan ulang kata sandi untuk akun Pressprout Anda. Buka tautan ini dalam 30 menit untuk memilih kata sandi baru.\n\n{{reset_link}}\n\nJika Anda tidak memintanya, Anda dapat mengabaikan email ini."
   },
+  "account.invitation": {
+    "subject": "Anda diundang ke situs Pressprout",
+    "body": "Administrator situs membuat akun Pressprout {{username}} untuk Anda. Buka tautan ini dalam {{expires_hours}} jam untuk memilih kata sandi, lalu masuk dengan nama pengguna tersebut.\n\n{{invite_link}}\n\nJika Anda tidak mengharapkan ini, abaikan saja email ini. Akun tidak dapat digunakan sampai kata sandi dipilih."
+  },
   "account.password_changed": {
     "subject": "Kata sandi Pressprout Anda telah diubah",
     "body": "Kata sandi Pressprout Anda telah diatur ulang dan semua sesi sebelumnya telah dikeluarkan. Jika Anda tidak melakukan perubahan ini, hubungi pengelola situs Anda."

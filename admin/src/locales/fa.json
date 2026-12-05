@@ -115,7 +115,13 @@
     "Confirming…": "تایید...",
     "Recovery address confirmed. Password reset links go to it from now on.": "آدرس بازسازی تایید شد. لینک های رمز عبور را از حالا به آن بروید.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "این لینک تأیید غیرفعال است یا به پایان رسید. آدرس خود را دوباره در پروفایل خود وارد کنید.",
-    "The address could not be confirmed. Try again later.": "آدرس را نمی توان تایید کرد. بعداً دوباره امتحان کنید."
+    "The address could not be confirmed. Try again later.": "آدرس را نمی توان تایید کرد. بعداً دوباره امتحان کنید.",
+    "Password saved. Sign in with your username and new password.": "گذرواژه ذخیره شد. با نام کاربری و گذرواژهٔ جدید وارد شوید.",
+    "Choose your password": "گذرواژهٔ خود را انتخاب کنید",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "این پیوند دعوت نامعتبر است یا منقضی شده است. از مدیر سایت بخواهید دوباره شما را دعوت کند.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "خوش آمدید! گذرواژهٔ حسابی را که به آن دعوت شده‌اید انتخاب کنید و سپس با نام کاربری ذکرشده در ایمیل وارد شوید.",
+    "Saving…": "در حال ذخیره…",
+    "Save password": "ذخیرهٔ گذرواژه"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "تبدیل WordPress ACF متن",
@@ -4754,7 +4760,9 @@
     "{count} accounts were signed out.": {
       "one": "نشست‌های {count} حساب بسته شد.",
       "other": "نشست‌های {count} حساب بسته شد."
-    }
+    },
+    "Invited {username} by email": "{username} از طریق ایمیل دعوت شد",
+    "Sent {username} a password reset link": "پیوند بازنشانی گذرواژه برای {username} ارسال شد"
   },
   "features/users/notification-messages": {
     "Notifications": "آگهی ها",
@@ -4989,7 +4997,25 @@
     "Signed out of {count} other sessions.": {
       "one": "از {count} نشست دیگر خارج شدید.",
       "other": "از {count} نشست دیگر خارج شدید."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "این سرور ایمیل‌های حساب ارسال نمی‌کند؛ به‌جای آن یک گذرواژهٔ اولیه تعیین کنید.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "برای یکی از هم‌تیمی‌ها حساب بسازید. او را از طریق ایمیل دعوت کنید تا گذرواژهٔ خود را انتخاب کند، یا گذرواژهٔ اولیه‌ای تعیین کنید و از راه یک کانال خصوصی به او بدهید.",
+    "First sign-in": "نخستین ورود",
+    "Email an invitation to choose a password": "ارسال دعوت‌نامه برای انتخاب گذرواژه از طریق ایمیل",
+    "Set a first password now": "تعیین گذرواژهٔ اولیه هم‌اکنون",
+    "Email (required)": "ایمیل (الزامی)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "پیوند دعوت ۷۲ ساعت معتبر است. پیوندهای بازنشانی گذرواژه نیز به این نشانی ارسال می‌شود.",
+    "Enter one email address such as name@example.org.": "یک نشانی ایمیل مانند name@example.org وارد کنید.",
+    "Add user and send invitation": "افزودن کاربر و ارسال دعوت",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "کاربر افزوده شد. ایمیل دعوت در راه است؛ پیوند آن ۷۲ ساعت معتبر است.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "پیوند بازنشانی گذرواژه را به نشانی بازیابی این حساب ارسال کنید. پیوند فقط یک بار و به مدت ۳۰ دقیقه کار می‌کند.",
+    "Reset link sent.": "پیوند بازنشانی ارسال شد.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "پیوندی که در ۳۰ دقیقهٔ گذشته ارسال شده هنوز معتبر است. از او بخواهید ایمیلش را بررسی کند.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "این حساب نشانی بازیابی ندارد. از صاحب آن بخواهید در نمایهٔ خود یکی اضافه کند.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "این سرور ایمیل‌های حساب ارسال نمی‌کند. با pressprout user recover گذرواژهٔ جدیدی تعیین کنید.",
+    "Could not send the reset link.": "ارسال پیوند بازنشانی ممکن نشد.",
+    "Sending…": "در حال ارسال…",
+    "Send password reset link": "ارسال پیوند بازنشانی گذرواژه"
   },
   "field-default": {
     "Enter valid text without null characters.": "در این مقاله متن بدون حروف null وارد کنید.",

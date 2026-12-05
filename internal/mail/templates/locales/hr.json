@@ -3,6 +3,10 @@
     "subject": "Ponovno postavite lozinku za Pressprout",
     "body": "Netko je zatražio ponovno postavljanje lozinke za vaš račun Pressprout. Otvorite ovu poveznicu u roku od 30 minuta kako biste odabrali novu lozinku.\n\n{{reset_link}}\n\nAko niste zatražili ponovno postavljanje, možete zanemariti ovu poruku."
   },
+  "account.invitation": {
+    "subject": "Pozvani ste na Pressprout web-mjesto",
+    "body": "Administrator web-mjesta izradio je za vas Pressprout račun {{username}}. Otvorite ovu poveznicu u roku od {{expires_hours}} sati kako biste odabrali lozinku, a zatim se prijavite tim korisničkim imenom.\n\n{{invite_link}}\n\nAko ovo niste očekivali, možete zanemariti ovu e-poruku. Račun se ne može koristiti dok se ne odabere lozinka."
+  },
   "account.password_changed": {
     "subject": "Vaša lozinka za Pressprout je promijenjena",
     "body": "Vaša lozinka za Pressprout ponovno je postavljena, a prethodne su sesije odjavljene. Ako niste napravili ovu promjenu, obratite se voditelju web-mjesta."

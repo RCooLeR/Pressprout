@@ -78,7 +78,13 @@
     "Confirming…": "Confirmation...",
     "Recovery address confirmed. Password reset links go to it from now on.": "L’adresse de récupération confirmée. Les liens de réinitialisation du mot de passe vont à partir de maintenant.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Ce lien de confirmation est invalide ou a expiré. Entrez à nouveau l'adresse de votre profil.",
-    "The address could not be confirmed. Try again later.": "L’adresse n’a pas pu être confirmée. Essayez à nouveau plus tard."
+    "The address could not be confirmed. Try again later.": "L’adresse n’a pas pu être confirmée. Essayez à nouveau plus tard.",
+    "Password saved. Sign in with your username and new password.": "Mot de passe enregistré. Connectez-vous avec votre nom d'utilisateur et votre nouveau mot de passe.",
+    "Choose your password": "Choisissez votre mot de passe",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Ce lien d'invitation est invalide ou a expiré. Demandez à l'administrateur du site de vous inviter à nouveau.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Bienvenue ! Choisissez le mot de passe du compte auquel vous avez été invité, puis connectez-vous avec le nom d'utilisateur indiqué dans l'e-mail.",
+    "Saving…": "Enregistrement…",
+    "Save password": "Enregistrer le mot de passe"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Convertir WordPress ACF texte",
@@ -4729,7 +4735,9 @@
       "one": "{count} compte a été déconnecté.",
       "many": "{count} comptes ont été déconnectés.",
       "other": "{count} comptes ont été déconnectés."
-    }
+    },
+    "Invited {username} by email": "{username} invité par e-mail",
+    "Sent {username} a password reset link": "Lien de réinitialisation du mot de passe envoyé à {username}"
   },
   "features/users/notification-messages": {
     "Notifications": "L’avertissement",
@@ -4967,7 +4975,25 @@
       "one": "Déconnexion de {count} autre session.",
       "many": "Déconnexion de {count} autres sessions.",
       "other": "Déconnexion de {count} autres sessions."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Ce serveur n'envoie pas d'e-mails de compte ; définissez plutôt un premier mot de passe.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Créez un compte pour un collègue. Invitez-le par e-mail à choisir son propre mot de passe, ou définissez un premier mot de passe et transmettez-le par un canal privé.",
+    "First sign-in": "Première connexion",
+    "Email an invitation to choose a password": "Envoyer par e-mail une invitation à choisir un mot de passe",
+    "Set a first password now": "Définir un premier mot de passe maintenant",
+    "Email (required)": "E-mail (obligatoire)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Le lien d'invitation est valable 72 heures. Cette adresse reçoit aussi les liens de réinitialisation du mot de passe.",
+    "Enter one email address such as name@example.org.": "Saisissez une seule adresse e-mail, par exemple nom@example.org.",
+    "Add user and send invitation": "Ajouter l'utilisateur et envoyer l'invitation",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Utilisateur ajouté. L'e-mail d'invitation est en route ; son lien est valable 72 heures.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Envoyez un lien de réinitialisation du mot de passe à l'adresse de récupération de ce compte. Le lien ne fonctionne qu'une fois, pendant 30 minutes.",
+    "Reset link sent.": "Lien de réinitialisation envoyé.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Un lien envoyé au cours des 30 dernières minutes fonctionne toujours. Demandez à la personne de consulter sa messagerie.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Ce compte n'a pas d'adresse de récupération. Demandez à son titulaire d'en ajouter une dans son profil.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Ce serveur n'envoie pas d'e-mails de compte. Définissez un nouveau mot de passe avec pressprout user recover.",
+    "Could not send the reset link.": "Impossible d'envoyer le lien de réinitialisation.",
+    "Sending…": "Envoi…",
+    "Send password reset link": "Envoyer le lien de réinitialisation du mot de passe"
   },
   "field-default": {
     "Enter valid text without null characters.": "Entrez un texte valide sans caractères null.",

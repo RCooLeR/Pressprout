@@ -115,7 +115,13 @@
     "Confirming…": "Potvrdenie...",
     "Recovery address confirmed. Password reset links go to it from now on.": "Obnovenie adresy potvrdené. Linky na resetovanie hesla prejdite na to odteraz.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Tento potvrdzovací odkaz je neplatný alebo vypršal. Znova zadajte adresu do svojho profilu.",
-    "The address could not be confirmed. Try again later.": "Adresa sa nedala potvrdiť. Skúste to znova neskôr."
+    "The address could not be confirmed. Try again later.": "Adresa sa nedala potvrdiť. Skúste to znova neskôr.",
+    "Password saved. Sign in with your username and new password.": "Heslo bolo uložené. Prihláste sa svojím používateľským menom a novým heslom.",
+    "Choose your password": "Zvoľte si heslo",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Tento odkaz na pozvánku je neplatný alebo vypršal. Požiadajte správcu webu, aby vás pozval znova.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Vitajte! Zvoľte heslo pre účet, do ktorého ste boli pozvaní, a potom sa prihláste používateľským menom z e-mailu.",
+    "Saving…": "Ukladá sa…",
+    "Save password": "Uložiť heslo"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Previesť WordPress ACF text",
@@ -4778,7 +4784,9 @@
       "few": "Odhlásené účty: {count}.",
       "many": "Odhlásené účty: {count}.",
       "other": "Odhlásené účty: {count}."
-    }
+    },
+    "Invited {username} by email": "Používateľ {username} bol pozvaný e-mailom",
+    "Sent {username} a password reset link": "Používateľovi {username} bol odoslaný odkaz na obnovenie hesla"
   },
   "features/users/notification-messages": {
     "Notifications": "Notifikácie",
@@ -5019,7 +5027,25 @@
       "few": "Ukončené ostatné relácie: {count}.",
       "many": "Ukončené ostatné relácie: {count}.",
       "other": "Ukončené ostatné relácie: {count}."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Tento server neposiela e-maily k účtom, nastavte preto prvé heslo.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Vytvorte účet pre kolegu. Pozvite ho e-mailom, aby si zvolil vlastné heslo, alebo nastavte prvé heslo a odovzdajte mu ho súkromným kanálom.",
+    "First sign-in": "Prvé prihlásenie",
+    "Email an invitation to choose a password": "Poslať e-mailom pozvánku na výber hesla",
+    "Set a first password now": "Nastaviť prvé heslo hneď",
+    "Email (required)": "E-mail (povinné)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Odkaz na pozvánku funguje 72 hodín. Na túto adresu chodia aj odkazy na obnovenie hesla.",
+    "Enter one email address such as name@example.org.": "Zadajte jednu e-mailovú adresu, napríklad meno@example.org.",
+    "Add user and send invitation": "Pridať používateľa a odoslať pozvánku",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Používateľ bol pridaný. E-mail s pozvánkou je na ceste; odkaz v ňom funguje 72 hodín.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Pošlite odkaz na obnovenie hesla na adresu na obnovenie tohto účtu. Odkaz funguje raz, po dobu 30 minút.",
+    "Reset link sent.": "Odkaz na obnovenie bol odoslaný.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Odkaz odoslaný za posledných 30 minút stále funguje. Požiadajte používateľa, aby skontroloval poštu.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Tento účet nemá adresu na obnovenie. Požiadajte jeho držiteľa, aby si ju pridal v profile.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Tento server neposiela e-maily k účtom. Nové heslo nastavte príkazom pressprout user recover.",
+    "Could not send the reset link.": "Odkaz na obnovenie sa nepodarilo odoslať.",
+    "Sending…": "Odosiela sa…",
+    "Send password reset link": "Odoslať odkaz na obnovenie hesla"
   },
   "field-default": {
     "Enter valid text without null characters.": "Zadajte platný text bez nulových znakov.",

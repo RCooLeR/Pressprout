@@ -115,7 +115,13 @@
     "Confirming…": "אישור ...",
     "Recovery address confirmed. Password reset links go to it from now on.": "כתובת ההחזרה הוכרזה. קישורים לשחזור סיסמה ללכת אליו מעכשיו.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "קישור אישור זה אינו תקף או נעלם. הזן את הכתובת בפרופיל שלך שוב.",
-    "The address could not be confirmed. Try again later.": "את הכתובת לא ניתן היה לאשר. נסה שוב מאוחר יותר."
+    "The address could not be confirmed. Try again later.": "את הכתובת לא ניתן היה לאשר. נסה שוב מאוחר יותר.",
+    "Password saved. Sign in with your username and new password.": "הסיסמה נשמרה. היכנסו עם שם המשתמש והסיסמה החדשה.",
+    "Choose your password": "בחרו סיסמה",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "קישור ההזמנה אינו תקין או שתוקפו פג. בקשו ממנהל האתר להזמין אתכם שוב.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "ברוכים הבאים! בחרו סיסמה לחשבון שהוזמנתם אליו, ואז היכנסו עם שם המשתמש מהאימייל.",
+    "Saving…": "שומר…",
+    "Save password": "שמירת סיסמה"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "להמיר WordPress ACF טקסט",
@@ -4766,7 +4772,9 @@
       "one": "חשבונות שיצאו מהמערכת: {count}.",
       "two": "חשבונות שיצאו מהמערכת: {count}.",
       "other": "חשבונות שיצאו מהמערכת: {count}."
-    }
+    },
+    "Invited {username} by email": "{username} הוזמן/ה באימייל",
+    "Sent {username} a password reset link": "נשלח אל {username} קישור לאיפוס סיסמה"
   },
   "features/users/notification-messages": {
     "Notifications": "הודעות",
@@ -5004,7 +5012,25 @@
       "one": "הפעלות אחרות שנסגרו: {count}.",
       "two": "הפעלות אחרות שנסגרו: {count}.",
       "other": "הפעלות אחרות שנסגרו: {count}."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "השרת הזה אינו שולח אימיילים של חשבונות, לכן הגדירו סיסמה ראשונה במקום זאת.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "צרו חשבון לחבר צוות. הזמינו אותו באימייל לבחור סיסמה בעצמו, או הגדירו סיסמה ראשונה ומסרו אותה בערוץ פרטי.",
+    "First sign-in": "כניסה ראשונה",
+    "Email an invitation to choose a password": "שליחת הזמנה באימייל לבחירת סיסמה",
+    "Set a first password now": "הגדרת סיסמה ראשונה עכשיו",
+    "Email (required)": "אימייל (חובה)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "קישור ההזמנה פעיל למשך 72 שעות. גם קישורים לאיפוס סיסמה נשלחים לכתובת הזו.",
+    "Enter one email address such as name@example.org.": "הזינו כתובת אימייל אחת, למשל name@example.org.",
+    "Add user and send invitation": "הוספת משתמש ושליחת הזמנה",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "המשתמש נוסף. אימייל ההזמנה בדרך; הקישור שלו פעיל למשך 72 שעות.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "שלחו קישור לאיפוס סיסמה לכתובת השחזור של החשבון הזה. הקישור פועל פעם אחת, למשך 30 דקות.",
+    "Reset link sent.": "קישור האיפוס נשלח.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "קישור שנשלח ב-30 הדקות האחרונות עדיין פעיל. בקשו מהמשתמש לבדוק את האימייל.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "לחשבון הזה אין כתובת שחזור. בקשו מבעל החשבון להוסיף כתובת בפרופיל.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "השרת הזה אינו שולח אימיילים של חשבונות. הגדירו סיסמה חדשה באמצעות pressprout user recover.",
+    "Could not send the reset link.": "לא ניתן היה לשלוח את קישור האיפוס.",
+    "Sending…": "שולח…",
+    "Send password reset link": "שליחת קישור לאיפוס סיסמה"
   },
   "field-default": {
     "Enter valid text without null characters.": "הזן טקסט תקין ללא תווים null.",

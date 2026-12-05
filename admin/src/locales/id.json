@@ -115,7 +115,13 @@
     "Confirming…": "Konfirmasi...",
     "Recovery address confirmed. Password reset links go to it from now on.": "Alamat pemulihan dikonfirmasi. Link reset kata sandi pergi ke itu dari sekarang.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Link konfirmasi ini tidak sah atau telah berakhir. Masukkan alamat di profil Anda lagi.",
-    "The address could not be confirmed. Try again later.": "Alamat tersebut tidak dapat dikonfirmasi. Cobalah lagi nanti."
+    "The address could not be confirmed. Try again later.": "Alamat tersebut tidak dapat dikonfirmasi. Cobalah lagi nanti.",
+    "Password saved. Sign in with your username and new password.": "Kata sandi tersimpan. Masuk dengan nama pengguna dan kata sandi baru Anda.",
+    "Choose your password": "Pilih kata sandi Anda",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Tautan undangan ini tidak valid atau sudah kedaluwarsa. Minta administrator situs untuk mengundang Anda lagi.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Selamat datang! Pilih kata sandi untuk akun yang mengundang Anda, lalu masuk dengan nama pengguna dari email.",
+    "Saving…": "Menyimpan…",
+    "Save password": "Simpan kata sandi"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Konversi WordPress ACF teks",
@@ -4742,7 +4748,9 @@
     },
     "{count} accounts were signed out.": {
       "other": "{count} akun telah dikeluarkan."
-    }
+    },
+    "Invited {username} by email": "{username} diundang melalui email",
+    "Sent {username} a password reset link": "Tautan atur ulang kata sandi dikirim ke {username}"
   },
   "features/users/notification-messages": {
     "Notifications": "Notifikasi",
@@ -4974,7 +4982,25 @@
     },
     "Signed out of {count} other sessions.": {
       "other": "{count} sesi lainnya telah diakhiri."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Server ini tidak mengirim email akun, jadi tetapkan kata sandi pertama.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Buat akun untuk rekan tim. Undang mereka melalui email untuk memilih kata sandi sendiri, atau tetapkan kata sandi pertama dan berikan melalui saluran pribadi.",
+    "First sign-in": "Masuk pertama kali",
+    "Email an invitation to choose a password": "Kirim undangan email untuk memilih kata sandi",
+    "Set a first password now": "Tetapkan kata sandi pertama sekarang",
+    "Email (required)": "Email (wajib)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Tautan undangan berlaku selama 72 jam. Alamat ini juga menerima tautan atur ulang kata sandi.",
+    "Enter one email address such as name@example.org.": "Masukkan satu alamat email, misalnya nama@example.org.",
+    "Add user and send invitation": "Tambah pengguna dan kirim undangan",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Pengguna ditambahkan. Email undangan sedang dikirim; tautannya berlaku selama 72 jam.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Kirim tautan atur ulang kata sandi ke alamat pemulihan akun ini. Tautan hanya berlaku sekali, selama 30 menit.",
+    "Reset link sent.": "Tautan atur ulang terkirim.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Tautan yang dikirim dalam 30 menit terakhir masih berlaku. Minta pengguna memeriksa email mereka.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Akun ini tidak memiliki alamat pemulihan. Minta pemiliknya menambahkannya di profil.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Server ini tidak mengirim email akun. Tetapkan kata sandi baru dengan pressprout user recover.",
+    "Could not send the reset link.": "Tautan atur ulang tidak dapat dikirim.",
+    "Sending…": "Mengirim…",
+    "Send password reset link": "Kirim tautan atur ulang kata sandi"
   },
   "field-default": {
     "Enter valid text without null characters.": "Masukkan teks yang valid tanpa karakter null.",

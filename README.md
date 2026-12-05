@@ -338,6 +338,8 @@ For example, if a Ukrainian photograph's license expires before a scheduled rele
 
 ### Manage a teammate's site access
 
+To add a teammate, open **Users › Add user**, enter a username and choose the role. On a server that sends account recovery mail, **Email an invitation to choose a password** asks for their address: the invitation's link works once, within 72 hours, and the address becomes the account's recovery address. The account cannot sign in until the link is used. Otherwise choose **Set a first password now** and give the password to the teammate through a private channel.
+
 Sign in as a site-wide administrator and open **Users**. Filter the list by role or search by the start of a username, choose **Edit** on the account, and review its current role, language and article scope. To limit an editor to Ukrainian drafts, select **Translator**, enter `uk` as the locale and choose **Save grant**. Add an article ID when the grant should cover a single article. The list of roles includes the site's custom roles.
 
 A changed grant expires the account's current sessions. The teammate signs in again with their existing password. Saving your own changed grant also requires signing back in. The site keeps at least one unrestricted administrator. If another operator updates the account first, **Reload current grant** shows their decision before you make a new one.
@@ -361,6 +363,8 @@ Account holders set their own address: open **Profile**, then **Account recovery
 ```sh
 pressprout user recovery-email --site-id "$PRESSPROUT_SITE_ID" --username "$PRESSPROUT_USERNAME" --email-file "$PRESSPROUT_RECIPIENT_FILE"
 ```
+
+A site administrator can also open the account under **Users** and choose **Send password reset link**. It mails the same single-use link to the account's recovery address, in the administrator's desk language, and says when the account has no recovery address or an earlier link still works.
 
 If the editor has lost access to the mailbox or the site has no recovery mail configured, a trusted operator can set a replacement password from a private file.
 

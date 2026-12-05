@@ -3,6 +3,10 @@
     "subject": "Obnovte si heslo do Pressprout",
     "body": "Niekto požiadal o obnovenie hesla k vášmu účtu Pressprout. Otvorte tento odkaz do 30 minút a zvoľte si nové heslo.\n\n{{reset_link}}\n\nAk ste o obnovenie nežiadali, tento e-mail môžete ignorovať."
   },
+  "account.invitation": {
+    "subject": "Boli ste pozvaní na web Pressprout",
+    "body": "Správca webu pre vás vytvoril účet Pressprout {{username}}. Otvorte tento odkaz do {{expires_hours}} hodín, zvoľte si heslo a potom sa prihláste týmto používateľským menom.\n\n{{invite_link}}\n\nAk ste to nečakali, tento e-mail môžete ignorovať. Účet sa nedá používať, kým nie je zvolené heslo."
+  },
   "account.password_changed": {
     "subject": "Vaše heslo do Pressprout bolo zmenené",
     "body": "Vaše heslo do Pressprout bolo obnovené a predchádzajúce relácie boli odhlásené. Ak ste túto zmenu nevykonali, kontaktujte prevádzkovateľa webu."

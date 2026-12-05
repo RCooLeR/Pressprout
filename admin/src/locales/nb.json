@@ -78,7 +78,13 @@
     "Confirming…": "Bekreftelse...",
     "Recovery address confirmed. Password reset links go to it from now on.": "Gjenopprettingsadressen er bekreftet. Passord reset linker gå til det fra nå av.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Denne bekreftelseskoblingen er ugyldig eller har utløpt. Skriv inn adressen på profilen din igjen.",
-    "The address could not be confirmed. Try again later.": "Adressen kunne ikke bekreftes. Prøv igjen senere."
+    "The address could not be confirmed. Try again later.": "Adressen kunne ikke bekreftes. Prøv igjen senere.",
+    "Password saved. Sign in with your username and new password.": "Passordet er lagret. Logg inn med brukernavnet ditt og det nye passordet.",
+    "Choose your password": "Velg passordet ditt",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Invitasjonslenken er ugyldig eller utløpt. Be nettstedsadministratoren om å invitere deg på nytt.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Velkommen! Velg passord for kontoen du er invitert til, og logg deretter inn med brukernavnet fra e-posten.",
+    "Saving…": "Lagrer…",
+    "Save password": "Lagre passord"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Konverter WordPress ACF tekst",
@@ -4717,7 +4723,9 @@
     "{count} accounts were signed out.": {
       "one": "{count} konto ble logget ut.",
       "other": "{count} kontoer ble logget ut."
-    }
+    },
+    "Invited {username} by email": "{username} ble invitert på e-post",
+    "Sent {username} a password reset link": "Sendte {username} en lenke for å tilbakestille passordet"
   },
   "features/users/notification-messages": {
     "Notifications": "Notifikasjoner",
@@ -4952,7 +4960,25 @@
     "Signed out of {count} other sessions.": {
       "one": "Logget ut av {count} annen økt.",
       "other": "Logget ut av {count} andre økter."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Denne serveren sender ikke e-post om kontoer, så angi et første passord i stedet.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Opprett en konto for en kollega. Inviter vedkommende på e-post til å velge sitt eget passord, eller angi et første passord og gi det videre via en privat kanal.",
+    "First sign-in": "Første pålogging",
+    "Email an invitation to choose a password": "Send en invitasjon på e-post om å velge passord",
+    "Set a first password now": "Angi et første passord nå",
+    "Email (required)": "E-post (obligatorisk)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Invitasjonslenken virker i 72 timer. Denne adressen mottar også lenker for å tilbakestille passordet.",
+    "Enter one email address such as name@example.org.": "Skriv inn én e-postadresse, for eksempel navn@example.org.",
+    "Add user and send invitation": "Legg til bruker og send invitasjon",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Brukeren er lagt til. Invitasjonen er på vei; lenken virker i 72 timer.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Send en lenke for å tilbakestille passordet til gjenopprettingsadressen for kontoen. Lenken virker én gang, i 30 minutter.",
+    "Reset link sent.": "Tilbakestillingslenke sendt.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "En lenke som er sendt de siste 30 minuttene, virker fortsatt. Be vedkommende sjekke e-posten.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Denne kontoen har ingen gjenopprettingsadresse. Be kontoinnehaveren legge til en i profilen sin.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Denne serveren sender ikke e-post om kontoer. Angi et nytt passord med pressprout user recover.",
+    "Could not send the reset link.": "Kunne ikke sende tilbakestillingslenken.",
+    "Sending…": "Sender…",
+    "Send password reset link": "Send lenke for å tilbakestille passord"
   },
   "field-default": {
     "Enter valid text without null characters.": "Skriv inn gyldig tekst uten nulltegn.",

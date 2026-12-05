@@ -3,6 +3,10 @@
     "subject": "Resetați parola Pressprout",
     "body": "Cineva a solicitat resetarea parolei contului dvs. Pressprout. Deschideți acest link în cel mult 30 de minute pentru a alege o parolă nouă.\n\n{{reset_link}}\n\nDacă nu ați solicitat resetarea, puteți ignora acest e-mail."
   },
+  "account.invitation": {
+    "subject": "Ați fost invitat pe un site Pressprout",
+    "body": "Un administrator al site-ului a creat pentru dvs. contul Pressprout {{username}}. Deschideți acest link în cel mult {{expires_hours}} ore pentru a alege parola, apoi conectați-vă cu acel nume de utilizator.\n\n{{invite_link}}\n\nDacă nu vă așteptați la acest mesaj, puteți ignora acest e-mail. Contul nu poate fi folosit până când nu este aleasă o parolă."
+  },
   "account.password_changed": {
     "subject": "Parola dvs. Pressprout a fost schimbată",
     "body": "Parola dvs. Pressprout a fost resetată, iar sesiunile anterioare au fost deconectate. Dacă nu ați făcut această modificare, contactați administratorul site-ului."

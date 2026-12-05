@@ -78,7 +78,13 @@
     "Confirming…": "Vahvistus...",
     "Recovery address confirmed. Password reset links go to it from now on.": "Palautusosoite on vahvistettu. Password reset linkit mennä siihen tästä lähtien.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Tämä vahvistuslinkki on mitätön tai on vanhentunut. Kirjoita osoite uudelleen profiiliisi.",
-    "The address could not be confirmed. Try again later.": "Osoitetta ei voitu vahvistaa. Kokeile myöhemmin uudelleen."
+    "The address could not be confirmed. Try again later.": "Osoitetta ei voitu vahvistaa. Kokeile myöhemmin uudelleen.",
+    "Password saved. Sign in with your username and new password.": "Salasana tallennettu. Kirjaudu sisään käyttäjänimelläsi ja uudella salasanallasi.",
+    "Choose your password": "Valitse salasanasi",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Tämä kutsulinkki on virheellinen tai vanhentunut. Pyydä sivuston ylläpitäjää kutsumaan sinut uudelleen.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Tervetuloa! Valitse salasana tilille, jolle sinut kutsuttiin, ja kirjaudu sitten sisään sähköpostin käyttäjänimellä.",
+    "Saving…": "Tallennetaan…",
+    "Save password": "Tallenna salasana"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Muunna WordPress ACF teksti",
@@ -4717,7 +4723,9 @@
     "{count} accounts were signed out.": {
       "one": "{count} tili on kirjattu ulos.",
       "other": "{count} tiliä on kirjattu ulos."
-    }
+    },
+    "Invited {username} by email": "Käyttäjä {username} kutsuttiin sähköpostilla",
+    "Sent {username} a password reset link": "Käyttäjälle {username} lähetettiin salasanan palautuslinkki"
   },
   "features/users/notification-messages": {
     "Notifications": "Ilmoitukset",
@@ -4952,7 +4960,25 @@
     "Signed out of {count} other sessions.": {
       "one": "Kirjauduttu ulos {count} muusta istunnosta.",
       "other": "Kirjauduttu ulos {count} muusta istunnosta."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Tämä palvelin ei lähetä tilin sähköposteja, joten aseta ensimmäinen salasana.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Luo tili tiimin jäsenelle. Kutsu hänet sähköpostilla valitsemaan oma salasanansa tai aseta ensimmäinen salasana ja anna se hänelle yksityisen kanavan kautta.",
+    "First sign-in": "Ensimmäinen sisäänkirjautuminen",
+    "Email an invitation to choose a password": "Lähetä sähköpostikutsu salasanan valitsemiseksi",
+    "Set a first password now": "Aseta ensimmäinen salasana nyt",
+    "Email (required)": "Sähköposti (pakollinen)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Kutsulinkki toimii 72 tuntia. Tähän osoitteeseen lähetetään myös salasanan palautuslinkit.",
+    "Enter one email address such as name@example.org.": "Anna yksi sähköpostiosoite, esimerkiksi nimi@example.org.",
+    "Add user and send invitation": "Lisää käyttäjä ja lähetä kutsu",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Käyttäjä lisättiin. Kutsusähköposti on matkalla; sen linkki toimii 72 tuntia.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Lähetä salasanan palautuslinkki tilin palautusosoitteeseen. Linkki toimii kerran, 30 minuuttia.",
+    "Reset link sent.": "Palautuslinkki lähetetty.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Viimeisten 30 minuutin aikana lähetetty linkki toimii edelleen. Pyydä käyttäjää tarkistamaan sähköpostinsa.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Tilillä ei ole palautusosoitetta. Pyydä tilin haltijaa lisäämään sellainen profiiliinsa.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Tämä palvelin ei lähetä tilin sähköposteja. Aseta uusi salasana komennolla pressprout user recover.",
+    "Could not send the reset link.": "Palautuslinkkiä ei voitu lähettää.",
+    "Sending…": "Lähetetään…",
+    "Send password reset link": "Lähetä salasanan palautuslinkki"
   },
   "field-default": {
     "Enter valid text without null characters.": "Kirjoita voimassa oleva teksti ilman null-merkkejä.",

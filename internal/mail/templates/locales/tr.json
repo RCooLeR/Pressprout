@@ -3,6 +3,10 @@
     "subject": "Pressprout parolanızı sıfırlayın",
     "body": "Birisi Pressprout hesabınız için parola sıfırlama isteğinde bulundu. Yeni bir parola seçmek için bu bağlantıyı 30 dakika içinde açın.\n\n{{reset_link}}\n\nSıfırlama isteğinde bulunmadıysanız bu e-postayı yok sayabilirsiniz."
   },
+  "account.invitation": {
+    "subject": "Bir Pressprout sitesine davet edildiniz",
+    "body": "Bir site yöneticisi sizin için {{username}} Pressprout hesabını oluşturdu. Parolanızı seçmek için bu bağlantıyı {{expires_hours}} saat içinde açın, ardından bu kullanıcı adıyla oturum açın.\n\n{{invite_link}}\n\nBunu beklemiyorsanız bu e-postayı yok sayabilirsiniz. Parola seçilene kadar hesap kullanılamaz."
+  },
   "account.password_changed": {
     "subject": "Pressprout parolanız değiştirildi",
     "body": "Pressprout parolanız sıfırlandı ve önceki oturumlarınız kapatıldı. Bu değişikliği siz yapmadıysanız site yöneticinize başvurun."

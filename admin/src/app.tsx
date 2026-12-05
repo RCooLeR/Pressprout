@@ -210,7 +210,7 @@ export function App({initialResetLink, initialConfirmLink, initialProblem, initi
     {brand}
     <ResetPassword key={resetRevision} link={resetLink} close={() => setReset({...reset, link: null})} complete={() => {
       setSession(null);
-      setNotice("Password reset. Sign in with your new password.");
+      setNotice(resetLink.invitation ? "Password saved. Sign in with your username and new password." : "Password reset. Sign in with your new password.");
       setReset({...reset, link: null});
     }} />
   </main>;

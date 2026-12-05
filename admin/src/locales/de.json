@@ -78,7 +78,13 @@
     "Confirming…": "Bestätigung ...",
     "Recovery address confirmed. Password reset links go to it from now on.": "Wiederherstellungsadresse bestätigt wurde. Passwort-Reset-Links gehen von nun an zu ihm.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Dieser Bestätigungslink ist ungültig oder ist abgelaufen. Geben Sie die Adresse in Ihrem Profil erneut ein.",
-    "The address could not be confirmed. Try again later.": "Die Adresse konnte nicht bestätigt werden. Versuchen Sie es später noch einmal."
+    "The address could not be confirmed. Try again later.": "Die Adresse konnte nicht bestätigt werden. Versuchen Sie es später noch einmal.",
+    "Password saved. Sign in with your username and new password.": "Passwort gespeichert. Melden Sie sich mit Ihrem Benutzernamen und dem neuen Passwort an.",
+    "Choose your password": "Wählen Sie Ihr Passwort",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Dieser Einladungslink ist ungültig oder abgelaufen. Bitten Sie den Websiteadministrator, Sie erneut einzuladen.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Willkommen! Wählen Sie das Passwort für das Konto, zu dem Sie eingeladen wurden, und melden Sie sich dann mit dem Benutzernamen aus der E-Mail an.",
+    "Saving…": "Wird gespeichert…",
+    "Save password": "Passwort speichern"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Konvertieren WordPress ACF Text",
@@ -4717,7 +4723,9 @@
     "{count} accounts were signed out.": {
       "one": "{count} Konto wurde abgemeldet.",
       "other": "{count} Konten wurden abgemeldet."
-    }
+    },
+    "Invited {username} by email": "{username} per E-Mail eingeladen",
+    "Sent {username} a password reset link": "{username} einen Link zum Zurücksetzen des Passworts gesendet"
   },
   "features/users/notification-messages": {
     "Notifications": "Notifikationen",
@@ -4952,7 +4960,25 @@
     "Signed out of {count} other sessions.": {
       "one": "Aus {count} weiteren Sitzung abgemeldet.",
       "other": "Aus {count} weiteren Sitzungen abgemeldet."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Dieser Server versendet keine Konto-E-Mails. Legen Sie stattdessen ein erstes Passwort fest.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Legen Sie ein Konto für ein Teammitglied an. Laden Sie die Person per E-Mail ein, damit sie ihr Passwort selbst wählt, oder legen Sie ein erstes Passwort fest und geben Sie es über einen privaten Kanal weiter.",
+    "First sign-in": "Erste Anmeldung",
+    "Email an invitation to choose a password": "Einladung zur Passwortwahl per E-Mail senden",
+    "Set a first password now": "Jetzt ein erstes Passwort festlegen",
+    "Email (required)": "E-Mail (erforderlich)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Der Einladungslink ist 72 Stunden gültig. An diese Adresse werden auch Links zum Zurücksetzen des Passworts gesendet.",
+    "Enter one email address such as name@example.org.": "Geben Sie eine E-Mail-Adresse wie name@example.org ein.",
+    "Add user and send invitation": "Benutzer hinzufügen und Einladung senden",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Benutzer hinzugefügt. Die Einladungs-E-Mail ist unterwegs; ihr Link ist 72 Stunden gültig.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Senden Sie einen Link zum Zurücksetzen des Passworts an die Wiederherstellungsadresse dieses Kontos. Der Link funktioniert einmal und 30 Minuten lang.",
+    "Reset link sent.": "Link zum Zurücksetzen gesendet.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Ein in den letzten 30 Minuten gesendeter Link funktioniert noch. Bitten Sie die Person, ihr Postfach zu prüfen.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Dieses Konto hat keine Wiederherstellungsadresse. Bitten Sie den Inhaber, auf seinem Profil eine hinzuzufügen.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Dieser Server versendet keine Konto-E-Mails. Legen Sie mit pressprout user recover ein neues Passwort fest.",
+    "Could not send the reset link.": "Der Link zum Zurücksetzen konnte nicht gesendet werden.",
+    "Sending…": "Wird gesendet…",
+    "Send password reset link": "Link zum Zurücksetzen des Passworts senden"
   },
   "field-default": {
     "Enter valid text without null characters.": "Geltender Text ohne null Zeichen eingeben.",

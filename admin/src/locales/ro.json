@@ -115,7 +115,13 @@
     "Confirming…": "Confirmarea...",
     "Recovery address confirmed. Password reset links go to it from now on.": "Adresa de recuperare confirmată. Link-urile de resetare a parolei merg la ea de acum înainte.",
     "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Acest link de confirmare este invalid sau a expirat. Introduceți din nou adresa în profilul dvs.",
-    "The address could not be confirmed. Try again later.": "Adresa nu putea fi confirmată. Încercați din nou mai târziu."
+    "The address could not be confirmed. Try again later.": "Adresa nu putea fi confirmată. Încercați din nou mai târziu.",
+    "Password saved. Sign in with your username and new password.": "Parola a fost salvată. Conectați-vă cu numele de utilizator și noua parolă.",
+    "Choose your password": "Alegeți parola",
+    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Acest link de invitație este nevalid sau a expirat. Rugați administratorul site-ului să vă invite din nou.",
+    "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Bun venit! Alegeți parola pentru contul la care ați fost invitat, apoi conectați-vă cu numele de utilizator din e-mail.",
+    "Saving…": "Se salvează…",
+    "Save password": "Salvează parola"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Convertire WordPress text ACF",
@@ -4766,7 +4772,9 @@
       "one": "Conturi deconectate: {count}.",
       "few": "Conturi deconectate: {count}.",
       "other": "Conturi deconectate: {count}."
-    }
+    },
+    "Invited {username} by email": "{username} a fost invitat prin e-mail",
+    "Sent {username} a password reset link": "I s-a trimis lui {username} un link de resetare a parolei"
   },
   "features/users/notification-messages": {
     "Notifications": "Notificări",
@@ -5004,7 +5012,25 @@
       "one": "Alte sesiuni închise: {count}.",
       "few": "Alte sesiuni închise: {count}.",
       "other": "Alte sesiuni închise: {count}."
-    }
+    },
+    "This server does not send account mail, so set a first password instead.": "Acest server nu trimite e-mailuri despre conturi, așa că setați o primă parolă.",
+    "Create an account for a teammate. Invite them by email to choose their own password, or set a first password and give it to them through a private channel.": "Creați un cont pentru un coleg. Invitați-l prin e-mail să își aleagă singur parola sau setați o primă parolă și transmiteți-o printr-un canal privat.",
+    "First sign-in": "Prima conectare",
+    "Email an invitation to choose a password": "Trimite prin e-mail o invitație de alegere a parolei",
+    "Set a first password now": "Setează acum o primă parolă",
+    "Email (required)": "E-mail (obligatoriu)",
+    "The invitation link works for 72 hours. This address also receives password reset links.": "Linkul de invitație funcționează 72 de ore. Această adresă primește și linkurile de resetare a parolei.",
+    "Enter one email address such as name@example.org.": "Introduceți o singură adresă de e-mail, de exemplu nume@example.org.",
+    "Add user and send invitation": "Adaugă utilizatorul și trimite invitația",
+    "User added. The invitation email is on its way; its link works for 72 hours.": "Utilizator adăugat. E-mailul de invitație este pe drum; linkul lui funcționează 72 de ore.",
+    "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Trimiteți un link de resetare a parolei la adresa de recuperare a acestui cont. Linkul funcționează o singură dată, timp de 30 de minute.",
+    "Reset link sent.": "Link de resetare trimis.",
+    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Un link trimis în ultimele 30 de minute încă funcționează. Rugați persoana să-și verifice e-mailul.",
+    "This account has no recovery address. Ask its holder to add one on their profile.": "Acest cont nu are adresă de recuperare. Rugați titularul să adauge una în profil.",
+    "This server does not send account mail. Set a new password with pressprout user recover.": "Acest server nu trimite e-mailuri despre conturi. Setați o parolă nouă cu pressprout user recover.",
+    "Could not send the reset link.": "Linkul de resetare nu a putut fi trimis.",
+    "Sending…": "Se trimite…",
+    "Send password reset link": "Trimite link de resetare a parolei"
   },
   "field-default": {
     "Enter valid text without null characters.": "Introduceți text valabil fără caractere null.",
