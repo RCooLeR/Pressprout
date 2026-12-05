@@ -106,6 +106,8 @@ func TestAccountInvitationHTTPAndSMTPContract(t *testing.T) {
 	}
 	check(json.Unmarshal(call("POST", "users", operator, invitation, 201).Body.Bytes(), &created))
 	signIn("newcomer", chosenPassword, 401)
+	// Pressprout has no self-registration: an account without a session cannot be created at all.
+	call("POST", "users", nil, map[string]string{"username": "intruder", "password": uuid.NewString(), "role": "admin"}, 401)
 
 	driver, siteKey := "mysql", "site_id=?"
 	keys := []any{site[:]}
@@ -179,9 +181,21 @@ func TestAccountInvitationHTTPAndSMTPContract(t *testing.T) {
 	invited := token("accept-invitation", body)
 	// The invitation is a pending link: the operator cannot send another one over it.
 	call("POST", "users/"+created.UserID.String()+"/password-reset", operator, map[string]any{}, 409)
+	// Accepting an invitation sets only a password. A role in the request is refused, and the link stays usable.
+	call("POST", "account-recovery/reset", nil, map[string]string{"token": invited, "password": chosenPassword, "role": "admin"}, 400)
 	call("POST", "account-recovery/reset", nil, map[string]string{"token": invited, "password": chosenPassword}, 204)
 	call("POST", "account-recovery/reset", nil, map[string]string{"token": invited, "password": chosenPassword}, 400)
-	signIn("newcomer", chosenPassword, 200)
+	newcomer := signIn("newcomer", chosenPassword, 200).Result().Cookies()[0]
+	var account struct {
+		Role string `json:"role"`
+	}
+	check(json.Unmarshal(call("GET", "session", newcomer, nil, 200).Body.Bytes(), &account))
+	if account.Role != "editor" {
+		t.Fatalf("invited role = %q, want the operator's choice editor", account.Role)
+	}
+	// Only a site-wide operator creates accounts or changes grants: an editor can do neither, not even for itself.
+	call("POST", "users", newcomer, map[string]string{"username": "friend", "invite_email": "friend@example.net", "role": "editor"}, 403)
+	call("PUT", "users/"+created.UserID.String()+"/grant", newcomer, map[string]string{"role": "admin"}, 403)
 	deliver(invitee, "Your Pressprout password was changed")
 
 	call("POST", "users/"+created.UserID.String()+"/password-reset", operator, map[string]any{}, 202)
