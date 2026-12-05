@@ -12,6 +12,9 @@ const editable = (setting: Settings): ConsentSettingsValue => ({
   enabled: setting.enabled, notices: setting.notices, choice_ttl_days: setting.choice_ttl_days,
   receipt_retention_days: setting.receipt_retention_days, services: setting.services,
   ...(setting.regional ? {regional: setting.regional} : {}),
+  // Tag manager and advertising options: without them preview and validation
+  // would read GTM beside GA4 as invalid, and a save would drop them.
+  ...(setting.vendors ? {vendors: setting.vendors} : {}),
 });
 
 export function ConsentSettings({onDirty, onBusy}: {onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void}) {
