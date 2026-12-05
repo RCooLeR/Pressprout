@@ -40,13 +40,30 @@ type Details struct {
 	// Tokens lists the merged design tokens in key order.
 	Tokens []TokenDetails `json:"tokens"`
 	// Parents lists the inherited releases, nearest first.
-	Parents    []ParentRelease      `json:"parents"`
-	Templates  []TemplateSource     `json:"templates"`
-	Partials   []TemplateSource     `json:"partials"`
-	Layouts    []LayoutDeclaration  `json:"layouts"`
-	Navigation []NavigationLocation `json:"navigation"`
-	Locales    []string             `json:"locales"`
-	Assets     []string             `json:"assets"`
+	Parents   []ParentRelease     `json:"parents"`
+	Templates []TemplateSource    `json:"templates"`
+	Partials  []TemplateSource    `json:"partials"`
+	Layouts   []LayoutDeclaration `json:"layouts"`
+	// SectionLayouts and TokenSets are what a site section can choose, in key order.
+	SectionLayouts []SectionLayoutDeclaration `json:"section_layouts"`
+	TokenSets      []TokenSetDeclaration      `json:"token_sets"`
+	Navigation     []NavigationLocation       `json:"navigation"`
+	Locales        []string                   `json:"locales"`
+	Assets         []string                   `json:"assets"`
+}
+
+// SectionLayoutDeclaration is a layout family a site section can choose.
+type SectionLayoutDeclaration struct {
+	Key      string `json:"key"`
+	Label    string `json:"label"`
+	TokenSet string `json:"token_set,omitempty"`
+}
+
+// TokenSetDeclaration is a token set and the token values it overrides.
+type TokenSetDeclaration struct {
+	Key    string            `json:"key"`
+	Label  string            `json:"label"`
+	Values map[string]string `json:"values"`
 }
 
 // TokenDetails is one merged design token of a release.
@@ -114,6 +131,15 @@ func (r *Repository) Details(ref Reference) (Details, error) {
 	}
 	if details.Layouts == nil {
 		details.Layouts = []LayoutDeclaration{}
+	}
+	details.SectionLayouts, details.TokenSets = []SectionLayoutDeclaration{}, []TokenSetDeclaration{}
+	for _, key := range slices.Sorted(maps.Keys(release.SectionLayouts)) {
+		layout := release.SectionLayouts[key]
+		details.SectionLayouts = append(details.SectionLayouts, SectionLayoutDeclaration{Key: key, Label: layout.Label, TokenSet: layout.TokenSet})
+	}
+	for _, key := range slices.Sorted(maps.Keys(release.TokenSets)) {
+		set := release.TokenSets[key]
+		details.TokenSets = append(details.TokenSets, TokenSetDeclaration{Key: key, Label: set.Label, Values: set.Values})
 	}
 	for tag := range s.catalogs {
 		details.Locales = append(details.Locales, tag.String())

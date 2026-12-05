@@ -413,6 +413,12 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		return d.dropEmptyManagedTable("wordpress_event_feed_identities", "retained WordPress Event feed data requires a verified pre-update backup")
 	case "-- require_empty_site_user_recovery_codes":
 		return d.dropEmptyManagedTable("site_user_recovery_codes", "reset the authenticators that have recovery codes before downgrading")
+	case "-- require_empty_page_tree":
+		return d.dropEmptyManagedTable("page_tree", "retained page tree positions require a verified pre-update backup")
+	case "-- require_empty_site_sections":
+		return d.dropEmptyManagedTable("site_sections", "retained site sections require a verified pre-update backup")
+	case "-- require_empty_site_section_types":
+		return d.dropEmptyManagedTable("site_section_types", "retained site section types require a verified pre-update backup")
 	case "-- require_empty_site_user_totp":
 		return d.dropEmptyManagedTable("site_user_totp", "disable enrolled TOTP factors before downgrading")
 	case "-- require_empty_media_texts":

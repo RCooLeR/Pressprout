@@ -394,6 +394,9 @@ func (s *Store) deletePurgedContent(ctx context.Context, tx *sql.Tx, t transitio
 		site, s.id(t.groupID)).Scan(&members); err != nil || members {
 		return err
 	}
+	if err := s.purgePageTreeGroup(ctx, tx, t.SiteID, t.groupID); err != nil {
+		return err
+	}
 	for _, statement := range []string{
 		`DELETE FROM shared_field_editions WHERE site_id=? AND translation_group_id=?`,
 		`DELETE FROM translation_groups WHERE site_id=? AND translation_group_id=?`,

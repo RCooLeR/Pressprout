@@ -23,6 +23,7 @@ Run `pressprout theme capabilities` to discover this executable's theme API vers
 | `navigation.locations` | Managed navigation declarations and named locations. |
 | `navigation.render` | Escaped nested menu HTML with `renderNavigation .Navigation LABEL`. |
 | `template.layouts` | Named article layouts with author-facing labels. |
+| `template.site-sections` | Site section layout families (`section_layouts`), token sets (`token_sets`) and the `.SiteSection`, `.PageTree` and `.TokensURL` presentation data ([site sections](themes-and-modules.md#site-sections)). |
 
 Declare the capabilities your theme depends on. A child inherits every requirement from its exact parent closure; it cannot remove a parent's requirement. Release reports contain the sorted, deduplicated effective list. A capability does not guarantee that a site has populated a field, published another language or assigned a menu. Templates still handle those empty states.
 

@@ -195,7 +195,7 @@ Each decision has a default, so a missing answer never blocks the work. Evidence
 | Theme language | End of stage 2 | `html/template` |
 | Native block format or Gutenberg tooling | End of stage 2 | Native blocks with Tiptap |
 | Message catalog format | End of stage 2 | go-i18n |
-| Granularity of cache dependencies | End of stage 3 | The six coarse scopes |
+| Granularity of cache dependencies | End of stage 3 | The seven coarse scopes (`tree` joined with the page tree) |
 | Offering the bounded CDN policy | End of stage 3 | Strict policy only |
 | Module migration format | Start of stage 4 | One script per engine family |
 | Theme and extension API names | End of stage 4 | Implemented consumer contracts frozen at `1.0.0` with an [additive-change and major-version policy](themes-and-modules.md#consumer-api-compatibility) |

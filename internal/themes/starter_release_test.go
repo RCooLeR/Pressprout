@@ -61,7 +61,7 @@ func TestStarterReleaseRendersArticles(t *testing.T) {
 			page := page
 			page.TypeKey = typeKey
 			page.PreparedBlocks = append([]content.Block(nil), page.PreparedBlocks...)
-			if !renderer.ArticleUsesBreadcrumbs(uuid.Nil, typeKey, "") {
+			if !renderer.ArticleUsesBreadcrumbs(uuid.Nil, typeKey, "", "") {
 				t.Fatal("article entry did not opt in to breadcrumbs")
 			}
 			var out strings.Builder

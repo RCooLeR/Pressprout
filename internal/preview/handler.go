@@ -146,7 +146,20 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		return
 	}
 	var navigation []content.NavigationLink
-	entry := renderer.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey)
+	var tree *content.PageTreeView
+	var section *content.SiteSectionView
+	sectionLayout := ""
+	if reader, ok := s.store.(interface {
+		PageTreeContext(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (storage.SiteSectionPlacement, *content.PageTreeView, *content.SiteSectionView, error)
+	}); ok {
+		placement, view, sectionView, err := reader.PageTreeContext(ctx, s.siteID, s.hostID, page.ContentID)
+		if err != nil {
+			http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
+			return
+		}
+		tree, section, sectionLayout = previewPageTree(s.publicOrigin, view), previewSection(s.publicOrigin, sectionView), placement.Layout
+	}
+	entry := renderer.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey, sectionLayout)
 	if key := renderer.NavigationMenu(entry); key != "" {
 		menu, err := s.store.PublicNavigation(ctx, s.siteID, s.hostID, page.Locale, key)
 		if err != nil {
@@ -210,6 +223,7 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		Navigation: navigation, FeaturedImageURL: featuredURL, InlineImages: images,
 		FeaturedImageWidth: width, FeaturedImageHeight: height,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
+		PageTree: tree, SiteSection: section,
 	}); err != nil {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return

@@ -36,7 +36,7 @@ type manifest struct {
 	Author      string `json:"author,omitempty"`
 	// Screenshot names a raster image asset declared in this manifest.
 	Screenshot    string                                  `json:"screenshot,omitempty"`
-	Requires      []string                         `json:"requires,omitempty"`
+	Requires      []string                                `json:"requires,omitempty"`
 	ThemeAPI      string                                  `json:"theme_api"`
 	DefaultLocale string                                  `json:"default_locale,omitempty"`
 	Parent        *identity                               `json:"parent,omitempty"`
@@ -49,10 +49,14 @@ type manifest struct {
 	// inherits its parent's labels and can replace them one by one.
 	NavigationLocations map[string]string `json:"navigation_locations,omitempty"`
 	// Tokens declares design tokens, or overrides inherited ones in a child.
-	Tokens       map[string]Token  `json:"tokens,omitempty"`
-	Assets       map[string]string `json:"assets,omitempty"`
-	Checksums    map[string]string `json:"checksums,omitempty"`
-	VisualDesign *VisualDesign     `json:"visual_design,omitempty"`
+	Tokens map[string]Token `json:"tokens,omitempty"`
+	// SectionLayouts and TokenSets are what a site section can choose; a
+	// child inherits its parent's and can replace them one by one.
+	SectionLayouts map[string]SectionLayout `json:"section_layouts,omitempty"`
+	TokenSets      map[string]TokenSet      `json:"token_sets,omitempty"`
+	Assets         map[string]string        `json:"assets,omitempty"`
+	Checksums      map[string]string        `json:"checksums,omitempty"`
+	VisualDesign   *VisualDesign            `json:"visual_design,omitempty"`
 }
 
 type Release struct {
@@ -61,7 +65,7 @@ type Release struct {
 	Description         string                                  `json:"description,omitempty"`
 	Author              string                                  `json:"author,omitempty"`
 	Screenshot          string                                  `json:"screenshot,omitempty"`
-	Requires            []string          `json:"requires,omitempty"`
+	Requires            []string                                `json:"requires,omitempty"`
 	ThemeAPI            string                                  `json:"theme_api"`
 	DefaultLocale       string                                  `json:"default_locale,omitempty"`
 	Parent              *Reference                              `json:"parent,omitempty"`
@@ -74,6 +78,9 @@ type Release struct {
 	// Tokens are the merged design tokens of the release and its parents.
 	Tokens map[string]Token  `json:"tokens,omitempty"`
 	Assets map[string]string `json:"assets,omitempty"`
+	// SectionLayouts and TokenSets are merged with the parents'.
+	SectionLayouts map[string]SectionLayout `json:"section_layouts,omitempty"`
+	TokenSets      map[string]TokenSet      `json:"token_sets,omitempty"`
 }
 
 // Limits for the descriptive manifest text, counted in characters.
@@ -187,7 +194,10 @@ func parseManifest(files map[string][]byte) (manifest, error) {
 	if err := validOwnTokens(m.Tokens); err != nil {
 		return m, err
 	}
-	if m.VisualDesign != nil && (m.Tokens != nil || m.ArchivePages != nil || m.Collections != nil) {
+	if err := validOwnSectionDeclarations(m.SectionLayouts, m.TokenSets); err != nil {
+		return m, err
+	}
+	if m.VisualDesign != nil && (m.Tokens != nil || m.ArchivePages != nil || m.Collections != nil || m.SectionLayouts != nil || m.TokenSets != nil) {
 		return m, ErrInvalidVisualDesign
 	}
 	seen := make(map[string]bool)
@@ -199,8 +209,8 @@ func parseManifest(files map[string][]byte) (manifest, error) {
 	}
 	declared := make(map[string]bool)
 	for name, file := range m.Assets {
-		if name == TokensAsset || file == TokensFile {
-			return m, fmt.Errorf("asset name %q and file %q are reserved for the generated token stylesheet", TokensAsset, TokensFile)
+		if reservedAssetName(name) || file == TokensFile || strings.HasPrefix(file, "assets/"+TokenSetAssetPrefix) {
+			return m, fmt.Errorf("asset names %q and %q* and their files are reserved for the generated token stylesheets", TokensAsset, TokenSetAssetPrefix)
 		}
 		if !portableName(name) || !strings.HasPrefix(file, "assets/") ||
 			assetTypes[path.Ext(file)] == "" || files[file] == nil {

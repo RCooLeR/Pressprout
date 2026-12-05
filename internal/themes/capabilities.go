@@ -27,6 +27,7 @@ func Capabilities() []Capability {
 		{ID: "navigation.locations", Description: "Managed navigation declarations and named locations."},
 		{ID: "navigation.render", Description: "Escaped nested menu HTML through the renderNavigation helper."},
 		{ID: "template.layouts", Description: "Named article layouts with author-facing labels."},
+		{ID: "template.site-sections", Description: "Site section layout families, token sets and the .SiteSection, .PageTree and .TokensURL presentation data."},
 	}
 }
 

@@ -1324,6 +1324,21 @@ For an archive link, supply `term_id` with the site's term UUID and a label. The
 {"entries":[{"label":"Каталог","url":"/uk/catalog","children":[{"label":"Довідка","url":"https://example.org/help"}]}]}
 ```
 
+### Arrange pages in a tree and give a section its own look
+
+Open **Pages → Page tree** (`/admin/pages/tree`). Every language shares one tree: a row is a page in all its languages, with one state per language (published, changed since publication, draft, scheduled, in Trash or not translated). **Titles in** chooses the language the rows are named in. Drag a row to reorder it and drag it right to place it under the row above, up to eight levels; the move buttons do the same from the keyboard. Each move saves at once. Moving a page never changes its address. **Pages outside the tree** lists the pages not placed yet; **Add to tree** puts them at the end of the top level.
+
+A site section gives a page and everything below it their own layout family, token set (colours and other design tokens) and navigation, such as a microsite with its own header and menu. Choose **Make site section** on a row, or **Pages → Site sections → Add site section**, pick the root page and a permanent key, then choose:
+
+- **Layout**: a layout family the active theme declares (`section_layouts`), or **Inherit**.
+- **Token set**: a token set the theme declares (`token_sets`), or **Inherit**; the colour swatches preview it.
+- **Navigation**: **Pages in this section**, a **Saved menu** by key (its version in each page's language), **None**, or **Inherit**.
+- **Member types**: types whose articles belong to the section even outside the tree, such as researcher profiles.
+
+**Effective values** shows what the section's pages get and where each value comes from: this section, an enclosing section, the layout's token set or the theme default. Sections nest, and a page keeps its own article layout when it has one.
+
+Reading the tree needs content, SEO or publishing access in any language. Changing the tree and sections needs content access for every language, because all languages share them. Choosing, changing or removing a saved menu for a section also needs the menus capability; the other navigation choices need content alone. Theme authors read the result as `.SiteSection`, `.PageTree` and `.TokensURL` ([site sections](docs/themes-and-modules.md#site-sections)).
+
 ### Browse published collections
 
 The English latest articles are listed at `/_pressprout/en/archive` and, unless the home shows a selected publication, at the English home (`/` while English is the default), with RSS at `/_pressprout/en/feed.rss` and Atom at `/_pressprout/en/feed.atom`. Substitute `uk` for the Ukrainian edition. System addresses under `/_pressprout/` always name the language. A content type with published articles gets a scoped listing at `/_pressprout/{locale}/archive/{namespace}/{key}`. For example, publishing an English book from the sample schema makes `/_pressprout/en/archive/library/book` available. The listing disappears when its last public member on that host and locale is withdrawn. Assign localized categories and tags in the publishing desk to include the published revision in a term archive such as `/_pressprout/terms/en/category/research`. Draft edits to a term assignment take effect on the next publication.

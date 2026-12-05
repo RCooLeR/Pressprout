@@ -97,6 +97,8 @@ type ThemeOptions struct {
 	PartialOwners               map[string]string
 	Packages                    []string
 	ArchivePages                map[string]ArchivePageBinding
+	// SectionLayouts are the layout families site sections can choose.
+	SectionLayouts map[string]SectionLayout
 }
 
 // LoadLocalizedTheme compiles an immutable theme with its presentation metadata.
@@ -111,6 +113,14 @@ func LoadLocalizedTheme(entries, partialSources, assets map[string]string, defau
 	}
 	if len(layouts) > maxThemeEntries {
 		return nil, fmt.Errorf("theme exceeds %d declared layouts", maxThemeEntries)
+	}
+	if len(options.SectionLayouts) > maxThemeEntries {
+		return nil, fmt.Errorf("theme exceeds %d section layouts", maxThemeEntries)
+	}
+	for key, layout := range options.SectionLayouts {
+		if !validSectionLayoutKey(key) || !validLayoutLabel(layout.Label) || layout.TokenSet != "" && !validSectionLayoutKey(layout.TokenSet) {
+			return nil, fmt.Errorf("invalid section layout %q", key)
+		}
 	}
 	for _, owner := range options.Packages {
 		if !templateOwnerPattern.MatchString(owner) {
@@ -168,8 +178,9 @@ func LoadLocalizedTheme(entries, partialSources, assets map[string]string, defau
 	// The helpers read immutable release data and the locale already in the
 	// public render gate. They contribute no untracked cache dependency.
 	r := &Renderer{
-		collections: collections,
-		fallback:    fallback, archiveFallback: archiveFallback, searchFallback: searchFallback, discussionFallback: discussionFallback, notFoundFallback: notFoundFallback, cacheable: true,
+		collections:    collections,
+		sectionLayouts: options.SectionLayouts, tokenSets: tokenStylesheets(assets),
+		fallback: fallback, archiveFallback: archiveFallback, searchFallback: searchFallback, discussionFallback: discussionFallback, notFoundFallback: notFoundFallback, cacheable: true,
 		builtinBundle:     builtinBundle,
 		themeBundle:       bundle,
 		entries:           make(map[string]*template.Template, len(entries)),
@@ -308,7 +319,7 @@ func IsEntryName(name string) bool {
 	if name == "single.html" || name == "index.html" || name == archiveEntryName || name == searchEntryName || name == discussionEntryName || name == notFoundEntryName {
 		return true
 	}
-	if _, _, ok := archiveTaxonomy(name); ok || archiveTypeKey(name) != "" || articleOverrideName(name) {
+	if _, _, ok := archiveTaxonomy(name); ok || archiveTypeKey(name) != "" || articleOverrideName(name) || isSectionEntryName(name) {
 		return true
 	}
 	if !strings.HasPrefix(name, "single-") || !strings.HasSuffix(name, ".html") {

@@ -40,7 +40,7 @@ func generatedThemeID(id string) bool {
 func validCustomManifest(m manifest, files map[string][]byte) bool {
 	if m.Parent == nil || generatedThemeID(m.Parent.ID) || m.VisualDesign != nil || len(m.Tokens) == 0 ||
 		m.Name != "" || m.Description != "" || m.Author != "" || m.Screenshot != "" || m.DefaultLocale != "" ||
-		m.Entrypoints != nil || m.Layouts != nil || m.ArchivePages != nil || m.Collections != nil || m.Navigation != nil || m.NavigationLocations != nil ||
+		m.Entrypoints != nil || m.Layouts != nil || m.ArchivePages != nil || m.Collections != nil || m.Navigation != nil || m.NavigationLocations != nil || m.SectionLayouts != nil || m.TokenSets != nil ||
 		m.Assets != nil || m.Checksums != nil || len(files) != 2 || files[TokensFile] == nil {
 		return false
 	}

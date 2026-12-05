@@ -41,6 +41,9 @@ type PublicRenderGate struct {
 	SettingsGeneration                      int64
 	ThemeGeneration                         int64
 	Theme                                   ThemeReference
+	// Section is the article's page tree position and inherited site
+	// section values, resolved in the same snapshot.
+	Section SiteSectionPlacement
 }
 
 const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.locale,p.title,p.canonical_path,
@@ -65,7 +68,8 @@ const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.local
 	(r.kind='canonical' AND i.trashed=FALSE AND i.publication_generation=p.publication_generation AND ` + exactCorePageSQL + ` AND EXISTS (
 		SELECT 1 FROM reading_posts_pages pp WHERE pp.site_id=p.site_id AND pp.host_id=p.host_id
 			AND pp.locale=p.locale AND pp.content_id=p.content_id
-	)),COALESCE(sp.site_title,''),COALESCE(sp.tagline,'')
+	)),COALESCE(sp.site_title,''),COALESCE(sp.tagline,''),
+	COALESCE(pt.ancestry,''),COALESCE(sst.section_key,'')
 	FROM routes r
 	JOIN published_items p ON p.content_id=r.content_id AND p.site_id=r.site_id AND p.host_id=r.host_id
 	JOIN routes c ON c.site_id=p.site_id AND c.host_id=p.host_id AND c.normalized_path=p.canonical_path
@@ -75,6 +79,8 @@ const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.local
 	JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id
 	LEFT JOIN reading_site_profiles sp ON r.kind='canonical' AND sp.site_id=p.site_id AND sp.host_id=p.host_id AND sp.locale=p.locale
 	LEFT JOIN public_featured_media cover ON r.kind='canonical' AND cover.site_id=p.site_id AND cover.version_id=a.featured_image_version_id
+	LEFT JOIN page_tree pt ON r.kind='canonical' AND pt.site_id=p.site_id AND pt.translation_group_id=i.translation_group_id
+	LEFT JOIN site_section_types sst ON r.kind='canonical' AND sst.site_id=p.site_id AND sst.type_id=p.type_id
 	LEFT JOIN theme_activations theme ON theme.site_id=p.site_id AND theme.generation=(
 		SELECT MAX(current_theme.generation) FROM theme_activations current_theme WHERE current_theme.site_id=p.site_id
 	)
@@ -153,6 +159,7 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, siteID, hostID u
 	var gate PublicRenderGate
 	var kind string
 	var featuredImage uuid.NullUUID
+	var claimed string
 	p := &gate.Item
 	started := time.Now()
 	err := tx.QueryRowContext(ctx, s.bind(publicGateSQL), s.id(siteID), s.id(hostID), path).
@@ -160,7 +167,7 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, siteID, hostID u
 			&p.Generation, &p.PublishedAt, &p.UpdatedAt, &gate.TypeKey, &gate.TypeNamespace, &gate.TypeLabel, &kind, &gate.SchemaVersion, &gate.FieldPolicyVersion, &gate.NoIndex, &gate.TranslationGroupID,
 			&gate.ThemeGeneration, &gate.Theme.ID, &gate.Theme.Version, &gate.Theme.Digest, &gate.LayoutKey, &featuredImage,
 			&gate.FeaturedImageWidth, &gate.FeaturedImageHeight, &gate.InlineImagesGeneration, &gate.RedirectStatus, &gate.ArticleLinksGeneration, &gate.HasDiscussion, &gate.GalleryImagesGeneration, &gate.IsPostsPage,
-			&gate.SiteTitle, &gate.Tagline)
+			&gate.SiteTitle, &gate.Tagline, &gate.Section.Ancestry, &claimed)
 	diagnostics.SQL(ctx, "public_route_gate", publicGateSQL, started)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PublicRenderGate{}, ErrNotFound
@@ -176,6 +183,13 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, siteID, hostID u
 	if gate.Redirect || postsMetadataOnly && gate.IsPostsPage {
 		return gate, nil
 	}
+	gate.Section.PageTree, gate.Section.GroupID = gate.Section.Ancestry != "", gate.TranslationGroupID
+	if !gate.Section.PageTree {
+		gate.Section.GroupID = uuid.Nil
+	}
+	if err := s.resolveGateSection(ctx, tx, &gate, claimed); err != nil {
+		return PublicRenderGate{}, err
+	}
 	query := renderDependenciesSQL
 	args := []any{s.id(siteID), gate.TranslationGroupID.String(), s.id(siteID)}
 	if plan := s.projectionType(gate.TypeKey); plan != nil {
@@ -183,6 +197,16 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, siteID, hostID u
 			WHERE site_id=? AND scope='module-projection' AND scope_key=? UNION ALL ` + plan.stateSQL
 		args = append(args, s.id(siteID), p.ContentID.String())
 		args = append(args, plan.args...)
+	}
+	if gate.Section.Reads() {
+		// Tree navigation shows other pages' published titles and paths.
+		query += ` UNION ALL SELECT scope,generation FROM dependency_generations WHERE site_id=? AND scope='tree' AND scope_key=''
+			UNION ALL SELECT 'tree-content',generation FROM dependency_generations WHERE site_id=? AND scope='content' AND scope_key=?`
+		args = append(args, s.id(siteID), s.id(siteID), p.Locale)
+		if gate.Section.Navigation == SiteSectionNavigationMenu {
+			query += ` UNION ALL SELECT 'section-navigation',generation FROM dependency_generations WHERE site_id=? AND scope='navigation' AND scope_key=?`
+			args = append(args, s.id(siteID), navigationScopeKey(p.Locale, gate.Section.MenuKey))
+		}
 	}
 	if menu != nil {
 		gate.NavigationKey, err = menu(ctx, gate)
@@ -220,6 +244,12 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, siteID, hostID u
 			gate.NavigationGeneration = version
 		case "module-projection":
 			gate.ModuleFieldsGeneration = version
+		case "tree":
+			gate.Section.TreeGeneration = version
+		case "tree-content":
+			gate.Section.ContentGeneration = version
+		case "section-navigation":
+			gate.Section.MenuGeneration = version
 		default:
 			// Module IDs are qualified names, disjoint from the core scopes.
 			active = append(active, scope+"="+strconv.FormatInt(version, 10))
@@ -235,7 +265,7 @@ func publicPageFromGate(gate PublicRenderGate) PublicPage {
 		PublishedArticle: PublishedArticle{PublishedItem: gate.Item, SchemaVersion: gate.SchemaVersion},
 		TypeKey:          gate.TypeKey, TypeNamespace: gate.TypeNamespace, TypeLabel: gate.TypeLabel,
 		LayoutKey: gate.LayoutKey, NoIndex: gate.NoIndex, Redirect: gate.Redirect, RedirectStatus: gate.RedirectStatus,
-		HasDiscussion: gate.HasDiscussion, IsPostsPage: gate.IsPostsPage, SiteProfile: gate.SiteProfile,
+		HasDiscussion: gate.HasDiscussion, IsPostsPage: gate.IsPostsPage, SiteProfile: gate.SiteProfile, Section: gate.Section,
 	}
 }
 
@@ -305,6 +335,9 @@ func (s *Store) loadPublicRender(ctx context.Context, tx *sql.Tx, gate PublicRen
 		if err != nil {
 			return PublicPage{}, err
 		}
+	}
+	if page.PageTree, page.SiteSection, err = s.loadPublicPageTree(ctx, tx, gate); err != nil {
+		return PublicPage{}, err
 	}
 	if err := s.preparePublicAggregates(ctx, tx, gate, &page); err != nil {
 		return PublicPage{}, err

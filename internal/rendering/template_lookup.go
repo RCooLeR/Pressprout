@@ -67,10 +67,11 @@ func (r *Renderer) CatalogLocales(entry, locale string) []string {
 	}
 }
 
-// ArticleLookup describes selection for a resolved article's identifiers.
-func (r *Renderer) ArticleLookup(contentID uuid.UUID, typeKey, layoutKey string) TemplateLookup {
+// ArticleLookup describes selection for a resolved article's identifiers and
+// its site section layout family.
+func (r *Renderer) ArticleLookup(contentID uuid.UUID, typeKey, layoutKey, sectionLayout string) TemplateLookup {
 	var candidates []string
-	entry := r.entry(contentID, typeKey, layoutKey, &candidates)
+	entry := r.entry(contentID, typeKey, layoutKey, sectionLayout, &candidates)
 	return r.lookup(entry, candidates)
 }
 

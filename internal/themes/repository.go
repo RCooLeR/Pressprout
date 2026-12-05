@@ -33,6 +33,9 @@ type snapshot struct {
 	urls          map[string]string
 	catalogs      i18n.Catalogs
 	files         map[string][]byte
+	// generated holds the token set stylesheets, derived from the manifest
+	// chain the digest covers and never part of the package.
+	generated map[string][]byte
 }
 
 // Open selects a trusted operator-managed package directory.
@@ -112,6 +115,7 @@ func (s snapshot) compile() (*rendering.Renderer, error) {
 	return rendering.LoadLocalizedTheme(s.entries, s.partials, s.urls, s.release.DefaultLocale, s.catalogs, rendering.ThemeOptions{
 		Owners: s.owners, Layouts: s.release.Layouts, ArchivePages: s.release.ArchivePages, Collections: s.release.Collections, Navigation: s.release.Navigation,
 		PartialOwners: s.partialOwners, Packages: s.packages,
+		SectionLayouts: s.release.SectionLayouts,
 	})
 }
 
@@ -208,6 +212,8 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 	}
 	var parentDigest string
 	var inheritedTokens map[string]Token
+	var inheritedLayouts map[string]SectionLayout
+	var inheritedSets map[string]TokenSet
 	if m.Parent != nil {
 		parent, err := loadInstalled(root, *m.Parent, "", chain)
 		if err != nil {
@@ -228,6 +234,7 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 		maps.Copy(s.release.Navigation, parent.release.Navigation)
 		maps.Copy(s.release.NavigationLocations, parent.release.NavigationLocations)
 		inheritedTokens = parent.release.Tokens
+		inheritedLayouts, inheritedSets = parent.release.SectionLayouts, parent.release.TokenSets
 		s.catalogs = parent.catalogs
 		if s.release.DefaultLocale == "" {
 			s.release.DefaultLocale = parent.release.DefaultLocale
@@ -276,6 +283,21 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 			s.release.Assets = make(map[string]string, 1)
 		}
 		s.release.Assets[TokensAsset] = TokensFile
+	}
+	if s.release.SectionLayouts, s.release.TokenSets, err = mergeSectionDeclarations(inheritedLayouts, m.SectionLayouts, inheritedSets, m.TokenSets, tokens); err != nil {
+		return snapshot{}, err
+	}
+	if (len(m.Tokens) != 0 || len(m.TokenSets) != 0) && len(s.release.TokenSets) != 0 {
+		// A release that declares tokens or token sets owns a stylesheet per
+		// set; a child without either links its parent's.
+		s.generated = tokenSetStylesheets(tokens, s.release.TokenSets)
+		s.release.Assets = maps.Clone(s.release.Assets)
+		if s.release.Assets == nil {
+			s.release.Assets = make(map[string]string, len(s.release.TokenSets))
+		}
+		for set := range s.release.TokenSets {
+			s.release.Assets[tokenSetAsset(set)] = tokenSetFile(set)
+		}
 	}
 	s.release.Digest = packageDigest(files, parentDigest)
 	for _, name := range slices.Sorted(maps.Keys(files)) {

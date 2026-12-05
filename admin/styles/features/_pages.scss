@@ -1,0 +1,295 @@
+// Pages › Page tree and Site sections: the shared page tree with one state chip per language,
+// pages outside the tree, the site section list and form with its effective values. The tree
+// rules restate the menus screen's for its widget (ui/sortable-tree.tsx), which web-kit lacks.
+
+$pages-phone: 760px;
+
+.ps-page-tree {
+  .rc-sortable-tree {
+    position: relative;
+    margin-bottom: .5rem;
+    &.is-dragging {
+      user-select: none;
+    }
+  }
+
+  .rc-sortable-tree-list {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rc-sortable-tree-row {
+    max-width: 56rem;
+  }
+
+  .rc-sortable-tree-drop {
+    position: absolute;
+    inset-inline-end: 0;
+    max-width: calc(56rem - var(--rc-sortable-tree-offset, 0px));
+    height: 4px;
+    border-radius: 2px;
+    background: var(--ps-green);
+    pointer-events: none;
+    &.is-invalid {
+      background: var(--ps-danger);
+      opacity: .6;
+    }
+  }
+
+  .rc-sortable-tree-ghost {
+    position: fixed;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 .75rem;
+    border: 1px solid var(--ps-green);
+    border-radius: .3rem;
+    background: var(--ps-paper);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+    font-weight: 600;
+    pointer-events: none;
+  }
+
+  .rc-sortable-tree-ghost-count {
+    margin-inline-start: .35rem;
+    color: var(--ps-muted);
+    font-weight: 500;
+  }
+
+  .ps-page-tree-item.is-dragged {
+    opacity: .4;
+  }
+
+  .ps-page-tree-item.is-section > .ps-page-tree-bar {
+    border-inline-start: 4px solid var(--ps-green);
+  }
+
+  .ps-page-tree-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem;
+    min-height: 2.75rem;
+    padding: .3rem .5rem .3rem .6rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .3rem;
+    background: var(--ps-rail);
+    cursor: grab;
+    touch-action: pan-y;
+  }
+
+  .rc-sortable-tree.is-dragging .ps-page-tree-bar {
+    cursor: grabbing;
+  }
+
+  .ps-page-tree-grip {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    min-width: 1.5rem;
+    color: var(--ps-muted);
+  }
+
+  .ps-page-tree-title {
+    display: flex;
+    flex: 1 1 14rem;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25rem .5rem;
+    min-width: 0;
+  }
+
+  .ps-page-tree-type,
+  .ps-page-tree-badge,
+  .ps-page-tree-inherited {
+    padding: 0 .45rem;
+    border-radius: 1rem;
+    font-size: .75rem;
+    line-height: 1.5rem;
+  }
+
+  .ps-page-tree-type {
+    border: 1px solid var(--ps-border);
+    color: var(--ps-muted);
+  }
+
+  .ps-page-tree-badge {
+    background: var(--ps-green);
+    color: var(--ps-on-green);
+    font-weight: 600;
+  }
+
+  .ps-page-tree-inherited {
+    border: 1px dashed var(--ps-green);
+    color: var(--ps-muted);
+  }
+
+  // Row actions as in WordPress lists: quiet links that show on hover or focus, always on touch.
+  .ps-page-tree-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .2rem 0;
+    padding: .25rem .6rem 0;
+    font-size: .8125rem;
+    opacity: 0;
+  }
+
+  .ps-page-tree-item:is(:hover, :focus-within) .ps-page-tree-actions {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .ps-page-tree-actions {
+      opacity: 1;
+    }
+  }
+
+  .ps-page-tree-moves {
+    display: contents;
+  }
+
+  .ps-page-tree-actions .ps-page-tree-action {
+    margin: 0;
+    padding: 0 .45rem;
+    border: 0;
+    border-inline-start: 1px solid var(--ps-border);
+    border-radius: 0;
+    background: none;
+    color: var(--ps-green);
+    font: inherit;
+    line-height: 1.4;
+    text-decoration: none;
+    cursor: pointer;
+    &:hover:not(:disabled) {
+      text-decoration: underline;
+    }
+    &:disabled {
+      color: var(--ps-muted);
+      cursor: default;
+    }
+    &.is-danger {
+      color: var(--ps-danger);
+    }
+  }
+
+  .ps-page-tree-actions > .ps-page-tree-action:first-child {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  .ps-page-tree-locale {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin: .25rem 0 .85rem;
+  }
+
+  .ps-page-tree-heading {
+    margin: 1.6rem 0 .5rem;
+    font-size: 1.15rem;
+  }
+
+  .ps-page-tree-outside {
+    margin-top: .5rem;
+  }
+
+  @media (max-width: $pages-phone) {
+    .rc-sortable-tree-row,
+    .rc-sortable-tree-drop {
+      max-width: none;
+    }
+  }
+}
+
+.ps-page-tree-states {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ps-page-tree-state {
+  min-width: 2rem;
+  padding: 0 .35rem;
+  border: 1px solid var(--ps-border);
+  border-radius: .25rem;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.4rem;
+  text-align: center;
+  text-transform: uppercase;
+  &.is-published {
+    border-color: var(--ps-green);
+    background: var(--ps-green);
+    color: var(--ps-on-green);
+  }
+  &.is-changed {
+    border-color: var(--ps-green);
+    color: var(--ps-green);
+  }
+  &.is-scheduled {
+    border-style: dashed;
+    border-color: var(--ps-green);
+  }
+  &.is-trash {
+    border-color: var(--ps-danger);
+    color: var(--ps-danger);
+  }
+  &.is-missing {
+    border-style: dotted;
+    color: var(--ps-muted);
+    opacity: .7;
+  }
+}
+
+.ps-site-section-form {
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+
+.ps-site-section-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+}
+
+.ps-site-section-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: .8125rem;
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+  }
+  span {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .2rem;
+  }
+}
+
+.ps-site-section-effective {
+  max-width: 48rem;
+  margin-top: 1.4rem;
+}

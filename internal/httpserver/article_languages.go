@@ -189,7 +189,7 @@ func (h *publicHandler) themedLanguagePicker(ctx context.Context, data languageP
 	if err != nil || theme == nil {
 		return nil
 	}
-	entry := theme.ArticleTemplateName(uuid.Nil, "", "")
+	entry := theme.ArticleTemplateName(uuid.Nil, "", "", "")
 	if strings.HasPrefix(theme.TemplateSource(entry), "builtin/") {
 		return nil
 	}

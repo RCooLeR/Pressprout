@@ -1,0 +1,97 @@
+import {api} from "../../api";
+
+// The page tree and site sections API (/api/v1/page-tree, /api/v1/site-sections). The tree is
+// shared by every language: a node is a translation group, and each language is an item.
+
+export interface PageTreeItem {
+  content_id: string;
+  locale: string;
+  /** The draft title. */
+  title: string;
+  /** The published canonical path. */
+  path?: string;
+  draft_revision: number;
+  published_revision?: number;
+  scheduled?: boolean;
+  trashed?: boolean;
+}
+
+export interface PageTreeNodeData {
+  translation_group_id: string;
+  parent_group_id?: string;
+  ordinal: number;
+  type_id: string;
+  items: PageTreeItem[];
+}
+
+export type SectionNavigation = "" | "tree" | "menu" | "none";
+
+export interface SiteSection {
+  key: string;
+  root_group_id: string;
+  layout?: string;
+  token_set?: string;
+  navigation?: SectionNavigation;
+  menu_key?: string;
+  type_ids: string[];
+  version: number;
+  updated_at?: string;
+}
+
+export interface PageTreeData {
+  version: number;
+  /** Parents before children, siblings in order. */
+  nodes: PageTreeNodeData[];
+  /** Pages not placed in the tree. */
+  outside: PageTreeNodeData[];
+  outside_truncated?: boolean;
+  sections: SiteSection[];
+}
+
+export interface SectionLayoutOffer {key: string; label: string; token_set?: string}
+export interface TokenSetOffer {key: string; label: string; values: Record<string, string>}
+export interface TokenOffer {key: string; type: string; label: string; value: string}
+
+/** What the active theme offers site sections. */
+export interface SectionTheme {
+  section_layouts: SectionLayoutOffer[];
+  token_sets: TokenSetOffer[];
+  tokens: TokenOffer[];
+}
+
+export interface SiteSectionList {
+  sections: SiteSection[];
+  theme: SectionTheme;
+}
+
+export interface SiteSectionInput {
+  key?: string;
+  root_group_id?: string;
+  layout: string;
+  token_set: string;
+  navigation: SectionNavigation;
+  menu_key: string;
+  type_ids: string[];
+}
+
+export const loadPageTree = (signal?: AbortSignal) => api<PageTreeData>("/page-tree", "GET", undefined, undefined, signal);
+
+/** Places a group under parent (undefined for the top level) at position; returns the tree version afterwards. */
+export const placePage = (group: string, parent: string | undefined, position: number, version: number) =>
+  api<{version: number}>(`/page-tree/${group}`, "PUT", {parent_group_id: parent, position}, version);
+
+export const removePage = (group: string, version: number) => api<{version: number}>(`/page-tree/${group}`, "DELETE", undefined, version);
+
+export const loadSiteSections = (signal?: AbortSignal) => api<SiteSectionList>("/site-sections", "GET", undefined, undefined, signal);
+
+export const createSiteSection = (input: SiteSectionInput) => api<SiteSection>("/site-sections", "POST", input);
+
+export const saveSiteSection = (key: string, input: SiteSectionInput, version: number) =>
+  api<SiteSection>(`/site-sections/${encodeURIComponent(key)}`, "PUT", input, version);
+
+export const deleteSiteSection = (key: string, version: number) =>
+  api<null>(`/site-sections/${encodeURIComponent(key)}`, "DELETE", undefined, version);
+
+/** Saved menus of a language, for the section menu choice (needs the menus capability). */
+export const loadMenuKeys = (locale: string, signal?: AbortSignal) =>
+  api<{items: {key: string; name?: string}[]}>(`/navigation/${encodeURIComponent(locale)}?limit=100`, "GET", undefined, undefined, signal);

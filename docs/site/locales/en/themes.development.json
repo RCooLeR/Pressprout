@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "en",
   "title": "Developing a Pressprout theme",
-  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
+  "facts_sha256": "2233db3a471d03b2b1cdfb987a9d161e6a045c58072fa4a0ddcad5c003ec55d0",
   "status": "technically-checked",
   "body": {
     "format": "pressprout.blocks",
@@ -855,6 +855,158 @@
                   {
                     "type": "text",
                     "text": " with the generation from a fresh status read. The previous selection may be the built-in theme. This operation changes which theme the site renders. Application and database recovery follow their own procedures."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8960520a-0237-493f-832a-b0b065327693",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "6. Give a site section its own layout and look",
+          "level": 2
+        }
+      },
+      {
+        "id": "7b68488c-3c6b-49ae-ad7c-ff210a3d0732",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Editors group pages in the desk’s page tree and make a page the root of a site section, such as a campaign microsite. Declare what a section can choose in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ": "
+                  },
+                  {
+                    "type": "text",
+                    "text": "\"section_layouts\": {\"campaign\": {\"label\": \"Campaign microsite\", \"token_set\": \"campaign\"}}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "\"token_sets\": {\"campaign\": {\"label\": \"Campaign\", \"values\": {\"accent\": \"#00bb55\"}}}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". A token set overrides tokens the theme already declares, in each token’s canonical form."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Add "
+                  },
+                  {
+                    "type": "text",
+                    "text": "templates/section-campaign-single.html",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "section-campaign-single-{type}.html",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for one type. An article in the section uses them after its own named layout and a content-ID override. Read "
+                  },
+                  {
+                    "type": "text",
+                    "text": ".SiteSection",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for the section’s title, URL, menu and pages, "
+                  },
+                  {
+                    "type": "text",
+                    "text": ".PageTree",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for ancestors, siblings and children, and link "
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{.TokensURL}}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in your head partial so the section’s token set applies."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Each choice is inherited down the tree from the nearest section that sets it, then the theme default. Preview a page in the section before you activate the release."
                   }
                 ]
               }

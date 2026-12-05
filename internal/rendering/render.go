@@ -98,6 +98,10 @@ type Page struct {
 	Breadcrumbs []seo.Breadcrumb
 	// Dates formats public dates with the site's General settings.
 	Dates article.SiteDates
+	// PageTree is the article's place in the page tree and SiteSection the
+	// site section it belongs to; both are nil outside them.
+	PageTree    *article.PageTreeView
+	SiteSection *article.SiteSectionView
 }
 
 // ModuleBlocks prepares theme-safe text and public links. A shared-cache
@@ -121,6 +125,11 @@ type presentation struct {
 	Navigation   []article.NavigationLink
 	Breadcrumbs  []seo.Breadcrumb
 	Dates        article.SiteDates
+	PageTree     *article.PageTreeView
+	SiteSection  *siteSection
+	// TokensURL is the token stylesheet of the page: its site section's token
+	// set, or the release's tokens.
+	TokensURL string
 }
 
 type content struct {
@@ -168,26 +177,38 @@ type Renderer struct {
 	themeBundle        *i18n.Bundle
 	notFoundFallback   *template.Template
 	cacheable          bool
+	// sectionLayouts are the declared layout families; tokenSets maps "" to
+	// the token stylesheet URL and each token set to its own.
+	sectionLayouts map[string]SectionLayout
+	tokenSets      map[string]string
 }
 
-func (r *Renderer) entry(contentID uuid.UUID, typeKey, layoutKey string, consulted *[]string) *template.Template {
+// entry selects an article template. sectionLayout is the layout family the
+// article's site section chooses; an undeclared family adds no candidates.
+func (r *Renderer) entry(contentID uuid.UUID, typeKey, layoutKey, sectionLayout string, consulted *[]string) *template.Template {
 	if entry := r.layoutEntries[layoutKey]; entry != nil {
 		if consulted != nil {
 			*consulted = append(*consulted, entry.Name())
 		}
 		return entry
 	}
-	return r.selectEntry(consulted, r.fallback, false, contentFilename(contentID), typeTemplateName(typeKey), "single.html", "index.html")
+	names := []string{contentFilename(contentID)}
+	if _, ok := r.sectionLayouts[sectionLayout]; ok {
+		names = append(names, sectionTypeEntryName(sectionLayout, typeKey), sectionEntryName(sectionLayout))
+	}
+	names = append(names, typeTemplateName(typeKey), "single.html", "index.html")
+	return r.selectEntry(consulted, r.fallback, false, names...)
 }
 
 // TemplateName reports the entry selected for this type without rendering it.
 func (r *Renderer) TemplateName(typeKey string) string {
-	return r.ArticleTemplateName(uuid.Nil, typeKey, "")
+	return r.ArticleTemplateName(uuid.Nil, typeKey, "", "")
 }
 
-// ArticleTemplateName reports the entry selected for a resolved article.
-func (r *Renderer) ArticleTemplateName(contentID uuid.UUID, typeKey, layoutKey string) string {
-	return r.entry(contentID, typeKey, layoutKey, nil).Name()
+// ArticleTemplateName reports the entry selected for a resolved article in the
+// site section layout family sectionLayout ("" outside a section).
+func (r *Renderer) ArticleTemplateName(contentID uuid.UUID, typeKey, layoutKey, sectionLayout string) string {
+	return r.entry(contentID, typeKey, layoutKey, sectionLayout, nil).Name()
 }
 
 // TemplateSource describes a selected entry using only a logical release and
@@ -213,7 +234,7 @@ func (r *Renderer) Cacheable() bool { return r.cacheable }
 
 // Render writes one HTML page. Callers that require atomic output must buffer it.
 func (r *Renderer) Render(w io.Writer, page Page) error {
-	entry := r.entry(page.ContentID, page.TypeKey, page.LayoutKey, nil)
+	entry := r.entry(page.ContentID, page.TypeKey, page.LayoutKey, r.sectionLayoutOf(page.SiteSection), nil)
 	if r.NavigationMenu(entry.Name()) == "" {
 		page.Navigation = nil
 	}
@@ -233,6 +254,9 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 		Navigation:   page.Navigation,
 		Breadcrumbs:  page.Breadcrumbs,
 		Dates:        page.Dates.ForLocale(page.Locale),
+		PageTree:     page.PageTree,
+		SiteSection:  r.presentSection(page.SiteSection),
+		TokensURL:    r.tokensURL(page.SiteSection),
 		Content: content{
 			FeaturedImageURL:   page.FeaturedImageURL,
 			DiscussionURL:      page.DiscussionURL,
