@@ -109,27 +109,3 @@ export function EditorTabEditor({field, disabled, assign}: {
     </select></label>}
   </>;
 }
-
-export function FieldEditRoles({field, disabled, update}: {
-  field: Field; disabled: boolean; update: (changes: Partial<Field>) => void;
-}) {
-  const t = useMessages(schemaMessages);
-  const [input, setInput] = useState<string>();
-  return <>
-    <label>{t("Field edit roles")}
-      <input value={input ?? field.edit_roles?.join(", ") ?? ""} disabled={disabled} onBlur={() => setInput(undefined)}
-        onChange={event => {
-          const value = event.target.value;
-          const roles = value.split(",").map(role => role.trim()).filter(Boolean);
-          setInput(value);
-          update({edit_roles: roles.length ? roles : undefined, hide_when_restricted: roles.length ? field.hide_when_restricted : undefined});
-        }}/>
-    </label>
-    <p className="ps-muted">{t("Enter role IDs separated by commas, such as editor, translator, custom:copy-editor. Leave blank to inherit. Administrators can always edit.")}</p>
-    {!!field.edit_roles?.length && <label className="ps-checkbox">
-      <input type="checkbox" checked={!!field.hide_when_restricted} disabled={disabled}
-        onChange={event => update({hide_when_restricted: event.target.checked || undefined})}/>
-      {t("Hide from roles that cannot edit")}
-    </label>}
-  </>;
-}

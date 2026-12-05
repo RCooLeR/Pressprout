@@ -47,10 +47,8 @@ func TestACFBodyReviewContract(t *testing.T) {
 	foreignAdmin, err := identity.CreateUser(ctx, foreign, "acf-foreign-admin", uuid.NewString(), access.Admin, "", uuid.Nil, true)
 	must(err)
 	restrictedField := uuid.New()
-	roles, err := storage.NewFieldEditRoles([]string{"publisher"})
-	must(err)
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Key: "article", Namespace: "acfbody", Label: "Article",
-		Fields: []storage.FieldDefinition{{ID: restrictedField, Key: "restricted", Kind: "text", EditRoles: roles, HideWhenRestricted: true}}}))
+		Fields: []storage.FieldDefinition{{ID: restrictedField, Key: "restricted", Kind: "text"}}}))
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: foreign, TypeID: foreignKind, Key: "article", Namespace: "acfbody", Label: "Article"}))
 
 	const promoted, unselected, restricted = "promotedprose", "unselectedsecret", "restrictedfixture"

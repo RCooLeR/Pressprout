@@ -93,7 +93,7 @@ func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAutho
 	if !AllowsPerCallOperation(grant, op) {
 		return SchemaReadAccess{}, time.Time{}, ErrForbidden
 	}
-	result := SchemaReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale, ContentID: grant.ObjectID, FieldRole: grant.Role}, Operator: grant.Allows("settings", "", uuid.Nil), Target: target}
+	result := SchemaReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale, ContentID: grant.ObjectID}, Operator: grant.Allows("settings", "", uuid.Nil), Target: target}
 	if key.id != uuid.Nil {
 		if key.policy.locale != "" {
 			if result.Scope.Locale != "" && result.Scope.Locale != key.policy.locale {

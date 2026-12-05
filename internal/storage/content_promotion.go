@@ -201,12 +201,6 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 	if err != nil {
 		return work, err
 	}
-	hidden := HiddenEditorialFields(fields, grant.Role)
-	if promotionHasProtectedValues(hidden, entry.Document.Values) ||
-		(entry.Base != nil && promotionHasProtectedValues(hidden, entry.Base.Values)) {
-		return work, ErrPromotionForbidden
-	}
-	restricted := restrictedEditFields(fields, grant.Role)
 	item.SchemaVersion = version
 	if translation != nil {
 		translation.report.SchemaVersion = version
@@ -244,9 +238,6 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 		if translation != nil {
 			translation.report.ProvenanceAction = "create"
 			translation.report.RecordedSourceRevision = translation.seed.Revision
-		}
-		if promotionHasProtectedValues(restricted, entry.Document.Values) {
-			return work, ErrPromotionForbidden
 		}
 		if _, err := normalizePromotionDocument(entry.Document); err != nil {
 			item.Conflicts = append(item.Conflicts, "invalid_source_document")
@@ -312,9 +303,6 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 	if err != nil {
 		return work, err
 	}
-	if promotionHasProtectedValues(hidden, local.Values) {
-		return work, ErrPromotionForbidden
-	}
 	incoming, err := normalizePromotionDocument(entry.Document)
 	if err != nil {
 		item.Conflicts = append(item.Conflicts, "invalid_source_document")
@@ -325,9 +313,6 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 		base = new(ContentPromotionDocument)
 		if err = json.Unmarshal(baseline, base); err != nil {
 			return work, err
-		}
-		if promotionHasProtectedValues(hidden, base.Values) {
-			return work, ErrPromotionForbidden
 		}
 		if incoming.Assignments == nil {
 			incoming.Assignments = base.Assignments
@@ -390,10 +375,6 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 		if err := json.Unmarshal(overrides, &priorOverrides); err != nil {
 			return work, err
 		}
-		forbiddenPaths := promotionHiddenPaths(fields, hidden)
-		if slices.ContainsFunc(priorOverrides, func(path string) bool { return forbiddenPaths[path] }) {
-			return work, ErrPromotionForbidden
-		}
 	}
 	merge := contentPromotionMerge{choices: target.Choices, used: make(map[string]bool), inherited: make(map[string]bool)}
 	for _, path := range priorOverrides {
@@ -412,8 +393,6 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 	}
 	if _, err := validateValues(fields, work.document.Values); err != nil {
 		item.Conflicts = append(item.Conflicts, "merged_field_values_invalid")
-	} else if err := checkPromotionFieldEdits(fields, grant.Role, restricted, local.Values, work.document.Values); err != nil {
-		return work, err
 	}
 	if translation != nil && len(item.Conflicts) == 0 {
 		if ok, err := chargePromotionTranslationFields(translation, fields, work.document.Values); err != nil {
@@ -426,37 +405,6 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 		item.Action = "unchanged"
 	}
 	return work, nil
-}
-
-// A full transfer may neither omit a read-only occurrence nor advance its
-// baseline as if an unauthorized edit had been accepted by the draft writer.
-func checkPromotionFieldEdits(fields []FieldDefinition, role string, restricted map[uuid.UUID]bool, prior, submitted []FieldValue) error {
-	if len(restricted) == 0 {
-		return nil
-	}
-	protected := make(map[uuid.UUID]FieldValue)
-	for _, value := range prior {
-		if restricted[value.FieldID] {
-			protected[value.ID] = value
-		}
-	}
-	for _, value := range submitted {
-		if restricted[value.FieldID] {
-			before, ok := protected[value.ID]
-			if !ok || !sameRestrictedFieldValue(before, value) {
-				return ErrPromotionForbidden
-			}
-			delete(protected, value.ID)
-		}
-	}
-	if len(protected) != 0 {
-		return ErrPromotionForbidden
-	}
-	_, err := mergeEditableFieldValues(fields, role, prior, submitted)
-	if errors.Is(err, ErrForbidden) {
-		return ErrPromotionForbidden
-	}
-	return err
 }
 
 func (s *Store) checkContentPromotionRoute(ctx context.Context, tx *sql.Tx, in ContentPromotionInput, target ContentPromotionTarget, item *ContentPromotionItem) error {
@@ -614,7 +562,7 @@ func (s *Store) applyContentPromotionDraft(ctx context.Context, tx *sql.Tx, in C
 			referenceValues = work.translation.values
 		}
 		draft := CreateDraftInput{SiteID: in.SiteID, TypeID: target.TypeID, ContentID: item.ContentID, TranslationGroupID: group, OwnerID: in.ActorID, EditorID: in.ActorID,
-			Locale: target.Locale, Title: doc.Title, Slug: doc.Slug, Body: doc.Body, Values: doc.Values, FieldEditRole: grant.Role,
+			Locale: target.Locale, Title: doc.Title, Slug: doc.Slug, Body: doc.Body, Values: doc.Values,
 			FeaturedImageVersionID: featuredImage, TermIDs: terms, ReferenceScope: scope}
 		if err = s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: in.SiteID, typeID: target.TypeID, content: item.ContentID,
 			locale: target.Locale, scope: scope, allowPrivateMedia: privateMedia, values: referenceValues, featuredImage: featuredImage, inlineImages: body.images}); err != nil {
@@ -626,7 +574,7 @@ func (s *Store) applyContentPromotionDraft(ctx context.Context, tx *sql.Tx, in C
 		}
 	case "update":
 		draft := SaveDraftInput{ContentID: item.ContentID, TypeID: target.TypeID, EditorID: in.ActorID, ExpectedVersion: item.CurrentVersion,
-			Title: doc.Title, Slug: doc.Slug, Body: doc.Body, Values: doc.Values, FieldEditRole: grant.Role,
+			Title: doc.Title, Slug: doc.Slug, Body: doc.Body, Values: doc.Values,
 			FeaturedImageVersionID: featuredImage, TermIDs: terms, ReferenceScope: scope}
 		data, err := validatedJSON(doc.Body)
 		if err != nil {

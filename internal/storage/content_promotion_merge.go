@@ -151,20 +151,6 @@ func promotionFieldRoots(fields []FieldDefinition) map[uuid.UUID]uuid.UUID {
 	return root
 }
 
-// An inherited mask identifies the whole field group, including every nested
-// occurrence that could have contributed to the original override.
-func promotionHiddenPaths(fields []FieldDefinition, hidden map[uuid.UUID]bool) map[string]bool {
-	if len(hidden) == 0 {
-		return nil
-	}
-	roots := promotionFieldRoots(fields)
-	paths := make(map[string]bool)
-	for id := range hidden {
-		paths["field."+roots[id].String()] = true
-	}
-	return paths
-}
-
 type contentPromotionBlocks struct {
 	meta   map[string]json.RawMessage
 	blocks map[string]json.RawMessage

@@ -96,7 +96,6 @@ func TestTranslationCreationAuthorityContract(t *testing.T) {
 	native.SiteID = contractSite
 	native.OwnerID = writer.ActorID
 	native.EditorID = writer.ActorID
-	native.FieldEditRole = "editor"
 	_, err = s.CreateTranslationDraft(ctx, native)
 	must(err)
 	wrongType := create(other, nil)
@@ -138,25 +137,20 @@ func TestTranslationCreationAuthorityContract(t *testing.T) {
 	must(s.SetMediaEditorial(ctx, contractSite, media.ID, true))
 	_, err = s.CreateEditorialTranslation(ctx, key, input(seed, "uk"))
 	must(err)
-	// Both hidden and visible-but-restricted copied fields block delegated seeding.
+	// A schema change after preparation fences the prepared creation.
 	prepared, err := s.PrepareTranslationCreation(ctx, key, saved.ContentID)
 	must(err)
 	status, err := s.TypeSchemaStatus(ctx, contractSite, contractType)
 	must(err)
 	definition := status.Definition
-	definition.Fields[1].EditRoles = `["admin"]`
-	definition.Fields[2].EditRoles = `["admin"]`
-	definition.Fields[2].HideWhenRestricted = true
+	definition.Fields = append(definition.Fields, FieldDefinition{ID: uuid.New(), Key: "added", Kind: "text"})
 	_, err = s.UpdateTypeSchema(ctx, definition, status.Version)
 	must(err)
 	want(s.FenceTranslationCreation(ctx, prepared), ErrConflict)
-	_, err = s.CreateEditorialTranslation(ctx, key, input(saved, "de"))
-	want(err, ErrForbidden)
 	native = input(saved, "de")
 	native.SiteID = contractSite
 	native.OwnerID = writer.ActorID
 	native.EditorID = writer.ActorID
-	native.FieldEditRole = "editor"
 	_, err = s.CreateTranslationDraft(ctx, native)
 	must(err)
 	// An expiry inside the transaction rolls all identity/provenance work back.

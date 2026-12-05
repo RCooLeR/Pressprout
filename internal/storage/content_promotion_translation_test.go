@@ -486,31 +486,6 @@ func TestContentPromotionTranslationContract(t *testing.T) {
 	if !errors.Is(err, ErrPromotionPrecondition) {
 		t.Fatal("retired source silently followed another edition", err)
 	}
-	// Hidden/read-only copy policy must not be bypassed by seeding.
-	roles, err := json.Marshal([]string{"admin"})
-	must(err)
-	fields[1].EditRoles = FieldEditRoles(roles)
-	fields[1].HideWhenRestricted = true
-	schemaPlan := preview(in)
-	_, err = store.UpdateTypeSchema(ctx, TypeDefinition{SiteID: promotionTranslationSite, TypeID: promotionTranslationType, Namespace: "contract", Key: "article", Label: "Native translations", Fields: fields}, 1)
-	must(err)
-	_, err = store.ApplyContentPromotion(ctx, in, uuid.New(), schemaPlan.Fingerprint)
-	if !errors.Is(err, ErrPromotionPrecondition) {
-		t.Fatal("schema policy drift did not invalidate reviewed plan", err)
-	}
-	_, err = store.UpdateTypeSchema(ctx, TypeDefinition{SiteID: promotionTranslationSourceSite, TypeID: promotionTranslationSourceType, Namespace: "contract", Key: "article", Label: "Source", Fields: fields}, 1)
-	must(err)
-	hiddenSource, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: promotionTranslationSourceSite, TypeID: promotionTranslationSourceType, OwnerID: sourceActor, EditorID: sourceActor, Locale: "nb", Title: "Hidden policy test", Body: json.RawMessage("[]"), Values: values("Résumé", "Source copy")})
-	must(err)
-	hidden := in
-	hidden.Package = export(hiddenSource)
-	hidden.Targets = []ContentPromotionTarget{{SourceContentID: hiddenSource.ContentID, TypeID: promotionTranslationType, Locale: "nb", TranslationSource: in.Targets[0].TranslationSource}}
-	editor, err := store.CreateSiteUser(ctx, promotionTranslationSite, "translation-promotion-editor", "fixture-verifier", UserGrant{Role: "editor"}, false)
-	must(err)
-	hidden.ActorID = editor
-	if _, err := store.PlanContentPromotion(ctx, hidden); !errors.Is(err, ErrPromotionForbidden) {
-		t.Fatal("hidden copy-once anchor value was copied", err)
-	}
 	must(store.provisionPoint("content-promotion:translation-contract-complete"))
 }
 

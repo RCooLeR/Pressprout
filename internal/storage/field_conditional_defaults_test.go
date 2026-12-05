@@ -73,8 +73,8 @@ func TestConditionalDefaultBounds(t *testing.T) {
 	}
 }
 
-func TestConditionalDefaultsProjectHiddenControllers(t *testing.T) {
-	hidden := FieldDefinition{ID: uuid.New(), Key: "private", Kind: "text", EditRoles: `["admin"]`, HideWhenRestricted: true}
+func TestConditionalDefaultsStayOutOfPublicSchemas(t *testing.T) {
+	hidden := FieldDefinition{ID: uuid.New(), Key: "private", Kind: "text"}
 	visible := FieldDefinition{ID: uuid.New(), Key: "visible", Kind: "text"}
 	target := FieldDefinition{ID: uuid.New(), Key: "target", Kind: "text"}
 	safe := ConditionalDefault{[][]FieldPredicate{{{visible.ID, FieldNotEmpty, ""}}}, `"headline"`}
@@ -85,21 +85,11 @@ func TestConditionalDefaultsProjectHiddenControllers(t *testing.T) {
 		t.Fatal(err)
 	}
 	fields := []FieldDefinition{hidden, visible, target}
-	projected, _ := ProjectEditorialSchema(fields, "editor")
-	publicRules, err := projected[1].ConditionalDefaults.rules()
-	if err != nil || len(projected) != 2 || len(publicRules) != 1 || publicRules[0].Value != safe.Value ||
-		strings.Contains(string(projected[1].ConditionalDefaults), "private") {
-		t.Fatalf("incorrect editorial schema projection: %+v, %v", projected, err)
-	}
 	form, err := formFields(fields, []uuid.UUID{target.ID})
 	if err != nil || len(form) != 1 || form[0].ConditionalDefaults != "" {
 		t.Fatalf("private desk rules in public form: %+v, %v", form, err)
 	}
 	if edition := sharedDefinitions(fields, map[uuid.UUID]string{target.ID: TranslationShared}); len(edition) != 1 || edition[0].ConditionalDefaults != "" {
 		t.Fatalf("insertion rules carried into value-only shared schema: %+v", edition)
-	}
-	admin, _ := ProjectEditorialSchema(fields, "admin")
-	if admin[2] != target {
-		t.Fatal("admin lost the full ordered rule list")
 	}
 }

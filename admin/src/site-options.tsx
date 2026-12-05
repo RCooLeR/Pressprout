@@ -3,8 +3,8 @@ import {ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, canonicalJSON, writeJSON} from "./api";
 import type {Field, JSONInteger} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
-import {parseFieldValues} from "./field-permissions";
-import type {FieldValue} from "./field-permissions";
+import {parseFieldValues} from "./field-values";
+import type {FieldValue} from "./field-values";
 import {FieldsEditor} from "./fields";
 import {defineMessages} from "./desk-language-packs";
 
@@ -97,7 +97,6 @@ type FieldScope = {
   locale?:string;
   onDenied?:(error:unknown)=>boolean;
 };
-const unrestricted:ReadonlySet<string> = new Set();
 
 async function fetchEdition(path: string, grouped: boolean, signal: AbortSignal,
   edit?: {values:FieldValue[]; version:string}): Promise<Edition> {
@@ -337,7 +336,7 @@ function FieldEditions({onDirty,onBusy,scope,disabled}: EditionProps & {scope?:F
       {receipt.locale && <p>{t("Options for {locale}",{locale:receipt.locale})}</p>}
       <form onSubmit={event=>{event.preventDefault();void save();}}>
         <FieldsEditor key={String(receipt.page.version)+":"+receipt.page.key+":"+receipt.locale} fields={receipt.page.fields}
-          restricted={unrestricted} restrictedStructure={unrestricted} referenceScope={receipt.page.key+":"+receipt.locale}
+          referenceScope={receipt.page.key+":"+receipt.locale}
           document={document} locale={receipt.locale} disabled={locked} update={setDocument}/>
         <button type="submit" className="ps-primary" disabled={!dirty || locked || conflict}>{t("Save options")}</button>
       </form>
@@ -347,7 +346,7 @@ function FieldEditions({onDirty,onBusy,scope,disabled}: EditionProps & {scope?:F
           {scope?.locale ? <h5>{t("Latest saved options")}</h5> : scope ? <h4>{t("Latest saved options")}</h4> : <h3>{t("Latest saved options")}</h3>}
           <p>{t(sameSchema ? "Saving your edits replaces the latest value set for this locale." :
             "The page fields changed. Use the saved options to continue with the new fields.")}</p>
-          <FieldsEditor fields={latest.page.fields} restricted={unrestricted} restrictedStructure={unrestricted}
+          <FieldsEditor fields={latest.page.fields}
             referenceScope={"latest:"+latest.page.key+":"+latest.locale} document={writeJSON(latest.values)}
             locale={latest.locale} disabled update={()=>{}}/>
           {sameSchema && <button type="button" disabled={locked} onClick={()=>useLatest(true)}>{t("Keep my edits")}</button>}

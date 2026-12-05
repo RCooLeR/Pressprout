@@ -39,11 +39,7 @@ func (s *Store) PreviewSelectedMedia(ctx context.Context, scope EditorialScope, 
 	if err = s.checkReferenceUsageReady(ctx, tx, scope.SiteID); err != nil {
 		return impact, err
 	}
-	fields, fieldArgs, err := s.referenceFieldVisibility(ctx, tx, scope)
-	if err != nil {
-		return impact, err
-	}
-	filter, grants := s.referenceUsageVisibility(scope, selected, fields, fieldArgs)
+	filter, grants := s.referenceUsageVisibility(scope, selected)
 	q := `SELECT u.occurrence_path, i.locale, i.type_id, v.display_name, v.detected_type
 		FROM revision_reference_uses u JOIN content_items i ON i.site_id=u.site_id AND i.content_id=u.content_id
 		JOIN private_file_versions source_file ON source_file.site_id=u.site_id AND source_file.version_id=u.target_id AND source_file.editorial=TRUE

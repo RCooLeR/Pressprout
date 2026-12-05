@@ -32,8 +32,8 @@ func TestRevisionRestorationAuthorityParityAndConcurrency(t *testing.T) {
 	editable, hidden, shared, picker, image := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	fields := []FieldDefinition{
 		{ID: editable, Key: "summary", Kind: "text"},
-		{ID: hidden, Key: "secret", Kind: "text", EditRoles: `["admin"]`, HideWhenRestricted: true},
-		{ID: shared, Key: "license", Kind: "text", EditRoles: `["admin"]`, TranslationPolicy: TranslationShared},
+		{ID: hidden, Key: "secret", Kind: "text"},
+		{ID: shared, Key: "license", Kind: "text", TranslationPolicy: TranslationShared},
 		{ID: picker, Key: "related", Kind: "reference", ReferenceEditor: "article"},
 		{ID: image, Key: "photo", Kind: "reference", ReferenceEditor: "image"},
 	}
@@ -65,7 +65,7 @@ func TestRevisionRestorationAuthorityParityAndConcurrency(t *testing.T) {
 		}
 		latestValues[i].Text = &value
 	}
-	latest, err := s.SaveDraft(ctx, SaveDraftInput{ContentID: initial.ContentID, TypeID: contractType, EditorID: owner.ActorID, ExpectedVersion: status.Version, Title: "Later title", Body: []byte(`[]`), Values: latestValues, FeaturedImageVersionID: &uuid.Nil, FieldEditRole: "admin"})
+	latest, err := s.SaveDraft(ctx, SaveDraftInput{ContentID: initial.ContentID, TypeID: contractType, EditorID: owner.ActorID, ExpectedVersion: status.Version, Title: "Later title", Body: []byte(`[]`), Values: latestValues, FeaturedImageVersionID: &uuid.Nil})
 	must(err)
 	schedule, err := s.SchedulePublication(ctx, ScheduleInput{PublishInput: PublishInput{PublicationChange: PublicationChange{SiteID: contractSite, ContentID: initial.ContentID, ActorID: owner.ActorID, ExpectedVersion: latest.Version}, HostID: contractHost, Revision: latest.Revision, Path: "/en/retained", Visibility: "public"}, DueAt: time.Now().Add(time.Hour), Timezone: "UTC"})
 	must(err)
@@ -76,29 +76,16 @@ func TestRevisionRestorationAuthorityParityAndConcurrency(t *testing.T) {
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 	must(err)
 	key := OperationAuthority{Kind: EditorialPersonalKey, SiteID: contractSite, ActorID: writer.ActorID, ExpectedEpoch: writer.ExpectedEpoch, KeyID: issued.Key.ID, KeyVersion: 1, KeyDigest: digest, Operation: "restoreRevision"}
-	native, err := s.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: contractSite, ContentID: initial.ContentID, Locale: "en", FieldRole: "editor"}, ContentID: initial.ContentID, EditorID: writer.ActorID, Revision: initial.Revision, ExpectedVersion: latest.Version, FieldEditRole: "editor"})
+	native, err := s.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: contractSite, ContentID: initial.ContentID, Locale: "en"}, ContentID: initial.ContentID, EditorID: writer.ActorID, Revision: initial.Revision, ExpectedVersion: latest.Version})
 	must(err)
 	result, err := s.RestoreEditorialRevision(ctx, key, initial.ContentID, initial.Revision, native.Version)
 	must(err)
 	must(s.FenceRevisionRestoration(ctx, result.Release))
-	if result.Snapshot.EditorID != writer.ActorID || result.Snapshot.Title != native.Title || result.Snapshot.LayoutKey != native.LayoutKey || !reflect.DeepEqual(result.Snapshot.Body, native.Body) || result.Snapshot.SharedEditionID != latest.SharedEditionID || result.Status.PublishedRevision == nil || *result.Status.PublishedRevision != initial.Revision || result.Status.Generation != status.Generation || result.Snapshot.FeaturedImageVersionID == nil || *result.Snapshot.FeaturedImageVersionID != media.ID {
+	if result.Snapshot.EditorID != writer.ActorID || result.Snapshot.Title != native.Title || result.Snapshot.LayoutKey != native.LayoutKey || !reflect.DeepEqual(result.Snapshot.Body, native.Body) || result.Snapshot.SharedEditionID != initial.SharedEditionID || result.Status.PublishedRevision == nil || *result.Status.PublishedRevision != initial.Revision || result.Status.Generation != status.Generation || result.Snapshot.FeaturedImageVersionID == nil || *result.Snapshot.FeaturedImageVersionID != media.ID {
 		t.Fatal("restoration changed native replay/publication semantics")
 	}
-	visible := []FieldValue{}
-	for _, value := range native.Values {
-		if value.FieldID != hidden {
-			visible = append(visible, value)
-		}
-	}
-	if !reflect.DeepEqual(result.Snapshot.Values, visible) {
-		t.Fatal("role projection differs from native retained replay")
-	}
-	full, err := s.GetRevision(ctx, initial.ContentID, contractType, result.Snapshot.Revision)
-	must(err)
-	for _, value := range full.Values {
-		if value.FieldID == hidden && (value.Text == nil || *value.Text != "Current protected") {
-			t.Fatal("historical hidden field replaced current protected value")
-		}
+	if !reflect.DeepEqual(result.Snapshot.Values, native.Values) {
+		t.Fatal("key restoration differs from native retained replay")
 	}
 	afterSchedule, err := s.PublicationSchedule(ctx, contractSite, initial.ContentID)
 	must(err)
@@ -142,11 +129,10 @@ func TestRevisionRestorationAuthorityParityAndConcurrency(t *testing.T) {
 	if current.Version != result.Status.Version+1 || current.DraftRevision != result.Status.DraftRevision+1 {
 		t.Fatal("concurrent restore appended more than one revision")
 	}
-	// Current schema/projection changes and revocation fence older receipts.
+	// Current schema changes and revocation fence older receipts.
 	definition, err := s.TypeSchemaStatus(ctx, contractSite, contractType)
 	must(err)
-	definition.Definition.Fields[0].EditRoles = `["admin"]`
-	definition.Definition.Fields[0].HideWhenRestricted = true
+	definition.Definition.Fields = append(definition.Definition.Fields, FieldDefinition{ID: uuid.New(), Key: "added", Kind: "text"})
 	_, err = s.UpdateTypeSchema(ctx, definition.Definition, definition.Version)
 	must(err)
 	want(s.FenceRevisionRestoration(ctx, result.Release), ErrConflict)

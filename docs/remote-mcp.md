@@ -82,7 +82,7 @@ and [Streamable HTTP requirements](https://modelcontextprotocol.io/specification
 With the deployment opt-in enabled, a client may request article:full-read and optionally article:save.
 Save requires full-read. Both consent choices default off; the user selects a saved article and
 explicitly approves the requested privileges. Full read exposes the same body and actor-visible
-structured fields as the native private article API. It does not make hidden fields visible or grant
+structured fields as the native private article API. It does not grant
 private module aggregate access. A read-only owner can approve native full read, while draft save and
 the legacy selected-field choices retain their respective live edit requirement. Explicitly requested
 legacy choices may be combined with the new scopes; unrequested choices cannot be added at approval.
@@ -267,7 +267,7 @@ MCP menu audits attribute the native save to the real locked consenting account.
 
 A format-4 operation grant can independently approve `createDraft` under `admin:write`. Existing selected-article grants and `save_draft` never gain creation. The tool accepts the same typed `CreateDraft` object as `POST /api/v1/content`, including explicit `type_id` and `locale`, and returns one JSON text representation of the native, field-projected Article receipt. It does not publish, translate, grant access to other articles or add a caller-selected identity/actor/site.
 
-The owner's current edit and field permissions, actual site type/schema, locale, reference scope and active-theme layout rules govern creation. Existing-article-scoped owners cannot create. New private-media selection is not inherited from an operator owner. Credential/grant/session expiry, revocation and restore are checked while the new identity is committed, then again against its real target and current schema before the receipt is released.
+The owner's current capabilities, actual site type/schema, locale, reference scope and active-theme layout rules govern creation. Existing-article-scoped owners cannot create. New private-media selection is not inherited from an operator owner. Credential/grant/session expiry, revocation and restore are checked while the new identity is committed, then again against its real target and current schema before the receipt is released.
 
 Authenticated grants containing `createDraft`, `createTranslation` or `saveNavigationMenu` enter one shared native-document slot and native JSON-RPC envelope validation before the SDK reads the body. Mixed grants use the largest required request ceiling and acquire that slot only once. Its argument ceiling matches native draft creation (the field document plus native editor document and 1 MiB framing allowance); the common envelope adds at most 64 KiB. Other tools retain their own smaller argument parsers. Native response bounds remain the same as article read/save.
 

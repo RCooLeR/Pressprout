@@ -35,14 +35,12 @@ type TranslationDraftInput struct {
 	ModuleOverrides                            map[string]*int64 `json:"module_overrides,omitempty"`
 	ReferenceScope                             *EditorialScope   `json:"-"`
 	CanSelectPrivateMedia                      bool              `json:"-"`
-	FieldEditRole                              string            `json:"-"`
 }
 
 // SharedAdoptionInput adopts one edition into the current localized draft.
 type SharedAdoptionInput struct {
 	SiteID, ContentID, EditorID, EditionID uuid.UUID
 	ExpectedVersion                        int64
-	FieldEditRole                          string `json:"-"`
 }
 
 // SharedEdition is editorial metadata without values or actor information.
@@ -119,7 +117,7 @@ func (s *Store) CreateTranslationDraft(ctx context.Context, in TranslationDraftI
 	return s.writeDraft(ctx, func(tx *sql.Tx) (Snapshot, error) {
 		if err := s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: in.SiteID, source: in.SourceContentID,
 			expectedVersion: in.ExpectedSourceVersion, scope: in.ReferenceScope, allowPrivateMedia: in.CanSelectPrivateMedia,
-			values: in.Values, featuredImage: in.FeaturedImageVersionID, inlineImages: body.images, fieldEditRole: in.FieldEditRole}); err != nil {
+			values: in.Values, featuredImage: in.FeaturedImageVersionID, inlineImages: body.images}); err != nil {
 			return Snapshot{}, err
 		}
 		var typeID uuid.UUID
@@ -235,7 +233,7 @@ func (s *Store) AdoptSharedEdition(ctx context.Context, in SharedAdoptionInput) 
 		}
 		return s.saveDraftWithEdition(ctx, tx, SaveDraftInput{ContentID: in.ContentID, TypeID: typeID,
 			EditorID: in.EditorID, ExpectedVersion: in.ExpectedVersion, Title: draft.Title, Slug: draft.Slug,
-			Values: draft.Values, FieldEditRole: in.FieldEditRole}, body, in.EditionID, false)
+			Values: draft.Values}, body, in.EditionID, false)
 	})
 }
 
@@ -468,7 +466,7 @@ func (s *Store) createTranslationDraftFrom(ctx context.Context, tx *sql.Tx, in T
 		TranslationGroupID: source.TranslationGroupID, OwnerID: in.OwnerID, EditorID: in.EditorID,
 		Locale: in.Locale, Title: in.Title, Slug: in.Slug, LayoutKey: source.LayoutKey,
 		Values: in.Values, TermIDs: in.TermIDs, FeaturedImageVersionID: in.FeaturedImageVersionID,
-		ModuleOverrides: in.ModuleOverrides, ReferenceScope: in.ReferenceScope, FieldEditRole: in.FieldEditRole}, body, &source)
+		ModuleOverrides: in.ModuleOverrides, ReferenceScope: in.ReferenceScope}, body, &source)
 	if err != nil {
 		return Snapshot{}, err
 	}

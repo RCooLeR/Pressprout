@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
 	"fmt"
-	"slices"
 
 	"github.com/google/uuid"
 )
@@ -108,21 +107,4 @@ func (f FieldDefinition) validateConditionalDefaults(defs map[uuid.UUID]FieldDef
 		}
 	}
 	return nil
-}
-
-// Remove the entire rule if even one branch refers to a hidden controller.
-// Both its comparison and its proposed value may contain privileged text.
-func (c ConditionalDefaults) visibleTo(hidden map[uuid.UUID]bool) ConditionalDefaults {
-	rules, err := c.rules()
-	if err != nil {
-		return ""
-	}
-	visible := slices.DeleteFunc(rules, func(rule ConditionalDefault) bool {
-		return conditionUsesHiddenController(rule.When, hidden)
-	})
-	if len(visible) == len(rules) {
-		return c
-	}
-	projected, _ := NewConditionalDefaults(visible) // A subset of validated rules stays within all bounds.
-	return projected
 }

@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"slices"
 
 	"github.com/google/uuid"
 )
@@ -66,14 +65,6 @@ func (s *Store) readContentPromotionLink(ctx context.Context, tx *sql.Tx, site, 
 	}
 	if err := json.Unmarshal(paths, &link.LocalOverridePaths); err != nil {
 		return ContentPromotionLink{}, err
-	}
-	if len(link.LocalOverridePaths) != 0 {
-		fields, err := s.promotionRoleSchema(ctx, tx, site, typ, grant.Role)
-		if err != nil {
-			return ContentPromotionLink{}, err
-		}
-		hidden := promotionHiddenPaths(fields, HiddenEditorialFields(fields, grant.Role))
-		link.LocalOverridePaths = slices.DeleteFunc(link.LocalOverridePaths, func(path string) bool { return hidden[path] })
 	}
 	return link, nil
 }

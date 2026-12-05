@@ -23,7 +23,7 @@ func TestFlexibleLayoutProjectionContract(t *testing.T) {
 	secret := FieldDefinition{ID: uuid.New(), ParentID: card.ID, Key: "secret", Kind: "text"}
 	gallery := FieldDefinition{ID: uuid.New(), ParentID: card.ID, Key: "gallery", Kind: "reference", ReferenceList: true, ReferenceEditor: "image", Public: true}
 	staffGallery := FieldDefinition{ID: uuid.New(), ParentID: card.ID, Key: "staff_gallery", Kind: "reference",
-		ReferenceList: true, ReferenceEditor: "image", Public: true, EditRoles: `["editor"]`, HideWhenRestricted: true}
+		ReferenceList: true, ReferenceEditor: "image", Public: true}
 	def := TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "contract", Key: "flex", Label: "Flexible",
 		Fields: []FieldDefinition{group, flex, card, private, textField, secret, gallery, staffGallery}}
 	if err := store.ProvisionType(ctx, def); err != nil {
@@ -111,15 +111,9 @@ func TestFlexibleLayoutProjectionContract(t *testing.T) {
 		t.Fatalf("sibling gallery rendition = %v", err)
 	}
 	for _, token := range [][32]byte{grant.TokenDigest, full.TokenDigest} {
-		if _, err := store.PreviewGalleryRendition(ctx, contractSite, token, *restrictedImage.Reference, now); !errors.Is(err, ErrNotFound) {
-			t.Fatalf("role-restricted gallery rendition = %v", err)
-		}
 		if _, err := store.PreviewGalleryRendition(ctx, contractSite, token, *firstImage.Reference, now); err != nil {
 			t.Fatalf("shared rendition in a visible gallery = %v", err)
 		}
-	}
-	if _, err := store.PreviewGalleryRendition(ctx, contractSite, sibling.TokenDigest, *firstImage.Reference, now); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("version only in a hidden gallery within the selected row = %v", err)
 	}
 	if _, err := store.PreviewFeaturedRendition(ctx, contractSite, grant.TokenDigest, cover, now); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("row grant cover rendition = %v", err)
@@ -137,11 +131,11 @@ func TestFlexibleLayoutProjectionContract(t *testing.T) {
 		run(tx)
 	}
 	check(func(tx *sql.Tx) {
-		got, err := store.loadFlexiblePreviewRow(ctx, tx, item, 1, 1, *first.RowID, "translator")
+		got, err := store.loadFlexiblePreviewRow(ctx, tx, item, 1, 1, *first.RowID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got.Key != "card" || got.Label != "Card" || len(got.Fields) != 2 || got.Fields["copy"] == nil || got.Fields["copy"].Value != "Selected" {
+		if got.Key != "card" || got.Label != "Card" || len(got.Fields) != 3 || got.Fields["copy"] == nil || got.Fields["copy"].Value != "Selected" {
 			t.Fatalf("selected layout = %+v", got)
 		}
 		if gallery := got.Fields["gallery"]; gallery == nil || !reflect.DeepEqual(gallery.Value, []content.BlockImage{
@@ -152,17 +146,14 @@ func TestFlexibleLayoutProjectionContract(t *testing.T) {
 		for _, test := range []struct {
 			version uuid.UUID
 			want    bool
-		}{{*firstImage.Reference, true}, {*secondImage.Reference, false}, {*restrictedImage.Reference, false}} {
-			ok, err := store.flexiblePreviewGalleryMember(ctx, tx, item, 1, 1, *first.RowID, test.version, "translator")
+		}{{*firstImage.Reference, true}, {*secondImage.Reference, false}, {*restrictedImage.Reference, true}} {
+			ok, err := store.flexiblePreviewGalleryMember(ctx, tx, item, 1, 1, *first.RowID, test.version)
 			if err != nil || ok != test.want {
 				t.Fatalf("gallery membership for %s = %t, %v", test.version, ok, err)
 			}
 		}
-		if allowed, err := store.previewGalleryFieldAllowed(ctx, tx, item, 1, 1, *firstImage.Reference, staffGallery.ID, "translator"); err != nil || !allowed {
-			t.Fatalf("visible alternative to a restricted gallery membership = %t, %v", allowed, err)
-		}
 		for _, id := range []uuid.UUID{outer.ID, *outer.RowID, *firstCard.RowID, *hidden.RowID, uuid.New()} {
-			if err := store.validateFlexiblePreviewRow(ctx, tx, item, 1, 1, id, "translator"); !errors.Is(err, ErrNotFound) {
+			if err := store.validateFlexiblePreviewRow(ctx, tx, item, 1, 1, id); !errors.Is(err, ErrNotFound) {
 				t.Fatalf("unexpected valid selection for %s: %v", id, err)
 			}
 		}
@@ -174,7 +165,7 @@ func TestFlexibleLayoutProjectionContract(t *testing.T) {
 		if len(rows) != 3 || !reflect.DeepEqual(rows[0].Flexible, got) || !reflect.DeepEqual(page.FlexibleRow, got) || rows[2].Flexible != nil {
 			t.Fatalf("article flexible rows differ from selected projection: %+v", rows)
 		}
-		public, err := store.loadRevisionThemeFields(ctx, tx, item, 1, 1, "flexible_projection_test", "")
+		public, err := store.loadRevisionThemeFields(ctx, tx, item, 1, 1, "flexible_projection_test")
 		if err != nil || public["group"].Value.([]content.ThemeRow)[0].Fields["sections"].Value.([]content.ThemeRow)[0].Flexible.Fields[staffGallery.Key] == nil {
 			t.Fatalf("role policy changed the approved public projection: %v", err)
 		}
@@ -184,42 +175,20 @@ func TestFlexibleLayoutProjectionContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(func(tx *sql.Tx) {
-		got, err := store.loadFlexiblePreviewRow(ctx, tx, item, 1, 2, *first.RowID, "translator")
+		got, err := store.loadFlexiblePreviewRow(ctx, tx, item, 1, 2, *first.RowID)
 		if err != nil || got.Fields["secret"] != nil {
 			t.Fatalf("historically private field exposed after schema update: %+v, %v", got, err)
 		}
 	})
-	def.Fields[2].EditRoles, def.Fields[2].HideWhenRestricted = `["editor"]`, true
-	if _, err := store.UpdateTypeSchema(ctx, def, 2); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := store.PreviewPage(ctx, contractSite, contractHost, grant.TokenDigest, now); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("issued row grant with a newly hidden layout = %v", err)
-	}
-	newGrant := grant
-	newGrant.ID, newGrant.TokenDigest = uuid.New(), [32]byte{5}
-	if err := store.CreatePreview(ctx, newGrant, now); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("new row grant with a hidden layout = %v", err)
-	}
-	if _, err := store.PreviewGalleryRendition(ctx, contractSite, full.TokenDigest, *firstImage.Reference, now); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("whole preview gallery under a newly hidden layout = %v", err)
-	}
-	fullPage, err := store.PreviewPage(ctx, contractSite, contractHost, full.TokenDigest, now)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if rows := fullPage.Fields["group"].Value.([]content.ThemeRow)[0].Fields["sections"].Value.([]content.ThemeRow); len(rows) != 1 {
-		t.Fatalf("whole preview retained hidden layout rows: %+v", rows)
-	}
 	def.Fields[0].Public = false
-	if _, err := store.UpdateTypeSchema(ctx, def, 3); err != nil {
+	if _, err := store.UpdateTypeSchema(ctx, def, 2); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := store.PreviewPage(ctx, contractSite, contractHost, grant.TokenDigest, now); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("row grant page with a newly private ancestor = %v", err)
 	}
 	check(func(tx *sql.Tx) {
-		if err := store.validateFlexiblePreviewRow(ctx, tx, item, 1, 4, *first.RowID, "admin"); !errors.Is(err, ErrNotFound) {
+		if err := store.validateFlexiblePreviewRow(ctx, tx, item, 1, 3, *first.RowID); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("preview with a newly private ancestor = %v", err)
 		}
 	})

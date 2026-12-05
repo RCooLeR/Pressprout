@@ -43,7 +43,7 @@ func (s *Store) lockTranslationRead(ctx context.Context, tx *sql.Tx, a Operation
 	if current.Trashed || current.TypeID != initial.TypeID || current.Locale != initial.Locale {
 		return TranslationReadAccess{}, time.Time{}, ErrNotFound
 	}
-	scope := EditorialScope{SiteID: a.SiteID, Locale: grant.Locale, ContentID: grant.ObjectID, FieldRole: grant.Role}
+	scope := EditorialScope{SiteID: a.SiteID, Locale: grant.Locale, ContentID: grant.ObjectID}
 	if key.id != uuid.Nil {
 		if key.policy.locale != "" {
 			scope.Locale = key.policy.locale

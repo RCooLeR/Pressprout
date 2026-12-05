@@ -36,7 +36,7 @@ type WordPressEventVenue struct {
 }
 
 func eventFieldKind(name string, field FieldDefinition) bool {
-	if !field.Public || field.ParentID != uuid.Nil || field.EditRoles != "" || field.HideWhenRestricted || field.TextEditor == "html_source" {
+	if !field.Public || field.ParentID != uuid.Nil || field.TextEditor == "html_source" {
 		return false
 	}
 	switch name {

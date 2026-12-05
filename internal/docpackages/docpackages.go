@@ -80,7 +80,7 @@ func Build(in Options) (Output, error) {
 			if _, exists := byKey[field.Key]; exists {
 				return fail("schema repeats required metadata")
 			}
-			if field.Kind != "text" || !field.Required || field.TranslationPolicy != storage.TranslationShared || field.Conditions != "" || field.Choices != "" || field.ChoiceList || field.TextEditor == "color" || field.EditRoles != "" || field.HideWhenRestricted {
+			if field.Kind != "text" || !field.Required || field.TranslationPolicy != storage.TranslationShared || field.Conditions != "" || field.Choices != "" || field.ChoiceList || field.TextEditor == "color" {
 				return fail("metadata fields must be unrestricted required shared text")
 			}
 			byKey[field.Key] = field

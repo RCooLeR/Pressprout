@@ -337,9 +337,6 @@ func fieldConflicts(base, target []FieldDefinition) []SchemaConflict {
 		field.Label = old.Label
 		// Help text and the edit-screen box are presentation only.
 		field.Instructions, field.Group = old.Instructions, old.Group
-		// Editorial access changes who can work on an occurrence without
-		// changing its immutable value representation.
-		field.EditRoles, field.HideWhenRestricted = old.EditRoles, old.HideWhenRestricted
 		field.EditorTab = old.EditorTab   // Tabs affect presentation only.
 		field.Public = old.Public         // Theme visibility does not change the value contract.
 		field.Searchable = old.Searchable // Public search selection does not change the value contract.

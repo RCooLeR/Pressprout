@@ -42,7 +42,7 @@ func TestDraftCreationHTTPMCPContract(t *testing.T) {
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	typ, hidden, visible := uuid.New(), uuid.New(), uuid.New()
 	must(s.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "draft", Key: "article", Label: "Draft", Fields: []storage.FieldDefinition{
-		{ID: hidden, Key: "hidden", Kind: "text", EditRoles: `["editor"]`, HideWhenRestricted: true}, {ID: visible, Key: "summary", Kind: "text"},
+		{ID: hidden, Key: "hidden", Kind: "text"}, {ID: visible, Key: "summary", Kind: "text"},
 	}}))
 	all := []string{"createDraft"}
 	issued, err := s.CreatePersonalKey(ctx, authority, "Reading targets", storage.PersonalKeyPolicy{Operations: all, Scope: storage.PersonalKeyScope{Locale: "en", TypeID: &typ}, ExpiresAt: time.Now().Add(time.Hour)})
@@ -216,15 +216,11 @@ func TestDraftCreationHTTPMCPContract(t *testing.T) {
 	desk("POST", "/api/v1/content", session.Token, "", cover, 201)
 	key("POST", "/api/v1/content", "", cover, 422)
 	call("createDraft", cover, true)
-	// Native translator field-write checks remain in force for first revisions.
 	password2 := uuid.NewString()
 	_, err = identity.CreateUser(ctx, site, "create-translator", password2, access.Translator, "en", uuid.Nil, false)
 	must(err)
 	translator, err := identity.SignIn(ctx, site, "create-translator", password2)
 	must(err)
-	restricted := clone()
-	restricted["values"] = []storage.FieldValue{{ID: uuid.New(), FieldID: hidden, Kind: "text", State: "scalar", Text: new("secret")}}
-	desk("POST", "/api/v1/content", translator.Token, "", restricted, 403)
 	desk("POST", "/api/v1/content", translator.Token, "", payload, 201)
 	key("GET", "/api/v1/content/"+articles[1].ContentID.String(), "", nil, 401)
 	key("PUT", "/api/v1/content/"+articles[1].ContentID.String(), `"1"`, payload, 401)

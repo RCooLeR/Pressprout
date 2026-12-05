@@ -3,7 +3,6 @@ package storage
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"strings"
 	"sync"
@@ -111,9 +110,7 @@ func TestRemoteMCPSharedDraftContract(t *testing.T) {
 	translator := session(contractSite, "shared-translator", "translator", "en", false)
 	reader := session(contractSite, "shared-reader", "publisher", "", false)
 	hidden, visible := uuid.New(), uuid.New()
-	roles, err := json.Marshal([]string{"editor"})
-	must(err)
-	definition := TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "shared", Key: "article", Label: "Shared article", Fields: []FieldDefinition{{ID: hidden, Key: "hidden", Kind: "text", EditRoles: FieldEditRoles(roles), HideWhenRestricted: true}, {ID: visible, Key: "visible", Kind: "text"}}}
+	definition := TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "shared", Key: "article", Label: "Shared article", Fields: []FieldDefinition{{ID: hidden, Key: "hidden", Kind: "text"}, {ID: visible, Key: "visible", Kind: "text"}}}
 	must(store.ProvisionType(ctx, definition))
 	secret, text := "restricted fixture text", "visible fixture text"
 	draft, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: contractType, ContentID: sharedMCPContent, OwnerID: admin.ActorID, EditorID: admin.ActorID, Locale: "en", Title: "Shared article", Body: []byte("[]"), Values: []FieldValue{{ID: uuid.New(), FieldID: hidden, Kind: "text", State: "scalar", Text: &secret}, {ID: uuid.New(), FieldID: visible, Kind: "text", State: "scalar", Text: &text, Ordinal: 1}}})
@@ -137,8 +134,8 @@ func TestRemoteMCPSharedDraftContract(t *testing.T) {
 	auth := sharedMCPNativeAuthority(t, store, writer, PersonalKeySave)
 	read, err := store.ReadEditorialDraft(ctx, auth, draft.ContentID)
 	must(err)
-	if len(read.Snapshot.Values) != 1 || read.Snapshot.Values[0].FieldID != visible {
-		t.Fatal("native MCP exposed hidden fields")
+	if len(read.Snapshot.Values) != 2 {
+		t.Fatal("native MCP read lost a field value")
 	}
 	_, err = store.ReadEditorialDraft(ctx, auth, other.ContentID)
 	want(err, ErrEditorialCredentials)
@@ -289,14 +286,6 @@ func TestRemoteMCPSharedDraftContract(t *testing.T) {
 	// Active projection schema is pinned by each release, and recomputed on read.
 	current := issueSharedMCPFixture(t, ctx, store, translator, draft.ContentID, config, scope, [32]byte{})
 	currentAuth := sharedMCPNativeAuthority(t, store, current, PersonalKeySave)
-	prepared, err := store.ReadEditorialDraft(ctx, currentAuth, draft.ContentID)
-	must(err)
-	roles, err = json.Marshal([]string{"translator"})
-	must(err)
-	definition.Fields[0].EditRoles = FieldEditRoles(roles)
-	_, err = store.UpdateTypeSchema(ctx, definition, 1)
-	must(err)
-	want(store.FenceEditorialDraftRelease(ctx, prepared.Release), ErrConflict)
 	freshProjection, err := store.ReadEditorialDraft(ctx, currentAuth, draft.ContentID)
 	must(err)
 	if len(freshProjection.Snapshot.Values) != 2 {

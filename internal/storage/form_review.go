@@ -274,7 +274,7 @@ func (s *Store) promoteFormSubmissionTx(ctx context.Context, tx *sql.Tx, site, a
 		return err
 	}
 	snap, err := s.createDraftFrom(ctx, tx, CreateDraftInput{
-		SiteID: site, TypeID: rec.TypeID, OwnerID: actor, EditorID: actor, FieldEditRole: grant.Role,
+		SiteID: site, TypeID: rec.TypeID, OwnerID: actor, EditorID: actor,
 		Locale: locale, Title: in.Title, Slug: in.Slug, Values: values,
 	}, body, nil)
 	if err != nil {

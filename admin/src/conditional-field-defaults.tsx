@@ -5,7 +5,7 @@ import {move} from "./blocks";
 import {translateMessage, useMessages} from "./desk-language";
 import type {DeskLocale} from "./desk-language";
 import {editorDefaultProblem, FieldDefaultEditor, initialEditorDefault} from "./field-default";
-import {fieldRoot} from "./field-permissions";
+import {fieldRoot} from "./field-values";
 import {defineMessages} from "./desk-language-packs";
 
 const messages = defineMessages("conditional-field-defaults", [

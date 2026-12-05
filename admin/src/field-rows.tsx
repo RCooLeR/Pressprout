@@ -9,13 +9,13 @@ import type {Field} from "./api";
 import {newID} from "./blocks";
 import {useMessages} from "./desk-language";
 import {fieldMessages, fillFieldMessage} from "./custom-field-messages";
-import type {FieldValue as Value} from "./field-permissions";
+import type {FieldValue as Value} from "./field-values";
 import {LayoutDrawing} from "./features/types/builder/field-icons";
 
 /** A row the parent has not made yet: a copy of another row, or a module of a layout. */
 export type RowDraft = Value & {copyOf?: string; layoutID?: string};
 
-export interface LayoutOption {field: Field; count: number; visible: boolean; editable: boolean;}
+export interface LayoutOption {field: Field; count: number; visible: boolean;}
 
 export const atLayoutMaximum = (option: LayoutOption) => !!option.field.layout_max_rows && option.count >= option.field.layout_max_rows;
 
@@ -32,7 +32,6 @@ export interface ContainerRowsProps {
   summary: (row: Value) => string | undefined;
   renderRow: (row: Value) => ReactNode;
   /** Whether the reader's role keeps the row from being removed. */
-  locked: (row: Value) => boolean;
   /** The id the row's fields take, so a link elsewhere can focus them. */
   rowAnchor?: (row: Value) => string | undefined;
   /** Called with the rows in their new order, including drafts for new rows. */
@@ -41,7 +40,7 @@ export interface ContainerRowsProps {
   newRow: () => RowDraft;
 }
 
-export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf, summary, renderRow, rowAnchor, locked, apply, newRow}: ContainerRowsProps) {
+export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf, summary, renderRow, rowAnchor, apply, newRow}: ContainerRowsProps) {
   const t = useMessages(fieldMessages);
   const label = field.label || field.key;
   const flexible = !!layouts;
@@ -60,7 +59,6 @@ export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf
         return layout ? layout.label || layout.key : fillFieldMessage(t("{label} · Row {number}"), {label, number: String(index + 1)});
       }}
       rowSummary={row => summary(row)}
-      removeBlockedReason={row => locked(row) ? t("Your role cannot remove this row because it may contain restricted fields.") : undefined}
       onChange={next => apply(next as RowDraft[])}
       duplicateRow={row => ({...row, value_id: newID(), copyOf: row.value_id} as RowDraft)}
       createRow={flexible ? undefined : newRow}
@@ -89,7 +87,7 @@ function AddModule({layouts, label, compact, position, disabled, buttonLabel, on
   const t = useMessages(fieldMessages);
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
-  const available = layouts.filter(option => option.visible && option.editable);
+  const available = layouts.filter(option => option.visible);
   const options = available.map(option => ({
     value: option.field.id, label: option.field.label || option.field.key,
     description: atLayoutMaximum(option)

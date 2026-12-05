@@ -126,13 +126,11 @@ func TestPreviousReleaseUpgradeContract(t *testing.T) {
 	run(previous, "demo", "--locale", "uk")
 	en, uk := uuid.MustParse("019ac000-0000-7000-8000-000000000005"), uuid.MustParse("019ac000-0000-7000-8000-000000000006")
 	var checkLegacyGrant func(*storage.Store, int64)
-	var editorSession, readingSession, fieldAdminSession, searchAdminSession string
+	var editorSession, readingSession, searchAdminSession string
 	if from >= 150 {
 		var token *string
 		if (sameSchema && from >= 153) || legacyImageDescriptionUpgrade {
 			token = &editorSession
-		} else if from == 177 && !sameSchema {
-			token = &fieldAdminSession
 		} else if (from == 178 || from == 179 || from == 181) && !sameSchema {
 			token = &searchAdminSession
 		} else if (from == 163 || from == 164 || from == 167 || from == 173 || from == 174 || from == 176) && !sameSchema {
@@ -183,10 +181,6 @@ func TestPreviousReleaseUpgradeContract(t *testing.T) {
 	var checkFlexiblePreview func(string)
 	if from == 176 && !sameSchema {
 		checkFlexiblePreview = seedPreviousReleaseFlexiblePreview(t, previous, engine, credential, host, actor, readingSession, run, write)
-	}
-	var checkFieldPolicies func(string)
-	if from == 177 && !sameSchema {
-		checkFieldPolicies = seedPreviousReleaseFieldPolicies(t, previous, engine, dsn, credential, host, actor, uk, fieldAdminSession, run, write)
 	}
 	var checkExcerptSearch func(string)
 	if from == 178 && !sameSchema {
@@ -373,9 +367,6 @@ func TestPreviousReleaseUpgradeContract(t *testing.T) {
 	}
 	if checkFlexiblePreview != nil {
 		checkFlexiblePreview(current)
-	}
-	if checkFieldPolicies != nil {
-		checkFieldPolicies(current)
 	}
 	if checkExcerptSearch != nil {
 		checkExcerptSearch(current)

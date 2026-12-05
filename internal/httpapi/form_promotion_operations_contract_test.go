@@ -151,7 +151,7 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 	typ, field, protectedType, secret := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	definition := storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "forms", Key: "promotion", Label: "Promotion", Fields: []storage.FieldDefinition{{ID: field, Key: "count", Label: "Count", Kind: "integer", Required: true}}}
 	must(s.ProvisionType(ctx, definition))
-	protectedDefinition := storage.TypeDefinition{SiteID: site, TypeID: protectedType, Namespace: "forms", Key: "protected", Label: "Protected", Fields: []storage.FieldDefinition{{ID: secret, Key: "secret", Label: "Secret", Kind: "text", EditRoles: `["admin"]`, HideWhenRestricted: true}}}
+	protectedDefinition := storage.TypeDefinition{SiteID: site, TypeID: protectedType, Namespace: "forms", Key: "protected", Label: "Protected", Fields: []storage.FieldDefinition{{ID: secret, Key: "secret", Label: "Secret", Kind: "text"}}}
 	must(s.ProvisionType(ctx, protectedDefinition))
 	submit := func(key, locale string, kind uuid.UUID) uuid.UUID {
 		t.Helper()
@@ -260,13 +260,6 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 	editorDigest, e := sessionDigest(editorSession.Token)
 	must(e)
 	editorAuthority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: editor, SessionDigest: editorDigest, ExpectedEpoch: epoch}
-	blocked := submit("protected", "en", protectedType)
-	desk("POST", path("protected", blocked), editorSession.Token, "", input, 403)
-	review, e := s.ReviewFormSubmission(ctx, site, actor, "protected", blocked)
-	must(e)
-	if review.ContentID != nil {
-		t.Fatal("protected receipt linked a draft")
-	}
 	issued, e = s.CreatePersonalKey(ctx, editorAuthority, "Account locale", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)})
 	must(e)
 	key("POST", path("french", fr), "", input, 404)

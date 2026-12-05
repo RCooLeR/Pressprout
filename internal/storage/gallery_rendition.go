@@ -55,17 +55,16 @@ func (s *Store) PreviewGalleryRendition(ctx context.Context, site uuid.UUID, dig
 	defer tx.Rollback()
 	var object, rowID uuid.NullUUID
 	var fieldID uuid.UUID
-	var hasFieldRoles bool
 	item := PublishedItem{SiteID: site}
 	var retained, active int64
 	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,u.user_id,u.locale,u.object_id,`+effectiveRole+`,
-		p.flexible_row_id,i.type_id,a.revision,a.schema_version,t.active_schema_version,g.field_id,policy.has_editorial_field_roles,
+		p.flexible_row_id,i.type_id,a.revision,a.schema_version,t.active_schema_version,g.field_id,
 		f.checksum,f.byte_length,f.width,f.height `+previewGrantFrom+galleryDeliveryJoins+`
-		JOIN schema_versions policy ON policy.type_id=t.type_id AND policy.schema_version=t.active_schema_version `+
+ `+
 		previewGrantScope+` AND g.version_id=? LIMIT 1`),
 		s.id(site), digest[:], now.UTC(), now.UTC(), s.id(version)).
 		Scan(&result.ContentID, &result.Locale, &result.User.UserID, &result.User.Locale, &object,
-			&result.User.Role, &result.User.Capabilities, &rowID, &item.TypeID, &item.Revision, &retained, &active, &fieldID, &hasFieldRoles,
+			&result.User.Role, &result.User.Capabilities, &rowID, &item.TypeID, &item.Revision, &retained, &active, &fieldID,
 			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewFeaturedAsset{}, ErrNotFound
@@ -75,11 +74,8 @@ func (s *Store) PreviewGalleryRendition(ctx context.Context, site uuid.UUID, dig
 	}
 	item.ContentID, item.Locale = result.ContentID, result.Locale
 	allowed := true
-	switch {
-	case rowID.Valid:
-		allowed, err = s.flexiblePreviewGalleryMember(ctx, tx, item, retained, active, rowID.UUID, version, result.User.Role)
-	case hasFieldRoles && result.User.Role != "admin":
-		allowed, err = s.previewGalleryFieldAllowed(ctx, tx, item, retained, active, version, fieldID, result.User.Role)
+	if rowID.Valid {
+		allowed, err = s.flexiblePreviewGalleryMember(ctx, tx, item, retained, active, rowID.UUID, version)
 	}
 	if err != nil {
 		return PreviewFeaturedAsset{}, err
@@ -89,38 +85,6 @@ func (s *Store) PreviewGalleryRendition(ctx context.Context, site uuid.UUID, dig
 	}
 	result.User.ObjectID = object.UUID
 	return result, tx.Commit()
-}
-
-func (s *Store) previewGalleryFieldAllowed(ctx context.Context, tx *sql.Tx, item PublishedItem, retained, active int64, version, firstField uuid.UUID, role string) (bool, error) {
-	current, err := s.retainedSchema(ctx, tx, item.TypeID, active)
-	if err != nil {
-		return false, err
-	}
-	hidden := HiddenEditorialFields(current, role)
-	if !hidden[firstField] {
-		return true, nil
-	}
-	// The same version can also be present in an allowed gallery. Use the
-	// indexed selection rows to check memberships without loading the draft.
-	rows, err := tx.QueryContext(ctx, s.bind(`SELECT DISTINCT g.field_id FROM revision_gallery_images g
-		JOIN schema_gallery_fields retained ON retained.type_id=? AND retained.schema_version=? AND retained.field_id=g.field_id
-		JOIN schema_gallery_fields active ON active.type_id=? AND active.schema_version=? AND active.field_id=g.field_id
-		WHERE g.content_id=? AND g.revision=? AND g.site_id=? AND g.version_id=?`),
-		s.id(item.TypeID), retained, s.id(item.TypeID), active, s.id(item.ContentID), item.Revision, s.id(item.SiteID), s.id(version))
-	if err != nil {
-		return false, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return false, err
-		}
-		if !hidden[id] {
-			return true, nil
-		}
-	}
-	return false, rows.Err()
 }
 
 // A version can occur in many rows or fields. Resolve each approved image

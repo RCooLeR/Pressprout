@@ -288,17 +288,13 @@ func (s *Store) ExpiringEditorialMediaRights(ctx context.Context, in MediaRights
 	if err := s.checkReferenceUsageReady(ctx, tx, scope.SiteID); err != nil {
 		return nil, err
 	}
-	fields, fieldArgs, err := s.referenceFieldVisibility(ctx, tx, scope)
-	if err != nil {
-		return nil, err
-	}
 
 	const shared = ` AND (SELECT 1 FROM private_file_versions v
 		WHERE v.site_id=r.site_id AND v.version_id=r.version_id AND v.editorial=TRUE) IS NOT NULL`
 	from := "media_rights r"
 	if scope.ContentID == uuid.Nil {
 		// Read candidates in expiry-index order for site and locale grants.
-		visible, scopeArgs := s.referenceUsageVisibility(scope, selected, fields, fieldArgs)
+		visible, scopeArgs := s.referenceUsageVisibility(scope, selected)
 		filter += ` AND (SELECT 1 FROM revision_reference_uses u
 			WHERE u.site_id=r.site_id AND u.target_kind='media' AND u.target_id=r.version_id` +
 			visible + " LIMIT 1) IS NOT NULL"
@@ -310,10 +306,10 @@ func (s *Store) ExpiringEditorialMediaRights(ctx context.Context, in MediaRights
 		uses := "SELECT DISTINCT u.site_id,u.target_id FROM " + referenceUsageActiveItem +
 			` JOIN revision_reference_uses u ON u.site_id=i.site_id AND u.content_id=i.content_id` + selected +
 			` WHERE i.site_id=? AND i.content_id=? AND i.trashed=FALSE AND u.target_kind='media'
-			AND u.occurrence_path NOT LIKE 'sections/%'` + itemScope + fields
+			AND u.occurrence_path NOT LIKE 'sections/%'` + itemScope
 		from = "(" + uses + ") used JOIN media_rights r ON r.site_id=used.site_id AND r.version_id=used.target_id"
 		usesArgs := append([]any{s.id(scope.SiteID), s.id(scope.ContentID)}, scopeArgs...)
-		args = append(append(usesArgs, fieldArgs...), args...)
+		args = append(usesArgs, args...)
 	}
 	// Hydrate display names after the selected page has been limited.
 	page := "SELECT r.site_id,r.version_id,r.territory,r.expires_at FROM " + from + filter + shared + rightsExpiryOrder

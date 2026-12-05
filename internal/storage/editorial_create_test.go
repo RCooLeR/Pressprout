@@ -49,7 +49,7 @@ func TestDraftCreationAuthorityContract(t *testing.T) {
 	operator, writer, objectOwner := session(admin), session(editor), session(scoped)
 	hidden, visible, reference := uuid.New(), uuid.New(), uuid.New()
 	must(store.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "drafts", Key: "article", Label: "Drafts", Fields: []FieldDefinition{
-		{ID: hidden, Key: "hidden", Kind: "text", EditRoles: `["editor"]`, HideWhenRestricted: true},
+		{ID: hidden, Key: "hidden", Kind: "text"},
 		{ID: visible, Key: "summary", Kind: "text"}, {ID: reference, Key: "article", Kind: "reference", ReferenceEditor: "article"},
 	}}))
 	otherType := uuid.New()
@@ -84,10 +84,6 @@ func TestDraftCreationAuthorityContract(t *testing.T) {
 		_, err = store.CreateEditorialDraft(ctx, key, change)
 		want(err, ErrForbidden)
 	}
-	bad := input
-	bad.Values = []FieldValue{{ID: uuid.New(), FieldID: hidden, Kind: "text", State: "scalar", Text: &text}}
-	_, err = store.CreateEditorialDraft(ctx, key, bad)
-	want(err, ErrForbidden)
 	for _, targetType := range []uuid.UUID{contractType, otherType} {
 		target, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: targetType, OwnerID: admin, EditorID: admin, Locale: "en", Body: []byte(`[]`)})
 		must(err)
@@ -162,19 +158,16 @@ func TestDraftCreationAuthorityContract(t *testing.T) {
 	if err = store.FenceDraftCreationRelease(ctx, customCreated.Release); err == nil {
 		t.Fatal("changed custom capabilities released old projection")
 	}
-	// A new active field policy invalidates a receipt prepared under the old one.
+	// A new active schema invalidates a receipt prepared under the old one.
 	beforeSchema, err := store.CreateEditorialDraft(ctx, OperationAuthority(writer), input)
 	must(err)
 	status, err := store.TypeSchemaStatus(ctx, contractSite, contractType)
 	must(err)
 	changed := status.Definition
-	changed.Fields[1].EditRoles = `["editor"]`
-	changed.Fields[1].HideWhenRestricted = true
+	changed.Fields = append(changed.Fields, FieldDefinition{ID: uuid.New(), Key: "added", Kind: "text"})
 	_, err = store.UpdateTypeSchema(ctx, changed, status.Version)
 	must(err)
 	want(store.FenceDraftCreationRelease(ctx, beforeSchema.Release), ErrConflict)
-	_, err = store.CreateEditorialDraft(ctx, OperationAuthority(writer), input)
-	want(err, ErrForbidden)
 
 }
 

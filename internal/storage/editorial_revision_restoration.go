@@ -136,7 +136,7 @@ func (s *Store) RestoreEditorialRevision(ctx context.Context, a OperationAuthori
 			}
 		}
 		proof := current.Release.operation
-		references := EditorialScope{SiteID: a.SiteID, Locale: proof.grant.Locale, ContentID: proof.grant.ObjectID, FieldRole: proof.grant.Role}
+		references := EditorialScope{SiteID: a.SiteID, Locale: proof.grant.Locale, ContentID: proof.grant.ObjectID}
 		if proof.key.id != uuid.Nil {
 			references.TypeID = proof.key.policy.typ
 			if proof.key.policy.locale != "" {
@@ -150,11 +150,7 @@ func (s *Store) RestoreEditorialRevision(ctx context.Context, a OperationAuthori
 		if proof.oauth.grant.id != uuid.Nil {
 			actor = proof.oauth.grant.actor
 		}
-		snap, err := s.restoreRevisionFrom(ctx, tx, RestoreRevisionInput{Scope: references, ContentID: id, EditorID: actor, Revision: revision, ExpectedVersion: expected, FieldEditRole: proof.grant.Role}, current.Status.TypeID, expected)
-		if err != nil {
-			return err
-		}
-		snap.Values, err = s.visibleEditorialValues(ctx, tx, a.SiteID, snap.TypeID, proof.grant.Role, snap.Values)
+		snap, err := s.restoreRevisionFrom(ctx, tx, RestoreRevisionInput{Scope: references, ContentID: id, EditorID: actor, Revision: revision, ExpectedVersion: expected}, current.Status.TypeID, expected)
 		if err != nil {
 			return err
 		}

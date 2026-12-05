@@ -31,11 +31,8 @@ func resolveACFClones(selected, full acfCatalog) (acfCatalog, cloneReview, error
 		active: map[string]bool{}, remaining: 10000}
 	for _, group := range full.groups {
 		r.groups[group.Key] = append(r.groups[group.Key], group)
-		var scratch ACFCompilation
-		permitted := scratch.compileACFPermissions(group.Permissions, group.Path) == 0 &&
-			scratch.compileACFEGroupPermissions(group.ACFE, group.Path) == 0
 		for _, field := range group.Fields {
-			if strings.HasPrefix(field.Key, "field_") && permitted {
+			if strings.HasPrefix(field.Key, "field_") {
 				r.allowed[field.Key] = true
 			}
 		}
@@ -154,18 +151,13 @@ func (r *cloneResolver) clone(field ACFField, namespace uuid.UUID, site string, 
 				return nil, cloneTargetReason(len(match))
 			}
 			if !r.allowed[target] {
-				return nil, "nested_or_restricted_target"
+				return nil, "nested_target"
 			}
 			selected = append(selected, match[0])
 		case strings.HasPrefix(target, "group_"):
 			match := r.groups[target]
 			if len(match) != 1 {
 				return nil, cloneTargetReason(len(match))
-			}
-			var scratch ACFCompilation
-			if scratch.compileACFPermissions(match[0].Permissions, match[0].Path) != 0 ||
-				scratch.compileACFEGroupPermissions(match[0].ACFE, match[0].Path) != 0 {
-				return nil, "restricted_target_group"
 			}
 			selected = append(selected, match[0].Fields...)
 		default:

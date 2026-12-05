@@ -38,7 +38,7 @@ func (s *Store) lockSEORead(ctx context.Context, tx *sql.Tx, a OperationAuthorit
 	if !AllowsPerCallOperation(grant, op) {
 		return SEOReadAccess{}, time.Time{}, ErrForbidden
 	}
-	result := SEOReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale, ContentID: grant.ObjectID, FieldRole: grant.Role}, ActorID: a.ActorID}
+	result := SEOReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale, ContentID: grant.ObjectID}, ActorID: a.ActorID}
 	if a.Kind == EditorialOAuth {
 		result.ActorID = oauth.grant.actor
 	}

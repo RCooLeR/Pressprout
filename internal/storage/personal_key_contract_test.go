@@ -3,7 +3,6 @@ package storage
 import (
 	"crypto/sha256"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -49,10 +48,8 @@ func TestPersonalKeyContract(t *testing.T) {
 	editor, owner := user(contractSite, "key-editor", "translator", false)
 	_, other := user(contractSite, "key-other", "editor", false)
 	hidden, articleField, imageField := uuid.New(), uuid.New(), uuid.New()
-	roles, err := json.Marshal([]string{"editor"})
-	must(err)
 	definition := TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "keys", Key: "article", Label: "Article", Fields: []FieldDefinition{
-		{ID: hidden, Key: "hidden", Kind: "text", EditRoles: FieldEditRoles(roles), HideWhenRestricted: true},
+		{ID: hidden, Key: "hidden", Kind: "text"},
 		{ID: articleField, Key: "related", Kind: "reference", ReferenceEditor: "article"},
 		{ID: imageField, Key: "image", Kind: "reference", ReferenceEditor: "image"},
 	}}
@@ -94,8 +91,8 @@ func TestPersonalKeyContract(t *testing.T) {
 	key := authority(issued, PersonalKeyArticle)
 	read, err := store.ReadEditorialDraft(ctx, key, draft.ContentID)
 	must(err)
-	if len(read.Snapshot.Values) != 2 {
-		t.Fatal("key leaked restricted field")
+	if len(read.Snapshot.Values) != 3 {
+		t.Fatal("key read lost a field value")
 	}
 	must(store.FenceEditorialDraftRelease(ctx, read.Release))
 	must(store.RecordPersonalKeyUse(ctx, read.Release))
@@ -154,12 +151,6 @@ func TestPersonalKeyContract(t *testing.T) {
 	if len(original.Values) != 3 {
 		t.Fatal("hidden retained field lost")
 	}
-	roles, err = json.Marshal([]string{"translator"})
-	must(err)
-	definition.Fields[0].EditRoles = FieldEditRoles(roles)
-	_, err = store.UpdateTypeSchema(ctx, definition, 1)
-	must(err)
-	want(store.FenceEditorialDraftRelease(ctx, saved.Release), ErrConflict)
 	// Type-only scopes independently restrict new targets, and an operator-owned
 	// key cannot inherit private-media selection from the operator role.
 	typePolicy := policy

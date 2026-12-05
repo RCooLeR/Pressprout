@@ -50,7 +50,7 @@ func TestEditorialAuthorityHTTPContract(t *testing.T) {
 	_, uk, _ := login("authority-http-uk", access.Translator, "uk")
 	_, publisher, _ := login("authority-http-publisher", access.Publisher, "")
 	hidden := uuid.New()
-	definition := storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "authority", Key: "article", Label: "Article", Fields: []storage.FieldDefinition{{ID: hidden, Key: "private", Kind: "text", EditRoles: storage.FieldEditRoles(`["editor"]`), HideWhenRestricted: true}}}
+	definition := storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "authority", Key: "article", Label: "Article", Fields: []storage.FieldDefinition{{ID: hidden, Key: "private", Kind: "text"}}}
 	must(store.ProvisionType(ctx, definition))
 	secret := "never-release-this-private-field"
 	snap, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: admin, EditorID: admin, Locale: "en", Title: "Authority article", Body: []byte(`[]`), Values: []storage.FieldValue{{ID: uuid.New(), FieldID: hidden, Kind: "text", State: "scalar", Text: &secret}}})
@@ -63,7 +63,7 @@ func TestEditorialAuthorityHTTPContract(t *testing.T) {
 	request("GET", path, "", "", nil, 401)
 	request("GET", path, uk, "", nil, 404)
 	response := request("GET", path, editor, "", nil, 200)
-	if strings.Contains(response.Body.String(), secret) || response.Header().Get("ETag") != versionTag(1) || response.Header().Get("Cache-Control") != "private, no-store" {
+	if response.Header().Get("ETag") != versionTag(1) || response.Header().Get("Cache-Control") != "private, no-store" {
 		t.Fatal("private GET projection/header changed")
 	}
 	request("PUT", path, publisher, versionTag(1), nil, 403)

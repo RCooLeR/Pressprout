@@ -12,13 +12,13 @@ import (
 	"pressprout/internal/content"
 )
 
-func (s *Store) validateFlexiblePreviewRow(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64, rowID uuid.UUID, role string) error {
-	_, err := s.flexiblePreviewSelection(ctx, tx, item, schemaVersion, policyVersion, rowID, role)
+func (s *Store) validateFlexiblePreviewRow(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64, rowID uuid.UUID) error {
+	_, err := s.flexiblePreviewSelection(ctx, tx, item, schemaVersion, policyVersion, rowID)
 	return err
 }
 
-func (s *Store) loadFlexiblePreviewRow(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64, rowID uuid.UUID, role string) (*content.FlexibleRow, error) {
-	selected, err := s.flexiblePreviewSelection(ctx, tx, item, schemaVersion, policyVersion, rowID, role)
+func (s *Store) loadFlexiblePreviewRow(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64, rowID uuid.UUID) (*content.FlexibleRow, error) {
+	selected, err := s.flexiblePreviewSelection(ctx, tx, item, schemaVersion, policyVersion, rowID)
 	if err != nil {
 		return nil, err
 	}
@@ -55,8 +55,8 @@ func (s *Store) loadFlexiblePreviewRow(ctx context.Context, tx *sql.Tx, item Pub
 	}, nil
 }
 
-func (s *Store) flexiblePreviewGalleryMember(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64, rowID, version uuid.UUID, role string) (bool, error) {
-	selected, err := s.flexiblePreviewSelection(ctx, tx, item, schemaVersion, policyVersion, rowID, role)
+func (s *Store) flexiblePreviewGalleryMember(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64, rowID, version uuid.UUID) (bool, error) {
+	selected, err := s.flexiblePreviewSelection(ctx, tx, item, schemaVersion, policyVersion, rowID)
 	if err != nil {
 		return false, err
 	}
@@ -101,7 +101,7 @@ func (selected flexiblePreviewSelection) descendants() iter.Seq[FieldValue] {
 	}
 }
 
-func (s *Store) flexiblePreviewSelection(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64, rowID uuid.UUID, role string) (flexiblePreviewSelection, error) {
+func (s *Store) flexiblePreviewSelection(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64, rowID uuid.UUID) (flexiblePreviewSelection, error) {
 	if rowID == uuid.Nil {
 		return flexiblePreviewSelection{}, ErrNotFound
 	}
@@ -109,7 +109,7 @@ func (s *Store) flexiblePreviewSelection(ctx context.Context, tx *sql.Tx, item P
 	if err != nil {
 		return flexiblePreviewSelection{}, err
 	}
-	visible, hidden := previewThemeFields(retained, active, role)
+	visible := visibleThemeFields(retained, active)
 	values, err := s.revisionThemeValues(ctx, tx, item, retained, "flexible_preview_fields")
 	if errors.Is(err, sql.ErrNoRows) || errors.Is(err, ErrInvalid) {
 		return flexiblePreviewSelection{}, ErrNotFound
@@ -118,7 +118,6 @@ func (s *Store) flexiblePreviewSelection(ctx context.Context, tx *sql.Tx, item P
 		return flexiblePreviewSelection{}, err
 	}
 	layouts := visibleFlexibleLayouts(visible, active)
-	values = omitHiddenFlexibleRows(values, visible, hidden)
 	layout, remaining := flexiblePreviewLayout(values, layouts, rowID)
 	if layout.ID == uuid.Nil {
 		return flexiblePreviewSelection{}, ErrNotFound

@@ -8,16 +8,16 @@ import (
 	"pressprout/internal/storage"
 )
 
-func TestMalformedACFEGroupSettingsPreserveRestriction(t *testing.T) {
-	var compiled ACFCompilation
-	for _, raw := range []string{`{}`, "[\n ]", `null`, `false`, `""`} {
-		if got := compiled.compileACFEGroupPermissions([]byte(raw), "groups[0]"); got != 0 {
-			t.Fatalf("empty group settings %q produced a restriction", raw)
+func TestACFEGroupSettingsReportRestrictions(t *testing.T) {
+	for _, raw := range []string{`{}`, "[\n ]", `null`, `false`, `""`, `{"permissions":[]}`} {
+		if acfeGroupRestricted([]byte(raw)) {
+			t.Fatalf("empty group settings %q reported a restriction", raw)
 		}
 	}
-	if got := compiled.compileACFEGroupPermissions([]byte(`[{"permissions":["editor"]}]`), "groups[0]"); got != acfAdmin ||
-		compiled.Review.RoleRestrictionsForReview != 1 {
-		t.Fatal("malformed group settings widened access or omitted review")
+	for _, raw := range []string{`{"permissions":["editor"]}`, `[{"permissions":["editor"]}]`} {
+		if !acfeGroupRestricted([]byte(raw)) {
+			t.Fatalf("restricting or unreadable group settings %q went unreported", raw)
+		}
 	}
 }
 
@@ -54,25 +54,21 @@ func TestCompileACFEditorialPermissions(t *testing.T) {
 	for _, field := range compiled.Definition.Fields {
 		fields[field.Key] = field
 	}
-	for key, want := range map[string]storage.FieldEditRoles{
-		"open": "", "empty": "", "roles": `["admin","editor"]`, "unknown": `["admin"]`, "malformed": `["admin"]`,
-		"flex": "", "detail": "", "nested": `["editor"]`, "grouped": `["editor"]`, "inherited": "", "stricter": `["admin"]`, "legacy": `["admin"]`,
-	} {
-		got, exists := fields[key]
-		if !exists || got.EditRoles != want || got.HideWhenRestricted != (want != "") {
-			t.Errorf("%s edit roles = %s, hidden = %t, present = %t", key, got.EditRoles, got.HideWhenRestricted, exists)
+	// Restricted fields are imported for every editor, and each restriction is
+	// reported as presentation that did not transfer.
+	for _, key := range []string{"open", "empty", "roles", "unknown", "malformed", "flex", "detail", "nested", "grouped", "inherited", "stricter", "legacy"} {
+		if _, exists := fields[key]; !exists {
+			t.Errorf("%s was not imported", key)
 		}
 	}
-	hidden := storage.HiddenEditorialFields(compiled.Definition.Fields, "publisher")
-	if !hidden[fields["inherited"].ID] || hidden[fields["open"].ID] {
-		t.Fatalf("imported group permissions were not inherited: %v", hidden)
-	}
-	if compiled.Review.RoleRestrictedFields != 7 || compiled.Review.RoleRestrictionsForReview != 4 {
-		t.Fatalf("unexpected permission review: %+v", compiled.Review)
-	}
+	reported := 0
 	for _, issue := range compiled.Issues {
-		if issue.Category != "unresolved_field_permissions" || strings.Contains(issue.Path+issue.Reason, "private_role") {
+		if issue.Category != "presentation_not_transferred" || issue.Reason != "field_permissions" || strings.Contains(issue.Path, "private_role") {
 			t.Errorf("unexpected permission issue: %+v", issue)
 		}
+		reported++
+	}
+	if reported != 7 {
+		t.Fatalf("permission reports = %d, want 7: %+v", reported, compiled.Issues)
 	}
 }

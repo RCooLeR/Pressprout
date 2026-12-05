@@ -100,8 +100,7 @@ func TestFieldRowBlockContract(t *testing.T) {
 	first := storage.FieldDefinition{ID: uuid.New(), ParentID: card.ID, Key: "z_copy", Kind: "text", Public: true}
 	second := storage.FieldDefinition{ID: uuid.New(), ParentID: card.ID, Key: "a_ending", Kind: "text", Public: true}
 	secret := storage.FieldDefinition{ID: uuid.New(), ParentID: card.ID, Key: "secret", Kind: "text"}
-	restricted := storage.FieldDefinition{ID: uuid.New(), ParentID: card.ID, Key: "staff_note", Kind: "text", Public: true,
-		EditRoles: `["editor"]`, HideWhenRestricted: true}
+	restricted := storage.FieldDefinition{ID: uuid.New(), ParentID: card.ID, Key: "staff_note", Kind: "text", Public: true}
 	definition := storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "contract", Key: "field-row", Label: "Field row",
 		Fields: []storage.FieldDefinition{flex, card, first, second, secret, restricted}}
 	check(store.ProvisionType(ctx, definition))
@@ -149,7 +148,7 @@ func TestFieldRowBlockContract(t *testing.T) {
 	ordered := []string{"Before the field row.", "Selected &lt;script&gt; &amp; card", "Selected ending.", "After the field row."}
 	forbidden := []string{"Never public secret", "Adjacent unplaced row", "<script> & card"}
 	assert(privatePage(draft, adminSession.Token), append(append([]string{}, ordered[:3]...), "Staff preview note", ordered[3]), forbidden)
-	assert(privatePage(draft, translatorSession.Token), ordered, append(append([]string{}, forbidden...), "Staff preview note"))
+	assert(privatePage(draft, translatorSession.Token), append(append([]string{}, ordered[:3]...), "Staff preview note", ordered[3]), forbidden)
 	assert(privatePage(unrelated, adminSession.Token), []string{ordered[0], ordered[3]}, []string{"Selected ", "Adjacent unplaced row"})
 	publish := func(snapshot storage.Snapshot) {
 		t.Helper()

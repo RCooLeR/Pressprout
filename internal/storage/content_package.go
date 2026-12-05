@@ -259,14 +259,6 @@ func (s *Store) exportContentPackageEntry(ctx context.Context, tx *sql.Tx, site 
 	if err != nil {
 		return ContentPackageEntry{}, err
 	}
-	active, err := s.promotionRoleSchema(ctx, tx, site, typeID, grant.Role)
-	if err != nil {
-		return ContentPackageEntry{}, err
-	}
-	hidden := HiddenEditorialFields(active, grant.Role)
-	if promotionHasProtectedValues(hidden, snapshot.Values) {
-		return ContentPackageEntry{}, ErrPromotionForbidden
-	}
 	fields, err := s.retainedSchema(ctx, tx, typeID, snapshot.SchemaVersion)
 	if err != nil {
 		return ContentPackageEntry{}, err
@@ -291,9 +283,6 @@ func (s *Store) exportContentPackageEntry(ctx context.Context, tx *sql.Tx, site 
 		if err != nil {
 			return ContentPackageEntry{}, err
 		}
-		if promotionHasProtectedValues(hidden, base.Values) {
-			return ContentPackageEntry{}, ErrPromotionForbidden
-		}
 		if base.SchemaVersion != snapshot.SchemaVersion {
 			return ContentPackageEntry{}, ErrInvalid
 		}
@@ -306,24 +295,6 @@ func (s *Store) exportContentPackageEntry(ctx context.Context, tx *sql.Tx, site 
 	slices.Sort(entry.Dependencies)
 	entry.Dependencies = slices.Compact(entry.Dependencies)
 	return entry, nil
-}
-
-func (s *Store) promotionRoleSchema(ctx context.Context, tx *sql.Tx, site, typ uuid.UUID, role string) ([]FieldDefinition, error) {
-	if role == "admin" {
-		return nil, nil
-	}
-	var raw []byte
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT CASE WHEN v.has_editorial_field_roles THEN v.definition END
-		FROM content_types t JOIN schema_versions v ON v.type_id=t.type_id AND v.schema_version=t.active_schema_version
-		WHERE t.site_id=? AND t.type_id=?`), s.id(site), s.id(typ)).Scan(&raw)
-	if err != nil || len(raw) == 0 {
-		return nil, err
-	}
-	return decodeSchemaDefinition(raw)
-}
-
-func promotionHasProtectedValues(protected map[uuid.UUID]bool, values []FieldValue) bool {
-	return len(protected) != 0 && slices.ContainsFunc(values, func(value FieldValue) bool { return protected[value.FieldID] })
 }
 
 func promotionDependencies(doc ContentPromotionDocument) []string {

@@ -68,7 +68,7 @@ func TestEditorialAuthorityContract(t *testing.T) {
 	scoped := user("authority-scoped", UserGrant{Role: "editor", ObjectID: uuid.New()})
 	secret, visible := uuid.New(), uuid.New()
 	definition := TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "authority", Key: "article", Label: "Article", Fields: []FieldDefinition{
-		{ID: secret, Key: "secret", Kind: "text", EditRoles: FieldEditRoles(`["editor"]`), HideWhenRestricted: true},
+		{ID: secret, Key: "secret", Kind: "text"},
 		{ID: visible, Key: "summary", Kind: "text"},
 	}}
 	must(store.ProvisionType(ctx, definition))
@@ -105,16 +105,17 @@ func TestEditorialAuthorityContract(t *testing.T) {
 	if len(full.Snapshot.Values) != 2 || !full.CanEdit {
 		t.Fatal("authorized projection changed")
 	}
+	// Fields have no permissions of their own: the limited grant reads every value.
 	masked, err := store.ReadEditorialDraft(ctx, limited, draft.ContentID)
 	must(err)
-	if len(masked.Snapshot.Values) != 1 || masked.Snapshot.Values[0].FieldID != visible {
-		t.Fatal("hidden value escaped")
+	if len(masked.Snapshot.Values) != 2 {
+		t.Fatal("limited read lost a field value")
 	}
 	change := EditorialDraftChange{ContentID: draft.ContentID, ExpectedVersion: draft.Version, Title: "Changed", Body: []byte(`[]`), Values: masked.Snapshot.Values}
 	saved, err := store.SaveEditorialDraft(ctx, limited, change)
 	must(err)
-	if saved.Status.Version != 2 || saved.Snapshot.Version != 2 || len(saved.Snapshot.Values) != 1 {
-		t.Fatal("save receipt not projected")
+	if saved.Status.Version != 2 || saved.Snapshot.Version != 2 || len(saved.Snapshot.Values) != 2 {
+		t.Fatal("save receipt lost a field value")
 	}
 	original, err := store.GetRevision(ctx, draft.ContentID, contractType, 2)
 	must(err)
@@ -143,14 +144,14 @@ func TestEditorialAuthorityContract(t *testing.T) {
 	// A schema change after preparation must invalidate the buffered projection.
 	beforeSchema, err := store.ReadEditorialDraft(ctx, owner, draft.ContentID)
 	must(err)
-	definition.Fields[0].EditRoles = FieldEditRoles(`["publisher"]`)
+	definition.Fields = append(definition.Fields, FieldDefinition{ID: uuid.New(), Key: "added", Kind: "text"})
 	_, err = store.UpdateTypeSchema(ctx, definition, 1)
 	must(err)
 	want(store.FenceEditorialDraftRelease(ctx, beforeSchema.Release), ErrConflict)
 	afterSchema, err := store.ReadEditorialDraft(ctx, owner, draft.ContentID)
 	must(err)
-	if len(afterSchema.Snapshot.Values) != 1 {
-		t.Fatal("new field policy not live")
+	if len(afterSchema.Snapshot.Values) != 2 {
+		t.Fatal("schema change lost a field value")
 	}
 	// Complete grant binding includes locale and object, even with the same role name.
 	altered := afterSchema.Release

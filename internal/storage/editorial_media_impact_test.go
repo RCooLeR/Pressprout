@@ -161,38 +161,10 @@ func TestEditorialMediaImpactContract(t *testing.T) {
 	isolatedStatus, err := store.ContentStatus(ctx, site, isolated.ContentID)
 	check(err)
 	definition.Fields[1].Key = "renamed_gallery"
-	definition.Fields[1].EditRoles = `["editor"]`
-	definition.Fields[1].HideWhenRestricted = true
-	definition.Fields[2].EditRoles = `["editor"]`
 	_, err = store.UpdateTypeSchema(ctx, definition, 1)
 	check(err)
-	restricted := scope
-	restricted.FieldRole = "publisher"
-	for _, stage := range []string{"public", "scheduled"} {
-		page := ReferenceUsageQuery{Scope: restricted, Kind: "media", TargetID: old.ID, Stage: stage, Limit: 1}
-		uses, err := store.ReferenceUsage(ctx, page)
-		check(err)
-		if len(uses) != 1 || uses[0].Ordinal != fileUse.Ordinal {
-			t.Fatalf("%s first page did not skip the hidden occurrence: %+v", stage, uses)
-		}
-		page.After = &ReferenceUsageCursor{ContentID: uses[0].ContentID, Revision: uses[0].Revision, Ordinal: uses[0].Ordinal}
-		uses, err = store.ReferenceUsage(ctx, page)
-		check(err)
-		if len(uses) != 1 || uses[0].Section == nil {
-			t.Fatalf("%s second page lost a visible occurrence: %+v", stage, uses)
-		}
-		preview(restricted, input(galleryUse, stage, replacement.ID), ErrNotFound)
-		preview(restricted, input(fileUse, stage, replacement.ID), nil)
-	}
-	allowed := restricted
-	allowed.FieldRole = "editor"
-	preview(allowed, input(galleryUse, "public", replacement.ID), nil)
 	draftChange := ReferenceChange{Kind: "media", TargetID: old.ID, SourceRevision: isolated.Revision, Ordinal: 0, ReplacementID: replacement.ID}
-	_, hiddenPreview, err := store.PlanReferenceChange(ctx, isolatedStatus, restricted, actor, true, draftChange)
-	if !errors.Is(err, ErrNotFound) || hiddenPreview.Location != "" {
-		t.Fatalf("draft planning exposed the hidden reference: %+v, %v", hiddenPreview, err)
-	}
-	_, _, err = store.PlanReferenceChange(ctx, isolatedStatus, allowed, actor, true, draftChange)
+	_, _, err = store.PlanReferenceChange(ctx, isolatedStatus, scope, actor, true, draftChange)
 	check(err)
 
 	_, err = store.SaveMediaVersionRights(ctx, SaveMediaRightsInput{SiteID: site, VersionID: old.ID, ActorID: actor,
@@ -200,14 +172,9 @@ func TestEditorialMediaImpactContract(t *testing.T) {
 	check(err)
 	report := MediaRightsRange{SiteID: site, From: now, To: due.Add(time.Minute), Limit: 1}
 	for _, contentID := range []uuid.UUID{uuid.Nil, isolated.ContentID} {
-		restricted.ContentID = contentID
-		rows, err := store.ExpiringEditorialMediaRights(ctx, report, restricted, "draft")
-		check(err)
-		if len(rows) != 0 {
-			t.Fatalf("rights report included a version referenced only in a hidden field: %+v", rows)
-		}
+		allowed := scope
 		allowed.ContentID = contentID
-		rows, err = store.ExpiringEditorialMediaRights(ctx, report, allowed, "draft")
+		rows, err := store.ExpiringEditorialMediaRights(ctx, report, allowed, "draft")
 		check(err)
 		if len(rows) != 1 || rows[0].VersionID != old.ID {
 			t.Fatalf("rights report lost a version referenced in an allowed field: %+v", rows)

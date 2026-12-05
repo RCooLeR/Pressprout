@@ -84,7 +84,7 @@ func (s *Server) registerHistoryTools(server *mcp.Server, scope storage.Editoria
 		return result, nil
 	})
 	revisionSchema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"revision"}, "properties": map[string]any{"revision": integer(0)}}
-	server.AddTool(&mcp.Tool{Name: "get_article_revision", Description: "Read one retained private revision of the selected article using today's field permissions.", InputSchema: revisionSchema, Annotations: readonly}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	server.AddTool(&mcp.Tool{Name: "get_article_revision", Description: "Read one retained private revision of the selected article.", InputSchema: revisionSchema, Annotations: readonly}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		var input *nativeHistoryRevisionInput
 		if len(req.Params.Arguments) == 0 || jsonv2.Unmarshal(req.Params.Arguments, &input, jsonv2.RejectUnknownMembers(true)) != nil || input == nil || input.Revision < 1 {
 			return toolFailure("Invalid tool arguments."), nil

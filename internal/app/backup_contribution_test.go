@@ -3,6 +3,7 @@ package app
 import (
 	"crypto/sha256"
 	"errors"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -25,9 +26,6 @@ func prepareContributionBackup(t *testing.T, source *storage.Store, site, host, 
 	}
 	field := storage.FieldDefinition{ID: uuid.New(), Key: "observation", Kind: "text", Required: true}
 	layoutFields, layoutValues := flexibleFixtureFields()
-	layoutFields[3].EditRoles = `["editor"]`
-	layoutFields[3].HideWhenRestricted = true
-	contact := layoutFields[3].ID
 	for i := range layoutValues {
 		if layoutValues[i].ParentID == nil {
 			layoutValues[i].Ordinal++ // The original form answer stays at position zero.
@@ -170,10 +168,7 @@ func prepareContributionBackup(t *testing.T, source *storage.Store, site, host, 
 		}
 		before := append(slices.Clone(first.Values), layoutValues...)
 		assertFieldPolicyValues(t, before, saved.Values)
-		visible, err := restored.VisibleEditorialValues(ctx, site, typ.TypeID, string(principal.Role), saved.Values)
-		check("read translated field projection after restore", err)
-		wantVisible := slices.DeleteFunc(slices.Clone(before), func(value storage.FieldValue) bool { return value.FieldID == contact })
-		assertFieldPolicyValues(t, wantVisible, visible)
+		visible := slices.Clone(saved.Values)
 		translated := "Erica lungo il sentiero"
 		for i := range visible {
 			if visible[i].ID == layoutValues[2].ID {
@@ -182,10 +177,27 @@ func prepareContributionBackup(t *testing.T, source *storage.Store, site, host, 
 		}
 		updated, err := restored.SaveDraft(ctx, storage.SaveDraftInput{ContentID: id, TypeID: typ.TypeID,
 			EditorID: principal.UserID, ExpectedVersion: latest.Version, Title: saved.Title, Slug: saved.Slug,
-			Body: saved.Body, Values: visible, FieldEditRole: string(principal.Role)})
+			Body: saved.Body, Values: visible})
 		check("save the translator's visible nested note after restore", err)
 		after := slices.Clone(before)
 		after[1+2].Text = &translated
 		assertFieldPolicyValues(t, after, updated.Values)
+	}
+}
+
+// assertFieldPolicyValues compares values by occurrence ID, including identity, parent and position.
+func assertFieldPolicyValues(t *testing.T, want, actual []storage.FieldValue) {
+	t.Helper()
+	if len(actual) != len(want) {
+		t.Fatalf("got %d field values, want %d", len(actual), len(want))
+	}
+	byID := make(map[uuid.UUID]storage.FieldValue, len(actual))
+	for _, value := range actual {
+		byID[value.ID] = value
+	}
+	for _, expected := range want {
+		if !reflect.DeepEqual(byID[expected.ID], expected) {
+			t.Fatalf("field %s changed its value, identity, parent or position", expected.FieldID)
+		}
 	}
 }

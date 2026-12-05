@@ -135,10 +135,6 @@ func (s *Store) ReadOperationFormSubmission(ctx context.Context, a OperationAuth
 		if err != nil {
 			return err
 		}
-		detail.Values, err = s.visibleEditorialValues(ctx, tx, a.SiteID, rec.TypeID, access.release.grant.Role, detail.Values)
-		if err != nil {
-			return err
-		}
 		if err = s.siteOperationEvent(ctx, tx, release.OperationRelease, "operation_prepared", "prepared"); err != nil {
 			return err
 		}

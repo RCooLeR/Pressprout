@@ -181,7 +181,7 @@ func (s *Store) PasswordArticleRendition(ctx context.Context, authorized Article
 		if err != nil {
 			return FeaturedRendition{}, err
 		}
-		fields, err := s.loadRevisionThemeFields(ctx, tx, item, retained, active, "password_article_gallery_fields", "")
+		fields, err := s.loadRevisionThemeFields(ctx, tx, item, retained, active, "password_article_gallery_fields")
 		if err != nil {
 			return FeaturedRendition{}, err
 		}

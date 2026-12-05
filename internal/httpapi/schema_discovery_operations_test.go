@@ -149,7 +149,7 @@ func TestSchemaDiscoveryHTTPMCPContract(t *testing.T) {
 		t.Fatal("unexpected schema operations")
 	}
 	typeA, typeB, hidden, visible := uuid.New(), uuid.New(), uuid.New(), uuid.New()
-	def := storage.TypeDefinition{SiteID: site, TypeID: typeA, Namespace: "library", Key: "book", Label: "Book", Fields: []storage.FieldDefinition{{ID: hidden, Key: "private_field", Kind: "text", EditRoles: `["admin"]`, HideWhenRestricted: true}, {ID: visible, Key: "summary", Kind: "text"}}}
+	def := storage.TypeDefinition{SiteID: site, TypeID: typeA, Namespace: "library", Key: "book", Label: "Book", Fields: []storage.FieldDefinition{{ID: hidden, Key: "private_field", Kind: "text"}, {ID: visible, Key: "summary", Kind: "text"}}}
 	must(s.ProvisionType(ctx, def))
 	must(s.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typeB, Namespace: "library", Key: "essay", Label: "Essay"}))
 	detail := "/api/v1/types/" + typeA.String()
@@ -220,8 +220,8 @@ func TestSchemaDiscoveryHTTPMCPContract(t *testing.T) {
 	issued = readerKey
 	native = desk("GET", detail, readerSession.Token, "", nil, 200)
 	machine = key("GET", detail, "", nil, 200)
-	if strings.Contains(native.Body.String(), "private_field") || strings.Contains(machine.Body.String(), "private_field") || !strings.Contains(machine.Body.String(), "summary") {
-		t.Fatal("restricted field definition leaked")
+	if !strings.Contains(machine.Body.String(), "summary") {
+		t.Fatal("field definition missing")
 	}
 	must(json.Unmarshal(native.Body.Bytes(), &n))
 	must(json.Unmarshal(machine.Body.Bytes(), &m))
@@ -235,12 +235,11 @@ func TestSchemaDiscoveryHTTPMCPContract(t *testing.T) {
 	must(err)
 	current, err := s.TypeSchemaStatus(ctx, site, typeA)
 	must(err)
-	current.Definition.Fields[1].EditRoles = `["admin"]`
-	current.Definition.Fields[1].HideWhenRestricted = true
+	current.Definition.Fields = append(current.Definition.Fields, storage.FieldDefinition{ID: uuid.New(), Key: "added", Kind: "text"})
 	_, err = s.UpdateTypeSchema(ctx, current.Definition, current.Version)
 	must(err)
 	if _, err = schemaservice.EncodeAndFence(ctx, s, prepared); err == nil {
-		t.Fatal("changed field policy released stale schema")
+		t.Fatal("changed schema released a stale definition")
 	}
 	prepared, err = schemaservice.Read(ctx, s, keyAuthority, typeA)
 	must(err)

@@ -67,8 +67,6 @@ type ACFSchemaReview struct {
 	ChoiceFields               int                `json:"choice_fields_backed"`
 	DynamicChoiceFields        int                `json:"dynamic_choice_fields"`
 	MultipleChoiceFields       int                `json:"multiple_choice_fields"`
-	RoleRestrictedFields       int                `json:"role_restricted_fields,omitempty"`
-	RoleRestrictionsForReview  int                `json:"role_restrictions_for_review,omitempty"`
 	Unsupported                map[string]int     `json:"unsupported_value_types"`
 }
 
@@ -145,9 +143,10 @@ func CompileACFWithOptions(input io.Reader, target storage.TypeDefinition, opts 
 		}}
 	renderedTabs := make(map[string]bool, inventory.declaredTabs)
 	for _, group := range groups {
-		legacy := out.compileACFPermissions(group.Permissions, group.Path)
-		current := out.compileACFEGroupPermissions(group.ACFE, group.Path)
-		if err = out.compileFields(group.Fields, uuid.Nil, group.Key, opts, renderedTabs, legacy.intersect(current)); err != nil {
+		if acfRestricted(group.Permissions) || acfeGroupRestricted(group.ACFE) {
+			out.reportACFPermissions(group.Path)
+		}
+		if err = out.compileFields(group.Fields, uuid.Nil, group.Key, opts, renderedTabs); err != nil {
 			return ACFCompilation{}, err
 		}
 	}
@@ -207,26 +206,19 @@ func activeACFCondition(raw json.RawMessage) bool {
 	return len(b) > 0 && !bytes.Equal(b, []byte("0")) && !bytes.Equal(b, []byte("false")) && !bytes.Equal(b, []byte("null")) && !bytes.Equal(b, []byte("[]"))
 }
 
-func (out *ACFCompilation) compileFields(fields []ACFField, parent uuid.UUID, sourceGroup string, opts ACFCompileOptions, renderedTabs map[string]bool, groupPermissions acfPermissions) error {
+func (out *ACFCompilation) compileFields(fields []ACFField, parent uuid.UUID, sourceGroup string, opts ACFCompileOptions, renderedTabs map[string]bool) error {
 	tabs := acfTabs{typeID: out.Definition.TypeID, sourceGroup: sourceGroup, review: &out.Review, renderedPaths: renderedTabs}
 	for _, source := range fields {
-		permissions := out.compileACFPermissions(source.Permissions, source.Path)
+		if acfRestricted(source.Permissions) {
+			out.reportACFPermissions(source.Path)
+		}
 		switch source.Type {
 		case "tab":
 			out.Review.PresentationFields++
-			if permissions == 0 {
-				tabs.next(source)
-			} else {
-				tabs.current, tabs.groupID = storage.FieldTab{}, uuid.Nil
-				out.reviewACFPermissions(source.Path, "presentation_permissions_require_review")
-			}
+			tabs.next(source)
 			continue
 		case "accordion", "message":
 			out.Review.PresentationFields++
-			if permissions != 0 {
-				out.reviewACFPermissions(source.Path, "presentation_permissions_require_review")
-				continue
-			}
 			if source.Type == "message" {
 				out.compileACFMessage(source, parent, tabs.fieldTab())
 			}
@@ -269,15 +261,6 @@ func (out *ACFCompilation) compileFields(fields []ACFField, parent uuid.UUID, so
 		}
 		f := storage.FieldDefinition{ID: uuid.NewSHA1(out.Definition.TypeID, []byte("acf-field:"+source.Key)), ParentID: parent,
 			Key: source.Name, Label: source.Label, Kind: kind, Required: source.Required && !activeACFCondition(source.ConditionalLogic)}
-		var err error
-		f.EditRoles, err = groupPermissions.intersect(permissions).editRoles()
-		if err != nil {
-			return err
-		}
-		if f.EditRoles != "" {
-			f.HideWhenRestricted = true
-			out.Review.RoleRestrictedFields++
-		}
 		f.EditorTab = tabs.fieldTab()
 		if postObject {
 			f.ReferenceEditor = "article"
@@ -378,7 +361,7 @@ func (out *ACFCompilation) compileFields(fields []ACFField, parent uuid.UUID, so
 			if minRows > 0 || maxRows > 0 {
 				out.Review.LayoutsWithLimits++
 			}
-			if err := out.compileFields(layout.Fields, id, sourceGroup, opts, renderedTabs, 0); err != nil {
+			if err := out.compileFields(layout.Fields, id, sourceGroup, opts, renderedTabs); err != nil {
 				return err
 			}
 		}
@@ -386,7 +369,7 @@ func (out *ACFCompilation) compileFields(fields []ACFField, parent uuid.UUID, so
 			return fmt.Errorf("ambiguous source field at %s", source.Path)
 		}
 		out.Fields[source.Key] = m
-		if err := out.compileFields(source.SubFields, f.ID, sourceGroup, opts, renderedTabs, 0); err != nil {
+		if err := out.compileFields(source.SubFields, f.ID, sourceGroup, opts, renderedTabs); err != nil {
 			return err
 		}
 		if source.Type == "repeater" {
