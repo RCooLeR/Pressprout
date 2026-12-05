@@ -13,7 +13,10 @@ type languagePreference struct {
 
 // NegotiateLocale selects a configured content or interface language. A more
 // specific range controls the quality for that locale, including a zero that
-// excludes it. Across locales the reader's quality and header order win.
+// excludes it. Across locales the reader's quality and header order win, except
+// that "*" only makes unnamed locales acceptable: a locale the reader named
+// with a positive quality beats any locale that matches only the wildcard, so
+// "uk;q=0.6, *" picks Ukrainian rather than whichever unnamed locale is first.
 // Callers supply a deterministic ordering for otherwise equivalent choices.
 func NegotiateLocale(values, supported []string, fallback string) string {
 	preferences := make([]languagePreference, len(supported))
@@ -48,9 +51,13 @@ func NegotiateLocale(values, supported []string, fallback string) string {
 		}
 	}
 	result, best := fallback, languagePreference{}
+	named := func(p languagePreference) bool { return p.specificity > 1 }
 	for i, p := range preferences {
-		if p.quality > 0 && (p.quality > best.quality || p.quality == best.quality &&
-			(p.order < best.order || p.order == best.order && p.specificity > best.specificity)) {
+		if p.quality <= 0 {
+			continue
+		}
+		if best.quality == 0 || named(p) && !named(best) || named(p) == named(best) && (p.quality > best.quality ||
+			p.quality == best.quality && (p.order < best.order || p.order == best.order && p.specificity > best.specificity)) {
 			result, best = supported[i], p
 		}
 	}

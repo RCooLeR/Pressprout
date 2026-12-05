@@ -14,6 +14,8 @@ func TestReadingLanguagePreferences(t *testing.T) {
 		{"zh-Hans", "uk"},
 		{"zh-Hant-HK", "zh-Hant"},
 		{"fr;q=0, uk;q=0, en;q=0, *;q=0.2", "zh-Hant"},
+		{"uk;q=0, fr;q=0.6, *;q=1", "fr"},
+		{"en;q=0, *;q=1, fr-CA;q=0.1", "fr-CA"},
 	} {
 		if got := NegotiateLocale([]string{tc.header}, supported, "uk"); got != tc.want {
 			t.Errorf("%q selected %q, want %q", tc.header, got, tc.want)
