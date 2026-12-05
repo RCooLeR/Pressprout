@@ -943,7 +943,8 @@ async function authorArticleLayout(page, workspace, publicSite, previewSite, slu
     await visible(retained);
     await retained.getByRole("button", {name:`Restore ${title} as draft`, exact:true}).click();
     await visible(page.getByText("Article restored as an unpublished draft.", {exact:true}));
-    assert.equal(await retained.count(), 0);
+    // The notice shows before the list reloads, so wait for the row to leave Trash.
+    await retained.waitFor({state:"detached"});
     await button(page, "Open restored draft").click();
     await visible(field(page, "Title"));
     assert.equal(await field(page, "Title").inputValue(), title);
