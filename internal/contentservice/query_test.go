@@ -83,3 +83,28 @@ func TestNativeContentKeysetModesAndProblems(t *testing.T) {
 		}
 	}
 }
+
+// Malformed and repeated parameters are refused before any storage read.
+func TestNativeContentListRejectsMalformedQueries(t *testing.T) {
+	for _, tc := range []struct {
+		raw      string
+		category string
+	}{{"q=%&locale=uk", "query"}, {"q=some;words&locale=uk", "query"}, {"q=field&q=notes", ""}, {"type_key=resource&type_key=article", ""},
+		{"type_key=", ""}, {"type_key=resource%00", ""}} {
+		_, err := ParseList(tc.raw, false)
+		if tc.category == "" {
+			if !errors.Is(err, storage.ErrInvalid) {
+				t.Fatal(tc.raw, err)
+			}
+			continue
+		}
+		if native, ok := errors.AsType[*QueryError](err); !ok || native.Category != tc.category {
+			t.Fatal(tc.raw, err)
+		}
+	}
+	for _, raw := range []string{"q=+++&locale=uk", "type_key=resource&locale=uk"} {
+		if _, err := ParseList(raw, false); err != nil {
+			t.Fatal(raw, err)
+		}
+	}
+}

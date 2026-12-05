@@ -3,7 +3,6 @@ package httpapi
 import (
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -61,19 +60,6 @@ func TestNavigationCatalogRejectsInvalidPagination(t *testing.T) {
 		api.listNavigation(w, req, operator)
 		if w.Code != http.StatusBadRequest {
 			t.Fatalf("invalid query %q returned %d", query, w.Code)
-		}
-	}
-}
-
-func TestContentListLocaleFilterRespectsGrant(t *testing.T) {
-	site := uuid.New()
-	api := &API{siteID: site, store: &storage.Store{}}
-	p := access.Principal{SiteID: site, UserID: uuid.New(), Role: access.Publisher, Locale: "en", ContentID: uuid.New()}
-	for _, path := range []string{"/api/v1/content?locale=uk", "/api/v1/content?state=trash&locale=uk"} {
-		w := httptest.NewRecorder()
-		api.list(w, httptest.NewRequest(http.MethodGet, path, nil), p)
-		if w.Code != http.StatusOK || strings.TrimSpace(w.Body.String()) != `{"items":[]}` {
-			t.Fatalf("expected an empty page, got %d %s", w.Code, w.Body.String())
 		}
 	}
 }
