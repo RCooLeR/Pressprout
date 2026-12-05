@@ -119,7 +119,14 @@ export function ProductReferencePicker({ value, onChange, articleID, context, di
     requestAnimationFrame(() => toggle.current?.focus());
   }
   return (
-    <div className="ps-reference-picker" role="group" aria-label={t("Product reference")}>
+    // Escape closes the open picker from its toggle as well as from the results, which take
+    // focus only once they arrive.
+    <div className="ps-reference-picker" role="group" aria-label={t("Product reference")} onKeyDown={(event) => {
+      if (open && event.key === "Escape") {
+        event.stopPropagation();
+        close();
+      }
+    }}>
       <p className="ps-reference-selection">
         {selection ? <bdi>{selection.label}</bdi> : t("Product unavailable")}
         {value && (
@@ -140,16 +147,7 @@ export function ProductReferencePicker({ value, onChange, articleID, context, di
         </button>
       )}
       {open && (
-        <div
-          id={panelID}
-          className="ps-reference-search"
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              event.stopPropagation();
-              close();
-            }
-          }}
-        >
+        <div id={panelID} className="ps-reference-search">
           {busy && <p role="status">{t("Loading products…")}</p>}
           {!busy && page && (
             <div ref={choices}>
