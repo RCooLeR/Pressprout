@@ -150,14 +150,14 @@ func TestDraftCreationAuthorityContract(t *testing.T) {
 	must(err)
 	want(store.FenceDraftCreationRelease(ctx, result.Release), ErrNotFound)
 	// Custom edit capabilities preserve the same native create and live-role rules.
-	_, err = store.SetSiteRole(ctx, contractSite, "custom:draft-writer", "Draft writer", []string{"content.read_draft", "content.edit"}, 0)
+	_, err = store.SetSiteRole(ctx, contractSite, "custom:draft-writer", "Draft writer", []string{"content"}, 0)
 	must(err)
 	customActor, err := store.CreateSiteUser(ctx, contractSite, "custom-draft-writer", "fixture-verifier", UserGrant{Role: "custom:draft-writer", Locale: "en"}, false)
 	must(err)
 	custom := session(customActor)
 	customCreated, err := store.CreateEditorialDraft(ctx, OperationAuthority(custom), input)
 	must(err)
-	_, err = store.SetSiteRole(ctx, contractSite, "custom:draft-writer", "Draft reader", []string{"content.read_draft"}, 1)
+	_, err = store.SetSiteRole(ctx, contractSite, "custom:draft-writer", "Draft reader", []string{"seo"}, 1)
 	must(err)
 	if err = store.FenceDraftCreationRelease(ctx, customCreated.Release); err == nil {
 		t.Fatal("changed custom capabilities released old projection")

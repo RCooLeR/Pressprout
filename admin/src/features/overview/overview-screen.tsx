@@ -1,3 +1,4 @@
+import {can} from "../../api";
 import {useMemo} from "react";
 import {ScreenHeader, ScreenOptions, usePostBoxLayout} from "@rcooler/react-admin";
 import type {ContentType, Session} from "../../api";
@@ -36,7 +37,7 @@ export function OverviewScreen({session, types, canCreate, onDirty, onBusy}: {
     {id: "activity", title: t("Activity"), column: 0, render: () => <Activity paths={paths}/>},
     ...canCreate && types.length ? [{id: "draft", title: t("Quick draft"), column: 1,
       render: () => <QuickDraft session={session} types={types} paths={paths} onDirty={onDirty} onBusy={onBusy}/>} satisfies OverviewWidget] : [],
-    ...session.can_operate ? [{id: "health", title: t("Site health"), column: 1,
+    ...can(session, "settings") ? [{id: "health", title: t("Site health"), column: 1,
       render: () => <SiteHealthWidget session={session} paths={paths}/>} satisfies OverviewWidget] : [],
   ];
   const analytics = analyticsWidget(session, t("Analytics"));

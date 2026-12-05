@@ -34,7 +34,7 @@ func remoteScopeAllowsArticle(scope EditorialMCPScope, grant UserGrant, item edi
 	if item.trashed || item.revision < 1 || !grant.Allows("content.read_draft", item.locale, id) {
 		return false
 	}
-	return !(scope.ShareSave || scope.ShareText || scope.ShareSEO || scope.ShareMedia) || grant.Allows("content.edit", item.locale, id)
+	return !(scope.ShareSave || scope.ShareText || scope.ShareSEO || scope.ShareMedia) || grant.Allows("content", item.locale, id)
 }
 
 type RemoteMCPConsentPermissions struct {
@@ -63,7 +63,7 @@ func (s *Store) ReadRemoteMCPConsentPermissions(ctx context.Context, a Editorial
 			return ErrEditorialCredentials
 		}
 		read := grant.Allows("content.read_draft", grant.Locale, grant.ObjectID)
-		edit := grant.Allows("content.edit", grant.Locale, grant.ObjectID)
+		edit := grant.Allows("content", grant.Locale, grant.ObjectID)
 		out = RemoteMCPConsentPermissions{CanFullRead: read, CanHistory: read, CanSave: read && edit, CanShareLegacy: read && edit}
 		return nil
 	})

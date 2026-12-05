@@ -12,9 +12,10 @@ import (
 	"pressprout/internal/storage"
 )
 
-// Custom role editing and the account audit for site-wide operators. Built-in
-// roles are fixed: only custom:<name> roles are written here, and no custom role
-// can carry site.operate, so the Administrator role always manages users.
+// Custom role editing and the account audit for holders of the users
+// capability. Built-in roles are fixed: only custom:<name> roles are written
+// here, and only within the capabilities the actor holds unless the actor is
+// an administrator.
 
 type roleWriteInput struct {
 	Label        string   `json:"label"`

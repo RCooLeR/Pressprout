@@ -17,8 +17,8 @@ func (a *API) articleRedirects(w http.ResponseWriter, r *http.Request, p access.
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Publish, state.Locale, state.ContentID) {
-		problem(w, http.StatusForbidden, "forbidden", "Managing redirects requires publication access.")
+	if !p.Allows(access.SEO, state.Locale, state.ContentID) {
+		problem(w, http.StatusForbidden, "forbidden", "Managing redirects requires the SEO capability.")
 		return
 	}
 	locale := articleRedirectLocale(p, state.Locale)
@@ -74,7 +74,7 @@ func (a *API) articleRedirects(w http.ResponseWriter, r *http.Request, p access.
 }
 
 func articleRedirectLocale(p access.Principal, locale string) string {
-	if p.Allows(access.Operate, "", uuid.Nil) {
+	if p.Allows(access.SEO, "", uuid.Nil) {
 		return ""
 	}
 	return locale

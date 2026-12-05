@@ -22,8 +22,8 @@ async function load() {
   return module;
 }
 
-const operator = {username: "operator", role: "admin", can_edit: true, can_publish: true, can_operate: true, public_origin: ""};
-const translator = {username: "olena", role: "translator", locale: "uk", can_edit: true, can_publish: false, can_operate: false, public_origin: ""};
+const operator = {username: "operator", role: "admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],   public_origin: ""};
+const translator = {username: "olena", role: "translator", locale: "uk", capabilities:["content"],   public_origin: ""};
 const article = "50000000-0000-4000-8000-000000000001";
 
 test("grants are trimmed, administrators hold the whole site and scope problems are found early", async () => {

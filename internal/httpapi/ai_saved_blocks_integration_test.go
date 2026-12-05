@@ -58,7 +58,7 @@ func newSavedBlocksFixture(t *testing.T, assistant TextAssistant) *savedBlocksFi
 	editorID, token := create("draft-translator", access.Translator, "uk")
 	f.editor = token
 	_, f.otherLocale = create("english-translator", access.Translator, "en")
-	_, f.denied = create("copy-editor", access.Editor, "")
+	_, f.denied = create("publisher", access.Publisher, "")
 	f.body = json.RawMessage(`{"format":"pressprout.blocks","version":1,"blocks":[{
 		"id":"` + f.rich + `","type":"core.rich-text","version":1,
 		"attrs":{"document":{"type":"doc","content":[{"type":"paragraph","content":[
@@ -75,7 +75,7 @@ func newSavedBlocksFixture(t *testing.T, assistant TextAssistant) *savedBlocksFi
 	f.path, f.tag = "/api/v1/content/"+f.draft.ContentID.String(), versionTag(f.draft.Version)
 	origin, _ := url.Parse("https://desk.example")
 	public, _ := url.Parse("https://public.example")
-	f.config = Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: public, TextAssistant: assistant, AssistantRoles: []string{"translator"}}
+	f.config = Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: public, TextAssistant: assistant}
 	f.api, err = New(f.config)
 	if err != nil {
 		t.Fatal(err)

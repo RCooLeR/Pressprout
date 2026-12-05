@@ -27,24 +27,9 @@ func (a *API) registerAnalytics() {
 	a.mux.HandleFunc("PUT /api/v1/analytics/settings", a.auth(a.analyticsSettings))
 }
 
-// canViewAnalytics reports whether a principal may read site statistics:
-// operators, and editors and publishers (or a custom role that edits or
-// publishes) whose grant covers the whole site.
+// canViewAnalytics reports whether a principal may read site statistics.
 func canViewAnalytics(p access.Principal) bool {
-	if p.Allows(access.Operate, "", uuid.Nil) {
-		return true
-	}
-	if p.Locale != "" || p.ContentID != uuid.Nil || !p.Allows(access.ReadDraft, "", uuid.Nil) {
-		return false
-	}
-	switch {
-	case p.Role == access.Editor || p.Role == access.Publisher:
-		return true
-	case storage.IsCustomRole(string(p.Role)):
-		return p.Allows(access.Edit, "", uuid.Nil) || p.Allows(access.Publish, "", uuid.Nil)
-	default:
-		return false
-	}
+	return p.Allows(access.Analytics, "", uuid.Nil)
 }
 
 func nonNil[T any](items []T) []T {

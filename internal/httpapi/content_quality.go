@@ -70,7 +70,7 @@ func (a *API) checkQuality(w http.ResponseWriter, r *http.Request, p access.Prin
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Edit, item.Locale, item.ContentID) {
+	if !p.Allows(access.Content, item.Locale, item.ContentID) {
 		failure(w, storage.ErrQualityForbidden)
 		return
 	}
@@ -120,7 +120,7 @@ func (a *API) assignQuality(w http.ResponseWriter, r *http.Request, p access.Pri
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Edit, item.Locale, item.ContentID) {
+	if !p.Allows(access.Content, item.Locale, item.ContentID) {
 		failure(w, storage.ErrQualityForbidden)
 		return
 	}
@@ -167,7 +167,7 @@ func (a *API) qualityAssignees(w http.ResponseWriter, r *http.Request, p access.
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Edit, item.Locale, item.ContentID) {
+	if !p.Allows(access.Content, item.Locale, item.ContentID) {
 		failure(w, storage.ErrQualityForbidden)
 		return
 	}

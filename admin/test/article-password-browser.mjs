@@ -35,7 +35,7 @@ test("publishers manage a private edition password from the article editor", {ti
         body:'<div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
       if (path === "/api/v1/session") return route.fulfill({json:{username:"fixture", role:account === "translator" ? "translator" : "publisher",
-        site_id:id(4), user_id:id(5), can_edit:true, can_publish:account !== "translator", public_origin:publicOrigin}});
+        site_id:id(4), user_id:id(5), capabilities:["content",...(account !== "translator" ? ["publish"] : [])],  public_origin:publicOrigin}});
       if (path === "/api/v1/types") return route.fulfill({json:{items:[type]}});
       if (path === "/api/v1/types/" + type.type_id) return route.fulfill({json:{version:1, definition:{...type, fields:[]}}});
       if (path === "/api/v1/content") return route.fulfill({json:{items:[article, publicArticle]}});

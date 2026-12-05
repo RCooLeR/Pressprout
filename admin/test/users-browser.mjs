@@ -13,16 +13,16 @@ import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
 // with network sites.
 const id = number => `10000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
 const changedAt = "2026-11-24T12:00:00Z";
-const capabilities = ["content.read_draft", "content.preview", "content.edit", "content.publish", "discussion.moderate", "forms.review", "site.manage_themes", "site.operate"];
+const capabilities = ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"];
 const builtIn = [
   {id: "admin", label: "Administrator", scope: "site-wide", capabilities},
-  {id: "editor", label: "Editor", scope: "any", capabilities: ["content.read_draft", "content.preview", "content.edit", "discussion.moderate", "forms.review"]},
-  {id: "publisher", label: "Publisher", scope: "any", capabilities: ["content.read_draft", "content.preview", "content.publish"]},
-  {id: "translator", label: "Translator", scope: "locale", capabilities: ["content.read_draft", "content.preview", "content.edit"]},
+  {id: "editor", label: "Editor", scope: "any", capabilities: ["content", "seo", "media", "taxonomy", "discussion", "forms"]},
+  {id: "publisher", label: "Publisher", scope: "any", capabilities: ["publish"]},
+  {id: "translator", label: "Translator", scope: "locale", capabilities: ["content", "seo"]},
 ];
 const customRoles = [
-  {id: "custom:desk", label: "Desk editor", capabilities: ["content.read_draft", "content.edit"], version: 1},
-  {id: "custom:newsletter", label: "Newsletter editor", capabilities: ["content.read_draft"], version: 1},
+  {id: "custom:desk", label: "Desk editor", capabilities: ["content"], version: 1},
+  {id: "custom:newsletter", label: "Newsletter editor", capabilities: ["seo"], version: 1},
 ];
 
 async function serveDesk() {
@@ -119,7 +119,7 @@ function fixture() {
   const oldChange = {version: 1, actor_id: id(1), changed_at: changedAt, before: {role: "translator", locale: "uk"}, after: {role: "editor"}};
   return {
     admin, editor, translator, signedIn: true,
-    session: {site_id: id(50), user_id: admin.user_id, username: admin.username, role: "admin", can_edit: true, can_operate: true, can_manage_network: true, public_origin: ""},
+    session: {site_id: id(50), user_id: admin.user_id, username: admin.username, role: "admin", capabilities:["content","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],  can_manage_network: true, public_origin: ""},
     users: new Map([admin, editor, translator].map(user => [user.user_id, user])),
     changes: new Map([[editor.user_id, [{...oldChange, version: 2}, oldChange]]]),
     sites: [
@@ -146,7 +146,7 @@ async function withDesk(run) {
 
 test("operators filter users by role, search them and change roles in bulk", {timeout: 120_000}, async () => withDesk(async (page, origin) => {
   const state = fixture();
-  state.session = {...state.session, can_operate: false, can_manage_network: false};
+  state.session = {...state.session, capabilities: state.session.capabilities.filter(capability => capability !== "users"), can_manage_network: false};
   const {requests, ready} = siteAPI(page, state);
   await ready;
   const button = name => page.getByRole("button", {name, exact: true});

@@ -1,3 +1,4 @@
+import {can} from "../../api";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
 import {GatePanel} from "./gate-panel";
 import {SecurityIPLists} from "./ip-lists";
@@ -13,18 +14,18 @@ import {SecurityTraffic} from "./traffic";
 export const securityFeature = defineDeskFeature({
   key: "security",
   screens: [
-    {id: "security", path: "security", title: deskMessage(securityMessages, "Security"), visible: session => session.can_operate,
+    {id: "security", path: "security", title: deskMessage(securityMessages, "Security"), visible: session => can(session, "users"),
       render: ({session}) => <SecurityStatus session={session}/>},
-    {id: "security-traffic", path: "security/traffic", title: deskMessage(securityMessages, "Traffic"), visible: session => session.can_operate,
+    {id: "security-traffic", path: "security/traffic", title: deskMessage(securityMessages, "Traffic"), visible: session => can(session, "users"),
       render: ({session, location}) => <SecurityTraffic session={session} query={location.query}/>},
-    {id: "security-ip-lists", path: "security/ip-lists", title: deskMessage(securityMessages, "IP lists"), visible: session => session.can_operate,
+    {id: "security-ip-lists", path: "security/ip-lists", title: deskMessage(securityMessages, "IP lists"), visible: session => can(session, "users"),
       render: ({session, setDirty, setBusy}) => <SecurityIPLists session={session} onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "security-rate-limits", path: "security/rate-limits", title: deskMessage(securityMessages, "Rate limits"), visible: session => session.can_operate,
+    {id: "security-rate-limits", path: "security/rate-limits", title: deskMessage(securityMessages, "Rate limits"), visible: session => can(session, "users"),
       render: ({session, setDirty, setBusy}) => <SecurityRateLimits session={session} onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "security-login", path: "security/login", title: deskMessage(securityMessages, "Login security"), visible: session => session.can_operate,
+    {id: "security-login", path: "security/login", title: deskMessage(securityMessages, "Login security"), visible: session => can(session, "users"),
       render: ({session, setBusy}) => <SecurityLogin session={session} onBusy={setBusy}/>},
     {id: "aegrail-gate", path: "security/aegrail-gate", title: deskMessage(securityMessages, "Aegrail Gate"),
-      visible: session => session.can_operate && Boolean(session.aegrail_gate), render: ({session, location}) => <GatePanel session={session} query={location.query}/>},
+      visible: session => can(session, "users") && Boolean(session.aegrail_gate), render: ({session, location}) => <GatePanel session={session} query={location.query}/>},
   ],
   menu: [
     {section: "security", screen: "security", label: deskMessage(securityMessages, "Status"), order: 10},

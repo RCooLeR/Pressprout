@@ -91,15 +91,7 @@ func (s *Store) VisitAccountExport(ctx context.Context, siteID uuid.UUID, digest
 	}
 	result.ContentID = object.UUID
 	grant.Role, grant.Locale, grant.ObjectID = result.Role, result.Locale, result.ContentID
-	result.Capabilities = make([]string, 0, len(roleCapabilities)+1)
-	for _, capability := range roleCapabilities {
-		if grant.Allows(capability.name, grant.Locale, grant.ObjectID) {
-			result.Capabilities = append(result.Capabilities, capability.name)
-		}
-	}
-	if grant.Allows("site.operate", grant.Locale, grant.ObjectID) {
-		result.Capabilities = append(result.Capabilities, "site.operate")
-	}
+	result.Capabilities = grant.CapabilityNames()
 	result.ActiveSessions.FirstExpiresAt = result.ActiveSessions.FirstExpiresAt.UTC()
 	result.ActiveSessions.LastExpiresAt = result.ActiveSessions.LastExpiresAt.UTC()
 	if err := visit(result, s.accountDownloadQuotas(ctx, tx, siteID, result.UserID)); err != nil {

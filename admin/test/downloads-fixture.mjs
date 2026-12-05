@@ -86,7 +86,7 @@ export async function openDesk({data = model(), extra, locale = "en-US", viewpor
     if (url.pathname.startsWith("/api/v1/")) requests.push(`${method} ${url.pathname}${url.search}`);
     if (extra && await extra(route, url, request, data)) return;
     if (url.pathname === "/api/v1/session") return json({username: "operator", role: "admin", site_id: id(98), user_id: id(99),
-      public_origin: "https://public.example", can_edit: true, can_publish: true, can_operate: true});
+      public_origin: "https://public.example", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"]});
     if (url.pathname === "/api/v1/users" && method === "GET") {
       const prefix = url.searchParams.get("prefix") ?? "";
       return json({items: data.users.filter(user => user.username.startsWith(prefix)).slice(0, Number(url.searchParams.get("limit") ?? 50))});

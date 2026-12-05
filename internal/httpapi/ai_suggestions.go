@@ -27,33 +27,8 @@ type TextAssistant interface {
 	Suggest(context.Context, editorialai.Input) ([]editorialai.Change, error)
 }
 
-func assistantRoleSet(provider TextAssistant, roles []string) (map[access.Role]bool, error) {
-	if provider == nil && len(roles) == 0 {
-		return nil, nil
-	}
-	if provider == nil || len(roles) == 0 {
-		return nil, errors.New("the editorial assistant requires a text provider and at least one explicit role")
-	}
-	allowed := make(map[access.Role]bool, len(roles))
-	for _, name := range roles {
-		role := access.Role(name)
-		switch role {
-		case access.Admin, access.Editor, access.Translator, access.Publisher:
-		default:
-			if !storage.IsCustomRole(name) {
-				return nil, errors.New("invalid editorial assistant role")
-			}
-		}
-		if allowed[role] {
-			return nil, errors.New("duplicate editorial assistant role")
-		}
-		allowed[role] = true
-	}
-	return allowed, nil
-}
-
 func (a *API) canUseAssistant(p access.Principal) bool {
-	return a.assistantRoles[p.Role] && p.Allows(access.Edit, p.Locale, p.ContentID) && p.Allows(access.ReadDraft, p.Locale, p.ContentID)
+	return a.textAssistant != nil && p.Allows(access.Content, p.Locale, p.ContentID)
 }
 
 // All editorial text tools use the same two slots. Reserve one before loading a
@@ -114,7 +89,7 @@ func (a *API) assistantDraft(w http.ResponseWriter, r *http.Request, p access.Pr
 	if !ok {
 		return status, false
 	}
-	if !p.Allows(access.Edit, status.Locale, status.ContentID) {
+	if !p.Allows(access.Content, status.Locale, status.ContentID) {
 		problem(w, http.StatusForbidden, "forbidden", "Draft editing access is required.")
 		return status, false
 	}

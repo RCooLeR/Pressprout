@@ -115,7 +115,7 @@ func TestImageJobContract(t *testing.T) {
 		site := uuid.New()
 		actor := newActor(site, "budget-admin", "admin", true)
 		other := newActor(site, "other-admin", "admin", false)
-		editor := newActor(site, "budget-editor", "editor", false)
+		editor := newActor(site, "budget-editor", contentWriterRole(t, ctx, store, site), false)
 		in := input(site, actor)
 		in.DailyLimit = 1
 		var wg sync.WaitGroup
@@ -266,7 +266,7 @@ func TestImageJobContract(t *testing.T) {
 		}
 		forbidden := create(input(site, actor))
 		lease := claim(site)
-		must(store.ChangeSiteUserGrant(ctx, site, "lease-admin", UserGrant{Role: "editor"}))
+		must(store.ChangeSiteUserGrant(ctx, site, "lease-admin", UserGrant{Role: "publisher"}))
 		failed, err := store.BeginImageJobSubmission(ctx, lease)
 		if !errors.Is(err, ErrImageJobForbidden) || failed.State != "failed" || failed.Code != "actor_forbidden" || prompt(site, forbidden.ID) != "" {
 			t.Fatalf("revoked actor begin: %+v %v", failed, err)

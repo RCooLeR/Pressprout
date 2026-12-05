@@ -97,7 +97,7 @@ func TestFormReceiptReviewUpgrade(t *testing.T) {
 
 	// A downgrade must leave a site's custom review grant usable until an
 	// operator explicitly changes it. Exercise the dialect's actual CHECK.
-	role, err := s.SetSiteRole(ctx, site, "custom:intake", "Intake", []string{"content.read_draft", "forms.review"}, 0)
+	role, err := s.SetSiteRole(ctx, site, "custom:intake", "Intake", []string{"forms"}, 0)
 	must(err)
 	ddl, err := fs.ReadFile(migrationScripts{FS: coreMigrations, engine: engine}, "migrations/"+family+"/000176_forms_review_capability.down.sql")
 	must(err)

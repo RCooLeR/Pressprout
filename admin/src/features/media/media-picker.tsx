@@ -6,7 +6,7 @@
 // those texts as defaults; the article keeps its own copy.
 import {useEffect, useId, useRef, useState} from "react";
 import type {FormEvent} from "react";
-import {api, errorText} from "../../api";
+import {api, errorText, can} from "../../api";
 import type {MediaVersion, Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {fileSize, isImage, readTexts, uploadLimit, uploadMediaFile} from "./media-api";
@@ -52,7 +52,7 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
   const t = useMessages(mediaMessages);
   const {locale: deskLocale} = useDeskLanguage();
   const id = useId();
-  const canUpload = session.can_operate;
+  const canUpload = can(session, "media");
   const [tab, setTab] = useState<PickerTab>("library");
   const [items, setItems] = useState<MediaVersion[]>([]);
   const [next, setNext] = useState("");
@@ -172,7 +172,7 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
           </form>
           {problem && <p className="ps-notice" role="alert">{t("Could not load the media library.")} <span lang="en">{problem}</span></p>}
           {items.length > 0 && <TileGrid label={t("Media items")} items={items} itemKey={item => item.version_id} itemLabel={item => item.name}
-            renderTile={item => <MediaThumbnail item={item as LibraryItem} withPreview={session.can_operate} showName={false}/>} showName
+            renderTile={item => <MediaThumbnail item={item as LibraryItem} withPreview={can(session, "media")} showName={false}/>} showName
             selected={selectedSet} onOpen={toggle} disabled={item => !!disabledIDs?.has(item.version_id) && !selectedSet.has(item.version_id)}
             current={focused}/>}
           {!loading && !problem && items.length === 0 && <p className="ps-media-empty">{submitted
@@ -185,7 +185,7 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
         <aside className="ps-media-picker-side" aria-label={t("Attachment details")}>
           {focusedItem ? <>
             <h3>{t("Attachment details")}</h3>
-            <span className="ps-media-picker-thumb"><MediaThumbnail item={focusedItem as LibraryItem} withPreview={session.can_operate}/></span>
+            <span className="ps-media-picker-thumb"><MediaThumbnail item={focusedItem as LibraryItem} withPreview={can(session, "media")}/></span>
             <dl className="ps-media-facts">
               <dt>{t("File name")}</dt><dd>{focusedItem.name}</dd>
               <dt>{t("File type")}</dt><dd>{focusedItem.detected_type} · {fileSize(focusedItem.bytes, deskLocale)}</dd>

@@ -38,7 +38,7 @@ test("article fields persist native colors, dates, precise instants and code/HTM
       if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
         body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path==="/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
-      if (path==="/api/v1/session") return reply({username:"author",role:"editor",can_edit:true,can_operate:false,public_origin:"https://public.example"});
+      if (path==="/api/v1/session") return reply({username:"author",role:"editor",capabilities:["content"],public_origin:"https://public.example"});
       if (path==="/api/v1/types") return reply({items:[type]});
       if (path==="/api/v1/types/"+type.type_id) return reply({version:1,definition:{...type,fields}});
       if (path==="/api/v1/content") return reply({items:[article]});

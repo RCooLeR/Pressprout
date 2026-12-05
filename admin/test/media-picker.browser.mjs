@@ -17,7 +17,7 @@ test("media picker returns versions with library texts and uploads for operators
   const {outputFiles} = await build({stdin:{contents:`
     import React from "react";import {createRoot} from "react-dom/client";import {MediaPicker} from "./src/features/media";
     const operator = new URLSearchParams(location.search).get("role") === "operator";
-    const session = {username:"u", role:operator ? "admin" : "editor", can_edit:true, can_publish:false, can_operate:operator, public_origin:""};
+    const session = {username:"u", role:operator ? "admin" : "editor", capabilities:["content",...(operator ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : [])],   public_origin:""};
     function Harness() {
       const [open, setOpen] = React.useState(true);
       return <div className="ps-admin">{open ? <MediaPicker session={session} title="Featured image" confirmLabel="Set featured image"

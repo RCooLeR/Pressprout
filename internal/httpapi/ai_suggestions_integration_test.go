@@ -71,7 +71,7 @@ func TestEditorialAIHTTPContract(t *testing.T) {
 		}
 		return []editorialai.Change{{Field: "title", Value: providerValue}}, providerErr
 	})
-	api, err := New(Config{TextAssistant: assistant, AssistantRoles: []string{"translator"}, SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: publicOrigin})
+	api, err := New(Config{TextAssistant: assistant, SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: publicOrigin})
 	must(err)
 	request := editorialAIRequest(t, &api, origin)
 
@@ -147,7 +147,7 @@ func TestEditorialAIHTTPContract(t *testing.T) {
 	if !reflect.DeepEqual(originalBody, savedBody) {
 		t.Fatal("selective save changed body")
 	}
-	api, err = New(Config{TextAssistant: assistant, AssistantRoles: []string{"translator"}, SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: publicOrigin})
+	api, err = New(Config{TextAssistant: assistant, SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: publicOrigin})
 	must(err)
 	providerValue = "A further suggestion"
 	duringProvider = func() {

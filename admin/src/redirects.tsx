@@ -45,8 +45,8 @@ const statuses = [
 ] as const;
 const firstPage = [""];
 
-export function Redirects({articleID, version, locale, canonicalPath, canOperate, blocked, change, onStale, initialPath, onFinish}: {
-  articleID: string; version: number; locale: string; canonicalPath: string; canOperate: boolean; blocked: boolean;
+export function Redirects({articleID, version, locale, canonicalPath, siteWide, blocked, change, onStale, initialPath, onFinish}: {
+  articleID: string; version: number; locale: string; canonicalPath: string; siteWide: boolean; blocked: boolean;
   change: (redirect: RedirectChange) => Promise<boolean>; onStale: () => Promise<void>;
   initialPath: string; onFinish: () => void;
 }) {
@@ -144,7 +144,7 @@ export function Redirects({articleID, version, locale, canonicalPath, canOperate
       </>}
       <form onSubmit={event => void submit(event)}>
         <label>{t("Redirect path")}<input ref={input} value={path} onChange={event => setPath(event.target.value)} readOnly={editing} disabled={disabled}
-          placeholder={canOperate ? "/previous-guide" : `/${locale}/old-article`} maxLength={1536} required /></label>
+          placeholder={siteWide ? "/previous-guide" : `/${locale}/old-article`} maxLength={1536} required /></label>
         <label>{t("Redirect status")}<select aria-label={t("Redirect status")} value={status} disabled={disabled} onChange={event => setStatus(Number(event.target.value))}>
           {statuses.map(([code, label]) => <option key={code} value={code}>{t(label)}</option>)}
         </select></label>

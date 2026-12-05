@@ -1,7 +1,7 @@
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {aiImageMessages, isAIImageMessage, type AIImageMessage} from "./ai-image-messages";
 import {useEffect, useMemo, useRef, useState} from "react";
-import {api, errorText} from "./api";
+import {api, errorText, can} from "./api";
 import type {Article, MediaVersion, Session} from "./api";
 import {applyMediaProposal, imagePlacementOptions, imagePlacementWitness, inlineMediaProblem} from "./ai-media-values";
 import type {InlineDescription, MediaDraft, MediaProposal} from "./ai-media-values";
@@ -50,7 +50,7 @@ function PlacementPicker({position, choose, getChoices, disabled, approvedPlacem
 
 export function ArticleImageGeneration(props: EditorProps) {
   const {session, article} = props;
-  if (!session.can_edit || !session.can_operate || !session.ai_image_generation || !recoveryAccount(session)) return null;
+  if (!can(session, "content") || !can(session, "media") || !session.ai_image_generation || !recoveryAccount(session)) return null;
   return <ArticleIllustration key={JSON.stringify([article.content_id, recoveryAccount(session), session.role, session.locale, session.content_id])} {...props}/>;
 }
 
@@ -173,7 +173,7 @@ function PlacementReview(props: ReviewProps) {
       ]);
       if (!currentTarget()) return;
       if (recoveryAccount(account) !== recoveryAccount(session) || account.role !== session.role ||
-          !account.can_operate || !account.can_edit || !account.ai_image_generation ||
+          !can(account, "media") || !can(account, "content") || !account.ai_image_generation ||
           (account.locale && account.locale !== article.locale) ||
           (account.content_id && account.content_id !== "00000000-0000-0000-0000-000000000000" && account.content_id !== article.content_id)) {
         throw new Error("Your editing session changed. Reopen the article with operator access.");

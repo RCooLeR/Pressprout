@@ -54,7 +54,7 @@ func TestAIMediaHTTPContract(t *testing.T) {
 	_, admin := login("media-operator", access.Admin, "")
 	author, translator := login("image-translator", access.Translator, "uk")
 	_, english := login("other-language", access.Translator, "en")
-	_, disabled := login("other-role", access.Editor, "")
+	_, disabled := login("other-role", access.Publisher, "")
 	draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: author, EditorID: author,
 		Locale: "uk", Slug: "library", Title: "Private article title", Body: json.RawMessage(`{"format":"pressprout.blocks","version":1,"blocks":[]}`)})
 	must(err)
@@ -96,7 +96,7 @@ func TestAIMediaHTTPContract(t *testing.T) {
 	public, _ := url.Parse("https://site.example")
 	dir := t.TempDir()
 	api, err := New(Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: public, PrivateFilesDir: dir,
-		TextAssistant: provider, AssistantRoles: []string{"translator", "admin"}})
+		TextAssistant: provider})
 	must(err)
 	call := editorialAIRequest(t, &api, origin)
 	path, tag := "/api/v1/content/"+draft.ContentID.String(), versionTag(draft.Version)

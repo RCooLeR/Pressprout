@@ -50,7 +50,7 @@ func (a *API) editorialCampaigns(w http.ResponseWriter, r *http.Request, p acces
 }
 
 func (a *API) proposeEditorialCampaign(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !campaignAccess(w, p, access.Edit) {
+	if !campaignAccess(w, p, access.Content) {
 		return
 	}
 	var proposal storage.CampaignProposal
@@ -102,7 +102,7 @@ func (a *API) campaignArticle(w http.ResponseWriter, r *http.Request, p access.P
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Edit, status.Locale, status.ContentID) || status.TypeID == storage.SectionTypeID(p.SiteID) {
+	if !p.Allows(access.Content, status.Locale, status.ContentID) || status.TypeID == storage.SectionTypeID(p.SiteID) {
 		failure(w, storage.ErrNotFound)
 		return
 	}

@@ -18,7 +18,7 @@ func (a *API) articleQualityPolicy(w http.ResponseWriter, r *http.Request, p acc
 	}
 	current, err := a.store.ArticleQualityPolicy(r.Context(), a.siteID, item.ContentID, p.UserID)
 	if err == nil && r.Method == http.MethodPut {
-		if !p.Allows(access.Edit, item.Locale, item.ContentID) {
+		if !p.Allows(access.Content, item.Locale, item.ContentID) {
 			problem(w, http.StatusForbidden, "forbidden", "Editing permission is required to change the review policy.")
 			return
 		}

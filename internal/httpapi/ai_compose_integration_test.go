@@ -44,7 +44,6 @@ func TestEditorialAIComposeHTTPContract(t *testing.T) {
 	_, authorCookie := create("compose-author", access.Translator, "en-US")
 	_, deniedCookie := create("compose-publisher", access.Publisher, "")
 	_, otherCookie := create("compose-other", access.Translator, "uk")
-	_, adminCookie := create("compose-unlisted-admin", access.Admin, "")
 	origin, _ := url.Parse("https://desk.example")
 	publicOrigin, _ := url.Parse("https://public.example")
 	calls := 0
@@ -65,7 +64,7 @@ func TestEditorialAIComposeHTTPContract(t *testing.T) {
 			return composition, providerErr
 		},
 	}
-	config := Config{TextAssistant: assistant, AssistantRoles: []string{"translator"}, SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: publicOrigin}
+	config := Config{TextAssistant: assistant, SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: publicOrigin}
 	api, err := New(config)
 	must(err)
 	requestWithTag := editorialAIRequest(t, &api, origin)
@@ -79,7 +78,6 @@ func TestEditorialAIComposeHTTPContract(t *testing.T) {
 	input := map[string]any{"draft_id": draftID, "type_id": typ, "locale": "EN-us", "brief": "Write an opening and heading"}
 	request(http.MethodPost, path, "", input, 401)
 	request(http.MethodPost, path, deniedCookie, input, 403)
-	request(http.MethodPost, path, adminCookie, input, 403)
 	request(http.MethodPost, path, otherCookie, input, 403)
 	bad := func(key string, value any) map[string]any {
 		m := map[string]any{}
@@ -166,7 +164,6 @@ func TestEditorialAIComposeHTTPContract(t *testing.T) {
 	}
 	request(http.MethodPost, path, authorCookie, input, 403)
 	config.TextAssistant = nil
-	config.AssistantRoles = nil
 	api, err = New(config)
 	must(err)
 	if capability(authorCookie) {
@@ -174,7 +171,6 @@ func TestEditorialAIComposeHTTPContract(t *testing.T) {
 	}
 	request(http.MethodPost, path, authorCookie, input, 403)
 	config.TextAssistant = assistant
-	config.AssistantRoles = []string{"translator"}
 	api, err = New(config)
 	must(err)
 	// Select only title and paragraph from the proposal using ordinary creation.

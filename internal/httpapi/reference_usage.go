@@ -52,7 +52,7 @@ func (a *API) referenceChange(w http.ResponseWriter, r *http.Request, p access.P
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Edit, status.Locale, status.ContentID) {
+	if !p.Allows(access.Content, status.Locale, status.ContentID) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot edit this source draft.")
 		return
 	}
@@ -69,13 +69,13 @@ func (a *API) referenceChange(w http.ResponseWriter, r *http.Request, p access.P
 		return
 	}
 	input, preview, err := a.store.PlanReferenceChange(r.Context(), status, scope(p), p.UserID,
-		p.Allows(access.Operate, "", uuid.Nil), change)
+		p.Allows(access.Media, "", uuid.Nil), change)
 	if err != nil {
 		a.transitionError(w, r, status, err)
 		return
 	}
 	owner := preview.OutputStatus
-	if !p.Allows(access.Edit, owner.Locale, owner.ContentID) {
+	if !p.Allows(access.Content, owner.Locale, owner.ContentID) {
 		failure(w, storage.ErrNotFound)
 		return
 	}
@@ -101,7 +101,7 @@ func (a *API) mediaReferenceUsage(w http.ResponseWriter, r *http.Request, p acce
 	if !ok {
 		return
 	}
-	items, err := a.store.EditorialMediaSummaries(r.Context(), p.SiteID, []uuid.UUID{id}, p.Allows(access.Operate, "", uuid.Nil))
+	items, err := a.store.EditorialMediaSummaries(r.Context(), p.SiteID, []uuid.UUID{id}, p.Allows(access.Media, "", uuid.Nil))
 	if err != nil {
 		failure(w, err)
 		return
@@ -114,9 +114,9 @@ func (a *API) mediaReferenceUsage(w http.ResponseWriter, r *http.Request, p acce
 }
 
 // A publisher may compare replacements for an immutable edition without
-// acquiring content.edit. Only the existing draft-change route can save.
+// holding the content capability. Only the existing draft-change route can save.
 func (a *API) previewSelectedMedia(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) || !(p.Allows(access.Edit, p.Locale, p.ContentID) || p.Allows(access.Publish, p.Locale, p.ContentID)) {
+	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) || !(p.Allows(access.Content, p.Locale, p.ContentID) || p.Allows(access.Publish, p.Locale, p.ContentID)) {
 		problem(w, http.StatusForbidden, "forbidden", "A replacement preview requires editorial or publication access.")
 		return
 	}

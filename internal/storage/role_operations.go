@@ -22,13 +22,13 @@ func (s *Store) WriteOperationRole(ctx context.Context, a OperationAuthority, op
 	var result OperationRoleWriteResult
 	var release OperationRelease
 	var expiry time.Time
-	authorize := func(tx *sql.Tx) (uuid.UUID, error) {
+	authorize := func(tx *sql.Tx) (uuid.UUID, UserGrant, error) {
 		if err := s.lockManagedAccessGeneration(ctx, tx, a.SiteID); err != nil {
-			return uuid.Nil, err
+			return uuid.Nil, UserGrant{}, err
 		}
 		grant, deadline, key, oauth, err := s.lockSiteOperation(ctx, tx, a, operation)
 		if err != nil {
-			return uuid.Nil, err
+			return uuid.Nil, UserGrant{}, err
 		}
 		expiry = deadline
 		release = OperationRelease{store: s, authority: a, operation: operation, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
@@ -36,7 +36,7 @@ func (s *Store) WriteOperationRole(ctx context.Context, a OperationAuthority, op
 		if oauth.grant.id != uuid.Nil {
 			actor = oauth.grant.actor
 		}
-		return actor, nil
+		return actor, grant, nil
 	}
 	run := func(apply func(*sql.Tx) error) error {
 		return s.runWriteWithoutCommitRetry(ctx, func(tx *sql.Tx) error {

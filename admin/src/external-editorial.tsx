@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
-import {api, errorText, writeJSON} from "./api";
+import {api, errorText, writeJSON, can} from "./api";
 import type {Article, MediaVersion, Session} from "./api";
 import {applyInsertions, captureInsertionBoundary, prepareInsertionBody, readInsertionProposal} from "./ai-insertion-values";
 import {applySuggestion, matchingSuggestionField, readSuggestionChanges, suggestionFields} from "./ai-suggestion-values";
@@ -54,7 +54,7 @@ interface Props {article: Article; session: Session; draft: Draft; disabled: boo
 const emptyScope: Scope = {share_text:false, share_seo:false, share_media:false};
 const zeroID = "00000000-0000-0000-0000-000000000000";
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-const canReviewArtwork = (session: Session) => session.can_edit && session.can_operate;
+const canReviewArtwork = (session: Session) => can(session, "content") && can(session, "media");
 const canGenerateArtwork = (session: Session) => canReviewArtwork(session) && session.ai_image_generation === true;
 const versionMatches = (article: Article, grant: Grant) => article.content_id === grant.content_id &&
   String(article.version) === String(grant.version) && String(article.draft_revision) === String(grant.revision);
@@ -160,7 +160,7 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
     try {
       const current = await api<Session>("/session", "GET", undefined, undefined, signal);
       signal.throwIfAborted();
-      if (!current.can_edit || !current.external_editorial || recoveryAccount(current) !== recoveryAccount(session) ||
+      if (!can(current, "content") || !current.external_editorial || recoveryAccount(current) !== recoveryAccount(session) ||
           current.role !== session.role || current.locale !== session.locale || current.content_id !== session.content_id ||
           (current.locale && current.locale !== article.locale) ||
           (current.content_id && current.content_id !== zeroID && current.content_id !== article.content_id)) {

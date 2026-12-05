@@ -44,10 +44,9 @@ test("shares, changes, links and access", async () => {
   assert.equal(publicURL("https://example.test", "/en/guide"), "https://example.test/en/guide");
   assert.equal(publicURL("https://example.test", undefined), undefined);
   assert.equal(exportHref("articles", {from: "2026-11-01", to: "2026-11-03"}), "/api/v1/analytics/export.csv?report=articles&from=2026-11-01&to=2026-11-03");
-  const session = {username: "e", role: "editor", public_origin: "", can_edit: true, can_publish: false, can_operate: false, can_moderate_discussion: false};
+  const session = {username: "e", role: "editor", public_origin: "", capabilities:["content"]};
   assert.equal(canViewAnalytics(session), false);
-  assert.equal(canViewAnalytics({...session, can_view_analytics: true}), true);
-  assert.equal(canViewAnalytics({...session, can_operate: true}), true);
+  assert.equal(canViewAnalytics({...session, capabilities: ["content", "analytics"]}), true);
 });
 
 test("today ends at the site's midnight", async () => {

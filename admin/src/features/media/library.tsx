@@ -6,7 +6,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import type {FormEvent} from "react";
 import {ListTable, Notice, ScreenHeader, useListSelection} from "@rcooler/react-admin";
 import type {ListColumn, RowAction} from "@rcooler/react-admin";
-import {APIError, errorText} from "../../api";
+import {APIError, errorText, can} from "../../api";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
@@ -257,7 +257,7 @@ export function MediaLibrary({session, query, onQuery, hrefFor, openUploader, on
         <button type="button" className="rc-button" onClick={() => setRefresh(value => value + 1)}>{t("Retry")}</button>
       </Notice>}
     </ScreenHeader>
-    {session.can_operate && session.ai_image_generation && <EditorialTools>{({ImageGenerations}) =>
+    {can(session, "media") && session.ai_image_generation && <EditorialTools>{({ImageGenerations}) =>
       <ImageGenerations session={session} onCompleted={() => { setRefresh(value => value + 1); loadMonths(); }}/>}</EditorialTools>}
     {(showUploader || uploads.items.length > 0) && <div className="ps-media-uploader">
       <DropZone onFiles={addFiles} labels={{region: t("Upload files"), title: t("Drop files to upload"), or: t("or"), select: t("Select files"),

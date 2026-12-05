@@ -25,8 +25,8 @@ async function deskBundle() {
 const zero = {views: 0, listing_views: 0, search_views: 0, social_views: 0, referred_views: 0, direct_views: 0, internal_views: 0, other_referrer_views: 0, searches: 0, empty_searches: 0, other_searches: 0, bot_requests: 0};
 
 export const operatorSession = {username: "operator", role: "admin", site_id: id(98), user_id: id(99), public_origin: "https://public.example",
-  can_edit: true, can_publish: true, can_operate: true, can_view_analytics: true};
-export const editorSession = {...operatorSession, username: "editor", role: "editor", can_publish: false, can_operate: false};
+  capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"]};
+export const editorSession = {...operatorSession, username: "editor", role: "editor", capabilities: ["content"]};
 
 export function model() {
   const articles = [
@@ -81,7 +81,7 @@ export async function openDesk({data = model(), session = operatorSession, viewp
     if (url.pathname === "/bundle.js") return route.fulfill({contentType: "application/javascript", body: script});
     if (url.pathname.startsWith("/api/v1/")) requests.push(`${method} ${url.pathname}${url.search}`);
     if (url.pathname === "/api/v1/session") return json(session);
-    if (url.pathname.startsWith("/api/v1/analytics/") && !session.can_view_analytics && !session.can_operate) {
+    if (url.pathname.startsWith("/api/v1/analytics/") && !session.capabilities?.includes("analytics")) {
       return json({title: "Site statistics require a site-wide operator, editor or publisher grant."}, 403);
     }
     const {from, to} = range(url);
@@ -138,10 +138,10 @@ export async function openDesk({data = model(), session = operatorSession, viewp
       const start = isoDay(todayStart() - 29 * dayMs);
       return json({enabled: data.setting.not_found_monitor, from: start, to: end, total: 90, days: days(start, end, date => ({date, hits: 3})),
         items: [{path: "/wp-login.php", hits: 60, last_seen: new Date().toISOString()}, {path: "/old/guide", hits: 30, last_seen: new Date().toISOString()}],
-        can_redirect: session.can_operate});
+        can_redirect: !!session.capabilities?.includes("seo")});
     }
     if (url.pathname === "/api/v1/analytics/settings") {
-      if (!session.can_operate) return json({title: "Statistics settings require a site-wide operator grant."}, 403);
+      if (!session.capabilities?.includes("analytics")) return json({title: "Statistics settings require the analytics capability."}, 403);
       if (method === "PUT") {
         data.saved.push({tag: request.headers()["if-match"], body: request.postDataJSON()});
         data.setting = {enabled: request.postDataJSON().enabled, not_found_monitor: request.postDataJSON().not_found_monitor, version: data.setting.version + 1};

@@ -67,8 +67,8 @@ type PreviewFeaturedAsset struct {
 	Rendition FeaturedRendition
 }
 
-// Custom preview permission is bit 4 in the persisted capability mask.
-const previewCapabilityGate = ` AND (u.role IS NOT NULL OR (COALESCE(cr.capabilities,0) & 4)=4)`
+// Previews come with content, SEO or publishing, like reading drafts.
+const previewCapabilityGate = ` AND ` + readsDraftsSQL
 
 const previewTargetFrom = `FROM user_sessions s
 	JOIN site_users u ON u.site_id=s.site_id AND u.user_id=s.user_id

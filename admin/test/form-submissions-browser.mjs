@@ -36,7 +36,7 @@ test("contribution review paginates privately and hands draft creation to the ar
         body:'<div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
       if (path === "/api/v1/session") return route.fulfill({json:{username:"fixture", role:"fixture",
-        can_review_forms:account !== "unrelated", can_edit:account !== "reviewer", public_origin:"https://public.example"}});
+        capabilities:[...(account !== "unrelated" ? ["forms"] : []),...(account !== "reviewer" ? ["content"] : [])],  public_origin:"https://public.example"}});
       if (path === "/api/v1/types") return route.fulfill({json:{items:[type]}});
       if (path === "/api/v1/types/" + type.type_id) return route.fulfill({json:{version:1, definition:{...type, fields:[]}}});
       if (path === "/api/v1/content/" + id) return route.fulfill({json:article});

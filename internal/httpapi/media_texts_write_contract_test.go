@@ -170,7 +170,7 @@ func TestMediaTextsHTTPMCPContract(t *testing.T) {
 	raw := call("setMediaTexts", map[string]any{"version_id": m.String(), "locale": "EN-us", "if_match": `"0"`, "alt": "  Reading room  ", "caption": "East wing"}, false)
 	var envelope map[string]any
 	must(json.Unmarshal(raw, &envelope))
-	_, err = identity.CreateUser(ctx, site, "text-editor", password, access.Editor, "", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "text-editor", password, access.Publisher, "", uuid.Nil, false)
 	must(err)
 	editor, err := identity.SignIn(ctx, site, "text-editor", password)
 	must(err)

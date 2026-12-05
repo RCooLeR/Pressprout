@@ -14,7 +14,7 @@ import (
 // typeSettings reads and replaces a type's desk presentation: plural and menu labels, the
 // admin menu section and the editor boxes it supports. Only site operators manage types.
 func (a *API) typeSettings(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Operate, "", uuid.Nil) {
+	if !p.Allows(access.Settings, "", uuid.Nil) {
 		problem(w, http.StatusForbidden, "forbidden", "Content type settings require an administrator.")
 		return
 	}

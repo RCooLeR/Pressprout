@@ -160,7 +160,7 @@ func (s *Store) Syndication(ctx context.Context, in SyndicationInput) (Syndicati
 			return err
 		}
 		if !grant.Allows("content.read_draft", locale, in.ContentID) ||
-			(in.Operation != "status" && !grant.Allows("content.edit", locale, in.ContentID)) {
+			(in.Operation != "status" && !grant.Allows("content", locale, in.ContentID)) {
 			return ErrPromotionForbidden
 		}
 		sub, public, err := s.lockSyndicationSubscription(ctx, tx, in)

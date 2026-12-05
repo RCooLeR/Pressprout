@@ -40,7 +40,7 @@ func TestImageGenerationHTTPContract(t *testing.T) {
 		must(err)
 		return session.Token
 	}
-	operator, editor := login("image-operator", access.Admin), login("image-editor", access.Editor)
+	operator, editor := login("image-operator", access.Admin), login("image-editor", access.Publisher)
 	var pngBytes bytes.Buffer
 	must(png.Encode(&pngBytes, image.NewGray(image.Rect(0, 0, 512, 512))))
 	const privateMarker = "private scene at the window"

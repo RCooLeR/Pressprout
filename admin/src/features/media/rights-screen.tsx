@@ -1,6 +1,7 @@
 // Media rights at /admin/media/rights. Operators find expiring terms across the private library
 // and open a version's rights or usage in the library's attachment details; reviewers without
 // library access see the editorial report of draft, scheduled and public occurrences.
+import {can} from "../../api";
 import {ScreenHeader} from "@rcooler/react-admin";
 import type {DeskScreenContext} from "../../desk/registry";
 import {deskHref, navigate} from "../../desk/router";
@@ -11,9 +12,9 @@ import {mediaMessages} from "./media-messages";
 export function MediaRightsScreen({session, articles}: DeskScreenContext) {
   const t = useMessages(mediaMessages);
   const {locale} = useDeskLanguage();
-  if (!session.can_operate) {
+  if (!can(session, "media")) {
     return <main className="ps-main ps-media-rights-screen" id="main">
-      <MediaExpiryReport onOpen={id => articles.open(id)} canEdit={session.can_edit} canPublish={session.can_publish}/>
+      <MediaExpiryReport onOpen={id => articles.open(id)} canEdit={can(session, "content")} canPublish={can(session, "publish")}/>
     </main>;
   }
   const show = (item: {file_id?: string; version_id: string}, tab: "rights" | "usage") => {

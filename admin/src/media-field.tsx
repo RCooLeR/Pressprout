@@ -1,6 +1,7 @@
 // Image and file fields pick a library version in the media picker, as the featured image does.
 // The field stores only the version; alt text and captions come from the library when a theme
 // renders it, so there is no per-placement text to copy here.
+import {can} from "./api";
 import {useRef, useState} from "react";
 import type {ReactNode} from "react";
 import {createPortal} from "react-dom";
@@ -29,7 +30,7 @@ export function MediaSelection({id, summary, loading, failed, kind, session}: {
   const t = useMessages(fieldMessages);
   if (!id) return <span className="ps-muted">{t(kind === "image" ? "No image selected" : "No file selected")}</span>;
   if (summary?.media) return <span className="ps-media-field-item">
-    <span className="ps-media-field-thumb"><MediaThumbnail item={summary.media} withPreview={session.can_operate}/></span>
+    <span className="ps-media-field-thumb"><MediaThumbnail item={summary.media} withPreview={can(session, "media")}/></span>
     <span><bdi>{summary.media.name}</bdi> <span className="ps-muted">· {summary.media.detected_type}</span></span>
   </span>;
   return <span className="ps-muted">{loading ? t("Loading details…") : failed ? t("Could not load the details.") : t("Unavailable version {id}", {id})}</span>;

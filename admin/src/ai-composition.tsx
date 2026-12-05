@@ -1,6 +1,6 @@
 // New-form composition shares a brief, then stages explicitly chosen text locally.
 import {useEffect, useMemo, useRef, useState} from "react";
-import {api} from "./api";
+import {api, can} from "./api";
 import {useMessages} from "./desk-language";
 import {aiWritingMessages} from "./ai-writing-messages";
 import type {AIWritingMessage} from "./ai-writing-messages";
@@ -90,7 +90,7 @@ function CompositionReview({scope, session, draft, disabled, apply}: Composition
       const current = await api<Session>("/session", "GET", undefined, undefined,
         AbortSignal.any([operation.controller.signal, AbortSignal.timeout(10_000)]));
       const account = recoveryAccount(session);
-      if (!account || recoveryAccount(current) !== account || current.role !== session.role || !current.can_edit || !current.ai_composition ||
+      if (!account || recoveryAccount(current) !== account || current.role !== session.role || !can(current, "content") || !current.ai_composition ||
         (current.content_id && current.content_id !== "00000000-0000-0000-0000-000000000000") ||
         (current.locale && current.locale !== proposal.value.locale)) {
         throw new Error("Your editing session changed. Sign in again and request a new proposal.");

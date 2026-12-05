@@ -56,7 +56,7 @@ async function openScreens(browser, {viewport = {width:1280, height:900}, langua
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
     const body = method === "POST" ? request.postDataJSON() : undefined;
     if (method !== "GET") writes.push({method, path, query:url.search, body});
-    if (path === "/api/v1/session") return reply({username:"operator", role:"admin", can_edit:true, can_publish:true, can_operate:true, public_origin:"https://public.example"});
+    if (path === "/api/v1/session") return reply({username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],   public_origin:"https://public.example"});
     if (path === "/api/v1/types") return reply({items:[{type_id:id(90), key:"post", label:"Post"}]});
     if (path === "/api/v1/site/reading") return reply({version:1, default_locale:"en", locales:[{locale:"en"}, {locale:"uk"}], posts_per_page:20, feed_items:20, feed_content:"links"});
     if (path === "/api/v1/taxonomy/terms" && method === "GET") {

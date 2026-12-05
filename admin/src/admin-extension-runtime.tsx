@@ -1,3 +1,4 @@
+import {can} from "./api";
 import {
   Component,
   createContext,
@@ -336,13 +337,13 @@ export function useExtensionFeatures(session: Session): DeskFeature[] {
   const runtime = useContext(RuntimeContext), { locale } = useDeskLanguage(), [state, setState] = useState<UIState>();
   useEffect(() => {
     setState(undefined);
-    if (!runtime?.manifest.extensions.length || !session.can_operate) return;
+    if (!runtime?.manifest.extensions.length || !can(session, "settings")) return;
     const request = new AbortController();
     loadUIState(request.signal).then((value) => {
       if (!request.signal.aborted) setState(value);
     }, () => {});
     return () => request.abort();
-  }, [runtime, session.site_id, session.user_id, session.can_operate]);
+  }, [runtime, session.site_id, session.user_id, can(session, "settings")]);
   if (!runtime || !state) return [];
   // Never hand a previous actor's identity or draft to a newly authenticated session.
   if (state.siteId !== session.site_id || state.actorId !== session.user_id) return [];
@@ -356,7 +357,7 @@ export function useExtensionFeatures(session: Session): DeskFeature[] {
         catalog: { [labelFor(view.title, locale)]: labelFor(view.title, locale) },
         key: labelFor(view.title, locale),
       },
-      visible: (candidate: Session) => !!candidate.can_operate,
+      visible: (candidate: Session) => can(candidate, "settings"),
       render: (context: DeskScreenContext) => (
         <ExtensionView
           key={`${state.siteId}/${state.actorId}/${extension.owner.Digest}/${view.id}`}

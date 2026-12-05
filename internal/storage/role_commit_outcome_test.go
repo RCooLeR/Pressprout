@@ -25,7 +25,7 @@ func TestRoleUnknownCommitContract(t *testing.T) {
 	}
 	wrapped.db = sql.OpenDB(navigationAckConnector{Connector: connector, commits: &commits})
 	defer wrapped.Close()
-	result, err := wrapped.WriteOperationRole(ctx, OperationAuthority(owner), "createManagedUserRole", "custom:ack", "Acknowledged", []string{"content.read_draft"}, 0)
+	result, err := wrapped.WriteOperationRole(ctx, OperationAuthority(owner), "createManagedUserRole", "custom:ack", "Acknowledged", []string{"seo"}, 0)
 	if !errors.Is(err, ErrWriteOutcomeUnknown) || !errors.Is(err, navigationCommitAckLost) || result.Release.Committed() || commits.Load() != 1 {
 		t.Fatalf("unknown role commit changed classification or replayed: commits=%d err=%v", commits.Load(), err)
 	}

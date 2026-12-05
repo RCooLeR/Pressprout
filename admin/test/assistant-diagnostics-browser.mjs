@@ -35,7 +35,7 @@ test("operators can read redacted provider and module timings in both Desk langu
         return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       case "/api/v1/session":
         return reply({username:operate?"operator":"editor",role:operate?"admin":"editor",site_id:id,user_id:id,
-          public_origin:"https://public.example",can_operate:operate});
+          public_origin:"https://public.example",capabilities:[...(operate ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : [])]});
       case "/api/v1/diagnostics":
         assert.equal(operate,true);
         assert.equal(url.searchParams.get("view"),"summary");

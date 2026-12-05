@@ -14,7 +14,7 @@ import {useState} from 'react'; import {createRoot} from 'react-dom/client';
 import {ProductReferencePicker,useProductReferenceContext} from './src/product-reference-picker';
 import {DeskLanguageProvider} from './src/desk-language'; import {loadDeskLocale} from './src/desk-language-packs';
 const options=window.pickerOptions; localStorage.setItem('pressprout.desk.language',options.locale); await loadDeskLocale(options.locale);
-function Harness(){const[value,setValue]=useState(options.value);const session={username:'picker',role:'admin',site_id:options.site, user_id:options.actor,can_edit:true,can_operate:options.operate};
+function Harness(){const[value,setValue]=useState(options.value);const session={username:'picker',role:'admin',site_id:options.site, user_id:options.actor,capabilities:["content",...(options.operate ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : [])]};
  const access=useProductReferenceContext(session,options.article,'native-article');return <><ProductReferencePicker value={value} onChange={setValue} articleID={options.article} context={access.context} retry={access.retry} disabled={!options.operate}/><output aria-label="Local draft identity">{value}</output></>;}
 createRoot(document.getElementById('root')).render(<DeskLanguageProvider><Harness/></DeskLanguageProvider>);
 `,

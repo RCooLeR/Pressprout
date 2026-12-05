@@ -47,7 +47,7 @@ test("site options preserve nested values across locale and version conflicts", 
         body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       if (path === "/api/v1/session") return reply({username:operate?"operator":"editor",role:operate?"admin":"editor",
-        site_id:id(10),user_id:id(operate?11:12),public_origin:"https://public.example",can_operate:operate});
+        site_id:id(10),user_id:id(operate?11:12),public_origin:"https://public.example",capabilities:[...(operate ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : [])]});
       if (!path.startsWith(base)) return reply({items:[]});
       assert.equal(operate,true);
       const body = request.postData();

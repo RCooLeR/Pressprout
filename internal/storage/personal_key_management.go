@@ -84,7 +84,7 @@ func (s *Store) lockPersonalKeyManager(ctx context.Context, tx *sql.Tx, a Editor
 	if err != nil {
 		return personalKeyManager{}, err
 	}
-	if administrative && !grant.Allows("site.operate", "", uuid.Nil) {
+	if administrative && !grant.Allows("users", "", uuid.Nil) {
 		return personalKeyManager{}, ErrForbidden
 	}
 	result.grant = grant
@@ -215,7 +215,7 @@ func (s *Store) listPersonalKeys(ctx context.Context, a EditorialAuthority, owne
 		if !administrative {
 			result.CanCreateRead = manager.grant.Allows("content.read_draft", manager.grant.Locale, manager.grant.ObjectID)
 			result.CanCreateHistory = result.CanCreateRead
-			result.CanCreateSave = result.CanCreateRead && manager.grant.Allows("content.edit", manager.grant.Locale, manager.grant.ObjectID)
+			result.CanCreateSave = result.CanCreateRead && manager.grant.Allows("content", manager.grant.Locale, manager.grant.ObjectID)
 		}
 		result.Release = s.keyManagementRelease(a, manager, owner, administrative, nil, false)
 		return s.personalKeyManagerCurrent(manager)
@@ -235,7 +235,10 @@ func (s *Store) validatePersonalKeyIssueScope(ctx context.Context, tx *sql.Tx, a
 			}
 		}
 	}
-	if !grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) || policy.operations.Has(PersonalKeySave) && !grant.Allows("content.edit", grant.Locale, grant.ObjectID) {
+	// Article operations need draft reading; every other operation is checked
+	// on its own above.
+	articles := policy.operations.Has(PersonalKeyArticle) || policy.operations.Has(PersonalKeySave) || policy.operations.Has(PersonalKeyHistory)
+	if articles && !grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) || policy.operations.Has(PersonalKeySave) && !grant.Allows("content", grant.Locale, grant.ObjectID) {
 		return ErrForbidden
 	}
 	if grant.Locale != "" && policy.locale != "" && grant.Locale != policy.locale {
@@ -260,7 +263,7 @@ func (s *Store) validatePersonalKeyIssueScope(ctx context.Context, tx *sql.Tx, a
 	if err != nil {
 		return err
 	}
-	if status.Trashed || !policy.covers(status) || !grant.Allows("content.read_draft", status.Locale, content) || policy.operations.Has(PersonalKeySave) && !grant.Allows("content.edit", status.Locale, content) {
+	if status.Trashed || !policy.covers(status) || !grant.Allows("content.read_draft", status.Locale, content) || policy.operations.Has(PersonalKeySave) && !grant.Allows("content", status.Locale, content) {
 		return ErrForbidden
 	}
 	if err := s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {

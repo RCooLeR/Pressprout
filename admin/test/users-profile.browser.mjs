@@ -47,7 +47,7 @@ test("readers manage their own password, authenticator, sessions and linked sign
         {id: "laptop", signed_in_at: "2026-11-28T06:05:00Z", expires_at: "2026-11-28T14:05:00Z", current: false},
       ],
     };
-    const session = {site_id: id(1), user_id: id(2), username: "olena", role: "translator", locale: "uk", can_edit: true, can_operate: false, public_origin: ""};
+    const session = {site_id: id(1), user_id: id(2), username: "olena", role: "translator", locale: "uk", capabilities:["content"],  public_origin: ""};
     const requests = [];
     const newCodes = ["abcde-fghjk", "bcdef-ghjkm", "cdefg-hjkmn", "defgh-jkmnp", "efghj-kmnpq", "fghjk-mnpqr", "ghjkm-npqrs", "hjkmn-pqrst", "jkmnp-qrstu", "kmnpq-rstuv"];
     const refuse = (route, status, type) => route.fulfill({status, json: {type: "urn:pressprout:problem:" + type, title: "Refused."}});

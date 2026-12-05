@@ -39,7 +39,7 @@ test("the rich editors keep marks, selection and drafts when the desk language c
       const method = request.method();
       requests.push({pathname, method});
       if (pathname === "/api/v1/session") return route.fulfill({json:{
-        username:"editor", role:"editor", site_id:id(8), user_id:id(9), can_edit:true, public_origin:"https://public.example",
+        username:"editor", role:"editor", site_id:id(8), user_id:id(9), capabilities:["content"], public_origin:"https://public.example",
       }});
       if (pathname === "/api/v1/types") return route.fulfill({json:{items:[type]}});
       if (pathname === "/api/v1/types/" + type.type_id) return route.fulfill({json:{version:1, definition:{...type, fields:[field]}}});

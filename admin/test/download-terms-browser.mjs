@@ -31,7 +31,7 @@ test("operators create packages with terms and retain unsaved edits while review
       if (url.pathname === "/style.css") return route.fulfill({contentType:"text/css",body:styles[0].text});
       if (url.pathname === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       if (url.pathname === "/api/v1/session") return json({username:"operator",role:"admin",site_id:id(2),user_id:id(3),
-        public_origin:"https://public.example",can_edit:true,can_operate:true});
+        public_origin:"https://public.example",capabilities:["content","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"]});
       if (url.pathname === "/api/v1/media/files") return json({items:[{file_id:id(4),version_id:id(5),
         name:"guide.pdf",bytes:1024,detected_type:"application/pdf",editorial:false}]});
       if (url.pathname === "/api/v1/media/packages" && method === "POST") {

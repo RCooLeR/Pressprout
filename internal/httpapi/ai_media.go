@@ -34,7 +34,7 @@ func (a *API) aiMediaPreview(w http.ResponseWriter, r *http.Request, p access.Pr
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Edit, status.Locale, status.ContentID) {
+	if !p.Allows(access.Content, status.Locale, status.ContentID) {
 		problem(w, http.StatusForbidden, "forbidden", "Draft editing access is required.")
 		return
 	}
@@ -54,7 +54,7 @@ func (a *API) aiMediaPreview(w http.ResponseWriter, r *http.Request, p access.Pr
 		failure(w, storage.ErrNotFound)
 		return
 	}
-	rendition, err := a.store.AssistantMediaRendition(r.Context(), a.siteID, id, placement, p.Allows(access.Operate, "", uuid.Nil))
+	rendition, err := a.store.AssistantMediaRendition(r.Context(), a.siteID, id, placement, p.Allows(access.Media, "", uuid.Nil))
 	if err != nil {
 		failure(w, err)
 		return
@@ -94,7 +94,7 @@ func (a *API) aiMediaSuggestions(w http.ResponseWriter, r *http.Request, p acces
 	}
 	defer release()
 	ctx := r.Context()
-	rows, err := a.store.SearchAssistantMediaCandidates(ctx, a.siteID, in.Prefix, in.DescriptionQuery, in.Placement, p.Allows(access.Operate, "", uuid.Nil), 12)
+	rows, err := a.store.SearchAssistantMediaCandidates(ctx, a.siteID, in.Prefix, in.DescriptionQuery, in.Placement, p.Allows(access.Media, "", uuid.Nil), 12)
 	if err != nil {
 		failure(w, err)
 		return
@@ -124,7 +124,7 @@ func (a *API) aiMediaSuggestions(w http.ResponseWriter, r *http.Request, p acces
 		}
 		if choice.Choice > 0 {
 			selected := rows[choice.Choice-1]
-			row, err := a.store.SearchAssistantMediaCandidate(ctx, a.siteID, selected.VersionID, in.Prefix, in.DescriptionQuery, in.Placement, current.Allows(access.Operate, "", uuid.Nil))
+			row, err := a.store.SearchAssistantMediaCandidate(ctx, a.siteID, selected.VersionID, in.Prefix, in.DescriptionQuery, in.Placement, current.Allows(access.Media, "", uuid.Nil))
 			if err != nil && !errors.Is(err, storage.ErrNotFound) {
 				failure(w, err)
 				return

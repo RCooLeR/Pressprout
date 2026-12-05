@@ -1,3 +1,4 @@
+import {can} from "../../api";
 import {Diagnostics} from "../../diagnostics";
 import {SiteOptions} from "../../site-options";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
@@ -24,38 +25,38 @@ import {toolsMessages} from "./tools-messages";
 export const settingsFeature = defineDeskFeature({
   key: "settings",
   screens: [
-    {id: "general", path: "settings/general", title: deskMessage(settingsMessages, "General settings"), visible: session => session.can_operate,
+    {id: "general", path: "settings/general", title: deskMessage(settingsMessages, "General settings"), visible: session => can(session, "settings"),
       render: ({session, setDirty, setBusy}) => <GeneralSettings session={session} onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "reading", path: "settings/reading", title: deskMessage(workspaceMessages, "Reading settings"), visible: session => session.can_operate,
+    {id: "reading", path: "settings/reading", title: deskMessage(workspaceMessages, "Reading settings"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <Reading onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => session.can_operate,
+    {id: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => can(session, "discussion"),
       render: ({setDirty, setBusy}) => <DiscussionSettings onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "search", path: "settings/search", title: deskMessage(searchMessages, "Search settings"), visible: session => session.can_operate,
+    {id: "search", path: "settings/search", title: deskMessage(searchMessages, "Search settings"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <SearchSettings onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "permalinks", path: "settings/permalinks", title: deskMessage(permalinksMessages, "Permalink settings"), visible: session => session.can_operate,
+    {id: "permalinks", path: "settings/permalinks", title: deskMessage(permalinksMessages, "Permalink settings"), visible: session => can(session, "settings"),
       render: ({types, reloadTypes, setDirty, setBusy, session}) => <PermalinksScreen types={types} reloadTypes={reloadTypes} onDirty={setDirty} onBusy={setBusy}
         languages={session.site_languages}/>},
-    {id: "options", path: "settings/options", title: deskMessage(workspaceMessages, "Site options"), visible: session => session.can_operate,
+    {id: "options", path: "settings/options", title: deskMessage(workspaceMessages, "Site options"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <SiteOptions onDirty={setDirty} onBusy={setBusy}/>},
     {id: "network", path: "network", title: deskMessage(workspaceMessages, "Network"), visible: session => Boolean(session.can_manage_network),
       render: ({setDirty, setBusy}) => <Network onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "import", path: "tools/import", title: deskMessage(toolsMessages, "Import"), visible: session => session.can_operate,
+    {id: "import", path: "tools/import", title: deskMessage(toolsMessages, "Import"), visible: session => can(session, "settings"),
       render: ({setBusy}) => <ImportScreen onBusy={setBusy}/>},
-    {id: "export", path: "tools/export", title: deskMessage(toolsMessages, "Export"), visible: session => session.can_operate,
-      render: ({session, types}) => <ExportScreen types={types} canEdit={session.can_edit}/>},
-    {id: "redirects", path: "tools/redirects", title: deskMessage(toolsMessages, "Redirects"), visible: session => session.can_operate,
+    {id: "export", path: "tools/export", title: deskMessage(toolsMessages, "Export"), visible: session => can(session, "settings"),
+      render: ({session, types}) => <ExportScreen types={types} canEdit={can(session, "content")}/>},
+    {id: "redirects", path: "tools/redirects", title: deskMessage(toolsMessages, "Redirects"), visible: session => can(session, "seo"),
       keepsArticle: true,
       render: ({location, articles, setBusy}) => <RedirectsScreen view={location.query.get("view") === "prefix" ? "prefix" : "article"}
         onOpenArticle={id => articles.open(id)} onBusy={setBusy}/>},
-    {id: "not-found", path: "tools/404", title: deskMessage(workspaceMessages, "404 report"), visible: session => session.can_operate,
+    {id: "not-found", path: "tools/404", title: deskMessage(workspaceMessages, "404 report"), visible: session => can(session, "seo"),
       keepsArticle: true,
-      render: ({session, articles}) => <NotFoundReport canPublish={session.can_publish} onChoose={(id, path) => articles.open(id, {redirectPath: path})}/>},
-    {id: "backups", path: "tools/backups", title: deskMessage(toolsMessages, "Backups"), visible: session => session.can_operate,
+      render: ({session, articles}) => <NotFoundReport canRedirect={can(session, "seo")} onChoose={(id, path) => articles.open(id, {redirectPath: path})}/>},
+    {id: "backups", path: "tools/backups", title: deskMessage(toolsMessages, "Backups"), visible: session => can(session, "settings"),
       render: () => <BackupsScreen/>},
-    {id: "diagnostics", path: "tools/diagnostics", title: deskMessage(workspaceMessages, "Diagnostics"), visible: session => session.can_operate,
+    {id: "diagnostics", path: "tools/diagnostics", title: deskMessage(workspaceMessages, "Diagnostics"), visible: session => can(session, "settings"),
       keepsArticle: true,
       // Publication event links from before desk addresses pointed at /admin/?publication_event=.
-      claimsIndex: (query, session) => session.can_operate && Boolean(query.get("publication_event")),
+      claimsIndex: (query, session) => can(session, "settings") && Boolean(query.get("publication_event")),
       render: () => <Diagnostics/>},
   ],
   menu: [

@@ -1,4 +1,4 @@
-import {api, APIError} from "../../api";
+import {api, APIError, can} from "../../api";
 import type {Session} from "../../api";
 
 // The Analytics endpoints. Reads need a site-wide operator, editor or publisher grant and the
@@ -119,9 +119,9 @@ function query(values: Readonly<Record<string, string | number | undefined>>) {
   return text ? "?" + text : "";
 }
 
-/** Whether the reader may open Analytics; the session says so since desk v2 wave 4. */
+/** Whether the reader may open Analytics. */
 export function canViewAnalytics(session: Session) {
-  return session.can_operate || (session as Session & {can_view_analytics?: boolean}).can_view_analytics === true;
+  return can(session, "analytics");
 }
 
 export function accessLost(error: unknown) {

@@ -39,7 +39,10 @@ func TestExternalEditorialArtworkHTTPContract(t *testing.T) {
 	}
 	operator, session := login("artwork-operator", access.Admin, true)
 	_, otherSession := login("artwork-other-operator", access.Admin, false)
-	_, editorSession := login("artwork-editor", access.Editor, false)
+	// A writer edits content but holds no media capability for artwork.
+	_, err := store.SetSiteRole(ctx, site, "custom:writer", "Writer", []string{"content"}, 0)
+	must(err)
+	_, editorSession := login("artwork-writer", access.Role("custom:writer"), false)
 	draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, Locale: "en",
 		Title: "Unshared draft title", Slug: "artwork", Body: json.RawMessage(`[{"type":"paragraph","text":"Unshared paragraph"}]`),
 		OwnerID: operator, EditorID: operator})

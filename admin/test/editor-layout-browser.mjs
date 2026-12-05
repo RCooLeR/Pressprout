@@ -27,7 +27,7 @@ test("Classic article composition uses the available desktop width and stacks re
       const reply=json=>route.fulfill({json});
       if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path==="/bundle.js") return route.fulfill({contentType:"text/javascript",body:javascript});
-      if (path==="/api/v1/session") return reply({username:"author",role:"publisher",can_edit:true,can_publish:true,public_origin:"https://public.example"});
+      if (path==="/api/v1/session") return reply({username:"author",role:"publisher",capabilities:["content","publish"],public_origin:"https://public.example"});
       if (path==="/api/v1/types") return reply({items:[type]});
       if (path==="/api/v1/types/"+type.type_id) return reply({version:1,definition:{...type,namespace:"core",fields:[]}});
       if (path==="/api/v1/content" || path==="/api/v1/content/"+contentID) {

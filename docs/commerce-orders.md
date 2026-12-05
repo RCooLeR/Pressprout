@@ -29,7 +29,7 @@ The existing `module data run` command and authenticated management API expose `
 
 The limits are 20 distinct product/variant lines, 16 products, quantities 1–999, and one currency/exponent. The server reads approved public offers, checks exact integer arithmetic and rejects unknown, withdrawn, legacy or purged offers. Caller prices, currency, quote identities, policy status and timestamps are rejected. A private product edit leaves the approved price unchanged until a separate offer publication.
 
-The existing unrestricted `site.operate` grant remains required. SDK requests bind the exact module package and site/actor/activation generation. This adds no guest endpoint, editorial privilege or private cross-module read access.
+The `settings` capability on a grant without a language restriction remains required; the manifest declares it as the `site.operate` permission. SDK requests bind the exact module package and site/actor/activation generation. This adds no guest endpoint, editorial privilege or private cross-module read access.
 
 ## Retained identity and pricing
 

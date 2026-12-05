@@ -186,7 +186,7 @@ func TestManagedSiteUserContract(t *testing.T) {
 	viewSite := uuid.New()
 	viewAdmin := create(viewSite, "view-admin", "admin", true)
 	viewEditor := create(viewSite, "view-editor", "editor", false)
-	_, err = store.SetSiteRole(ctx, viewSite, "custom:reader", "Reader", []string{"content.read_draft"}, 0)
+	_, err = store.SetSiteRole(ctx, viewSite, "custom:reader", "Reader", []string{"seo"}, 0)
 	must(err)
 	_, err = store.CreateManagedSiteUser(ctx, viewSite, viewEditor, "blocked", "fixture-verifier", UserGrant{Role: "editor"})
 	want(err, ErrForbidden)

@@ -80,7 +80,6 @@ type siteConfig struct {
 	wordpressFeedSource, wordpressFeedBase                                string
 	wordpressEventFeedSource, wordpressEventFeedBase                      string
 	aiModel, aiOrigin                                                     string
-	aiRoles                                                               []string
 	imageGeneration                                                       *imagegen.Service
 	recoveryKey                                                           *mail.RecoveryKey
 	recoveryFrom                                                          string
@@ -103,9 +102,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		return nil, err
 	}
 	var assistant httpapi.TextAssistant
-	if c.aiModel != "" || c.aiOrigin != "" || len(c.aiRoles) != 0 {
-		if c.admin == "" || c.aiModel == "" || len(c.aiRoles) == 0 {
-			return nil, errors.New("AI suggestions require admin-origin, ai-text-model and at least one ai-role")
+	if c.aiModel != "" || c.aiOrigin != "" {
+		if c.admin == "" || c.aiModel == "" {
+			return nil, errors.New("AI suggestions require admin-origin and ai-text-model")
 		}
 		origin := c.aiOrigin
 		if origin == "" {
@@ -466,7 +465,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{PublicContentAPI: c.publicContentAPI, LLMSTXT: c.llmsTXT, SelectedPaths: c.llmsPaths}, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, TraceEvery: c.traceEvery, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
 		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, PublicHandler: qualityPublic,
-		TextAssistant: assistant, AssistantRoles: c.aiRoles, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial, RemoteMCP: remote, Search: c.hybridSearch,
+		TextAssistant: assistant, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial, RemoteMCP: remote, Search: c.hybridSearch,
 		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String()),
 		IPAccess: c.ipAccess, ImportJobs: imports, SecurityEvents: c.securityEventSink()})
 	if err != nil {

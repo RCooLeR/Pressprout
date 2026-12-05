@@ -150,7 +150,12 @@ func (s *Store) qualityGrant(ctx context.Context, tx *sql.Tx, site, actor uuid.U
 }
 
 func canEditQuality(grant UserGrant, locale string, content uuid.UUID) bool {
-	return grant.Allows("content.read_draft", locale, content) && grant.Allows("content.edit", locale, content)
+	return grant.Allows("content.read_draft", locale, content) && grant.Allows("content", locale, content)
+}
+
+// canEditSEO reports whether the grant may change an article's SEO fields.
+func canEditSEO(grant UserGrant, locale string, content uuid.UUID) bool {
+	return grant.Allows("seo", locale, content)
 }
 
 // ReconcileContentQuality records observed failures for the exact saved draft.
@@ -534,11 +539,11 @@ func (s *Store) ContentQualityAssignees(ctx context.Context, site, actor, id, af
 		if !canEditQuality(grant, locale, id) {
 			return ErrQualityForbidden
 		}
+		holds, holdArgs := roleHoldsSQL(capContent)
 		query := "SELECT u.user_id,u.username FROM site_users u" + siteRoleJoin + `
 			WHERE u.site_id=? AND (u.locale='' OR u.locale=?) AND (u.object_id IS NULL OR u.object_id=?)
-			AND (u.role IN ('admin','editor','translator') OR (cr.capabilities & ?)=?)`
-		required := roleReadDraft | roleEdit
-		args := []any{s.id(site), locale, s.id(id), required, required}
+			AND ` + holds
+		args := append([]any{s.id(site), locale, s.id(id)}, holdArgs...)
 		if after != uuid.Nil {
 			query += " AND u.user_id>?"
 			args = append(args, s.id(after))

@@ -48,8 +48,8 @@ export function chooseInstant(instants: Date[], occurrence: string) {
   return instants.length > 1 ? instants.find(instant => instant.toISOString() === occurrence) : instants[0];
 }
 
-export function Scheduling({article, path, visibility, blocked, canOperate, onStale}: {
-  article: Article; path: string; visibility: string; blocked: boolean; canOperate: boolean; onStale: () => Promise<void>;
+export function Scheduling({article, path, visibility, blocked, canOpenEvents, onStale}: {
+  article: Article; path: string; visibility: string; blocked: boolean; canOpenEvents: boolean; onStale: () => Promise<void>;
 }) {
   const t = useMessages(scheduleMessages);
   const {locale} = useDeskLanguage();
@@ -144,8 +144,8 @@ export function Scheduling({article, path, visibility, blocked, canOperate, onSt
       {schedule.end_at && <p>{t("Window ends")} {instantLabel(schedule.end_at, schedule.timezone, locale)}.</p>}
       {schedule.window_started_at && <p>{t("Window opened")} {instantLabel(schedule.window_started_at, schedule.timezone, locale)}.</p>}
       {schedule.failure_reason && <p>{scheduleIssues[schedule.failure_reason] ? t(scheduleIssues[schedule.failure_reason]) : schedule.failure_reason}</p>}
-      {canOperate && schedule.window_publication_event_id && <p><PublicationEventLink id={schedule.window_publication_event_id} label={t("View publication event")}/></p>}
-      {canOperate && schedule.state === "completed" && schedule.publication_event_id &&
+      {canOpenEvents && schedule.window_publication_event_id && <p><PublicationEventLink id={schedule.window_publication_event_id} label={t("View publication event")}/></p>}
+      {canOpenEvents && schedule.state === "completed" && schedule.publication_event_id &&
         <p><PublicationEventLink id={schedule.publication_event_id} label={t("View publication event")}/></p>}
       {schedule.state === "pending" && <button type="button" disabled={disabled} onClick={() => {
         if (window.confirm(t("Cancel this scheduled action?"))) void update("DELETE", {expected_generation: schedule.generation});

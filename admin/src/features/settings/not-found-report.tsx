@@ -12,7 +12,7 @@ type Miss = Report["items"][number];
 
 // Tools › 404 report: the most requested missing paths on this host. "Create redirect" picks a
 // public article and opens its Redirects box with the path filled in, ready to save.
-export function NotFoundReport({canPublish, onChoose}: {canPublish: boolean; onChoose: (id: string, path: string) => void}) {
+export function NotFoundReport({canRedirect, onChoose}: {canRedirect: boolean; onChoose: (id: string, path: string) => void}) {
   const t = useMessages(toolsMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
@@ -55,7 +55,7 @@ export function NotFoundReport({canPublish, onChoose}: {canPublish: boolean; onC
     {!current && <p role="status">{t("Loading missing paths…")}</p>}
     {report && <ListTable<Miss> label={t("Missing paths")} rows={report.items} rowKey={item => item.path} labels={labels.listTable}
       empty={<span role="status">{t("No missing paths recorded in this period.")}</span>}
-      rowActions={item => canPublish ? [{key: "redirect", label: t("Create redirect"), ariaLabel: t("Create redirect for {path}", {path: item.path}),
+      rowActions={item => canRedirect ? [{key: "redirect", label: t("Create redirect"), ariaLabel: t("Create redirect for {path}", {path: item.path}),
         onSelect: () => setSource(source === item.path ? "" : item.path)}] : []}
       rowClassName={item => item.path === source ? "is-selected" : undefined}
       columns={[

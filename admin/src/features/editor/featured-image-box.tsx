@@ -1,3 +1,4 @@
+import {can} from "../../api";
 import {useState} from "react";
 import type {MediaVersion, Session} from "../../api";
 import {articleMessages} from "../../article-messages";
@@ -32,7 +33,7 @@ export function FeaturedImageBox({session, value, media, loading, failed, onRetr
     {value ? <>
       <button type="button" className="ps-featured-preview" disabled={disabled} onClick={() => setPicking(true)}
         aria-label={e("Replace featured image: {name}", {name})}>
-        {media ? <MediaThumbnail item={media} withPreview={!!session.can_operate} showName={false}/>
+        {media ? <MediaThumbnail item={media} withPreview={can(session, "media")} showName={false}/>
           : <span className="ps-featured-placeholder">{loading ? e("Loading image details…") : failed ? e("Could not load image details") : e("Image unavailable")}</span>}
       </button>
       <p className="ps-featured-name"><bdi>{name}</bdi></p>

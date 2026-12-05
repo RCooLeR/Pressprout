@@ -342,7 +342,7 @@ func TestMediaOperationsHTTPMCPContract(t *testing.T) {
 	backupPassword := uuid.NewString()
 	backup, err := identity.CreateUser(ctx, site, "media-backup", backupPassword, access.Admin, "", uuid.Nil, false)
 	must(err)
-	_, err = s.SetManagedSiteUserGrant(ctx, site, backup, actor, 1, storage.UserGrant{Role: "editor"})
+	_, err = s.SetManagedSiteUserGrant(ctx, site, backup, actor, 1, storage.UserGrant{Role: "publisher"})
 	must(err)
 	if _, err = mediaservice.EncodeAndFence(ctx, s, prepared); err == nil {
 		t.Fatal("demoted owner released media")

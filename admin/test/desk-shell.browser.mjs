@@ -36,7 +36,7 @@ test("desk addresses open screens, keep history and guard unsaved settings", {ti
         body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
       requests.push(`${request.method()} ${path}${url.search}`);
-      if (path === "/api/v1/session") return reply({username:"operator", role:"admin", can_edit:true, can_publish:true, can_operate:true,
+      if (path === "/api/v1/session") return reply({username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],  
         public_origin:"https://public.example"});
       if (path === "/api/v1/types") return reply({items:[type]});
       if (path.startsWith("/api/v1/types/")) return reply({version:1, definition:{...type, fields:[]}});

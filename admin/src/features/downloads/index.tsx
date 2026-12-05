@@ -1,3 +1,4 @@
+import {can} from "../../api";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
 import {workspaceMessages} from "../../workspace-messages";
 import {DownloadEdit} from "./download-edit";
@@ -13,13 +14,13 @@ export const downloadsFeature = defineDeskFeature({
   key: "downloads",
   screens: [
     // downloads lists the packages; downloads/<id> edits one, as users/<id> edits an account.
-    {id: "downloads", path: "downloads", prefix: true, title: deskMessage(workspaceMessages, "Downloads"), visible: session => session.can_operate,
+    {id: "downloads", path: "downloads", prefix: true, title: deskMessage(workspaceMessages, "Downloads"), visible: session => can(session, "downloads"),
       render: ({rest, session, location, setDirty, setBusy, close}) => rest
         ? <DownloadEdit key={rest} id={rest} session={session} location={location} onDirty={setDirty} onBusy={setBusy} close={close}/>
         : <DownloadsList location={location} onBusy={setBusy} close={close}/>},
-    {id: "download-new", path: "downloads/new", title: deskMessage(downloadsMessages, "Add new download"), visible: session => session.can_operate,
+    {id: "download-new", path: "downloads/new", title: deskMessage(downloadsMessages, "Add new download"), visible: session => can(session, "downloads"),
       render: ({session, setDirty, setBusy, close}) => <DownloadNew session={session} onDirty={setDirty} onBusy={setBusy} close={close}/>},
-    {id: "download-log", path: "downloads/logs", title: deskMessage(downloadsMessages, "Download log"), visible: session => session.can_operate,
+    {id: "download-log", path: "downloads/logs", title: deskMessage(downloadsMessages, "Download log"), visible: session => can(session, "downloads"),
       render: ({location, close}) => <DownloadLog location={location} close={close}/>},
   ],
   menu: [

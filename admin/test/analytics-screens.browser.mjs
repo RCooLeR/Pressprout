@@ -159,7 +159,7 @@ test("Article views list, one article's statistics, referrers, searches and 404s
   }
 });
 
-test("Operators turn collection off and on; editors read reports without the setting", {timeout: 90_000}, async () => {
+test("Operators turn collection off and on; analysts read reports and editors see no Analytics", {timeout: 90_000}, async () => {
   const operator = await openDesk({session: operatorSession});
   try {
     const {page, data} = operator;
@@ -191,25 +191,25 @@ test("Operators turn collection off and on; editors read reports without the set
     await operator.browser.close();
   }
 
-  const editor = await openDesk({session: editorSession});
+  // The analytics capability holds the reports and their settings.
+  const analyst = await openDesk({session: {...editorSession, capabilities: ["content", "analytics"]}});
   try {
-    const {page} = editor;
+    const {page} = analyst;
     await page.goto(origin + "/admin/analytics");
     await page.getByRole("heading", {name: "Analytics", level: 1}).waitFor();
     assert.ok(await menuEntry(page, "Searches").count());
-    assert.equal(await menuEntry(page, "Settings").filter({has: page.locator(`[href="/admin/analytics/settings"]`)}).count(), 0);
-    assert.equal(await page.locator('nav.rc-admin-menu a[href="/admin/analytics/settings"]').count(), 0, "no settings entry for editors");
+    assert.equal(await page.locator('nav.rc-admin-menu a[href="/admin/analytics/settings"]').count(), 1, "analysts reach the settings");
   } finally {
-    await editor.browser.close();
+    await analyst.browser.close();
   }
 
-  const scoped = await openDesk({session: {...editorSession, can_view_analytics: false, locale: "en"}});
+  const editor = await openDesk({session: editorSession});
   try {
-    const {page} = scoped;
+    const {page} = editor;
     await page.goto(origin + "/admin/");
     await page.locator("nav.rc-admin-menu").waitFor();
-    assert.equal(await page.locator('nav.rc-admin-menu a[href="/admin/analytics"]').count(), 0, "no Analytics section without a site-wide grant");
+    assert.equal(await page.locator('nav.rc-admin-menu a[href="/admin/analytics"]').count(), 0, "no Analytics section without the analytics capability");
   } finally {
-    await scoped.browser.close();
+    await editor.browser.close();
   }
 });

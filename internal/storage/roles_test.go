@@ -35,41 +35,41 @@ func TestRoleMigrationPreservesEngineBuiltinCheck(t *testing.T) {
 
 func TestCustomRoleCapabilitiesAreExplicit(t *testing.T) {
 	for _, names := range [][]string{
-		{"site.operate"}, {"content.publish"}, {"discussion.moderate"}, {"forms.review"}, {"content.read_draft", "content.read_draft"}, {"unknown"},
+		{"site.operate"}, {"content.read_draft"}, {"content.preview"}, {"content", "content"}, {"unknown"},
 	} {
 		if _, err := parseRoleCapabilities(names); !errors.Is(err, ErrInvalid) {
 			t.Fatalf("accepted invalid role capabilities %v", names)
 		}
 	}
-	bits, err := parseRoleCapabilities([]string{"content.read_draft", "content.publish"})
+	bits, err := parseRoleCapabilities([]string{"publish"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	item := uuid.New()
 	grant := UserGrant{Role: "custom:reviewer", Locale: "uk", ObjectID: item, Capabilities: bits}
 	if !grant.Allows("content.read_draft", "uk", item) || !grant.AllowsPublication("uk", item) ||
-		grant.Allows("content.preview", "uk", item) || grant.Allows("content.edit", "uk", item) ||
-		grant.Allows("discussion.moderate", "uk", item) || grant.AllowsPublication("en", item) || grant.AllowsPublication("uk", uuid.New()) {
+		!grant.Allows("content.preview", "uk", item) || grant.Allows("content", "uk", item) ||
+		grant.Allows("discussion", "uk", item) || grant.AllowsPublication("en", item) || grant.AllowsPublication("uk", uuid.New()) {
 		t.Fatal("custom capability or scope drifted")
 	}
 	grant.Locale, grant.ObjectID = "", uuid.Nil
-	if grant.Allows("site.operate", "", uuid.Nil) {
-		t.Fatal("an unscoped custom role gained operator permission")
+	if grant.Allows("settings", "", uuid.Nil) || grant.Allows("site.operate", "", uuid.Nil) {
+		t.Fatal("an unscoped custom role gained a capability it does not hold")
 	}
-	bits, err = parseRoleCapabilities([]string{"content.read_draft", "discussion.moderate"})
+	bits, err = parseRoleCapabilities([]string{"discussion"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	moderator := UserGrant{Role: "custom:moderator", Locale: "uk", ObjectID: item, Capabilities: bits}
-	if !moderator.Allows("discussion.moderate", "uk", item) || moderator.Allows("discussion.moderate", "en", item) ||
-		moderator.Allows("discussion.moderate", "uk", uuid.New()) || moderator.AllowsPublication("uk", item) ||
-		moderator.Allows("content.edit", "uk", item) {
+	if !moderator.Allows("discussion", "uk", item) || moderator.Allows("discussion", "en", item) ||
+		moderator.Allows("discussion", "uk", uuid.New()) || moderator.AllowsPublication("uk", item) ||
+		moderator.Allows("content", "uk", item) || moderator.Allows("content.read_draft", "uk", item) {
 		t.Fatal("custom moderator grant leaked capability or scope")
 	}
 }
 
 func TestFormReviewCapabilityScope(t *testing.T) {
-	review, err := parseRoleCapabilities([]string{"content.read_draft", "forms.review"})
+	review, err := parseRoleCapabilities([]string{"forms"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,17 +83,38 @@ func TestFormReviewCapabilityScope(t *testing.T) {
 		{UserGrant{Role: "admin"}, "uk", uuid.Nil, true},
 		{UserGrant{Role: "editor", Locale: "uk"}, "uk", uuid.Nil, true},
 		{UserGrant{Role: "editor", Locale: "uk"}, "", uuid.Nil, false},
-		{UserGrant{Role: "editor", ObjectID: object}, "uk", object, false},
+		{UserGrant{Role: "editor", ObjectID: object}, "uk", uuid.Nil, false},
 		{UserGrant{Role: "publisher"}, "uk", uuid.Nil, false},
 		{UserGrant{Role: "translator", Locale: "uk"}, "uk", uuid.Nil, false},
 		{UserGrant{Role: "custom:reviewer", Locale: "uk", Capabilities: review}, "uk", uuid.Nil, true},
 		{UserGrant{Role: "custom:reviewer", Locale: "uk", Capabilities: review}, "en", uuid.Nil, false},
-		{UserGrant{Role: "custom:reviewer", Locale: "uk", ObjectID: object, Capabilities: review}, "uk", object, false},
-		{UserGrant{Role: "custom:reviewer", Locale: "uk", Capabilities: roleReadDraft}, "uk", uuid.Nil, false},
+		{UserGrant{Role: "custom:reviewer", Locale: "uk", ObjectID: object, Capabilities: review}, "uk", uuid.Nil, false},
+		{UserGrant{Role: "custom:reviewer", Locale: "uk", Capabilities: capContent}, "uk", uuid.Nil, false},
 	} {
-		if got := check.grant.Allows("forms.review", check.locale, check.target); got != check.want {
-			t.Errorf("forms.review with %+v in %q = %t, want %t", check.grant, check.locale, got, check.want)
+		if got := check.grant.Allows("forms", check.locale, check.target); got != check.want {
+			t.Errorf("forms with %+v in %q = %t, want %t", check.grant, check.locale, got, check.want)
 		}
+	}
+}
+
+func TestBuiltInRoleCapabilities(t *testing.T) {
+	for role, want := range map[string]string{
+		"admin":      "content seo publish media menus taxonomy discussion forms themes analytics downloads users settings",
+		"editor":     "content seo media taxonomy discussion forms",
+		"publisher":  "publish",
+		"translator": "content seo",
+	} {
+		if got := strings.Join(BuiltInRoleCapabilities(role), " "); got != want {
+			t.Errorf("%s capabilities = %q, want %q", role, got, want)
+		}
+	}
+	themes := UserGrant{Role: "custom:themes", Capabilities: capThemes}
+	if !themes.Allows("themes", "", uuid.Nil) || themes.Allows("content.read_draft", "", uuid.Nil) || (UserGrant{Role: "editor"}).Allows("themes", "", uuid.Nil) {
+		t.Fatal("theme capability drifted")
+	}
+	themes.Locale = "uk"
+	if themes.Allows("themes", "", uuid.Nil) {
+		t.Fatal("a language-scoped grant reached a site-wide area")
 	}
 }
 
@@ -107,7 +128,7 @@ func TestCustomRolesContract(t *testing.T) {
 	}
 	defer second.Close()
 	const role = "custom:reviewer"
-	capabilities := []string{"content.read_draft", "content.preview", "content.publish"}
+	capabilities := []string{"publish"}
 	if _, err := store.SetSiteRole(ctx, contractSite, role, "Reviewer", capabilities, 0); err != nil {
 		t.Fatal(err)
 	}

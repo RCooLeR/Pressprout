@@ -13,7 +13,7 @@ test("SEO drafts stage sparse edits, continue past conflicts and reconcile only 
     platform: "browser", format: "esm", write: false, jsx: "automatic",
   });
   const css = await readFile(new URL("../dist/admin.css", import.meta.url));
-  const session = {username: "editor", role: "editor", site_id: "site", user_id: "editor-id", can_edit: true};
+  const session = {username: "editor", role: "editor", site_id: "site", user_id: "editor-id", capabilities:["content","seo"]};
   let identity = session;
   const draft = (content_id, title, seo, editable = true) => ({
     content_id, title, type_key: "article", locale: "en", version: 1, draft_revision: 1, seo, editable,

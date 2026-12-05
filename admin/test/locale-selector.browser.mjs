@@ -85,7 +85,7 @@ test("missing translations use the same chooser and cannot be created from unsav
 });
 
 test("Arabic mobile edition navigation supports the keyboard without translation authority",{timeout:60000},async()=>{
-  const {browser,page,requests,errors}=await fixture(locales,{...operatorSession,can_edit:false,can_publish:false,can_operate:false,role:"viewer"});
+  const {browser,page,requests,errors}=await fixture(locales,{...operatorSession,capabilities:[],role:"viewer"});
   const messages=JSON.parse(await readFile(new URL("../src/locales/ar.json",import.meta.url),"utf8"))["features/editor/editor-messages"];
   try {
     await page.addInitScript(()=>localStorage.setItem("pressprout.desk.language","ar"));

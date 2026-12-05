@@ -15,7 +15,7 @@ test("article review, findings and policy keep populated actions together at eve
       import {QualityPolicy} from './src/quality-policy';
       const editable=!location.search.includes('readonly');const article={content_id:'article',draft_revision:3,version:5};
       createRoot(document.getElementById('root')).render(<main className="ps-article-editor">
-        <ArticleReviews article={article} session={{can_edit:editable}} blocked={false} initiallyOpen={true} onStale={async()=>{}}/>
+        <ArticleReviews article={article} session={{capabilities:[...(editable ? ["content"] : [])]}} blocked={false} initiallyOpen={true} onStale={async()=>{}}/>
         <ArticleQuality article={article} canEdit={editable} blocked={false} initiallyOpen={true}/>
         <QualityPolicy articleID="article" editable={editable}/></main>);`},
     entryPoints:["styles/desk.scss","styles/_article-workflow.scss"],bundle:true,platform:"browser",format:"esm",write:false,

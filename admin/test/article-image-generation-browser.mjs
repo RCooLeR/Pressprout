@@ -14,7 +14,7 @@ const articleDocument = {format:"pressprout.blocks", version:1, seo:{title:"Sear
 const article = {content_id:id(1), type_id:id(12), version:3, draft_revision:2, locale:"en", title:"Saved article",
   slug:"saved-article", body:articleDocument, values:{}, schema_version:1, featured_image_version_id:id(6)};
 const session = {site_id:id(2), user_id:id(3), username:"operator", role:"operator", locale:article.locale, content_id:article.content_id,
-  can_edit:true, can_operate:true, ai_image_generation:true};
+  capabilities:["content","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],  ai_image_generation:true};
 const initial = {title:"Working title", body:JSON.stringify(articleDocument), featuredImage:id(6)};
 const image = {file_id:id(7), version_id:id(8), name:"Generated.png", detected_type:"image/png", bytes:512, editorial:false};
 const generationPath = "/api/v1/media/image-generations";
@@ -224,7 +224,7 @@ test("generated article images require explicit preparation and staging against 
 
     for (const stale of ["session","grant","revision"]) {
       if (stale === "session") currentSession = {...session,user_id:id(11)};
-      else if (stale === "grant") currentSession = {...session,can_operate:false};
+      else if (stale === "grant") currentSession = {...session,capabilities:session.capabilities.filter(capability => capability !== "media")};
       else savedArticle = {...article,draft_revision:article.draft_revision+1};
       await setCover.click();
       await alert.filter({hasText:stale==="revision" ? /saved article/i : /session/i}).waitFor();

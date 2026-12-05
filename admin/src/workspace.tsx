@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from "react";
 import {AdminLayout} from "@rcooler/react-admin";
 import type {AdminMenuSection} from "@rcooler/react-admin";
-import {api, APIError, errorText} from "./api";
+import {api, APIError, errorText, can} from "./api";
 import type {ContentType, Session} from "./api";
 import {clearAccountRecovery} from "./draft-recovery-store";
 import {workspaceMessages} from "./workspace-messages";
@@ -97,8 +97,8 @@ export function Workspace({session, close}: {session: Session; close: (message?:
     if (location.path === "" && screen && screen.id !== articlesScreen) navigate(deskHref(screen.path, location.query), {replace: true, force: true});
   }, [location.key, screen?.id]);
   useEffect(() => {
-    if (session.can_operate && screen?.id !== "diagnostics") replacePublicationEventInURL();
-  }, [session.can_operate, screen?.id]);
+    if (can(session, "settings") && screen?.id !== "diagnostics") replacePublicationEventInURL();
+  }, [can(session, "settings"), screen?.id]);
   useEffect(() => { window.scrollTo(0, 0); }, [location.path]);
   // After a menu entry opens a screen, focus moves to the screen: a screen reader announces it
   // and a folded menu's flyout closes instead of covering the screen.

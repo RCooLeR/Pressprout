@@ -16,7 +16,7 @@ func TestMediaMetadataWriteAuthorityCASAndReceipt(t *testing.T) {
 	ctx, s, _, _ := contractStore(t, false)
 	site := uuid.New()
 	owner := analyticsOperationSession(t, s, site, "media-write-owner", UserGrant{Role: "admin"}, true)
-	reader := analyticsOperationSession(t, s, site, "media-write-reader", UserGrant{Role: "editor"}, false)
+	reader := analyticsOperationSession(t, s, site, "media-write-reader", UserGrant{Role: contentWriterRole(t, ctx, s, site)}, false)
 	image := registerEditorialTestMedia(t, ctx, s, site, uuid.Nil, "Private image", "image/png")
 	other := registerEditorialTestMedia(t, ctx, s, site, uuid.Nil, "Native image", "image/png")
 	foreign := registerEditorialTestMedia(t, ctx, s, uuid.New(), uuid.Nil, "Foreign image", "image/png")

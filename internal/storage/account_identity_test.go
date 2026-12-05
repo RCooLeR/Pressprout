@@ -61,17 +61,17 @@ func TestAccountIdentityContract(t *testing.T) {
 
 	t.Run("custom roles", func(t *testing.T) {
 		const role = "custom:reviewer"
-		_, err := store.CreateManagedSiteRole(ctx, site, editor, role, "Reviewer", []string{"content.read_draft"})
+		_, err := store.CreateManagedSiteRole(ctx, site, editor, role, "Reviewer", []string{"seo"})
 		want(err, ErrForbidden)
-		_, err = store.CreateManagedSiteRole(ctx, site, admin, role, "Reviewer", []string{"content.read_draft", "site.operate"})
+		_, err = store.CreateManagedSiteRole(ctx, site, admin, role, "Reviewer", []string{"site.operate"})
 		want(err, ErrInvalid)
 		_, err = store.CreateManagedSiteRole(ctx, site, admin, "admin", "Administrator", nil)
 		want(err, ErrInvalid)
 		_, err = store.CreateManagedSiteRole(ctx, site, admin, role, "Reviewer", []string{"content.preview"})
 		want(err, ErrInvalid)
-		created, err := store.CreateManagedSiteRole(ctx, site, admin, role, "Reviewer", []string{"content.read_draft"})
+		created, err := store.CreateManagedSiteRole(ctx, site, admin, role, "Reviewer", []string{"seo"})
 		want(err, nil)
-		if created.Version != 1 || !slices.Equal(created.Capabilities, []string{"content.read_draft"}) {
+		if created.Version != 1 || !slices.Equal(created.Capabilities, []string{"seo"}) {
 			t.Fatalf("created role: %+v", created)
 		}
 		_, err = store.CreateManagedSiteRole(ctx, site, admin, role, "Again", nil)
@@ -80,21 +80,21 @@ func TestAccountIdentityContract(t *testing.T) {
 		holder, err := store.CreateSiteUser(ctx, site, "holder", "verifier", UserGrant{Role: role}, false)
 		want(err, nil)
 		want(store.CreateUserSession(ctx, site, holder, 1, [32]byte{31}, expiry), nil)
-		renamed, signedOut, err := store.UpdateManagedSiteRole(ctx, site, admin, role, "Proofreader", []string{"content.read_draft"}, 1)
+		renamed, signedOut, err := store.UpdateManagedSiteRole(ctx, site, admin, role, "Proofreader", []string{"seo"}, 1)
 		want(err, nil)
 		if renamed.Version != 2 || signedOut != 0 || !live([32]byte{31}) {
 			t.Fatalf("label change: %+v signed out %d, session live %v", renamed, signedOut, live([32]byte{31}))
 		}
-		_, _, err = store.UpdateManagedSiteRole(ctx, site, admin, role, "Proofreader", []string{"content.read_draft", "content.preview"}, 1)
+		_, _, err = store.UpdateManagedSiteRole(ctx, site, admin, role, "Proofreader", []string{"seo", "publish"}, 1)
 		want(err, ErrConflict)
-		_, _, err = store.UpdateManagedSiteRole(ctx, site, editor, role, "Proofreader", []string{"content.read_draft", "content.preview"}, 2)
+		_, _, err = store.UpdateManagedSiteRole(ctx, site, editor, role, "Proofreader", []string{"seo", "publish"}, 2)
 		want(err, ErrForbidden)
-		widened, signedOut, err := store.UpdateManagedSiteRole(ctx, site, admin, role, "Proofreader", []string{"content.read_draft", "content.preview"}, 2)
+		widened, signedOut, err := store.UpdateManagedSiteRole(ctx, site, admin, role, "Proofreader", []string{"seo", "publish"}, 2)
 		want(err, nil)
 		if widened.Version != 3 || signedOut != 1 || live([32]byte{31}) {
 			t.Fatalf("capability change: %+v signed out %d, session live %v", widened, signedOut, live([32]byte{31}))
 		}
-		unchanged, signedOut, err := store.UpdateManagedSiteRole(ctx, site, admin, role, "Proofreader", []string{"content.read_draft", "content.preview"}, 3)
+		unchanged, signedOut, err := store.UpdateManagedSiteRole(ctx, site, admin, role, "Proofreader", []string{"seo", "publish"}, 3)
 		want(err, nil)
 		if unchanged.Version != 3 || signedOut != 0 {
 			t.Fatalf("unchanged save: %+v signed out %d", unchanged, signedOut)
@@ -124,7 +124,7 @@ func TestAccountIdentityContract(t *testing.T) {
 		}
 		var widenedDetails RoleAuditDetails
 		want(json.Unmarshal(entries[1].Details, &widenedDetails), nil)
-		if widenedDetails.SignedOut != 1 || !slices.Equal(widenedDetails.PreviousCapabilities, []string{"content.read_draft"}) {
+		if widenedDetails.SignedOut != 1 || !slices.Equal(widenedDetails.PreviousCapabilities, []string{"seo"}) {
 			t.Fatalf("capability change details: %+v", widenedDetails)
 		}
 		var renamedDetails RoleAuditDetails

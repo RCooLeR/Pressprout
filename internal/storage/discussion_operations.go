@@ -25,10 +25,12 @@ func (s *Store) lockDiscussionOperation(ctx context.Context, tx *sql.Tx, a Opera
 	if err != nil {
 		return OperationRelease{}, expiry, err
 	}
-	if target.Trashed || !grant.Allows("content.read_draft", target.Locale, content) || key.id != uuid.Nil && !key.policy.covers(target) {
+	// Moderators address an article's discussion without reading its draft.
+	if target.Trashed || !grant.Allows("content.read_draft", target.Locale, content) && !grant.Allows("discussion", target.Locale, content) ||
+		key.id != uuid.Nil && !key.policy.covers(target) {
 		return OperationRelease{}, expiry, ErrNotFound
 	}
-	if !grant.Allows("discussion.moderate", target.Locale, content) {
+	if !grant.Allows("discussion", target.Locale, content) {
 		return OperationRelease{}, expiry, ErrForbidden
 	}
 	if write {

@@ -14,7 +14,7 @@ Robots rules are requests to automated clients, not access authorization, as spe
 
 ## Read-only operator API
 
-`GET /api/v1/site/crawler-readiness` uses the existing editorial session and requires site-wide `site.operate` authority. Scoped accounts and ordinary editors/publishers cannot read it. Responses use `private, no-store`. Query parameters and mutations are unsupported. It reports only the public origin, configured discovery addresses, the public-reading feature flags and selected local routes. It does not return secrets, filesystem locations, raw configuration files, article bodies, private fields, deployment credentials or crawler telemetry.
+`GET /api/v1/site/crawler-readiness` uses the existing editorial session and requires the site-wide `settings` capability. Language-scoped accounts and ordinary editors and publishers cannot read it. Responses use `private, no-store`. Query parameters and mutations are unsupported. It reports only the public origin, configured discovery addresses, the public-reading feature flags and selected local routes. It does not return secrets, filesystem locations, raw configuration files, article bodies, private fields, deployment credentials or crawler telemetry.
 
 The response's `runtime` is `null` when the host did not supply runtime facts. Otherwise it contains explicit `public_content_api` and `llms_txt` booleans and `configured_routes`. Disabled services have no advertised schema/index URL. The stock application's wiring supplies the same flags and paths used to create its public handlers. Custom internal hosts constructing `httpapi.Config` can omit `CrawlerReadiness` for the unknown state or supply a validated `CrawlerReadinessConfig`; the configuration is copied when the API is constructed.
 

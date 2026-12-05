@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from "react";
 import {FormActions, FormTable, FormTableRow, Notice, ScreenHeader} from "@rcooler/react-admin";
-import {api, APIError} from "../../api";
+import {api, APIError, can} from "../../api";
 import type {ContentType, Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {deskHref} from "../../desk/router";
@@ -25,7 +25,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
   const permissionLabel = (id: string) => { const label = operationLabel(id); return label ? operationText(label) : id; };
   const {locale} = useDeskLanguage();
   const own = userID === undefined;
-  const permitted = own || !!session.can_operate && !!userID && referenceID(userID) === userID;
+  const permitted = own || can(session, "users") && !!userID && referenceID(userID) === userID;
   const base = own ? "/session/integration-keys" : `/users/${encodeURIComponent(userID ?? "")}/integration-keys`;
   const [page, setPage] = useState<KeyPage>();
   const [catalog, setCatalog] = useState<OperationCatalog>();

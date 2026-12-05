@@ -40,7 +40,7 @@ func TestSelfAccountExportHTTPContract(t *testing.T) {
 	password := uuid.NewString()
 	_, err = identity.CreateUser(ctx, site, "operator", password, access.Admin, "", uuid.Nil, true)
 	check(err)
-	_, err = store.SetSiteRole(ctx, site, "custom:reviewer", "Reviewer", []string{"content.read_draft", "content.preview"}, 0)
+	_, err = store.SetSiteRole(ctx, site, "custom:reviewer", "Reviewer", []string{"seo", "publish"}, 0)
 	check(err)
 	const username = "field-reviewer"
 	user, err := identity.CreateUser(ctx, site, username, password, "custom:reviewer", "uk", article, false)
@@ -113,12 +113,12 @@ func TestSelfAccountExportHTTPContract(t *testing.T) {
 	got := get(first.Token)
 	if got.FormatVersion != 1 || got.ExportedAt.IsZero() || got.SiteID != site || got.UserID != user ||
 		got.Username != username || got.Role != "custom:reviewer" || got.Locale != "uk" || got.ContentID != article ||
-		!slices.Equal(got.Capabilities, []string{"content.read_draft", "content.preview"}) ||
+		!slices.Equal(got.Capabilities, []string{"seo", "publish"}) ||
 		got.ActiveSessions.Count != 2 || !got.ActiveSessions.FirstExpiresAt.Equal(first.ExpiresAt) || !got.ActiveSessions.LastExpiresAt.Equal(second.ExpiresAt) {
 		t.Fatal("export did not match the signed-in user's scoped role and live sessions")
 	}
 	own := get(operator.Token)
-	if own.Username != "operator" || own.ActiveSessions.Count != 1 || !slices.Contains(own.Capabilities, "site.operate") {
+	if own.Username != "operator" || own.ActiveSessions.Count != 1 || !slices.Contains(own.Capabilities, "settings") {
 		t.Fatal("the site operator received another account's session data")
 	}
 	check(identity.Revoke(ctx, site, first.Token))

@@ -1,3 +1,4 @@
+import {can} from "../../../api";
 import type {Session} from "../../../api";
 import {DeskIcon} from "../../../desk-icons";
 import type {DeskIconName} from "../../../desk-icons";
@@ -19,7 +20,7 @@ export function NeedsAttention({session, paths}: {session: Session; paths: Overv
   const t = useMessages(overviewMessages);
   const reviews = useSummary<Page<unknown>>(paths.reviews);
   const week = useSummary<Page<CalendarItem>>(paths.week);
-  const mail = useSummary<Page<unknown>>(session.can_operate ? paths.mail : null);
+  const mail = useSummary<Page<unknown>>(can(session, "settings") ? paths.mail : null);
   const failed = useSummary<Page<CalendarItem>>(paths.failed);
   const counts = useSummary<ContentCounts>(paths.counts);
 
@@ -43,7 +44,7 @@ export function NeedsAttention({session, paths}: {session: Session; paths: Overv
   return <section className="ps-overview-cards" aria-label={t("Needs attention")}>
     {card("reviews", reviews, "reviews", "Waiting for review", "Open reviews", deskHref("reviews"))}
     {card("scheduled", week, "calendar", "Scheduled in the next 7 days", "Open calendar", deskHref("calendar"))}
-    {session.can_operate && card("mail", mail, "mail", "Mail with unknown outcome", "Check mail", deskHref("tools/mail", {state: "unknown"}), "warning")}
+    {can(session, "settings") && card("mail", mail, "mail", "Mail with unknown outcome", "Check mail", deskHref("tools/mail", {state: "unknown"}), "warning")}
     {failedCount > 0 && card("failed", failed, "calendar", "Failed publications", "Open calendar", deskHref("calendar"), "critical",
       t("Last {days} days", {days: failedWindowDays}))}
     {missing > 0 && <a className="ps-overview-card" href={deskHref("articles")} data-card="translations">

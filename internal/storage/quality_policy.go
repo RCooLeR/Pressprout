@@ -42,7 +42,7 @@ func (s *Store) QualitySweepScope(ctx context.Context, site, actor uuid.UUID) (E
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) || !grant.Allows("content.edit", grant.Locale, grant.ObjectID) {
+		if !grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) || !grant.Allows("content", grant.Locale, grant.ObjectID) {
 			return ErrQualityForbidden
 		}
 		scope = EditorialScope{SiteID: site, Locale: grant.Locale, ContentID: grant.ObjectID}
@@ -125,7 +125,7 @@ func (s *Store) SetArticleQualityPolicy(ctx context.Context, in QualityPolicyCha
 		if err != nil {
 			return err
 		}
-		if target.trashed || !grant.Allows("content.edit", target.locale, in.ContentID) || !grant.Allows("content.read_draft", target.locale, in.ContentID) {
+		if target.trashed || !grant.Allows("content", target.locale, in.ContentID) || !grant.Allows("content.read_draft", target.locale, in.ContentID) {
 			return ErrQualityForbidden
 		}
 		prior, err := s.readQualityPolicy(ctx, tx, in.SiteID, in.ContentID)

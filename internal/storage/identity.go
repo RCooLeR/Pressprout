@@ -19,52 +19,39 @@ type UserGrant struct {
 
 // AllowsPublication reports whether the grant can publish the specified object.
 func (g UserGrant) AllowsPublication(locale string, objectID uuid.UUID) bool {
-	return g.Allows("content.publish", locale, objectID)
+	return g.Allows("publish", locale, objectID)
 }
 
-// Allows applies the grant scope before the built-in or custom policy.
+// Held is the grant's capability set: a built-in role's fixed set, or a custom
+// role's own.
+func (g UserGrant) Held() RoleCapabilities {
+	if IsCustomRole(g.Role) {
+		return g.Capabilities
+	}
+	return builtInRoles[g.Role]
+}
+
+// CapabilityNames names the capabilities the grant holds, in a stable order.
+func (g UserGrant) CapabilityNames() []string { return capabilityNames(g.Held()) }
+
+// Allows applies the grant scope, then whether the role holds the capability.
+// A check on a site-wide area passes no locale or object, so a grant narrowed
+// to a language never reaches one. "content.read_draft" and "content.preview"
+// come with content, SEO or publishing.
 func (g UserGrant) Allows(capability, locale string, objectID uuid.UUID) bool {
 	if (g.Locale != "" && g.Locale != locale) || (g.ObjectID != uuid.Nil && g.ObjectID != objectID) {
 		return false
 	}
-	if capability == "site.operate" {
-		return g.Role == "admin" && g.Locale == "" && g.ObjectID == uuid.Nil
+	held := g.Held()
+	if capability == "content.read_draft" || capability == "content.preview" {
+		return held&draftReaders != 0
 	}
-	if capability == "forms.review" && g.ObjectID != uuid.Nil {
-		return false
-	}
-	// A theme switch changes the whole site, even if the caller is currently
-	// looking at an article covered by a narrower editorial grant.
-	if capability == "site.manage_themes" {
-		return g.Locale == "" && g.ObjectID == uuid.Nil && (g.Role == "admin" ||
-			IsCustomRole(g.Role) && g.Capabilities&(roleReadDraft|roleManageThemes) == roleReadDraft|roleManageThemes)
-	}
-	// Designing changes a site-wide release too. A theme manager may design;
-	// a designer saves customizations but cannot activate them.
-	if capability == "site.design_themes" {
-		return g.Locale == "" && g.ObjectID == uuid.Nil && (g.Role == "admin" ||
-			IsCustomRole(g.Role) && g.Capabilities&roleReadDraft != 0 && g.Capabilities&(roleDesignThemes|roleManageThemes) != 0)
-	}
-	if IsCustomRole(g.Role) {
-		for _, c := range roleCapabilities {
-			if c.name == capability {
-				return g.Capabilities&roleReadDraft != 0 && g.Capabilities&c.bit != 0
-			}
+	for _, c := range roleCapabilities {
+		if c.name == capability {
+			return held&c.bit != 0
 		}
-		return false
 	}
-	switch capability {
-	case "content.read_draft", "content.preview":
-		return g.Role == "admin" || g.Role == "editor" || g.Role == "publisher" || g.Role == "translator"
-	case "content.edit":
-		return g.Role == "admin" || g.Role == "editor" || g.Role == "translator"
-	case "content.publish":
-		return g.Role == "admin" || g.Role == "publisher"
-	case "discussion.moderate", "forms.review":
-		return g.Role == "admin" || g.Role == "editor"
-	default:
-		return false
-	}
+	return false
 }
 
 // SiteUser identifies a user and their current site grant.

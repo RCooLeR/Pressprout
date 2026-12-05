@@ -46,7 +46,7 @@ func (s *Store) lockTranslationCreation(ctx context.Context, tx *sql.Tx, a Opera
 	if status.Trashed || !grant.Allows("content.read_draft", status.Locale, source) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, ErrNotFound
 	}
-	if locale != "" && (!grant.Allows("content.edit", locale, uuid.Nil) || !grant.Allows("content.read_draft", locale, uuid.Nil)) {
+	if locale != "" && (!grant.Allows("content", locale, uuid.Nil) || !grant.Allows("content.read_draft", locale, uuid.Nil)) {
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, ErrForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {

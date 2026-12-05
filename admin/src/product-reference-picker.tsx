@@ -1,3 +1,4 @@
+import {can} from "./api";
 import { useEffect, useId, useRef, useState } from "react";
 import { useMessages } from "./desk-language";
 import { defineMessages } from "./desk-language-packs";
@@ -26,12 +27,12 @@ export function useProductReferenceContext(session: Session | undefined, article
     articleID,
     session?.site_id,
     session?.user_id,
-    !!session?.can_edit,
-    !!session?.can_operate,
+    can(session, "content"),
+    can(session, "settings"),
     attempt,
   ]);
   useEffect(() => {
-    if (!articleID || !session?.can_edit || !session.can_operate) return;
+    if (!session || !articleID || !can(session, "content") || !can(session, "settings")) return;
     const active = new AbortController();
     loadUIState(active.signal).then(async (value) => {
       const context = productContext(value, session.site_id, session.user_id);

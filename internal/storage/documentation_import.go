@@ -176,7 +176,7 @@ func documentationContentID(site uuid.UUID, release, topic, locale string) uuid.
 
 func (s *Store) documentationGrant(ctx context.Context, tx *sql.Tx, in DocumentationImportInput) (UserGrant, error) {
 	grant, err := s.lockSiteUserGrant(ctx, tx, in.SiteID, in.ActorID)
-	if errors.Is(err, ErrNotFound) || err == nil && !grant.Allows("site.operate", "", uuid.Nil) {
+	if errors.Is(err, ErrNotFound) || err == nil && !grant.Allows("settings", "", uuid.Nil) {
 		return grant, ErrDocumentationImportForbidden
 	}
 	return grant, err
@@ -304,7 +304,7 @@ func (s *Store) prepareDocumentationImport(ctx context.Context, tx *sql.Tx, prep
 		if item.bound {
 			item.entry.ContentID, item.entry.BaseDocsRevision = item.state.ContentID, item.state.DocsRevision
 		}
-		if !grant.Allows("content.edit", source.Locale, item.entry.ContentID) || !grant.Allows("content.read_draft", source.Locale, item.entry.ContentID) {
+		if !grant.Allows("content", source.Locale, item.entry.ContentID) || !grant.Allows("content.read_draft", source.Locale, item.entry.ContentID) {
 			return plan, nil, release, ErrDocumentationImportForbidden
 		}
 		if item.state.Purged {

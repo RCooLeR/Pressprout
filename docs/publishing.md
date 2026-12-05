@@ -142,7 +142,7 @@ Private article and layout previews also apply the issuer's current field access
 
 ### Article access
 
-Roles group namespaced capabilities. Article access checks cover site, content type, owner, locale and workflow state. The content type can further restrict editorial access to individual fields. Editing, publishing, scheduling, reading private content and downloading protected files are separate capabilities. Background operations apply the same access rules.
+Roles group area capabilities: content, SEO, publishing, media, menus, taxonomy, discussion, forms, themes, analytics, downloads, users and settings. Each holds its whole area, and reading and previewing drafts come with content, SEO or publishing. Article access checks cover site, content type, owner, locale and workflow state. The content type can further restrict editorial access to individual fields. Downloading protected files needs a download entitlement of its own. Background operations apply the same access rules.
 
 List authorization and object action authorization are separate requirements. Search, counts, archives, relationship pickers and pagination apply visibility predicates before producing results. The action service then rechecks the specific target and transition. Hiding an admin button is insufficient. Permission changes invalidate relevant authorization state promptly, including active sessions and previews.
 
@@ -159,7 +159,7 @@ The prototype should exercise the following policy assignments. A person can hol
 | Visitor | Read a published public page | A private file on that page still requires a download entitlement. |
 | Translator | Read and update assigned English editorial content, preview its drafts | A request to publish or change the Ukrainian version fails even through a direct API call. |
 | Publisher | Publish, schedule, withdraw and restore assigned content | Installing an executable module requires a separate operator grant. |
-| Designer | Edit a theme's design tokens (Appearance → Customize) and preview an operator-installed theme, with `site.design_themes` | Activating a package or altering the theme source requires a separate grant. |
+| Theme manager | Edit a theme's design tokens (Appearance → Customize), preview and activate an operator-installed theme, with the `themes` capability | Installing a package or altering the theme source requires the local CLI. |
 | Developer | Inspect diagnostics for the assigned site | Trace access confers no right to private field values or secrets. |
 
 The current desk manages one effective grant per site account. The site-wide administrator can narrow that grant to a language and optionally an article ID. Replacing it checks the current account version and expires its sessions. The change and its audit event commit together. A competing operator must reload the grant after a version conflict. Submitting an identical grant with its current version preserves the existing sessions and history. [Manage site access](../README.md#manage-a-teammates-site-access)

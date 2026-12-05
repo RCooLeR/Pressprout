@@ -164,7 +164,7 @@ func (s *Store) articleSEOFocusTx(ctx context.Context, tx *sql.Tx, site, content
 			return err
 		}
 		if !grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) ||
-			(expected != nil && !grant.Allows("content.edit", grant.Locale, grant.ObjectID)) {
+			(expected != nil && !grant.Allows("seo", grant.Locale, grant.ObjectID)) {
 			return ErrForbidden
 		}
 		if grant.ObjectID != uuid.Nil && grant.ObjectID != content {
@@ -177,7 +177,7 @@ func (s *Store) articleSEOFocusTx(ctx context.Context, tx *sql.Tx, site, content
 		}
 		if item.trashed || item.typeID == SectionTypeID(site) || item.draftRevision == 0 ||
 			!grant.Allows("content.read_draft", item.locale, content) ||
-			(expected != nil && !grant.Allows("content.edit", item.locale, content)) {
+			(expected != nil && !grant.Allows("seo", item.locale, content)) {
 			return ErrNotFound
 		}
 		current, err = s.readSEOFocus(ctx, tx, site, content)

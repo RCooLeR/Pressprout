@@ -21,7 +21,7 @@ test("image, file and gallery fields use the media picker", {timeout:60_000}, as
       import {createRoot} from "react-dom/client";
       import {DeskLanguageProvider} from "./src/desk-language";
       import {FieldsEditor} from "./src/fields";
-      const session = {username:"editor", role:"editor", public_origin:"https://public.example", can_edit:true, can_publish:false, can_operate:false};
+      const session = {username:"editor", role:"editor", public_origin:"https://public.example", capabilities:["content"]};
       const fields = ${JSON.stringify([photo, plan, gallery])};
       const none = new Set();
       function Fixture() {

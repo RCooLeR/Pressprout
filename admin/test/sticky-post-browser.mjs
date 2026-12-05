@@ -45,7 +45,7 @@ test("the Post pin follows the ordinary draft workflow and keeps other body data
         body:'<div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path==="/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       if (path==="/api/v1/session") return json({username:"operator",role:canEdit?"editor":"publisher",
-        can_edit:canEdit,can_publish:canPublish,public_origin:"https://public.example"});
+        capabilities:[...(canEdit ? ["content"] : []),...(canPublish ? ["publish"] : [])],public_origin:"https://public.example"});
       if (path==="/api/v1/types") return json({items:types});
       if (path.startsWith("/api/v1/types/")) return json({version:1,
         definition:{...types.find(type=>path.endsWith(type.type_id)),fields:[]}});

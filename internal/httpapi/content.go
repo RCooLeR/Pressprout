@@ -124,7 +124,7 @@ func (a *API) scopedTypeID(w http.ResponseWriter, r *http.Request, p access.Prin
 	if !ok {
 		return uuid.Nil, false
 	}
-	if !p.Allows(access.Operate, "", uuid.Nil) {
+	if !p.Allows(access.Settings, "", uuid.Nil) {
 		if r.Method == http.MethodPut || !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
 			problem(w, 403, "forbidden", "Schema changes require an administrator.")
 			return uuid.Nil, false
@@ -145,7 +145,7 @@ func (a *API) scopedTypeID(w http.ResponseWriter, r *http.Request, p access.Prin
 }
 
 func (a *API) moduleFields(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Edit, p.Locale, p.ContentID) {
+	if !p.Allows(access.Content, p.Locale, p.ContentID) {
 		problem(w, 403, "forbidden", "This account cannot edit articles.")
 		return
 	}
@@ -203,7 +203,7 @@ func (a *API) schema(w http.ResponseWriter, r *http.Request, p access.Principal)
 	}
 	w.Header().Set("ETag", versionTag(state.Version))
 	var fieldAccess *storage.EditorialFieldAccess
-	if !p.Allows(access.Operate, "", uuid.Nil) {
+	if !p.Allows(access.Settings, "", uuid.Nil) {
 		state.Definition.Fields, fieldAccess = storage.ProjectEditorialSchema(state.Definition.Fields, string(p.Role))
 		// A proposed policy can reveal a currently hidden field or introduce a
 		// new private one. Keep ordinary schema progress visible to editors.

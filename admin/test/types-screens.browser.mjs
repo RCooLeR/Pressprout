@@ -46,7 +46,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, styles = 
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
     const body = method === "PUT" || method === "POST" ? request.postDataJSON() : undefined;
     if (method !== "GET") writes.push({method, path, body, tag:request.headers()["if-match"]});
-    if (path === "/api/v1/session") return reply({username:"operator", role:"admin", can_edit:true, can_publish:true, can_operate:true, public_origin:"https://public.example"});
+    if (path === "/api/v1/session") return reply({username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],   public_origin:"https://public.example"});
     if (path === "/api/v1/types") return reply({items:[...data.types.values()].map(entry => entry.type)});
     const settings = /^\/api\/v1\/types\/([^/]+)\/settings$/.exec(path);
     if (settings) {

@@ -6,7 +6,7 @@ import {chromium} from "playwright";
 
 const id = number => `20000000-0000-4000-8000-${String(number).padStart(12,"0")}`;
 
-test("only an unrestricted operator can stage selected ACF text, undo it, and save it with the original draft", {timeout:60_000}, async () => {
+test("only an editor without a language restriction can stage selected ACF text, undo it, and save it with the original draft", {timeout:60_000}, async () => {
   const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/main.tsx",import.meta.url))],
     bundle:true,platform:"browser",format:"esm",write:false,jsx:"automatic"});
   const origin = "http://desk.localhost";
@@ -39,7 +39,7 @@ test("only an unrestricted operator can stage selected ACF text, undo it, and sa
       if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
         body:'<div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
-      if (path === "/api/v1/session") return json({username:"operator",role:"admin",can_edit:true,public_origin:"https://public.example",...session});
+      if (path === "/api/v1/session") return json({username:"operator",role:"admin",capabilities:["content"],public_origin:"https://public.example",...session});
       if (path === "/api/v1/types") return json({items:[type]});
       if (path === "/api/v1/types/"+type.type_id) return json({version:1,definition:{...type,fields:[]}});
       if (path === "/api/v1/content") return json({items:[article]});
@@ -66,14 +66,14 @@ test("only an unrestricted operator can stage selected ACF text, undo it, and sa
     return page;
   }
   try {
-    for (const capabilities of [{can_operate:false},{can_operate:true,locale:"uk"},
-      {can_operate:true,content_id:id(1)},{can_operate:true,can_edit:false}]) {
+    for (const capabilities of [{capabilities:["seo"]},{capabilities:["content"],locale:"uk"},
+      {capabilities:["content"],content_id:id(1)},{capabilities:["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"]}]) {
       const viewer = await open(capabilities);
       assert.equal(await viewer.getByText("Convert WordPress ACF text",{exact:true}).count(),0);
       await viewer.close();
     }
     assert.equal(previews.length,0);
-    const page = await open({can_operate:true});
+    const page = await open({capabilities:["content"]});
     const panel = page.getByText("Convert WordPress ACF text",{exact:true}).locator("..");
     const button = (name,scope=panel) => scope.getByRole("button",{name,exact:true});
     const field = number => panel.getByRole("group",{name:`Field ${number}`,exact:true});

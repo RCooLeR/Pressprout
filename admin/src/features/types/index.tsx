@@ -1,3 +1,4 @@
+import {can} from "../../api";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
 import {FieldGroupsScreen} from "./field-groups-screen";
 import {TypeNewScreen} from "./type-new";
@@ -10,18 +11,18 @@ import {typesMessages} from "./types-messages";
 // field group builder for types, options pages, taxonomy terms and user profiles, and import and
 // export. Each type also gets its own admin menu section (typeMenu). Owner session: Custom types
 // and fields. Longer addresses come first: a prefix screen claims every path below its own.
-const operator = (session: {can_operate?: boolean}) => !!session.can_operate;
+const managesTypes = (session: {capabilities?: readonly string[]}) => can(session, "settings");
 
 export const typesFeature = defineDeskFeature({
   key: "types",
   screens: [
-    {id: "type-new", path: "types/new", title: deskMessage(typesMessages, "Add new type"), visible: operator,
+    {id: "type-new", path: "types/new", title: deskMessage(typesMessages, "Add new type"), visible: managesTypes,
       render: ({reloadTypes, setDirty}) => <TypeNewScreen reloadTypes={reloadTypes} onDirty={setDirty}/>},
-    {id: "types-tools", path: "types/tools", title: deskMessage(typesMessages, "Import and export"), visible: operator,
+    {id: "types-tools", path: "types/tools", title: deskMessage(typesMessages, "Import and export"), visible: managesTypes,
       render: context => <TypeToolsScreen context={context}/>},
-    {id: "field-groups", path: "types/fields", prefix: true, title: deskMessage(typesMessages, "Field groups"), visible: operator,
+    {id: "field-groups", path: "types/fields", prefix: true, title: deskMessage(typesMessages, "Field groups"), visible: managesTypes,
       render: context => <FieldGroupsScreen context={context}/>},
-    {id: "types", path: "types", prefix: true, title: deskMessage(typesMessages, "Content types"), visible: operator,
+    {id: "types", path: "types", prefix: true, title: deskMessage(typesMessages, "Content types"), visible: managesTypes,
       render: context => <TypesScreen context={context}/>},
   ],
   menu: [

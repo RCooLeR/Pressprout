@@ -56,6 +56,8 @@ func TestEditorFieldsHTTPContract(t *testing.T) {
 	must(err)
 	_, err = identity.CreateUser(ctx, site, "fields-editor", password, access.Editor, "", uuid.Nil, false)
 	must(err)
+	_, err = identity.CreateUser(ctx, site, "fields-publisher", password, access.Publisher, "", uuid.Nil, false)
+	must(err)
 	notes := uuid.New()
 	book := storage.TypeDefinition{SiteID: site, TypeID: uuid.New(), Namespace: "library", Key: "book", Label: "Book",
 		Fields: []storage.FieldDefinition{{ID: notes, Key: "notes", Kind: "text"}}}
@@ -77,7 +79,7 @@ func TestEditorFieldsHTTPContract(t *testing.T) {
 		t.Fatal("sign-in did not set the session cookie")
 		return ""
 	}
-	operator, editor := signIn("fields-operator"), signIn("fields-editor")
+	operator, editor, publisher := signIn("fields-operator"), signIn("fields-editor"), signIn("fields-publisher")
 	decodeBody := func(res *httptest.ResponseRecorder, into any) {
 		t.Helper()
 		must(json.Unmarshal(res.Body.Bytes(), into))
@@ -161,14 +163,14 @@ func TestEditorFieldsHTTPContract(t *testing.T) {
 	must(err)
 	must(store.SetFeaturedRendition(ctx, site, image.ID, &storage.FeaturedRendition{Checksum: blob.Checksum, Size: blob.Size, Width: 64, Height: 48}))
 	thumbnail := "/api/v1/media/versions/" + image.ID.String() + "/thumbnail"
-	request("GET", thumbnail, editor, "", nil, 404)
+	request("GET", thumbnail, publisher, "", nil, 404)
 	res = request("GET", thumbnail, operator, "", nil, 200)
 	if res.Body.String() != "approved rendition bytes" || res.Header().Get("Content-Type") != "image/jpeg" {
 		t.Fatalf("operator thumbnail %q %q", res.Body.String(), res.Header().Get("Content-Type"))
 	}
 	must(store.SetMediaEditorial(ctx, site, image.ID, true))
-	if res = request("GET", thumbnail, editor, "", nil, 200); res.Body.String() != "approved rendition bytes" {
-		t.Fatalf("editor thumbnail %q", res.Body.String())
+	if res = request("GET", thumbnail, publisher, "", nil, 200); res.Body.String() != "approved rendition bytes" {
+		t.Fatalf("publisher thumbnail %q", res.Body.String())
 	}
 	request("GET", "/api/v1/media/versions/"+first.ID.String()+"/thumbnail", operator, "", nil, 404)
 }

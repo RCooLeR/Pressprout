@@ -1,3 +1,4 @@
+import {can} from "../../api";
 import {CrawlerReadiness} from "./crawler-readiness";
 import {crawlerReadinessMessages} from "./crawler-readiness-messages";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
@@ -16,14 +17,14 @@ export const seoFeature = defineDeskFeature({
   key: "seo",
   screens: [
     {id: "crawler-readiness", path: "seo/crawler-readiness", title: deskMessage(crawlerReadinessMessages, "Crawler readiness"),
-      visible: session => session.can_operate, render: () => <CrawlerReadiness/>},
-    {id: "seo-dashboard", path: "seo/dashboard", title: deskMessage(seoMessages, "SEO dashboard"), visible: session => session.can_edit,
+      visible: session => can(session, "settings"), render: () => <CrawlerReadiness/>},
+    {id: "seo-dashboard", path: "seo/dashboard", title: deskMessage(seoMessages, "SEO dashboard"), visible: session => can(session, "seo"),
       render: ({session}) => <SEODashboard session={session}/>},
-    {id: "seo-settings", path: "seo/settings", title: deskMessage(seoMessages, "SEO settings"), visible: session => session.can_operate,
+    {id: "seo-settings", path: "seo/settings", title: deskMessage(seoMessages, "SEO settings"), visible: session => can(session, "seo"),
       render: ({session, types, location, setDirty, setBusy}) => <SEOSettings session={session} types={types}
         tab={seoTab(location.query.get("tab"))} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "seo-drafts", path: "seo/drafts", aliases: ["seo"], title: deskMessage(workspaceMessages, "SEO drafts"),
-      visible: session => session.can_edit,
+      visible: session => can(session, "seo"),
       render: ({session, types, articles, setDirty, setBusy}) => <SEODrafts types={types} session={session} onOpen={id => articles.open(id)}
         onDirty={setDirty} onBusy={setBusy}/>},
   ],

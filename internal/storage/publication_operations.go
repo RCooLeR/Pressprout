@@ -44,7 +44,7 @@ func (s *Store) lockPublicationAccess(ctx context.Context, tx *sql.Tx, a Operati
 	if status.Trashed || !grant.Allows("content.read_draft", status.Locale, id) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return PublicationAccess{}, time.Time{}, ErrNotFound
 	}
-	if !grant.Allows("content.publish", status.Locale, id) {
+	if !grant.Allows("publish", status.Locale, id) {
 		return PublicationAccess{}, time.Time{}, ErrForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {

@@ -32,7 +32,7 @@ test("a saved article analyzes primary and related focus groups separately and r
         body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
       if (path === "/api/v1/session") return json({username:"reviewer", role:"editor",
-        site_id:id(3), user_id:id(editable ? 4 : 5), public_origin:"https://public.example", can_edit:editable});
+        site_id:id(3), user_id:id(editable ? 4 : 5), public_origin:"https://public.example", capabilities:[...(editable ? ["content"] : [])]});
       if (path === "/api/v1/types") return json({items:[type]});
       if (path === `/api/v1/types/${type.type_id}`) return json({version:1, definition:{...type,fields:[]}});
       if (path === "/api/v1/content") return json({items:[article]});

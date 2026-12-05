@@ -42,19 +42,30 @@ const (
 	Publisher  Role = "publisher"
 )
 
-// Capability is an application action authorized for an authenticated principal.
+// Capability is an area of the site a role may work in. Each holds its whole
+// area: content (every field of every type), SEO, publishing, media, menus,
+// taxonomy, discussion, forms, themes, analytics, downloads, users and settings.
 type Capability string
 
 const (
-	ReadDraft          Capability = "content.read_draft"
-	Edit               Capability = "content.edit"
-	Preview            Capability = "content.preview"
-	Publish            Capability = "content.publish"
-	Operate            Capability = "site.operate"
-	ManageThemes       Capability = "site.manage_themes"
-	DesignThemes       Capability = "site.design_themes" // design tokens and previews, never activation
-	ModerateDiscussion Capability = "discussion.moderate"
-	ReviewForms        Capability = "forms.review"
+	Content    Capability = "content"
+	SEO        Capability = "seo"
+	Publish    Capability = "publish"
+	Media      Capability = "media"
+	Menus      Capability = "menus"
+	Taxonomy   Capability = "taxonomy"
+	Discussion Capability = "discussion"
+	Forms      Capability = "forms"
+	Themes     Capability = "themes"
+	Analytics  Capability = "analytics"
+	Downloads  Capability = "downloads"
+	Users      Capability = "users"
+	Settings   Capability = "settings"
+
+	// ReadDraft and Preview come with Content, SEO or Publish; no role holds
+	// them on their own.
+	ReadDraft Capability = "content.read_draft"
+	Preview   Capability = "content.preview"
 )
 
 // Principal identifies the account and its current grant on one site.

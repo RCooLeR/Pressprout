@@ -1,3 +1,4 @@
+import {can} from "../../api";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
 import {menusMessages} from "./menus-messages";
 import {menusPath} from "./menus-addresses";
@@ -9,7 +10,7 @@ export const menusFeature = defineDeskFeature({
   key: "menus",
   screens: [{
     // The id stays "navigation", the screen's id before desk v2.
-    id: "navigation", path: menusPath, prefix: true, title: deskMessage(menusMessages, "Menus"), visible: session => session.can_operate,
+    id: "navigation", path: menusPath, prefix: true, title: deskMessage(menusMessages, "Menus"), visible: session => can(session, "menus"),
     render: context => <MenusScreen context={context}/>,
   }],
   menu: [{section: "appearance", screen: "navigation", order: 20}],

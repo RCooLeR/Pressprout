@@ -154,7 +154,7 @@ func (s *Store) saveEditorialSEO(ctx context.Context, tx *sql.Tx, site, actor, i
 	}
 	// Check general capabilities against the grant's own scope first, then
 	// match the actual draft locale before reading its body.
-	if !canEditQuality(grant, grant.Locale, grant.ObjectID) {
+	if !canEditSEO(grant, grant.Locale, grant.ObjectID) {
 		return item, ErrForbidden
 	}
 	if grant.ObjectID != uuid.Nil && grant.ObjectID != id {
@@ -167,7 +167,7 @@ func (s *Store) saveEditorialSEO(ctx context.Context, tx *sql.Tx, site, actor, i
 	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.locale,i.concurrency_version,i.draft_revision FROM content_items i
 		WHERE i.site_id=? AND i.content_id=? AND i.trashed=FALSE AND i.type_id<>? FOR UPDATE`),
 		s.id(site), s.id(id), s.id(SectionTypeID(site))).Scan(&item.Locale, &item.Version, &item.DraftRevision)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && !canEditQuality(grant, item.Locale, id)) {
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && !canEditSEO(grant, item.Locale, id)) {
 		return EditorialSEODraft{}, ErrNotFound
 	}
 	if err != nil {

@@ -109,8 +109,8 @@ func TestPreviousReleaseThemeUpgradeAndBackup(t *testing.T) {
 	roleArgs := []string{"--site-id", site.String(), "--role", legacyRole}
 	var priorRole storage.RoleDefinition
 	read(run(prior, sourceFile, append([]string{"role", "set", "--expected-version", "0", "--label", "Retained editor",
-		"--capability", "content.read_draft", "--capability", "content.edit", "--capability", "content.preview",
-		"--capability", "content.publish", "--capability", "discussion.moderate"}, roleArgs...)...), &priorRole)
+		"--capability", "content",
+		"--capability", "publish", "--capability", "discussion"}, roleArgs...)...), &priorRole)
 	library, private := filepath.Join(work, "installed"), filepath.Join(work, "private")
 	check(os.Mkdir(private, 0o700))
 	parentID, childID, unusedID := "rehearsal.parent", "rehearsal.child", "rehearsal.unused"
@@ -157,8 +157,8 @@ func TestPreviousReleaseThemeUpgradeAndBackup(t *testing.T) {
 	}
 	var themeRole storage.RoleDefinition
 	read(run(candidate, sourceFile, "role", "set", "--site-id", site.String(), "--role", managerRole, "--label", "Theme manager",
-		"--capability", "content.read_draft", "--capability", "site.manage_themes", "--expected-version", "0"), &themeRole)
-	if !slices.Equal(themeRole.Capabilities, []string{"content.read_draft", "site.manage_themes"}) {
+		"--capability", "themes", "--expected-version", "0"), &themeRole)
+	if !slices.Equal(themeRole.Capabilities, []string{"themes"}) {
 		t.Fatal("candidate assigned unexpected theme manager capabilities")
 	}
 	checkRoles(sourceFile, themeRole)
@@ -180,7 +180,7 @@ func TestPreviousReleaseThemeUpgradeAndBackup(t *testing.T) {
 		check(err)
 		p, err := identity.Authenticate(ctx, site, session.Token)
 		check(err)
-		if p.Role != managerRole || !p.Allows(access.ManageThemes, "", uuid.Nil) || p.Allows(access.Operate, "", uuid.Nil) {
+		if p.Role != managerRole || !p.Allows(access.Themes, "", uuid.Nil) || p.Allows(access.Settings, "", uuid.Nil) {
 			t.Fatal("authenticated theme manager lost its narrow authority")
 		}
 		return session.Token, p.UserID

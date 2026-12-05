@@ -9,7 +9,7 @@ import {chromium} from "playwright";
 test("new-form composition requires explicit review and preserves local edits across proposal and account races", {timeout:60_000}, async () => {
   const id = number => `10000000-0000-4000-8000-${String(number).padStart(12,"0")}`;
   const scope = {draft_id:id(1), type_id:id(2), locale:"en-us"};
-  const session = {username:"editor", role:"editor", site_id:id(3), user_id:id(4), can_edit:true, ai_composition:true};
+  const session = {username:"editor", role:"editor", site_id:id(3), user_id:id(4), capabilities:["content"], ai_composition:true};
   const initial = {title:"", slug:"local-slug", values:[{local:"Custom value"}], body:JSON.stringify({format:"pressprout.blocks", version:1,
     blocks:[{id:id(5), type:"core.paragraph", version:1, attrs:{text:"Private local paragraph"}}], seo:{title:"Private metadata", noindex:true}})};
   const {outputFiles} = await build({stdin:{contents:`

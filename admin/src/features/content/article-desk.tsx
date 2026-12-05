@@ -1,5 +1,5 @@
 import {createContext, useContext, useEffect, useRef, useState} from "react";
-import {api, errorText} from "../../api";
+import {api, errorText, can} from "../../api";
 import type {Article, ContentType, Session} from "../../api";
 import {ArticleEditor} from "../../article";
 import {useMessages} from "../../desk-language";
@@ -91,7 +91,7 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
 }): ArticleDesk {
   const onArticles = screen.id === articlesScreen;
   const routeTarget = onArticles ? articleRoute(location.path) : undefined;
-  const canCreate = session.can_edit && (!session.content_id || session.content_id === "00000000-0000-0000-0000-000000000000");
+  const canCreate = can(session, "content") && (!session.content_id || session.content_id === "00000000-0000-0000-0000-000000000000");
   const [listRevision, setListRevision] = useState(0);
   const [target, setTarget] = useState("");
   const [article, setArticle] = useState<Article | null>();
@@ -256,7 +256,7 @@ export function ArticlesScreen() {
   const {session, target, article, libraryVisible} = view;
   return <>
     {view.notice && <p className="ps-notice ps-success ps-global-notice" role="status"><span>{t(view.notice.text)}</span>
-      {session.can_operate && view.notice.eventID && <> <PublicationEventLink id={view.notice.eventID} label={t("View publication event")}/></>}
+      {can(session, "settings") && view.notice.eventID && <> <PublicationEventLink id={view.notice.eventID} label={t("View publication event")}/></>}
     </p>}
     <main className={libraryVisible ? "ps-main ps-articles-workspace" : "ps-main ps-article-edit-workspace"} id="main">
       <div className="ps-library-pane" hidden={!libraryVisible}>

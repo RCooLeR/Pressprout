@@ -87,7 +87,7 @@ passwords and other credentials are excluded.
 
 The site-scoped endpoint `/api/v1/security/aegrail-gate` serves HTML by default or
 JSON for `Accept: application/json`. Every request authenticates the real
-Pressprout session and requires unrestricted `site.operate` permission. Every
+Pressprout session and requires the site-wide `users` capability. Every
 mutation passes the existing exact admin-Origin CSRF check before the panel
 handler runs. Foreign-site sessions cannot access it.
 

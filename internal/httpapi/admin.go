@@ -82,7 +82,6 @@ type API struct {
 	draftComposer        draftComposer
 	blockProposer        blockProposer
 	mediaRecommender     mediaRecommender
-	assistantRoles       map[access.Role]bool
 	assistantSlots       chan struct{}
 	externalEditorial    bool
 	remoteMCP            *remotemcp.Server
@@ -114,7 +113,6 @@ type Config struct {
 	Themes                    *themes.Repository
 	PublicHandler             http.Handler
 	TextAssistant             TextAssistant
-	AssistantRoles            []string
 	ExternalEditorial         bool
 	RemoteMCP                 *remotemcp.Server
 	Search                    *semantic.Search
@@ -158,16 +156,13 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	if origin.Scheme != "https" && !(origin.Scheme == "http" && (host == "localhost" || strings.HasSuffix(host, ".localhost") || ip != nil && ip.IsLoopback())) {
 		return nil, errors.New("admin origin requires HTTPS or a loopback development host")
 	}
-	roles, err := assistantRoleSet(c.TextAssistant, c.AssistantRoles)
-	if err != nil {
-		return nil, err
-	}
 	composer, _ := c.TextAssistant.(draftComposer)
 	inserter, _ := c.TextAssistant.(blockProposer)
 	media, _ := c.TextAssistant.(mediaRecommender)
 	api := &API{siteID: siteID, hostID: hostID, store: store, identity: access.NewWithAuthenticator(store, c.AuthenticatorKey), origin: origin.Clone(), publicOrigin: publicOrigin.Clone(),
-		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantRoles: roles, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
+		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
 		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, backupDir: c.BackupDir, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
+	var err error
 	api.crawlerReadinessInfo, err = prepareCrawlerReadiness(c.CrawlerReadiness, publicOrigin)
 	if err != nil {
 		return nil, err
@@ -702,12 +697,11 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		failure(w, err)
 		return
 	}
-	operator := p.Allows(access.Operate, "", uuid.Nil)
+	settings := p.Allows(access.Settings, "", uuid.Nil)
 	info := map[string]any{"username": p.Username, "site_id": a.siteID, "user_id": p.UserID, "role": p.Role, "locale": p.Locale, "public_origin": a.publicOrigin.String(),
-		"can_edit": p.Allows(access.Edit, p.Locale, p.ContentID), "can_publish": p.Allows(access.Publish, p.Locale, p.ContentID),
-		"can_preview":             a.preview != nil && p.Allows(access.Preview, p.Locale, p.ContentID),
-		"can_moderate_discussion": p.Allows(access.ModerateDiscussion, p.Locale, p.ContentID), "can_review_forms": canReviewForms(p), "can_save_block_patterns": canSaveBlockPatterns(p),
-		"aegrail_gate": operator && a.securityAdmin != nil, "can_operate": operator, "can_view_analytics": canViewAnalytics(p), "can_manage_writing_guides": operator, "ai_writing_guides": operator || a.canUseAssistant(p)}
+		"capabilities": sessionCapabilities(p),
+		"can_preview":  a.preview != nil && p.Allows(access.Preview, p.Locale, p.ContentID),
+		"aegrail_gate": a.securityAdmin != nil && p.Allows(access.Users, "", uuid.Nil), "ai_writing_guides": settings || a.canUseAssistant(p)}
 	info["site_dates"] = a.siteDatesInfo(r)
 	info["site_languages"] = a.siteLanguagesInfo(r)
 	if p.ContentID != uuid.Nil {
@@ -717,19 +711,12 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		info["can_manage_network"] = true
 	}
 	if a.themes != nil {
-		manage := p.Allows(access.ManageThemes, "", uuid.Nil)
-		design := p.Allows(access.DesignThemes, "", uuid.Nil)
-		info["can_manage_themes"] = manage
-		info["can_design_themes"] = design
-		info["can_list_theme_releases"] = manage || design || p.Allows(access.Preview, p.Locale, p.ContentID)
-	}
-	if p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
-		info["can_review_media_rights"] = true
+		info["can_list_theme_releases"] = p.Allows(access.Themes, "", uuid.Nil) || p.Allows(access.Preview, p.Locale, p.ContentID)
 	}
 	if a.remoteMCP != nil {
 		info["remote_mcp"] = true
 	}
-	if a.externalEditorial && p.Allows(access.Edit, p.Locale, p.ContentID) && p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+	if a.externalEditorial && p.Allows(access.Content, p.Locale, p.ContentID) {
 		info["external_editorial"] = true
 	}
 	if a.canUseAssistant(p) {
@@ -744,10 +731,30 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 	if a.canCompose(p, p.Locale) {
 		info["ai_composition"] = true
 	}
-	if a.imageGeneration != nil && p.Allows(access.Operate, "", uuid.Nil) {
+	if a.imageGeneration != nil && p.Allows(access.Media, "", uuid.Nil) {
 		info["ai_image_generation"] = true
 	}
 	writeJSON(w, 200, info)
+}
+
+// sessionCapabilities lists the capabilities the account can use: content,
+// SEO, publishing, discussion and forms within the grant's language; the
+// site-wide areas only for a grant that is not narrowed.
+func sessionCapabilities(p access.Principal) []string {
+	editorial := map[access.Capability]bool{access.Content: true, access.SEO: true, access.Publish: true, access.Discussion: true}
+	usable := []string{}
+	for _, name := range storage.CapabilityNames() {
+		capability := access.Capability(name)
+		switch {
+		case editorial[capability] && p.Allows(capability, p.Locale, p.ContentID):
+		case capability == access.Forms && p.Allows(capability, p.Locale, uuid.Nil):
+		case !editorial[capability] && capability != access.Forms && p.Allows(capability, "", uuid.Nil):
+		default:
+			continue
+		}
+		usable = append(usable, name)
+	}
+	return usable
 }
 
 func (a *API) setSession(w http.ResponseWriter, token string, expires time.Time, age int) {
@@ -826,8 +833,8 @@ func scope(p access.Principal) storage.EditorialScope {
 }
 
 func (a *API) diagnostics(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Operate, "", uuid.Nil) {
-		problem(w, 403, "forbidden", "Request traces require an operator grant.")
+	if !p.Allows(access.Settings, "", uuid.Nil) {
+		problem(w, 403, "forbidden", "Request traces require the settings capability.")
 		return
 	}
 	if id := r.PathValue("id"); id != "" {

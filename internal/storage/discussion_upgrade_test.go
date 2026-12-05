@@ -36,10 +36,10 @@ func TestDiscussionUpgrade(t *testing.T) {
 	exec(`INSERT INTO wordpress_import_items(site_id,source_key,external_id,group_key,content_id,fingerprint,draft_revision,content_version)
 		VALUES (?,?,?,'',?,?,1,1)`, store.id(site), item.SourceKey, item.ExternalID, store.id(before.ContentID), item.Fingerprint[:])
 	const roleID = "custom:editors"
-	legacy := []string{"content.read_draft", "content.edit"}
-	if _, err := store.SetSiteRole(ctx, site, roleID, "Editors", legacy, 0); err != nil {
-		t.Fatal(err)
-	}
+	// Schema 105 stores read and edit as bits 1 and 2; schema 312 reads them
+	// as content and SEO.
+	legacy := []string{"content", "seo"}
+	exec("INSERT INTO site_roles(site_id,role_id,label,capabilities,version) VALUES (?,?,'Editors',3,1)", store.id(site), roleID)
 	checkLegacy := func(t *testing.T) {
 		t.Helper()
 		role, err := store.SiteRole(ctx, site, roleID)
@@ -83,7 +83,7 @@ func TestDiscussionUpgrade(t *testing.T) {
 			return
 		}
 	}
-	capabilities := append(legacy, "discussion.moderate")
+	capabilities := append(legacy, "discussion")
 	updated, err := store.SetSiteRole(ctx, site, roleID, "Editors", capabilities, 1)
 	if err != nil || updated.Version != 2 || !slices.Equal(updated.Capabilities, capabilities) {
 		t.Fatalf("granting discussion moderation after upgrade: %+v, %v", updated, err)

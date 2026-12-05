@@ -255,7 +255,7 @@ func TestTaxonomyInspectionHTTPMCPContract(t *testing.T) {
 			t.Fatal("restricted inspection key accepted")
 		}
 	}
-	_, err = identity.CreateUser(ctx, site, "inspection-editor", password, access.Editor, "", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "inspection-editor", password, access.Publisher, "", uuid.Nil, false)
 	must(err)
 	editor, err := identity.SignIn(ctx, site, "inspection-editor", password)
 	must(err)
@@ -316,7 +316,7 @@ func TestTaxonomyInspectionHTTPMCPContract(t *testing.T) {
 	}
 	prepared, err = service.TaxonomyInspection(ctx, storage.OperationAuthority(authority), "listTaxonomyAliases", term.ID, "locale=en")
 	must(err)
-	must(identity.ChangeGrant(ctx, site, "target-protocol", access.Editor, "", uuid.Nil))
+	must(identity.ChangeGrant(ctx, site, "target-protocol", access.Publisher, "", uuid.Nil))
 	if _, err = service.EncodeTaxonomyInspection(ctx, prepared); err == nil {
 		t.Fatal("changed account released aliases")
 	}

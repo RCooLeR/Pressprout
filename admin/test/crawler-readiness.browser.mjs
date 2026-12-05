@@ -37,7 +37,7 @@ test("crawler readiness reports configuration without probing or changing policy
       assert.equal(url.origin, origin, "the screen must not probe the public origin");
       if (/^\/admin\/[^.]*$/.test(url.pathname)) return route.fulfill({contentType: "text/html", body: '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + '</style><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (url.pathname === "/bundle.js") return route.fulfill({contentType: "text/javascript", body: javascript});
-      if (url.pathname === "/api/v1/session") return route.fulfill({json: {username: "operator", role: operator ? "admin" : "editor", can_operate: operator, can_edit: !operator, public_origin: publicOrigin}});
+      if (url.pathname === "/api/v1/session") return route.fulfill({json: {username: "operator", role: operator ? "admin" : "editor", capabilities:[...(operator ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : []),...(!operator ? ["content"] : [])],  public_origin: publicOrigin}});
       if (url.pathname === "/api/v1/site/crawler-readiness") {
         if (delayRuntime) await delayRuntime;
         return route.fulfill({status: runtimeStatus, json: runtimeStatus === 200 ? report : {title: "Runtime unavailable"}});

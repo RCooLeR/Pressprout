@@ -237,7 +237,7 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 		t.Fatal("promotion accepted article selector")
 	}
 	issued = full
-	_, err = s.SetSiteRole(ctx, site, "custom:promotion-reviewer", "Review only", []string{"content.read_draft", "forms.review"}, 0)
+	_, err = s.SetSiteRole(ctx, site, "custom:promotion-reviewer", "Review only", []string{"forms"}, 0)
 	must(err)
 	reviewer, e := identity.CreateUser(ctx, site, "promotion-reviewer", password, "custom:promotion-reviewer", "en", uuid.Nil, false)
 	must(e)
@@ -251,7 +251,7 @@ func TestFormPromotionHTTPMCPAuthorityContract(t *testing.T) {
 	if _, e = s.CreatePersonalKey(ctx, reviewerAuthority, "No edit promotion", storage.PersonalKeyPolicy{Operations: all, ExpiresAt: time.Now().Add(time.Hour)}); e == nil {
 		t.Fatal("review-only account obtained promotion key")
 	}
-	_, err = s.SetSiteRole(ctx, site, "custom:promotion-editor", "Receipt editor", []string{"content.read_draft", "content.edit", "forms.review"}, 0)
+	_, err = s.SetSiteRole(ctx, site, "custom:promotion-editor", "Receipt editor", []string{"content", "forms"}, 0)
 	must(err)
 	editor, e := identity.CreateUser(ctx, site, "promotion-editor", password, "custom:promotion-editor", "en", uuid.Nil, false)
 	must(e)

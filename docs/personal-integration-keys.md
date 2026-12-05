@@ -343,7 +343,7 @@ const currentETag = response.headers.get("ETag");
 
 ## Private form submission review
 
-`listFormSubmissions` and `getFormSubmission` are independent read operations. The account needs its current native `forms.review` capability, including the normal baseline required by its role; the key does not need an article-read or draft-write grant. Account and key language restrictions intersect before pagination. A key may also restrict the submitted content type. Article-scoped accounts or keys cannot review receipts. Notification addresses and other form configuration are excluded from these responses; `admin_email` is not an operation or an accepted input.
+`listFormSubmissions` and `getFormSubmission` are independent read operations. The account needs its current `forms` capability; the key does not need an article-read or draft-write grant. Account and key language restrictions intersect before pagination. A key may also restrict the submitted content type. Article-scoped accounts or keys cannot review receipts. Notification addresses and other form configuration are excluded from these responses; `admin_email` is not an operation or an accepted input.
 
 Use `GET /api/v1/form-submissions?limit=50` and follow `next_cursor` as `after`. Page size is capped at 100. Read one receipt with `GET /api/v1/form-submissions/{form-key}/{submission-id}`; this route takes no query parameters. Detail uses the submitted field labels from the retained schema and applies today's field visibility to values. Integers are strings to preserve their full precision in JavaScript. Both routes support bodyless `HEAD`, use private no-store responses, and recheck the issuing credential, role, recovery epoch and relevant field policy before releasing data. The response ceiling is 4 MiB. A receipt's linked `content_id` grants no access to that draft. Draft promotion has its own write permission.
 
@@ -362,7 +362,7 @@ const next = page.next_cursor
 
 ## Create a draft from a submission
 
-Grant `createDraftFromFormSubmission` separately. The current account must retain both `forms.review` and `content.edit`, and its field editing permissions still apply. Language and submitted content type restrictions apply; article restrictions are not accepted. This operation creates an unpublished draft owned and edited by the actual authorizing account. It does not grant access to article reads, notification settings or `admin_email`.
+Grant `createDraftFromFormSubmission` separately. The current account must retain both the `forms` and `content` capabilities, and its field editing permissions still apply. Language and submitted content type restrictions apply; article restrictions are not accepted. This operation creates an unpublished draft owned and edited by the actual authorizing account. It does not grant access to article reads, notification settings or `admin_email`.
 
 POST `/api/v1/form-submissions/{form-key}/{submission-id}/draft` with JSON `title`, `slug`, and optional `locale`. A legacy receipt requires a locale for its first promotion. A linked replay may omit locale; when supplied, it must match the linked content. For newer receipts, locale must match the receipt. Desk sessions send their configured Origin; personal keys omit Origin. No query parameters are accepted.
 
@@ -380,7 +380,7 @@ The shared service rechecks the issuing credential, current role, recovery epoch
 
 `listGrantCapabilities` and `listManagedUserRoles` are independent, read-only site permissions for a current unrestricted operator. The first returns the built-in grant capability matrix; the second returns custom role definitions in pages, using the returned `next` as `after`. These operations do not grant account or role changes.
 
-`createManagedUserRole`, `updateManagedUserRole`, and `deleteManagedUserRole` are separate site-wide operator permissions. Custom roles cannot include `site.operate`; a role with holders cannot be deleted. Updates and deletes require the current strong role version. Capability changes end the sessions of role holders. Send the custom role ID with a literal colon in key HTTP paths, and supply an explicit capabilities array even when clearing it. After an uncertain result, read the current role before deciding whether to retry.
+`createManagedUserRole`, `updateManagedUserRole`, and `deleteManagedUserRole` are separate permissions for an owner with the site-wide `users` capability. Only an administrator writes a role with capabilities the owner lacks; a role with holders cannot be deleted. Updates and deletes require the current strong role version. Capability changes end the sessions of role holders. Send the custom role ID with a literal colon in key HTTP paths, and supply an explicit capabilities array even when clearing it. After an uncertain result, read the current role before deciding whether to retry.
 
 ### Inspect taxonomy relationships
 

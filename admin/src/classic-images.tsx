@@ -1,3 +1,4 @@
+import {can} from "./api";
 import {useEffect, useId, useState, useSyncExternalStore} from "react";
 import {createPortal} from "react-dom";
 import type {MediaVersion, Session} from "./api";
@@ -74,7 +75,7 @@ function ClassicImage({view, session, disabled, summary, onReplace, onDetails, o
   const {alt, caption, decorative} = view.attrs;
   return <figure className="ps-classic-image-frame" lang={deskLocale} role="group" aria-label={t("Image: {name}", {name})}>
     <div className="ps-classic-image-media">
-      {media ? <MediaThumbnail item={media} withPreview={!!session?.can_operate}/>
+      {media ? <MediaThumbnail item={media} withPreview={can(session, "media")}/>
         : <span className="ps-image-placeholder">{summary === "failed" ? t("Could not load image details")
           : summary === "unavailable" ? t("Image unavailable") : t("Loading image details…")}</span>}
     </div>

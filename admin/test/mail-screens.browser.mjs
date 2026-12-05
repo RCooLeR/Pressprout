@@ -89,8 +89,8 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
     if (path === "/admin.css") return route.fulfill({contentType:"text/css", body:css[0].text});
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
     if (path.startsWith("/api/")) calls.push({method, path, query:Object.fromEntries(url.searchParams), body:method === "GET" ? undefined : request.postDataJSON?.()});
-    if (path === "/api/v1/session") return reply({username:operate ? "operator" : "editor", role:operate ? "admin" : "editor", can_edit:true, can_publish:true,
-      can_operate:operate, public_origin:"https://public.example", user_id:id(900)});
+    if (path === "/api/v1/session") return reply({username:operate ? "operator" : "editor", role:operate ? "admin" : "editor",
+      capabilities:["content", "publish", ...(operate ? ["settings"] : [])], public_origin:"https://public.example", user_id:id(900)});
     if (path === "/api/v1/types") return reply({items:[{type_id:id(90), key:"post", label:"Post"}]});
     if (path === "/api/v1/mail/health") {
       const counts = {queued:0, leased:0, accepted:0, failed:0, unknown:0};

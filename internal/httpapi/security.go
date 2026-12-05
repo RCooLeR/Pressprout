@@ -32,7 +32,7 @@ func (a *API) registerSecurity() {
 }
 
 func securityOperator(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Allows(access.Operate, "", uuid.Nil) {
+	if !p.Allows(access.Users, "", uuid.Nil) {
 		problem(w, http.StatusForbidden, "forbidden", "Site security requires a site-wide operator grant.")
 		return false
 	}

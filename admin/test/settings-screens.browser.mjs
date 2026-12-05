@@ -44,8 +44,8 @@ async function openDesk(browser, {operator = true, language, viewport = {width:1
       '<link rel="stylesheet" href="/admin.css"><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script></body></html>'});
     if (path === "/admin.css") return route.fulfill({contentType:"text/css", body:css[0].text});
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
-    if (path === "/api/v1/session") return reply({username:operator ? "operator" : "editor", role:operator ? "admin" : "editor", can_edit:true,
-      can_publish:operator, can_operate:operator, can_moderate_discussion:true, public_origin:"https://public.example",
+    if (path === "/api/v1/session") return reply({username:operator ? "operator" : "editor", role:operator ? "admin" : "editor", capabilities:["content","discussion",...(operator ? ["publish"] : []),...(operator ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : [])],
+         public_origin:"https://public.example",
       site_languages:{default:"en", locales:["en", "uk"]}});
     if (path === "/api/v1/types") return reply({items:[{type_id:typeID(90), namespace:"core", key:"post", label:"Post", settings:state.types[typeID(90)].settings},
       {type_id:typeID(91), namespace:"library", key:"book", label:"Book"}]});
@@ -268,8 +268,9 @@ test("Settings and tools stay out of an editor's desk and speak Polish", {timeou
     const editor = await openDesk(browser, {operator:false});
     await editor.page.goto(origin + "/admin/");
     await editor.page.locator("nav.rc-admin-menu").waitFor();
-    for (const name of [...settingsEntries, ...toolsEntries]) assert.equal(await menuEntry(editor.page, name).count(), 0, name);
-    await editor.page.goto(origin + "/admin/settings/discussion");
+    // Discussion settings come with the discussion capability editors hold.
+    for (const name of [...settingsEntries, ...toolsEntries].filter(name => name !== "Discussion settings")) assert.equal(await menuEntry(editor.page, name).count(), 0, name);
+    await editor.page.goto(origin + "/admin/settings/general");
     await editor.page.getByRole("heading", {name:"This screen is not available"}).waitFor();
     assert.equal(editor.writes.length, 0);
     await editor.context.close();

@@ -197,7 +197,11 @@ func (s *Store) ResetManagedUserTOTP(ctx context.Context, siteID, actorID uuid.U
 	var notified bool
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
 		notified = false
-		if err := s.lockManagedAccess(ctx, tx, siteID, actorID); err != nil {
+		actor, err := s.lockManagedActor(ctx, tx, siteID, actorID)
+		if err != nil {
+			return err
+		}
+		if err := s.requireManagedAccount(ctx, tx, siteID, actor, userID); err != nil {
 			return err
 		}
 		// The operator's own factor: same credential, and a code not used before.

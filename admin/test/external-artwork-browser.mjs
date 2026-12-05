@@ -21,8 +21,8 @@ test("two tabs recover one approved artwork job and stage it in one ordinary dra
   const type = {type_id:id(4),key:"article",label:"Article"};
   const original = {content_id:id(1),type_id:type.type_id,version:7,draft_revision:2,published_revision:1,
     title:"Reading room",locale:"en",slug:"room",body:savedBody,values:[],schema_version:1};
-  const operator = {username:"operator",role:"admin",site_id:id(5),user_id:id(6),can_edit:true,
-    can_operate:true,ai_image_generation:true,external_editorial:true,public_origin:"http://public.localhost"};
+  const operator = {username:"operator",role:"admin",site_id:id(5),user_id:id(6),capabilities:["content","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],
+    ai_image_generation:true,external_editorial:true,public_origin:"http://public.localhost"};
   const proposal = {artwork_brief:{brief:"A reading room with soft daylight.\nKeep the composition simple.",placement:"inline"}};
   const image = {file_id:id(12),version_id:id(11),name:"Approved image.jpg",detected_type:"image/jpeg",editorial:false};
   let saved = original, grant, held, decision = "", job, prepared = false, jpeg;
@@ -43,7 +43,7 @@ test("two tabs recover one approved artwork job and stage it in one ordinary dra
       if (method !== "GET") writes.push({path,method,tag:request.headers()["if-match"],body:request.postDataJSON()});
       if (path === "/api/v1/session") {
         const role = request.headers()["x-fixture-account"];
-        const session = role === "translator" ? {...operator,role:"translator",user_id:id(8),can_operate:false,ai_image_generation:false} :
+        const session = role === "translator" ? {...operator,role:"translator",user_id:id(8),capabilities:["content","seo"],ai_image_generation:false} :
           role === "without-provider" ? {...operator,ai_image_generation:false} : operator;
         return route.fulfill({json:session});
       }

@@ -2,7 +2,7 @@ import {useDeskLanguage, useMessages} from "./desk-language";
 import {aiImageMessages, isAIImageMessage, type AIImageMessage} from "./ai-image-messages";
 // Image suggestions require a separate review before local placement.
 import {useEffect, useMemo, useRef, useState} from "react";
-import {api, errorText} from "./api";
+import {api, errorText, can} from "./api";
 import type {Article, MediaVersion, Session} from "./api";
 import {newID} from "./blocks";
 import {recoveryAccount} from "./draft-recovery-store";
@@ -93,7 +93,7 @@ function MediaSuggestionReview({article,session,draft,disabled,apply}:MediaSugge
     try {
       const current=await api<Session>("/session","GET",undefined,undefined,limited(operation));
       const account=recoveryAccount(session);
-      if (!account || recoveryAccount(current)!==account || current.role!==session.role || !current.can_edit || !current.ai_media_suggestions ||
+      if (!account || recoveryAccount(current)!==account || current.role!==session.role || !can(current, "content") || !current.ai_media_suggestions ||
         (current.locale && current.locale!==article.locale) ||
         (current.content_id && current.content_id!=="00000000-0000-0000-0000-000000000000" && current.content_id!==article.content_id)) {
         throw new Error("Your editing session changed. Sign in again and request a new image suggestion.");
@@ -107,7 +107,7 @@ function MediaSuggestionReview({article,session,draft,disabled,apply}:MediaSugge
       const candidates=await api<{items:MediaVersion[]}>(`/media/selections/summaries?ids=${encodeURIComponent(image.version_id)}`,"GET",undefined,undefined,limited(operation));
       const available=candidates?.items?.find(item=>item.version_id===image.version_id);
       const prepared=review.proposal.placement==="featured" ? available?.featured_rendition : available?.inline_rendition;
-      if (!fresh(operation) || !available || !prepared || (!current.can_operate && !available.editorial) ||
+      if (!fresh(operation) || !available || !prepared || (!can(current, "media") && !available.editorial) ||
         !["image/jpeg","image/png","image/gif","image/webp"].includes(available.detected_type)) {
         setReview(undefined);
         throw new Error("This image is no longer available for the selected placement. Request another suggestion.");

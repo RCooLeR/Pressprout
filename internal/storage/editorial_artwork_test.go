@@ -34,7 +34,9 @@ func TestEditorialMCPArtworkContract(t *testing.T) {
 		return id
 	}
 	operator := user("artwork-operator", "admin")
-	editor := user("artwork-editor", "editor")
+	// A translator edits the English draft but holds no media capability.
+	editor, err := store.CreateSiteUser(ctx, site, "artwork-editor", "fixture-verifier", UserGrant{Role: "translator", Locale: "en"}, false)
+	check(err)
 	check(store.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: typ, Namespace: "fixture", Key: "story", Label: "Story"}))
 	draft, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: operator, EditorID: operator,
 		Locale: "en", Title: "Artwork fixture", Body: []byte(`[]`)})

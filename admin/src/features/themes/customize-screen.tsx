@@ -1,8 +1,7 @@
 // Appearance → Customize (/admin/themes/customize): the design tokens of the active theme. Saving
-// writes a generated child release with only the changed values and the token stylesheet; theme
-// managers then review its activation like any release, and designers (site.design_themes) preview
-// it without activating. ?id=&version=&digest= opens another installed release or a saved
-// customization.
+// writes a generated child release with only the changed values and the token stylesheet, which
+// is previewed and activated like any release. ?id=&version=&digest= opens another installed
+// release or a saved customization.
 import {useEffect, useMemo, useRef, useState} from "react";
 import {Notice, ScreenHeader} from "@rcooler/react-admin";
 import {errorText} from "../../api";
@@ -68,7 +67,6 @@ export function CustomizeScreen({context}: {context: DeskScreenContext}) {
   const [saving, setSaving] = useState(false);
   const [saveProblem, setSaveProblem] = useState("");
   const mutation = useRef<AbortController>(null);
-  const manage = !!session.can_manage_themes;
   const subject = load.state === "ready" ? load.subject : undefined;
 
   useEffect(() => { if (subject) setValues(subject.opened); }, [subject]);
@@ -114,7 +112,7 @@ export function CustomizeScreen({context}: {context: DeskScreenContext}) {
       {subject && <span className="ps-theme-muted">{t("Theme: {name} {version}", {name: baseName, version: subject.base.version})}</span>}
     </>}/>
     <p className="ps-theme-intro">{t("Change the colours, sizes and fonts the active theme declares as design tokens. Saving creates a release of your values on top of the theme, ready to preview with real articles before it goes live.")}
-      {manage && <>{" "}<a href={deskHref(themesPath)}>{t("All themes")}</a></>}</p>
+      {" "}<a href={deskHref(themesPath)}>{t("All themes")}</a></p>
     {state.notice && <Notice tone={state.notice.startsWith("The theme selection changed") ? "warning" : "success"}
       onDismiss={state.dismissNotice} dismissLabel={labels.dismiss}><p>{t(state.notice)}</p></Notice>}
     {state.writeProblem && <Notice tone="error"><p>{t("Could not update the theme selection.")} <span lang="en">{state.writeProblem}</span></p></Notice>}
@@ -164,18 +162,14 @@ export function CustomizeScreen({context}: {context: DeskScreenContext}) {
           <h3 id="ps-customize-saved">{t("Saved customization")}</h3>
           <code>{saved.version}</code>
           <span className={live ? "ps-theme-chip" : "ps-theme-chip is-quiet"}>{t(live ? "Active" : "Not active")}</span>
-          {manage
-            ? <>
-              <p className="ps-theme-muted">{t("Preview the saved release with a real article, then review its activation.")}</p>
-              <div className="ps-site-design-saved-actions">
-                <button type="button" className="rc-button" disabled={disabled || live || !state.selection}
-                  onClick={() => state.review({action: "activate", release: saved})}>{t("Review activation of the customization")}</button>
-              </div>
-            </>
-            : <p className="ps-theme-muted">{t("A theme manager activates saved customizations. Send them this version to review.")}</p>}
+          <p className="ps-theme-muted">{t("Preview the saved release with a real article, then review its activation.")}</p>
+          <div className="ps-site-design-saved-actions">
+            <button type="button" className="rc-button" disabled={disabled || live || !state.selection}
+              onClick={() => state.review({action: "activate", release: saved})}>{t("Review activation of the customization")}</button>
+          </div>
           {session.can_preview && <ThemeLivePreview key={saved.digest} release={saved}/>}
         </section>}
-        {manage && state.approval && <ThemeReview approval={state.approval} name={t("Customized {name}", {name: baseName})} busy={state.busy}
+        {state.approval && <ThemeReview approval={state.approval} name={t("Customized {name}", {name: baseName})} busy={state.busy}
           onApply={() => void state.apply()} onCancel={state.cancel}/>}
       </section>
     </div>}
