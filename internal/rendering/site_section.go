@@ -67,6 +67,20 @@ func isSectionEntryName(name string) bool {
 	}
 }
 
+// knownModules are the switchable module IDs templates can test with
+// .Modules.<id>. Every ID is present, so templates compiled with
+// missingkey=error can test one that is off.
+var knownModules = []string{"sections"}
+
+// moduleFlags reports each known module as on or off.
+func moduleFlags(on map[string]bool) map[string]bool {
+	flags := make(map[string]bool, len(knownModules))
+	for _, id := range knownModules {
+		flags[id] = on[id]
+	}
+	return flags
+}
+
 // siteSection is the site section presentation model: the stored view with the
 // layout family and token set this theme applies.
 type siteSection struct {

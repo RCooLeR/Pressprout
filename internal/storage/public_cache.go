@@ -336,6 +336,7 @@ func (s *Store) loadPublicRender(ctx context.Context, tx *sql.Tx, gate PublicRen
 			return PublicPage{}, err
 		}
 	}
+	page.SiteSections = s.SiteSectionsEnabled()
 	if page.PageTree, page.SiteSection, err = s.loadPublicPageTree(ctx, tx, gate); err != nil {
 		return PublicPage{}, err
 	}

@@ -102,6 +102,9 @@ type Page struct {
 	// site section it belongs to; both are nil outside them.
 	PageTree    *article.PageTreeView
 	SiteSection *article.SiteSectionView
+	// Modules reports the switchable modules that are on, by ID, such as
+	// "sections"; templates read .Modules.sections.
+	Modules map[string]bool
 }
 
 // ModuleBlocks prepares theme-safe text and public links. A shared-cache
@@ -130,6 +133,8 @@ type presentation struct {
 	// TokensURL is the token stylesheet of the page: its site section's token
 	// set, or the release's tokens.
 	TokensURL string
+	// Modules reports the switchable modules that are on.
+	Modules map[string]bool
 }
 
 type content struct {
@@ -257,6 +262,7 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 		PageTree:     page.PageTree,
 		SiteSection:  r.presentSection(page.SiteSection),
 		TokensURL:    r.tokensURL(page.SiteSection),
+		Modules:      moduleFlags(page.Modules),
 		Content: content{
 			FeaturedImageURL:   page.FeaturedImageURL,
 			DiscussionURL:      page.DiscussionURL,

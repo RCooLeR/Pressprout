@@ -36,6 +36,8 @@ type PublicPage struct {
 	SiteSection *content.SiteSectionView
 	// Section is the gate's resolved placement.
 	Section SiteSectionPlacement
+	// SiteSections reports that site sections are turned on.
+	SiteSections bool
 }
 
 // LookupPublicPage reads the selected revision and its eligible language

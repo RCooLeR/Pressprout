@@ -63,6 +63,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const {announce, region} = useAnnouncer();
   const writable = changesPageTree(session);
+  const sectionsOn = !!session.site_sections;
   const version = useRef(0);
 
   const apply = useCallback((data: PageTreeData) => {
@@ -166,7 +167,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   const row = ({node, depth, dragged, dragHandle}: {node: PageNode; depth: number; dragged: boolean; dragHandle: object}) => {
     const name = title(node.data);
     const shown = displayItem(node.data, titleLocale, defaultLocale);
-    const chain = sectionChain(node.id, parents, sections);
+    const chain = sectionsOn ? sectionChain(node.id, parents, sections) : [];
     const own = chain[0]?.root_group_id === node.id ? chain[0] : undefined;
     const inherited = !own ? chain[0] : undefined;
     const type = node.data.type_id !== pageType?.type_id ? typeLabel(node.data.type_id) : undefined;
@@ -188,7 +189,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
       </div>
       <div className="ps-page-tree-actions">
         {edit && <button type="button" className="ps-page-tree-action" aria-label={t("Edit {title}", {title: name})} onClick={() => articles.open(edit.content_id)}>{t("Edit")}</button>}
-        {own ? <a className="ps-page-tree-action" href={deskHref(`pages/sections/${own.key}`)} aria-label={t("Section settings for {title}", {title: name})}>{t("Section settings")}</a>
+        {!sectionsOn ? null : own ? <a className="ps-page-tree-action" href={deskHref(`pages/sections/${own.key}`)} aria-label={t("Section settings for {title}", {title: name})}>{t("Section settings")}</a>
           : writable && <a className="ps-page-tree-action" href={deskHref("pages/sections/new", {root: node.id})} aria-label={t("Make {title} a site section", {title: name})}>{t("Make site section")}</a>}
         {moves.size > 0 && <span className="ps-page-tree-moves" role="group" aria-label={name}>
           {(["up", "down", "under", "out", "top"] as const).filter(direction => moves.has(direction)).map(direction =>
@@ -202,7 +203,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
 
   return <main id="main" className="ps-main ps-page-tree" aria-labelledby="ps-page-tree-title">
     <ScreenHeader title={<span id="ps-page-tree-title">{t("Page tree")}</span>}
-      action={{label: t("Site sections"), href: deskHref("pages/sections")}}>
+      action={sectionsOn ? {label: t("Site sections"), href: deskHref("pages/sections")} : undefined}>
       {problem && <Notice tone="error" onDismiss={() => setProblem(undefined)} dismissLabel={labels.dismiss}>{t(problem)}</Notice>}
       {!writable && <Notice tone="info">{t("You can read the page tree. Changing it needs content access for every language.")}</Notice>}
     </ScreenHeader>

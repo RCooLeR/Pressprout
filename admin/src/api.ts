@@ -101,6 +101,8 @@ export interface Session {
   ai_writing_guides?: boolean;
   external_editorial?: boolean;
   remote_mcp?: boolean;
+  /** Site sections are turned on (serve --site-sections): section settings, layouts, token sets and section navigation. */
+  site_sections?: boolean;
   can_list_theme_releases?: boolean;
   can_preview?: boolean;
   can_manage_network?: boolean;
