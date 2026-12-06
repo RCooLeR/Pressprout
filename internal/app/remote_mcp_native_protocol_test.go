@@ -38,7 +38,7 @@ func runNativeProtocolContract(t *testing.T, history bool) {
 	dsnFile, passwordFile := filepath.Join(dir, "dsn"), filepath.Join(dir, "password")
 	must(os.WriteFile(dsnFile, []byte(dsn), 0600))
 	must(os.WriteFile(passwordFile, []byte("fixture-password-for-native-protocol"), 0600))
-	must(Run(ctx, []string{"pressprout", "--engine", string(engine), "--dsn-file", dsnFile, "site", "init", "--username", "native-protocol-owner", "--password-file", passwordFile}, io.Discard))
+	must(Run(ctx, []string{"pressprout", "--engine", string(engine), "--dsn-file", dsnFile, "site", "init", "--username", "native-protocol-owner", "--password-file", passwordFile, "--modules", "analytics,collaboration,api-keys,agents"}, io.Discard))
 	store, err := storage.Open(ctx, engine, dsn)
 	must(err)
 	defer store.Close()

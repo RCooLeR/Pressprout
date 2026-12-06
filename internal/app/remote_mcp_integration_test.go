@@ -49,7 +49,7 @@ func TestRemoteMCPConsentContract(t *testing.T) {
 	must(os.WriteFile(dsnFile, []byte(dsn), 0600))
 	must(os.WriteFile(passwordFile, []byte(password), 0600))
 	var out bytes.Buffer
-	must(Run(ctx, []string{"pressprout", "--engine", string(engine), "--dsn-file", dsnFile, "site", "init", "--username", "mcp-owner", "--password-file", passwordFile}, &out))
+	must(Run(ctx, []string{"pressprout", "--engine", string(engine), "--dsn-file", dsnFile, "site", "init", "--username", "mcp-owner", "--password-file", passwordFile, "--modules", "analytics,collaboration,api-keys,agents"}, &out))
 	store, err := storage.Open(ctx, engine, dsn)
 	must(err)
 	defer store.Close()

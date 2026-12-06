@@ -77,6 +77,9 @@ func TestThemeExamplesPublicationContract(t *testing.T) {
 			must(err)
 			_, err = repo.Load(release.Reference)
 			must(err)
+			// Activation checks the theme's required modules in this subtest's directory; the previous
+			// subtest's site handler attached its own, since removed, directory to the shared store.
+			writer.UseThemeModules(repo.RequiredModules)
 			_, err = writer.SetTheme(ctx, site, 0, &release.Reference)
 			must(err)
 			const origin = "https://theme.example.test"
