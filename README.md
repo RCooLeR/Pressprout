@@ -2005,7 +2005,7 @@ go test ./...
 go vet ./...
 ```
 
-The default suite covers engine-independent behavior. To exercise actual SQL, run the following commands from the repository root with PowerShell 7 and Docker. Each database and its test binaries share a fresh network-isolated Linux container. The script generates a throwaway credential and database name, exercises concurrency and failure recovery, dumps the fixture, restores it into a second database and verifies the restored data. It removes its own containers on exit.
+The default suite covers engine-independent behavior. To exercise actual SQL, run the following commands from the repository root with PowerShell 7, Docker and the running devhelper stack. The script builds the test binaries in that stack's `dev` container and runs each database as a service of the fixed `pressprout-engines` Compose stack ([scripts/test-engines.compose.yaml](scripts/test-engines.compose.yaml)): network-isolated, with its data on tmpfs, one server at a time. Each database and its test binaries share that server's container. The script generates a throwaway credential and database name, exercises concurrency and failure recovery, dumps the fixture, restores it into a second database and verifies the restored data. It removes the stack with `down -v` when it ends, also after a failure or Ctrl+C. Only one run uses the stack at a time; a run killed before it could clean up is cleared by the next one.
 
 ```powershell
 pwsh -File scripts/test-storage.ps1

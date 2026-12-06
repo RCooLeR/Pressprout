@@ -1,4 +1,6 @@
-# Live storage contracts in disposable Linux containers, including real dump/restore.
+# Live storage contracts on the fixed pressprout-engines database stack (test-engines.compose.yaml),
+# including real dump/restore. Test binaries are built in the devhelper stack's dev container (on CI,
+# with the runner's own Go).
 [CmdletBinding()]
 param(
     [ValidateSet('postgres','mysql','mariadb')]
@@ -183,7 +185,18 @@ $images = @{
     floor = @{ postgres = 'postgres:17'; mysql = 'mysql:8.4'; mariadb = 'mariadb:11.4' }
     current = @{ postgres = 'postgres:19-alpine'; mysql = 'mysql:9.7'; mariadb = 'mariadb:12.3' }
 }
-$envKeys = @('GOOS','GOARCH','CGO_ENABLED','POSTGRES_PASSWORD','MYSQL_ROOT_PASSWORD','PRESSPROUT_TEST_ENGINE',
+# The servers are services of the fixed pressprout-engines stack, the project guide's exception to
+# the shared-container rule. A run starts one service at a time and removes the stack at the end.
+$engineProject = 'pressprout-engines'
+$engineCompose = Join-Path $PSScriptRoot 'test-engines.compose.yaml'
+$engineServices = @{
+    floor = @{ postgres = 'postgres17'; mysql = 'mysql84'; mariadb = 'mariadb114' }
+    current = @{ postgres = 'postgres19'; mysql = 'mysql97'; mariadb = 'mariadb123' }
+}
+# One run at a time owns the stack. The OS releases the lock when this process ends, however it ends.
+$engineLockPath = Join-Path ([IO.Path]::GetTempPath()) 'pressprout-engines.lock'
+$engineLock = $null
+$envKeys = @('GOOS','GOARCH','CGO_ENABLED','GOFLAGS','PRESSPROUT_ENGINES_PASSWORD','PRESSPROUT_ENGINES_DATABASE','PRESSPROUT_TEST_ENGINE',
     'PRESSPROUT_TEST_DISPOSABLE','PRESSPROUT_TEST_DATABASE','PRESSPROUT_TEST_DSN','PRESSPROUT_TEST_RESTORED',
     'PRESSPROUT_TEST_UPGRADE','PRESSPROUT_TEST_PRIVATE_FILES','PRESSPROUT_TEST_BACKUP_DSN','PRESSPROUT_TEST_BACKUP_FAILURE_DSN','PRESSPROUT_TEST_BACKUP_REPEAT_DSN',
     'PRESSPROUT_TEST_ASSISTANT_MEDIA_SCALE',
@@ -203,6 +216,8 @@ $downloadsBin = Join-Path $buildDir 'downloads.test'
 $workerBin = Join-Path $buildDir 'pressprout-worker'
 $priorLoader = Join-Path $buildDir 'prior-ld.so'
 $priorLibc = Join-Path $buildDir 'libc.so.6'
+$devContainer = $null
+$devBuildDir = '/tmp/pressprout-tests-' + [guid]::NewGuid().ToString('N')
 $failedContracts = [Collections.Generic.List[string]]::new()
 
 # Each independent contract owns at most two generated databases.
@@ -281,21 +296,65 @@ function Invoke-ManagedDatabaseContract([string]$Binary, [string]$TestName, [swi
     }
 }
 
-# The Alpine database image has musl. Stage a loader/libc pair from the
-# already-local Debian fixture for older dynamically linked Go executables.
+# On the owner's PC Go runs only in the devhelper stack's dev container (AIGuides local-dev.md,
+# "Containers"): it builds into its own /tmp and the binary is copied into this run's build
+# directory. CI runners have no such stack and build with their own Go.
+function Build-TestBinary([string]$Package, [string]$Output, [string]$Failure, [switch]$Executable) {
+    $target = if ($devContainer) { $devBuildDir + '/' + (Split-Path -Leaf $Output) } else { $Output }
+    $goArgs = if ($Executable) { @('build', '-o', $target, $Package) } else { @('test', '-c', '-o', $target, $Package) }
+    if (-not $devContainer) {
+        go @goArgs | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw $Failure }
+        return
+    }
+    docker compose -p devhelper exec -T -u dev -w $devRepository -e GOOS=linux -e "GOARCH=$env:GOARCH" -e CGO_ENABLED=0 -e GOFLAGS=-buildvcs=false dev go @goArgs | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw $Failure }
+    docker cp "${devContainer}:$target" $Output | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Could not copy the $Package build out of the dev container." }
+}
+
+# The dev service binds the Windows projects folder (a WSL path such as /mnt/d/Development/projects/apps)
+# at /work/win, so the repository has a path there.
+function Get-DevRepository {
+    $repository = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+    $mount = docker inspect --format '{{range .Mounts}}{{if eq .Destination "/work/win"}}{{.Source}}{{end}}{{end}}' $devContainer
+    if ($LASTEXITCODE -ne 0 -or $mount -notmatch '^/mnt/([a-z])/(.+)$') { throw 'The dev container does not bind the Windows projects folder at /work/win.' }
+    $projects = $Matches[1].ToUpperInvariant() + ':\' + $Matches[2].Replace('/', '\').TrimEnd('\') + '\'
+    if (-not $repository.StartsWith($projects, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "The dev container builds only repositories under $projects."
+    }
+    return '/work/win/' + $repository.Substring($projects.Length).Replace('\', '/')
+}
+
+# Another live run keeps the lock: refuse rather than take its servers away. With the lock held, no
+# other run is alive, so whatever a killed run left behind goes: the stack and its build output.
+function Lock-EngineStack {
+    try {
+        $script:engineLock = [IO.File]::Open($engineLockPath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+    } catch {
+        throw "Another test-storage.ps1 run is using the $engineProject stack ($($_.Exception.InnerException.Message))."
+    }
+    docker compose -p $engineProject -f $engineCompose down -v --remove-orphans | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Could not remove the earlier $engineProject stack." }
+    if ($devContainer) {
+        docker compose -p devhelper exec -T -u dev dev sh -c 'rm -rf /tmp/pressprout-tests-*'
+        if ($LASTEXITCODE -ne 0) { throw 'Could not remove earlier build output from the dev container.' }
+    }
+    Get-ChildItem -LiteralPath $tempBase -Directory -Filter 'pressprout-tests-*' |
+        Where-Object { $_.Name -match '^pressprout-tests-[0-9a-f]{32}$' -and $_.FullName -ne $buildDir } |
+        Remove-Item -Recurse -Force
+}
+
+# The Alpine database image has musl. Stage a loader/libc pair from the Debian dev container for
+# older dynamically linked Go executables.
 function Copy-PreviousReleaseRuntime {
+    if (-not $devContainer) { throw 'Staging an older release runtime needs the devhelper dev container.' }
     $loaderPath = if ($env:GOARCH -eq 'amd64') { '/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2' } else { '/usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1' }
     $libcPath = if ($env:GOARCH -eq 'amd64') { '/usr/lib/x86_64-linux-gnu/libc.so.6' } else { '/usr/lib/aarch64-linux-gnu/libc.so.6' }
-    $runtimeContainer = docker run --rm --detach --pull never --network none --entrypoint sh postgres:17 -c 'sleep infinity'
-    if ($LASTEXITCODE -ne 0 -or $runtimeContainer -notmatch '^[a-f0-9]{64}$') { throw 'Could not prepare the local Debian loader fixture.' }
-    try {
-        docker cp "${runtimeContainer}:$loaderPath" $priorLoader
-        if ($LASTEXITCODE -ne 0) { throw 'Could not read the loader from the local Debian fixture.' }
-        docker cp "${runtimeContainer}:$libcPath" $priorLibc
-        if ($LASTEXITCODE -ne 0) { throw 'Could not read libc from the local Debian fixture.' }
-    } finally {
-        docker stop -t 3 $runtimeContainer | Out-Null
-    }
+    docker cp -L "${devContainer}:$loaderPath" $priorLoader
+    if ($LASTEXITCODE -ne 0) { throw 'Could not read the loader from the dev container.' }
+    docker cp -L "${devContainer}:$libcPath" $priorLibc
+    if ($LASTEXITCODE -ne 0) { throw 'Could not read libc from the dev container.' }
     docker exec $containerID mkdir -p /tmp/prior-runtime
     if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the isolated runtime directory.' }
     docker cp $priorLoader "${containerID}:/tmp/prior-runtime/ld.so"
@@ -422,48 +481,53 @@ if ($AdminExtensionOnly) {
 
 try {
     [void][IO.Directory]::CreateDirectory($buildDir)
-    $env:GOOS = 'linux'
     $env:GOARCH = docker version --format '{{.Server.Arch}}'
     if ($LASTEXITCODE -ne 0 -or $env:GOARCH -notin @('amd64','arm64')) { throw 'A local amd64 or arm64 Linux Docker server is required.' }
     if ($previousReleaseOnly -and $previousRelease.Metadata -notmatch "(?m)^\s+build\s+GOARCH=$env:GOARCH\s*$") {
         throw 'The supplied Linux binary architecture must match the local Docker server.'
     }
-    $env:CGO_ENABLED = '0'
+    if ($env:CI -eq 'true') {
+        $env:GOOS = 'linux'
+        $env:CGO_ENABLED = '0'
+        $env:GOFLAGS = '-buildvcs=false'
+    } else {
+        $devContainer = docker compose -p devhelper ps -q dev
+        if ($LASTEXITCODE -ne 0 -or $devContainer -notmatch '^[a-f0-9]{64}$') { throw 'Start the devhelper stack: test binaries are built in its dev container.' }
+        $devRepository = Get-DevRepository
+    }
+    Lock-EngineStack
+    if ($devContainer) {
+        docker compose -p devhelper exec -T -u dev dev mkdir -p $devBuildDir
+        if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the build directory in the dev container.' }
+    }
     if (-not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $BackupOnly -and -not $previousReleaseOnly) {
-        go test -c -o $storageBin ./internal/storage
-        if ($LASTEXITCODE -ne 0) { throw 'Storage test build failed.' }
+        Build-TestBinary ./internal/storage $storageBin 'Storage test build failed.'
     }
     if (-not ($RepositoryContentPackagesOnly -and $RepositoryContentPackagesPart -notin @('all','adapters','remaining')) -and -not ($ContentPackageTranslationsOnly -and $ContentPackageTranslationsPart -in @('storage','retirement')) -and -not ($MCPSharedDraftsOnly -and $MCPSharedDraftsPart -in @('storage','remaining'))) {
-    go test -c -o $appBin ./internal/app
-    if ($LASTEXITCODE -ne 0) { throw 'CLI test build failed.' }
+    Build-TestBinary ./internal/app $appBin 'CLI test build failed.'
     }
     if (($MCPSharedDraftsOnly -and $MCPSharedDraftsPart -in @('all','app')) -or $PersonalKeysOnly -or $EditorialAuthorityOnly -or $MeasurementOnly -or $CrawlerReadinessOnly -or $fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly) {
-        go test -c -o $httpBin ./internal/httpapi
-        if ($LASTEXITCODE -ne 0) { throw 'Editorial HTTP test build failed.' }
+        Build-TestBinary ./internal/httpapi $httpBin 'Editorial HTTP test build failed.'
     }
     if ($fullRun) {
-        go test -c -o $importBin ./internal/importer
-        if ($LASTEXITCODE -ne 0) { throw 'Importer test build failed.' }
-        go test -c -o $moduleBin ./internal/modules/resourcetools
-        if ($LASTEXITCODE -ne 0) { throw 'Resource Tools test build failed.' }
-        go test -c -o $downloadsBin ./internal/downloads
-        if ($LASTEXITCODE -ne 0) { throw 'Downloads test build failed.' }
+        Build-TestBinary ./internal/importer $importBin 'Importer test build failed.'
+        Build-TestBinary ./internal/modules/resourcetools $moduleBin 'Resource Tools test build failed.'
+        Build-TestBinary ./internal/downloads $downloadsBin 'Downloads test build failed.'
     }
     if ($fullRun -or $MailRoutesOnly) {
-        go test -c -o $mailBin ./internal/mail
-        if ($LASTEXITCODE -ne 0) { throw 'Mail worker test build failed.' }
+        Build-TestBinary ./internal/mail $mailBin 'Mail worker test build failed.'
     }
     if ($useCandidate) {
         if ($candidateRelease.Metadata -notmatch "(?m)^\s+build\s+GOARCH=$env:GOARCH\s*$") { throw 'The candidate binary does not match the Docker server architecture.' }
         # Only the private staging copy belongs to the harness cleanup.
         Copy-Item -LiteralPath $candidateRelease.Path -Destination $workerBin
     } elseif ($fullRun -or $previousReleaseOnly) {
-        go build -o $workerBin ./cmd/pressprout
-        if ($LASTEXITCODE -ne 0) { throw 'Current Pressprout CLI build failed.' }
+        Build-TestBinary ./cmd/pressprout $workerBin 'Current Pressprout CLI build failed.' -Executable
     }
 
     foreach ($databaseEngine in $Engine) {
         $imageName = $images[$Line][$databaseEngine]
+        $service = $engineServices[$Line][$databaseEngine]
         $glibcBuild = '(?m)^\s+build\s+CGO_ENABLED=1\s*$'
         $stagePriorRuntime = $previousReleaseOnly -and $imageName.EndsWith('-alpine') -and
             ($previousRelease.Metadata -match $glibcBuild -or ($useCandidate -and $candidateRelease.Metadata -match $glibcBuild))
@@ -477,20 +541,15 @@ try {
         $env:PRESSPROUT_TEST_RESTORED = '0'
         $env:PRESSPROUT_TEST_UPGRADE = '0'
         $isPostgres = $databaseEngine -eq 'postgres'
+        $env:PRESSPROUT_ENGINES_PASSWORD = $credential
+        $env:PRESSPROUT_ENGINES_DATABASE = $fixtureDB
         if ($isPostgres) {
-            $serverArgs = @()
-            $env:POSTGRES_PASSWORD = $credential
-            $imageArgs = @('-e','POSTGRES_PASSWORD','-e',"POSTGRES_DB=$fixtureDB")
             $probe = "pg_isready -q -h 127.0.0.1 -U postgres -d $fixtureDB"
             $dsnBase = "postgres://postgres:${credential}@127.0.0.1:5432/"
             $dsnSuffix = '?sslmode=disable'
             $createRestored = 'createdb -U postgres pressprout_restore'
             $restore = "pg_dump -U postgres -Fc -f /tmp/pressprout.dump $fixtureDB && createdb -U postgres pressprout_restore && pg_restore --exit-on-error -U postgres -d pressprout_restore /tmp/pressprout.dump"
         } else {
-            # Native logical snapshots can require six-byte JSON field escapes.
-            $serverArgs = @('--max-allowed-packet=128M')
-            $env:MYSQL_ROOT_PASSWORD = $credential
-            $imageArgs = @('-e','MYSQL_ROOT_PASSWORD','-e',"MYSQL_DATABASE=$fixtureDB")
             $dsnBase = "root:${credential}@tcp(127.0.0.1:3306)/"
             $dsnSuffix = ''
             $client = 'mysql'
@@ -507,10 +566,11 @@ try {
             $restore = "$createRestored && $dump --single-transaction -uroot $fixtureDB > /tmp/pressprout.sql && $client -uroot pressprout_restore < /tmp/pressprout.sql"
         }
         try {
-            Write-Host "Starting disposable $imageName"
-            if ($RepositoryContentPackagesOnly -or $ContentPackageTranslationsOnly -or $MCPSharedDraftsOnly -or $PersonalKeysOnly -or $EditorialAuthorityOnly -or $CommerceOrdersOnly -or $MeasurementOnly -or $CommerceQuotesOnly -or $ResponsiveImagesOnly -or $PublicAggregateViewsOnly -or $ThemeExamplesOnly -or $CrawlerReadinessOnly -or $previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $RemoteMCPOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
-            $containerID = docker run --rm --detach --network none @imageArgs $imageName @serverArgs
-            if ($LASTEXITCODE -ne 0 -or $containerID -notmatch '^[a-f0-9]{64}$') { throw "Could not launch $imageName." }
+            Write-Host "Starting $imageName as $engineProject/$service"
+            docker compose -p $engineProject -f $engineCompose up -d --no-deps $service | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "Could not start $imageName." }
+            $containerID = docker compose -p $engineProject -f $engineCompose ps -q $service
+            if ($LASTEXITCODE -ne 0 -or $containerID -notmatch '^[a-f0-9]{64}$') { throw "Could not find the $service container." }
             if (-not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $BackupOnly -and -not $previousReleaseOnly) {
                 docker cp $storageBin "${containerID}:/tmp/storage.test"
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy storage test binary.' }
@@ -582,14 +642,14 @@ try {
             do {
                 docker exec $containerID sh -ec $probe *> $null
                 if ($LASTEXITCODE -eq 0) { break }
-                # An auto-removed server cannot become ready on a later poll.
+                # A server that exited cannot become ready on a later poll.
                 # Report its exit separately from a slow database startup.
                 $running = docker inspect --format '{{.State.Running}}' $containerID 2>$null
                 if ($LASTEXITCODE -eq 0 -and $running -eq 'false') {
-                    throw "Disposable $imageName exited before the database became ready."
+                    throw "$imageName exited before the database became ready."
                 }
                 if ($LASTEXITCODE -ne 0) {
-                    throw "Docker could no longer inspect the disposable $imageName during startup."
+                    throw "Docker could no longer inspect $imageName during startup."
                 }
                 if ([datetime]::UtcNow -ge $deadline) { throw "Database readiness timed out for $imageName." }
                 Start-Sleep -Milliseconds 500
@@ -1172,13 +1232,26 @@ try {
             if ($managedDatabases.Created -gt 0) {
                 Write-Host "Independent databases for ${imageName}: created=$($managedDatabases.Created) removed=$($managedDatabases.Removed)"
             }
-            if ($containerID -match '^[a-f0-9]{64}$') { docker stop -t 3 $containerID | Out-Null }
+            # One server at a time, as each engine's turn starts from an empty data directory.
+            docker compose -p $engineProject -f $engineCompose rm --stop --force --volumes $service | Out-Host
         }
     }
     if ($failedContracts.Count -gt 0) {
         throw ("Independent storage contracts failed: " + ($failedContracts -join ', '))
     }
 } finally {
+    # Runs on failure and on Ctrl+C too. Nothing of the run may remain: the stack, its tmpfs data
+    # and the build output in the dev container go here.
+    if ($engineLock) {
+        docker compose -p $engineProject -f $engineCompose down -v --remove-orphans | Out-Host
+        if ($LASTEXITCODE -ne 0) { Write-Warning "Could not remove the $engineProject stack; run: docker compose -p $engineProject down -v" }
+        if ($devContainer) {
+            docker compose -p devhelper exec -T -u dev dev rm -rf $devBuildDir
+            if ($LASTEXITCODE -ne 0) { Write-Warning "Could not remove $devBuildDir from the dev container." }
+        }
+        $engineLock.Dispose()
+        Remove-Item -LiteralPath $engineLockPath -ErrorAction SilentlyContinue
+    }
     foreach ($key in $envKeys) { [Environment]::SetEnvironmentVariable($key, $savedEnv[$key], 'Process') }
     foreach ($testBinary in @($storageBin,$appBin,$httpBin,$importBin,$moduleBin,$mailBin,$downloadsBin,$workerBin,$priorLoader,$priorLibc)) {
         if ([IO.File]::Exists($testBinary)) { [IO.File]::Delete($testBinary) }
