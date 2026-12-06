@@ -12,6 +12,8 @@ export interface ReadingReceipt {
   locales: LocaleSettings[];
 }
 export interface DiscussionPolicy {version: JSONInteger; client_limit: number; site_limit: number}
+/** Whether one editor at a time changes an article (exclusive editing), enforced by the server. */
+export interface EditingSettings {version: JSONInteger; exclusive_editing: boolean}
 /** The General settings: the site's time zone, date and time formats, week start and administration email. */
 export interface GeneralReceipt {
   version: JSONInteger; time_zone: string; date_format: string; time_format: string; week_start: number; admin_email: string;
@@ -19,6 +21,7 @@ export interface GeneralReceipt {
 
 export const readingPath = "/site/reading";
 export const discussionPath = "/site/discussion";
+export const editingPath = "/site/editing";
 export const generalPath = "/site/general";
 
 /** A request function for useVersionedForm over one settings path. */

@@ -2,7 +2,7 @@
   "topic_id": "writing.articles",
   "locale": "en",
   "title": "Write, review, and publish an article",
-  "facts_sha256": "f286eb2a4e2334a3b6786210f833a6b92e66948b642b4e8d9fc3bf60e676486a",
+  "facts_sha256": "415c95d02c581f4e253089de3d49f899488f7785877e976531f26e776a3ad366",
   "status": "technically-checked",
   "body": {
     "format": "pressprout.blocks",
@@ -245,6 +245,47 @@
         "version": 1,
         "attrs": {
           "text": "If another editor saved while you were working, a stale save is rejected. Load the current server version, compare it with your edits, and explicitly resolve overlapping changes before saving again. For example, keep your corrected opening-hours paragraph while retaining a colleague’s title correction, if the comparison supports those choices. Do not discard the newer server draft merely to clear the conflict message."
+        }
+      },
+      {
+        "id": "088b332d-0c29-4498-ba28-bf909dcc399c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Edit an article with others",
+          "level": 2
+        }
+      },
+      {
+        "id": "cc7e3964-f570-4a98-be0e-20526abff9ee",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "When colleagues open the same article, their avatars appear in the editor header, and a coloured marker shows the title, block or field each of them is in. Markers name places, never their contents. An integration key or agent that saved the article in the last two minutes appears too, with the account it acts for."
+        }
+      },
+      {
+        "id": "779239a9-e9e3-4578-8260-1a60e65a7f18",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Typing in a place holds it for you. A place someone else holds is read-only for you and shows Take over; choose it only when you need that place now, because the other editor is told and continues elsewhere. Their unsaved edits there stay in their draft."
+        }
+      },
+      {
+        "id": "5071d5bb-cb9c-4188-960b-293347302673",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "When a colleague saves, the Desk merges their revision into your open draft. If you changed different places, your edits stay and theirs appear. If you both changed the same place, the Desk shows both values and asks you to choose before you save. For example, your corrected opening hours and a colleague’s new title merge on their own; two different titles need your choice."
+        }
+      },
+      {
+        "id": "2e3b1dac-0f03-491c-b893-33099596681d",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "A site can turn on Exclusive editing in Writing settings. Then the first editor of an article holds all of it while the tab is open; others can read it and may take it over. The server refuses saves by other accounts, including integration keys and agents, while someone else holds the article."
         }
       },
       {

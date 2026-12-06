@@ -431,6 +431,9 @@ func (s *Store) saveDraftWithEdition(ctx context.Context, tx *sql.Tx, in SaveDra
 	if current != in.ExpectedVersion {
 		return Snapshot{}, ErrConflict
 	}
+	if err = s.checkExclusiveEditing(ctx, tx, target.siteID, in.ContentID, in.EditorID); err != nil {
+		return Snapshot{}, err
+	}
 	if revision == int64(^uint64(0)>>1) || current == int64(^uint64(0)>>1) {
 		return Snapshot{}, ErrInvalid
 	}

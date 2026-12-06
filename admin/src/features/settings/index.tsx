@@ -14,6 +14,7 @@ import {permalinksMessages} from "./permalinks-messages";
 import {PermalinksScreen} from "./permalinks-screen";
 import {Reading} from "./reading";
 import {SearchSettings} from "./search";
+import {WritingSettings} from "./writing";
 import {searchMessages} from "./search-messages";
 import {RedirectsScreen} from "./redirects";
 import {settingsMessages} from "./settings-messages";
@@ -27,6 +28,8 @@ export const settingsFeature = defineDeskFeature({
   screens: [
     {id: "general", path: "settings/general", title: deskMessage(settingsMessages, "General settings"), visible: session => can(session, "settings"),
       render: ({session, setDirty, setBusy}) => <GeneralSettings session={session} onDirty={setDirty} onBusy={setBusy}/>},
+    {id: "writing", path: "settings/writing", title: deskMessage(settingsMessages, "Writing settings"), visible: session => can(session, "settings") && !!session.live_editing,
+      render: ({setDirty, setBusy}) => <WritingSettings onDirty={setDirty} onBusy={setBusy}/>},
     {id: "reading", path: "settings/reading", title: deskMessage(workspaceMessages, "Reading settings"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <Reading onDirty={setDirty} onBusy={setBusy}/>},
     {id: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => can(session, "discussion"),
@@ -61,6 +64,7 @@ export const settingsFeature = defineDeskFeature({
   ],
   menu: [
     {section: "settings", screen: "general", order: 5},
+    {section: "settings", screen: "writing", order: 8},
     {section: "settings", screen: "reading", order: 10},
     {section: "settings", screen: "discussion", order: 15},
     {section: "settings", screen: "search", order: 16},

@@ -146,6 +146,28 @@
       ]
     },
     {
+      "id": "edit-an-article-with-others",
+      "statement": "When several editors open the same article in the desk, each sees the others and the place they are in: the title, the slug, a block or a custom field occurrence, never its value. Typing in a place holds it; other editors see it read-only and can take it over, and the previous holder is told. Integration keys and agents that saved the article recently appear with the account they act for. A revision saved by someone else merges into every open draft with the Keep my edits comparison: separate places merge without a choice, and only places both editors changed ask for one. With the optional Exclusive editing setting, the first editor holds the whole article and the server refuses new draft revisions by other accounts until the holder leaves or someone takes over.",
+      "evidence": [
+        {
+          "path": "docs/editorial-workflows.md",
+          "locator": "Recover work and coordinate concurrent edits: Edit together; Exclusive editing"
+        },
+        {
+          "path": "admin/src/features/editor/presence/use-editing-presence.ts",
+          "locator": "useEditingPresence: joining, holds, take-over and the live channel"
+        },
+        {
+          "path": "admin/src/article.tsx",
+          "locator": "liveSync: merging a revision saved elsewhere"
+        },
+        {
+          "path": "internal/storage/editing_presence.go",
+          "locator": "TakeEditingLock and checkExclusiveEditing"
+        }
+      ]
+    },
+    {
       "id": "compare-and-restore-revisions",
       "statement": "Revision history lets an authorized editor compare saved snapshots, including their titles, slugs, layouts, schema versions, body and custom fields. Restoring a historical revision copies its content into a new draft revision. Restoration is a draft operation; publishing or scheduling the restored content remains a separate action.",
       "evidence": [

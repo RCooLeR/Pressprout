@@ -97,6 +97,9 @@ func (s *Server) registerNativeTools(server *mcp.Server, scope storage.Editorial
 			if errors.Is(err, storage.ErrConflict) {
 				return toolFailure("The shared article is unavailable or changed. Reconnect before saving."), nil
 			}
+			if errors.Is(err, storage.ErrEditingLocked) {
+				return toolFailure("Another editor is editing this article exclusively. Try again after they leave."), nil
+			}
 			if err != nil {
 				return toolFailure("The save may have completed. Reconnect and read the draft before another save."), nil
 			}

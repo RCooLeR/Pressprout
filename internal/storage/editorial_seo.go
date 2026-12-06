@@ -224,6 +224,9 @@ func (s *Store) saveEditorialSEO(ctx context.Context, tx *sql.Tx, site, actor, i
 
 func (s *Store) appendEditorialSEORevision(ctx context.Context, tx *sql.Tx, site, actor uuid.UUID, item EditorialSEODraft, body json.RawMessage) error {
 	id := s.id(item.ContentID)
+	if err := s.checkExclusiveEditing(ctx, tx, site, item.ContentID, actor); err != nil {
+		return err
+	}
 	previous, revision, version := item.DraftRevision, item.DraftRevision+1, item.Version+1
 	// Keep the retained schema, field aliases and exact reference claims.
 	// Re-resolving unchanged references would change what the draft points to.
