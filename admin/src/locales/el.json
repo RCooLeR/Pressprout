@@ -951,6 +951,10 @@
     "Remove {label} clear": "{label} Διαγραφή",
     "Clear {label}": "Σημειώσεις {label}",
     "{label} · Row {number}": "{label} · Ρόου {number}",
+    "Row {number}": "Γραμμή {number}",
+    "Fill in {label}.": "Συμπληρώστε το «{label}».",
+    "Use default": "Χρήση προεπιλογής",
+    "Use default for {label}": "Χρήση προεπιλογής για {label}",
     "{label} layout is hidden by field conditions.": "Η διάταξη {label} είναι κρυμμένη από τις συνθήκες πεδίου.",
     "Move row up": "Κάντε κινήσεις ROW UP",
     "Move row down": "Κάντε κινήσεις κάτω από τη γραμμή",
@@ -2126,6 +2130,18 @@
     "Insert into article": "Εισαγωγή στο άρθρο",
     "This content type has no body text. Use the title and its fields.": "Αυτός ο τύπος περιεχομένου δεν έχει κείμενο σώματος. Χρησιμοποιήστε τον τίτλο και τα πεδία του.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Αυτό το άρθρο έχει ακόμα κείμενο σώμα από πριν. Η αποθήκευση του αφαιρεί το σώμα. προηγούμενες αναθεωρήσεις το κρατούν."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Απόσταση",
+    "Space above": "Απόσταση πάνω",
+    "Space below": "Απόσταση κάτω",
+    "Theme default": "Προεπιλογή θέματος",
+    "None": "Καμία",
+    "Small": "Μικρή",
+    "Medium": "Μεσαία",
+    "Large": "Μεγάλη",
+    "Extra large": "Πολύ μεγάλη",
+    "Spacing of {name}": "Απόσταση για {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Άτομα που επεξεργάζονται αυτό το άρθρο: {names}",

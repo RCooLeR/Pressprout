@@ -914,6 +914,10 @@
     "Remove {label} clear": "{label} selvää",
     "Clear {label}": "Luonnollinen {label}",
     "{label} · Row {number}": "{label} · Riian {number}",
+    "Row {number}": "Rivi {number}",
+    "Fill in {label}.": "Täytä ”{label}”.",
+    "Use default": "Käytä oletusta",
+    "Use default for {label}": "Käytä kentän {label} oletusarvoa",
     "{label} layout is hidden by field conditions.": "{label} -asettelu on piilotettu kenttäolosuhteissa.",
     "Move row up": "Riian ylösnousemus",
     "Move row down": "Move row down -painiketta",
@@ -2089,6 +2093,18 @@
     "Insert into article": "Lisätään artikkeliin",
     "This content type has no body text. Use the title and its fields.": "Tämän sisällön tyyppi ei sisällä kehon tekstiä. Käytä otsikkoa ja sen kenttiä.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Tämä artikkeli on vielä ruumiin tekstiä aikaisemmin. Säästäminen poistaa kehon; aiemmat tarkistukset pitävät sen."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Välistys",
+    "Space above": "Väli yläpuolella",
+    "Space below": "Väli alapuolella",
+    "Theme default": "Teeman oletus",
+    "None": "Ei väliä",
+    "Small": "Pieni",
+    "Medium": "Keskikokoinen",
+    "Large": "Suuri",
+    "Extra large": "Erittäin suuri",
+    "Spacing of {name}": "Välistys: {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Tätä artikkelia muokkaavat: {names}",

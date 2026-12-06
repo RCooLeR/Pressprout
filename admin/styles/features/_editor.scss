@@ -310,13 +310,15 @@
     p + p { margin-top: .5rem; }
   }
   @media (min-width: 60rem) {
-    .ps-editor-main .ps-fields-labels-left .ps-custom-field > .ps-field > label:not(.ps-checkbox) {
+    // A field's name line takes the left column; its control, clear button aside, and help the right.
+    .ps-editor-main .ps-fields-labels-left .ps-cf-flow > .ps-cf-field:not(.is-tile, .ps-cf-references) {
       display: grid;
       grid-template-columns: minmax(8rem, 28%) minmax(0, 1fr);
       gap: .35rem 1rem;
       align-items: start;
+      > .ps-cf-head { grid-column: 1; padding-top: .45rem; }
+      > :not(.ps-cf-head) { grid-column: 2; margin-top: 0; }
     }
-    .ps-editor-main .ps-fields-labels-left .ps-custom-field > .ps-field-instructions { margin-inline-start: calc(28% + 1rem); }
   }
 }
 

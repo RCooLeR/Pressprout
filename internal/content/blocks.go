@@ -44,6 +44,9 @@ type Block struct {
 	Image           *BlockImage
 	FieldRow        *FieldRowBinding
 	PublicAggregate *PublicAggregatePresentation
+	// Spacing is the editor's space above and below the block. The renderer
+	// keeps only the steps the active theme offers.
+	Spacing Spacing
 }
 
 // BlockImage is attached by the renderer only after the delivery grant has
@@ -75,6 +78,7 @@ type document struct {
 	Sticky         json.RawMessage   `json:"sticky,omitempty"`
 	ListBlocks     json.RawMessage   `json:"list_blocks,omitempty"`
 	FieldRowBlocks json.RawMessage   `json:"field_row_blocks,omitempty"`
+	Spacing        json.RawMessage   `json:"spacing,omitempty"`
 }
 
 type blockEnvelope struct {
@@ -154,6 +158,10 @@ func parseBlocks(raw json.RawMessage, retainOpaqueImage func(uuid.UUID, json.Raw
 		if _, err := parseSEO(doc.SEO); err != nil {
 			return nil, true, err
 		}
+	}
+	spacing, err := readSpacing(doc.Spacing)
+	if err != nil && validateWrite {
+		return nil, true, err
 	}
 	// Older documents used core.list for opaque data. Only this new, explicit
 	// selection may publish list content, including when both shapes coexist.
@@ -246,7 +254,11 @@ func parseBlocks(raw json.RawMessage, retainOpaqueImage func(uuid.UUID, json.Raw
 		remaining -= nodes
 		blocks[index] = block
 	}
-	return slices.DeleteFunc(blocks, func(block Block) bool { return block.Type == "" }), true, nil
+	blocks = slices.DeleteFunc(blocks, func(block Block) bool { return block.Type == "" })
+	for index := range blocks {
+		blocks[index].Spacing = spacing[blocks[index].ID]
+	}
+	return blocks, true, nil
 }
 
 func prepareBlock(raw json.RawMessage, envelope blockEnvelope, remaining *int) (Block, error) {

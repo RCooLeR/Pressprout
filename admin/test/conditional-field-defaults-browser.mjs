@@ -6,6 +6,7 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 
 test("conditional defaults follow schema order and scope only when a new value is added", {timeout:60_000}, async () => {
+  // An empty field shows its input at once; "Use default" adds the default that applies now.
   const id = number => `00000000-0000-4000-8000-${String(number).padStart(12,"0")}`;
   const type = {type_id:id(99),key:"article",label:"Article"};
   const flag = {id:id(1),key:"featured",label:"Featured",kind:"boolean"};
@@ -135,20 +136,24 @@ test("conditional defaults follow schema order and scope only when a new value i
     await byButton(page,"Expand all").click();
     const row = number=>group(page,"Panels · Row "+number);
     for (const [number,value] of [[1,"Specific mode"],[2,"Any mode"],[4,"Enclosing checkbox"],[6,"Specific mode"]]) {
-      await byButton(row(number),"Add Caption").click();
+      assert.equal(await field(row(number),"Caption").inputValue(),"");
+      assert.equal(await field(row(number),"Caption").getAttribute("placeholder"),value);
+      await byButton(row(number),"Use default for Caption").click();
       assert.equal(await field(row(number),"Caption").inputValue(),value);
+      assert.equal(await byButton(row(number),"Use default for Caption").count(),0);
     }
-    await byButton(row(1),"Add Subtitle").click();
+    // No rule applies to Subtitle here and it has no plain default: nothing to offer.
+    assert.equal(await byButton(row(1),"Use default for Subtitle").count(),0);
     assert.equal(await field(row(1),"Subtitle").inputValue(),"");
-    await byButton(row(1),"Add Checked by default").click();
+    await byButton(row(1),"Use default for Checked by default").click();
     assert.equal(await field(row(1),"Checked by default").isChecked(),false);
-    await byButton(row(1),"Add Choices").click();
+    await byButton(row(1),"Use default for Choices").click();
     assert.equal(await field(row(1),"First choice").isChecked(),false);
     assert.equal(await field(row(3),"Caption").inputValue(),"Saved caption");
     await page.getByRole("checkbox",{name:"Featured",exact:true}).uncheck();
     await field(row(1),"Mode").fill("feature");
     await field(row(1),"Caption").fill("Manually edited caption");
-    await byButton(row(5),"Add Caption").click();
+    await byButton(row(5),"Use default for Caption").click();
     assert.equal(await field(row(5),"Caption").inputValue(),"Static fallback");
     assert.equal(await field(row(4),"Caption").inputValue(),"Enclosing checkbox");
     await byButton(page,"Save working values").click();

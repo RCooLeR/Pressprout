@@ -950,6 +950,10 @@
     "Remove {label} clear": "第{label}章 清晰",
     "Clear {label}": "清明 {label}",
     "{label} · Row {number}": "{label} · 罗伊 {number}",
+    "Row {number}": "第 {number} 行",
+    "Fill in {label}.": "请填写“{label}”。",
+    "Use default": "使用默认值",
+    "Use default for {label}": "为{label}使用默认值",
     "{label} layout is hidden by field conditions.": "{label} 布局被场条件隐藏。",
     "Move row up": "移动 轮子上",
     "Move row down": "移动下行",
@@ -2120,6 +2124,18 @@
     "Insert into article": "插入文章",
     "This content type has no body text. Use the title and its fields.": "此内容类型没有身体文本。使用标题及其字段。",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "本文还包含以前的身体文本。保存它会消除身体;以前的修订将保持它。"
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "间距",
+    "Space above": "上方间距",
+    "Space below": "下方间距",
+    "Theme default": "主题默认",
+    "None": "无",
+    "Small": "小",
+    "Medium": "中",
+    "Large": "大",
+    "Extra large": "特大",
+    "Spacing of {name}": "{name} 的间距"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "正在编辑这篇文章的人：{names}",

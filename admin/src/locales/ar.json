@@ -955,6 +955,10 @@
     "Remove {label} clear": "إزالة {label} clear",
     "Clear {label}": "إطلالة {label}",
     "{label} · Row {number}": "{label} · ريم {number}",
+    "Row {number}": "الصف {number}",
+    "Fill in {label}.": "املأ «{label}».",
+    "Use default": "استخدام الافتراضي",
+    "Use default for {label}": "استخدام القيمة الافتراضية لـ {label}",
     "{label} layout is hidden by field conditions.": "{label} التخطيط مخفي من قبل ظروف المجال.",
     "Move row up": "إعادة تشغيل الخط",
     "Move row down": "إعادة تشغيل الخطوط الجوية",
@@ -2150,6 +2154,18 @@
     "Insert into article": "إدراج في المقال",
     "This content type has no body text. Use the title and its fields.": "هذا النوع من المحتوى ليس له عنوان الجسم. استخدم عنوانها ومناطقها.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "هذه المقالة لا تزال تحت عنوان الجسم من قبل. إن الحفاظ على ذلك يزيل الجسم؛ التعديلات السابقة تحافظ على ذلك."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "التباعد",
+    "Space above": "المسافة أعلاه",
+    "Space below": "المسافة أدناه",
+    "Theme default": "افتراضي القالب",
+    "None": "بلا",
+    "Small": "صغير",
+    "Medium": "متوسط",
+    "Large": "كبير",
+    "Extra large": "كبير جدًا",
+    "Spacing of {name}": "تباعد {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "الأشخاص الذين يحررون هذه المقالة: {names}",

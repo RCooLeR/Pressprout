@@ -30,7 +30,7 @@ var defaultHTML string
 var articleBlocksHTML string
 
 var articleBlocksTemplate = template.Must(template.New("article-blocks").
-	Funcs(template.FuncMap{"linkRuns": linkRuns}).Parse(articleBlocksHTML))
+	Funcs(template.FuncMap{"linkRuns": linkRuns, "spacedList": spacedList}).Parse(articleBlocksHTML))
 
 // A linked label can span several emphasis runs. Yield slices of the prepared
 // paragraph so one native link produces one focus target in the public page.
@@ -188,6 +188,9 @@ type Renderer struct {
 	// the token stylesheet URL and each token set to its own.
 	sectionLayouts map[string]SectionLayout
 	tokenSets      map[string]string
+	// spacing maps each step of the theme's spacing scale to its length
+	// token; empty for a theme without a scale.
+	spacing map[string]string
 }
 
 // entry selects an article template. sectionLayout is the layout family the
@@ -245,6 +248,8 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 	if r.NavigationMenu(entry.Name()) == "" {
 		page.Navigation = nil
 	}
+	// Spacing choices reach templates only in the steps the theme styles.
+	page.Fields = page.Fields.WithSpacing(r.spacingChoices(page))
 	blocks, err := r.pageBlocks(page)
 	if err != nil {
 		return err
@@ -299,6 +304,7 @@ func (r *Renderer) pageBlocks(page Page) ([]block, error) {
 	output := pageWriter{remaining: maxPageBytes}
 	for _, b := range blocks {
 		presentation := block{Block: b, PublicAggregate: publicAggregatePresentation(b.PublicAggregate, page.Locale)}
+		presentation.Spacing = b.Spacing.Only(r.offersSpacing)
 		if b.Type == "image" {
 			image, ok := page.InlineImages[b.ImageVersionID]
 			if !ok {

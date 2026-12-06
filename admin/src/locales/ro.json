@@ -952,6 +952,10 @@
     "Remove {label} clear": "{label} de eliminare",
     "Clear {label}": "Cuvânt cheie {label}",
     "{label} · Row {number}": "{label} • Război {number}",
+    "Row {number}": "Rândul {number}",
+    "Fill in {label}.": "Completați „{label}”.",
+    "Use default": "Folosește implicitul",
+    "Use default for {label}": "Folosește valoarea implicită pentru {label}",
     "{label} layout is hidden by field conditions.": "{label} este ascuns de condițiile de câmp.",
     "Move row up": "Move row în sus",
     "Move row down": "Move row în jos",
@@ -2132,6 +2136,18 @@
     "Insert into article": "Introduceți în articol",
     "This content type has no body text. Use the title and its fields.": "Acest tip de conținut nu are text de corp. Utilizați titlul și câmpurile sale.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Acest articol are încă textul corpului de mai înainte. Salvarea elimină corpul; revizuirile anterioare îl păstrează."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Spațiere",
+    "Space above": "Spațiu deasupra",
+    "Space below": "Spațiu dedesubt",
+    "Theme default": "Implicit din temă",
+    "None": "Fără",
+    "Small": "Mic",
+    "Medium": "Mediu",
+    "Large": "Mare",
+    "Extra large": "Foarte mare",
+    "Spacing of {name}": "Spațierea pentru {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Persoane care editează acest articol: {names}",

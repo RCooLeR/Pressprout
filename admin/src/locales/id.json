@@ -950,6 +950,10 @@
     "Remove {label} clear": "{label} Menghapus",
     "Clear {label}": "Penjelasan {label}",
     "{label} · Row {number}": "{label} · Rota {number}",
+    "Row {number}": "Baris {number}",
+    "Fill in {label}.": "Isi “{label}”.",
+    "Use default": "Gunakan bawaan",
+    "Use default for {label}": "Gunakan nilai bawaan untuk {label}",
     "{label} layout is hidden by field conditions.": "{label} layout disembunyikan oleh kondisi lapangan.",
     "Move row up": "Pergerakan RW UP",
     "Move row down": "Menggerakkan baris ke bawah",
@@ -2120,6 +2124,18 @@
     "Insert into article": "Menambahkan ke artikel",
     "This content type has no body text. Use the title and its fields.": "Jenis konten ini tidak memiliki teks tubuh. Gunakan judul dan bidangnya.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Artikel ini masih memiliki teks tubuh dari sebelumnya. Menyelamatkannya menghilangkan tubuh; revisi sebelumnya menyimpannya."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Jarak",
+    "Space above": "Jarak atas",
+    "Space below": "Jarak bawah",
+    "Theme default": "Bawaan tema",
+    "None": "Tidak ada",
+    "Small": "Kecil",
+    "Medium": "Sedang",
+    "Large": "Besar",
+    "Extra large": "Sangat besar",
+    "Spacing of {name}": "Jarak {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Orang yang sedang menyunting artikel ini: {names}",

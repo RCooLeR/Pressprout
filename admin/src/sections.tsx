@@ -45,6 +45,16 @@ export function SectionControl({locale, pinned, disabled, link, copy}: {
   const [chosen, setChosen] = useState("");
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState("");
+  // The linked section is shown by its title; its ID is for the server, not for editors.
+  const [pinnedTitle, setPinnedTitle] = useState<{id: string; title: string}>();
+  useEffect(() => {
+    if (!pinned?.section_id) return;
+    const abort = new AbortController();
+    api<{title?: string}>(`/content/${encodeURIComponent(pinned.section_id)}`, "GET", undefined, undefined, abort.signal).then(result => {
+      if (!abort.signal.aborted) setPinnedTitle({id: pinned.section_id, title: result.title ?? ""});
+    }).catch(() => { if (!abort.signal.aborted) setPinnedTitle({id: pinned.section_id, title: ""}); });
+    return () => abort.abort();
+  }, [pinned?.section_id]);
   useEffect(() => {
     if (!open || !locale.trim()) return;
     const abort = new AbortController();
@@ -70,7 +80,10 @@ export function SectionControl({locale, pinned, disabled, link, copy}: {
     finally { setPending(false); }
   };
   return <>
-    {pinned && <p>{t("Linked revision {revision}", {revision: String(pinned.revision)})} · <code dir="ltr">{pinned.section_id}</code></p>}
+    {pinned && <p className="ps-section-pin">
+      <strong>{pinnedTitle?.id === pinned.section_id ? pinnedTitle.title || t("Untitled section") : t("Loading reusable section…")}</strong>
+      {" "}<span className="ps-muted">· {t("Linked revision {revision}", {revision: String(pinned.revision)})}</span>
+    </p>}
     <div className="ps-actions">
       <button type="button" disabled={disabled || !locale.trim()} onClick={() => {
         setOpen(!open); setAfter(""); setPage({items:[]}); setChosen(""); setProblem("");

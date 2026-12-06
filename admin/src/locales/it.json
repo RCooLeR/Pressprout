@@ -915,6 +915,10 @@
     "Remove {label} clear": "{label} chiaro",
     "Clear {label}": "Chiaro {label}",
     "{label} · Row {number}": "{label} • Rover {number}",
+    "Row {number}": "Riga {number}",
+    "Fill in {label}.": "Compila «{label}».",
+    "Use default": "Usa predefinito",
+    "Use default for {label}": "Usa il valore predefinito di {label}",
     "{label} layout is hidden by field conditions.": "La disposizione {label} è nascosta dalle condizioni di campo.",
     "Move row up": "Move Roo Up",
     "Move row down": "Move Roof verso il basso",
@@ -2095,6 +2099,18 @@
     "Insert into article": "Inserire nell'articolo",
     "This content type has no body text. Use the title and its fields.": "Questo tipo di contenuto non ha testo del corpo. Usare il titolo e i suoi campi.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Questo articolo ha ancora il testo del corpo da prima. Salvare lo rimuove il corpo; le revisioni precedenti lo mantengono."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Spaziatura",
+    "Space above": "Spazio sopra",
+    "Space below": "Spazio sotto",
+    "Theme default": "Predefinito del tema",
+    "None": "Nessuno",
+    "Small": "Piccolo",
+    "Medium": "Medio",
+    "Large": "Grande",
+    "Extra large": "Molto grande",
+    "Spacing of {name}": "Spaziatura di {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Persone che modificano questo articolo: {names}",

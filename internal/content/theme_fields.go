@@ -39,13 +39,58 @@ type ThemeRow struct {
 	// Flexible describes the chosen layout of a OneLayout container. Its
 	// fields share the same approved projection used by the article template.
 	Flexible *FlexibleRow
-	binding  FieldRowBinding
+	// Spacing is the editor's space above and below this row, in the steps
+	// the active theme offers. Templates read .Spacing.Class.
+	Spacing Spacing
+	binding FieldRowBinding
+	rowID   uuid.UUID
 }
 
 type FlexibleRow struct {
 	Key, Label string
 	Fields     ThemeFields
 	Order      []string
+	// Spacing is the space chosen for the row that holds this layout.
+	Spacing Spacing
+}
+
+// BindRow records the row's stable identity, which the article body's
+// spacing choices refer to, without exposing it to templates.
+func (row *ThemeRow) BindRow(id uuid.UUID) { row.rowID = id }
+
+// WithSpacing returns the fields with each row's spacing set from choices,
+// keyed by lowercase row ID. It copies only what it changes, so a shared
+// field tree is never written; without choices it returns fields itself.
+func (fields ThemeFields) WithSpacing(choices map[string]Spacing) ThemeFields {
+	if len(choices) == 0 || len(fields) == 0 {
+		return fields
+	}
+	spaced := make(ThemeFields, len(fields))
+	for key, field := range fields {
+		rows, ok := field.Value.([]ThemeRow)
+		if field == nil || !ok {
+			spaced[key] = field
+			continue
+		}
+		next := make([]ThemeRow, len(rows))
+		for i, row := range rows {
+			row.Fields = row.Fields.WithSpacing(choices)
+			if row.rowID != uuid.Nil {
+				row.Spacing = choices[row.rowID.String()]
+			}
+			if row.Flexible != nil {
+				flexible := *row.Flexible
+				flexible.Fields = flexible.Fields.WithSpacing(choices)
+				flexible.Spacing = row.Spacing
+				row.Flexible = &flexible
+			}
+			next[i] = row
+		}
+		copied := *field
+		copied.Value = next
+		spaced[key] = &copied
+	}
+	return spaced
 }
 
 // BindRootFlexible records the stable identity of an approved root occurrence

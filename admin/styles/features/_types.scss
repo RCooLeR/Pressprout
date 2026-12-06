@@ -307,28 +307,6 @@
   .ps-fg-module-head { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "handle drawing" "label label" "name name" "thumb thumb" "display display" "actions actions"; }
 }
 
-// Image, file and gallery fields in the article editor.
-.ps-media-field {
-  display: grid;
-  gap: .35rem;
-  .ps-actions { margin-top: .15rem; }
-}
-.ps-media-field-label { font-weight: 600; }
-.ps-media-field-item { display: inline-flex; align-items: center; gap: .6rem; min-width: 0; overflow-wrap: anywhere; }
-.ps-media-field-thumb {
-  // The thumbnail and its type label fill this box absolutely, as in the library's tiles.
-  position: relative;
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  overflow: hidden;
-  border: 1px solid var(--ps-border);
-  border-radius: .3rem;
-  background: var(--ps-rail);
-  img { width: 100%; height: 100%; object-fit: cover; }
-}
 // Field groups of a content type's schema (each one a box on the edit screen) and the grouped
 // field list under them.
 .ps-fg-groups-help { margin: 0; padding: .6rem .9rem 0; }

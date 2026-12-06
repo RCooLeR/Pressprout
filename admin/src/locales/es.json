@@ -915,6 +915,10 @@
     "Remove {label} clear": "{label} Eliminar",
     "Clear {label}": "Cualquier {label}",
     "{label} · Row {number}": "{label} · Rotación {number}",
+    "Row {number}": "Fila {number}",
+    "Fill in {label}.": "Rellena «{label}».",
+    "Use default": "Usar predeterminado",
+    "Use default for {label}": "Usar el valor predeterminado de {label}",
     "{label} layout is hidden by field conditions.": "El diseño {label} está oculto por las condiciones de campo.",
     "Move row up": "Mover la línea hacia arriba",
     "Move row down": "Mover la línea hacia abajo",
@@ -2095,6 +2099,18 @@
     "Insert into article": "Insertar en el artículo",
     "This content type has no body text. Use the title and its fields.": "Este tipo de contenido no tiene texto corporal. Utiliza el título y sus campos.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Este artículo todavía tiene texto corporal de antes. Salvarlo elimina el cuerpo; revisiones anteriores lo mantienen."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Espaciado",
+    "Space above": "Espacio superior",
+    "Space below": "Espacio inferior",
+    "Theme default": "Predeterminado del tema",
+    "None": "Ninguno",
+    "Small": "Pequeño",
+    "Medium": "Mediano",
+    "Large": "Grande",
+    "Extra large": "Muy grande",
+    "Spacing of {name}": "Espaciado de {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Personas que editan este artículo: {names}",

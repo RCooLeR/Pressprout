@@ -70,6 +70,22 @@ The version 1 block document opts specific `core.list` blocks into native editin
 
 Each list has a required `ordered` boolean and an `items` array. Each item has its own UUID, an array of rich-text inline nodes in `content`, and an optional child `list`. Ordered lists may specify a signed 32-bit `start`, a `reversed` flag, and an HTML numbering `type` of `1`, `a`, `A`, `i` or `I`. The block and item UUIDs share one document-wide namespace. An editor can move an item with its children and keep their public fragment links. The parser validates up to eight levels, 1,000 items, and the document's shared rich-text budget before rendering. [Import and edit lists](../README.md#import-and-edit-gutenberg-lists)
 
+### Block and row spacing
+
+A version 1 block document can carry a top-level `spacing` object: the editor's space above (`top`) and below (`bottom`) individual blocks and flexible content rows. Each key is the canonical UUID of a block in the document or the `row_id` of a container value in the same revision; each value names at least one side, with a step from `none`, `s`, `m`, `l` and `xl`. Writes reject other keys, steps or members, a repeated ID, and more than 2,000 entries. An entry whose block or row is gone is inert, and the desk drops it when it saves. Reads tolerate a malformed map by ignoring it. The choices belong to the revision like the blocks and field values, so publishing, scheduling and restoring carry them. Which steps reach a page, and how, is the theme's [spacing scale](themes-and-modules.md#spacing-scale).
+
+```json
+{
+  "format": "pressprout.blocks",
+  "version": 1,
+  "blocks": [{"id": "019ac000-0000-7000-8000-000000000051", "type": "core.paragraph", "version": 1, "attrs": {"text": "Before the steps"}}],
+  "spacing": {
+    "019ac000-0000-7000-8000-000000000051": {"bottom": "l"},
+    "019ac000-0000-7000-8000-000000000077": {"top": "none", "bottom": "m"}
+  }
+}
+```
+
 ### Inline image blocks
 
 Within a version 1 `pressprout.blocks` document, an inline image uses the following block shape. The block's `id` identifies this occurrence and survives edits and reordering. `attrs.version_id` identifies the selected media version and may be shared by several occurrences. The editor and API accept empty strings for decorative alt text and absent captions. The respective limits are 2,048 and 8,192 UTF-8 bytes.

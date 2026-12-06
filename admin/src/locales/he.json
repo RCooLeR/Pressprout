@@ -952,6 +952,10 @@
     "Remove {label} clear": "{label} Clear מחיקה",
     "Clear {label}": "סרטי {label}",
     "{label} · Row {number}": "{label} · רול {number}",
+    "Row {number}": "שורה {number}",
+    "Fill in {label}.": "מלאו את „{label}”.",
+    "Use default": "שימוש בברירת המחדל",
+    "Use default for {label}": "שימוש בברירת המחדל עבור {label}",
     "{label} layout is hidden by field conditions.": "{label} הוא מוסתר על ידי תנאי שדה.",
     "Move row up": "תנועת רגל למעלה",
     "Move row down": "תנועת רצועה למטה",
@@ -2132,6 +2136,18 @@
     "Insert into article": "להוסיף למאמר",
     "This content type has no body text. Use the title and its fields.": "לסוג התוכן הזה אין טקסט גוף. השתמשו בכותרת ובשדותיה.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "מאמר זה עדיין יש טקסט גוף מהעבר. חיסכון זה מסיר את הגוף; תיקונים קודמים לשמור אותו."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "ריווח",
+    "Space above": "ריווח מעל",
+    "Space below": "ריווח מתחת",
+    "Theme default": "ברירת המחדל של ערכת העיצוב",
+    "None": "ללא",
+    "Small": "קטן",
+    "Medium": "בינוני",
+    "Large": "גדול",
+    "Extra large": "גדול מאוד",
+    "Spacing of {name}": "ריווח של {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "אנשים שעורכים את המאמר הזה: {names}",

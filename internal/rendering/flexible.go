@@ -34,6 +34,9 @@ type flexiblePresentation struct {
 	Locale, Layout, Label string
 	Fields                article.ThemeFields
 	Order                 []string
+	// Spacing is the editor's space above and below the row; a layout
+	// partial puts {{.Spacing.Class}} on its outer element.
+	Spacing article.Spacing
 }
 
 func flexibleRow(locale string, row *article.FlexibleRow) *flexiblePresentation {
@@ -44,7 +47,7 @@ func flexibleRow(locale string, row *article.FlexibleRow) *flexiblePresentation 
 	if label == "" {
 		label = row.Key
 	}
-	return &flexiblePresentation{Locale: locale, Layout: row.Key, Label: label, Fields: row.Fields, Order: row.Order}
+	return &flexiblePresentation{Locale: locale, Layout: row.Key, Label: label, Fields: row.Fields, Order: row.Order, Spacing: row.Spacing}
 }
 
 type flexiblePage struct {

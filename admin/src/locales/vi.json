@@ -950,6 +950,10 @@
     "Remove {label} clear": "{label} Clear Đánh giá",
     "Clear {label}": "Đánh giá {label}",
     "{label} · Row {number}": "{label} · Đường {number}",
+    "Row {number}": "Hàng {number}",
+    "Fill in {label}.": "Hãy điền “{label}”.",
+    "Use default": "Dùng mặc định",
+    "Use default for {label}": "Dùng giá trị mặc định cho {label}",
     "{label} layout is hidden by field conditions.": "{label} bố trí được ẩn bởi điều kiện trường.",
     "Move row up": "Move row up (Đi lên hàng)",
     "Move row down": "Move row down (Đi xuống hàng)",
@@ -2120,6 +2124,18 @@
     "Insert into article": "Nhập vào bài viết",
     "This content type has no body text. Use the title and its fields.": "Loại nội dung này không có văn bản cơ thể. Sử dụng tiêu đề và các trường của nó.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Bài viết này vẫn có body text từ trước. Tiết kiệm nó loại bỏ cơ thể; các bản sửa đổi trước đây giữ nó."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Khoảng cách",
+    "Space above": "Khoảng cách phía trên",
+    "Space below": "Khoảng cách phía dưới",
+    "Theme default": "Mặc định của giao diện",
+    "None": "Không có",
+    "Small": "Nhỏ",
+    "Medium": "Vừa",
+    "Large": "Lớn",
+    "Extra large": "Rất lớn",
+    "Spacing of {name}": "Khoảng cách của {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Những người đang chỉnh sửa bài viết này: {names}",

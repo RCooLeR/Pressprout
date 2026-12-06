@@ -62,7 +62,7 @@ test("image, file and gallery fields use the media picker", {timeout:60_000}, as
     const wire = async () => JSON.parse(await page.getByTestId("wire").textContent());
     const button = (scope, name) => scope.getByRole("button", {name, exact:true});
 
-    await button(page, "Add Photo").click();
+    // Empty image and file fields show their picker at once.
     const photoField = page.getByRole("group", {name:"Photo", exact:true});
     await photoField.getByText("No image selected").waitFor();
     await button(photoField, "Choose image").click();
@@ -77,10 +77,11 @@ test("image, file and gallery fields use the media picker", {timeout:60_000}, as
     await dialog.waitFor({state:"detached"});
     await photoField.getByText("east-wing.png").first().waitFor();
     assert.equal((await wire()).find(value => value.field_id === photo.id).reference_value, id(2));
+    // Removing an optional image leaves the field without a value.
     await button(photoField, "Remove image").click();
-    assert.equal((await wire()).find(value => value.field_id === photo.id).state, "null");
+    assert.equal((await wire()).some(value => value.field_id === photo.id), false);
+    await photoField.getByText("No image selected").waitFor();
 
-    await button(page, "Add Site plan").click();
     const planField = page.getByRole("group", {name:"Site plan", exact:true});
     await button(planField, "Choose file").click();
     dialog = page.getByRole("dialog", {name:"Site plan"});

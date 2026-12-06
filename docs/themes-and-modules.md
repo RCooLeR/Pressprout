@@ -97,6 +97,43 @@ A child inherits its parent's tokens and may replace the `label` or `value` of e
 
 Tokens belong to theme API 1.0 like the other optional manifest fields: an older 1.0 host rejects a manifest that declares them.
 
+### Spacing scale
+
+A theme can let editors choose the space above and below each block and each flexible content row. It declares a spacing scale: which of the steps `s`, `m`, `l` and `xl` it offers, each mapped to one of its `length` [tokens](#design-tokens). The step `none` (zero) comes with every scale.
+
+```json
+{
+  "tokens": {
+    "space-s": {"type": "length", "label": "Small gap", "value": "0.75rem"},
+    "space-m": {"type": "length", "label": "Medium gap", "value": "1.5rem"},
+    "space-l": {"type": "length", "label": "Large gap", "value": "3rem"},
+    "space-xl": {"type": "length", "label": "Extra large gap", "value": "5rem"}
+  },
+  "spacing": {"s": "space-s", "m": "space-m", "l": "space-l", "xl": "space-xl"}
+}
+```
+
+A scale names at least one step, and each step names a length token of the release chain. A child inherits its parent's scale; a child that declares `spacing` replaces it as a whole. Because the steps are tokens, **Customize** and [token sets](#site-sections) change their lengths like any other value.
+
+The editor's choices are stored in the article body as described in [Block and row spacing](publishing.md#block-and-row-spacing), keyed by block or row ID, with the steps `none`, `s`, `m`, `l` and `xl`. The renderer passes on only the steps the active theme offers, plus `none`; with a theme that declares no scale, templates receive no choices and pages stay exactly as before. Templates read them as classes:
+
+| Surface | Contract |
+| --- | --- |
+| `renderBlocks .Content.Blocks` | Adds `class="space-top-<step> space-bottom-<step>"` (only the chosen sides) to each block's outer element: the paragraph, heading, list, figure, rich-text `div` or `blockquote`, link paragraph, flexible row `div` or aggregate section. A block without a choice keeps its markup unchanged. |
+| `.Spacing` on a block | `.Spacing.Top`, `.Spacing.Bottom` (a step or empty) and `.Spacing.Class` for templates that render blocks themselves. |
+| `.Spacing` on a row | Every row of a repeater or flexible content field in `.Content.Fields` has `.Spacing`; a flexible layout partial receives its row's `.Spacing` too. Put `{{.Spacing.Class}}` on the row's outer element, for example `<section class="card {{.Spacing.Class}}">`. The desk offers the choice for flexible content rows. |
+
+The host writes the rules into the generated token stylesheet after the `:root` declarations, one per side and offered step, so a theme that links `.TokensURL` (or `{{asset "tokens"}}`) needs no CSS of its own:
+
+```css
+.space-top-none { margin-block-start: 0 !important; }
+.space-bottom-none { margin-block-end: 0 !important; }
+.space-top-m { margin-block-start: var(--theme-space-m) !important; }
+.space-bottom-m { margin-block-end: var(--theme-space-m) !important; }
+```
+
+The rules are `!important` because they carry an editor's choice for one element over the theme's general rhythm, such as `.prose > * + *`. Adjacent vertical margins still collapse as CSS defines: the gap between two blocks is the larger of the first block's space below and the second's space above, so **None** on one side removes the gap only when the neighbour adds none either. A release that declares a scale owns a complete token stylesheet, as one that declares tokens does, and each token set stylesheet carries the same rules. `GET /api/v1/layouts` lists the offered steps besides `none` as `spacing`, smallest first, and omits it for a theme without a scale.
+
 ### Site sections
 
 A site section gives a subtree of the page tree its own layout family, token set and navigation, so a microsite such as "Highly Cited Researchers" keeps one look across all its pages without per-site code. Editors build the tree and sections in the desk (Pages › Page tree and Pages › Site sections); the theme declares what they can choose:

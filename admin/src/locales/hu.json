@@ -914,6 +914,10 @@
     "Remove {label} clear": "{label} tisztán",
     "Clear {label}": "Széles {label}",
     "{label} · Row {number}": "{label} • Rózsák {number}",
+    "Row {number}": "{number}. sor",
+    "Fill in {label}.": "Töltse ki: „{label}”.",
+    "Use default": "Alapérték",
+    "Use default for {label}": "Alapérték használata: {label}",
     "{label} layout is hidden by field conditions.": "A {label} elrendezést a mezőfeltételek elrejtették.",
     "Move row up": "Rooftop felfelé",
     "Move row down": "Rack lefelé mozgatás",
@@ -2089,6 +2093,18 @@
     "Insert into article": "Csatlakozz a cikkhez",
     "This content type has no body text. Use the title and its fields.": "Ez a tartalomtípusnak nincs testszövege. Használja a címet és a mezőket.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Ez a cikk még mindig tartalmaz test szöveget a korábban. A mentés eltávolítja a testet; korábbi felülvizsgálatok megtartják."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Térköz",
+    "Space above": "Térköz felül",
+    "Space below": "Térköz alul",
+    "Theme default": "A téma alapértéke",
+    "None": "Nincs",
+    "Small": "Kicsi",
+    "Medium": "Közepes",
+    "Large": "Nagy",
+    "Extra large": "Nagyon nagy",
+    "Spacing of {name}": "Térköz: {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "A cikket szerkesztők: {names}",

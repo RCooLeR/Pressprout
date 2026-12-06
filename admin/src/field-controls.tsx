@@ -39,7 +39,7 @@ export function LinkField({label, value, disabled, required, update}: {
   };
   return <fieldset className="ps-field ps-field-link"><legend>{label}</legend>
     <label>{t("Address")}<input inputMode="url" value={draft.url ?? ""} disabled={disabled} required={required}
-      pattern="(https?://\S+|mailto:\S+|tel:\S+|/[^/\s]\S*|/)" title={t("Enter a web address or a path on this site.")}
+      pattern="(https?://\S+|mailto:\S+|tel:\S+|/[^\/\s]\S*|/)" title={t("Enter a web address or a path on this site.")}
       onChange={event => set({url: event.target.value.trim() || undefined})}/></label>
     <label>{t("Link text")}<input value={draft.title ?? ""} maxLength={320} disabled={disabled}
       onChange={event => set({title: event.target.value || undefined})}/></label>
