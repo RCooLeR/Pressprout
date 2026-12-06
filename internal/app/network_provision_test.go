@@ -82,7 +82,7 @@ func TestNetworkProvisionCLIContract(t *testing.T) {
 		return receipt, err
 	}
 	var home storage.InstalledSite
-	output, err := run("site", "init", "--username", "network-owner", "--password-file", passwordFile)
+	output, err := run("site", "init", "--username", "network-owner", "--password-file", passwordFile, "--modules", "analytics,collaboration,network")
 	must(err)
 	must(json.Unmarshal(output, &home))
 	primary, err := storage.Open(ctx, engine, primaryDSN)

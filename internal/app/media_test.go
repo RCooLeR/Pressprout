@@ -56,7 +56,12 @@ func TestMediaContract(t *testing.T) {
 		return &http.Cookie{Name: "__Host-pressprout", Value: session.Token}
 	}
 	admin := login("media-admin", access.Admin)
-	editor := login("media-editor", access.Editor)
+	// An author writes content but holds no media capability, which editors have: it cannot upload
+	// and may reference only media shared for editorial use.
+	if _, err := store.SetSiteRole(ctx, site, "custom:author", "Author", []string{"content"}, 0); err != nil {
+		t.Fatal(err)
+	}
+	author := login("media-author", "custom:author")
 	call := func(method, path, contentType, origin string, data []byte, cookie *http.Cookie, want int, etag ...string) *httptest.ResponseRecorder {
 		t.Helper()
 		req := httptest.NewRequestWithContext(ctx, method, adminOrigin.String()+path, bytes.NewReader(data))
@@ -82,7 +87,7 @@ func TestMediaContract(t *testing.T) {
 	const upload = files + "?name=private.txt"
 	const payload = "<html><body>private media</body></html>"
 	call(http.MethodGet, files, "", "", nil, nil, 401)
-	call(http.MethodPost, upload, binary, adminOrigin.String(), []byte(payload), editor, 403)
+	call(http.MethodPost, upload, binary, adminOrigin.String(), []byte(payload), author, 403)
 	call(http.MethodPost, upload, binary, publicOrigin.String(), []byte(payload), admin, 403)
 	call(http.MethodPost, upload, jsonType, adminOrigin.String(), []byte(payload), admin, 415)
 	call(http.MethodPost, files+"?name=%2e%2e%2fsecret", binary, adminOrigin.String(), []byte(payload), admin, 422)
@@ -153,7 +158,7 @@ func TestMediaContract(t *testing.T) {
 		return data
 	}
 	create := map[string]any{"type_id": typeID, "locale": "en"}
-	call(http.MethodPost, content, jsonType, adminOrigin.String(), body(ref(fileField, first.ID), create), editor, 422)
+	call(http.MethodPost, content, jsonType, adminOrigin.String(), body(ref(fileField, first.ID), create), author, 422)
 	call(http.MethodPost, content, jsonType, adminOrigin.String(), body(ref(imageField, first.ID), create), admin, 422)
 	uploadedImage := call(http.MethodPost, files+"?name=fixture.gif", binary, adminOrigin.String(),
 		[]byte("GIF89a\x01\x00\x01\x00\x80\x00\x00\xff\xff\xff\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;"), admin, 201)
@@ -164,27 +169,27 @@ func TestMediaContract(t *testing.T) {
 	if err := store.SetMediaEditorial(ctx, site, image.ID, true); err != nil {
 		t.Fatal(err)
 	}
-	call(http.MethodPost, content, jsonType, adminOrigin.String(), body(ref(imageField, image.ID), create), editor, 201)
+	call(http.MethodPost, content, jsonType, adminOrigin.String(), body(ref(imageField, image.ID), create), author, 201)
 	call(http.MethodPost, content, jsonType, adminOrigin.String(), body(ref(fileField, foreign.ID), create), admin, 422)
 	call(http.MethodPost, content, jsonType, adminOrigin.String(), body(ref(fileField, first.ID),
-		map[string]any{"type_id": typeID, "locale": "en", "can_select_private_media": true}), editor, 400)
+		map[string]any{"type_id": typeID, "locale": "en", "can_select_private_media": true}), author, 400)
 	call(http.MethodPost, content, jsonType, adminOrigin.String(), body(ref(fileField, first.ID), create), admin, 201)
 	if err := store.SetMediaEditorial(ctx, site, first.ID, true); err != nil {
 		t.Fatal(err)
 	}
 	selected := ref(fileField, first.ID)
-	created := call(http.MethodPost, content, jsonType, adminOrigin.String(), body(selected, create), editor, 201)
+	created := call(http.MethodPost, content, jsonType, adminOrigin.String(), body(selected, create), author, 201)
 	location, version := created.Header().Get("Location"), created.Header().Get("ETag")
 	if location == "" || version == "" {
 		t.Fatal("editorial draft did not return a location and version")
 	}
-	call(http.MethodPut, location, jsonType, adminOrigin.String(), body(ref(fileField, replacement.ID), nil), editor, 422, version)
+	call(http.MethodPut, location, jsonType, adminOrigin.String(), body(ref(fileField, replacement.ID), nil), author, 422, version)
 	translation := map[string]any{"locale": "fr", "source_revision": 1}
-	call(http.MethodPost, location+"/translations", jsonType, adminOrigin.String(), body(ref(fileField, replacement.ID), translation), editor, 422, version)
-	call(http.MethodPost, location+"/translations", jsonType, adminOrigin.String(), body(ref(fileField, first.ID), translation), editor, 201, version)
+	call(http.MethodPost, location+"/translations", jsonType, adminOrigin.String(), body(ref(fileField, replacement.ID), translation), author, 422, version)
+	call(http.MethodPost, location+"/translations", jsonType, adminOrigin.String(), body(ref(fileField, first.ID), translation), author, 201, version)
 	if err := store.SetMediaEditorial(ctx, site, first.ID, false); err != nil {
 		t.Fatal(err)
 	}
-	call(http.MethodPut, location, jsonType, adminOrigin.String(), body(ref(fileField, first.ID), nil), editor, 422, version)
-	call(http.MethodPut, location, jsonType, adminOrigin.String(), body(selected, nil), editor, 200, version)
+	call(http.MethodPut, location, jsonType, adminOrigin.String(), body(ref(fileField, first.ID), nil), author, 422, version)
+	call(http.MethodPut, location, jsonType, adminOrigin.String(), body(selected, nil), author, 200, version)
 }

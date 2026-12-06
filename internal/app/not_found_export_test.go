@@ -92,6 +92,9 @@ func TestNotFoundCSVExportContract(t *testing.T) {
 	foreign := []storage.NotFoundHit{{Path: "/en/foreign", Hits: 900, LastSeen: now}}
 	check(store.RecordNotFound(ctx, otherSite, host, foreign))
 	check(store.RecordNotFound(ctx, site, uuid.New(), foreign))
+	// The monitor is on by default; the report and its export stay readable after it is turned off.
+	_, err = store.SetAnalyticsSetting(ctx, site, 0, storage.AnalyticsSetting{NotFoundMonitor: false})
+	check(err)
 	request(publicOrigin, http.MethodGet, csvURL, operator, 404)
 	request(adminOrigin, http.MethodGet, csvURL, nil, 401)
 	request(adminOrigin, http.MethodGet, csvURL, signIn(otherSite, "operator-export", access.Admin, ""), 401)

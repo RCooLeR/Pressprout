@@ -41,11 +41,12 @@ func TestNotFoundMonitorCLIContract(t *testing.T) {
 	identity := access.New(store)
 	_, err := identity.CreateUser(ctx, site, "operator", password, access.Admin, "", true)
 	check(err)
-	_, err = identity.CreateUser(ctx, site, "editor", password, access.Editor, "", false)
+	// The report needs the SEO capability, which editors hold; a publisher has none.
+	_, err = identity.CreateUser(ctx, site, "publisher", password, access.Publisher, "", false)
 	check(err)
 	operator, err := identity.SignIn(ctx, site, "operator", password)
 	check(err)
-	editor, err := identity.SignIn(ctx, site, "editor", password)
+	publisher, err := identity.SignIn(ctx, site, "publisher", password)
 	check(err)
 
 	const publicHost, adminHost = "articles.localhost", "desk.localhost"
@@ -105,7 +106,7 @@ func TestNotFoundMonitorCLIContract(t *testing.T) {
 			return body
 		}
 		request("GET", adminHost, reportURL, "", 401)
-		request("GET", adminHost, reportURL, editor.Token, 403)
+		request("GET", adminHost, reportURL, publisher.Token, 403)
 		body := request("GET", adminHost, reportURL, operator.Token, 200)
 		var report struct {
 			Enabled bool                  `json:"enabled"`
@@ -126,7 +127,7 @@ func TestNotFoundMonitorCLIContract(t *testing.T) {
 		request("GET", publicHost, "/old-guide?source=never-store", "", 404)
 		request("HEAD", publicHost, "/old-guide/", "", 404)
 		request("GET", publicHost, "/another-guide", "", 404)
-		request("GET", publicHost, "/credentialed", editor.Token, 404)
+		request("GET", publicHost, "/credentialed", publisher.Token, 404)
 		request("GET", publicHost, "/download/example", "", 404)
 		request("GET", publicHost, reportURL, "", 404)
 		request("GET", "other.localhost", "/wrong-origin", "", 404)
