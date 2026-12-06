@@ -3475,7 +3475,7 @@
         },
         "security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],
         "summary": "List article layouts in the active theme",
-        "description": "Requires draft read access and, for a personal key, the listLayouts grant. Send no query parameters with a personal key. The active theme supplies layout keys and labels, sorted by key, and its spacing scale when it declares one. An empty array can mean the theme offers only its default templates or the account and credential restrictions leave no eligible editorial scope.",
+        "description": "Requires draft read access and, for a personal key, the listLayouts grant. Send no query parameters with a personal key. The active theme supplies layout keys and labels, sorted by key, and its design scale when it declares one. An empty array can mean the theme offers only its default templates or the account and credential restrictions leave no eligible editorial scope.",
         "responses": {
           "200": {
             "description": "The active theme layout catalog",
@@ -18160,14 +18160,19 @@
               ]
             }
           },
-          "spacing": {
-            "type": "array",
-            "description": "The steps of the active theme's spacing scale besides none, smallest first. Editors choose one of these or none for the space above and below a block or flexible row. Omitted when the theme declares no scale.",
-            "items": {
-              "type": "string",
-              "enum": ["s", "m", "l", "xl"]
-            },
-            "uniqueItems": true
+          "design": {
+            "type": "object",
+            "description": "The active theme's design scale: the palette with token labels and values, the offered font size, spacing and width steps, font weights, whether phone overrides exist, and which settings blocks and each flexible layout support (\"*\" for unlisted layouts). Omitted when the theme declares no scale.",
+            "properties": {
+              "palette": {"type":"array","items":{"type":"object","required":["key","label","value"],"properties":{"key":{"type":"string"},"label":{"type":"string"},"value":{"type":"string"}}}},
+              "font_sizes": {"type":"array","items":{"type":"string","enum":["xs","s","m","l","xl","2xl","3xl"]}},
+              "font_weights": {"type":"array","items":{"type":"integer","minimum":100,"maximum":900}},
+              "spacing": {"type":"array","items":{"type":"string","enum":["none","s","m","l","xl"]}},
+              "widths": {"type":"array","items":{"type":"string","enum":["content","wide","full"]}},
+              "responsive": {"type":"boolean"},
+              "blocks": {"type":"object","required":["supports"],"properties":{"supports":{"type":"array","items":{"type":"string","enum":["background","text","elements","padding","margin","width","align","anchor"]}},"elements":{"type":"array","items":{"type":"object","required":["key","label"],"properties":{"key":{"type":"string"},"label":{"type":"string"}}}}}},
+              "layouts": {"type":"object","additionalProperties":{"type":"object","required":["supports"],"properties":{"supports":{"type":"array","items":{"type":"string","enum":["background","text","elements","padding","margin","width","align","anchor"]}},"elements":{"type":"array","items":{"type":"object","required":["key","label"],"properties":{"key":{"type":"string"},"label":{"type":"string"}}}}}}}
+            }
           }
         },
         "required": [

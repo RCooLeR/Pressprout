@@ -13,8 +13,8 @@ import {useMessages} from "./desk-language";
 import {fieldMessages, fillFieldMessage} from "./custom-field-messages";
 import type {FieldValue as Value} from "./field-values";
 import {LayoutDrawing} from "./features/types/builder/field-icons";
-import {SpacingButton} from "./features/editor/fields/spacing";
-import type {RowSpacing} from "./features/editor/fields/spacing";
+import {designSummary} from "./features/editor/fields/design-model";
+import type {DesignControl} from "./features/editor/fields/design-model";
 
 /** A row the parent has not made yet: a copy of another row, or a module of a layout. */
 export type RowDraft = Value & {copyOf?: string; layoutID?: string};
@@ -40,15 +40,15 @@ export interface ContainerRowsProps {
   header?: ReactNode;
   /** The id the row's fields take, so a link elsewhere can focus them. */
   rowAnchor?: (row: Value) => string | undefined;
-  /** Space above and below each module, when the theme offers a spacing scale. */
-  spacing?: RowSpacing;
+  /** Design settings of each module, when the theme offers a design scale: their summary shows in the header. */
+  design?: DesignControl;
   /** Called with the rows in their new order, including drafts for new rows. */
   apply: (rows: RowDraft[]) => void;
   /** A new empty repeater row. */
   newRow: () => RowDraft;
 }
 
-export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf, summary, renderRow, inline, header, rowAnchor, spacing, apply, newRow}: ContainerRowsProps) {
+export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf, summary, renderRow, inline, header, rowAnchor, design, apply, newRow}: ContainerRowsProps) {
   const t = useMessages(fieldMessages);
   const label = field.label || field.key;
   const flexible = !!layouts;
@@ -68,8 +68,10 @@ export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf
         return summary(row) ?? fillFieldMessage(t("Row {number}"), {number: String(index + 1)});
       }}
       rowSummary={flexible ? row => summary(row) : undefined}
-      rowMeta={spacing && spacing.steps.length ? (row => row.row_id ? <SpacingButton spacing={spacing} id={row.row_id}
-        name={nameOf(row, rows.indexOf(row))}/> : undefined) : undefined}
+      rowMeta={design ? (row => {
+        const text = row.row_id ? designSummary(design.of(row.row_id), design.catalog) : "";
+        return text ? <span className="ps-design-chip">{text}</span> : undefined;
+      }) : undefined}
       onChange={next => apply(next as RowDraft[])}
       duplicateRow={row => ({...row, value_id: newID(), copyOf: row.value_id} as RowDraft)}
       createRow={flexible ? undefined : newRow}

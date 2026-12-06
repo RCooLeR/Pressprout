@@ -97,42 +97,75 @@ A child inherits its parent's tokens and may replace the `label` or `value` of e
 
 Tokens belong to theme API 1.0 like the other optional manifest fields: an older 1.0 host rejects a manifest that declares them.
 
-### Spacing scale
+### Design scale
 
-A theme can let editors choose the space above and below each block and each flexible content row. It declares a spacing scale: which of the steps `s`, `m`, `l` and `xl` it offers, each mapped to one of its `length` [tokens](#design-tokens). The step `none` (zero) comes with every scale.
+A theme can let editors style each block and each flexible content module: background colour, text colour, size and weight, padding and margin, width, alignment and an anchor, with separate spacing, text sizes and text alignment for phones. It declares a design scale under `design` in `theme.json`. Every value an editor can choose is a key of the scale, never a CSS value, so the palette and the steps stay the theme's.
 
 ```json
 {
   "tokens": {
-    "space-s": {"type": "length", "label": "Small gap", "value": "0.75rem"},
+    "forest": {"type": "color", "label": "Forest", "value": "#1f4d38"},
+    "mint": {"type": "color", "label": "Mint", "value": "#9be3b5"},
     "space-m": {"type": "length", "label": "Medium gap", "value": "1.5rem"},
     "space-l": {"type": "length", "label": "Large gap", "value": "3rem"},
-    "space-xl": {"type": "length", "label": "Extra large gap", "value": "5rem"}
+    "font-xl": {"type": "length", "label": "Large text", "value": "2rem"},
+    "wide": {"type": "length", "label": "Wide sections", "value": "72rem"}
   },
-  "spacing": {"s": "space-s", "m": "space-m", "l": "space-l", "xl": "space-xl"}
+  "design": {
+    "breakpoint": "62rem",
+    "palette": ["forest", "mint"],
+    "font_sizes": {"xl": "font-xl"},
+    "font_weights": [400, 700],
+    "spacing": {"m": "space-m", "l": "space-l"},
+    "widths": {"wide": "wide", "full": ""},
+    "blocks": {"supports": ["background", "text", "padding", "margin", "align", "anchor"]},
+    "layouts": {
+      "banner": {"supports": ["background", "elements", "padding", "width", "align", "anchor"],
+                 "elements": [{"key": "title", "label": "Title"}, {"key": "text", "label": "Text"}]},
+      "*": {"supports": ["padding", "anchor"]}
+    }
+  }
 }
 ```
 
-A scale names at least one step, and each step names a length token of the release chain. A child inherits its parent's scale; a child that declares `spacing` replaces it as a whole. Because the steps are tokens, **Customize** and [token sets](#site-sections) change their lengths like any other value.
+| Member | Contract |
+| --- | --- |
+| `breakpoint` | Optional length in `px`, `rem` or `em`. Below it the phone values apply. Without it editors set one value for every screen. |
+| `palette` | Colour tokens editors may choose, in display order, at most 48. The desk shows them as swatches with the token labels. |
+| `font_sizes` | Steps `xs`, `s`, `m`, `l`, `xl`, `2xl`, `3xl`, each mapped to a length token. |
+| `font_weights` | Distinct hundreds from 100 to 900. |
+| `spacing` | Steps `s`, `m`, `l`, `xl`, each mapped to a length token, for padding and margin. `none` (zero) comes with any scale. |
+| `widths` | `content` and `wide` map to length tokens used as a maximum width; `full` has no token. |
+| `blocks`, `layouts` | What each target supports: `background`, `text` (the target's own text), `elements` (layouts only: the listed elements, each with a colour, size and weight), `padding` (four sides), `margin` (top and bottom, so horizontal centering stays the theme's), `width`, `align` (text, and vertical for layouts) and `anchor`. A layout key is a flexible layout's key; `*` covers layouts not listed. A scale names blocks, layouts or both. |
 
-The editor's choices are stored in the article body as described in [Block and row spacing](publishing.md#block-and-row-spacing), keyed by block or row ID, with the steps `none`, `s`, `m`, `l` and `xl`. The renderer passes on only the steps the active theme offers, plus `none`; with a theme that declares no scale, templates receive no choices and pages stay exactly as before. Templates read them as classes:
+Colours, sizes, spacing steps and widths must name tokens of the right type in the release chain. A child inherits its parent's scale; a child that declares `design` replaces it as a whole. Because the values are tokens, **Customize** and [token sets](#site-sections) change them like any other value.
+
+The editor's settings are stored in the article body as described in [Block and row design](publishing.md#block-and-row-design). The renderer passes on only what the active theme offers and the target supports; with a theme that declares no scale, templates receive nothing and pages stay exactly as before. Templates read the settings as class names:
 
 | Surface | Contract |
 | --- | --- |
-| `renderBlocks .Content.Blocks` | Adds `class="space-top-<step> space-bottom-<step>"` (only the chosen sides) to each block's outer element: the paragraph, heading, list, figure, rich-text `div` or `blockquote`, link paragraph, flexible row `div` or aggregate section. A block without a choice keeps its markup unchanged. |
-| `.Spacing` on a block | `.Spacing.Top`, `.Spacing.Bottom` (a step or empty) and `.Spacing.Class` for templates that render blocks themselves. |
-| `.Spacing` on a row | Every row of a repeater or flexible content field in `.Content.Fields` has `.Spacing`; a flexible layout partial receives its row's `.Spacing` too. Put `{{.Spacing.Class}}` on the row's outer element, for example `<section class="card {{.Spacing.Class}}">`. The desk offers the choice for flexible content rows. |
+| `renderBlocks .Content.Blocks` | Adds the block's classes to its outer element: the paragraph, heading, list, figure, rich-text `div` or `blockquote`, link paragraph, flexible row `div` or aggregate section. An anchor replaces the element's `id`. A block without settings keeps its markup unchanged. |
+| `.Design` on a block | `.Design.Class` and `.Design.Anchor` for templates that render blocks themselves. |
+| `.Design` on a flexible row | Each flexible row in `.Content.Fields` and each flexible layout partial has `.Design`: `.Design.Class` for the row's outer element, `.Design.Anchor` for its `id`, and `.Design.Element "title"` for the classes of an element the scale lists. |
 
-The host writes the rules into the generated token stylesheet after the `:root` declarations, one per side and offered step, so a theme that links `.TokensURL` (or `{{asset "tokens"}}`) needs no CSS of its own:
-
-```css
-.space-top-none { margin-block-start: 0 !important; }
-.space-bottom-none { margin-block-end: 0 !important; }
-.space-top-m { margin-block-start: var(--theme-space-m) !important; }
-.space-bottom-m { margin-block-end: var(--theme-space-m) !important; }
+```gotemplate
+<section{{with .Design.Anchor}} id="{{.}}"{{end}} class="banner {{.Design.Class}}">
+  <h2 class="{{.Design.Element "title"}}">{{renderField (index .Fields "banner_heading")}}</h2>
+</section>
 ```
 
-The rules are `!important` because they carry an editor's choice for one element over the theme's general rhythm, such as `.prose > * + *`. Adjacent vertical margins still collapse as CSS defines: the gap between two blocks is the larger of the first block's space below and the second's space above, so **None** on one side removes the gap only when the neighbour adds none either. A release that declares a scale owns a complete token stylesheet, as one that declares tokens does, and each token set stylesheet carries the same rules. `GET /api/v1/layouts` lists the offered steps besides `none` as `spacing`, smallest first, and omits it for a theme without a scale.
+The class names are `pp-bg-<colour>`, `pp-color-<colour>`, `pp-size-<step>`, `pp-weight-<n>`, `pp-pt|pr|pb|pl-<step>` (padding), `pp-mt|mb-<step>` (margin), `pp-width-<width>`, `pp-text-start|center|end` and `pp-items-start|center|end|stretch`; phone values add `pp-m-` before the name (`pp-m-pt-l`, `pp-m-size-m`, `pp-m-text-center`). The host writes their rules into the generated token stylesheet after the `:root` declarations, the phone rules inside `@media not all and (min-width: <breakpoint>)`, so a theme that links `.TokensURL` (or `{{asset "tokens"}}`) needs no CSS of its own:
+
+```css
+.pp-bg-forest { background-color: var(--theme-forest) !important; }
+.pp-pt-l { padding-top: var(--theme-space-l) !important; }
+.pp-width-wide { max-width: var(--theme-wide) !important; margin-inline: auto !important; }
+@media not all and (min-width: 62rem) {
+.pp-m-pt-m { padding-top: var(--theme-space-m) !important; }
+}
+```
+
+The rules are `!important` because they carry an editor's choice for one element over the theme's general styles, such as `.prose > * + *`. Adjacent vertical margins still collapse as CSS defines. Vertical alignment applies to flex and grid containers, and a full-width module needs a theme container that lets it reach the edges. A release that declares a scale owns a complete token stylesheet, as one that declares tokens does, and each token set stylesheet carries the same rules. `GET /api/v1/layouts` returns the scale as `design` (palette with labels and values, the offered steps, widths and weights, `responsive`, and the supports of blocks and layouts) and omits it for a theme without one. Background images, overlays and style presets are planned additions.
 
 ### Site sections
 

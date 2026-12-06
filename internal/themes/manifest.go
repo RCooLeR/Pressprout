@@ -50,9 +50,10 @@ type manifest struct {
 	NavigationLocations map[string]string `json:"navigation_locations,omitempty"`
 	// Tokens declares design tokens, or overrides inherited ones in a child.
 	Tokens map[string]Token `json:"tokens,omitempty"`
-	// Spacing maps the steps of the spacing scale editors choose from to
-	// length tokens. A child that declares it replaces its parent's scale.
-	Spacing map[string]string `json:"spacing,omitempty"`
+	// Design is the scale of design settings editors choose from: palette,
+	// type scale, spacing, widths and what each target supports. A child that
+	// declares it replaces its parent's scale.
+	Design *rendering.DesignScale `json:"design,omitempty"`
 	// SectionLayouts and TokenSets are what a site section can choose; a
 	// child inherits its parent's and can replace them one by one.
 	SectionLayouts map[string]SectionLayout `json:"section_layouts,omitempty"`
@@ -81,8 +82,8 @@ type Release struct {
 	// Tokens are the merged design tokens of the release and its parents.
 	Tokens map[string]Token  `json:"tokens,omitempty"`
 	Assets map[string]string `json:"assets,omitempty"`
-	// Spacing is the release's spacing scale, its own or its nearest parent's.
-	Spacing map[string]string `json:"spacing,omitempty"`
+	// Design is the release's design scale, its own or its nearest parent's.
+	Design *rendering.DesignScale `json:"design,omitempty"`
 	// SectionLayouts and TokenSets are merged with the parents'.
 	SectionLayouts map[string]SectionLayout `json:"section_layouts,omitempty"`
 	TokenSets      map[string]TokenSet      `json:"token_sets,omitempty"`
@@ -199,13 +200,13 @@ func parseManifest(files map[string][]byte) (manifest, error) {
 	if err := validOwnTokens(m.Tokens); err != nil {
 		return m, err
 	}
-	if err := validOwnSpacing(m.Spacing); err != nil {
+	if err := validOwnDesign(m.Design); err != nil {
 		return m, err
 	}
 	if err := validOwnSectionDeclarations(m.SectionLayouts, m.TokenSets); err != nil {
 		return m, err
 	}
-	if m.VisualDesign != nil && (m.Tokens != nil || m.Spacing != nil || m.ArchivePages != nil || m.Collections != nil || m.SectionLayouts != nil || m.TokenSets != nil) {
+	if m.VisualDesign != nil && (m.Tokens != nil || m.Design != nil || m.ArchivePages != nil || m.Collections != nil || m.SectionLayouts != nil || m.TokenSets != nil) {
 		return m, ErrInvalidVisualDesign
 	}
 	seen := make(map[string]bool)
@@ -230,8 +231,8 @@ func parseManifest(files map[string][]byte) (manifest, error) {
 	// so it is neither declared nor covered by the author's checksums.
 	generated := 0
 	if files[TokensFile] != nil {
-		if len(m.Tokens) == 0 && m.Spacing == nil {
-			return m, fmt.Errorf("asset file %q is generated only for a release that declares tokens or a spacing scale", TokensFile)
+		if len(m.Tokens) == 0 && m.Design == nil {
+			return m, fmt.Errorf("asset file %q is generated only for a release that declares tokens or a design scale", TokensFile)
 		}
 		generated = 1
 	}

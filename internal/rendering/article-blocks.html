@@ -1,32 +1,32 @@
 {{define "article-blocks"}}{{range .}}
-        {{if .PublicAggregate}}{{$spacing := .Spacing.Class}}
+        {{if .PublicAggregate}}{{$spacing := .Design.Class}}
           {{with .PublicAggregate}}{{if .Available}}<section class="public-aggregate{{with $spacing}} {{.}}{{end}}" data-record-id="{{.RecordID}}" data-approved-revision="{{.ApprovedRevision}}" data-source-aggregate-version="{{.SourceAggregateVersion}}">
             {{if .Text}}<p>{{.Text}}</p>{{end}}
             {{if .Rows}}<ul>{{range .Rows}}<li data-row-id="{{.ID}}"><bdi>{{.Text}}</bdi>{{if .Price}} <bdi>{{.Price}}</bdi>{{end}}</li>{{end}}</ul>{{end}}
           </section>{{else}}<p class="public-aggregate-unavailable{{with $spacing}} {{.}}{{end}}">{{.Unavailable}}</p>{{end}}{{end}}
         {{else if .Image}}
-          <figure id="{{.ID}}"{{with .Spacing.Class}} class="{{.}}"{{end}}>
+          <figure id="{{or .Design.Anchor .ID}}"{{with .Design.Class}} class="{{.}}"{{end}}>
             <img src="{{.Image.URL}}"{{if .Image.SrcSet}} srcset="{{.Image.SrcSet}}" sizes="(max-width: 960px) 100vw, 960px"{{end}} alt="{{.Alt}}" width="{{.Image.Width}}" height="{{.Image.Height}}" loading="lazy" decoding="async" style="max-width:100%;height:auto">
             {{if .Caption}}<figcaption>{{.Caption}}</figcaption>{{end}}
           </figure>
-        {{else if eq .Type "field-row"}}{{if .FieldRowHTML}}<div id="{{.ID}}"{{with .Spacing.Class}} class="{{.}}"{{end}}>{{.FieldRowHTML}}</div>{{end}}
-        {{else if .URL}}<p id="{{.ID}}"{{with .Spacing.Class}} class="{{.}}"{{end}}><a href="{{.URL}}">{{.Text}}</a></p>
-        {{else if .List}}{{template "article-list" (spacedList .List .Spacing.Class)}}
+        {{else if eq .Type "field-row"}}{{if .FieldRowHTML}}<div id="{{or .Design.Anchor .ID}}"{{with .Design.Class}} class="{{.}}"{{end}}>{{.FieldRowHTML}}</div>{{end}}
+        {{else if .URL}}<p id="{{or .Design.Anchor .ID}}"{{with .Design.Class}} class="{{.}}"{{end}}><a href="{{.URL}}">{{.Text}}</a></p>
+        {{else if .List}}{{template "article-list" (spacedList .List .Design)}}
         {{else if eq .Type "rich-text"}}
-          {{if .Blockquote}}<blockquote id="{{.ID}}"{{with .Spacing.Class}} class="{{.}}"{{end}}>{{template "article-rich-paragraphs" .Paragraphs}}</blockquote>
-          {{else}}<div id="{{.ID}}"{{with .Spacing.Class}} class="{{.}}"{{end}}>{{template "article-rich-paragraphs" .Paragraphs}}</div>{{end}}
-        {{else if eq .Level 2}}<h2{{if .ID}} id="{{.ID}}"{{end}}{{with .Spacing.Class}} class="{{.}}"{{end}}>{{template "article-heading-text" .}}</h2>
-        {{else if eq .Level 3}}<h3 id="{{.ID}}"{{with .Spacing.Class}} class="{{.}}"{{end}}>{{template "article-heading-text" .}}</h3>
-        {{else if eq .Level 4}}<h4 id="{{.ID}}"{{with .Spacing.Class}} class="{{.}}"{{end}}>{{template "article-heading-text" .}}</h4>
-        {{else if eq .Level 5}}<h5 id="{{.ID}}"{{with .Spacing.Class}} class="{{.}}"{{end}}>{{template "article-heading-text" .}}</h5>
-        {{else if eq .Level 6}}<h6 id="{{.ID}}"{{with .Spacing.Class}} class="{{.}}"{{end}}>{{template "article-heading-text" .}}</h6>
-        {{else}}<p{{if .ID}} id="{{.ID}}"{{end}}{{with .Spacing.Class}} class="{{.}}"{{end}}>{{.Text}}</p>{{end}}
+          {{if .Blockquote}}<blockquote id="{{or .Design.Anchor .ID}}"{{with .Design.Class}} class="{{.}}"{{end}}>{{template "article-rich-paragraphs" .Paragraphs}}</blockquote>
+          {{else}}<div id="{{or .Design.Anchor .ID}}"{{with .Design.Class}} class="{{.}}"{{end}}>{{template "article-rich-paragraphs" .Paragraphs}}</div>{{end}}
+        {{else if eq .Level 2}}<h2{{with or .Design.Anchor .ID}} id="{{.}}"{{end}}{{with .Design.Class}} class="{{.}}"{{end}}>{{template "article-heading-text" .}}</h2>
+        {{else if eq .Level 3}}<h3 id="{{or .Design.Anchor .ID}}"{{with .Design.Class}} class="{{.}}"{{end}}>{{template "article-heading-text" .}}</h3>
+        {{else if eq .Level 4}}<h4 id="{{or .Design.Anchor .ID}}"{{with .Design.Class}} class="{{.}}"{{end}}>{{template "article-heading-text" .}}</h4>
+        {{else if eq .Level 5}}<h5 id="{{or .Design.Anchor .ID}}"{{with .Design.Class}} class="{{.}}"{{end}}>{{template "article-heading-text" .}}</h5>
+        {{else if eq .Level 6}}<h6 id="{{or .Design.Anchor .ID}}"{{with .Design.Class}} class="{{.}}"{{end}}>{{template "article-heading-text" .}}</h6>
+        {{else}}<p{{with or .Design.Anchor .ID}} id="{{.}}"{{end}}{{with .Design.Class}} class="{{.}}"{{end}}>{{.Text}}</p>{{end}}
       {{end}}{{end}}
 {{define "article-heading-text"}}{{if .Paragraphs}}{{with index .Paragraphs 0}}{{template "article-inline-runs" .Runs}}{{end}}{{else}}{{.Text}}{{end}}{{end}}
 {{define "article-rich-paragraphs"}}{{range .}}<p>{{template "article-inline-runs" .Runs}}</p>{{end}}{{end}}
 {{define "article-list" -}}
-  {{with .List}}{{if .Ordered}}<ol{{if .ID}} id="{{.ID}}"{{end}}{{with $.Class}} class="{{.}}"{{end}}{{if .Start}} start="{{.Start}}"{{end}}{{if .Reversed}} reversed{{end}}{{if .Type}} type="{{.Type}}"{{end}}>{{else}}<ul{{if .ID}} id="{{.ID}}"{{end}}{{with $.Class}} class="{{.}}"{{end}}>{{end -}}
-  {{range .Items}}<li id="{{.ID}}">{{template "article-inline-runs" .Runs}}{{if .List}}{{template "article-list" (spacedList .List "")}}{{end}}</li>{{end -}}
+  {{with .List}}{{if .Ordered}}<ol{{with or $.Anchor .ID}} id="{{.}}"{{end}}{{with $.Class}} class="{{.}}"{{end}}{{if .Start}} start="{{.Start}}"{{end}}{{if .Reversed}} reversed{{end}}{{if .Type}} type="{{.Type}}"{{end}}>{{else}}<ul{{with or $.Anchor .ID}} id="{{.}}"{{end}}{{with $.Class}} class="{{.}}"{{end}}>{{end -}}
+  {{range .Items}}<li id="{{.ID}}">{{template "article-inline-runs" .Runs}}{{if .List}}{{template "article-list" (plainList .List)}}{{end}}</li>{{end -}}
   {{if .Ordered}}</ol>{{else}}</ul>{{end}}{{end -}}
 {{end}}
 {{define "article-inline-runs" -}}

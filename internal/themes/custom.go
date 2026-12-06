@@ -94,7 +94,7 @@ func (r *Repository) InstallCustom(site uuid.UUID, base Reference, values map[st
 	}
 	m := manifest{identity: identity{ID: CustomThemeID(site)}, ThemeAPI: "^" + HostVersion,
 		Parent: &identity{ID: parent.release.ID, Version: parent.release.Version}, Tokens: own}
-	files := map[string][]byte{TokensFile: TokensCSS(merged, parent.release.Spacing)}
+	files := map[string][]byte{TokensFile: TokensCSS(merged, parent.release.Design)}
 	if files["theme.json"], err = json.Marshal(m, json.Deterministic(true)); err != nil {
 		return Release{}, err
 	}

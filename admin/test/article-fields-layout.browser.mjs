@@ -6,8 +6,8 @@ import {deskSassPlugin} from "../styles.mjs";
 import {chromium} from "playwright";
 
 // The article editor's field form: inputs at once instead of "Add" buttons, an inline clear, groups
-// as panels, short repeaters as table lines named by their text, and the space above and below
-// flexible modules and blocks from the theme's spacing scale, saved in the body's spacing map.
+// as panels, short repeaters as table lines named by their text, and the Design tab of flexible modules
+// and blocks from the theme's design catalog, saved in the body's design map.
 const root = fileURLToPath(new URL("../", import.meta.url));
 const id = number => `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
 const origin = "http://layout.localhost";
@@ -61,7 +61,7 @@ function serve(context, state, session) {
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:javascript});
     if (path === "/api/v1/session") return reply(session);
     if (path === "/api/v1/session/preferences/editor") return reply({version:1, preferences:{editors:[{content_id:state.article.content_id, editor:"block"}]}});
-    if (path === "/api/v1/layouts") return reply({layouts:[], ...(state.spacing ? {spacing:state.spacing} : {})});
+    if (path === "/api/v1/layouts") return reply({layouts:[], ...(state.design ? {design:state.design} : {})});
     if (path === "/api/v1/types") return reply({items:[page_]});
     if (path === `/api/v1/types/${page_.type_id}`) return reply(state.schema);
     if (path === `/api/v1/types/${page_.type_id}/settings`) return reply({type_id:page_.type_id, version:1, settings:page_.settings});
@@ -94,8 +94,8 @@ async function open(state, viewport = {width:1440, height:1000}) {
   return {browser, page, errors};
 }
 
-function fixture(spacing) {
-  return {writes:[], spacing, schema:{version:1, definition:{...page_, site_id:id(9), fields, groups}},
+function fixture(design) {
+  return {writes:[], design, schema:{version:1, definition:{...page_, site_id:id(9), fields, groups}},
     article:{content_id:id(2), type_id:page_.type_id, type_key:"page", locale:"en", title:"Adopt a cat or a dog", slug:"adopt",
       version:1, draft_revision:1, generation:1, visibility:"public", schema_version:1, term_ids:[], featured_image_version_id:null,
       body:{format:"pressprout.blocks", version:1, blocks:[{id:id(301), type:"core.paragraph", version:1, attrs:{text:"How a visit works."}}]},
@@ -126,8 +126,8 @@ test("empty fields are inputs, clear inline, groups are panels and short repeate
     // The intro clears with ×: the field is then without a value.
     await button("Clear Intro").click();
     assert.equal(await page.getByLabel("Intro", {exact:true}).inputValue(), "");
-    // Without a theme scale there is no spacing control.
-    assert.equal(await page.getByRole("button", {name:/^Spacing of /}).count(), 0);
+    // Without a theme scale there is no Design tab.
+    assert.equal(await page.getByRole("tab", {name:"Design", exact:true}).count(), 0);
 
     const saved = page.waitForResponse(response => response.url().endsWith(`/api/v1/content/${state.article.content_id}`) && response.request().method() === "PUT");
     await button("Save draft").click();
@@ -138,7 +138,7 @@ test("empty fields are inputs, clear inline, groups are panels and short repeate
     const group = written.find(value => value.field_id === id(13));
     assert.equal(group.state, "container");
     assert.equal(written.find(value => value.field_id === id(14)).parent_value_id, group.value_id);
-    assert.equal("spacing" in state.writes[0].body, false);
+    assert.equal("design" in state.writes[0].body, false);
 
     await page.setViewportSize({width:390, height:844});
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
@@ -146,32 +146,56 @@ test("empty fields are inputs, clear inline, groups are panels and short repeate
   } finally {await browser.close();}
 });
 
-test("modules and blocks take space above and below from the theme's spacing scale", {timeout:120_000}, async () => {
-  const state = fixture(["m", "l"]);
+const designCatalog = {
+  palette:[{key:"forest", label:"Forest", value:"#1f4d38"}, {key:"mint", label:"Mint", value:"#9be3b5"}],
+  font_sizes:["m", "xl"], font_weights:[400, 700], spacing:["m", "l"], widths:["content", "full"], responsive:true,
+  blocks:{supports:["background", "text", "padding", "margin", "align", "anchor"]},
+  layouts:{banner:{supports:["background", "elements", "padding", "width", "align", "anchor"], elements:[{key:"title", label:"Banner title"}]}},
+};
+
+test("modules and blocks get a Design tab from the theme's design catalog", {timeout:120_000}, async () => {
+  const state = fixture(designCatalog);
   await desk();
   const {browser, page, errors} = await open(state);
   try {
     const button = (name, within = page) => within.getByRole("button", {name, exact:true});
-    // A module's spacing button opens the two choices: theme default, none and the theme's steps.
-    await button("Spacing of Modules · Row 1").click();
-    const popover = page.getByRole("dialog", {name:"Spacing of Modules · Row 1"}).or(page.locator(".ps-spacing-popover"));
-    const above = popover.getByLabel("Space above", {exact:true});
-    assert.deepEqual(await above.locator("option").allTextContents(), ["Theme default", "None", "Medium", "Large"]);
-    await above.selectOption("l");
-    await popover.getByLabel("Space below", {exact:true}).selectOption("none");
-    await page.keyboard.press("Escape");
-    assert.equal((await button("Spacing of Modules · Row 1").textContent()).trim(), "↑L ↓0");
-    // A block's settings offer the same choices.
+    // The module's Design tab: background swatch, element style, padding, width and anchor.
+    const module = page.getByRole("group", {name:"Modules · Row 1", exact:true}).locator("xpath=ancestor::div[contains(@class,'rc-collapse')][1]");
+    await module.getByRole("tab", {name:"Design", exact:true}).click();
+    const panel = module.locator(".ps-design");
+    await panel.getByRole("radiogroup", {name:"Colour", exact:true}).getByTitle("Forest", {exact:true}).click();
+    await panel.getByRole("radiogroup", {name:"Colour of Banner title", exact:true}).getByTitle("Mint", {exact:true}).click();
+    await panel.getByRole("radio", {name:"Size XL", exact:true}).check({force:true});
+    const top = panel.getByLabel("Padding top", {exact:true});
+    assert.deepEqual(await top.locator("option").allTextContents(), ["—", "0", "M", "L"]);
+    assert.deepEqual(await top.locator("option").evaluateAll(options => options.map(option => option.title)), ["Theme default", "None", "Medium", "Large"]);
+    await top.selectOption("l");
+    await panel.getByRole("radio", {name:"Full width", exact:true}).check({force:true});
+    await panel.getByLabel("Anchor", {exact:true}).fill("adopt");
+    // On a phone only spacing, sizes and alignment change; a phone value follows the desktop until set.
+    await panel.locator(".ps-design-device").getByText("Phone", {exact:true}).click();
+    assert.equal(await panel.getByRole("radiogroup", {name:"Colour", exact:true}).count(), 0);
+    assert.equal(await top.locator("option").first().textContent(), "↳ L");
+    assert.equal(await top.locator("option").first().getAttribute("title"), "As on desktop (L)");
+    await top.selectOption("m");
+    await page.getByText("Forest · ↑L · #adopt", {exact:true}).waitFor();
+    // A block's settings have the same Design tab.
     await page.getByRole("group", {name:"Block 1: Paragraph", exact:true}).click();
-    const settings = page.locator(".ps-inspector-spacing");
-    await settings.getByLabel("Space below", {exact:true}).selectOption("m");
+    const inspector = page.locator(".ps-block-inspector");
+    await inspector.getByRole("tab", {name:"Design", exact:true}).click();
+    await inspector.getByLabel("Padding bottom", {exact:true}).selectOption("m");
+    await inspector.getByRole("radio", {name:"Centre", exact:true}).check({force:true});
 
     const saved = page.waitForResponse(response => response.url().endsWith(`/api/v1/content/${state.article.content_id}`) && response.request().method() === "PUT");
     await button("Save draft").click();
     await saved;
-    assert.deepEqual(state.writes[0].body.spacing, {[id(520)]:{top:"l", bottom:"none"}, [id(301)]:{bottom:"m"}});
+    assert.deepEqual(state.writes[0].body.design, {
+      [id(520)]:{background:{color:"forest"}, elements:{title:{color:"mint", size:"xl"}}, padding:{top:"l"}, width:"full", anchor:"adopt",
+        mobile:{padding:{top:"m"}}},
+      [id(301)]:{padding:{bottom:"m"}, align:{text:"center"}},
+    });
 
-    // Removing the block drops its spacing from the next save.
+    // Removing the block drops its design from the next save.
     state.article = {...state.article, body:{...state.writes[0].body}};
     await page.locator('.ps-block[data-block-type="core.paragraph"]').focus();
     await button("Options", page.getByRole("toolbar", {name:"Block tools", exact:true})).click();
@@ -179,7 +203,9 @@ test("modules and blocks take space above and below from the theme's spacing sca
     const again = page.waitForResponse(response => response.url().endsWith(`/api/v1/content/${state.article.content_id}`) && response.request().method() === "PUT");
     await button("Save draft").click();
     await again;
-    assert.deepEqual(state.writes[1].body.spacing, {[id(520)]:{top:"l", bottom:"none"}});
+    assert.deepEqual(Object.keys(state.writes[1].body.design), [id(520)]);
+    await page.setViewportSize({width:390, height:844});
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
     assert.deepEqual(errors, []);
   } finally {await browser.close();}
 });

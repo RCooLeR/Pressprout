@@ -39,9 +39,9 @@ type ThemeRow struct {
 	// Flexible describes the chosen layout of a OneLayout container. Its
 	// fields share the same approved projection used by the article template.
 	Flexible *FlexibleRow
-	// Spacing is the editor's space above and below this row, in the steps
-	// the active theme offers. Templates read .Spacing.Class.
-	Spacing Spacing
+	// Design is the editor's design settings for this row, resolved against
+	// the active theme. Templates read .Design.Class and .Design.Element.
+	Design  DesignView
 	binding FieldRowBinding
 	rowID   uuid.UUID
 }
@@ -50,19 +50,20 @@ type FlexibleRow struct {
 	Key, Label string
 	Fields     ThemeFields
 	Order      []string
-	// Spacing is the space chosen for the row that holds this layout.
-	Spacing Spacing
+	// Design is the design of the row that holds this layout.
+	Design DesignView
 }
 
 // BindRow records the row's stable identity, which the article body's
 // spacing choices refer to, without exposing it to templates.
 func (row *ThemeRow) BindRow(id uuid.UUID) { row.rowID = id }
 
-// WithSpacing returns the fields with each row's spacing set from choices,
-// keyed by lowercase row ID. It copies only what it changes, so a shared
-// field tree is never written; without choices it returns fields itself.
-func (fields ThemeFields) WithSpacing(choices map[string]Spacing) ThemeFields {
-	if len(choices) == 0 || len(fields) == 0 {
+// WithDesign returns the fields with each flexible row's design resolved
+// from settings, keyed by lowercase row ID, for the row's chosen layout. It
+// copies only what it changes, so a shared field tree is never written;
+// without settings it returns fields itself.
+func (fields ThemeFields) WithDesign(settings map[string]Design, resolve func(Design, string) DesignView) ThemeFields {
+	if len(settings) == 0 || len(fields) == 0 {
 		return fields
 	}
 	spaced := make(ThemeFields, len(fields))
@@ -74,14 +75,14 @@ func (fields ThemeFields) WithSpacing(choices map[string]Spacing) ThemeFields {
 		}
 		next := make([]ThemeRow, len(rows))
 		for i, row := range rows {
-			row.Fields = row.Fields.WithSpacing(choices)
-			if row.rowID != uuid.Nil {
-				row.Spacing = choices[row.rowID.String()]
-			}
+			row.Fields = row.Fields.WithDesign(settings, resolve)
 			if row.Flexible != nil {
 				flexible := *row.Flexible
-				flexible.Fields = flexible.Fields.WithSpacing(choices)
-				flexible.Spacing = row.Spacing
+				if design, ok := settings[row.rowID.String()]; ok && row.rowID != uuid.Nil {
+					row.Design = resolve(design, flexible.Key)
+				}
+				flexible.Fields = flexible.Fields.WithDesign(settings, resolve)
+				flexible.Design = row.Design
 				row.Flexible = &flexible
 			}
 			next[i] = row

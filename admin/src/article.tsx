@@ -14,8 +14,8 @@ import {Scheduling} from "./scheduling";
 import {Redirects} from "./redirects";
 import type {RedirectChange} from "./redirects";
 import {FieldsEditor, flexibleRowChoices, initialFieldValues} from "./fields";
-import {pruneSpacing, readSpacing, themeSpacingSteps, writeSpacing} from "./features/editor/fields/spacing";
-import type {RowSpacing, SpacingStep} from "./features/editor/fields/spacing";
+import {pruneDesign, readCatalog, readDesign, writeDesign} from "./features/editor/fields/design-model";
+import type {DesignCatalog, DesignControl} from "./features/editor/fields/design-model";
 import type {FlexibleRowChoice} from "./fields";
 import {fieldRoot, parseFieldValues} from "./field-values";
 import {Translations} from "./translations";
@@ -228,17 +228,17 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const [previewProblem, setPreviewProblem] = useState("");
   const [recoveredSource, setRecoveredSource] = useState<Article>();
   const [layouts, setLayouts] = useState<ArticleLayout[] | null>();
-  // The spacing scale of the active theme: the steps editors may choose for blocks and modules.
-  const [spacingSteps, setSpacingSteps] = useState<SpacingStep[]>([]);
+  // The design scale of the active theme: what editors may choose for blocks and modules.
+  const [designCatalog, setDesignCatalog] = useState<DesignCatalog>();
   const [layoutAttempt, setLayoutAttempt] = useState(0);
   useEffect(() => {
     const request = new AbortController();
-    api<{layouts?: unknown; spacing?: unknown}>("/layouts", "GET", undefined, undefined, AbortSignal.any([request.signal, AbortSignal.timeout(10_000)])).then(result => {
+    api<{layouts?: unknown; design?: unknown}>("/layouts", "GET", undefined, undefined, AbortSignal.any([request.signal, AbortSignal.timeout(10_000)])).then(result => {
       const entries = result?.layouts;
       if (!Array.isArray(entries) || !entries.every(layout => typeof layout?.key === "string" && typeof layout.label === "string")) {
         throw new Error("Invalid article layout catalog.");
       }
-      if (!request.signal.aborted) { setLayouts(entries); setSpacingSteps(themeSpacingSteps(result.spacing)); }
+      if (!request.signal.aborted) { setLayouts(entries); setDesignCatalog(readCatalog(result.design)); }
     }).catch(() => {
       if (!request.signal.aborted) setLayouts(null);
     });
@@ -363,11 +363,12 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const locked = busy || !!conflict || !!pendingRecovery || !!live.exclusiveHolder;
   const saveBlocked = locked || stagingProposal || pendingBodySource;
   const publishBlocked = saveBlocked || dirty;
-  const rowSpacing: RowSpacing | undefined = spacingSteps.length ? {
-    steps: spacingSteps,
-    of: id => readSpacing(draft.body)[id.toLowerCase()],
-    change: (id, next) => setDraft(previous => ({...previous, body: writeSpacing(previous.body, id, next)})),
-    disabled: !can(session, "content") || locked,
+  const publicURL = article?.path?.startsWith("/") ? new URL(article.path, session.public_origin).href : undefined;
+  const rowDesign: DesignControl | undefined = designCatalog ? {
+    catalog: designCatalog,
+    of: id => readDesign(draft.body)[id.toLowerCase()],
+    change: (id, next) => setDraft(previous => ({...previous, body: writeDesign(previous.body, id, next)})),
+    disabled: !can(session, "content") || locked, url: publicURL,
   } : undefined;
   const referenceScope = JSON.stringify([selectedTypeID, article?.content_id, translationSource?.content_id,
     session.username, session.role, session.locale]);
@@ -566,8 +567,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     const bodyProblem = blockEditorProblem(body, savedOpaque);
     if (bodyProblem) {reportProblem(bodyProblem); return;}
     if (!Array.isArray(values)) { reportProblem("Custom field values must be an array."); return; }
-    // Spacing of a removed block or module row leaves with it.
-    body = pruneSpacing(body, new Set(values.flatMap(value => typeof value?.row_id === "string" ? [value.row_id] : [])));
+    // Design of a removed block or module row leaves with it.
+    body = pruneDesign(body, new Set(values.flatMap(value => typeof value?.row_id === "string" ? [value.row_id] : [])));
     const moduleOverrides = Object.fromEntries((moduleFields.items ?? [])
       .filter(({id}) => Object.hasOwn(overrideEdits, id))
       .map(({id}) => [id, overrideEdits[id] === "" ? null : Number(overrideEdits[id])]));
@@ -759,7 +760,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     title:group.title ?? t("Custom fields"), position:group.position, anchor:`field-group-${group.key}`, seamless:group.seamless,
     className:`ps-fields-box${group.labelsLeft ? " ps-fields-labels-left" : ""}`,
     render:() => <FieldsEditor referenceScope={referenceScope} locale={draft.locale} focusAnchor={index === 0 ? fieldsAnchor : undefined}
-      fields={group.fields} boxTitle={group.title} rowSpacing={rowSpacing}
+      fields={group.fields} boxTitle={group.title} rowDesign={rowDesign}
       document={draft.values} disabled={!can(session, "content") || locked} update={value=>set("values",value)}
       renderRowPreview={session.can_preview ? rowID => <FlexibleRowPreview key={rowID} rowID={rowID}
         contentID={article?.content_id} revision={article?.draft_revision} dirty={dirty} locked={saveBlocked}
@@ -933,7 +934,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           allowSections={types.some(item => item.key === reusableSectionType)}
           defaultEditor={editorMode(type?.settings?.editor)} rememberKey={article?.content_id ?? ""} inspectorHost={inspectorHost}
           onCanvasState={state => setCanvas(previous => previous.active === state.active && previous.selected === state.selected ? previous : state)}
-          onShowSettings={() => setRevealBlock(count => count + 1)} spacingSteps={spacingSteps}/>}
+          onShowSettings={() => setRevealBlock(count => count + 1)} designCatalog={designCatalog} publicURL={publicURL}/>}
         </div>
 
         {(compose || shareArticle || suggestText || insertText || findImage || generateImage) && <EditorialTools>

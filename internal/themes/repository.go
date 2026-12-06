@@ -115,7 +115,7 @@ func (s snapshot) compile() (*rendering.Renderer, error) {
 	return rendering.LoadLocalizedTheme(s.entries, s.partials, s.urls, s.release.DefaultLocale, s.catalogs, rendering.ThemeOptions{
 		Owners: s.owners, Layouts: s.release.Layouts, ArchivePages: s.release.ArchivePages, Collections: s.release.Collections, Navigation: s.release.Navigation,
 		PartialOwners: s.partialOwners, Packages: s.packages,
-		SectionLayouts: s.release.SectionLayouts, Spacing: s.release.Spacing,
+		SectionLayouts: s.release.SectionLayouts, Design: s.release.Design, Palette: designPalette(s.release.Design, s.release.Tokens),
 	})
 }
 
@@ -212,7 +212,7 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 	}
 	var parentDigest string
 	var inheritedTokens map[string]Token
-	var inheritedSpacing map[string]string
+	var inheritedDesign *rendering.DesignScale
 	var inheritedLayouts map[string]SectionLayout
 	var inheritedSets map[string]TokenSet
 	if m.Parent != nil {
@@ -235,7 +235,7 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 		maps.Copy(s.release.Navigation, parent.release.Navigation)
 		maps.Copy(s.release.NavigationLocations, parent.release.NavigationLocations)
 		inheritedTokens = parent.release.Tokens
-		inheritedSpacing = parent.release.Spacing
+		inheritedDesign = parent.release.Design
 		inheritedLayouts, inheritedSets = parent.release.SectionLayouts, parent.release.TokenSets
 		s.catalogs = parent.catalogs
 		if s.release.DefaultLocale == "" {
@@ -270,15 +270,15 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 		return snapshot{}, err
 	}
 	s.release.Tokens = tokens
-	if s.release.Spacing, err = mergeSpacing(inheritedSpacing, m.Spacing, tokens); err != nil {
+	if s.release.Design, err = mergeDesign(inheritedDesign, m.Design, tokens); err != nil {
 		return snapshot{}, err
 	}
-	if len(m.Tokens) != 0 || m.Spacing != nil {
-		// A release that declares or overrides tokens, or declares a spacing
+	if len(m.Tokens) != 0 || m.Design != nil {
+		// A release that declares or overrides tokens, or declares a design
 		// scale, owns a complete token stylesheet under the reserved name, so
 		// its templates and its children's inherited templates link one file
-		// with every value and spacing rule.
-		css := TokensCSS(tokens, s.release.Spacing)
+		// with every value and design rule.
+		css := TokensCSS(tokens, s.release.Design)
 		if existing, ok := files[TokensFile]; !ok {
 			files[TokensFile] = css
 		} else if !bytes.Equal(existing, css) {
@@ -293,10 +293,10 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 	if s.release.SectionLayouts, s.release.TokenSets, err = mergeSectionDeclarations(inheritedLayouts, m.SectionLayouts, inheritedSets, m.TokenSets, tokens); err != nil {
 		return snapshot{}, err
 	}
-	if (len(m.Tokens) != 0 || len(m.TokenSets) != 0 || m.Spacing != nil) && len(s.release.TokenSets) != 0 {
+	if (len(m.Tokens) != 0 || len(m.TokenSets) != 0 || m.Design != nil) && len(s.release.TokenSets) != 0 {
 		// A release that declares tokens or token sets owns a stylesheet per
 		// set; a child without either links its parent's.
-		s.generated = tokenSetStylesheets(tokens, s.release.TokenSets, s.release.Spacing)
+		s.generated = tokenSetStylesheets(tokens, s.release.TokenSets, s.release.Design)
 		s.release.Assets = maps.Clone(s.release.Assets)
 		if s.release.Assets == nil {
 			s.release.Assets = make(map[string]string, len(s.release.TokenSets))

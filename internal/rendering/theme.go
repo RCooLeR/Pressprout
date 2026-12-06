@@ -100,8 +100,10 @@ type ThemeOptions struct {
 	ArchivePages                map[string]ArchivePageBinding
 	// SectionLayouts are the layout families site sections can choose.
 	SectionLayouts map[string]SectionLayout
-	// Spacing maps the steps of the theme's spacing scale to length tokens.
-	Spacing map[string]string
+	// Design is the theme's design scale and Palette its colours with their
+	// token labels and values; nil for a theme without a scale.
+	Design  *DesignScale
+	Palette []PaletteColor
 }
 
 // LoadLocalizedTheme compiles an immutable theme with its presentation metadata.
@@ -139,6 +141,7 @@ func LoadLocalizedTheme(entries, partialSources, assets map[string]string, defau
 	builtinFuncs["t"] = builtinBundle.Translate
 	builtinFuncs["linkRuns"] = linkRuns
 	builtinFuncs["spacedList"] = spacedList
+	builtinFuncs["plainList"] = plainList
 	var fallbackUsage templateUsage
 	fallback, err := compile(defaultArticleEntryName, defaultHTML+defaultNavigationHTML+articleBlocksHTML, builtinFuncs, nil, &budget, builtinBundle, true, &fallbackUsage)
 	if err != nil {
@@ -183,7 +186,7 @@ func LoadLocalizedTheme(entries, partialSources, assets map[string]string, defau
 	// public render gate. They contribute no untracked cache dependency.
 	r := &Renderer{
 		collections:    collections,
-		sectionLayouts: options.SectionLayouts, tokenSets: tokenStylesheets(assets), spacing: maps.Clone(options.Spacing),
+		sectionLayouts: options.SectionLayouts, tokenSets: tokenStylesheets(assets), design: newDesignRules(options.Design, options.Palette),
 		fallback: fallback, archiveFallback: archiveFallback, searchFallback: searchFallback, discussionFallback: discussionFallback, notFoundFallback: notFoundFallback, cacheable: true,
 		builtinBundle:     builtinBundle,
 		themeBundle:       bundle,
@@ -265,9 +268,6 @@ func LoadLocalizedTheme(entries, partialSources, assets map[string]string, defau
 		}
 		r.layouts = append(r.layouts, Layout{Key: key, Label: layouts[key]})
 		r.layoutEntries[key] = r.entries[name]
-	}
-	if !validSpacingScale(r.spacing) {
-		return nil, errors.New("invalid spacing scale")
 	}
 	for key, binding := range r.archivePages {
 		if r.layoutEntries[key] == nil || !validArchivePageBinding(binding) {
