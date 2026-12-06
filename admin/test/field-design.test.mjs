@@ -19,7 +19,8 @@ const row = "019ac000-0000-7000-8000-000000000077";
 const body = design => JSON.stringify({format:"pressprout.blocks", version:1, blocks:[{id:block, type:"core.paragraph", version:1, attrs:{text:"One"}}],
   seo:{title:"Kept"}, ...(design ? {design} : {})});
 const catalog = {palette:[{key:"forest", label:"Forest", value:"#1f4d38"}], spacing:["m", "l"], font_sizes:["l"], responsive:true,
-  blocks:{supports:["background", "padding", "shadow"]}, layouts:{banner:{supports:["elements"], elements:[{key:"title", label:"Title"}]}, "*":{supports:["padding"]}}};
+  blocks:{supports:["background", "padding", "shadow"]}, layouts:{banner:{supports:["elements"], elements:[{key:"title", label:"Title"}]}, "*":{supports:["padding"]}},
+  repeaters:{page_sections:{supports:["background", "margin"]}, "*":{supports:["anchor"]}}};
 
 test("the catalog keeps known settings and targets fall back to the layout wildcard", () => {
   const read = m.readCatalog(catalog);
@@ -30,6 +31,11 @@ test("the catalog keeps known settings and targets fall back to the layout wildc
   assert.deepEqual(m.designTarget(read, "quote").supports, ["padding"]);
   assert.equal(m.designTarget({layouts:{}}, "quote"), undefined);
   assert.equal(m.designTarget(undefined), undefined);
+  // Repeaters are keyed by their field key and fall back to their own "*".
+  assert.deepEqual(m.designTarget(read, "page_sections", "repeater").supports, ["background", "margin"]);
+  assert.deepEqual(m.designTarget(read, "links", "repeater").supports, ["anchor"]);
+  assert.equal(m.designTarget({repeaters:{}}, "links", "repeater"), undefined);
+  assert.equal(m.designTarget(read, "banner", "repeater").supports[0], "anchor");
 });
 
 test("design settings are read by lowercase ID and written without touching the rest of the body", () => {

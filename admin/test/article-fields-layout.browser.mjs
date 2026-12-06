@@ -151,6 +151,7 @@ const designCatalog = {
   font_sizes:["m", "xl"], font_weights:[400, 700], spacing:["m", "l"], widths:["content", "full"], responsive:true,
   blocks:{supports:["background", "text", "padding", "margin", "align", "anchor"]},
   layouts:{banner:{supports:["background", "elements", "padding", "width", "align", "anchor"], elements:[{key:"title", label:"Banner title"}]}},
+  repeaters:{sections:{supports:["background", "elements", "padding", "margin", "anchor"], elements:[{key:"heading", label:"Section heading"}]}, "*":{supports:["padding"]}},
 };
 
 test("modules and blocks get a Design tab from the theme's design catalog", {timeout:120_000}, async () => {
@@ -179,6 +180,13 @@ test("modules and blocks get a Design tab from the theme's design catalog", {tim
     assert.equal(await top.locator("option").first().getAttribute("title"), "As on desktop (L)");
     await top.selectOption("m");
     await page.getByText("Forest · ↑L · #adopt", {exact:true}).waitFor();
+    // A repeater's row has a Design tab too; its table-line rows (paragraphs) have none.
+    const section = page.locator(".rc-collapse", {has: page.locator(".rc-collapse-title", {hasText:"Look at the animals"})}).first();
+    await section.getByRole("tab", {name:"Design", exact:true}).click();
+    const sectionDesign = section.locator(".ps-design").first();
+    await sectionDesign.getByLabel("Margin bottom", {exact:true}).selectOption("l");
+    await sectionDesign.getByRole("radiogroup", {name:"Colour of Section heading", exact:true}).getByTitle("Mint", {exact:true}).click();
+    assert.equal(await section.locator(".ps-rows.is-lines").getByRole("tab", {name:"Design", exact:true}).count(), 0);
     // A block's settings have the same Design tab.
     await page.getByRole("group", {name:"Block 1: Paragraph", exact:true}).click();
     const inspector = page.locator(".ps-block-inspector");
@@ -193,6 +201,7 @@ test("modules and blocks get a Design tab from the theme's design catalog", {tim
       [id(520)]:{background:{color:"forest"}, elements:{title:{color:"mint", size:"xl"}}, padding:{top:"l"}, width:"full", anchor:"adopt",
         mobile:{padding:{top:"m"}}},
       [id(301)]:{padding:{bottom:"m"}, align:{text:"center"}},
+      [id(510)]:{elements:{heading:{color:"mint"}}, margin:{bottom:"l"}},
     });
 
     // Removing the block drops its design from the next save.
@@ -203,7 +212,7 @@ test("modules and blocks get a Design tab from the theme's design catalog", {tim
     const again = page.waitForResponse(response => response.url().endsWith(`/api/v1/content/${state.article.content_id}`) && response.request().method() === "PUT");
     await button("Save draft").click();
     await again;
-    assert.deepEqual(Object.keys(state.writes[1].body.design), [id(520)]);
+    assert.deepEqual(Object.keys(state.writes[1].body.design).sort(), [id(510), id(520)].sort());
     await page.setViewportSize({width:390, height:844});
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
     assert.deepEqual(errors, []);

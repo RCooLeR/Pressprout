@@ -18162,7 +18162,7 @@
           },
           "design": {
             "type": "object",
-            "description": "The active theme's design scale: the palette with token labels and values, the offered font size, spacing and width steps, font weights, whether phone overrides exist, and which settings blocks and each flexible layout support (\"*\" for unlisted layouts). Omitted when the theme declares no scale.",
+            "description": "The active theme's design scale: the palette with token labels and values, the offered font size, spacing and width steps, font weights, whether phone overrides exist, and which settings blocks, each flexible layout and each repeater support (\"*\" for the unlisted ones). Omitted when the theme declares no scale.",
             "properties": {
               "palette": {"type":"array","items":{"type":"object","required":["key","label","value"],"properties":{"key":{"type":"string"},"label":{"type":"string"},"value":{"type":"string"}}}},
               "font_sizes": {"type":"array","items":{"type":"string","enum":["xs","s","m","l","xl","2xl","3xl"]}},
@@ -18171,7 +18171,8 @@
               "widths": {"type":"array","items":{"type":"string","enum":["content","wide","full"]}},
               "responsive": {"type":"boolean"},
               "blocks": {"type":"object","required":["supports"],"properties":{"supports":{"type":"array","items":{"type":"string","enum":["background","text","elements","padding","margin","width","align","anchor"]}},"elements":{"type":"array","items":{"type":"object","required":["key","label"],"properties":{"key":{"type":"string"},"label":{"type":"string"}}}}}},
-              "layouts": {"type":"object","additionalProperties":{"type":"object","required":["supports"],"properties":{"supports":{"type":"array","items":{"type":"string","enum":["background","text","elements","padding","margin","width","align","anchor"]}},"elements":{"type":"array","items":{"type":"object","required":["key","label"],"properties":{"key":{"type":"string"},"label":{"type":"string"}}}}}}}
+              "layouts": {"type":"object","additionalProperties":{"type":"object","required":["supports"],"properties":{"supports":{"type":"array","items":{"type":"string","enum":["background","text","elements","padding","margin","width","align","anchor"]}},"elements":{"type":"array","items":{"type":"object","required":["key","label"],"properties":{"key":{"type":"string"},"label":{"type":"string"}}}}}}},
+              "repeaters": {"type":"object","additionalProperties":{"type":"object","required":["supports"],"properties":{"supports":{"type":"array","items":{"type":"string","enum":["background","text","elements","padding","margin","width","align","anchor"]}},"elements":{"type":"array","items":{"type":"object","required":["key","label"],"properties":{"key":{"type":"string"},"label":{"type":"string"}}}}}}}
             }
           }
         },

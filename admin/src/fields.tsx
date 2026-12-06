@@ -765,6 +765,9 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
       })) : [];
       const subFields = definitions.get(f.id) ?? [];
       const inlineLayout = !f.one_layout && inlineRows(f, subFields);
+      const rowTarget = (chosen?: Field) => !publicField || !rowDesign ? undefined
+        : f.one_layout ? chosen?.public ? designTarget(rowDesign.catalog, chosen.key) : undefined
+        : inlineLayout ? undefined : designTarget(rowDesign.catalog, f.key, "repeater");
       const rowContent = (v: Value) => {
         const chosen = rowLayouts.get(v.value_id);
         const hideChoice = chosen && !visible(chosen, {field: f.id, instance: v.value_id, outer: scope});
@@ -773,12 +776,14 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
           {hideChoice && <p className="ps-muted">{fillFieldMessage(t("{label} layout is hidden by field conditions."), {label:chosen.label || chosen.key})}</p>}
           {publicField && chosen?.public && v.row_id && renderRowPreview?.(v.row_id)}
         </div>;
-        // A public module whose layout the theme styles has a Design tab beside its fields.
-        const target = f.one_layout && publicField && chosen?.public && v.row_id && rowDesign ? designTarget(rowDesign.catalog, chosen.key) : undefined;
+        // A public module whose layout the theme styles, or a public repeater's row (drawn as a block, not a
+        // table line) whose repeater it styles, has a Design tab beside its fields.
+        const target = rowTarget(chosen);
         if (!target || !rowDesign || !v.row_id) return body;
         const rowID = v.row_id;
-        return <DesignTabs label={chosen?.label || chosen?.key || label} content={body} design={<DesignPanel catalog={rowDesign.catalog} target={target}
-          value={rowDesign.of(rowID)} disabled={rowDesign.disabled || fieldDisabled} url={rowDesign.url} onChange={next => rowDesign.change(rowID, next)}/>}/>;
+        return <DesignTabs label={chosen ? chosen.label || chosen.key : rowSummary(f, v) ?? label} content={body} design={<DesignPanel catalog={rowDesign.catalog}
+          target={target} value={rowDesign.of(rowID)} disabled={rowDesign.disabled || fieldDisabled} url={rowDesign.url}
+          onChange={next => rowDesign.change(rowID, next)}/>}/>;
       };
       return <div className={`ps-custom-field ps-cf-rows-field${scope.instance ? " is-nested" : ""}`} key={f.id} role="group" aria-label={label} {...(helpID ? {"aria-describedby": helpID} : {})}>
         {/* A box that holds only this field already shows its name as the box title. */}
@@ -789,7 +794,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
           summary={row => rowSummary(f, row, rowLayouts.get(row.value_id))} renderRow={rowContent}
           rowAnchor={row => focusAnchor && scope.field === root && f.one_layout && row.row_id
             ? `${focusAnchor}-${f.id.toLowerCase()}-${row.row_id.toLowerCase()}` : undefined}
-          design={f.one_layout && publicField ? rowDesign : undefined}
+          design={publicField && !inlineLayout ? rowDesign : undefined}
           apply={next => applyRows(f, scope, siblings, rows, next)}
           newRow={() => startingValue(f, 0, scope.instance)}/>
         {f.one_layout ? <LayoutIssues field={f} options={layoutOptions} populated={populated} minimum={minimum}/>

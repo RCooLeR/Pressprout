@@ -118,3 +118,46 @@ func TestDesignOnListsAndFieldRows(t *testing.T) {
 		t.Fatalf("designed list: %s", &out)
 	}
 }
+
+func TestDesignReachesRepeaterRows(t *testing.T) {
+	section, paragraph, group := uuid.MustParse("019ac000-0000-7000-8000-000000000081"), uuid.MustParse("019ac000-0000-7000-8000-000000000082"),
+		uuid.MustParse("019ac000-0000-7000-8000-000000000083")
+	inner := article.ThemeRow{Layout: "repeater", Fields: article.ThemeFields{"paragraph_text": {Kind: "text", State: "scalar", Value: "Remember"}}}
+	inner.BindRow(paragraph)
+	row := article.ThemeRow{Layout: "repeater", Fields: article.ThemeFields{
+		"heading":    {Kind: "text", State: "scalar", Value: "Look"},
+		"paragraphs": {Kind: "container", State: "container", Value: []article.ThemeRow{inner}},
+	}}
+	row.BindRow(section)
+	contact := article.ThemeRow{Layout: "group", Fields: article.ThemeFields{}}
+	contact.BindRow(group)
+	scale := *testDesign
+	scale.Repeaters = map[string]DesignTarget{
+		"page_sections": {Supports: []string{"background", "elements", "padding", "margin", "anchor"}, Elements: []DesignElement{{Key: "heading", Label: "Heading"}}},
+		"*":             {Supports: []string{"padding"}},
+	}
+	template := `{{with index .Content.Fields "page_sections"}}{{range .Value}}<section{{with .Design.Anchor}} id="{{.}}"{{end}} class="card {{.Design.Class}}"><h2 class="{{.Design.Element "heading"}}"></h2>{{with index .Fields "paragraphs"}}{{range .Value}}<p class="{{.Design.Class}}"></p>{{end}}{{end}}</section>{{end}}{{end}}{{with index .Content.Fields "contact"}}{{range .Value}}<aside class="{{.Design.Class}}"></aside>{{end}}{{end}}`
+	r, err := LoadLocalizedTheme(map[string]string{"single.html": template}, nil, nil, "en", nil, ThemeOptions{Design: &scale})
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := Page{Locale: "en", Fields: article.ThemeFields{
+		"page_sections": {Kind: "container", State: "container", Value: []article.ThemeRow{row}},
+		"contact":       {Kind: "container", State: "container", Value: []article.ThemeRow{contact}},
+	}, Body: []byte(`{"format":"pressprout.blocks","version":1,"blocks":[],"design":{
+		"` + section.String() + `":{"background":{"color":"forest"},"elements":{"heading":{"color":"mint"}},"padding":{"top":"l"},"margin":{"bottom":"m"},"anchor":"look","width":"wide"},
+		"` + paragraph.String() + `":{"padding":{"bottom":"m"},"background":{"color":"mint"}},
+		"` + group.String() + `":{"padding":{"top":"l"}}}}`)}
+	var out strings.Builder
+	if err := r.Render(&out, page); err != nil {
+		t.Fatal(err)
+	}
+	// The nested paragraphs repeater falls back to "*" (padding only); a group row gets nothing.
+	want := `<section id="look" class="card pp-bg-forest pp-pt-l pp-mb-m"><h2 class="pp-color-mint"></h2><p class="pp-pb-m"></p></section><aside class=""></aside>`
+	if !strings.Contains(out.String(), want) {
+		t.Fatalf("missing %s in %s", want, &out)
+	}
+	if catalog := r.DesignCatalog(); catalog.Repeaters["page_sections"].Elements[0].Key != "heading" || len(catalog.Repeaters) != 2 {
+		t.Fatalf("catalog repeaters: %+v", catalog.Repeaters)
+	}
+}

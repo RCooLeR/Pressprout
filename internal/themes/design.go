@@ -97,23 +97,28 @@ func validOwnDesign(design *rendering.DesignScale) error {
 			return designErr("font weights are distinct hundreds from 100 to 900")
 		}
 	}
-	if design.Blocks == nil && len(design.Layouts) == 0 {
-		return designErr("the scale applies to blocks, layouts or both")
+	if design.Blocks == nil && len(design.Layouts) == 0 && len(design.Repeaters) == 0 {
+		return designErr("the scale applies to blocks, layouts, repeaters or a mix")
 	}
 	if design.Blocks != nil {
 		if err := validDesignTarget("blocks", *design.Blocks, true); err != nil {
 			return err
 		}
 	}
-	if len(design.Layouts) > maxDesignLayouts {
-		return designErr("at most %d layouts", maxDesignLayouts)
-	}
-	for key, target := range design.Layouts {
-		if !layoutKeyPattern.MatchString(key) {
-			return designErr("invalid layout key %q", key)
+	for _, group := range []struct {
+		name    string
+		targets map[string]rendering.DesignTarget
+	}{{"layout", design.Layouts}, {"repeater", design.Repeaters}} {
+		if len(group.targets) > maxDesignLayouts {
+			return designErr("at most %d %ss", maxDesignLayouts, group.name)
 		}
-		if err := validDesignTarget("layout "+key, target, false); err != nil {
-			return err
+		for key, target := range group.targets {
+			if !layoutKeyPattern.MatchString(key) {
+				return designErr("invalid %s key %q", group.name, key)
+			}
+			if err := validDesignTarget(group.name+" "+key, target, false); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

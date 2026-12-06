@@ -25,10 +25,12 @@ type DesignScale struct {
 	FontWeights []int             `json:"font_weights,omitempty"`
 	Spacing     map[string]string `json:"spacing,omitempty"`
 	Widths      map[string]string `json:"widths,omitempty"`
-	// Blocks and Layouts say which settings each target supports; the
-	// layout "*" applies to flexible layouts not listed by key.
-	Blocks  *DesignTarget           `json:"blocks,omitempty"`
-	Layouts map[string]DesignTarget `json:"layouts,omitempty"`
+	// Blocks, Layouts and Repeaters say which settings each target supports:
+	// a flexible layout by its key, a repeater by its field key; "*" applies
+	// to the layouts or repeaters not listed by key.
+	Blocks    *DesignTarget           `json:"blocks,omitempty"`
+	Layouts   map[string]DesignTarget `json:"layouts,omitempty"`
+	Repeaters map[string]DesignTarget `json:"repeaters,omitempty"`
 }
 
 // DesignTarget is what one block kind or flexible layout supports, and the
@@ -61,6 +63,7 @@ type DesignCatalog struct {
 	Responsive  bool                    `json:"responsive,omitempty"`
 	Blocks      *DesignTarget           `json:"blocks,omitempty"`
 	Layouts     map[string]DesignTarget `json:"layouts,omitempty"`
+	Repeaters   map[string]DesignTarget `json:"repeaters,omitempty"`
 }
 
 type designTarget struct {
@@ -74,7 +77,7 @@ type designRules struct {
 	palette, sizes, spacing, wide map[string]bool
 	weights                       map[int]bool
 	blocks                        *designTarget
-	layouts                       map[string]designTarget
+	layouts, repeaters            map[string]designTarget
 }
 
 func set(values []string) map[string]bool {
@@ -107,10 +110,10 @@ func newDesignRules(scale *DesignScale, palette []PaletteColor) *designRules {
 		catalog: DesignCatalog{Palette: slices.Clone(palette), FontSizes: steps(article.FontSizeSteps, scale.FontSizes),
 			FontWeights: slices.Sorted(slices.Values(scale.FontWeights)), Spacing: steps(article.SpacingSteps, scale.Spacing),
 			Widths: steps(article.DesignWidths, scale.Widths), Responsive: scale.Breakpoint != "", Blocks: scale.Blocks,
-			Layouts: maps.Clone(scale.Layouts)},
+			Layouts: maps.Clone(scale.Layouts), Repeaters: maps.Clone(scale.Repeaters)},
 		palette: set(scale.Palette), sizes: set(steps(article.FontSizeSteps, scale.FontSizes)),
 		spacing: set(append([]string{"none"}, steps(article.SpacingSteps, scale.Spacing)...)),
-		wide:    set(steps(article.DesignWidths, scale.Widths)), weights: make(map[int]bool), layouts: make(map[string]designTarget),
+		wide:    set(steps(article.DesignWidths, scale.Widths)), weights: make(map[int]bool), layouts: make(map[string]designTarget), repeaters: make(map[string]designTarget),
 	}
 	for _, weight := range scale.FontWeights {
 		rules.weights[weight] = true
@@ -121,6 +124,9 @@ func newDesignRules(scale *DesignScale, palette []PaletteColor) *designRules {
 	}
 	for key, target := range scale.Layouts {
 		rules.layouts[key] = prepareTarget(target)
+	}
+	for key, target := range scale.Repeaters {
+		rules.repeaters[key] = prepareTarget(target)
 	}
 	return rules
 }
@@ -135,27 +141,34 @@ func (r *Renderer) DesignCatalog() *DesignCatalog {
 	return &catalog
 }
 
-func (r *Renderer) designTarget(layout string) *designTarget {
+// designTarget finds what a target supports: blocks for kind "", else the
+// flexible layout or repeater of key, or that kind's "*" entry.
+func (r *Renderer) designTarget(kind, key string) *designTarget {
 	if r.design == nil {
 		return nil
 	}
-	if layout == "" {
+	targets := r.design.layouts
+	switch kind {
+	case "":
 		return r.design.blocks
+	case article.DesignRepeater:
+		targets = r.design.repeaters
 	}
-	if target, ok := r.design.layouts[layout]; ok {
+	if target, ok := targets[key]; ok {
 		return &target
 	}
-	if target, ok := r.design.layouts["*"]; ok {
+	if target, ok := targets["*"]; ok {
 		return &target
 	}
 	return nil
 }
 
 // resolveDesign turns stored settings into class names, keeping only what
-// the theme offers and the target supports. layout is "" for a block, else
-// the key of a flexible row's chosen layout.
-func (r *Renderer) resolveDesign(d article.Design, layout string) article.DesignView {
-	target := r.designTarget(layout)
+// the theme offers and the target supports. kind is "" for a block, else
+// article.DesignLayout with a flexible row's layout key or
+// article.DesignRepeater with a repeater's field key.
+func (r *Renderer) resolveDesign(d article.Design, kind, key string) article.DesignView {
+	target := r.designTarget(kind, key)
 	if target == nil {
 		return article.DesignView{}
 	}

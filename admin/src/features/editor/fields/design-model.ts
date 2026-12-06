@@ -24,7 +24,7 @@ export interface PaletteColor {key: string; label: string; value: string;}
 export interface DesignTarget {supports: Support[]; elements?: {key: string; label: string}[];}
 export interface DesignCatalog {
   palette?: PaletteColor[]; font_sizes?: string[]; font_weights?: number[]; spacing?: string[]; widths?: string[];
-  responsive?: boolean; blocks?: DesignTarget; layouts?: Record<string, DesignTarget>;
+  responsive?: boolean; blocks?: DesignTarget; layouts?: Record<string, DesignTarget>; repeaters?: Record<string, DesignTarget>;
 }
 
 /** Design for the rows or blocks of one editor, read from and written to the article body. */
@@ -51,23 +51,30 @@ export function readCatalog(raw: unknown): DesignCatalog | undefined {
       elements: Array.isArray(entry.elements) ? entry.elements.filter(element => typeof element?.key === "string" && typeof element.label === "string") : undefined};
   };
   const strings = (value: unknown) => Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : undefined;
-  const layouts: Record<string, DesignTarget> = {};
-  for (const [key, value] of Object.entries(object(catalog.layouts) ?? {})) {
-    const entry = target(value);
-    if (entry) layouts[key] = entry;
-  }
+  const targets = (value: unknown) => {
+    const result: Record<string, DesignTarget> = {};
+    for (const [key, entry] of Object.entries(object(value) ?? {})) {
+      const read = target(entry);
+      if (read) result[key] = read;
+    }
+    return result;
+  };
   return {
     palette: Array.isArray(catalog.palette) ? catalog.palette.filter(color => typeof color?.key === "string" && typeof color.value === "string") : undefined,
     font_sizes: strings(catalog.font_sizes), spacing: strings(catalog.spacing), widths: strings(catalog.widths),
     font_weights: Array.isArray(catalog.font_weights) ? catalog.font_weights.filter(weight => Number.isInteger(weight)) : undefined,
-    responsive: catalog.responsive === true, blocks: target(catalog.blocks), layouts,
+    responsive: catalog.responsive === true, blocks: target(catalog.blocks), layouts: targets(catalog.layouts), repeaters: targets(catalog.repeaters),
   };
 }
 
-/** What a block (no layout key) or a flexible layout supports, or undefined when the theme offers nothing. */
-export function designTarget(catalog: DesignCatalog | undefined, layout?: string): DesignTarget | undefined {
+/**
+ * What a block (no key), a flexible layout (its key) or a repeater (its field key, with kind "repeater")
+ * supports, falling back to that kind's "*" entry; undefined when the theme offers nothing.
+ */
+export function designTarget(catalog: DesignCatalog | undefined, key?: string, kind: "layout" | "repeater" = "layout"): DesignTarget | undefined {
   if (!catalog) return undefined;
-  const target = layout === undefined ? catalog.blocks : catalog.layouts?.[layout] ?? catalog.layouts?.["*"];
+  const targets = kind === "repeater" ? catalog.repeaters : catalog.layouts;
+  const target = key === undefined ? catalog.blocks : targets?.[key] ?? targets?.["*"];
   return target?.supports.length ? target : undefined;
 }
 
