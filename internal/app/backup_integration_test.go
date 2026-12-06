@@ -104,7 +104,9 @@ func TestBackupCLIContract(t *testing.T) {
 	check(cli(sourceFile, "migrate"))
 	ownerPassword := uuid.NewString()
 	ownerFile := credentials("owner.password", ownerPassword)
-	check(cli(sourceFile, "site", "init", "--username", "install-owner", "--password-file", ownerFile))
+	// The default modules plus those whose commands and pages the bundle fixtures use. The analytics
+	// fixture turns agents on itself, which needs api-keys.
+	check(cli(sourceFile, "site", "init", "--username", "install-owner", "--password-file", ownerFile, "--modules", "analytics,collaboration,downloads,discussion,api-keys,consent,network"))
 	const path, title, article, media = "/en/restore-guide", "Restored field guide", "The bundle retained this article.", "Synthetic private document"
 	privateDir := filepath.Join(root, "source-private")
 	check(os.Mkdir(privateDir, 0700))

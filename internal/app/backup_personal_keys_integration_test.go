@@ -74,14 +74,11 @@ func preparePersonalKeyBackup(t *testing.T, ctx context.Context, source *storage
 				read, err := current.ReadEditorialDraft(ctx, key, owner.content)
 				must(err)
 				must(current.FenceEditorialDraftRelease(ctx, read.Release))
+				// Both keys hold the content capability, which covers revision history too.
 				key.Operation = storage.PersonalKeyHistory
 				history, err := current.ReadEditorialRevision(ctx, key, owner.content, read.Snapshot.Revision)
-				if slices.Contains(operations, storage.PersonalKeyHistory) {
-					must(err)
-					must(current.FenceEditorialDraftRelease(ctx, history.Release))
-				} else if !errors.Is(err, storage.ErrEditorialCredentials) {
-					t.Fatal("original backup key gained history")
-				}
+				must(err)
+				must(current.FenceEditorialDraftRelease(ctx, history.Release))
 				held = append(held, retained{owner, issued, authority, digest})
 			}
 		}
