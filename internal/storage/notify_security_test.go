@@ -41,40 +41,13 @@ func queuedNotices(t *testing.T, ctx context.Context, store *Store, site uuid.UU
 	return notices
 }
 
-func runGuardedDown(t *testing.T, ctx context.Context, engine Engine, dsn string, version uint, reason string) {
-	t.Helper()
-	source, err := newCoreMigrationSource(engine)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer source.Close()
-	pool, err := openPool(engine, dsn, true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer pool.Close()
-	driver, err := newCoreMigrationDriver(ctx, pool, engine, DefaultMigrationStatementTimeout)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer driver.Close()
-	down, _, err := source.ReadDown(version)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer down.Close()
-	if err = driver.Run(down); err == nil || !strings.Contains(err.Error(), reason) {
-		t.Fatalf("schema downgrade %d did not refuse retained data: %v", version, err)
-	}
-}
-
 // TestNotificationContract covers the notification settings, each account's
 // notification choices, the notifications queued in the transaction of their
 // change (new account, role change, authenticator reset, recovery address
 // change, sign-in from a new browser, review request, publication), the
-// command-line audit with a nil actor, and the guarded downgrades.
+// command-line audit with a nil actor.
 func TestNotificationContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -286,17 +259,13 @@ func TestNotificationContract(t *testing.T) {
 	if got := queuedNotices(t, ctx, store, site, templates.NewDeviceSignIn); len(got) != 1 {
 		t.Fatalf("notification sent after it was turned off: %+v", got)
 	}
-
-	// Downgrades refuse to drop retained settings and browsers.
-	runGuardedDown(t, ctx, engine, dsn, 254, "retained sign-in devices")
-	runGuardedDown(t, ctx, engine, dsn, 253, "retained mail settings")
 }
 
 // TestMailRecipientSearchContract covers recipient digests, search by
 // address, failed messages kept for an operator resend, pruning after the
 // retention window, the site's routes document and the guarded downgrades.
 func TestMailRecipientSearchContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -412,11 +381,8 @@ func TestMailRecipientSearchContract(t *testing.T) {
 		t.Fatalf("routes crossed sites: %d %v", foreign, err)
 	}
 
-	// Downgrades refuse retained digests, failed messages and routes.
 	retained, err := store.EnqueueMail(ctx, intent(site, "retained", "kept@example.test"))
 	must(err)
-	runGuardedDown(t, ctx, engine, dsn, 251, "retained mail recipient digests")
-	runGuardedDown(t, ctx, engine, dsn, 252, "retained mail routes")
 	if _, err := store.SaveMailRoutes(ctx, site, operator, 1, nil); err != nil {
 		t.Fatalf("remove routes: %v", err)
 	}
@@ -428,7 +394,7 @@ func TestMailRecipientSearchContract(t *testing.T) {
 // TestSecurityEventsContract covers persisted refusals with full addresses,
 // temporary IP blocks, pruning by the worker and the guarded downgrades.
 func TestSecurityEventsContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -501,7 +467,6 @@ func TestSecurityEventsContract(t *testing.T) {
 			t.Fatalf("expiry of %s: %+v", rule.Network, rule.ExpiresAt)
 		}
 	}
-	runGuardedDown(t, ctx, engine, dsn, 256, "temporary IP blocks would become permanent")
 	_, err = store.db.ExecContext(ctx, store.bind(`UPDATE security_ip_rules SET expires_at=? WHERE site_id=? AND rule_id=?`),
 		now.Add(-time.Hour), store.id(site), store.id(temporary.ID))
 	must(err)
@@ -525,5 +490,4 @@ func TestSecurityEventsContract(t *testing.T) {
 	if events, err := store.SecurityEvents(ctx, site, SecurityEventQuery{Limit: 10}); err != nil || len(events) != 2 || expiredRules != 0 {
 		t.Fatalf("after pruning: %+v %d %v", events, expiredRules, err)
 	}
-	runGuardedDown(t, ctx, engine, dsn, 255, "retained security events")
 }

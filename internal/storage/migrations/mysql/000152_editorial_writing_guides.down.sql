@@ -1,2 +1,0 @@
--- require_empty_editorial_writing_guides
-DROP TABLE editorial_writing_guides;

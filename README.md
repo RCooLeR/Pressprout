@@ -108,7 +108,7 @@ pressprout serve --admin-origin public --preview-origin public
 
 Open [the publishing desk](http://localhost:8080/admin/) and sign in as `owner`. Choose **New article**, select **Post** or **Page** and a content language, then save a draft. Publish it and open its public path on `http://localhost:8080`. The library starts empty.
 
-The installer migrates the database and records the site, publication host and both type IDs. Run `pressprout site show` to retrieve these IDs for integrations. Repeating `site init` returns the existing record and preserves edits, passwords and permissions. Use `pressprout migrate` to upgrade an existing installation. Manually configured sites, including the demo below, continue to use their explicit site and host IDs.
+The installer migrates the database and records the site, publication host and both type IDs. Run `pressprout site show` to retrieve these IDs for integrations. Repeating `site init` returns the existing record and preserves edits, passwords and permissions. Manually configured sites, including the demo below, continue to use their explicit site and host IDs.
 
 On an initialized site, `pressprout worker`, `pressprout backup` and `pressprout restore finish` also read the site ID from the database. The backup includes the installation record, so after recovery the same server command finds the restored publications.
 
@@ -181,7 +181,7 @@ WordPress WXR import carries `wp:is_sticky` into a built-in Post. If a previous 
 
 ### Choose what subscribers receive in RSS and Atom
 
-In **Reading settings → Syndication feeds**, set **Feed items** to a number from 1 to 100 and choose **Feed content**. A fresh or upgraded installation sends the 20 most recent public entries as **Links only**. **Excerpts** sends the published author's excerpt. When it is empty, Pressprout generates a preview from up to 55 words or 400 Unicode characters of the public article. **Full text** sends the same preview alongside the published text, including headings, paragraphs, lists and approved reusable sections. Choose **Save reading settings** to apply both choices to this host.
+In **Reading settings → Syndication feeds**, set **Feed items** to a number from 1 to 100 and choose **Feed content**. A fresh installation sends the 20 most recent public entries as **Links only**. **Excerpts** sends the published author's excerpt. When it is empty, Pressprout generates a preview from up to 55 words or 400 Unicode characters of the public article. **Full text** sends the same preview alongside the published text, including headings, paragraphs, lists and approved reusable sections. Choose **Save reading settings** to apply both choices to this host.
 
 In the article editor, enter the localized **Excerpt** and save the draft. Publish the revision to update its public excerpt. Clearing the field and republishing restores the automatic feed preview. The excerpt accepts up to 16 KiB of UTF-8 plain text. The built-in archive and search results show it when present. An existing WordPress site's WXR can supply the excerpt. Reapply the original export with the same mapping to update an untouched import, review its draft, then publish. The importer reports a conflict if a local edit would be overwritten. [WordPress excerpt behavior](https://developer.wordpress.org/reference/functions/wp_trim_excerpt/)
 
@@ -391,7 +391,7 @@ Sign in as a site-wide administrator and open **Users**. Filter the list by role
 
 A changed grant expires the account's current sessions. The teammate signs in again with their existing password. Saving your own changed grant also requires signing back in. The site keeps at least one unrestricted administrator. If another operator updates the account first, **Reload current grant** shows their decision before you make a new one.
 
-Open **Grant history** on an account to see who changed its access through the desk or managed-grant API, when it changed, and its previous and new scopes. Recording starts with the first managed change after schema 151 is installed; from schema 239 an account added in the desk also shows its first grant. **Account activity** lists changes to how the account signs in or recovers access. [Access and languages](docs/publishing.md#example-site-roles)
+Open **Grant history** on an account to see who changed its access through the desk or managed-grant API, when it changed, and its previous and new scopes. An account added in the desk also shows its first grant. **Account activity** lists changes to how the account signs in or recovers access. [Access and languages](docs/publishing.md#example-site-roles)
 
 To define a custom role, open **Users › Roles** and choose **Add role**. Name it, check its capabilities in the highlighted column of the matrix and choose **Add role** again; the ID (`custom:` and a lowercase name) cannot change later. **Edit** on a custom role's column changes its name and capabilities. A capability change signs out every account holding the role, so the desk asks first; a new name keeps them signed in. A role can be deleted once no account holds it. Built-in roles are fixed. An account with the `users` capability manages accounts and roles within its own capabilities; only an administrator hands out a capability it lacks or the Administrator role, or changes an administrator's account. **Role changes** lists who changed which role and when. The `pressprout role` commands remain for scripted setups.
 
@@ -399,7 +399,7 @@ To define a custom role, open **Users › Roles** and choose **Add role**. Name 
 
 On a site with recovery enabled, choose **Forgot your password?** on the sign-in screen and enter your username. The link arrives in the interface language you used to request it. Open the email within 30 minutes, enter the new password twice, then sign in. Changing the password closes all existing sessions for that account. The confirmation email uses the interface language selected when you submit the new password.
 
-To enable recovery on schema 158 or later, upgrade the server and mail workers. Give them the same private key file containing 32 random bytes encoded as 64 hexadecimal characters. Set `PRESSPROUT_ACCOUNT_RECOVERY_KEY_FILE` on the server and each worker or `mail drain` process. On the server also set `PRESSPROUT_ACCOUNT_RECOVERY_FROM` to a sender accepted by the site's configured SMTP relay. The reset link uses the configured admin origin. On Unix, the following creates a private key file. Use a fresh filename in a trusted directory and distribute the same file to the processes.
+To enable recovery, give the server and mail workers the same private key file containing 32 random bytes encoded as 64 hexadecimal characters. Set `PRESSPROUT_ACCOUNT_RECOVERY_KEY_FILE` on the server and each worker or `mail drain` process. On the server also set `PRESSPROUT_ACCOUNT_RECOVERY_FROM` to a sender accepted by the site's configured SMTP relay. The reset link uses the configured admin origin. On Unix, the following creates a private key file. Use a fresh filename in a trusted directory and distribute the same file to the processes.
 
 ```sh
 (umask 077; set -C; openssl rand -hex 32 > pressprout-recovery.key)
@@ -647,11 +647,11 @@ When replacing Keycloak with the Go service, the issuer URL stays the same but t
 
 ### Enable an authenticator for a local account
 
-Migrate to schema 219 and provision a dedicated AES-256 key for the installation. All serving replicas need the same key. Keep a recovery copy apart from database backups. For example, generate the key on the host with `(umask 077; openssl rand -base64 32 > /private/pressprout-authenticator.key)` in a new file. Pass its path to `pressprout serve --authenticator-key-file /private/pressprout-authenticator.key` or set `PRESSPROUT_AUTHENTICATOR_KEY_FILE`.
+Provision a dedicated AES-256 key for the installation. All serving replicas need the same key. Keep a recovery copy apart from database backups. For example, generate the key on the host with `(umask 077; openssl rand -base64 32 > /private/pressprout-authenticator.key)` in a new file. Pass its path to `pressprout serve --authenticator-key-file /private/pressprout-authenticator.key` or set `PRESSPROUT_AUTHENTICATOR_KEY_FILE`.
 
 Sign into the desk, open the account menu and choose the authenticator option. Enter the displayed setup key in your authenticator app and confirm with your current local password and the six-digit code. The setup expires after ten minutes. Successful enrollment revokes existing site sessions. Use the next code at sign-in. Password reset preserves enrollment, and all replicas share the counter that prevents reuse of an accepted code.
 
-Enrollment shows ten recovery codes once (schema 309). Copy or download them and keep them apart from the device. If the device is unavailable, choose **Use a recovery code** at sign-in and enter one in place of the six-digit code. Each code works once, in capitals or not and with or without its hyphen. **Profile** › **Two-step sign-in** shows how many codes are left and warns when two or fewer remain. **Make new recovery codes** replaces the whole set after your password and a fresh authenticator code, and the old codes stop working. Pressprout stores only keyed digests made with the authenticator key, so a copy of the database cannot be used to test codes. Turning the authenticator off, or an operator resetting it, removes its codes. A downgrade below schema 309 is refused while any account has recovery codes.
+Enrollment shows ten recovery codes once. Copy or download them and keep them apart from the device. If the device is unavailable, choose **Use a recovery code** at sign-in and enter one in place of the six-digit code. Each code works once, in capitals or not and with or without its hyphen. **Profile** › **Two-step sign-in** shows how many codes are left and warns when two or fewer remain. **Make new recovery codes** replaces the whole set after your password and a fresh authenticator code, and the old codes stop working. Pressprout stores only keyed digests made with the authenticator key, so a copy of the database cannot be used to test codes. Turning the authenticator off, or an operator resetting it, removes its codes.
 
 **Profile** › **Sessions** lists where the account is signed in. **Sign out** next to another session ends only that one, and **Sign out everywhere else** ends all but this browser. This browser's session ends when you sign out. The session API is `DELETE /api/v1/session/sessions/{id}`, with the `id` from `GET /api/v1/session/sessions`.
 
@@ -661,15 +661,15 @@ To accept central MFA for a locally enrolled account, set `required_acr` in that
 
 ### Protect the site from the Security section
 
-Site operators find these screens under **Security** in the desk, in every build (schema 232):
+Site operators find these screens under **Security** in the desk, in every build:
 
 - **Status**: the Aegrail Gate mode and policy revision (when the server runs Gate), the newest firewall events, and counts of blocked networks, current lockouts and accounts with an authenticator. Each count opens its screen.
 - **IP lists**: the site's own allow and block lists. A blocked address or CIDR network gets 403 on the public origin and on the admin origin's sign-in, password recovery and linked sign-in start; signed-in sessions keep the desk, so an operator can remove a mistaken entry. An allowed network is exempt from every block entry and from the per-address sign-in limit; account limits still apply. Blocking a network that includes your own address asks for confirmation. Networks broader than IPv4 /8 or IPv6 /16 are refused, and each list holds up to 256 entries. The serving process applies a change at once; other processes of the site reload the lists within 15 seconds. Refusal counts belong to each server process and restart with it.
-- **Rate limits**: the built-in attempt limits, listed read-only (schema 310 removed the per-site setting). Password sign-in allows 10 attempts per account name and 40 per client address. Password recovery allows 5 reset requests per account, 30 per address and 40 new-password submissions per address. Every limit counts in a 15-minute window that is also the longest lockout. Linked sign-in and password-protected articles and downloads have their own limits in the same list. With Aegrail Gate, the screen also edits Gate's request rates.
+- **Rate limits**: the built-in attempt limits, listed read-only, with no per-site setting. Password sign-in allows 10 attempts per account name and 40 per client address. Password recovery allows 5 reset requests per account, 30 per address and 40 new-password submissions per address. Every limit counts in a 15-minute window that is also the longest lockout. Linked sign-in and password-protected articles and downloads have their own limits in the same list. With Aegrail Gate, the screen also edits Gate's request rates.
 - **Login security**: the accounts locked out now (with **Clear** to let one try again at once), counts of other exhausted limits, and authenticator adoption per role with the operators who have none. Client addresses are stored only as digests and are never listed.
-- **Traffic**: Gate's live traffic and sanitized rule events, and **Refused requests**: the requests the site's block list, its per-address sign-in and recovery limits and its account lockouts refused, with the full client address, the attempts and the first and last refusal (schema 255). Each server process collects a run from one address into one row for ten minutes; the worker forgets events after 14 days. Filter by kind or address, and **Block for 24 hours** adds a temporary block. Visit statistics are not part of Security.
+- **Traffic**: Gate's live traffic and sanitized rule events, and **Refused requests**: the requests the site's block list, its per-address sign-in and recovery limits and its account lockouts refused, with the full client address, the attempts and the first and last refusal. Each server process collects a run from one address into one row for ten minutes; the worker forgets events after 14 days. Filter by kind or address, and **Block for 24 hours** adds a temporary block. Visit statistics are not part of Security.
 
-A block entry can be temporary: choose 1 hour, 24 hours or 7 days when you add it (schema 256). It stops applying when it expires and the worker removes it. If a block shuts you out of the desk, remove it on the server:
+A block entry can be temporary: choose 1 hour, 24 hours or 7 days when you add it. It stops applying when it expires and the worker removes it. If a block shuts you out of the desk, remove it on the server:
 
 ```sh
 pressprout security ip-rules list --site-id "$SITE_ID"
@@ -874,7 +874,7 @@ If a token blocks conversion, the desk can name the tag, the attribute and the s
 3. Select **Use converted blocks**. You can edit the alt text, caption and formatted quotations before **Save draft**. An explicit empty source alt starts as **Decorative image**. Clear that choice to supply meaningful alt text. Missing source alt leaves the image available for description.
 4. Reopen the draft to review it, then publish the selected revision. An operator must prepare the inline rendition in **Media** for the image to appear on the site. Saving the conversion retains the original WordPress source block and its ID.
 
-The converter supports standalone images, images in their own paragraph, simple figures with a plain caption, and centered top-level WordPress images next to prose. Linked images, complex figure captions and mixed inline layouts can require manual review. The desk holds the whole article when it cannot represent a fragment. For a rolling upgrade, update all serving instances and workers before saving rich text with quotation blocks, link options, superscript or subscript. Use a build that understands those formats when restoring the revisions. [Supported workflows and corpus results](docs/compatibility.md#classic-articles-with-images-and-quotations)
+The converter supports standalone images, images in their own paragraph, simple figures with a plain caption, and centered top-level WordPress images next to prose. Linked images, complex figure captions and mixed inline layouts can require manual review. The desk holds the whole article when it cannot represent a fragment. [Supported workflows and corpus results](docs/compatibility.md#classic-articles-with-images-and-quotations)
 
 #### Convert selected ACF text into article blocks
 
@@ -1099,7 +1099,7 @@ Run `pressprout import wordpress inventory --wxr ./site.xml --seo-provider yoast
 
 Add `"seo_provider":"yoast"` or `"seo_provider":"rank-math"` to the import mapping to repeat that choice on every apply. Alternatively, pass `--seo-provider` to each apply. Once a checkpoint records a provider, omitting it on a later run produces a conflict. To change plugins, explicitly select the new provider. Article updates still check for intervening local edits.
 
-The selected provider also supplies the translation’s private editorial focus. For Yoast, the importer keeps the main keyphrase and each related keyphrase with its own synonyms. For Rank Math, the first keyword becomes the main phrase and subsequent keywords become separate targets. After upgrading, reapply the same WXR and mapping to populate articles imported by an earlier release. The `seo_focus_updated` count records committed private changes. If an editor has changed a focus selection, a conflicting source update is reported for review. Removing all source phrases clears only a selection the importer still owns. Invalid, ambiguous or oversized focus settings leave the saved selection intact and appear as advisories. The original WordPress metadata remains in the retained source block. [Yoast metadata format](https://github.com/Yoast/wordpress-seo/issues/10374) · [Rank Math keyword order](https://github.com/rankmath/seo-by-rank-math/blob/master/includes/modules/database-tools/class-update-score.php)
+The selected provider also supplies the translation’s private editorial focus. For Yoast, the importer keeps the main keyphrase and each related keyphrase with its own synonyms. For Rank Math, the first keyword becomes the main phrase and subsequent keywords become separate targets. Reapplying the same WXR and mapping populates articles imported without these phrases. The `seo_focus_updated` count records committed private changes. If an editor has changed a focus selection, a conflicting source update is reported for review. Removing all source phrases clears only a selection the importer still owns. Invalid, ambiguous or oversized focus settings leave the saved selection intact and appear as advisories. The original WordPress metadata remains in the retained source block. [Yoast metadata format](https://github.com/Yoast/wordpress-seo/issues/10374) · [Rank Math keyword order](https://github.com/rankmath/seo-by-rank-math/blob/master/includes/modules/database-tools/class-update-score.php)
 
 Pressprout imports supported per-post titles, descriptions, Open Graph and Twitter text, and crawler directives. The post-title variable can use the WXR title. Unknown variables, social image overrides and other source-only fields appear in the receipt. A canonical matching the source permalink follows the approved destination route. A different canonical or unresolved crawler restriction holds the article as a draft. If an approved publication was held, apply reports `seo_publication_held` and exits with an error. Any previous public revision stays live. Correct the source settings and retry the same mapping.
 
@@ -1139,7 +1139,7 @@ pressprout seo pattern-redirects list
 
 The rules apply on `serve` and in `verify-urls` as soon as they exist. Each prefix must end in a single `/*`. The redirect preserves the remaining path segments and drops the query string. Exact routes and password gates take precedence. Among overlapping rules, only the longest matching prefix can supply a destination. If that article is unavailable, the reader gets the site's normal missing-page response. Existing exact redirects continue to use their own status.
 
-To change or remove a rule, use the version returned by `list`, for example `pressprout seo pattern-redirects remove --source '/en/library/*' --expected-version 1`. Unpublishing or trashing an article on schema 203 or later protects its former canonical path and aliases from subtree redirects. Paths already vacated before the upgrade can be identified only when their removal was recorded.
+To change or remove a rule, use the version returned by `list`, for example `pressprout seo pattern-redirects remove --source '/en/library/*' --expected-version 1`. Unpublishing or trashing an article protects its former canonical path and aliases from subtree redirects.
 
 In the desk, a site operator manages these rules under **Tools › Redirects › Prefix redirects**, and the same screen's **Article redirects** lists every exact article redirect on the host with its destination, status and language. Adding a redirect there picks a public article; changing or removing one uses the article's current version through `/api/v1/content/{id}/redirects`. Moving an article keeps its former address as a 308 redirect, and withdrawing it removes its redirects. API clients list the host's redirects with `GET /api/v1/redirects` and manage prefix rules through `/api/v1/redirects/patterns`.
 
@@ -1296,8 +1296,6 @@ pressprout taxonomy aliases --site-id "$PRESSPROUT_SITE_ID" --term-id "$TERM_ID"
 pressprout taxonomy release-alias --site-id "$PRESSPROUT_SITE_ID" --term-id "$TERM_ID" --locale uk --slug old-name
 ```
 
-The upgrade to schema 101 begins tracking existing sites from the canonical addresses present during upgrade. Recovering earlier names requires a record of them from the previous installation.
-
 ### Manage navigation
 
 Open **Appearance → Menus** in the publishing desk with a site-wide operator account (`/admin/menus`). The language pills switch between the site's languages: each language has its own menus. Choose a menu in **Select a menu to edit**, or **create a new menu** with a name and a permanent key (lowercase letters, digits and hyphens; themes and locations refer to it). Rename a menu in its **Menu name** field and save; **Delete menu** removes it in that language after you confirm.
@@ -1347,8 +1345,7 @@ Articles in the built-in theme link back to their language's archive and their c
 
 Select **Search articles** in the English archive or **Пошук статей** in the Ukrainian archive. For example, `/_pressprout/uk/search?q=ЄС` finds published titles and body text containing that whole word on the current host. Additional words narrow the result. A saved draft becomes visible to readers when its revision is published.
 
-Editors can use **Search drafts** in the desk or pass `q` to `GET /api/v1/content`. The navigation article picker searches drafts in the menu's locale. Both use the editor's existing article permissions. When upgrading a populated installation, run `migrate` and `check` before starting the server so older articles are searchable.
-
+Editors can use **Search drafts** in the desk or pass `q` to `GET /api/v1/content`. The navigation article picker searches drafts in the menu's locale. Both use the editor's existing article permissions.
 ### Enable ranked reader search
 
 Hybrid search returns links to published articles. A local embedding model encodes article passages during indexing and the reader's query at search time. The vector database compares them. The editorial LLM, a cloud account and a text-generation service are all optional. [Ollama embeddings](https://docs.ollama.com/capabilities/embeddings)
@@ -1359,7 +1356,7 @@ For a Flexible Content row placed in the article body, its schema can explicitly
 
 Readers can also ask definition questions such as “what is tubeless” or “що таке безкамерна шина”. Word search checks all the words first. If no published article in that scope matches them all, it searches for the subject after `what is`, `what are` or `що таке`. Following **More results** continues that selection. Ranked search still sends the full question to the embedding model.
 
-When upgrading from schema 178, run `pressprout migrate` to index existing excerpts. For sites offering ranked results, run `pressprout search index` with the site's existing search configuration for each served language. Until that language’s new passage index is ready, readers receive keyword results.
+For sites offering ranked results, run `pressprout search index` with the site's search configuration for each served language. Until that language’s passage index is ready, readers receive keyword results.
 
 | Vector database | Configuration |
 | --- | --- |
@@ -1379,7 +1376,7 @@ To use EmbeddingGemma, set `PRESSPROUT_SEARCH_MODEL=embeddinggemma:300m` and pin
 
 Build the new profile for each served language before switching the serving process. The existing threshold of 0.64 was calibrated with Qwen3; evaluate Gemma on the site's questions before choosing its threshold. Searches start in the requested language; readers explicitly choose whether to include other site languages. Provision models, credentials and the vector database through the operator flags or environment; the desk controls which provisioned profile readers may use.
 
-After migrating to schema 263 or newer, a site-wide operator can open **Settings → Search settings**. **Use server configuration** preserves the existing deployment behavior. **Keyword only** disables vector retrieval for that public host, including bookmarked hybrid searches. **Ranked search** saves the exact profile currently provisioned on the server. If that profile later changes or disappears, readers receive keyword results until an operator deliberately selects the available profile. Saved choices apply across serving processes sharing the primary database.
+A site-wide operator can open **Settings → Search settings**. **Use server configuration** follows the deployment's own settings. **Keyword only** disables vector retrieval for that public host, including bookmarked hybrid searches. **Ranked search** saves the exact profile currently provisioned on the server. If that profile later changes or disappears, readers receive keyword results until an operator deliberately selects the available profile. Saved choices apply across serving processes sharing the primary database.
 
 The screen shows the requested mode, effective mode and index readiness for each configured reader language. Readiness describes the vector index; model failures, timeouts and busy requests still fall back to keywords. Concurrent saves require a review of the latest settings. This first admin contract selects one deployment-provisioned profile; it does not download models, expose credentials or build multiple candidate profiles in the desk.
 
@@ -1498,8 +1495,7 @@ For an optional private S3-compatible mirror, supply `--download-s3-config-file`
 
 Protected imports write and confirm the mirror before registering the version. An authorized download can refill a missing local blob by verifying the mirror's bytes against the stored digest. To recover in advance, run `pressprout download recover --site-id "$PRESSPROUT_SITE_ID" --version-id "$VERSION_ID" --download-s3-config-file /run/secrets/download-mirror.json`. The local private directory remains the file source for native backup and restore.
 
-To require agreement before download, enter the terms when creating the package in **Media** or **Downloads › Add new**, or pass `--terms-file /private/terms.txt` to `download package`. An unrestricted site operator can edit them in the download's **Download terms** box and inspect the number of grants that accepted each version. Each text change applies to existing grants on their next request. Saving an empty text removes the requirement. During a rolling upgrade, migrate to schema 185 and update all instances serving downloads before enabling terms on a package.
-
+To require agreement before download, enter the terms when creating the package in **Media** or **Downloads › Add new**, or pass `--terms-file /private/terms.txt` to `download package`. An unrestricted site operator can edit them in the download's **Download terms** box and inspect the number of grants that accepted each version. Each text change applies to existing grants on their next request. Saving an empty text removes the requirement.
 ```sh
 pressprout download terms --package-id "$PACKAGE_ID"
 pressprout download set-terms --package-id "$PACKAGE_ID" --actor-id "$OPERATOR_ID" \
@@ -1618,13 +1614,12 @@ To try a text, select **Send test**. The message goes through the queue and the 
 
 The **Transport** tab shows what each running worker reported at start and every minute: the site's mail routes, a routes file or individual SMTP settings, each connection's relay, security and sender override, and whether credentials, the recovery key and failure alerts are configured. Passwords and tokens are never shown. Beside it are the queue counts and each connection's outcomes over the seven-day retention. **Send test message** checks the whole path to your own address.
 
-**Mail routes**, on the same tab, edit the site's own routes (schema 252): connections (SMTP, Postmark, Amazon SES, Mailgun or SendGrid), the default and fallback connections, sender routes and sender overrides, with the settings of a routes file. SMTP, Postmark, Mailgun and SendGrid credentials stay in files on each worker host: enter the absolute path, never its contents. SES credentials are managed by each worker deployment. A worker started without `--smtp-routes-file` or `--smtp-addr` delivers through these routes and reloads them within ten seconds of a save; while it cannot load the current version (a missing file on its host, say) it delivers nothing and the tab says why. A worker with its own routes file or SMTP settings keeps them.
+**Mail routes**, on the same tab, edit the site's own routes: connections (SMTP, Postmark, Amazon SES, Mailgun or SendGrid), the default and fallback connections, sender routes and sender overrides, with the settings of a routes file. SMTP, Postmark, Mailgun and SendGrid credentials stay in files on each worker host: enter the absolute path, never its contents. SES credentials are managed by each worker deployment. A worker started without `--smtp-routes-file` or `--smtp-addr` delivers through these routes and reloads them within ten seconds of a save; while it cannot load the current version (a missing file on its host, say) it delivers nothing and the tab says why. A worker with its own routes file or SMTP settings keeps them.
 
-After replacing a credential file on every worker host, choose **Reload credentials** in **Mail routes**. The action advances the routes version without changing the document or sending a message. Check each worker's reported version and any load problem on the same tab; a worker that cannot read the current files pauses delivery and retries loading on its next check. The action is disabled while the route editor has unsaved changes. Workers started with their own routes file or individual SMTP settings are unaffected; restart those workers after rotating their credentials. During an upgrade, replace and restart every worker: older binaries do not understand the durable reload counter.
-
+After replacing a credential file on every worker host, choose **Reload credentials** in **Mail routes**. The action advances the routes version without changing the document or sending a message. Check each worker's reported version and any load problem on the same tab; a worker that cannot read the current files pauses delivery and retries loading on its next check. The action is disabled while the route editor has unsaved changes. Workers started with their own routes file or individual SMTP settings are unaffected; restart those workers after rotating their credentials.
 #### Send notifications
 
-The **Notifications** tab sets the address notifications come from and the language of notifications to the administration address, and lists who receives each one (schema 253). Until a sender is saved, the site sends no new notification. They are queued in the transaction of the change they report:
+The **Notifications** tab sets the address notifications come from and the language of notifications to the administration address, and lists who receives each one. Until a sender is saved, the site sends no new notification. They are queued in the transaction of the change they report:
 
 - to the **administration address** of General settings: a new account, a role change, and an authenticator turned off for another account, from the desk or the command line;
 - to the **previous recovery address**, when an account replaces or removes it;
@@ -1634,7 +1629,7 @@ Each account chooses on **Profile → Notifications** a notification address (a 
 
 #### Find and resend mail
 
-Start every process that queues mail (`serve`, `worker`, the mail and account commands) with the same `--mail-search-key-file` (`PRESSPROUT_MAIL_SEARCH_KEY_FILE`, 64 hexadecimal characters, for example from `openssl rand -hex 32`) to make mail searchable by recipient (schema 251). The log then has **Find mail sent to an address**: the server keeps only a keyed digest of each recipient for the seven-day retention and compares digests; the address itself is never shown, and the search sends it in a request body, never in a URL. A failed message keeps its content until its retention ends, so **Send again** on its details queues it once more after you fix the cause; you confirm that the recipient may get it twice, and the decision is recorded with your account.
+Start every process that queues mail (`serve`, `worker`, the mail and account commands) with the same `--mail-search-key-file` (`PRESSPROUT_MAIL_SEARCH_KEY_FILE`, 64 hexadecimal characters, for example from `openssl rand -hex 32`) to make mail searchable by recipient. The log then has **Find mail sent to an address**: the server keeps only a keyed digest of each recipient for the seven-day retention and compares digests; the address itself is never shown, and the search sends it in a request body, never in a URL. A failed message keeps its content until its retention ends, so **Send again** on its details queues it once more after you fix the cause; you confirm that the recipient may get it twice, and the decision is recorded with your account.
 
 ### Back up and restore an installation
 
@@ -1688,22 +1683,7 @@ Before releasing maintenance, `restore finish` checks the license history for ea
 
 Run the candidate's `upgrade plan --sha256` before changing the installation. It reads the core migration journal, inventories pending embedded SQL and compares compiled module identities/history without applying changes. A completed inspection still requires review and a backup/restore rehearsal. See the [upgrade and deployment procedure](docs/upgrades-and-deployment.md) for the supported matrix, maintenance window and recovery sequence.
 
-To rehearse an upgrade with a locally retained Linux Pressprout CLI, pass its exact path to the disposable storage harness. Use a binary that matches the Docker server's architecture and has Go build metadata. Run each line with the corresponding local database images already available.
-
-```powershell
-./scripts/test-storage.ps1 -Line floor -PreviousReleaseBinary /path/to/retained-pressprout
-./scripts/test-storage.ps1 -Line current -PreviousReleaseBinary /path/to/retained-pressprout
-```
-
-For release verification, add `-CandidateReleaseBinary /path/to/pressprout-linux-amd64` to both commands. The harness copies that exact executable into each disposable database container and checks the SHA-256 of both executables there. The receipts can then be matched to the file you distribute. Omitting the candidate path builds the current working tree for a development rehearsal.
-
-For the schema 159 to 161 theme upgrade, supply both binary paths and add `-ThemeReleaseRehearsal`. This seeds earlier activations and roles, changes the theme from a signed-in account after upgrade, then restores and backs up the installation twice. The exercise checks the installed files, the child theme's parent digest, the recorded account and fresh sign-in on each restored copy.
-
-The rehearsal expects the candidate to advance the schema. If the release adds no migration, pass `-SameSchemaRelease` with `-PreviousReleaseBinary`. This mode requires two different binaries and the same clean schema version before and after the upgrade. It also uses the candidate's editorial API to save SEO on a native draft created by the prior binary and checks that the original publication remains live.
-
-This mode seeds two public language editions and saves an unpublished edit using the prior CLI. The current CLI runs `migrate` and `check` twice. The test then reads the original revisions, draft and published selections, canonical routes, and translation links without reseeding. It reports both binary digests and the schema change. The supplied local build is a rehearsal input. A release gate still needs a formally designated predecessor artifact. When the supplied binary needs glibc on the Alpine database image, the rehearsal uses a loader and libc from the local PostgreSQL 17 fixture.
-
-When migration queues a reference-usage rebuild, the rehearsal also verifies that a bounded run commits its cursor and a fresh CLI process reconstructs only the remaining revisions. [Reference usage and bounded rebuilds](docs/editorial-workflows.md#reusable-sections-and-usage-lookup)
+The core schema starts from one baseline (000317). No release precedes it, so there is no previous-release rehearsal yet. The rehearsal harness returns once a release that follows the baseline exists. Until then, `upgrade plan` reports a database older than the baseline as blocked, and a fresh installation is the supported path.
 
 To retain a baseline for the following release, keep the exact executable and a small native backup for each database family. Seed two linked language editions, publish both, then save a newer draft in one language. Record the binary and dump hashes, content IDs, public revisions, current drafts and canonical paths. Restore each bundle onto an empty database with the executable that created it. For the next upgrade, run the candidate's `migrate` and `check` on that restored copy and verify the recorded selections before and after a retry. [Native backup and restore](#back-up-and-restore-an-installation)
 
@@ -1713,7 +1693,7 @@ To retain a baseline for the following release, keep the exact executable and a 
 
 `module list` shows the compiled manifests in dependency order. `module check` validates their APIs, dependency ranges, migration files and handler bindings offline. `module status` reads the database and shows the installed and compiled versions, whether their fingerprints match, the activation generation and the enabled state. Activation applies to the whole installation.
 
-Take a backup and stop serving instances and workers for a package upgrade. To recover an older bundle, restore it with the matching binary before upgrading. Run the new binary's `migrate` command with a schema-managing account, then run `check` and restart the deployment. Migrations apply in dependency order and record the digest of each step. An interrupted operator run can be retried with the same release. Custom modules without a prior activation record start disabled, including custom builds upgrading from v81. Enable the packages that installation uses. The bundled Resource Tools module retains its existing enabled behavior when upgrading from v81.
+Take a backup and stop serving instances and workers for a package upgrade. To recover an older bundle, restore it with the matching binary before upgrading. Run the new binary's `migrate` command with a schema-managing account, then run `check` and restart the deployment. Migrations apply in dependency order and record the digest of each step. An interrupted operator run can be retried with the same release. Custom modules without an activation record start disabled. Enable the packages that installation uses.
 
 ```sh
 go run ./cmd/pressprout migrate
@@ -1783,7 +1763,7 @@ Run `pressprout form notification list` to find action keys and their latest rev
 
 In the publishing desk, open **Contributions** and choose the receipt. Review the visitor’s original answers, enter an article title and slug, then select **Create draft**. This opens the article in the editor. Publication is a separate editorial action. If the connection drops, repeat the request or reopen the receipt and choose **Open article**. Both lead to the original article, including any subsequent edits.
 
-Admins and editors can review submissions within their language grants. A custom role needs the `forms` capability for review, plus `content` to create a draft. Article-specific accounts cannot browse private submissions. Receipts created before schema 175 have no recorded language. A reviewer with an unrestricted language grant chooses the destination explicitly for those receipts. [Editorial workflow and schema changes](docs/publishing.md#contribution-forms-and-field-access)
+Admins and editors can review submissions within their language grants. A custom role needs the `forms` capability for review, plus `content` to create a draft. [Contribution forms](docs/publishing.md#contribution-forms)
 
 ### Publish content from the command line
 
@@ -1887,12 +1867,12 @@ The fixed development theme loads at startup. To offer a layout, add `"layouts":
 
 ## Implemented storage contracts
 
-- Embedded core migrations, a read-only readiness check, and transactional type registration. To upgrade a populated v12 prototype, back up the database, stop older instances, run `migrate` and verify `check` before starting the new application. The upgrade retains the original tables.
+- Embedded core migrations, a read-only readiness check, and transactional type registration. A fresh database receives the whole core schema from one baseline migration.
 - Immutable article revisions with a versioned JSON field document, pinned definitions, and optimistic draft writes. Only fields marked `filterable` and their structural ancestors become typed rows on publication. Drafts never update this public index.
 - Transactional publication and withdrawal, canonical routes, redirects, visibility and dependency generations. The worker records publication events in a per-site journal and uses leases and bounded retries for each registered consumer. Use `outbox status` and `outbox replay` to inspect and recover a failed delivery.
 - A keyset-paginated public archive. One additional query loads bodies across all types on the page. Typed filters support nested predicates, same-row matching and quantifiers. The storage API checks public eligibility and expects the caller to authorize editorial commands.
 
-When upgrading a populated MySQL or MariaDB site through v75–v77, stop writers and allow space and a maintenance window for InnoDB to rebuild the public field indexes and validate the publication foreign key. The duration depends on the number of indexed public occurrences. Rehearse on a restored backup to choose a statement timeout. For example, `pressprout migrate --statement-timeout 15m` allows each core SQL migration up to fifteen minutes. The default is thirty seconds. Complete the upgrade and run `pressprout check` before starting the new servers. [Storage and index layout](docs/storage.md)
+The core migrations are described in [Storage and index layout](docs/storage.md).
 
 ### Manage content types and field groups in the desk
 
@@ -1926,8 +1906,6 @@ Turning an archive off or changing its slug refreshes cached pages and listings 
 ### Update a content type
 
 Fields have no permissions of their own: an account that can edit an article's content edits all of its fields, and one that can edit SEO edits all of its SEO fields. Nobody else changes SEO fields: the article's SEO box is read-only for an account without SEO, and a draft save that changes them, or a new draft that sets them, is refused with HTTP 403 `seo-fields`, as it is for a personal key without `seo`. Imported ACF and ACF Extended field permissions are reported as presentation that was not transferred.
-
-For an existing v25 prototype, run `migrate` and restart every writer on the updated binary before the first type change. All writers must participate in the schema-update lock.
 
 Inspect the registered definition and its version. This example uses the IDs in the book fixture.
 

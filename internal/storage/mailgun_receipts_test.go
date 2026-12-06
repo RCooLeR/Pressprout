@@ -36,28 +36,6 @@ func TestMailgunReceiptContract(t *testing.T) {
 	if err != nil || strings.Contains(string(raw), receipt.ID) {
 		t.Fatal("receipt leaked")
 	}
-	checkGuardedDowngrade(t, store, "000283_mailgun_receipts", "retained Mailgun receipts")
-	if _, err = store.db.ExecContext(ctx, store.bind("UPDATE mail_attempts SET provider=NULL,provider_receipt=NULL WHERE site_id=? AND mail_id=?"), store.id(site), store.id(status.ID)); err != nil {
-		t.Fatal(err)
-	}
-	family := "mysql"
-	if store.engine == PostgreSQL {
-		family = "postgres"
-	}
-	for _, direction := range []string{"down", "up"} {
-		sql, err := coreMigrations.ReadFile("migrations/" + family + "/000283_mailgun_receipts." + direction + ".sql")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if store.engine == PostgreSQL || direction == "up" {
-			_, err = store.db.ExecContext(ctx, string(sql))
-		} else {
-			err = (mysqlMigrationDriver{db: store.db, ctx: ctx, engine: store.engine}).Run(strings.NewReader(string(sql)))
-		}
-		if err != nil {
-			t.Fatalf("migration %s: %v", direction, err)
-		}
-	}
 }
 
 func TestMailgunReceiptRestoreSource(t *testing.T) {

@@ -1,2 +1,0 @@
--- require_no_navigation_term_targets
-DROP TABLE navigation_menu_term_targets;

@@ -2,9 +2,7 @@ package storage
 
 import (
 	"encoding/json"
-	"io"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -16,7 +14,7 @@ import (
 // the site SEO settings out of sitemaps, feeds and language alternates, and
 // keeps the projection those reads join in step with the settings.
 func TestSEONoIndexTypesContract(t *testing.T) {
-	ctx, store, engine, _ := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	landingType := uuid.New()
 	for _, definition := range []TypeDefinition{
 		{SiteID: contractSite, TypeID: contractType, Namespace: "contract", Key: "resource", Label: "Resource"},
@@ -145,47 +143,5 @@ func TestSEONoIndexTypesContract(t *testing.T) {
 	}
 	if got := sitemapPaths(); len(got) != 3 {
 		t.Fatalf("sitemap after lifting noindex: %v", got)
-	}
-
-	// Schema 250 holds the projection; the downgrade refuses while it has rows.
-	if _, err := store.SetSiteSEOSettings(ctx, contractSite, 2, hidden); err != nil {
-		t.Fatal(err)
-	}
-	source, err := newCoreMigrationSource(engine)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer source.Close()
-	run := func(read func(uint) (io.ReadCloser, string, error)) error {
-		t.Helper()
-		body, _, err := read(250)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer body.Close()
-		statement, err := io.ReadAll(body)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if engine != PostgreSQL && strings.HasPrefix(string(statement), "-- require") {
-			return (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(strings.NewReader(string(statement)))
-		}
-		_, err = store.db.ExecContext(ctx, string(statement))
-		return err
-	}
-	if err := run(source.ReadDown); err == nil || !strings.Contains(err.Error(), "kept out of search") {
-		t.Fatalf("downgrade with noindex types: %v", err)
-	}
-	if _, err := store.SetSiteSEOSettings(ctx, contractSite, 3, visible); err != nil {
-		t.Fatal(err)
-	}
-	if err := run(source.ReadDown); err != nil {
-		t.Fatalf("downgrade without noindex types: %v", err)
-	}
-	if err := run(source.ReadUp); err != nil {
-		t.Fatalf("upgrade after the downgrade: %v", err)
-	}
-	if got := sitemapPaths(); len(got) != 3 {
-		t.Fatalf("sitemap after the round trip: %v", got)
 	}
 }

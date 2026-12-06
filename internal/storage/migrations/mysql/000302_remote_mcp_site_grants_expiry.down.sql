@@ -1,1 +1,0 @@
-ALTER TABLE remote_mcp_site_grants DROP INDEX remote_mcp_site_grants_expiry;

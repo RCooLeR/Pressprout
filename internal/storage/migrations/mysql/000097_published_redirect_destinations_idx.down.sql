@@ -1,1 +1,0 @@
-DROP INDEX published_redirect_destinations_idx ON published_items;

@@ -1,1 +1,0 @@
-DROP INDEX published_sticky_archive_idx ON published_items;

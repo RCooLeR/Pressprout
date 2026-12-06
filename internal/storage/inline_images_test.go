@@ -4,58 +4,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 )
-
-func TestInlineImageUpgrade(t *testing.T) {
-	ctx, store, engine, dsn := openUpgradeFixture(t)
-	check := func(err error) {
-		t.Helper()
-		if err != nil {
-			t.Fatal(err)
-		}
-	}
-	migrateUpgradeFixture(t, ctx, engine, dsn, 88)
-	site := uuid.New()
-	image := registerEditorialTestMedia(t, ctx, store, site, uuid.Nil, "Original photo", "image/jpeg")
-	rendition := FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 212, Width: 18, Height: 9}
-	check(store.SetFeaturedRendition(ctx, site, image.ID, &rendition))
-	expect := func(inline bool) {
-		t.Helper()
-		items, err := store.MediaVersions(ctx, site, image.FileID, uuid.Nil, 2)
-		if err != nil || len(items) != 1 || !items[0].FeaturedRendition || items[0].InlineRendition != inline {
-			t.Fatalf("wrong grant state after migration: %+v, %v", items, err)
-		}
-		inventory, err := store.InlineVerificationPage(ctx, site, uuid.Nil)
-		check(err)
-		if inline && (len(inventory) != 1 || inventory[0].Checksum != rendition.Checksum || inventory[0].Size != rendition.Size) {
-			t.Fatal("an existing inline rendition was lost on upgrade")
-		}
-	}
-	migrateUpgradeFixture(t, ctx, engine, dsn, 90)
-	expect(false)
-	migrateUpgradeFixture(t, ctx, engine, dsn, 88)
-	migrateUpgradeFixture(t, ctx, engine, dsn, 89)
-	// Some development databases created the approval table alongside the
-	// projection in v89. The separately journaled step must keep their grants.
-	source, err := newCoreMigrationSource(engine)
-	check(err)
-	defer source.Close()
-	up, _, err := source.ReadUp(90)
-	check(err)
-	statement, err := io.ReadAll(up)
-	check(err)
-	check(up.Close())
-	_, err = store.db.ExecContext(ctx, string(statement))
-	check(err)
-	check(store.SetInlineRendition(ctx, site, image.ID, &rendition))
-	migrateUpgradeFixture(t, ctx, engine, dsn, 90)
-	expect(true)
-}
 
 func inlineImageBody(versions ...uuid.UUID) json.RawMessage {
 	blocks := make([]map[string]any, 0, len(versions))

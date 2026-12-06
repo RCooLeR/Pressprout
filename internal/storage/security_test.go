@@ -2,7 +2,6 @@ package storage
 
 import (
 	"errors"
-	"io"
 	"net/netip"
 	"strings"
 	"testing"
@@ -15,7 +14,7 @@ import (
 // policy, scoped attempt buckets and the lockout report, the IP lists and the
 // authenticator adoption counts.
 func TestSecurityContract(t *testing.T) {
-	ctx, store, engine, _ := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	want := func(err, expected error) {
 		t.Helper()
 		if !errors.Is(err, expected) {
@@ -201,29 +200,5 @@ func TestSecurityContract(t *testing.T) {
 			t.Fatalf("unexpected operators without authenticator %+v", report.OperatorsWithout)
 		}
 		_ = editor
-	})
-
-	// Downgrades keep saved lists by refusing to drop them. The integrator
-	// renumbers these versions with the migrations.
-	t.Run("downgrade guards", func(t *testing.T) {
-		source, err := newCoreMigrationSource(engine)
-		want(err, nil)
-		defer source.Close()
-		for version, message := range map[uint]string{230: "retained IP allow and block lists"} {
-			down, _, err := source.ReadDown(version)
-			want(err, nil)
-			if engine == PostgreSQL {
-				script, readErr := io.ReadAll(down)
-				want(readErr, nil)
-				_, err = store.db.ExecContext(ctx, string(script))
-			} else {
-				err = (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(down)
-			}
-			down.Close()
-			if err == nil || !strings.Contains(err.Error(), message) {
-				t.Fatalf("downgrade %d with retained rows returned %v", version, err)
-			}
-		}
-		want(store.CheckSchema(ctx), nil)
 	})
 }

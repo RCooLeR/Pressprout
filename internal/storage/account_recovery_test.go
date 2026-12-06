@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
-	"io"
 	"strings"
 	"testing"
 	"time"
@@ -13,7 +12,7 @@ import (
 )
 
 func TestPasswordRecoveryContract(t *testing.T) {
-	ctx, store, engine, _ := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	site, other := uuid.New(), uuid.New()
 	cleanupPasswordRecoveryFixture(t, ctx, store, site, other)
 	must := func(err error) {
@@ -27,22 +26,6 @@ func TestPasswordRecoveryContract(t *testing.T) {
 	_, err = store.CreateSiteUser(ctx, other, "person", "other", UserGrant{Role: "editor"}, false)
 	must(err)
 	must(store.SetRecoveryEmail(ctx, site, "person", "mailbox@example.test"))
-	source, err := newCoreMigrationSource(engine)
-	must(err)
-	defer source.Close()
-	down, _, err := source.ReadDown(158)
-	must(err)
-	defer down.Close()
-	if engine == PostgreSQL {
-		script, readErr := io.ReadAll(down)
-		must(readErr)
-		_, err = store.db.ExecContext(ctx, string(script))
-	} else {
-		err = (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(down)
-	}
-	if err == nil || !strings.Contains(err.Error(), "retained site recovery contacts require a verified pre-update backup") {
-		t.Fatalf("downgrade with an enrolled mailbox returned %v", err)
-	}
 	digest := func(key string) [32]byte { return sha256.Sum256([]byte(key)) }
 	request := func(id uuid.UUID, key string) error {
 		return store.RequestPasswordReset(ctx, id, "person", digest(key), recoveryTestMail(id, key))

@@ -86,7 +86,7 @@ Dependencies point inward. Transport code (HTTP handlers, commands, workers) cal
 ```text
 cmd/pressprout/                  commands, signals, one call into internal/app
 internal/                        the packages in the table above, plus buildinfo
-internal/storage/migrations/     embedded .up.sql and .down.sql core migrations, one set per engine family
+internal/storage/migrations/     embedded .up.sql and .down.sql core migrations (one squashed baseline, then one file per change), one set per engine family
 admin/                           React and TypeScript admin as its own npm package; dist/ is embedded
 themes/starter/                  reference parent theme with its validation fixtures
 testdata/                        the bilingual resource library and WordPress import samples

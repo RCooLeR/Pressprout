@@ -1,2 +1,0 @@
--- require_empty_documentation_import_releases
-DROP TABLE documentation_import_releases;

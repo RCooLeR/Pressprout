@@ -1,2 +1,0 @@
--- require_empty_content_type_archive_redirects
-DROP TABLE content_type_archive_redirects;

@@ -135,14 +135,6 @@ func TestDocumentationImportContract(t *testing.T) {
 			t.Fatalf("got %v want %v", err, expected)
 		}
 	}
-	migrateUpgradeFixture(t, ctx, engine, dsn, 263)
-	for boundary := uint(264); boundary <= 266; boundary++ {
-		migrateUpgradeFixture(t, ctx, engine, dsn, boundary)
-		if boundary < 266 && store.CheckSchema(ctx) == nil {
-			t.Fatal("incomplete documentation migration exposed a ready installation")
-		}
-	}
-	must(Migrate(ctx, engine, dsn))
 	actor, err := store.CreateSiteUser(ctx, contractSite, "documentation-operator", "fixture-verifier", UserGrant{Role: "admin"}, true)
 	must(err)
 	fieldID, occurrenceID := uuid.New(), uuid.New()
@@ -460,23 +452,6 @@ func TestDocumentationImportContract(t *testing.T) {
 	}
 	if !reflect.DeepEqual(<-receipts, <-receipts) {
 		t.Fatal("concurrent request replay produced different receipts")
-	}
-	must(store.VerifyDocumentationImports(ctx))
-	family := "mysql"
-	if engine == PostgreSQL {
-		family = "postgres"
-	}
-	for _, file := range []string{"000266_documentation_import_receipts", "000265_documentation_import_editions", "000264_documentation_imports"} {
-		statement, err := coreMigrations.ReadFile("migrations/" + family + "/" + file + ".down.sql")
-		must(err)
-		if engine == PostgreSQL {
-			_, err = store.db.ExecContext(ctx, string(statement))
-		} else {
-			err = (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(strings.NewReader(string(statement)))
-		}
-		if err == nil || !strings.Contains(err.Error(), "retained documentation imports require a verified pre-update backup") {
-			t.Fatalf("populated downgrade %s was not guarded: %v", file, err)
-		}
 	}
 	must(store.VerifyDocumentationImports(ctx))
 }

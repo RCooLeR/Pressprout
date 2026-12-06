@@ -236,42 +236,4 @@ func testTaxonomyHierarchy(t *testing.T, ctx context.Context, store *Store, engi
 		store.id(contractSite), store.id(spare.ID)).Scan(&retained); err != nil || retained {
 		t.Fatalf("an unused term stayed after its last localization: %v", err)
 	}
-
-	checkTaxonomyHierarchyDowngrade(t, store, engine, dsn)
-}
-
-// checkTaxonomyHierarchyDowngrade runs the 221 and 220 down migrations while
-// descriptions and parents exist: both refuse and leave the schema intact.
-func checkTaxonomyHierarchyDowngrade(t *testing.T, store *Store, engine Engine, dsn string) {
-	t.Helper()
-	ctx := t.Context()
-	db, err := openPool(engine, dsn, true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	driver, err := newCoreMigrationDriver(ctx, db, engine, DefaultMigrationStatementTimeout)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer driver.Close()
-	source, err := newCoreMigrationSource(engine)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer source.Close()
-	for version, message := range map[uint]string{221: "retained term descriptions", 220: "retained category hierarchy"} {
-		down, _, err := source.ReadDown(version)
-		if err != nil {
-			t.Fatal(err)
-		}
-		err = driver.Run(down)
-		down.Close()
-		if err == nil || !strings.Contains(err.Error(), message) {
-			t.Fatalf("down %d did not guard retained data: %v", version, err)
-		}
-	}
-	if err := store.CheckSchema(ctx); err != nil {
-		t.Fatal(err)
-	}
 }

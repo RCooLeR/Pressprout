@@ -2,7 +2,6 @@ package storage
 
 import (
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -12,7 +11,7 @@ import (
 // A warm source page must follow target visibility and route changes without
 // republishing its own revision. Ordinary pages keep their original cache key.
 func TestThemeArticleLinksContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	field := FieldDefinition{ID: uuid.New(), Key: "related", Kind: "reference", ReferenceEditor: "article", ReferenceList: true, Public: true}
 	def := TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "contract", Key: "related", Label: "Article", Fields: []FieldDefinition{field}}
 	if err := store.ProvisionType(ctx, def); err != nil {
@@ -88,32 +87,6 @@ func TestThemeArticleLinksContract(t *testing.T) {
 	def.Fields[0].Public = false
 	if _, err := store.UpdateTypeSchema(ctx, def, 1); err != nil {
 		t.Fatal(err)
-	}
-	read()
-	// The old binary accepts a single occurrence per field. Even an archived
-	// schema still describes revisions a restored installation can reopen.
-	sourceFS, err := newCoreMigrationSource(engine)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer sourceFS.Close()
-	down, _, err := sourceFS.ReadDown(98)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer down.Close()
-	migrations, err := openPool(engine, dsn, true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer migrations.Close()
-	driver, err := newCoreMigrationDriver(ctx, migrations, engine, DefaultMigrationStatementTimeout)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer driver.Close()
-	if err := driver.Run(down); err == nil || !strings.Contains(err.Error(), "retained ordered article fields") {
-		t.Fatalf("expected populated schema to refuse the downgrade: %v", err)
 	}
 	read()
 }

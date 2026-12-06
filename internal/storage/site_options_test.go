@@ -167,29 +167,8 @@ func TestSiteOptionPagesContract(t *testing.T) {
 	wantErr(first.VerifySiteOptionPages(ctx), ErrInvalid)
 	replaceDocument(string(saved))
 	must(first.VerifySiteOptionPages(ctx))
-
-	db, err := openPool(engine, dsn, true)
-	must(err)
-	defer db.Close()
-	driver, err := newCoreMigrationDriver(ctx, db, engine, DefaultMigrationStatementTimeout)
-	must(err)
-	defer driver.Close()
-	source, err := newCoreMigrationSource(engine)
-	must(err)
-	defer source.Close()
-	// Check the exact native guards without leaving the migration journal dirty.
-	for _, version := range []uint{201, 200} {
-		down, _, err := source.ReadDown(version)
-		must(err)
-		err = driver.Run(down)
-		must(down.Close())
-		if err == nil || !strings.Contains(err.Error(), "retained site option pages or editions") {
-			t.Fatalf("migration %d did not guard retained site options: %v", version, err)
-		}
-	}
 	must(first.CheckSchema(ctx))
-	must(first.VerifySiteOptionPages(ctx))
-	t.Log("site and locale scope, schema and value races, role loss, retained JSON and guarded downgrades passed")
+	t.Log("site and locale scope, schema and value races, role loss and retained JSON passed")
 }
 
 func TestOptionPageUnsupportedFieldPolicies(t *testing.T) {

@@ -1,1 +1,0 @@
-ALTER TABLE site_api_key_events {{remove_legacy_personal_key_event_actions}}, ADD CONSTRAINT site_api_key_event_actions CHECK(action IN ('created','rotated','reduced','revoked','retired','restore_disarmed','owner_erased','read_prepared','save_committed','release_authorized','refused','operation_prepared','operation_committed'));

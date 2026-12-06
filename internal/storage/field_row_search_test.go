@@ -3,7 +3,6 @@ package storage
 import (
 	"errors"
 	"fmt"
-	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -182,36 +181,5 @@ func TestFieldRowSearchContract(t *testing.T) {
 	if len(source()) != 0 {
 		t.Fatal("private selection remained in semantic source")
 	}
-	checkFieldRowSearchDowngrade(t, writer, engine, dsn)
-}
-
-func checkFieldRowSearchDowngrade(t *testing.T, store *Store, engine Engine, dsn string) {
-	t.Helper()
-	ctx := t.Context()
-	db, err := openPool(engine, dsn, true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	driver, err := newCoreMigrationDriver(ctx, db, engine, DefaultMigrationStatementTimeout)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer driver.Close()
-	source, err := newCoreMigrationSource(engine)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer source.Close()
-	down, _, err := source.ReadDown(218)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer down.Close()
-	if err := driver.Run(down); err == nil || !strings.Contains(err.Error(), "retained field-row search") {
-		t.Fatalf("downgrade did not guard retained opted-in schema: %v", err)
-	}
-	if err := store.CheckSchema(ctx); err != nil {
-		t.Fatal(err)
-	}
+	check(writer.CheckSchema(ctx))
 }

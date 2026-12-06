@@ -3,8 +3,6 @@ package storage
 import (
 	"errors"
 	"fmt"
-	"io"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -12,9 +10,9 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestAnalyticsContract covers site statistics on every engine: the guarded
-// migrations, the collection setting, additive daily writes from several
-// stores, the daily caps, reports, exports, retention and pruning.
+// TestAnalyticsContract covers site statistics on every engine: the collection
+// setting, additive daily writes from several stores, the daily caps, reports,
+// exports, retention and pruning.
 func TestAnalyticsContract(t *testing.T) {
 	ctx, store, engine, dsn := contractStore(t, false)
 	must := func(err error) {
@@ -29,12 +27,6 @@ func TestAnalyticsContract(t *testing.T) {
 	peer, err := Open(ctx, engine, dsn, WithClock(clock))
 	must(err)
 	defer peer.Close()
-
-	t.Run("migration", func(t *testing.T) {
-		migrateUpgradeFixture(t, ctx, engine, dsn, 229)
-		must(Migrate(ctx, engine, dsn))
-		must(store.CheckSchema(ctx))
-	})
 
 	site, host, otherHost, otherSite := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	today := SiteDay(now, time.UTC)
@@ -54,7 +46,7 @@ func TestAnalyticsContract(t *testing.T) {
 		if got, err := peer.GetAnalyticsSetting(ctx, site); err != nil || got != off {
 			t.Fatalf("saved setting = %+v, %v", got, err)
 		}
-		// The 404 monitor switches separately; this site keeps it off for the guarded downgrade below.
+		// The 404 monitor switches separately; this site keeps it off.
 		if on, err := peer.SetAnalyticsSetting(ctx, site, 1, AnalyticsSetting{Enabled: true}); err != nil || on != (AnalyticsSetting{Enabled: true, Version: 2}) {
 			t.Fatalf("enable = %+v, %v", on, err)
 		}
@@ -238,29 +230,6 @@ func TestAnalyticsContract(t *testing.T) {
 		if report, err := store.NotFoundReport(ctx, zoned, host, 10); err != nil || len(report) != 1 || report[0].Path != "/gone" {
 			t.Fatalf("404 report in the site time zone = %+v, %v", report, err)
 		}
-	})
-
-	t.Run("guarded downgrade", func(t *testing.T) {
-		source, err := newCoreMigrationSource(engine)
-		must(err)
-		defer source.Close()
-		for version, message := range map[uint]string{244: "analytics search statistics", 241: "analytics daily statistics",
-			260: "analytics listing and referrer category statistics", 261: "analytics listing statistics", 262: "404 monitor setting"} {
-			down, _, err := source.ReadDown(version)
-			must(err)
-			if engine == PostgreSQL {
-				script, readErr := io.ReadAll(down)
-				must(readErr)
-				_, err = store.db.ExecContext(ctx, string(script))
-			} else {
-				err = (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(down)
-			}
-			down.Close()
-			if err == nil || !strings.Contains(err.Error(), "retained "+message) || !strings.Contains(err.Error(), "verified pre-update backup") {
-				t.Fatalf("downgrade %d with statistics returned %v", version, err)
-			}
-		}
-		must(store.CheckSchema(ctx))
 	})
 
 	t.Run("retention", func(t *testing.T) {

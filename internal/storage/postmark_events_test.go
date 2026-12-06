@@ -363,38 +363,3 @@ func TestPostmarkEventFactsAndExpiry(t *testing.T) {
 		t.Fatalf("valid pruned history rejected: %v", err)
 	}
 }
-
-func TestPostmarkEventDowngradeGuards(t *testing.T) {
-	ctx, s, _, _ := contractStore(t, false)
-	site := uuid.New()
-	key := NewPostmarkEventKey([32]byte{1})
-	s.UsePostmarkEventKey(key)
-	auth := strings.Repeat("a", 64)
-	source, err := s.SetPostmarkEventSource(ctx, site, 0, true, 23, "outbound", key, auth)
-	if err != nil {
-		t.Fatal(err)
-	}
-	status, err := s.EnqueueMail(ctx, MailIntent{SiteID: site, Key: "guard", From: "sender@example.test", To: "reader@example.test", Subject: "Subject", Body: "Body", Locale: "en", Template: "1", Action: "fixture"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	claim, err := s.ClaimMail(ctx, site, status.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := s.BeginPostmarkSubmission(ctx, claim, 23, "outbound"); err != nil {
-		t.Fatal(err)
-	}
-	event := PostmarkEvent{Kind: "delivery", MessageID: uuid.NewString(), Recipient: "reader@example.test", Stream: "outbound", ServerID: 23, TraceID: "trace", OccurredAt: time.Now().UTC()}
-	if _, err := s.IngestPostmarkEvent(ctx, site, source.Generation, auth, key, event); err != nil {
-		t.Fatal(err)
-	}
-	for _, tc := range []struct{ migration, message string }{
-		{"000272_postmark_event_traces", "retained Postmark event traces"},
-		{"000271_postmark_events", "retained Postmark events"},
-		{"000270_postmark_attempt_binding", "retained Postmark attempt bindings"},
-		{"000269_postmark_event_sources", "retained Postmark event configuration"},
-	} {
-		checkGuardedDowngrade(t, s, tc.migration, tc.message)
-	}
-}

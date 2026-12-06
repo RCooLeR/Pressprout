@@ -1,1 +1,0 @@
-CREATE INDEX published_field_values_parent_idx ON published_field_values(content_id,parent_value_id,field_id,ordinal);

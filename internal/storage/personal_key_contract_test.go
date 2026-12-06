@@ -345,9 +345,6 @@ func TestPersonalKeyContract(t *testing.T) {
 	must(err)
 	issue(secondary, "retained secondary", PersonalKeyPolicy{Capabilities: keyCapabilities([]string{PersonalKeyArticle}), ExpiresAt: policy.ExpiresAt})
 	must(store.VerifyPersonalKeys(ctx))
-	for _, migration := range []string{"000289_site_api_key_events", "000287_site_api_keys", "000286_site_api_key_admission"} {
-		checkGuardedDowngrade(t, store, migration, "verified pre-update backup")
-	}
 	// An issued secret must not be released after expiry during recovery wait.
 	epoch := uuid.New()
 	_, err = store.db.ExecContext(ctx, store.bind("INSERT INTO "+store.restoreTable()+"(singleton,site_id,cache_epoch,runtime_digest,phase) VALUES(1,?,?,?,'ready')"), contractSite.String(), epoch.String(), strings.Repeat("0", 64))

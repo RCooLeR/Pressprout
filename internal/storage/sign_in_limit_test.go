@@ -104,39 +104,6 @@ func TestSignInLimitPruneContract(t *testing.T) {
 	}
 }
 
-func TestSignInLimitPruneUpgrade(t *testing.T) {
-	ctx, store, engine, dsn := openUpgradeFixture(t)
-	migrateUpgradeFixture(t, ctx, engine, dsn, 158)
-	site := uuid.New()
-	now := time.Unix(1_800_000_000, 0).UTC()
-	store.now = func() time.Time { return now }
-	dormant := SignInBucket{Digest: SignInBucketDigest(site, "reset-source", "dormant"), Limit: 1}
-	active := SignInBucket{Digest: SignInBucketDigest(site, "signin-account", "active"), Limit: 1}
-	for _, seed := range []struct {
-		bucket SignInBucket
-		when   time.Time
-	}{{dormant, now.Add(-2 * signInLimitRetention)}, {active, now}} {
-		// Schema 158 predates the scope and limit columns that ReserveSignIn now
-		// writes, so seed the row one reserved attempt leaves at that version.
-		if _, err := store.db.ExecContext(ctx, store.bind("INSERT INTO sign_in_limits(site_id,bucket,attempts,expires_at) VALUES (?,?,1,?)"),
-			store.id(site), seed.bucket.Digest[:], seed.when.Add(time.Hour)); err != nil {
-			t.Fatalf("seed pre-upgrade bucket: %v", err)
-		}
-	}
-	for _, version := range []uint{159, 158, coreSchemaVersion} {
-		migrateUpgradeFixture(t, ctx, engine, dsn, version)
-		if !hasSignInLimit(t, ctx, store, site, dormant) || !hasSignInLimit(t, ctx, store, site, active) {
-			t.Fatalf("migration to %d removed a bucket", version)
-		}
-	}
-	if more, err := store.PruneSignInLimits(ctx, site); err != nil || more {
-		t.Fatalf("first prune after upgrade more %v, error %v", more, err)
-	}
-	if hasSignInLimit(t, ctx, store, site, dormant) || !hasSignInLimit(t, ctx, store, site, active) {
-		t.Fatal("first prune after upgrade failed to preserve only the active bucket")
-	}
-}
-
 func hasSignInLimit(t *testing.T, ctx context.Context, store *Store, site uuid.UUID, bucket SignInBucket) bool {
 	t.Helper()
 	var attempts int

@@ -95,7 +95,6 @@ func TestMailReceiptContract(t *testing.T) {
 	if _, err := store.db.ExecContext(ctx, store.bind(`UPDATE mail_attempts SET provider_receipt=? WHERE site_id=? AND mail_id=? AND attempt=1`), receipt.ID, store.id(site), store.id(status.ID)); err != nil {
 		t.Fatal(err)
 	}
-	checkGuardedDowngrade(t, store, "000267_mail_receipts", "retained provider receipts")
 	// A synthetic history exceeds normal retry limits to exercise the 128-row bound.
 	for attempt := 2; attempt <= 130; attempt++ {
 		if _, err := store.db.ExecContext(ctx, store.bind(`INSERT INTO mail_attempts(site_id,mail_id,attempt,started_at,finished_at,outcome,outcome_code,provider,provider_receipt) VALUES (?,?,?,?,?,'accepted','ses_accepted','ses',?)`), store.id(site), store.id(status.ID), attempt, status.CreatedAt, status.CreatedAt, receipt.ID); err != nil {
@@ -176,31 +175,6 @@ func TestMailReceiptContract(t *testing.T) {
 	if err != nil || more {
 		t.Fatalf("drained prune: more=%v err=%v", more, err)
 	}
-	// Exercise actual engine downgrade guards: 268 first, then 267 after pruning.
-	family := "mysql"
-	if store.engine == PostgreSQL {
-		family = "postgres"
-	}
-	runDDL := func(name string) {
-		t.Helper()
-		ddl, err := coreMigrations.ReadFile("migrations/" + family + "/" + name + ".sql")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if store.engine == PostgreSQL || name != "000267_mail_receipts.down" {
-			_, err = store.db.ExecContext(ctx, string(ddl))
-		} else {
-			driver := mysqlMigrationDriver{db: store.db, ctx: ctx, engine: store.engine}
-			err = driver.Run(strings.NewReader(string(ddl)))
-		}
-		if err != nil {
-			t.Fatalf("migration %s: %v", name, err)
-		}
-	}
-	runDDL("000268_mail_receipt_lookup.down")
-	runDDL("000267_mail_receipts.down")
-	runDDL("000267_mail_receipts.up")
-	runDDL("000268_mail_receipt_lookup.up")
 }
 
 func TestMailReceiptFailures(t *testing.T) {

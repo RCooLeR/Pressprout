@@ -1,2 +1,0 @@
--- require_empty_article_password_policies
-DROP TABLE article_password_policies;

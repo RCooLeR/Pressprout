@@ -1,2 +1,0 @@
--- require_empty_discussion_moderation_audit
-DROP TABLE discussion_moderation_audit;

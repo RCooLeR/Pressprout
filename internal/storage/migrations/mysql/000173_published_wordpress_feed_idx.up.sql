@@ -1,1 +1,0 @@
-CREATE INDEX published_wordpress_feed_idx ON published_items(site_id,host_id,visibility,type_id,wordpress_feed_member,published_at,content_id);

@@ -42,8 +42,6 @@ func TestUserFieldsContract(t *testing.T) {
 	subject, subjectSession := account(site, "fields-member", "editor", false)
 	other, otherSession := account(site, "fields-other", "editor", false)
 	outsider, foreignSession := account(foreign, "fields-foreigner", "admin", true)
-	migrateUpgradeFixture(t, ctx, engine, dsn, 209)
-	check(Migrate(ctx, engine, dsn))
 
 	parent, count := uuid.New(), uuid.New()
 	const key = "profile-details"
@@ -185,10 +183,10 @@ func TestUserFieldsContract(t *testing.T) {
 	_, err = store.SaveUserFieldEdition(ctx, site, operator, operatorSession, other, key, 0, 2, values)
 	check(err)
 	check(store.VerifyUserFields(ctx))
-	verifyUserFieldsRecoveryGuards(t, store, engine, dsn, site, subject, other, key)
+	verifyUserFieldsRecoveryGuards(t, store, site, subject, other, key)
 }
 
-func verifyUserFieldsRecoveryGuards(t *testing.T, store *Store, engine Engine, dsn string, site, erased, live uuid.UUID, key string) {
+func verifyUserFieldsRecoveryGuards(t *testing.T, store *Store, site, erased, live uuid.UUID, key string) {
 	t.Helper()
 	ctx := t.Context()
 	check := func(err error) {
@@ -220,24 +218,4 @@ func verifyUserFieldsRecoveryGuards(t *testing.T, store *Store, engine Engine, d
 	}
 	exec(`DELETE FROM user_field_editions`+where, siteID, erasedID, key)
 	check(store.VerifyUserFields(ctx))
-
-	db, err := openPool(engine, dsn, true)
-	check(err)
-	defer db.Close()
-	driver, err := newCoreMigrationDriver(ctx, db, engine, DefaultMigrationStatementTimeout)
-	check(err)
-	defer driver.Close()
-	source, err := newCoreMigrationSource(engine)
-	check(err)
-	defer source.Close()
-	for _, version := range []uint{211, 210} {
-		down, _, err := source.ReadDown(version)
-		check(err)
-		blocked := driver.Run(down)
-		check(down.Close())
-		if blocked == nil || !strings.Contains(blocked.Error(), "retained user fields") {
-			t.Fatalf("migration %d allowed the loss of user fields: %v", version, blocked)
-		}
-	}
-	check(store.CheckSchema(ctx))
 }

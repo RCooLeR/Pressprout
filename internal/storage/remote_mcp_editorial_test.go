@@ -396,7 +396,6 @@ func TestRemoteMCPSharedDraftContract(t *testing.T) {
 	_, err = store.db.ExecContext(ctx, "DELETE FROM "+store.restoreTable())
 	must(err)
 	must(store.VerifyRemoteMCPState(ctx))
-	checkGuardedDowngrade(t, store, "000290_remote_mcp_shared_scopes", "verified pre-update backup")
 }
 
 func TestRemoteMCPSharedDraftRestored(t *testing.T) {

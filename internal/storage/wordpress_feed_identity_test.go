@@ -42,15 +42,14 @@ func TestWordPressFeedIdentityValidation(t *testing.T) {
 	}
 }
 
-func TestWordPressFeedIdentityUpgrade(t *testing.T) {
-	ctx, store, engine, dsn := openUpgradeFixture(t)
+func TestWordPressFeedIdentityContract(t *testing.T) {
+	ctx, store, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	migrateUpgradeFixture(t, ctx, engine, dsn, 168)
 	site, host, post, page, actor := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	const source = "legacy"
 	exec := func(query string, args ...any) {
@@ -81,9 +80,8 @@ func TestWordPressFeedIdentityUpgrade(t *testing.T) {
 		hash := sha256.Sum256([]byte(slug))
 		exec(`INSERT INTO wordpress_import_items(site_id,source_key,external_id,group_key,content_id,fingerprint,draft_revision,content_version)
 			VALUES (?, ?, ?, '', ?, ?, 1, 2)`, store.id(site), source, externalID, store.id(snap.ContentID), hash[:])
-	}
-	for _, version := range []uint{coreSchemaVersion, 168, coreSchemaVersion} {
-		migrateUpgradeFixture(t, ctx, engine, dsn, version)
+		// An imported publication stays out of the feed until its identity is captured.
+		exec("UPDATE published_items SET wordpress_feed_member=FALSE WHERE content_id=?", store.id(snap.ContentID))
 	}
 	member := func(post int, expected bool) {
 		t.Helper()
@@ -184,27 +182,6 @@ func TestWordPressFeedIdentityUpgrade(t *testing.T) {
 	empty.Items = []WordPressFeedIdentity{second}
 	must(store.ImportWordPressFeed(ctx, empty))
 
-	src, err := newCoreMigrationSource(engine)
-	must(err)
-	defer src.Close()
-	pool, err := openPool(engine, dsn, true)
-	must(err)
-	defer pool.Close()
-	driver, err := newCoreMigrationDriver(ctx, pool, engine, DefaultMigrationStatementTimeout)
-	must(err)
-	defer driver.Close()
-	for version, message := range map[uint]string{
-		170: "retained WordPress feed bindings", 171: "retained WordPress feed identities",
-		172: "retained WordPress feed identities", 173: "retained WordPress feed identities",
-	} {
-		down, _, err := src.ReadDown(version)
-		must(err)
-		err = driver.Run(down)
-		down.Close()
-		if err == nil || !strings.Contains(err.Error(), message) {
-			t.Fatalf("v%d downgrade failed to protect the capture: %v", version, err)
-		}
-	}
 	count("wordpress_feed_identities", 4)
 	must(store.verifyWordPressFeedIdentities(ctx))
 	exec("UPDATE published_items SET wordpress_feed_member=FALSE WHERE content_id=?", store.id(published[0]))

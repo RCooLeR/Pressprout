@@ -4,7 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"reflect"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -27,8 +27,9 @@ func upgradePlanRegistry(t *testing.T) *extension.Registry {
 
 func TestCoreUpgradeInventory(t *testing.T) {
 	for _, engine := range []Engine{PostgreSQL, MySQL, MariaDB} {
+		// An empty database needs the baseline and every migration after it.
 		all, err := coreUpgradeSteps(engine, 0)
-		if err != nil || len(all) != RequiredSchemaVersion() {
+		if err != nil || len(all) != RequiredSchemaVersion()-coreBaselineVersion+1 || all[0].Version != coreBaselineVersion {
 			t.Fatalf("%s inventory: %d %v", engine, len(all), err)
 		}
 		last, err := coreUpgradeSteps(engine, int64(RequiredSchemaVersion()-1))
@@ -40,7 +41,7 @@ func TestCoreUpgradeInventory(t *testing.T) {
 			family = "postgres"
 		}
 		name := all[0].Name
-		raw, err := coreMigrations.ReadFile("migrations/" + family + "/000001_" + name + ".up.sql")
+		raw, err := coreMigrations.ReadFile(fmt.Sprintf("migrations/%s/%06d_%s.up.sql", family, coreBaselineVersion, name))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -53,9 +54,10 @@ func TestCoreUpgradeInventory(t *testing.T) {
 			t.Fatal("current schema must have an empty inventory")
 		}
 	}
+	// MariaDB runs the MySQL family's migrations; its own baseline replaces only the inventory's bytes.
 	my, _ := coreUpgradeSteps(MySQL, 0)
 	maria, _ := coreUpgradeSteps(MariaDB, 0)
-	if !reflect.DeepEqual(my, maria) {
+	if len(my) != len(maria) || my[0].Version != maria[0].Version || my[0].Name != maria[0].Name {
 		t.Fatal("MySQL and MariaDB must use the same embedded family")
 	}
 	for _, after := range []int64{-1, int64(RequiredSchemaVersion() + 1)} {
@@ -118,17 +120,6 @@ func TestStorageUpgradePlan(t *testing.T) {
 	if _, _, _, err := readCoreJournal(ctx, s.db); !missingMigrationJournal(err) {
 		t.Fatal("inspection created a core journal")
 	}
-	migrateUpgradeFixture(t, ctx, engine, dsn, 262)
-	prior, err := s.InspectCoreUpgrade(ctx)
-	check(err)
-	if prior.Current != 262 || prior.Status != "migration_required" || len(prior.Pending) != RequiredSchemaVersion()-262 {
-		t.Fatalf("predecessor plan: %+v", prior)
-	}
-	version, dirty, count, err := readCoreJournal(ctx, s.db)
-	check(err)
-	if version != 262 || dirty || count != 1 {
-		t.Fatal("preflight changed the predecessor journal")
-	}
 	check(Migrate(ctx, engine, dsn))
 	registry := upgradePlanRegistry(t)
 	owned := func(plans []ModuleUpgradePlan) ModuleUpgradePlan {
@@ -190,6 +181,7 @@ func TestStorageUpgradePlan(t *testing.T) {
 	}{
 		{RequiredSchemaVersion(), true, "dirty_core_journal"},
 		{RequiredSchemaVersion() + 1, false, "database_newer_than_binary"},
+		{coreBaselineVersion - 1, false, "database_older_than_baseline"},
 		{-1, false, "invalid_core_version"},
 	} {
 		_, err = s.db.ExecContext(ctx, s.bind("UPDATE schema_migrations SET version=?,dirty=?"), test.version, test.dirty)

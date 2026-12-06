@@ -21,6 +21,8 @@ func TestMigrateRejectsNonpositiveStatementTimeout(t *testing.T) {
 	}
 }
 
+// The squashed baseline is the first core migration; later migrations follow it without gaps and
+// each has a down script. The baseline has none: nothing exists below it.
 func TestCoreMigrationVersions(t *testing.T) {
 	for _, engine := range []Engine{PostgreSQL, MySQL, MariaDB} {
 		t.Run(string(engine), func(t *testing.T) {
@@ -30,7 +32,7 @@ func TestCoreMigrationVersions(t *testing.T) {
 			}
 			defer source.Close()
 			version, err := source.First()
-			for want := uint(1); want <= coreSchemaVersion; want++ {
+			for want := uint(coreBaselineVersion); want <= coreSchemaVersion; want++ {
 				if err != nil || version != want {
 					t.Fatalf("version %d: got %d, %v", want, version, err)
 				}
@@ -39,11 +41,13 @@ func TestCoreMigrationVersions(t *testing.T) {
 					t.Fatal(err)
 				}
 				up.Close()
-				down, _, err := source.ReadDown(version)
-				if err != nil {
-					t.Fatal(err)
+				if version > coreBaselineVersion {
+					down, _, err := source.ReadDown(version)
+					if err != nil {
+						t.Fatal(err)
+					}
+					down.Close()
 				}
-				down.Close()
 				version, err = source.Next(version)
 				if want == coreSchemaVersion && err == nil {
 					t.Fatal("unexpected migration beyond required version")
@@ -90,12 +94,23 @@ func TestMigrateFutureVersionDoesNotWrite(t *testing.T) {
 	if err := migrationVersionAllowed(coreSchemaVersion, true); err == nil {
 		t.Fatal("preflight accepted dirty schema")
 	}
-	if err := migrationVersionAllowed(coreSchemaVersion-1, false); err != nil {
-		t.Fatalf("preflight rejected upgrade: %v", err)
+	if err := migrationVersionAllowed(0, false); err != nil {
+		t.Fatalf("preflight rejected an empty database: %v", err)
+	}
+	var old errPreBaselineSchema
+	if err := migrationVersionAllowed(coreBaselineVersion-1, false); !errors.As(err, &old) {
+		t.Fatalf("preflight accepted a schema older than the baseline: %v", err)
+	}
+	if err := migrationVersionAllowed(coreBaselineVersion, false); err != nil {
+		t.Fatalf("preflight rejected the baseline: %v", err)
 	}
 }
 
+// MySQL and MariaDB commit each DDL statement on its own, so a migration after the baseline holds one
+// statement and cannot fail half applied. The baseline creates an empty schema and runs statement by
+// statement.
 func TestMySQLMigrationsHaveOneStatement(t *testing.T) {
+	baseline := fmt.Sprintf("%06d_baseline.up.sql", coreBaselineVersion)
 	for _, family := range []string{"mysql", "mariadb"} {
 		files, err := coreMigrations.ReadDir("migrations/" + family)
 		if err != nil {
@@ -106,10 +121,25 @@ func TestMySQLMigrationsHaveOneStatement(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if strings.Count(string(body), ";") != 1 || !strings.HasSuffix(strings.TrimSpace(string(body)), ";") {
+			statements := splitMigrationStatements(string(body))
+			if file.Name() == baseline {
+				if len(statements) < 100 || statements[0] != "SET FOREIGN_KEY_CHECKS=0;" {
+					t.Errorf("%s/%s does not read as the baseline: %d statements", family, file.Name(), len(statements))
+				}
+				continue
+			}
+			if len(statements) != 1 || !strings.HasSuffix(statements[0], ";") {
 				t.Errorf("%s/%s must contain exactly one statement", family, file.Name())
 			}
 		}
+	}
+}
+
+func TestSplitMigrationStatements(t *testing.T) {
+	got := splitMigrationStatements("-- heading\r\n\r\nCREATE TABLE a (\n  b TEXT -- a; note\n);\n-- between\nINSERT INTO a VALUES ('x;y');\nSELECT 1")
+	want := []string{"CREATE TABLE a (\n  b TEXT -- a; note\n);", "INSERT INTO a VALUES ('x;y');", "SELECT 1"}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }
 

@@ -22,42 +22,6 @@ func TestMailContract(t *testing.T) {
 	t.Cleanup(func() { _ = second.Close() })
 	in := MailIntent{SiteID: site, Key: "fixture-1", From: "sender@example.test", To: "recipient@example.test",
 		Subject: "Mail fixture", Body: "Message contents", Locale: "en", Template: "1", Action: "fixture"}
-	migrateUpgradeFixture(t, ctx, engine, dsn, 115)
-	historical := in
-	historical.Key = "fixture-before-connection-key"
-	legacy, err := store.EnqueueMail(ctx, historical)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Seed an already-due retry from the predecessor. An earlier attempt and
-	// its backoff both elapsed before this migration started.
-	firstAttempt := legacy.CreatedAt.Add(-time.Hour)
-	if _, err = store.db.ExecContext(ctx, store.bind(`INSERT INTO mail_attempts(site_id,mail_id,attempt,started_at,finished_at,outcome,outcome_code)
-		VALUES (?,?,1,?,?,'transient','smtp_451')`), store.id(site), store.id(legacy.ID), firstAttempt, firstAttempt); err != nil {
-		t.Fatal(err)
-	}
-	if _, err = store.db.ExecContext(ctx, store.bind("UPDATE mail_intents SET attempts=1,created_at=?,available_at=? WHERE site_id=? AND mail_id=?"),
-		firstAttempt, firstAttempt.Add(15*time.Second), store.id(site), store.id(legacy.ID)); err != nil {
-		t.Fatal(err)
-	}
-	if err = Migrate(ctx, engine, dsn); err != nil {
-		t.Fatal(err)
-	}
-	_, historicalAttempts, err := store.MailStatus(ctx, site, legacy.ID)
-	if err != nil || len(historicalAttempts) != 1 || historicalAttempts[0].ConnectionKey != "" || historicalAttempts[0].Code != "smtp_451" {
-		t.Fatalf("historical attempts after upgrade = %+v, %v", historicalAttempts, err)
-	}
-	legacyClaim, err := store.ClaimMail(ctx, site, legacy.ID)
-	if err != nil || legacyClaim.State != "leased" || legacyClaim.ConnectionKey != "" {
-		t.Fatalf("legacy claim = %+v, %v", legacyClaim.MailStatus, err)
-	}
-	if _, err = store.FinishMail(ctx, legacyClaim, "failed", "smtp_550"); err != nil {
-		t.Fatal(err)
-	}
-	_, legacyAttempts, err := store.MailStatus(ctx, site, legacy.ID)
-	if err != nil || len(legacyAttempts) != 2 || legacyAttempts[0].ConnectionKey != "" {
-		t.Fatalf("legacy history = %+v, %v", legacyAttempts, err)
-	}
 	assertJSONKey := func(value any, want bool) {
 		t.Helper()
 		raw, err := json.Marshal(value)
@@ -65,7 +29,6 @@ func TestMailContract(t *testing.T) {
 			t.Fatalf("unexpected connection_key visibility (want %v): %v", want, err)
 		}
 	}
-	assertJSONKey(legacyAttempts[0], false)
 
 	first, err := store.EnqueueMail(ctx, in)
 	if err != nil || first.State != "queued" {
@@ -176,44 +139,6 @@ func TestMailContract(t *testing.T) {
 	if err = store.db.QueryRowContext(ctx, store.bind("SELECT recipient,message_body FROM mail_intents WHERE site_id=? AND mail_id=?"),
 		store.id(site), store.id(first.ID)).Scan(&recipient, &body); err != nil || recipient != "" || body != "" {
 		t.Fatalf("accepted payload was retained, err %v", err)
-	}
-
-	source, err := newCoreMigrationSource(engine)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer source.Close()
-	pool, err := openPool(engine, dsn, true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer pool.Close()
-	driver, err := newCoreMigrationDriver(ctx, pool, engine, DefaultMigrationStatementTimeout)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer driver.Close()
-	// Run the compatibility barrier without moving the journal on failure.
-	for _, check := range []struct {
-		version uint
-		reason  string
-	}{
-		{118, "retained mail reconciliations require a verified pre-update backup"},
-		{116, "retained SMTP connection aliases require a verified pre-update backup"},
-	} {
-		down, _, err := source.ReadDown(check.version)
-		if err != nil {
-			t.Fatal(err)
-		}
-		err = driver.Run(down)
-		down.Close()
-		if err == nil || !strings.Contains(err.Error(), check.reason) {
-			t.Fatalf("schema downgrade %d failed to guard retained mail: %v", check.version, err)
-		}
-	}
-	_, preserved, err := store.MailStatus(ctx, site, first.ID)
-	if err != nil || len(preserved) != 3 || preserved[0].ConnectionKey != "primary" {
-		t.Fatalf("guarded downgrade changed attempt history: %+v, %v", preserved, err)
 	}
 }
 

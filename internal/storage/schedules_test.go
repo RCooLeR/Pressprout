@@ -157,15 +157,9 @@ func TestScheduleContract(t *testing.T) {
 	if err != nil || republished.Generation != 2 || laterEventID == uuid.Nil || laterEventID == eventID {
 		t.Fatalf("later publication %+v returned event %v, err %v", republished, laterEventID, err)
 	}
-	// At the predecessor schema the same durable schedule and outbox rows
-	// exist without the lookup index. Run only the migrator at that version.
-	migrateUpgradeFixture(t, ctx, engine, dsn, 119)
-	if err = Migrate(ctx, engine, dsn); err != nil {
-		t.Fatal(err)
-	}
 	completed, err := second.PublicationSchedule(ctx, contractSite, contractContent)
 	if err != nil || completed.State != "completed" || completed.PublicationEventID == nil || *completed.PublicationEventID != eventID {
-		t.Fatalf("upgraded schedule %+v did not resolve historical event %v, err %v", completed, eventID, err)
+		t.Fatalf("completed schedule %+v did not resolve historical event %v, err %v", completed, eventID, err)
 	}
 	duplicateID := uuid.New()
 	insertEventCopy := store.bind(`INSERT INTO outbox (event_id,event_name,event_version,site_id,content_id,revision,publication_generation,payload,created_at)

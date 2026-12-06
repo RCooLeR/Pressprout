@@ -287,10 +287,6 @@ func TestAnalyticsOperationsContract(t *testing.T) {
 	must(s.VerifyPersonalKeys(ctx))
 	must(s.RevokeAgentConnection(ctx, reader, oauth.id))
 	denied(s.FenceOperationRelease(ctx, release))
-	// Shared schema downgrade guards refuse persisted exact policies.
-	for _, migration := range []string{"000297_personal_key_exact_event_operations", "000298_personal_key_operation_event_actions"} {
-		checkGuardedDowngrade(t, s, migration, "verified pre-update backup")
-	}
 	// A connection without the analytics scope never gets analytics operations,
 	// even for an administrator whose role holds them.
 	unscoped, err := approveAnalyticsAgent(t, ctx, s, admin, config, []string{"content"})

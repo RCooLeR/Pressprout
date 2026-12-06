@@ -2,8 +2,6 @@ package storage
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -12,88 +10,9 @@ import (
 	"github.com/google/uuid"
 )
 
-func TestStorageSearchProjectionPopulated(t *testing.T) {
-	ctx, s, engine, dsn := openUpgradeFixture(t)
-	const fixtureSchemaVersion = 77
-	migrateUpgradeFixture(t, ctx, engine, dsn, fixtureSchemaVersion)
-	site, actor, host := upgradeID(t), upgradeID(t), upgradeID(t)
-	number, group, year := upgradeID(t), upgradeID(t), upgradeID(t)
-	def := TypeDefinition{SiteID: site, TypeID: upgradeID(t), Namespace: "scale", Key: "backfill", Label: "Backfill search",
-		Fields: []FieldDefinition{
-			{ID: number, Key: "number", Kind: "integer", Filterable: true},
-			{ID: group, Key: "rows", Kind: "container", Layout: "repeater"},
-			{ID: year, ParentID: group, Key: "year", Kind: "integer", Filterable: true},
-		}}
-	definition, err := json.Marshal(def.Fields)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := s.db.ExecContext(ctx, s.bind(`INSERT INTO content_types
-		(type_id,site_id,namespace,api_key,label,active_schema_version,provisioning_state) VALUES(?,?,?,?,?,1,'active')`),
-		s.id(def.TypeID), s.id(site), def.Namespace, def.Key, def.Label); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := s.db.ExecContext(ctx, s.bind("INSERT INTO schema_versions(type_id,schema_version,definition) VALUES(?,1,?)"),
-		s.id(def.TypeID), string(definition)); err != nil {
-		t.Fatal(err)
-	}
-	const items = 1000
-	first, revisions, _ := scaleLoadType(t, ctx, s, def, items, 0, actor, host, number, group, year, fixtureSchemaVersion)
-	migrateUpgradeFixture(t, ctx, engine, dsn, coreSchemaVersion)
-	// This synthetic installation already has canonical shared revisions.
-	if _, err := s.db.ExecContext(ctx, s.bind("INSERT INTO storage_upgrades(upgrade_key,completed_at) VALUES (?,?)"), hybridUpgradeKey, time.Now().UTC()); err != nil {
-		t.Fatal(err)
-	}
-	stop := errors.New("interrupt committed search batch")
-	s.provisionHook = func(point string) error {
-		if point == "search-upgrade.batch" {
-			return stop
-		}
-		return nil
-	}
-	err = s.UpgradeSearch(ctx)
-	s.provisionHook = nil
-	if !errors.Is(err, stop) {
-		t.Fatalf("search backfill interruption: %v", err)
-	}
-	restoredScaleCount(t, ctx, s, "SELECT COUNT(*) FROM content_search_documents WHERE scope='draft'", searchUpgradeBatch)
-	if err = s.CheckSchema(ctx); err == nil {
-		t.Fatal("partial search projection became ready")
-	}
-
-	// Simulate a selection changing after interruption. Resumption must use the
-	// new selection and keep the older publication independently visible.
-	original, err := s.GetRevision(ctx, first, def.TypeID, 1)
-	if err != nil {
-		t.Fatal(err)
-	}
-	const latest = "Newsearchselection"
-	edit, err := s.SaveDraft(ctx, SaveDraftInput{ContentID: first, TypeID: def.TypeID, EditorID: actor,
-		ExpectedVersion: 1, Title: latest, Body: []byte(`[]`), Values: original.Values})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = s.UpgradeSearch(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if err = s.UpgradeSearch(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if err = s.backfillImageIndexPolicy(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if err = s.CheckSchema(ctx); err != nil {
-		t.Fatal(err)
-	}
-	checkSearchUpgradeSelections(t, ctx, s, items, items-items/10)
-	restoredScaleCount(t, ctx, s, "SELECT COUNT(*) FROM article_revisions", revisions+1)
-	drafts, err := s.SearchEditorial(ctx, EditorialScope{SiteID: site, Locale: "en", ContentID: first}, uuid.Nil, 2, latest)
-	if err != nil || len(drafts) != 1 || drafts[0].DraftRevision != edit.Revision {
-		t.Fatalf("backfill lost a newer draft selection: rows=%d error=%v", len(drafts), err)
-	}
-	restoredScaleCount(t, ctx, s, "SELECT COUNT(*) FROM content_search_documents WHERE content_id=? AND scope='public' AND revision=1 AND publication_generation=1", 1, s.id(first))
-	t.Logf("search_backfill engine=%s localized_items=%d first_batch=%d drafts=%d public=%d immutable_revisions=%d", engine, items, searchUpgradeBatch, items, items-items/10, revisions+1)
-
+func TestStorageSearchProjectionContract(t *testing.T) {
+	ctx, s, _, _ := contractStore(t, false)
+	site, actor, host := uuid.New(), uuid.New(), uuid.New()
 	t.Run("long one word edit", func(t *testing.T) {
 		testLongSearchProjection(t, ctx, s, site, actor, host)
 	})
@@ -104,7 +23,7 @@ func TestStorageSearchProjectionPopulated(t *testing.T) {
 
 func testLongSearchProjection(t *testing.T, ctx context.Context, s *Store, site, actor, host uuid.UUID) {
 	t.Helper()
-	typeID := upgradeID(t)
+	typeID := uuid.New()
 	if err := s.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: typeID, Namespace: "scale", Key: "long-search", Label: "Long search"}); err != nil {
 		t.Fatal(err)
 	}

@@ -47,6 +47,8 @@ func (s *Store) InspectCoreUpgrade(ctx context.Context) (CoreUpgradePlan, error)
 		plan.Status, plan.Reason = "blocked", "invalid_core_version"
 	case version > int64(coreSchemaVersion):
 		plan.Status, plan.Reason = "blocked", "database_newer_than_binary"
+	case version > 0 && version < int64(coreBaselineVersion):
+		plan.Status, plan.Reason = "blocked", "database_older_than_baseline"
 	case dirty:
 		plan.Status, plan.Reason = "blocked", "dirty_core_journal"
 	case version < int64(coreSchemaVersion):
@@ -76,7 +78,8 @@ func coreUpgradeSteps(engine Engine, after int64) ([]CoreUpgradeStep, error) {
 		return nil, errors.New("cannot read embedded core migration inventory")
 	}
 	steps := []CoreUpgradeStep{}
-	expected := 1
+	// The squashed baseline is the first migration; later ones follow it without gaps.
+	expected := coreBaselineVersion
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".up.sql") {
 			continue
@@ -123,7 +126,6 @@ type ModuleUpgradeStep struct {
 
 // InspectModuleUpgrade uses SELECT/catalog reads only. Unlike registration it
 // takes no write transaction or provisioning lock and cannot approve a later run.
-// Call only when the source contains the module-state contract (schema 82+).
 func (s *Store) InspectModuleUpgrade(ctx context.Context, registry *extension.Registry) ([]ModuleUpgradePlan, error) {
 	if registry == nil {
 		return nil, ErrInvalid

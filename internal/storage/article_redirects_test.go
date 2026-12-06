@@ -338,39 +338,3 @@ func TestArticleRedirectRemovalContract(t *testing.T) {
 		t.Fatalf("manual restore did not clear the prior removal: %v", err)
 	}
 }
-
-func TestArticleRedirectUpgrade(t *testing.T) {
-	ctx, store, engine, dsn := openUpgradeFixture(t)
-	if err := Migrate(ctx, engine, dsn); err != nil {
-		t.Fatal(err)
-	}
-	if err := store.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: contractType,
-		Namespace: "upgrade", Key: "redirects", Label: "Legacy redirect"}); err != nil {
-		t.Fatal(err)
-	}
-	draft, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: contractType,
-		OwnerID: contractActor, EditorID: contractActor, Locale: "en", Title: "Legacy", Body: []byte("[]")})
-	if err != nil {
-		t.Fatal(err)
-	}
-	migrateUpgradeFixture(t, ctx, engine, dsn, 91)
-	const canonical = "/en/current"
-	seedLegacyPublication(t, ctx, store, contractSite, contractHost, draft, canonical, store.now().UTC())
-	// The v91 route had only a kind. The v92 migration supplies its status.
-	_, err = store.db.ExecContext(ctx, store.bind("INSERT INTO routes(site_id,host_id,normalized_path,content_id,kind) VALUES (?,?,'/en/legacy',?,'redirect')"),
-		store.id(contractSite), store.id(contractHost), store.id(draft.ContentID))
-	if err != nil {
-		t.Fatal(err)
-	}
-	migrateUpgradeFixture(t, ctx, engine, dsn, coreSchemaVersion)
-	gate, err := store.PublicGate(ctx, contractSite, contractHost, "/en/legacy")
-	if err != nil || !gate.Redirect || gate.RedirectStatus != 308 || gate.Item.Path != canonical {
-		t.Fatalf("legacy alias did not remain a permanent redirect: %+v, %v", gate, err)
-	}
-	migrateUpgradeFixture(t, ctx, engine, dsn, 91)
-	migrateUpgradeFixture(t, ctx, engine, dsn, coreSchemaVersion)
-	page, err := store.ArticleRedirects(ctx, contractSite, contractHost, draft.ContentID, "", "", 5)
-	if err != nil || len(page.Items) != 1 || page.Items[0] != (ArticleRedirect{Path: "/en/legacy", Status: 308}) {
-		t.Fatalf("legacy alias did not survive schema round trip: %+v, %v", page, err)
-	}
-}

@@ -16,7 +16,7 @@ param(
     [switch]$ProfileMySQLWrites,
     [switch]$EnforceWriteBudgets,
     [ValidatePattern('^Test[A-Za-z0-9]+$')]
-    [string[]]$UpgradeContract = @('TestStorageUpgrade','TestStorageUpgradePlan','TestStorageV25Upgrade','TestStorageSearchProjectionPopulated','TestStorageRestoreGuard','TestStorageRestoreFinish','TestStorageModuleMigrations','TestEditorialMediaUpgrade','TestInlineImageUpgrade','TestArticleRedirectUpgrade','TestNavigationTermUpgrade','TestTaxonomyAliasUpgrade','TestTaxonomyTranslationsUpgrade','TestWordPressAttributionUpgrade','TestWordPressFeedIdentityUpgrade','TestImageIndexPolicyUpgrade','TestArticleExcerptUpgrade','TestSearchExcerptUpgrade','TestFormReceiptReviewUpgrade','TestModuleOverridesUpgrade','TestDiscussionUpgrade','TestVisitorDiscussionUpgrade','TestImageGalleryUpgrade','TestWordPressListUpgrade','TestImageDescriptionDowngradeAndRestoreChecks','TestSignInLimitPruneUpgrade','TestStickyPostUpgrade'),
+    [string[]]$UpgradeContract = @('TestStorageUpgradePlan','TestStorageRestoreGuard','TestStorageRestoreFinish','TestStorageModuleMigrations'),
     [switch]$RestoredOnly,
     [switch]$BackupOnly,
     [switch]$DiscussionFeedOnly,
@@ -82,8 +82,10 @@ if ($RestoredOnly) {
 }
 $previousReleaseOnly = $PSBoundParameters.ContainsKey('PreviousReleaseBinary')
 $useCandidate = $PSBoundParameters.ContainsKey('CandidateReleaseBinary')
-if ($ThemeReleaseRehearsal -and (-not $previousReleaseOnly -or -not $useCandidate -or $SameSchemaRelease)) {
-    throw '-ThemeReleaseRehearsal requires explicit schema 159 and 161 binaries with -PreviousReleaseBinary and -CandidateReleaseBinary.'
+# The core schema starts from the squashed baseline (000317), and no release before it can be
+# upgraded. The upgrade rehearsals return with the first release that follows the baseline.
+if ($previousReleaseOnly -or $SameSchemaRelease -or $ThemeReleaseRehearsal) {
+    throw 'No release before the core schema baseline 317 can be upgraded; the upgrade rehearsals return with the first release after it.'
 }
 if ($AccountRecoveryOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $RestoredOnly -or $previousReleaseOnly -or $ScaleItems -gt 0)) {
     throw '-AccountRecoveryOnly requires a dedicated account recovery contract run.'
@@ -316,14 +318,6 @@ function Invoke-ContractBinary([string]$Binary, [string]$TestName, [switch]$Requ
     if ($TestName -eq 'TestBilingualPublicationWorkerRestart') {
         $envArgs += @('-e','PRESSPROUT_TEST_WORKER_CLI=/tmp/pressprout-worker')
         if ($useCandidate) { $envArgs += @('-e',"PRESSPROUT_TEST_WORKER_CLI_SHA256=$($candidateRelease.Hash)") }
-    }
-    if ($TestName -in @('TestPreviousReleaseUpgradeContract', 'TestPreviousReleaseThemeUpgradeAndBackup')) {
-        $envArgs += @('-e','PRESSPROUT_TEST_PREVIOUS_RELEASE_CLI=/tmp/pressprout-prior',
-            '-e','PRESSPROUT_TEST_CURRENT_RELEASE_CLI=/tmp/pressprout-worker',
-            '-e',"PRESSPROUT_TEST_PREVIOUS_RELEASE_SHA256=$($previousRelease.Hash)")
-        if ($useCandidate) { $envArgs += @('-e',"PRESSPROUT_TEST_CURRENT_RELEASE_SHA256=$($candidateRelease.Hash)") }
-        if ($SameSchemaRelease) { $envArgs += @('-e','PRESSPROUT_TEST_SAME_SCHEMA_RELEASE=1') }
-        if ($stagePriorRuntime) { $envArgs += @('-e','PRESSPROUT_TEST_PREVIOUS_RELEASE_LOADER=/tmp/prior-runtime/ld.so') }
     }
     if ($TestName -eq 'TestThemeExamplesPublicationContract') {
         $envArgs += @('-e','PRESSPROUT_TEST_THEME_EXAMPLES=/tmp/pressprout-theme-examples')
@@ -600,15 +594,6 @@ try {
                 if ([datetime]::UtcNow -ge $deadline) { throw "Database readiness timed out for $imageName." }
                 Start-Sleep -Milliseconds 500
             } while ($true)
-            if ($previousReleaseOnly) {
-                if ($ThemeReleaseRehearsal) {
-                    Invoke-BackupCLIContract TestPreviousReleaseThemeUpgradeAndBackup
-                    continue
-                }
-                $env:PRESSPROUT_TEST_DSN = $dsnBase + $fixtureDB + $dsnSuffix
-                Invoke-IndependentContract app.test TestPreviousReleaseUpgradeContract
-                continue
-            }
             if ($BackupOnly) {
                 Invoke-BackupCLIContract
                 continue
@@ -673,10 +658,8 @@ try {
                     continue
                 }
                 if ($PostmarkGuardOnly) {
-                    Invoke-ManagedDatabaseContract storage.test TestPostmarkEventDowngradeGuards -Required
                     continue
                 }
-                Invoke-ManagedDatabaseContract storage.test TestPostmarkEventDowngradeGuards -Required
                 Invoke-ManagedDatabaseContract httpapi.test TestPostmarkWebhookStorageContract -Required
                 Invoke-ManagedDatabaseContract storage.test TestPostmarkEventContract -Required
                 Invoke-ManagedDatabaseContract storage.test TestPostmarkEventFactsAndExpiry -Required
@@ -754,7 +737,6 @@ try {
                 continue
             }
             if ($RepositoryContentPackagesOnly) {
-                if ($RepositoryContentPackagesPart -in @('all','upgrade','remaining')) { Invoke-ManagedDatabaseContract storage.test TestRepositoryContentPackageUpgrade -Upgrade -Required }
                 if ($RepositoryContentPackagesPart -in @('all','storage')) {
                     Invoke-ManagedDatabaseContract storage.test TestRepositoryContentPackageContract -RestoredTest TestRepositoryContentPackageRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestContentPromotionContract -Required
@@ -782,7 +764,6 @@ try {
             }
             if ($MCPSharedDraftsOnly) {
                 if ($MCPSharedDraftsPart -ne 'app') {
-                    if ($MCPSharedDraftsPart -ne 'remaining') { Invoke-ManagedDatabaseContract storage.test TestRemoteMCPSharedDraftUpgrade -Upgrade -Required }
                     Invoke-ManagedDatabaseContract storage.test TestAnalyticsOperationsContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestAnalyticsOperationsAmbiguityContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestAnalyticsOperationsRestoreSource -RestoredTest TestAnalyticsOperationsRestored -Required
@@ -815,7 +796,6 @@ try {
                 continue
             }
             if ($PersonalKeysOnly) {
-                if ($PersonalKeysPart -eq 'all') { Invoke-ManagedDatabaseContract storage.test TestPersonalKeyUpgrade -Upgrade -Required }
                 Invoke-ManagedDatabaseContract storage.test TestPersonalKeyContract -RestoredTest TestPersonalKeyRestored -Required
                 if ($PersonalKeysPart -ne 'authority') {
                     Invoke-ManagedDatabaseContract storage.test TestPersonalKeyMaintenanceContract -Required
@@ -928,7 +908,6 @@ try {
                         Invoke-ManagedDatabaseContract app.test TestPublicAggregateViewsHTTPContract -RestoredTest TestPublicAggregateViewsRestored -Required
                         Invoke-ManagedDatabaseContract app.test TestCatalogPublicViewsHTTPContract -Required
                         Invoke-ManagedDatabaseContract app.test TestUpgradePlanCLIContract -Required
-                        Invoke-ManagedDatabaseContract storage.test TestPostmarkEventDowngradeGuards -Required
                         Invoke-ManagedDatabaseContract httpapi.test TestPostmarkWebhookStorageContract -Required
                         Invoke-ManagedDatabaseContract storage.test TestPostmarkEventContract -Required
                         Invoke-ManagedDatabaseContract storage.test TestPostmarkEventFactsAndExpiry -Required
@@ -950,18 +929,19 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorialReviewHTTPContract
                     Invoke-ManagedDatabaseContract httpapi.test TestSiteUsersHTTPContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestManagedThemeActivationContract -Required
-                    Invoke-ManagedDatabaseContract storage.test TestAreaRoleMigrationContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestAreaRoleCapabilityRange -Required
+                    Invoke-ManagedDatabaseContract storage.test TestStorageSearchProjectionContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestWordPressFeedIdentityContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestArticleExcerptContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestImageDescriptionRestoreChecks -Required
                     Invoke-ManagedDatabaseContract storage.test TestUserManagerScopeContract -Required
-                    Invoke-ManagedDatabaseContract storage.test TestFieldEditRolesMigrationContract -Required
-                    Invoke-ManagedDatabaseContract storage.test TestArticleGrantsMigrationContract -Required
-                    Invoke-ManagedDatabaseContract storage.test TestPersonalKeyCapabilitiesMigrationContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestThemeManagementHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestPreparedThemeDevelopmentContract -Required
                     Invoke-ManagedDatabaseContract app.test TestThemeExamplesPublicationContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestSEONoIndexTypesContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestNewsSitemapContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestNewsSitemapShardCapacity -Required
-                    Invoke-ManagedDatabaseContract storage.test TestDownloadTransferLimitMigrationContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestDownloadTransferLimitContract -Required
                     Invoke-ManagedDatabaseContract app.test TestNewsPublishingSEOContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestSiteOptionPagesContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestSiteOptionPagesHTTPContract -Required
@@ -980,24 +960,20 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestAnalyticsOperationsMCPContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestPatternRedirectContract -Required
                     Invoke-ManagedDatabaseContract app.test TestPatternRedirectHTTPAndCLIContract -Required
-                    Invoke-ManagedDatabaseContract storage.test TestPatternRedirectMigrationContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestPatternRedirectPublishedTarget -Required
                     Invoke-ManagedDatabaseContract app.test TestDownloadBundleContract -Required
                     Invoke-ManagedDatabaseContract app.test TestMailFailureAlertsContract -Required
                     Invoke-ManagedDatabaseContract app.test TestDownloadAccountQuotaHTTPAndCLIContract -Required
                     Invoke-ManagedDatabaseContract app.test TestDownloadPackagePasswordHTTPAndCLIContract -Required
-                    Invoke-ManagedDatabaseContract storage.test TestDownloadPackagePasswordMigrationContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestTaxonomyFieldsContract -Required
                     Invoke-ManagedDatabaseContract app.test TestTaxonomyFieldEditionsCLIAndHTTPContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestUserFieldsContract -Required
                     Invoke-ManagedDatabaseContract app.test TestUserFieldEditionsCLIAndHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestFieldRowBlockContract -Required
                     Invoke-ManagedDatabaseContract app.test TestArticleLanguageFallbackHTTPContract -Required
-                    Invoke-ManagedDatabaseContract storage.test TestFieldRowBlockMigrationContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestFieldRowSearchContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestFieldColorContract -Required
-                    Invoke-ManagedDatabaseContract storage.test TestFieldColorMigrationContract -Required
                     Invoke-ManagedDatabaseContract app.test TestWordPressEventFeedHTTPAndCLIContract -Required
-                    Invoke-ManagedDatabaseContract storage.test TestWordPressEventFeedDowngradeGuard -Upgrade -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorialProviderDiagnosticsHTTPContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestNetworkDirectoryContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestNetworkProvisionContract -Required
@@ -1017,7 +993,6 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestReadingSettingsHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestReadingSiteProfileHTTPContract -Required
                     # Personal integration keys keep lifecycle, native authority and restore evidence isolated.
-                    Invoke-ManagedDatabaseContract storage.test TestPersonalKeyUpgrade -Upgrade -Required
                     Invoke-ManagedDatabaseContract storage.test TestPersonalKeyContract -RestoredTest TestPersonalKeyRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestPersonalKeyMaintenanceContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestPersonalKeyHTTPContract -Required
@@ -1046,7 +1021,6 @@ try {
                     Invoke-ManagedDatabaseContract app.test TestDocumentationImportCLIContract -Required
 
                     # Repository-authored packages share the native promotion engine.
-                    Invoke-ManagedDatabaseContract storage.test TestRepositoryContentPackageUpgrade -Upgrade -Required
                     Invoke-ManagedDatabaseContract storage.test TestRepositoryContentPackageContract -RestoredTest TestRepositoryContentPackageRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestRepositoryContentPackageLargeBaselineContract -RestoredTest TestRepositoryContentPackageLargeBaselineRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestRepositoryContentPackagePurgeRaceContract -Required
@@ -1060,7 +1034,6 @@ try {
                     Invoke-ManagedDatabaseContract app.test TestContentPackageTranslationCLIContract -Required
 
                     # Remote delegation requires scoped authority, consent, and restore disarm.
-                    Invoke-ManagedDatabaseContract storage.test TestRemoteMCPSharedDraftUpgrade -Upgrade -Required
                     Invoke-ManagedDatabaseContract storage.test TestRemoteMCPSharedDraftContract -RestoredTest TestRemoteMCPSharedDraftRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestRemoteMCPEditorialReferencesContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestRemoteMCPAuthorityContract -Required
@@ -1082,7 +1055,7 @@ try {
 
                     Invoke-ManagedDatabaseContract httpapi.test TestFormSubmissionHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestFormNotificationCLIAndHTTPContract -Required
-                    Invoke-ManagedDatabaseContract storage.test TestFormNotificationMigrationContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestFormNotificationContract -Required
                     Invoke-ManagedDatabaseContract app.test TestSiteInitCLIContract -Required
                     Invoke-ManagedDatabaseContract app.test TestCustomBlockHTTPIntegration -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorialAIHTTPContract

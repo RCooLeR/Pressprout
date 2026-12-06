@@ -77,7 +77,7 @@ func (s *Store) readPersonalKey(ctx context.Context, q revisionReader, site, id 
 func (r personalKeyRecord) validStored() error {
 	m := r.metadata
 	bits := r.policy.capabilities
-	// A retired key from before schema 316 has no capabilities.
+	// Only a revoked key may hold no capabilities.
 	if m.ID == uuid.Nil || m.OwnerID == uuid.Nil || m.Version < 1 || m.Version > PersonalKeyMaxVersion || r.credentialVersion < 1 || r.policyVersion != PersonalKeyPolicyVersion ||
 		bits < 0 || bits&^areaCapabilities != 0 || bits == 0 && m.RevokedAt == nil {
 		return ErrInvalid

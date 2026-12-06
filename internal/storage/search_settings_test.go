@@ -38,13 +38,11 @@ func TestSearchSettingsContract(t *testing.T) {
 		}
 	}
 	// An installation with no saved choice keeps its existing runtime behavior.
-	migrateUpgradeFixture(t, ctx, engine, dsn, 262)
-	must(Migrate(ctx, engine, dsn))
 	site, host := contractSite, contractHost
 	initial, err := store.SearchSettings(ctx, site, host)
 	must(err)
 	if initial != (SearchSettings{Mode: "runtime"}) {
-		t.Fatalf("upgrade changed runtime policy: %+v", initial)
+		t.Fatalf("default search policy is not runtime: %+v", initial)
 	}
 	profile := strings.Repeat("a", 64)
 	want := SearchSettings{Mode: "hybrid", ProfileID: profile}
@@ -102,21 +100,6 @@ func TestSearchSettingsContract(t *testing.T) {
 	// Leave a known pinned choice for native dump/restore verification.
 	_, err = store.SaveSearchSettings(ctx, site, host, 2, want)
 	must(err)
-	must(store.VerifySearchSettings(ctx))
-	family := "mysql"
-	if engine == PostgreSQL {
-		family = "postgres"
-	}
-	statement, err := coreMigrations.ReadFile("migrations/" + family + "/000263_search_settings.down.sql")
-	must(err)
-	if engine == PostgreSQL {
-		_, err = store.db.ExecContext(ctx, string(statement))
-	} else {
-		err = (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(strings.NewReader(string(statement)))
-	}
-	if err == nil || !strings.Contains(err.Error(), "retained search settings require a verified pre-update backup") {
-		t.Fatalf("populated downgrade was not guarded: %v", err)
-	}
 	must(store.VerifySearchSettings(ctx))
 }
 

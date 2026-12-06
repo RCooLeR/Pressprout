@@ -3,35 +3,12 @@ package storage
 import (
 	"database/sql"
 	"errors"
-	"io"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 )
-
-func TestRoleMigrationPreservesEngineBuiltinCheck(t *testing.T) {
-	for _, variant := range []struct {
-		engine Engine
-		change string
-	}{{MySQL, "DROP CONSTRAINT site_users_chk_2"}, {MariaDB, "MODIFY COLUMN role VARCHAR(16) NULL CHECK"}} {
-		source, err := newCoreMigrationSource(variant.engine)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer source.Close()
-		file, _, err := source.ReadUp(65)
-		if err != nil {
-			t.Fatal(err)
-		}
-		body, err := io.ReadAll(file)
-		file.Close()
-		if err != nil || !strings.Contains(string(body), variant.change) || !strings.Contains(string(body), "site_users_distinct_roles") {
-			t.Fatalf("%s did not preserve its legacy role check: %v", variant.engine, err)
-		}
-	}
-}
 
 func TestCustomRoleCapabilitiesAreExplicit(t *testing.T) {
 	for _, names := range [][]string{

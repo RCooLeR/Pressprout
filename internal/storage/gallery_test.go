@@ -35,7 +35,7 @@ func TestImageGallerySchemaContract(t *testing.T) {
 }
 
 func TestImageGalleryStorageContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	rows := FieldDefinition{ID: uuid.New(), Key: "rows", Kind: "container", Layout: "repeater", Public: true}
 	gallery := FieldDefinition{ID: uuid.New(), ParentID: rows.ID, Key: "gallery", Kind: "reference", ReferenceEditor: "image", ReferenceList: true, Public: true, MinRows: 1, MaxRows: 2}
 	private := gallery
@@ -159,34 +159,6 @@ func TestImageGalleryStorageContract(t *testing.T) {
 			}
 		} else if !errors.Is(err, ErrMediaReferenceUnavailable) {
 			t.Fatalf("trusted gallery import accepted a foreign or non-image version: %v", err)
-		}
-	}
-	// The compatibility barrier protects retained schemas even when the active
-	// version hides every gallery. Run the down scripts without moving the journal.
-	source, err := newCoreMigrationSource(engine)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer source.Close()
-	pool, err := openPool(engine, dsn, true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer pool.Close()
-	driver, err := newCoreMigrationDriver(ctx, pool, engine, DefaultMigrationStatementTimeout)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer driver.Close()
-	for _, version := range []uint{115, 114} {
-		down, _, err := source.ReadDown(version)
-		if err != nil {
-			t.Fatal(err)
-		}
-		err = driver.Run(down)
-		down.Close()
-		if err == nil || !strings.Contains(err.Error(), "retained image gallery fields require a verified pre-update backup") {
-			t.Fatalf("schema downgrade %d failed to guard retained galleries: %v", version, err)
 		}
 	}
 }

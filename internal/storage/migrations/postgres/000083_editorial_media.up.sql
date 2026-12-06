@@ -1,1 +1,0 @@
-ALTER TABLE private_file_versions ADD COLUMN editorial BOOLEAN NOT NULL DEFAULT FALSE;

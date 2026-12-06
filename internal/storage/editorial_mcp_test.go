@@ -73,17 +73,6 @@ func TestEditorialMCPContract(t *testing.T) {
 	if !first.Active || !first.ExpiresAt.Equal(now.Add(EditorialMCPLifetime)) {
 		t.Fatalf("unexpected connection: %+v", first)
 	}
-	const retainedMessage = "retained editorial MCP connections require a verified pre-update backup"
-	if engine == PostgreSQL {
-		statement, readErr := coreMigrations.ReadFile("migrations/postgres/000153_editorial_mcp_connections.down.sql")
-		must(readErr)
-		_, err = store.db.ExecContext(ctx, string(statement))
-	} else {
-		err = (mysqlMigrationDriver{db: store.db, ctx: ctx}).dropEmptyManagedTable("editorial_mcp_connections", retainedMessage)
-	}
-	if err == nil || !strings.Contains(err.Error(), retainedMessage) {
-		t.Fatalf("populated downgrade guard returned %v", err)
-	}
 	secret, err := base64.RawURLEncoding.Strict().DecodeString(oldToken)
 	must(err)
 	if len(secret) != 32 {

@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
-	"strings"
 	"testing"
 	"time"
 
@@ -13,16 +12,16 @@ import (
 )
 
 func TestWordPressImportSEOFocusContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	t.Run("ownership", func(t *testing.T) {
-		testWordPressImportSEOFocusOwnership(t, ctx, store, engine, dsn)
+		testWordPressImportSEOFocusOwnership(t, ctx, store)
 	})
 	t.Run("concurrent_replacement", func(t *testing.T) {
 		testWordPressImportSEOFocusRace(t, ctx, store)
 	})
 }
 
-func testWordPressImportSEOFocusOwnership(t *testing.T, ctx context.Context, store *Store, engine Engine, dsn string) {
+func testWordPressImportSEOFocusOwnership(t *testing.T, ctx context.Context, store *Store) {
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -47,11 +46,6 @@ func testWordPressImportSEOFocusOwnership(t *testing.T, ctx context.Context, sto
 	manual := SEOFocusGroups{Phrases: []string{"Manual private focus"}}
 	_, err = store.SetArticleSEOFocusGroups(ctx, site, old.ContentID, admin, 0, manual)
 	must(err)
-	// A 179 import checkpoint has no ownership record. The primary focus
-	// row and existing content checkpoint both survive the two migrations.
-	migrateUpgradeFixture(t, ctx, engine, dsn, 180)
-	migrateUpgradeFixture(t, ctx, engine, dsn, 179)
-	must(Migrate(ctx, engine, dsn))
 	check := func(id uuid.UUID, version int64, want SEOFocusGroups) {
 		t.Helper()
 		focus, err := store.ArticleSEOFocus(ctx, site, id, admin)
@@ -77,7 +71,7 @@ func testWordPressImportSEOFocusOwnership(t *testing.T, ctx context.Context, sto
 	source := SEOFocusGroups{Phrases: []string{"Source focus"}, Related: [][]string{{"Related target", "Synonym"}}}
 	input.SEOFocus = &source
 	if _, err := store.ImportWordPressItem(ctx, input); !errors.Is(err, ErrImportEdited) {
-		t.Fatalf("nonempty proposal overwrote a manual v179 focus: %v", err)
+		t.Fatalf("nonempty proposal overwrote a manual focus: %v", err)
 	}
 	freshInput := input
 	freshInput.ExternalID = 30
@@ -133,20 +127,6 @@ func testWordPressImportSEOFocusOwnership(t *testing.T, ctx context.Context, sto
 	}
 	if err := store.VerifyWordPressSEOFocusCheckpoints(ctx); err == nil {
 		t.Fatal("invalid ownership version passed restore verification")
-	}
-	family := "mysql"
-	if engine == PostgreSQL {
-		family = "postgres"
-	}
-	down, err := coreMigrations.ReadFile("migrations/" + family + "/000181_wordpress_import_seo_focus.down.sql")
-	must(err)
-	if engine == PostgreSQL {
-		_, err = store.db.ExecContext(ctx, string(down))
-	} else {
-		err = (mysqlMigrationDriver{db: store.db, ctx: ctx, engine: engine}).Run(strings.NewReader(string(down)))
-	}
-	if err == nil || !strings.Contains(err.Error(), "retained WordPress SEO focus checkpoints") {
-		t.Fatalf("downgrade discarded import ownership: %v", err)
 	}
 }
 

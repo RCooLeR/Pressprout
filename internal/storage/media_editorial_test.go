@@ -192,20 +192,3 @@ func testWordPressAttachmentRegistration(t *testing.T, ctx context.Context, firs
 		}
 	}
 }
-
-func TestEditorialMediaUpgrade(t *testing.T) {
-	ctx, s, engine, dsn := openUpgradeFixture(t)
-	migrateUpgradeFixture(t, ctx, engine, dsn, 82)
-	site := uuid.New()
-	old := registerEditorialTestMedia(t, ctx, s, site, uuid.Nil, "Legacy file", "application/pdf")
-	migrateUpgradeFixture(t, ctx, engine, dsn, coreSchemaVersion)
-	rows, err := s.EditorialMediaSummaries(ctx, site, []uuid.UUID{old.ID}, true)
-	if err != nil || len(rows) != 1 || rows[0].Editorial || rows[0].Name != old.Name ||
-		rows[0].FileID != old.FileID || rows[0].Bytes != old.Size || rows[0].DetectedType != old.ContentType {
-		t.Fatalf("legacy metadata after migration: %v, %v", rows, err)
-	}
-	rows, err = s.EditorialMediaVersions(ctx, site, uuid.Nil, 10, "", "", false)
-	if err != nil || rows == nil || len(rows) != 0 {
-		t.Fatalf("legacy file exposed in picker: %v, %v", rows, err)
-	}
-}

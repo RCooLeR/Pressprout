@@ -10,7 +10,7 @@ import (
 )
 
 func TestAccountErasureContract(t *testing.T) {
-	ctx, store, engine, _ := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	now := time.Unix(1_800_000_000, 765432000).UTC()
 	store.now = func() time.Time { return now }
 	site, typ := uuid.New(), uuid.New()
@@ -35,43 +35,10 @@ func TestAccountErasureContract(t *testing.T) {
 	admin := createUser("erasure-admin", UserGrant{Role: "admin"}, true)
 	scoped := createUser("erasure-scoped-admin", UserGrant{Role: "admin", Locale: "en"}, false)
 	publisher := createUser("erasure-publisher", UserGrant{Role: "publisher", Locale: "en"}, false)
-	family := "mysql"
-	if engine == PostgreSQL {
-		family = "postgres"
-	}
-	run := func(name, direction string) error {
-		t.Helper()
-		statement, err := coreMigrations.ReadFile("migrations/" + family + "/" + name + "." + direction + ".sql")
-		must(err)
-		_, err = store.db.ExecContext(ctx, string(statement))
-		return err
-	}
-	// Schema 146 names the article column that schema 314 drops: step over it.
-	const erasure, grants = "000146_site_user_erasure", "000314_drop_article_grants"
-	migration := func(direction string) error {
-		t.Helper()
-		if direction == "up" {
-			if err := run(erasure, "up"); err != nil {
-				return err
-			}
-			return run(grants, "up")
-		}
-		must(run(grants, "down"))
-		err := run(erasure, "down")
-		if err != nil {
-			must(run(grants, "up"))
-		}
-		return err
-	}
-	// An installation with active accounts can round-trip the schema change.
-	must(migration("down"))
-	prior, err := store.SiteUserCredential(ctx, site, "erasure-publisher")
-	must(err)
-	must(migration("up"))
 	current, err := store.SiteUserCredential(ctx, site, "erasure-publisher")
 	must(err)
-	if current != prior || current.UserID != publisher {
-		t.Fatal("migration changed an active account")
+	if current.UserID != publisher {
+		t.Fatal("credential lookup returned another account")
 	}
 	accountBucket := SignInBucket{Digest: SignInBucketDigest(site, "account", "erasure-publisher"), Limit: 1}
 	sourceBucket := SignInBucket{Digest: SignInBucketDigest(site, "source", "192.0.2.1"), Limit: 1}
@@ -138,9 +105,6 @@ func TestAccountErasureContract(t *testing.T) {
 	must(err)
 	if receipt.SiteID != site || receipt.UserID != publisher || !receipt.ErasedAt.Equal(now) || generation() != before+1 {
 		t.Fatal("erasure did not record the expected minimal receipt and generation")
-	}
-	if err = migration("down"); err == nil {
-		t.Fatal("downgraded a database containing an erased account")
 	}
 	var username, role, custom sql.NullString
 	var verifier, locale string

@@ -136,7 +136,7 @@ The protected view renders the active theme's HTML, local styles, fonts and imag
 
 ### Contribution forms
 
-Each accepted submission records the form key and version, destination type, retained schema, locale and submitted values. The desk reads field labels from that historical schema. Changing the form’s title, language or selected fields affects future submissions. Receipts created before schema 175 retain an unknown language. Only a reviewer with unrestricted language access can inspect them and explicitly choose a draft language. [Receipt review and promotion](../internal/storage/form_review.go) · [Form validation](../internal/storage/forms.go)
+Each accepted submission records the form key and version, destination type, retained schema, locale and submitted values. The desk reads field labels from that historical schema. Changing the form’s title, language or selected fields affects future submissions. [Receipt review and promotion](../internal/storage/form_review.go) · [Form validation](../internal/storage/forms.go)
 
 Creating a draft requires submission-review and article-editing rights for its destination. The database locks the receipt, checks the current schema, validates the answers and commits a native block document and its receipt link together. Retries check the current grant and recover the same article. Field label changes and new optional fields allow promotion when the full draft validates. If required values are missing or a schema change makes the saved answers incompatible, the receipt stays available for an editor to consult when drafting manually. [Storage workflow](../internal/storage/form_review.go) · [Authenticated API](../internal/httpapi/form_submissions.go)
 

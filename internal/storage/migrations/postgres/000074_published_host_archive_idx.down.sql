@@ -1,1 +1,0 @@
-DROP INDEX published_host_archive_idx;

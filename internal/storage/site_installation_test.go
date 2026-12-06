@@ -35,16 +35,11 @@ func TestSiteInstallationContract(t *testing.T) {
 		}
 	}
 
-	migrateUpgradeFixture(t, ctx, engine, dsn, 162)
 	_, err := store.InstalledSite(ctx)
 	expect(err, ErrNotFound)
 	must(store.CheckSiteInstallTarget(ctx))
 	foreignSite := uuid.New()
 	exec("INSERT INTO site_seo_settings(site_id,version,definition) VALUES (?,1,'{}')", store.id(foreignSite))
-	expect(store.CheckSiteInstallTarget(ctx), ErrSiteInstallOccupied)
-	// InstallSite checks readiness before checking whether a site is occupied.
-	// Finish the data upgrades so the legacy row is what prevents installation.
-	must(Migrate(ctx, engine, dsn))
 	expect(store.CheckSiteInstallTarget(ctx), ErrSiteInstallOccupied)
 	_, err = store.InstallSite(ctx, "unwanted", "fixture")
 	expect(err, ErrSiteInstallOccupied)

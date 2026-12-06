@@ -2,7 +2,6 @@ package storage
 
 import (
 	"errors"
-	"io"
 	"strings"
 	"testing"
 	"time"
@@ -11,7 +10,7 @@ import (
 )
 
 func TestManagedThemeActivationContract(t *testing.T) {
-	ctx, s, engine, _ := contractStore(t, false)
+	ctx, s, _, _ := contractStore(t, false)
 	site := uuid.New()
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	s.now = func() time.Time { return now }
@@ -95,34 +94,6 @@ func TestManagedThemeActivationContract(t *testing.T) {
 		t.Fatalf("denied writes advanced state: %+v, %v", state, err)
 	}
 
-	// Exercise the downgrade outside the journal. Refusing it must leave the
-	// recorded actor available to the running installation.
-	source, err := newCoreMigrationSource(engine)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer source.Close()
-	down, _, err := source.ReadDown(161)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer down.Close()
-	if engine == PostgreSQL {
-		statement, readErr := io.ReadAll(down)
-		if readErr != nil {
-			t.Fatal(readErr)
-		}
-		_, err = s.db.ExecContext(ctx, string(statement))
-	} else {
-		err = (mysqlMigrationDriver{db: s.db, ctx: ctx}).Run(down)
-	}
-	if err == nil || !strings.Contains(err.Error(), "retained theme activation attribution") {
-		t.Fatalf("downgrade with a recorded actor: %v", err)
-	}
-	if state, err := s.ThemeStatus(ctx, site); err != nil || state.ActorID == nil || *state.ActorID != designer {
-		t.Fatalf("activation attribution after refused downgrade: %+v, %v", state, err)
-	}
-
 	// The history lists every generation newest first, with the desk actor's
 	// name and the time schema 228 records.
 	history, err := s.ThemeActivations(ctx, site, 0, 10)
@@ -151,45 +122,10 @@ func TestManagedThemeActivationContract(t *testing.T) {
 	if history, err = s.ThemeActivations(ctx, site, 0, 10); err != nil || len(history) != 2 || history[1].ActivatedAt != nil || history[0].ActivatedAt == nil {
 		t.Fatalf("history with an earlier row: %+v, %v", history, err)
 	}
-	run := func(read func(uint) (io.ReadCloser, string, error)) error {
-		t.Helper()
-		body, _, err := read(228)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer body.Close()
-		statement, err := io.ReadAll(body)
-		if err != nil {
-			t.Fatal(err)
-		}
-		// The MySQL family's guarded scripts need the migration driver's directive handling;
-		// a plain ALTER runs as it is.
-		if engine != PostgreSQL && strings.HasPrefix(string(statement), "-- require") {
-			return (mysqlMigrationDriver{db: s.db, ctx: ctx}).Run(strings.NewReader(string(statement)))
-		}
-		_, err = s.db.ExecContext(ctx, string(statement))
-		return err
-	}
-	if err := run(source.ReadDown); err == nil || !strings.Contains(err.Error(), "retained theme activation times") {
-		t.Fatalf("downgrade with recorded activation times: %v", err)
-	}
-	if history, err = s.ThemeActivations(ctx, site, 0, 1); err != nil || len(history) != 1 || history[0].ActivatedAt == nil {
-		t.Fatalf("activation time after refused downgrade: %+v, %v", history, err)
-	}
-	// Without recorded times the downgrade drops the column and the upgrade adds it back.
 	if _, err := s.db.ExecContext(ctx, s.bind("UPDATE theme_activations SET activated_at=NULL WHERE site_id=?"), s.id(site)); err != nil {
 		t.Fatal(err)
 	}
-	if err := run(source.ReadDown); err != nil {
-		t.Fatalf("downgrade without activation times: %v", err)
-	}
-	if _, err := s.ThemeActivations(ctx, site, 0, 1); err == nil {
-		t.Fatal("the history still read activation times after the downgrade")
-	}
-	if err := run(source.ReadUp); err != nil {
-		t.Fatalf("upgrade after the downgrade: %v", err)
-	}
 	if history, err = s.ThemeActivations(ctx, site, 0, 10); err != nil || len(history) != 2 || history[0].ActivatedAt != nil {
-		t.Fatalf("history after the round trip: %+v, %v", history, err)
+		t.Fatalf("history without recorded times: %+v, %v", history, err)
 	}
 }

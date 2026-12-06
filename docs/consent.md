@@ -24,8 +24,6 @@ Pressprout sends no Content-Security-Policy on public article and archive pages.
 
 Embeds in server-rendered content need no script: `<div data-consent-embed="SERVICE_ID" data-consent-src="https://www.youtube.com/embed/ID" data-consent-title="…"></div>` stays inert until the named service is allowed, and offers click-to-load for one frame.
 
-The settings are stored from schema 308. A downgrade below it is refused while any site has vendor settings or a vendor service, or a retained policy contains them.
-
 ## Choices and history
 
 Optional categories default off. Visitors can accept all, reject optional categories, customize them and reopen preferences. A grant waits for the local database to acknowledge its receipt. Refusal and withdrawal apply immediately even if recording fails. An active SDK that cannot reliably stop is denied and the page reloads. Previously transmitted requests, third-party cookies and provider-held data require provider-specific follow-up.

@@ -1,1 +1,0 @@
-ALTER TABLE published_items ADD COLUMN updated_at TIMESTAMP(6) WITH TIME ZONE;
