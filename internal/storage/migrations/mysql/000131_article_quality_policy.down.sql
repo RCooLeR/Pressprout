@@ -1,2 +1,0 @@
--- require_empty_article_quality_policies
-DROP TABLE article_quality_policies;

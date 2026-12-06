@@ -1,1 +1,0 @@
-DROP TABLE site_user_recovery_confirmations;

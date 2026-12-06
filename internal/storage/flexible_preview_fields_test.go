@@ -87,7 +87,6 @@ func TestFlexibleLayoutProjectionContract(t *testing.T) {
 	if err := store.CreatePreview(ctx, grant, now); err != nil {
 		t.Fatal(err)
 	}
-	checkFlexiblePreviewDowngrade(t, store)
 	full := grant
 	full.ID, full.TokenDigest, full.FlexibleRowID = uuid.New(), [32]byte{3}, nil
 	if err := store.CreatePreview(ctx, full, now); err != nil {

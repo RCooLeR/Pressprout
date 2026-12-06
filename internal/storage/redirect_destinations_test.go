@@ -7,7 +7,7 @@ import (
 )
 
 func TestArticleRedirectDestinationsContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, engine, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -69,7 +69,7 @@ func TestArticleRedirectDestinationsContract(t *testing.T) {
 	}
 	browse(scope, uuid.Nil, "unpublished", uuid.Nil)
 
-	// The new index can be rolled back and recreated with articles in place.
+	// The destination index exists, and the keyword browse still pages through it.
 	indexCount := func(want int) {
 		t.Helper()
 		query := `SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics
@@ -84,11 +84,6 @@ func TestArticleRedirectDestinationsContract(t *testing.T) {
 			t.Fatalf("found %d redirect destination indexes, want %d", count, want)
 		}
 	}
-	indexCount(1)
-	migrateUpgradeFixture(t, ctx, engine, dsn, 96)
-	indexCount(0)
-	browse(scope, first.ContentID, "", second.ContentID)
-	migrateUpgradeFixture(t, ctx, engine, dsn, coreSchemaVersion)
 	indexCount(1)
 	browse(scope, first.ContentID, "field", second.ContentID)
 }

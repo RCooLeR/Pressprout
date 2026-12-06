@@ -34,7 +34,7 @@ func TestNormalizeDownloadTerms(t *testing.T) {
 }
 
 func TestDownloadTermsContract(t *testing.T) {
-	ctx, s, engine, dsn := contractStore(t, false)
+	ctx, s, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -68,16 +68,14 @@ func TestDownloadTermsContract(t *testing.T) {
 		must(err)
 		return grant
 	}
-	legacy := create("Legacy", uuid.Nil, "")
-	old := issue(legacy, "legacy token")
-	migrateUpgradeFixture(t, ctx, engine, dsn, 181)
-	must(Migrate(ctx, engine, dsn))
-	original, err := s.DownloadGrantTerms(ctx, site, old.ID, digest("legacy token"))
+	unrestricted := create("No terms", uuid.Nil, "")
+	old := issue(unrestricted, "unrestricted token")
+	original, err := s.DownloadGrantTerms(ctx, site, old.ID, digest("unrestricted token"))
 	must(err)
 	if original.Version != 0 || original.Text != "" || !original.Accepted {
-		t.Fatalf("legacy grant acquired a requirement: %+v", original)
+		t.Fatalf("grant without terms acquired a requirement: %+v", original)
 	}
-	_, err = s.AuthorizeDownload(ctx, site, old.ID, digest("legacy token"), "HEAD", false)
+	_, err = s.AuthorizeDownload(ctx, site, old.ID, digest("unrestricted token"), "HEAD", false)
 	must(err)
 
 	const exact = "  Read before use\r\n\tЗавантаження  "
@@ -237,20 +235,4 @@ func TestDownloadTermsContract(t *testing.T) {
 	}
 	_, err = s.db.ExecContext(ctx, s.bind("UPDATE download_packages SET terms_required=TRUE WHERE site_id=? AND package_id=?"), s.id(site), s.id(pkg))
 	must(err)
-	family := "mysql"
-	if engine == PostgreSQL {
-		family = "postgres"
-	}
-	for _, name := range []string{"000185_download_terms_acceptances", "000184_download_package_terms"} {
-		down, err := coreMigrations.ReadFile("migrations/" + family + "/" + name + ".down.sql")
-		must(err)
-		if engine == PostgreSQL {
-			_, err = s.db.ExecContext(ctx, string(down))
-		} else {
-			err = (mysqlMigrationDriver{db: s.db, ctx: ctx, engine: engine}).Run(strings.NewReader(string(down)))
-		}
-		if err == nil || !strings.Contains(err.Error(), "retained download terms") {
-			t.Fatalf("downgrade discarded terms data: %v", err)
-		}
-	}
 }

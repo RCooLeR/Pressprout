@@ -1,1 +1,0 @@
-CREATE INDEX taxonomy_localizations_term_locale_idx ON taxonomy_localizations(site_id,term_id,locale);

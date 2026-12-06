@@ -1,2 +1,0 @@
--- require_empty_download_terms_acceptances
-DROP TABLE download_terms_acceptances;

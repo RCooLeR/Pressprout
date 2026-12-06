@@ -1,1 +1,0 @@
-CREATE TABLE hybrid_type_upgrades (type_id UUID PRIMARY KEY,last_content_id UUID,last_revision BIGINT NOT NULL DEFAULT 0,definitions_done BOOLEAN NOT NULL DEFAULT FALSE,original_definition JSON,completed_at TIMESTAMP(6) WITH TIME ZONE,FOREIGN KEY(type_id) REFERENCES content_types(type_id));

@@ -1,1 +1,0 @@
-ALTER TABLE site_api_key_operations DROP CHECK site_api_key_history_operations, MODIFY COLUMN operation_id VARBINARY(128) NOT NULL, ADD COLUMN semantic_version INT NOT NULL DEFAULT 1 CHECK(semantic_version BETWEEN 1 AND 2147483647), ADD CONSTRAINT site_api_key_exact_operation_ids CHECK(OCTET_LENGTH(operation_id) BETWEEN 1 AND 128);

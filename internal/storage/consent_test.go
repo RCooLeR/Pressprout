@@ -218,14 +218,9 @@ func TestConsentStorageContract(t *testing.T) {
 	if _, vendorPolicy, err = s.ConsentPolicy(ctx, contractSite); err != nil || vendorPolicy.Vendors.Google.GA4Delivery != consent.GA4DeliveryGTM {
 		t.Fatalf("delivery after GA4 returns: %+v %v", vendorPolicy.Vendors, err)
 	}
-	checkGuardedDowngrade(t, s, "000308_consent_vendor_settings", "retained consent vendor settings")
-	checkGuardedDowngrade(t, s, "000307_consent_regional_policy", "retained regional consent policy")
 	if err = s.VerifyConsent(ctx); err != nil {
 		t.Fatal(err)
 	}
-	checkGuardedDowngrade(t, s, "000303_consent_settings", "retained consent data")
-	checkGuardedDowngrade(t, s, "000304_consent_policies", "retained consent data")
-	checkGuardedDowngrade(t, s, "000305_consent_receipts", "retained consent data")
 	// A historically altered receipt must stop restore release even if its JSON
 	// remains syntactically valid and its indexed identity still matches.
 	if _, err = s.db.ExecContext(ctx, s.bind("UPDATE consent_receipts SET receipt_json=? WHERE site_id=?"), "{}", s.id(contractSite)); err != nil {

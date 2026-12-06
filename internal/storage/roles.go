@@ -15,7 +15,7 @@ import (
 // whole area: nothing inside an area is finer.
 type RoleCapabilities int64
 
-// These bits are part of the stored role format (schema 312).
+// These bits are part of the stored role format.
 const (
 	capContent RoleCapabilities = 1 << iota
 	capSEO

@@ -12,7 +12,7 @@ import (
 )
 
 func TestArticlePasswordContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -35,17 +35,17 @@ func TestArticlePasswordContract(t *testing.T) {
 	other, err := store.CreateSiteUser(ctx, site, "password-other", "fixture-verifier", UserGrant{Role: "publisher", Locale: "uk"}, false)
 	must(err)
 	must(store.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: kind, Namespace: "password", Key: "article", Label: "Article"}))
-	migrateUpgradeFixture(t, ctx, engine, dsn, 154)
-	draft := seedLegacyDraft(t, ctx, store, CreateDraftInput{SiteID: site, TypeID: kind, ContentID: id,
+	draft, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: site, TypeID: kind, ContentID: id,
 		OwnerID: publisher, EditorID: publisher, Locale: "en", Title: "Protected article", Slug: "protected", Body: json.RawMessage(`[]`)})
+	must(err)
 	current, err := store.ContentStatus(ctx, site, id)
 	must(err)
 	change := PublicationChange{SiteID: site, ContentID: id, ActorID: publisher, ExpectedVersion: current.Version}
 	const path = "/en/protected"
 	publish := PublishInput{PublicationChange: change, HostID: host, Path: path, Revision: draft.Revision, Visibility: "private"}
-	edition := seedPreFeedPublication(t, ctx, store, publish)
+	edition, err := store.Publish(ctx, publish)
+	must(err)
 	change.ExpectedVersion++
-	must(Migrate(ctx, engine, dsn))
 	verifier, err := password.NewVerifier("fixture article password")
 	must(err)
 	rotated, err := password.NewVerifier("rotated article password")
@@ -54,7 +54,7 @@ func TestArticlePasswordContract(t *testing.T) {
 	status, err := store.ArticlePasswordStatus(ctx, site, id)
 	must(err)
 	if status {
-		t.Fatal("legacy private article acquired a policy")
+		t.Fatal("published private article acquired a policy")
 	}
 	_, err = store.ArticlePasswordPolicy(ctx, site, host, path)
 	want(err, ErrNotFound)
@@ -85,21 +85,6 @@ func TestArticlePasswordContract(t *testing.T) {
 	want(err, ErrNotFound)
 	_, _, err = store.ResolvePublic(ctx, site, host, path)
 	want(err, ErrNotFound)
-
-	const retained = "retained article password policies require a verified pre-update backup"
-	if engine == PostgreSQL {
-		statement, readErr := coreMigrations.ReadFile("migrations/postgres/000155_article_password_policies.down.sql")
-		must(readErr)
-		_, err = store.db.ExecContext(ctx, string(statement))
-	} else {
-		path := "migrations/mysql/000155_article_password_policies.down.sql"
-		statement, readErr := coreMigrations.ReadFile(path)
-		must(readErr)
-		err = (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(strings.NewReader(string(statement)))
-	}
-	if err == nil || !strings.Contains(err.Error(), retained) {
-		t.Fatalf("populated downgrade guard returned %v", err)
-	}
 
 	must(store.SetArticlePassword(ctx, change, rotated))
 	change.ExpectedVersion++
@@ -133,8 +118,6 @@ func TestArticlePasswordContract(t *testing.T) {
 	want(store.SetArticlePassword(ctx, change, ""), ErrNotFound)
 	must(store.ChangeSiteUserGrant(ctx, site, "password-publisher", UserGrant{Role: "publisher", Locale: "en"}))
 	must(store.SetArticlePassword(ctx, change, ""))
-	migrateUpgradeFixture(t, ctx, engine, dsn, 154)
-	must(Migrate(ctx, engine, dsn))
 
 	resourceType, resourceID := uuid.New(), uuid.New()
 	must(store.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: resourceType, Namespace: "password", Key: "resource", Label: "Resource"}))

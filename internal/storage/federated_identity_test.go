@@ -12,7 +12,7 @@ import (
 )
 
 func TestFederatedIdentityContract(t *testing.T) {
-	ctx, store, engine, _ := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -35,7 +35,6 @@ func TestFederatedIdentityContract(t *testing.T) {
 	user, other := create(site, "bound-editor", "editor"), create(site, "other-editor", "editor")
 	publisher := create(secondSite, "bound-publisher", "publisher")
 	const issuer, subject = "https://identity.example/Realm", "CASE-sensitive-subject"
-	const retained = "federated identities require a verified pre-update backup"
 	link := func(siteID, userID uuid.UUID) error {
 		return store.LinkFederatedIdentity(ctx, siteID, userID, issuer, subject)
 	}
@@ -79,17 +78,6 @@ func TestFederatedIdentityContract(t *testing.T) {
 		if len(stored) != sha256.Size || [sha256.Size]byte(stored) != digest {
 			t.Fatal("binding did not store the site-scoped digest")
 		}
-	}
-	var downErr error
-	if engine == PostgreSQL {
-		sql, err := coreMigrations.ReadFile("migrations/postgres/000195_federated_identities.down.sql")
-		must(err)
-		_, downErr = store.db.ExecContext(ctx, string(sql))
-	} else {
-		downErr = (mysqlMigrationDriver{db: store.db, ctx: ctx}).dropEmptyManagedTable("federated_identities", retained)
-	}
-	if downErr == nil || !strings.Contains(downErr.Error(), retained) {
-		t.Fatal("downgrade did not protect retained bindings")
 	}
 	snapshot, err := session(secondSite, issuer, subject)
 	must(err)

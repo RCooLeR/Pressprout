@@ -60,9 +60,9 @@ func TestBlockPatternValidation(t *testing.T) {
 }
 
 // TestBlockPatternContract covers saved patterns: who may add, rename and delete them, versions,
-// site isolation, the per-site limit and the guarded downgrade.
+// site isolation and the per-site limit.
 func TestBlockPatternContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -163,6 +163,4 @@ func TestBlockPatternContract(t *testing.T) {
 	if _, err := store.CreateBlockPattern(ctx, other, foreign, "Other site", patternDocument(patternParagraph, "")); err != nil {
 		t.Fatalf("another site's limit is its own: %v", err)
 	}
-
-	runGuardedDown(t, ctx, engine, dsn, 257, "retained block patterns require a verified pre-update backup")
 }

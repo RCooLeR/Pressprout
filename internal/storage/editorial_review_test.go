@@ -12,7 +12,7 @@ import (
 )
 
 func TestEditorialReviewContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	now := time.Unix(1_800_000_000, 0).UTC()
 	store.now = func() time.Time { return now }
 	must := func(err error) {
@@ -48,14 +48,6 @@ func TestEditorialReviewContract(t *testing.T) {
 		Revision: first.Revision, HostID: contractHost, Path: "/en/review", Visibility: "public"}
 	_, err = store.Publish(ctx, publish)
 	must(err)
-	// A populated predecessor keeps its existing selections through migration.
-	migrateUpgradeFixture(t, ctx, engine, dsn, 121)
-	must(Migrate(ctx, engine, dsn))
-	previous, _, err := store.ResolvePublic(ctx, site, contractHost, publish.Path)
-	must(err)
-	if previous.Revision != first.Revision {
-		t.Fatalf("upgrade changed pre-review public revision: %v", previous.Revision)
-	}
 	save := func(title string) Snapshot {
 		t.Helper()
 		current, err := store.ContentStatus(ctx, site, id)
@@ -160,7 +152,7 @@ func TestEditorialReviewContract(t *testing.T) {
 	if outcome.State != "failed" || outcome.FailureReason != "review_required" {
 		t.Fatalf("worker bypassed review: %+v", outcome)
 	}
-	previous, _, err = store.ResolvePublic(ctx, site, contractHost, publish.Path)
+	previous, _, err := store.ResolvePublic(ctx, site, contractHost, publish.Path)
 	must(err)
 	if previous.Revision != first.Revision {
 		t.Fatalf("review changed public revision: %v", previous.Revision)

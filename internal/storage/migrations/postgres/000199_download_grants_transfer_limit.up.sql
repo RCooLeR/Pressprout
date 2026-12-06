@@ -1,1 +1,0 @@
-ALTER TABLE download_grants ADD COLUMN download_limit BIGINT NOT NULL DEFAULT 0, ADD COLUMN downloads_used BIGINT NOT NULL DEFAULT 0;

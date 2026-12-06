@@ -33,15 +33,6 @@ func TestImageJobInput(t *testing.T) {
 
 func TestImageJobContract(t *testing.T) {
 	ctx, store, engine, dsn := contractStore(t, false)
-	// Preserve a populated identity registry while upgrading the predecessor.
-	migrateUpgradeFixture(t, ctx, engine, dsn, 147)
-	legacySite := uuid.New()
-	if _, err := store.CreateSiteUser(ctx, legacySite, "pre-image-admin", "fixture-verifier", UserGrant{Role: "admin"}, true); err != nil {
-		t.Fatal(err)
-	}
-	if err := Migrate(ctx, engine, dsn); err != nil {
-		t.Fatal(err)
-	}
 	second, err := Open(ctx, engine, dsn)
 	if err != nil {
 		t.Fatal(err)

@@ -2,8 +2,6 @@ package storage
 
 import (
 	"errors"
-	"io"
-	"strings"
 	"testing"
 	"time"
 
@@ -11,7 +9,7 @@ import (
 )
 
 func TestManagedSiteUserContract(t *testing.T) {
-	ctx, store, engine, _ := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	now := time.Unix(1_800_000_000, 654321000).UTC()
 	store.now = func() time.Time { return now }
 	site, otherSite := uuid.New(), uuid.New()
@@ -33,50 +31,17 @@ func TestManagedSiteUserContract(t *testing.T) {
 		must(err)
 		return id
 	}
-	family := "mysql"
-	if engine == PostgreSQL {
-		family = "postgres"
-	}
-	migrate := func(direction string) error {
-		t.Helper()
-		statement, err := coreMigrations.ReadFile("migrations/" + family + "/000151_site_user_grant_changes." + direction + ".sql")
-		must(err)
-		if family == "mysql" && direction == "down" {
-			return (mysqlMigrationDriver{db: store.db, ctx: ctx}).dropEmptyManagedTable("site_user_grant_changes", "retained site user grant changes require a verified pre-update backup")
-		}
-		if _, err = store.db.ExecContext(ctx, string(statement)); err != nil || direction == "down" {
-			return err
-		}
-		// The table is current again only with the first-grant check of 000232.
-		source, err := newCoreMigrationSource(engine)
-		must(err)
-		defer source.Close()
-		script, _, err := source.ReadUp(239)
-		must(err)
-		defer script.Close()
-		relaxed, err := io.ReadAll(script)
-		must(err)
-		_, err = store.db.ExecContext(ctx, string(relaxed))
-		return err
-	}
-	must(migrate("down"))
 	admin := create(site, "operator", "admin", true)
 	secondAdmin := create(site, "second-operator", "admin", false)
 	editor := create(site, "editor_test", "editor", false)
 	_ = create(site, "editor-other", "editor", false)
 	foreign := create(otherSite, "editor_test", "admin", true)
-	legacy, err := store.SiteUserCredential(ctx, site, "editor_test")
+	seeded, err := store.SiteUserCredential(ctx, site, "editor_test")
 	must(err)
-	must(migrate("up"))
-	readback, err := store.SiteUserCredential(ctx, site, "editor_test")
-	must(err)
-	if readback != legacy {
-		t.Fatal("schema upgrade changed the seeded account")
-	}
 	history, err := store.ManagedUserGrantHistory(ctx, site, admin, editor, 0, 101)
 	must(err)
 	if len(history) != 0 {
-		t.Fatal("schema upgrade invented earlier grant changes")
+		t.Fatal("accounts created without a grant change have history")
 	}
 	users, err := store.ListManagedSiteUsers(ctx, site, admin, "", "EDITOR", 1)
 	must(err)
@@ -104,10 +69,10 @@ func TestManagedSiteUserContract(t *testing.T) {
 	want(err, ErrNotFound)
 	_, err = store.SetManagedSiteUserGrant(ctx, site, editor, admin, 1, UserGrant{Role: "editor"})
 	want(err, ErrForbidden)
-	_, err = store.SetManagedSiteUserGrant(ctx, site, admin, editor, legacy.Version, UserGrant{Role: "custom:missing"})
+	_, err = store.SetManagedSiteUserGrant(ctx, site, admin, editor, seeded.Version, UserGrant{Role: "custom:missing"})
 	want(err, ErrInvalid)
 	credential := [32]byte{71}
-	must(store.CreateUserSession(ctx, site, editor, legacy.Version, credential, now.Add(time.Hour)))
+	must(store.CreateUserSession(ctx, site, editor, seeded.Version, credential, now.Add(time.Hour)))
 	readGeneration := func() int64 {
 		t.Helper()
 		var value int64
@@ -115,22 +80,22 @@ func TestManagedSiteUserContract(t *testing.T) {
 		return value
 	}
 	baseline := readGeneration()
-	unchanged, err := store.SetManagedSiteUserGrant(ctx, site, admin, editor, legacy.Version, UserGrant{Role: "editor"})
+	unchanged, err := store.SetManagedSiteUserGrant(ctx, site, admin, editor, seeded.Version, UserGrant{Role: "editor"})
 	must(err)
-	if unchanged.Version != legacy.Version || readGeneration() != baseline {
+	if unchanged.Version != seeded.Version || readGeneration() != baseline {
 		t.Fatal("no-op advanced the account or access generation")
 	}
 	_, err = store.UserForSession(ctx, site, credential, now)
 	must(err)
 	translator := UserGrant{Role: "translator", Locale: "UK"}
-	updated, err := store.SetManagedSiteUserGrant(ctx, site, admin, editor, legacy.Version, translator)
+	updated, err := store.SetManagedSiteUserGrant(ctx, site, admin, editor, seeded.Version, translator)
 	must(err)
-	if updated.Locale != "uk" || updated.Role != "translator" || updated.Version != legacy.Version+1 || readGeneration() != baseline+1 {
+	if updated.Locale != "uk" || updated.Role != "translator" || updated.Version != seeded.Version+1 || readGeneration() != baseline+1 {
 		t.Fatalf("grant change = %+v", updated)
 	}
 	_, err = store.UserForSession(ctx, site, credential, now)
 	want(err, ErrNotFound)
-	_, err = store.SetManagedSiteUserGrant(ctx, site, admin, editor, legacy.Version, translator)
+	_, err = store.SetManagedSiteUserGrant(ctx, site, admin, editor, seeded.Version, translator)
 	want(err, ErrConflict)
 	publisher := UserGrant{Role: "publisher"}
 	promoted, err := store.SetManagedSiteUserGrant(ctx, site, admin, editor, updated.Version, publisher)
@@ -148,9 +113,6 @@ func TestManagedSiteUserContract(t *testing.T) {
 	}
 	_, err = store.ManagedUserGrantHistory(ctx, site, foreign, editor, 0, 1)
 	want(err, ErrForbidden)
-	if err = migrate("down"); err == nil || !strings.Contains(err.Error(), "verified pre-update backup") {
-		t.Fatalf("populated downgrade = %v", err)
-	}
 	_, err = store.EraseSiteAccount(ctx, site, editor)
 	must(err)
 	var retained int

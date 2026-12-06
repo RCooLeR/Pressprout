@@ -1,2 +1,0 @@
--- require_empty_wordpress_event_feed_identities
-DROP TABLE wordpress_event_feed_identities;

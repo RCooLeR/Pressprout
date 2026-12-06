@@ -1,1 +1,0 @@
-ALTER TABLE site_api_key_operations DROP CONSTRAINT site_api_key_history_operations, ALTER COLUMN operation_id TYPE VARCHAR(128) COLLATE "C", ADD COLUMN semantic_version INTEGER NOT NULL DEFAULT 1 CHECK(semantic_version BETWEEN 1 AND 2147483647), ADD CONSTRAINT site_api_key_exact_operation_ids CHECK(OCTET_LENGTH(operation_id) BETWEEN 1 AND 128);

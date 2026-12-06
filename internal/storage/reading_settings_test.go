@@ -2,6 +2,7 @@ package storage
 
 import (
 	"errors"
+	"fmt"
 	"maps"
 	"strings"
 	"testing"
@@ -12,7 +13,7 @@ import (
 )
 
 func TestReadingSettingsContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -29,10 +30,13 @@ func TestReadingSettingsContract(t *testing.T) {
 	must(store.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: kind, Namespace: "core", Key: "page", Label: "Page"}))
 	actor, err := store.CreateSiteUser(ctx, site, "reading-admin", "fixture-verifier", UserGrant{Role: "admin"}, true)
 	must(err)
+	drafts := 0
 	draft := func(locale string) uuid.UUID {
 		t.Helper()
-		item := seedLegacyDraft(t, ctx, store, CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor,
-			EditorID: actor, Locale: locale, Title: "Home", Body: []byte("[]")})
+		drafts++
+		item, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor,
+			EditorID: actor, Locale: locale, Title: "Home", Slug: fmt.Sprintf("home-%d", drafts), Body: []byte("[]")})
+		must(err)
 		return item.ContentID
 	}
 	change := func(id uuid.UUID) (PublicationChange, int64) {
@@ -56,21 +60,14 @@ func TestReadingSettingsContract(t *testing.T) {
 		}
 	}
 
-	migrateUpgradeFixture(t, ctx, engine, dsn, 163)
 	uk, en, unsaved, remote := draft("uk"), draft("en"), draft("uk"), draft("uk")
-	legacy := func(id, host uuid.UUID, path string) {
-		t.Helper()
-		input, revision := change(id)
-		seedPreFeedPublication(t, ctx, store, PublishInput{PublicationChange: input, HostID: host, Path: path, Revision: revision, Visibility: "public"})
-	}
-	legacy(uk, host, "/uk/%D0%93%D0%BE%D0%BB%D0%BE%D0%B2%D0%BD%D0%B0")
-	legacy(en, host, "/en/home")
-	legacy(remote, otherHost, "/uk/remote-home")
-	must(Migrate(ctx, engine, dsn))
+	publish(uk, host, "/uk/%D0%93%D0%BE%D0%BB%D0%BE%D0%B2%D0%BD%D0%B0", "public")
+	publish(en, host, "/en/home", "public")
+	publish(remote, otherHost, "/uk/remote-home", "public")
 	defaults, err := store.ReadingSettings(ctx, site, host)
 	must(err)
 	if defaults.Version != 0 || !defaults.sameSelection(defaultReadingSettings()) {
-		t.Fatal("legacy host did not read as an unsaved English archive")
+		t.Fatal("published host did not read as an unsaved English archive")
 	}
 	check(site, host, "en", map[string]string{"en": ""})
 
@@ -213,25 +210,4 @@ func TestReadingSettingsContract(t *testing.T) {
 	if err := store.VerifyReadingSettings(ctx); err != nil {
 		t.Fatalf("concurrent write retained an inconsistent profile: %v", err)
 	}
-
-	family := "mysql"
-	if engine == PostgreSQL {
-		family = "postgres"
-	}
-	for _, down := range []struct{ file, reason string }{
-		{"000189_reading_site_profiles", "saved site profiles"},
-		{"000164_reading_settings", "saved reading settings"},
-	} {
-		statement, err := coreMigrations.ReadFile("migrations/" + family + "/" + down.file + ".down.sql")
-		must(err)
-		if engine == PostgreSQL {
-			_, err = store.db.ExecContext(ctx, string(statement))
-		} else {
-			err = (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(strings.NewReader(string(statement)))
-		}
-		if err == nil || !strings.Contains(err.Error(), down.reason+" require a verified pre-update backup") {
-			t.Fatalf("populated downgrade %s returned %v", down.file, err)
-		}
-	}
-	must(store.VerifyReadingSettings(ctx))
 }

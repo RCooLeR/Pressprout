@@ -1,2 +1,0 @@
--- require_empty_wordpress_event_feed_imports
-DROP TABLE wordpress_event_feed_imports;

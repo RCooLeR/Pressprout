@@ -200,3 +200,27 @@ func assertFieldPolicyValues(t *testing.T, want, actual []storage.FieldValue) {
 		}
 	}
 }
+
+// Two occurrences use the same layout and leaf definitions. Their stable row
+// identities are the only way to distinguish them across a migration or edit.
+func flexibleFixtureFields() ([]storage.FieldDefinition, []storage.FieldValue) {
+	outer := storage.FieldDefinition{ID: uuid.New(), Key: "sections", Kind: "container", Layout: "flexible", OneLayout: true, Public: true}
+	layout := storage.FieldDefinition{ID: uuid.New(), ParentID: outer.ID, Key: "field_note", Label: "Field note", Kind: "container", Layout: "layout", Public: true}
+	note := storage.FieldDefinition{ID: uuid.New(), ParentID: layout.ID, Key: "note", Kind: "text", Public: true}
+	private := storage.FieldDefinition{ID: uuid.New(), ParentID: layout.ID, Key: "contact", Kind: "text"}
+	var values []storage.FieldValue
+	container := func(def storage.FieldDefinition, parent *uuid.UUID, ordinal int64) storage.FieldValue {
+		row := uuid.New()
+		return storage.FieldValue{ID: uuid.New(), FieldID: def.ID, RowID: &row, ParentID: parent, Layout: &def.Layout,
+			Ordinal: ordinal, State: "container", Kind: "container"}
+	}
+	for i, text := range []string{"Heather beside the path", "Rosemary in a pot"} {
+		row := container(outer, nil, int64(i))
+		chosen := container(layout, &row.ID, 0)
+		contact := "Staff contact only"
+		values = append(values, row, chosen,
+			storage.FieldValue{ID: uuid.New(), FieldID: note.ID, ParentID: &chosen.ID, Kind: "text", State: "scalar", Text: &text},
+			storage.FieldValue{ID: uuid.New(), FieldID: private.ID, ParentID: &chosen.ID, Ordinal: 1, Kind: "text", State: "scalar", Text: &contact})
+	}
+	return []storage.FieldDefinition{outer, layout, note, private}, values
+}

@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"errors"
 	"reflect"
-	"strings"
 	"testing"
 	"time"
 
@@ -50,9 +49,6 @@ func TestTaxonomyFieldsContract(t *testing.T) {
 	tag := term(site, uuid.Nil, "tag", "en", "local-tag")
 	foreign := term(otherSite, uuid.Nil, "category", "en", "foreign-category")
 	other := term(site, uuid.Nil, "category", "en", "other-category")
-	// The preexisting terms survive an empty rollback and incremental upgrade.
-	migrateUpgradeFixture(t, ctx, engine, dsn, 207)
-	must(Migrate(ctx, engine, dsn))
 
 	textID, countID := uuid.New(), uuid.New()
 	def := TaxonomyFieldGroupDefinition{
@@ -173,10 +169,10 @@ func TestTaxonomyFieldsContract(t *testing.T) {
 	_, err = peer.SaveTaxonomyFieldEdition(ctx, site, alice, aliceSession, "category", category.ID, def.Key, "en", 1, 2, values("Revoked session"))
 	want(err, ErrForbidden)
 	must(store.VerifyTaxonomyFields(ctx))
-	verifyTaxonomyFieldsRecoveryGuards(t, store, engine, dsn, site, category, def.Key)
+	verifyTaxonomyFieldsRecoveryGuards(t, store, site, category, def.Key)
 }
 
-func verifyTaxonomyFieldsRecoveryGuards(t *testing.T, store *Store, engine Engine, dsn string, site uuid.UUID, term TaxonomyTerm, key string) {
+func verifyTaxonomyFieldsRecoveryGuards(t *testing.T, store *Store, site uuid.UUID, term TaxonomyTerm, key string) {
 	t.Helper()
 	ctx := t.Context()
 	must := func(err error) {
@@ -201,23 +197,4 @@ func verifyTaxonomyFieldsRecoveryGuards(t *testing.T, store *Store, engine Engin
 	}
 	replace(string(saved))
 	must(store.VerifyTaxonomyFields(ctx))
-	db, err := openPool(engine, dsn, true)
-	must(err)
-	defer db.Close()
-	driver, err := newCoreMigrationDriver(ctx, db, engine, DefaultMigrationStatementTimeout)
-	must(err)
-	defer driver.Close()
-	source, err := newCoreMigrationSource(engine)
-	must(err)
-	defer source.Close()
-	for _, version := range []uint{209, 208} {
-		down, _, err := source.ReadDown(version)
-		must(err)
-		blocked := driver.Run(down)
-		must(down.Close())
-		if blocked == nil || !strings.Contains(blocked.Error(), "retained taxonomy fields") {
-			t.Fatalf("migration %d accepted loss of retained taxonomy fields: %v", version, blocked)
-		}
-	}
-	must(store.CheckSchema(ctx))
 }

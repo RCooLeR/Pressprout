@@ -1,1 +1,0 @@
-DROP INDEX download_grants_terms_scope;

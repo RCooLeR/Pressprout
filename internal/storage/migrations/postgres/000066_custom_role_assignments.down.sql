@@ -1,2 +1,0 @@
-ALTER TABLE site_users DROP CONSTRAINT site_users_custom_role_fk;
-DROP INDEX site_users_custom_role_idx;

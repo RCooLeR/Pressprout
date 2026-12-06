@@ -1,7 +1,0 @@
-CREATE TABLE mail_routes (
-site_id BINARY(16) PRIMARY KEY,
-version BIGINT NOT NULL CHECK (version>0),
-document MEDIUMTEXT NOT NULL CHECK (OCTET_LENGTH(document) BETWEEN 2 AND 262144),
-updated_at DATETIME(6) NOT NULL,
-updated_by BINARY(16)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

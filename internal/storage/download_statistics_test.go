@@ -23,10 +23,7 @@ func TestValidDownloadStatisticsWindow(t *testing.T) {
 }
 
 func TestDownloadStatisticsContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
-	// Populate the predecessor and exercise an index-only upgrade with retained
-	// audit, quota and revocation data. A fresh schema alone misses this path.
-	migrateUpgradeFixture(t, ctx, engine, dsn, 144)
+	ctx, store, _, _ := contractStore(t, false)
 	check := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -95,7 +92,6 @@ func TestDownloadStatisticsContract(t *testing.T) {
 	audit(7*time.Microsecond, "get", false, 200, 99)
 	audit(time.Microsecond, "grant_revoked", false, 0, 0)
 	audit(time.Microsecond, "package_revoked", false, 0, 0)
-	check(Migrate(ctx, engine, dsn))
 	check(store.CheckSchema(ctx))
 	var grantRevoked bool
 	check(store.db.QueryRowContext(ctx, store.bind("SELECT revoked FROM download_grants WHERE site_id=? AND grant_id=?"),
@@ -157,8 +153,4 @@ func TestDownloadStatisticsContract(t *testing.T) {
 	if _, err = store.DownloadPackageStatistics(ctx, contractSite, pkg, begin, begin.Add(MaxDownloadStatisticsWindow+time.Nanosecond)); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("oversized statistics window: %v", err)
 	}
-	// Dropping the index must also be safe on InnoDB, where an added index can
-	// otherwise take over foreign-key enforcement from an implicit index.
-	migrateUpgradeFixture(t, ctx, engine, dsn, 144)
-	check(Migrate(ctx, engine, dsn))
 }

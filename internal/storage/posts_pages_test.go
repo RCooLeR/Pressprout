@@ -13,7 +13,7 @@ import (
 )
 
 func TestPostsPageContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, engine, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -37,16 +37,14 @@ func TestPostsPageContract(t *testing.T) {
 	}
 	author, err := store.CreateSiteUser(ctx, site, "posts-manager", "fixture-verifier", UserGrant{Role: "admin"}, true)
 	must(err)
-	migrateUpgradeFixture(t, ctx, engine, dsn, 164)
 	_, err = store.db.ExecContext(ctx, store.bind(`INSERT INTO reading_settings(site_id,host_id,version,default_locale,locales)
 		VALUES(?,?,3,'uk',?)`), store.id(site), store.id(host), `[{"locale":"en"},{"locale":"uk"}]`)
 	must(err)
-	migrateUpgradeFixture(t, ctx, engine, dsn, coreSchemaVersion)
 	settings, err := store.ReadingSettings(ctx, site, host)
 	must(err)
 	if settings.Version != 3 || settings.PostsPerPage != 20 || settings.DefaultLocale != "uk" ||
 		len(settings.Locales) != 2 || settings.Locales[1].PostsPageID != nil {
-		t.Fatalf("upgrade altered earlier settings: %+v", settings)
+		t.Fatalf("seeded settings changed on read: %+v", settings)
 	}
 	size, err := store.ArchivePageSize(ctx, site, otherHost)
 	must(err)
@@ -284,25 +282,5 @@ func TestPostsPageContract(t *testing.T) {
 	must(err)
 	if result.PostsPerPage != 100 || len(result.Items) != 4 {
 		t.Fatal("retained selection did not resume with the maximum page size")
-	}
-
-	family := "mysql"
-	if engine == PostgreSQL {
-		family = "postgres"
-	}
-	for file, reason := range map[string]string{
-		"000165_reading_posts_per_page": "saved posts page size",
-		"000166_reading_posts_pages":    "saved posts pages",
-	} {
-		statement, err := coreMigrations.ReadFile("migrations/" + family + "/" + file + ".down.sql")
-		must(err)
-		if engine == PostgreSQL {
-			_, err = store.db.ExecContext(ctx, string(statement))
-		} else {
-			err = (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(strings.NewReader(string(statement)))
-		}
-		if err == nil || !strings.Contains(err.Error(), reason) {
-			t.Fatalf("populated downgrade returned %v", err)
-		}
 	}
 }

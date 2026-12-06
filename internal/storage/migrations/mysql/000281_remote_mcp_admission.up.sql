@@ -1,1 +1,0 @@
-CREATE TABLE remote_mcp_admission (site_id BINARY(16) PRIMARY KEY, generation BIGINT NOT NULL CHECK (generation >= 0), enabled BOOLEAN NOT NULL, config_digest BINARY(32), CHECK ((enabled AND config_digest IS NOT NULL) OR (NOT enabled AND config_digest IS NULL))) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

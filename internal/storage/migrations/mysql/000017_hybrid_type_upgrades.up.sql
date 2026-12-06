@@ -1,1 +1,0 @@
-CREATE TABLE hybrid_type_upgrades (type_id BINARY(16) PRIMARY KEY,last_content_id BINARY(16),last_revision BIGINT NOT NULL DEFAULT 0,definitions_done BOOLEAN NOT NULL DEFAULT 0,original_definition JSON,completed_at DATETIME(6),FOREIGN KEY(type_id) REFERENCES content_types(type_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

@@ -56,27 +56,4 @@ func TestEditorialOAuthAuthorityIsExplicit(t *testing.T) {
 			t.Fatal("mixed or unsupported OAuth authority accepted")
 		}
 	}
-	for _, name := range []string{"remote_mcp_grants_chk_4", "CONSTRAINT_4", "remote_mcp_legacy_scopes"} {
-		if !portableRemoteMCPConstraintName(name) {
-			t.Fatal("portable owned constraint name denied")
-		}
-	}
-	for _, name := range []string{"", "1check", "check.name", "check name", "check;name"} {
-		if portableRemoteMCPConstraintName(name) {
-			t.Fatal("nonportable migration identifier accepted")
-		}
-	}
-}
-
-func TestLegacyRemoteMCPScopeMetadataForms(t *testing.T) {
-	for _, clause := range []string{"(share_text OR share_seo OR share_media)", "((0 <> " + string(rune(96)) + "share_text" + string(rune(96)) + ") or (0 <> share_seo) or (0 <> share_media))", "share_text <> 0 OR share_seo <> 0 OR share_media <> 0"} {
-		if !legacyRemoteMCPScopeClause(clause) {
-			t.Fatal("owned engine expression refused")
-		}
-	}
-	for _, clause := range []string{"share_text OR share_seo", "share_text AND share_seo OR share_media", "share_text OR share_seo OR share_media OR TRUE", "NOT (share_text OR share_seo OR share_media)", "0=share_text OR 0=share_seo OR 0=share_media"} {
-		if legacyRemoteMCPScopeClause(clause) {
-			t.Fatal("different CHECK expression accepted")
-		}
-	}
 }

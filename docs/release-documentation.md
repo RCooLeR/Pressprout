@@ -189,7 +189,7 @@ The examples include exact commands, including `--source-dir` with `--source-com
 
 The specialized `docs plan` and `docs apply` commands and their retained release bindings remain available for existing installations. Their workflow and public documentation selectors below describe those legacy bindings; generic content-package imports do not automatically create them. Continue preserving the original content IDs, published routes, receipts and purge history when operating an existing installation. Do not run both import workflows against the same drafts without an explicitly reviewed transition.
 
-Upgrade the destination to the schema required by the running binary (at least 266) before importing. Choose an existing destination content type and an active site operator account with unrestricted site and editorial access. The type must accept a new article without required custom-field values and must use the ordinary translated field policy. Shared, copy-once and excluded translation policies are rejected by this importer. Provision that type through the normal schema workflow first.
+Run `pressprout migrate` on the destination with the running binary before importing. Choose an existing destination content type and an active site operator account with unrestricted site and editorial access. The type must accept a new article without required custom-field values and must use the ordinary translated field policy. Shared, copy-once and excluded translation policies are rejected by this importer. Provision that type through the normal schema workflow first.
 
 Use one canonical bundle for the complete documentation revision. The release binding records its digest, destination type and software commit. Import topics separately, using the same bundle. Importing a subset of languages does not make a smaller artifact equivalent to the original revision.
 
@@ -235,8 +235,7 @@ Advance `docs_revision` when changing a bundle for the same software release. A 
 
 ### Recovery and retained identity
 
-Native backups include release bindings, source baselines, override paths and request receipts. Restore checks their shape and native content/translation identities. Schemas 264–266 create the release, edition and receipt tables in separate atomic DDL steps. Downgrading refuses to discard retained import history; recover a verified pre-update backup with its matching binary instead.
-
+Native backups include release bindings, source baselines, override paths and request receipts. Restore checks their shape and native content/translation identities.
 Purging an imported article clears retained source title/body and override payloads in the purge transaction. A tombstone reserves the identity so a subsequent import cannot silently recreate that article. Restore rejects a purged binding that retains source content or whose article has reappeared. Importing another release creates distinct identities and does not resurrect the old release.
 
 The checked-in English articles remain drafts. Other language drafts stay in the source tree for future review. Release navigation, portable links/assets, coordinated publication and the complete reviewed corpus remain separate work.

@@ -9,7 +9,7 @@ import (
 )
 
 func TestNetworkProvisionContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -29,8 +29,6 @@ func TestNetworkProvisionContract(t *testing.T) {
 	must(err)
 	operator, err := store.CreateSiteUser(ctx, site, "network-operator", "fixture-verifier", UserGrant{Role: "editor"}, false)
 	must(err)
-	migrateUpgradeFixture(t, ctx, engine, dsn, 193)
-	must(Migrate(ctx, engine, dsn))
 	must(store.EnableNetworkDirectory(ctx, site, operator))
 	ownerToken, token := [32]byte{1}, [32]byte{2}
 	must(store.CreateUserSession(ctx, site, owner.UserID, 1, ownerToken, store.now().Add(time.Hour)))

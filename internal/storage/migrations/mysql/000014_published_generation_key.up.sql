@@ -1,1 +1,0 @@
-ALTER TABLE published_items ADD CONSTRAINT published_items_generation_key UNIQUE(content_id,type_id,revision,publication_generation);

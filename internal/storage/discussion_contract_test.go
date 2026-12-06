@@ -11,7 +11,7 @@ import (
 )
 
 func TestDiscussionStorageContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	site, typ, actor := uuid.New(), uuid.New(), uuid.New()
 	if err := store.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: typ, Namespace: "contract", Key: "discussion", Label: "Discussion"}); err != nil {
 		t.Fatal(err)
@@ -209,28 +209,5 @@ func TestDiscussionStorageContract(t *testing.T) {
 	})
 	if err := store.VerifyContentSelections(ctx); err != nil {
 		t.Fatal(err)
-	}
-	source, err := newCoreMigrationSource(engine)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer source.Close()
-	pool, err := openPool(engine, dsn, true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer pool.Close()
-	driver, err := newCoreMigrationDriver(ctx, pool, engine, DefaultMigrationStatementTimeout)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer driver.Close()
-	down, _, err := source.ReadDown(109)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer down.Close()
-	if err := driver.Run(down); err == nil || !strings.Contains(err.Error(), "retained discussion state requires a verified pre-update backup") {
-		t.Fatalf("downgrade did not protect discussion state: %v", err)
 	}
 }

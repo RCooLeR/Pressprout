@@ -5,6 +5,13 @@ theme packages and deployment configuration. Run migrations explicitly during a
 maintenance window. The server and workers require the binary's exact core schema;
 mixed-version rolling application/database upgrades are not supported.
 
+The core schema starts from one baseline, migration 000317. `migrate` on an empty
+database applies it and every later migration. A database at 317 or later takes only the
+migrations after its version. A database below 317 is refused: "core migration version N predates the schema baseline 317; create a new
+database and restore content into it". There are no deployed sites, so no upgrade
+path from an older schema exists. The procedure below applies to releases that follow
+the baseline. See [Schema baseline](storage.md#schema-baseline).
+
 ## Inspect the candidate before changing the installation
 
 Keep the currently running binary and its source identity. Run the **candidate**
@@ -31,15 +38,14 @@ the executable checksum identifies the full candidate. See
 | Report result | Meaning and next action |
 | --- | --- |
 | `review_required` | Inspection completed. Review the inventory and rehearse the change; this is not deployment approval. |
-| `blocked` | The report names a dirty/newer/invalid core journal, an incompatible module identity, unavailable migration history/shape, or an enabled-module dependency problem. Resolve it before migration. The command also exits unsuccessfully. |
+| `blocked` | The report names a dirty/newer/invalid core journal, a database older than the schema baseline (`database_older_than_baseline`), an incompatible module identity, unavailable migration history/shape, or an enabled-module dependency problem. Resolve it before migration. The command also exits unsuccessfully. |
 | Core `schema_current` | Core SQL is at the candidate's version. Data backfills, content integrity and operating readiness still require their normal checks. |
 | Core `migration_required` | The report lists pending SQL. `migrate` also runs Go data upgrades that are not represented by that list. |
 | Core `uninitialized` | The journal is absent. This does not prove that the database is empty or safe to initialize. |
 | Module `retained_disabled` | A disabled package is absent from the candidate; its database state remains retained. This is not a purge instruction. |
 
-Module history inspection needs source schema 82 or later. Older sources report
-that limitation explicitly. New packages are registered disabled by the ordinary
-migration workflow; activation remains separate. An interrupted module step is
+New packages are registered disabled by the ordinary migration workflow;
+activation remains separate. An interrupted module step is
 marked `resume` only when its retained history/catalog agrees with the candidate.
 An unexplained history change is a blocker, not a suggestion to reset its journal.
 
@@ -79,9 +85,10 @@ minimum SQL version alone does not establish that those integrations are ready.
 3. **Rehearse the upgrade.** Run candidate `upgrade plan`, `migrate`, `check` and
    `verify` there. Confirm selected drafts and publications, native language
    links, roles, themes, media and queues survived. Exercise the documented
-   recovery path and record elapsed time and resource requirements. Use the
-   [previous-binary harness](../README.md#rehearse-a-binary-upgrade) for the
-   automated predecessor contracts; a release needs designated exact artifacts.
+   recovery path and record elapsed time and resource requirements. The automated
+   [previous-release rehearsal](../README.md#rehearse-a-binary-upgrade) returns
+   after the first release that follows the baseline; it will need designated
+   exact artifacts.
 4. **Freeze production writers.** Put the reverse proxy/orchestrator into its
    maintenance workflow, drain traffic, stop every serving process, worker,
    scheduler and indexer, and prevent concurrent CLI imports, theme installs,
@@ -95,8 +102,8 @@ minimum SQL version alone does not establish that those integrations are ready.
 6. **Apply the candidate.** Run its `upgrade plan` again, then `migrate` with
    schema-management credentials. Run `check` with runtime credentials and
    `verify` against the exact files/theme roots. Do not change the database family
-   as part of this procedure. Do not bypass a dirty core journal or a failed
-   downgrade guard. Follow any explicit resumable data-rebuild instructions.
+   as part of this procedure. Do not bypass a dirty core journal. Follow any
+   explicit resumable data-rebuild instructions.
 7. **Start and validate.** Start the matching application and worker artifacts
    with the intended origins, storage roots and secret references. Probe readiness
    and exercise public routes, sign-in, draft save, preview, publication, language

@@ -72,9 +72,6 @@ func TestEditorialCampaignContract(t *testing.T) {
 		return updated
 	}
 	replace = save(replace, "Ukrainian replacement")
-	// The additive campaign migrations preserve existing editions and routes.
-	migrateUpgradeFixture(t, ctx, engine, dsn, 141)
-	check(Migrate(ctx, engine, dsn))
 	due := now.Add(time.Hour)
 	intent := func(item Snapshot, action, path string) CampaignAction {
 		s := state(item)

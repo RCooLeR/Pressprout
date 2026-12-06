@@ -104,7 +104,7 @@ func TestNewsSitemapShardCapacity(t *testing.T) {
 }
 
 func TestNewsSitemapContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -167,26 +167,6 @@ func TestNewsSitemapContract(t *testing.T) {
 		}
 	}
 
-	current := draft(post, "historic-first", body)
-	ambiguous := draft(post, "historic-republish", body)
-	migrateUpgradeFixture(t, ctx, engine, dsn, 196)
-	initial := now.Add(-time.Hour)
-	seedLegacyPublication(t, ctx, store, site, host, current, "/en/historic-first", initial)
-	seedLegacyPublication(t, ctx, store, site, host, ambiguous, "/en/historic-republish", initial)
-	for _, query := range []string{
-		"UPDATE content_items SET publication_generation=2 WHERE content_id=?",
-		"UPDATE published_items SET publication_generation=2 WHERE content_id=?",
-	} {
-		_, err := store.db.ExecContext(ctx, store.bind(query), store.id(ambiguous.ContentID))
-		must(err)
-	}
-	must(Migrate(ctx, engine, dsn))
-	assertEntries(site, host, map[string]time.Time{"/en/historic-first": initial})
-	publish(site, actor, host, ambiguous, "/en/historic-republish", "public")
-	publish(site, actor, host, current, "/en/historic-first", "public")
-	must(Migrate(ctx, engine, dsn))
-	assertEntries(site, host, map[string]time.Time{"/en/historic-first": initial})
-
 	running := draft(post, "rolling", body)
 	clock = now.Add(-newsSitemapWindow)
 	publish(site, actor, host, running, "/en/rolling", "public")
@@ -220,7 +200,7 @@ func TestNewsSitemapContract(t *testing.T) {
 	must(err)
 	publish(otherSite, foreignActor, host, foreign, "/en/foreign", "public")
 	assertEntries(otherSite, host, map[string]time.Time{"/en/foreign": now})
-	assertEntries(site, host, map[string]time.Time{"/en/historic-first": initial})
+	assertEntries(site, host, nil)
 
 	private := draft(post, "private-first", body)
 	clock = now.Add(-2 * time.Hour)
@@ -247,7 +227,7 @@ func TestNewsSitemapContract(t *testing.T) {
 	_, err = store.ImportWordPressItem(ctx, imported)
 	must(err)
 	assertEntries(site, host, map[string]time.Time{
-		"/en/historic-first": initial, "/en/private-first": now, "/en/trash-first": now, "/en/imported": original,
+		"/en/private-first": now, "/en/trash-first": now, "/en/imported": original,
 	})
 	anchors, err := store.NewsSitemapAnchors(ctx, site, host)
 	must(err)
@@ -256,7 +236,7 @@ func TestNewsSitemapContract(t *testing.T) {
 	}
 	rows, err := store.NewsSitemapEntries(ctx, site, host, anchors[0], uuid.Nil)
 	must(err)
-	if len(rows) != 4 {
+	if len(rows) != 3 {
 		t.Fatal("the News anchor did not include its first article")
 	}
 	if _, err := store.NewsSitemapEntries(ctx, site, host, anchors[0], anchors[0]); !errors.Is(err, ErrInvalid) {

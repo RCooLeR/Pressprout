@@ -1,2 +1,0 @@
--- require_empty_editorial_mcp_connections
-DROP TABLE editorial_mcp_connections;

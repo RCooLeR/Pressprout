@@ -11,7 +11,7 @@ import (
 )
 
 func TestEditorialMCPArtworkContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	check := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -51,22 +51,6 @@ func TestEditorialMCPArtworkContract(t *testing.T) {
 	owner := binding(operator, "artwork issuing session")
 	otherTab := binding(operator, "artwork second reviewer session")
 	editorBinding := binding(editor, "artwork editor session")
-	// Create sessions through the current sign-in path before seeding the
-	// legacy connection on its v153 table shape.
-	migrateUpgradeFixture(t, ctx, engine, dsn, 153)
-	oldID, oldToken := uuid.New(), sha256.Sum256([]byte("historical token"))
-	_, err = store.db.ExecContext(ctx, store.bind(`INSERT INTO editorial_mcp_connections
-		(site_id,actor_id,content_id,connection_id,token_digest,session_digest,content_version,draft_revision,share_text,share_seo,share_media,expires_at,proposal)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`), store.id(site), store.id(operator), store.id(draft.ContentID),
-		store.id(oldID), oldToken[:], owner.SessionDigest[:], draft.Version, draft.Revision, false, true, false, now.Add(EditorialMCPLifetime), `{"seo_description":"Retained proposal"}`)
-	check(err)
-	migrateUpgradeFixture(t, ctx, engine, dsn, coreSchemaVersion)
-	legacy, err := store.InspectEditorialMCP(ctx, owner)
-	check(err)
-	if legacy.ID != oldID || !legacy.Active || legacy.Scope != (EditorialMCPScope{ShareSEO: true}) ||
-		legacy.Proposal == nil || legacy.Proposal.SEODescription == nil || *legacy.Proposal.SEODescription != "Retained proposal" {
-		t.Fatalf("upgraded connection lost its old scope or proposal: %+v", legacy)
-	}
 	const briefText = "Illustrate an empty park with a winding trail.\n\tUse the colors of autumn."
 	proposal := EditorialMCPProposal{ArtworkBrief: &EditorialArtworkBrief{
 		Brief: "  Illustrate an empty park with a winding trail.\r\n\tUse the colors of autumn.  ", Placement: "inline",

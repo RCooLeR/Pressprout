@@ -239,11 +239,8 @@ Serving instances have independent admission slots, while the persisted authoriz
 shared per site. Batches and overlong encoded JSON-RPC IDs are refused before the native SDK body
 path. Client compatibility still requires the documented pre-registration and stateless transport.
 
-Schema 290 records closed legacy-v1 and native-v2 grant shapes; schema 295 adds explicit history-v3
-grants while retaining old scopes unchanged. Rollback refuses retained history grants or pending
-history requests, and the prior native-grant migration refuses records that an older binary
-cannot interpret. Use the normal offline migration/release workflow and verified pre-update backup;
-there is no automatic permission downgrade. Restore verifies the grant format/scope/binding and
+Grants have closed legacy-v1 and native-v2 shapes, plus explicit history-v3 grants. Legacy
+scopes keep their original meaning. Restore verifies the grant format/scope/binding and
 then disarms its configuration generation and copied issuing sessions before release. Reusing the
 old configuration fingerprint in a later generation cannot reactivate an old token.
 
@@ -271,7 +268,7 @@ Agent connections and keys get `getGeneralSettings` and `setGeneralSettings`. Bo
 
 `getGeneralSettings` takes `{}` and returns `{data,etag}`, where `data` contains only `version`, `time_zone`, `date_format`, `time_format` and `week_start`. `setGeneralSettings` takes `{if_match,time_zone,date_format,time_format,week_start}` and returns the same envelope. The administration email has no delegated input or output member: an `admin_email` argument is rejected even when null or empty. Delegated writes preserve its current stored value within the same locked native CAS transaction. Native Desk sessions retain email access and control.
 
-The strong quoted `if_match` value is the native General settings version, including changes made by Desk. A stale tool call returns an error containing only `{conflict:true,etag}` after the final authority check. Native validation, no-op semantics and cache invalidation remain shared. Calls reject extra or null arguments. Commit and private release check the current issuing credential, operator rights, restore epoch and earlier grant/session expiry. A committed write whose reply cannot be released has an unknown outcome; read before retrying. No new schema migration is required.
+The strong quoted `if_match` value is the native General settings version, including changes made by Desk. A stale tool call returns an error containing only `{conflict:true,etag}` after the final authority check. Native validation, no-op semantics and cache invalidation remain shared. Calls reject extra or null arguments. Commit and private release check the current issuing credential, operator rights, restore epoch and earlier grant/session expiry. A committed write whose reply cannot be released has an unknown outcome; read before retrying.
 
 ## Explicit Reading settings tools
 
@@ -279,7 +276,7 @@ Agent connections and keys also get `getReadingSettings` and `setReadingSettings
 
 `getReadingSettings` accepts `{}` and returns `{data,etag}` with the native Reading settings DTO. `setReadingSettings` accepts `if_match`, required `default_locale` and `locales`, plus optional native `posts_per_page`, `feed_items` and `feed_content`. Locale entries require `locale` and may include `content_id`, `posts_page_id`, `site_title` and `tagline`. Omitting a homepage selects the locale archive. Omitted posts-page, branding and feed/page settings retain current values, resolved inside the locked CAS transaction; explicit `posts_page_id: null` clears that selection and empty branding strings clear their text. Other null values, unknown fields and duplicate members are rejected. New selections keep native public-host/locale validation and the posts-page `core/page` requirement. Target discovery requires its separate `listReadingTargets` permission.
 
-A successful write returns `{data,etag}`. A stale strong `if_match` version returns a tool error containing only `{conflict:true,etag}` after the final authority check. Native no-op behavior, cache invalidation, issuing credential, operator rights, restore and earlier grant/session-expiry fences remain in force. A withheld committed reply has an unknown outcome: read before retrying. Reading arguments are bounded to the native 192 KiB; the shared MCP transport envelope permits 256 KiB, while other tool parsers retain their existing limits. This accommodates all 32 locale profiles even with escaped supplementary Unicode. No new schema migration is required.
+A successful write returns `{data,etag}`. A stale strong `if_match` version returns a tool error containing only `{conflict:true,etag}` after the final authority check. Native no-op behavior, cache invalidation, issuing credential, operator rights, restore and earlier grant/session-expiry fences remain in force. A withheld committed reply has an unknown outcome: read before retrying. Reading arguments are bounded to the native 192 KiB; the shared MCP transport envelope permits 256 KiB, while other tool parsers retain their existing limits. This accommodates all 32 locale profiles even with escaped supplementary Unicode.
 
 ## Explicit Reading target discovery tool
 
@@ -287,7 +284,7 @@ A successful write returns `{data,etag}`. A stale strong `if_match` version retu
 
 The native query grammar is preserved: empty `q` is allowed; `kind` can only be `posts-page`; a nonzero `content_id` cannot combine with `q` or `after`. UUID continuation uses `after`; page size defaults to 50 and positive values above 100 are clamped to 100. Search reads published revisions. Results include only current public, untrashed publications on the configured host in the requested canonical locale; posts-page candidates additionally require exact `core/page` identity.
 
-The result is the native `{items:[{content_id,title,path}],next?}` projection, without the settings `{data,etag}` envelope. Items follow ascending content-ID order. Each response has at most 100 items plus one selection lookahead and at most 1 MiB of encoded JSON. Every bounded result is encoded and checked against current issuing credential and operator authority before release; revocation, demotion or restore prevents later release. Picker calls retain their own 64 KiB argument-parser bound. No new schema migration is required.
+The result is the native `{items:[{content_id,title,path}],next?}` projection, without the settings `{data,etag}` envelope. Items follow ascending content-ID order. Each response has at most 100 items plus one selection lookahead and at most 1 MiB of encoded JSON. Every bounded result is encoded and checked against current issuing credential and operator authority before release; revocation, demotion or restore prevents later release. Picker calls retain their own 64 KiB argument-parser bound.
 
 ## Explicit editorial collection discovery tools
 
@@ -295,13 +292,13 @@ The result is the native `{items:[{content_id,title,path}],next?}` projection, w
 
 `listArticles` accepts the native collection filters and returns the native typed page directly. Without `page`, use `after`, `limit`, optional `q`, `type_key`, `locale` and `state` (`active`, `trash` or `redirect-destinations`). Supplying `page` selects numbered mode with optional `per_page`, `status`, `author`, `category`, `month`, `orderby` and `order`. Mixed pagination is rejected. Native Trash/redirect-destination reads additionally require current publication rights. `listArticleFilters` accepts `type_key` and `locale` and returns the same scoped counts and choices as Desk. Mine counts use the consenting actor. No `{data,etag}` envelope is added to these native list/filter DTOs.
 
-Tool arguments have a separate 64 KiB bound and reject unknown fields, nulls, duplicate members and caller-supplied identity or role fields. Results retain native pagination and field visibility; bounded child hydration refuses oversized responses rather than dropping metadata. Encoded responses have an 8 MiB ceiling. Every private page and filter result is encoded before a final current-credential, owner-rights, expiry and restore fence. These are current queries, not immutable snapshots or exports. Collection consent grants no creation, save, publish, scheduling or lifecycle mutation. No new migration is required.
+Tool arguments have a separate 64 KiB bound and reject unknown fields, nulls, duplicate members and caller-supplied identity or role fields. Results retain native pagination and field visibility; bounded child hydration refuses oversized responses rather than dropping metadata. Encoded responses have an 8 MiB ceiling. Every private page and filter result is encoded before a final current-credential, owner-rights, expiry and restore fence. These are current queries, not immutable snapshots or exports. Collection consent grants no creation, save, publish, scheduling or lifecycle mutation.
 
 ## Verify the integration
 
 Run the native authority, consent and populated restore contracts with
-`pwsh -File scripts/test-storage.ps1 -RemoteMCPOnly`. The native shared read/save, populated legacy
-upgrade, concurrency and dump/restore contracts use `-MCPSharedDraftsOnly`; use
+`pwsh -File scripts/test-storage.ps1 -RemoteMCPOnly`. The native shared read/save, concurrency
+and dump/restore contracts use `-MCPSharedDraftsOnly`; use
 `-MCPSharedDraftsPart storage` for the SQL subset or `app` for the HTTP/protocol subset. Use `-Engine` and `-Line`
 to select a supported database family and version line.
 
@@ -344,7 +341,7 @@ authority. Native no-op versions and profile validation remain shared. The
 issuing credential, live operator grant, restore epoch and earlier grant/session
 expiry are locked through the native CAS and checked again before private output.
 A committed write whose reply is withheld has an unknown outcome: read before
-retrying. No schema migration is required.
+retrying.
 
 ## Private media metadata
 
@@ -369,8 +366,7 @@ The owner's current capabilities, actual site type/schema, locale, reference sco
 
 Authenticated grants containing `createDraft`, `createTranslation` or `saveNavigationMenu` enter one shared native-document slot and native JSON-RPC envelope validation before the SDK reads the body. Mixed grants use the largest required request ceiling and acquire that slot only once. Its argument ceiling matches native draft creation (the field document plus native editor document and 1 MiB framing allowance); the common envelope adds at most 64 KiB. Other tools retain their own smaller argument parsers. Native response bounds remain the same as article read/save.
 
-This tool is non-idempotent. It has no replay token; an uncertain commit or lost/rejected receipt may still have created a draft. Check the article list before another creation call. Legacy selected-article tools retain their original body admission and authority paths. Exact-operation storage supports this permission without a migration.
-
+This tool is non-idempotent. It has no replay token; an uncertain commit or lost/rejected receipt may still have created a draft. Check the article list before another creation call. Legacy selected-article tools retain their original body admission and authority paths.
 
 ## Exact type and schema discovery tools
 

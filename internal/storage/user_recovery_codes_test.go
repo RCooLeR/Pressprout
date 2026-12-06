@@ -120,8 +120,7 @@ func TestUserRecoveryCodesContract(t *testing.T) {
 		t.Fatalf("ending one session ended another: %v", err)
 	}
 
-	// A downgrade refuses while codes exist; removing the authenticator removes them.
-	checkGuardedDowngrade(t, store, "000309_site_user_recovery_codes", "reset the authenticators that have recovery codes")
+	// Removing the authenticator removes its recovery codes.
 	want(store.DisableUserTOTPWithCode(ctx, site, user, 2, 102), nil)
 	remaining(site, user, 0)
 	want(store.DisableUserTOTP(ctx, otherSite, other, 2), nil)

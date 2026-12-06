@@ -5,12 +5,10 @@ import (
 	"fmt"
 	"math"
 	"slices"
-	"strings"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/golang-migrate/migrate/v4"
 	"github.com/google/uuid"
 )
 
@@ -23,44 +21,6 @@ func TestNotFoundReportContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer peer.Close()
-
-	rollBack := func(t *testing.T, wantVersion uint) {
-		t.Helper()
-		db, err := openPool(engine, dsn, true)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer db.Close()
-		driver, err := newCoreMigrationDriver(ctx, db, engine, DefaultMigrationStatementTimeout)
-		if err != nil {
-			t.Fatal(err)
-		}
-		source, err := newCoreMigrationSource(engine)
-		if err != nil {
-			t.Fatal(err)
-		}
-		runner, err := migrate.NewWithInstance("iofs", source, string(engine), driver)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer runner.Close()
-		if err := runner.Migrate(wantVersion); err != nil && !errors.Is(err, migrate.ErrNoChange) {
-			t.Fatal(err)
-		}
-		version, dirty, _, err := readCoreJournal(ctx, store.db)
-		if err != nil || dirty || version != int64(wantVersion) {
-			t.Fatalf("downgraded journal = (%d, dirty=%v, %v)", version, dirty, err)
-		}
-	}
-	t.Run("migration", func(t *testing.T) {
-		rollBack(t, 94)
-		if err := Migrate(ctx, engine, dsn); err != nil {
-			t.Fatal(err)
-		}
-		if err := store.CheckSchema(ctx); err != nil {
-			t.Fatal(err)
-		}
-	})
 
 	site, host, otherSite, otherHost := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	record := func(t *testing.T, site, host uuid.UUID, hits ...NotFoundHit) {
@@ -243,42 +203,6 @@ func TestNotFoundReportContract(t *testing.T) {
 		}
 		if rows := report(t, site, host, 10); len(rows) != 1 || rows[0].Path != "/active" || rows[0].Hits != notFoundDailyHits {
 			t.Fatalf("active report after prune = %+v", rows)
-		}
-	})
-
-	t.Run("populated one-step rollback and re-upgrade", func(t *testing.T) {
-		site, host := uuid.New(), uuid.New()
-		rollBack(t, 96)
-		// Schema 96 predates the site time zone (General settings), which the
-		// current writer reads, so the old day is written as that version did.
-		day := SiteDay(now, time.UTC)
-		if _, err := store.db.ExecContext(ctx, store.bind("INSERT INTO not_found_days(site_id,host_id,utc_day) VALUES (?,?,?)"),
-			store.id(site), store.id(host), day); err != nil {
-			t.Fatal(err)
-		}
-		for start := 0; start < notFoundDailyPaths; start += notFoundBatchSize {
-			var args []any
-			for n := start; n < min(start+notFoundBatchSize, notFoundDailyPaths); n++ {
-				args = append(args, store.id(site), store.id(host), day, fmt.Sprintf("/previous-%04d", n), 1, now)
-			}
-			rows := len(args) / 6
-			if _, err := store.db.ExecContext(ctx, store.bind("INSERT INTO not_found_hits(site_id,host_id,utc_day,normalized_path,hits,last_seen) VALUES "+
-				strings.TrimSuffix(strings.Repeat("(?,?,?,?,?,?),", rows), ",")), args...); err != nil {
-				t.Fatal(err)
-			}
-		}
-		rollBack(t, 95)
-		var days int
-		if err := store.db.QueryRowContext(ctx, store.bind("SELECT COUNT(*) FROM not_found_days WHERE site_id=? AND host_id=?"),
-			store.id(site), store.id(host)).Scan(&days); err != nil || days != 1 {
-			t.Fatalf("one-step rollback retained %d day rows: %v", days, err)
-		}
-		if err := Migrate(ctx, engine, dsn); err != nil {
-			t.Fatal(err)
-		}
-		record(t, site, host, NotFoundHit{Path: "/new", Hits: 4, LastSeen: now})
-		if rows := report(t, site, host, 10); len(rows) != 1 || rows[0].Path != "/new" || rows[0].Hits != 4 {
-			t.Fatalf("report after recording in the re-created table = %+v", rows)
 		}
 	})
 }

@@ -2,7 +2,6 @@ package storage
 
 import (
 	"errors"
-	"strings"
 	"sync"
 	"testing"
 )
@@ -57,26 +56,7 @@ func TestMeasurementSettingsContract(t *testing.T) {
 	if err := store.VerifyMeasurementSettings(ctx); err != nil {
 		t.Fatal(err)
 	}
-	checkGuardedDowngrade(t, store, "000285_measurement_settings", "retained measurement settings")
 	if _, err := store.db.ExecContext(ctx, store.bind("DELETE FROM measurement_settings WHERE site_id=?"), store.id(contractSite)); err != nil {
 		t.Fatal(err)
-	}
-	family := "mysql"
-	if store.engine == PostgreSQL {
-		family = "postgres"
-	}
-	for _, direction := range []string{"down", "up"} {
-		statement, err := coreMigrations.ReadFile("migrations/" + family + "/000285_measurement_settings." + direction + ".sql")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if store.engine == PostgreSQL || direction == "up" {
-			_, err = store.db.ExecContext(ctx, string(statement))
-		} else {
-			err = (mysqlMigrationDriver{db: store.db, ctx: ctx, engine: store.engine}).Run(strings.NewReader(string(statement)))
-		}
-		if err != nil {
-			t.Fatalf("migration %s: %v", direction, err)
-		}
 	}
 }

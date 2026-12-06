@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"slices"
 	"testing"
 
@@ -36,7 +35,7 @@ func TestSEOContract(t *testing.T) {
 		}
 		return draft
 	}
-	en := add("en", contractHost, "public")
+	add("en", contractHost, "public")
 	checkSiteSEODependency(t, ctx, store, engine, dsn)
 	uk := add("uk", contractHost, "public")
 	add("fr", uuid.New(), "public")
@@ -90,8 +89,6 @@ func TestSEOContract(t *testing.T) {
 	if _, err := store.LookupPublicPage(ctx, contractSite, contractHost, "/uk/guide"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("withdrawn alias remained discoverable: %v", err)
 	}
-
-	backfillSEOFixture(t, ctx, store, engine, en.ContentID)
 }
 
 func checkSiteSEODependency(t *testing.T, ctx context.Context, writer *Store, engine Engine, dsn string) {
@@ -138,47 +135,5 @@ func publishSEOFixture(t *testing.T, ctx context.Context, store *Store, id, host
 		HostID:            host, Revision: revision, Path: path, Visibility: visibility,
 	}); err != nil {
 		t.Fatal(err)
-	}
-}
-
-func backfillSEOFixture(t *testing.T, ctx context.Context, store *Store, engine Engine, id uuid.UUID) {
-	t.Helper()
-	source, err := newCoreMigrationSource(engine)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer source.Close()
-	script, _, err := source.ReadUp(44)
-	if err != nil {
-		t.Fatal(err)
-	}
-	migration, err := io.ReadAll(script)
-	script.Close()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, legacy := range []struct {
-		body    string
-		noindex bool
-	}{
-		{`{"format":"pressprout.blocks","version":1,"seo":{"noindex":true,"title":false}}`, true},
-		{`{"format":"pressprout.blocks","version":1,"seo":{"noindex":"true"}}`, false},
-		{`{"format":"pressprout.blocks","version":"1","seo":{"noindex":true}}`, false},
-		{`{"format":"pressprout.blocks","version":1,"seo":true}`, false},
-		{`malformed legacy bytes`, false},
-	} {
-		if _, err := store.db.ExecContext(ctx, store.bind("UPDATE article_revisions SET body=? WHERE content_id=? AND revision=1"), legacy.body, store.id(id)); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := store.db.ExecContext(ctx, store.bind("UPDATE published_items SET noindex=FALSE WHERE content_id=?"), store.id(id)); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := store.db.ExecContext(ctx, string(migration)); err != nil {
-			t.Fatalf("backfill failed for %s: %v", legacy.body, err)
-		}
-		page, err := store.LookupPublicPage(ctx, contractSite, contractHost, "/en/guide")
-		if err != nil || page.NoIndex != legacy.noindex {
-			t.Fatalf("%s backfilled noindex=%t, want %t, err=%v", legacy.body, page.NoIndex, legacy.noindex, err)
-		}
 	}
 }

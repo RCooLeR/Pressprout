@@ -1,2 +1,0 @@
--- require_no_remote_mcp_site_pending
-DROP TABLE remote_mcp_pending_operations;

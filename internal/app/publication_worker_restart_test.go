@@ -3,10 +3,13 @@ package app
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -299,4 +302,18 @@ func (r *publicationWorkerRestart) verifyRecovery(content, event uuid.UUID) {
 		r.t.Fatalf("restart did not materialize the revision four projection: %+v", projection)
 	}
 	r.t.Logf("publication %s retained one event and one journal row; journal recovered in two claims and projection completed in one", event)
+}
+
+func fixtureBinarySHA256(t *testing.T, path string) string {
+	t.Helper()
+	input, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer input.Close()
+	hash := sha256.New()
+	if _, err := io.Copy(hash, input); err != nil {
+		t.Fatal(err)
+	}
+	return hex.EncodeToString(hash.Sum(nil))
 }

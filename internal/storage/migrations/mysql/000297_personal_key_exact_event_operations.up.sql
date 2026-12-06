@@ -1,1 +1,0 @@
-ALTER TABLE site_api_key_events DROP CHECK site_api_key_history_events, MODIFY COLUMN operation_id VARBINARY(128) NOT NULL, ADD CONSTRAINT site_api_key_exact_event_operations CHECK(OCTET_LENGTH(operation_id)<=128);

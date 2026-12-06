@@ -1,1 +1,0 @@
-CREATE TABLE remote_mcp_admission (site_id UUID PRIMARY KEY, generation BIGINT NOT NULL CHECK (generation >= 0), enabled BOOLEAN NOT NULL, config_digest BYTEA, CHECK ((enabled AND config_digest IS NOT NULL) OR (NOT enabled AND config_digest IS NULL)));

@@ -285,20 +285,12 @@ func testPinnedSectionImages(t *testing.T, ctx context.Context, s *Store, engine
 		create(articleType, "Rebuild filler", imageBlock(uuid.New(), old.ID))
 	}
 	check(s.RestartReferenceUsageRebuild(ctx, site))
-	count, ready, err := s.ReindexReferenceUsageBatch(ctx, site)
-	if err != nil || ready || count != referenceUsageBatch {
-		t.Fatalf("pre-upgrade rebuild did not checkpoint: %d %t %v", count, ready, err)
-	}
-	migrateUpgradeFixture(t, ctx, engine, dsn, 139)
-	publicRendition(inherited.ID, false)
-	publicRendition(old.ID, true)
-	check(Migrate(ctx, engine, dsn))
 	scope := EditorialScope{SiteID: site, Locale: "en"}
 	query := ReferenceUsageQuery{Scope: scope, Kind: "media", Stage: "public", TargetID: old.ID, Limit: 10}
 	if _, err := s.ReferenceUsage(ctx, query); !errors.Is(err, ErrReferenceUsageRebuilding) {
-		t.Fatalf("upgrade did not queue an inherited image rebuild: %v", err)
+		t.Fatalf("restart did not queue an inherited image rebuild: %v", err)
 	}
-	count, ready, err = s.ReindexReferenceUsageBatch(ctx, site)
+	count, ready, err := s.ReindexReferenceUsageBatch(ctx, site)
 	if err != nil || ready || count != referenceUsageBatch {
 		t.Fatalf("first rebuild batch did not checkpoint: %d %t %v", count, ready, err)
 	}

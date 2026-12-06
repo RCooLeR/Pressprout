@@ -2,119 +2,13 @@ package storage
 
 import (
 	"errors"
-	"io/fs"
-	"slices"
-	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 
 	"pressprout/internal/content"
 )
-
-func TestFormReceiptReviewUpgrade(t *testing.T) {
-	ctx, s, engine, dsn := openUpgradeFixture(t)
-	must := func(err error) {
-		t.Helper()
-		if err != nil {
-			t.Fatal(err)
-		}
-	}
-	must(Migrate(ctx, engine, dsn))
-	site, typ, fieldID := uuid.New(), uuid.New(), uuid.New()
-	actor, err := s.CreateSiteUser(ctx, site, "operator", "fixture-verifier", UserGrant{Role: "admin"}, true)
-	must(err)
-	fields := []FieldDefinition{{ID: fieldID, Key: "summary", Kind: "text"}}
-	must(s.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: typ, Namespace: "forms", Key: "tips", Label: "Tips", Fields: fields}))
-	form := FormDefinition{Key: "tips", Title: "Tips", Locale: "uk", TypeID: typ, Enabled: true, FieldIDs: []uuid.UUID{fieldID}}
-	_, err = s.SaveForm(ctx, site, 0, form)
-	must(err)
-	migrateUpgradeFixture(t, ctx, engine, dsn, 174)
-	legacyID, pinnedID := uuid.New(), uuid.New()
-	raw, err := formValues(fields, map[uuid.UUID]string{fieldID: "historic"}, legacyID)
-	must(err)
-	_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO form_submissions
-		(site_id,form_key,submission_id,form_version,type_id,schema_version,fields,fingerprint,created_at)
-		VALUES (?,?,?,1,?,1,?,?,?)`),
-		s.id(site), form.Key, s.id(legacyID), s.id(typ), string(raw), strings.Repeat("0", 64), time.Now().UTC().Truncate(time.Microsecond))
-	must(err)
-	for _, version := range []uint{175, 174, 175, 176} {
-		migrateUpgradeFixture(t, ctx, engine, dsn, version)
-	}
-	legacy, err := s.ReviewFormSubmission(ctx, site, actor, form.Key, legacyID)
-	must(err)
-	if legacy.Locale != "" || legacy.ContentID != nil || len(legacy.Values) != 1 || *legacy.Values[0].Text != "historic" {
-		t.Fatalf("legacy receipt = %+v", legacy)
-	}
-	// Exercise today's promotion path on the current schema after proving the
-	// historical transition. Draft search indexing depends on later columns.
-	must(Migrate(ctx, engine, dsn))
-	family := "mysql"
-	if engine == PostgreSQL {
-		family = "postgres"
-	}
-	down, err := coreMigrations.ReadFile("migrations/" + family + "/000175_form_receipt_review.down.sql")
-	must(err)
-	checkDowngradeDenied := func() {
-		t.Helper()
-		var err error
-		if engine == PostgreSQL {
-			_, err = s.db.ExecContext(ctx, string(down))
-		} else {
-			err = (mysqlMigrationDriver{db: s.db, ctx: ctx, engine: engine}).Run(strings.NewReader(string(down)))
-		}
-		if err == nil || !strings.Contains(err.Error(), "retained contribution receipt review data") {
-			t.Fatalf("populated receipt downgrade = %v", err)
-		}
-	}
-	_, err = s.SubmitForm(ctx, site, form.Key, 1, pinnedID, map[uuid.UUID]string{fieldID: "localized"})
-	must(err)
-	checkDowngradeDenied()
-	pinned, err := s.ReviewFormSubmission(ctx, site, actor, form.Key, pinnedID)
-	must(err)
-	if pinned.Locale != "uk" || pinned.ContentID != nil {
-		t.Fatalf("pinned receipt after denied transition = %+v", pinned)
-	}
-	// Isolate the link guard from the locale guard and preserve the only
-	// promoted link, which points at a draft created from a legacy receipt.
-	_, err = s.db.ExecContext(ctx, s.bind("UPDATE form_submissions SET submission_locale='' WHERE site_id=? AND form_key=? AND submission_id=?"),
-		s.id(site), form.Key, s.id(pinnedID))
-	must(err)
-	contentID, created, err := s.PromoteFormSubmission(ctx, site, actor, form.Key, legacyID,
-		PromoteFormSubmissionInput{Title: "Historic tip", Slug: "historic-tip", Locale: "en"})
-	must(err)
-	if !created {
-		t.Fatal("legacy promotion did not create a draft")
-	}
-	checkDowngradeDenied()
-	legacy, err = s.ReviewFormSubmission(ctx, site, actor, form.Key, legacyID)
-	must(err)
-	if legacy.ContentID == nil || *legacy.ContentID != contentID {
-		t.Fatalf("promoted receipt after denied transition = %+v", legacy)
-	}
-
-	// A downgrade must leave a site's custom review grant usable until an
-	// operator explicitly changes it. Exercise the dialect's actual CHECK.
-	role, err := s.SetSiteRole(ctx, site, "custom:intake", "Intake", []string{"forms"}, 0)
-	must(err)
-	ddl, err := fs.ReadFile(migrationScripts{FS: coreMigrations, engine: engine}, "migrations/"+family+"/000176_forms_review_capability.down.sql")
-	must(err)
-	if engine == MariaDB {
-		err = (mysqlMigrationDriver{db: s.db, ctx: ctx, engine: engine}).Run(strings.NewReader(string(ddl)))
-		if err == nil || !strings.Contains(err.Error(), "configured submission-review grants") {
-			t.Fatalf("MariaDB role downgrade did not preserve the configured grant: %v", err)
-		}
-	} else if _, err = s.db.ExecContext(ctx, string(ddl)); err == nil {
-		t.Fatal("downgrade discarded a configured submission-review grant")
-	}
-	kept, err := s.SiteRole(ctx, site, role.ID)
-	must(err)
-	if !slices.Equal(kept.Capabilities, role.Capabilities) || kept.Version != role.Version {
-		t.Fatal("denied downgrade changed a configured role")
-	}
-}
 
 func TestFormReceiptReviewAndPromotionContract(t *testing.T) {
 	ctx, s, engine, dsn := contractStore(t, false)

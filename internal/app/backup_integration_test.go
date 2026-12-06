@@ -1580,3 +1580,15 @@ func TestScaleBackupCLI(t *testing.T) {
 		backupTime, restoreTime, finishTime, bundleBytes)
 	t.Logf("legacy_module_rows=%d operator_migrate=%s restored_owned_rows=%d", projectionRows, upgradeTime, projectionRows)
 }
+
+func assertPublicExcerptSearch(t *testing.T, html, canonical, locale, word string, found bool) {
+	t.Helper()
+	empty := "No articles match your search."
+	if locale == "uk" {
+		empty = "За вашим запитом статей не знайдено."
+	}
+	hasResult := strings.Contains(html, `href="`+canonical+`"`)
+	if hasResult != found || strings.Contains(html, empty) == found {
+		t.Fatalf("public %s search for %q did not return the expected result for %s", locale, word, canonical)
+	}
+}

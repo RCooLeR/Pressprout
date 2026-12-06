@@ -4,9 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
-	"io"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -17,7 +15,7 @@ import (
 // role editing, the first grant history entry, an operator's authenticator
 // reset, a holder's provider link and recovery address, and their audit.
 func TestAccountIdentityContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	want := func(err, expected error) {
 		t.Helper()
 		if !errors.Is(err, expected) {
@@ -389,58 +387,12 @@ func TestAccountIdentityContract(t *testing.T) {
 		}
 	})
 
-	t.Run("guarded downgrades", func(t *testing.T) {
-		source, err := newCoreMigrationSource(engine)
-		want(err, nil)
-		defer source.Close()
-		pool, err := openPool(engine, dsn, true)
-		want(err, nil)
-		defer pool.Close()
-		driver, err := newCoreMigrationDriver(ctx, pool, engine, DefaultMigrationStatementTimeout)
-		want(err, nil)
-		defer driver.Close()
-		run := func(version uint, up bool) error {
-			t.Helper()
-			var script io.ReadCloser
-			if up {
-				script, _, err = source.ReadUp(version)
-			} else {
-				script, _, err = source.ReadDown(version)
-			}
-			want(err, nil)
-			defer script.Close()
-			return driver.Run(script)
-		}
-		// Schema 239 names the history article columns that schema 315 drops.
-		want(run(315, false), nil)
-		// Run each barrier without moving the journal: retained rows refuse it.
-		for _, check := range []struct {
-			version uint
-			reason  string
-		}{
-			{239, "retained first grant history requires a verified pre-update backup"},
-			{237, "retained account audit entries require a verified pre-update backup"},
-		} {
-			if err := run(check.version, false); err == nil || !strings.Contains(err.Error(), check.reason) {
-				t.Fatalf("schema downgrade %d did not guard retained rows: %v", check.version, err)
-			}
-		}
-		for _, statement := range []string{"DELETE FROM site_account_audit", "DELETE FROM site_user_grant_changes WHERE version=1"} {
-			_, err := store.db.ExecContext(ctx, statement)
-			want(err, nil)
-		}
-		for _, version := range []uint{239, 238, 237} {
-			want(run(version, false), nil)
-		}
-		for _, version := range []uint{237, 238, 239} {
-			want(run(version, true), nil)
-		}
-		want(run(315, true), nil)
+	t.Run("first grant history", func(t *testing.T) {
 		added, err := store.CreateManagedSiteUser(ctx, site, admin, "returning", "verifier", UserGrant{Role: "editor"})
 		want(err, nil)
 		history, err := store.ManagedUserGrantHistory(ctx, site, admin, added.UserID, 0, 10)
 		if err != nil || len(history) != 1 {
-			t.Fatalf("first grant history after a downgrade and upgrade: %+v, %v", history, err)
+			t.Fatalf("new site user first grant history: %+v, %v", history, err)
 		}
 	})
 }

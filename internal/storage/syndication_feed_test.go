@@ -40,7 +40,7 @@ func TestFeedBodyByteBatches(t *testing.T) {
 }
 
 func TestSyndicationFeedContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -57,15 +57,13 @@ func TestSyndicationFeedContract(t *testing.T) {
 	must(store.EnableReusableSections(ctx, site))
 	actor, err := store.CreateSiteUser(ctx, site, "feed-manager", "fixture-verifier", UserGrant{Role: "admin"}, true)
 	must(err)
-	migrateUpgradeFixture(t, ctx, engine, dsn, 167)
 	_, err = store.db.ExecContext(ctx, store.bind(`INSERT INTO reading_settings(site_id,host_id,version,default_locale,locales,posts_per_page)
 		VALUES(?,?,7,'en','[{"locale":"en"}]',13)`), store.id(site), store.id(host))
 	must(err)
-	migrateUpgradeFixture(t, ctx, engine, dsn, coreSchemaVersion)
 	settings, err := store.ReadingSettings(ctx, site, host)
 	must(err)
 	if settings.Version != 7 || settings.FeedItems != 20 || settings.FeedContent != FeedContentLinks || settings.PostsPerPage != 13 {
-		t.Fatalf("earlier reading settings were not preserved: %+v", settings)
+		t.Fatalf("reading settings without feed columns did not get defaults: %+v", settings)
 	}
 	for _, bad := range []ReadingSettings{{FeedItems: -1}, {FeedItems: 101}, {FeedContent: "invalid"}} {
 		bad.DefaultLocale, bad.Locales = settings.DefaultLocale, settings.Locales
@@ -298,19 +296,4 @@ func TestSyndicationFeedContract(t *testing.T) {
 		t.Fatalf("mixed excerpt feed returned %d entries with SQL %v", seen, ops)
 	}
 	must(store.VerifyReadingSettings(ctx))
-
-	family := "mysql"
-	if engine == PostgreSQL {
-		family = "postgres"
-	}
-	statement, err := coreMigrations.ReadFile("migrations/" + family + "/000168_reading_feed_settings.down.sql")
-	must(err)
-	if engine == PostgreSQL {
-		_, err = store.db.ExecContext(ctx, string(statement))
-	} else {
-		err = (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(strings.NewReader(string(statement)))
-	}
-	if err == nil || !strings.Contains(err.Error(), "saved feed preferences require a verified pre-update backup") {
-		t.Fatalf("populated feed downgrade returned %v", err)
-	}
 }

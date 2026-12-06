@@ -421,7 +421,7 @@ func TestAgentMigrationsContract(t *testing.T) {
 			t.Fatal(err)
 		}
 		if engine != PostgreSQL && strings.HasPrefix(string(statement), "-- require") {
-			return (mysqlMigrationDriver{db: store.db, ctx: ctx, engine: engine}).Run(strings.NewReader(string(statement)))
+			return (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(strings.NewReader(string(statement)))
 		}
 		_, err = store.db.ExecContext(ctx, string(statement))
 		return err

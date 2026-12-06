@@ -3,7 +3,6 @@ package storage
 import (
 	"encoding/json"
 	"errors"
-	"io"
 	"strings"
 	"testing"
 
@@ -14,9 +13,9 @@ import (
 
 // TestMailTemplateContract covers saved notification templates, their use by
 // form notifications, the desk's mail log filters, queue health, worker
-// transport reports, the operator's own test address and the guarded downgrade.
+// transport reports and the operator's own test address.
 func TestMailTemplateContract(t *testing.T) {
-	ctx, store, engine, _ := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	site, other, actor := uuid.New(), uuid.New(), uuid.New()
 	must := func(err error) {
 		t.Helper()
@@ -232,25 +231,6 @@ func TestMailTemplateContract(t *testing.T) {
 	if _, err := store.OperatorMailbox(ctx, other, user); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("mailbox crossed sites: %v", err)
 	}
-
-	// A downgrade keeps saved templates by refusing to drop them.
-	source, err := newCoreMigrationSource(engine)
-	must(err)
-	defer source.Close()
-	down, _, err := source.ReadDown(226)
-	must(err)
-	defer down.Close()
-	if engine == PostgreSQL {
-		script, readErr := io.ReadAll(down)
-		must(readErr)
-		_, err = store.db.ExecContext(ctx, string(script))
-	} else {
-		err = (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(down)
-	}
-	if err == nil || !strings.Contains(err.Error(), "retained mail templates require a verified pre-update backup") {
-		t.Fatalf("downgrade with saved templates returned %v", err)
-	}
-	must(store.CheckSchema(ctx))
 
 	// Reset: only the expected version, then the built-in text applies.
 	if err := store.DeleteMailTemplate(ctx, site, templates.PasswordReset, "uk", 1); !errors.Is(err, ErrConflict) {

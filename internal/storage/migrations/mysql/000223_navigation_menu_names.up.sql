@@ -1,1 +1,0 @@
-ALTER TABLE navigation_menus ADD COLUMN name VARCHAR(160) NOT NULL DEFAULT '';

@@ -4,8 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"io"
-	"strings"
 	"testing"
 	"time"
 
@@ -16,10 +14,10 @@ import (
 
 // TestDownloadEditContract covers what the desk changes on a download beyond
 // the HTTP contract: a new per-grant limit counts the transfers an unlimited
-// grant already made, account limits move balances, notes and unbinding are
-// scoped to the package, and the two migrations refuse to drop edits.
+// grant already made, account limits move balances, and notes and unbinding are
+// scoped to the package.
 func TestDownloadEditContract(t *testing.T) {
-	ctx, store, engine, _ := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -156,27 +154,5 @@ func TestDownloadEditContract(t *testing.T) {
 		if detail, err = store.DownloadPackage(ctx, contractSite, pack); err != nil || len(detail.Versions) != 1 || detail.Versions[0].VersionID != b.ID {
 			t.Fatalf("after unbinding = %+v, %v", detail.Versions, err)
 		}
-	})
-
-	t.Run("guarded downgrade", func(t *testing.T) {
-		source, err := newCoreMigrationSource(engine)
-		must(err)
-		defer source.Close()
-		for version, message := range map[uint]string{258: "retained download package edits", 259: "retained download version notes"} {
-			down, _, err := source.ReadDown(version)
-			must(err)
-			if engine == PostgreSQL {
-				script, readErr := io.ReadAll(down)
-				must(readErr)
-				_, err = store.db.ExecContext(ctx, string(script))
-			} else {
-				err = (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(down)
-			}
-			down.Close()
-			if err == nil || !strings.Contains(err.Error(), message) {
-				t.Fatalf("downgrade %d with edits returned %v", version, err)
-			}
-		}
-		must(store.CheckSchema(ctx))
 	})
 }

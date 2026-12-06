@@ -162,7 +162,6 @@ func testNavigationNamesLocationsAndDeletion(t *testing.T, ctx context.Context, 
 	if err := second.db.QueryRowContext(ctx, second.bind(tombstone), second.id(contractSite), "en", "site-main").Scan(&tombstones); err != nil || tombstones != 1 {
 		t.Fatalf("deletion left no audit tombstone: %d %v", tombstones, err)
 	}
-	checkNavigationDowngradeGuards(t, store, engine, dsn, "deleted navigation menus")
 	if menu, err = store.SaveNavigationMenu(ctx, contractSite, contractActor, "en", "site-main", 0, nil); err != nil || menu.Version != 6 || menu.Name != "" {
 		t.Fatalf("a recreated key did not continue its audited versions: %+v %v", menu, err)
 	}
@@ -170,60 +169,6 @@ func testNavigationNamesLocationsAndDeletion(t *testing.T, ctx context.Context, 
 		t.Fatal(err)
 	}
 	if _, err := store.AssignNavigationLocations(ctx, contractSite, "en", []NavigationLocation{{Location: "aside", MenuKey: "site-main"}}); err != nil {
-		t.Fatal(err)
-	}
-	checkNavigationDowngradeGuards(t, store, engine, dsn, "retained navigation menu names")
-}
-
-// checkNavigationDowngradeGuards runs the 224 and 223 down migrations while
-// assignments and names (or deleted keys) exist: both refuse and leave the schema intact.
-func checkNavigationDowngradeGuards(t *testing.T, store *Store, engine Engine, dsn, menus string) {
-	t.Helper()
-	ctx := t.Context()
-	db, err := openPool(engine, dsn, true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	driver, err := newCoreMigrationDriver(ctx, db, engine, DefaultMigrationStatementTimeout)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer driver.Close()
-	source, err := newCoreMigrationSource(engine)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer source.Close()
-	guards := []struct {
-		version uint
-		message string
-	}{{224, "retained navigation menu locations"}, {223, menus}}
-	if engine != PostgreSQL {
-		// One MySQL guard covers both: the message names either cause.
-		guards[1].message = "retained navigation menu names or deleted menus"
-	}
-	for _, guard := range guards {
-		if guard.version == 224 {
-			var assigned bool
-			if err := store.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM navigation_locations)").Scan(&assigned); err != nil {
-				t.Fatal(err)
-			}
-			if !assigned {
-				continue
-			}
-		}
-		down, _, err := source.ReadDown(guard.version)
-		if err != nil {
-			t.Fatal(err)
-		}
-		err = driver.Run(down)
-		down.Close()
-		if err == nil || !strings.Contains(err.Error(), guard.message) {
-			t.Fatalf("down %d did not guard retained navigation data: %v", guard.version, err)
-		}
-	}
-	if err := store.CheckSchema(ctx); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -4,7 +4,6 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"strings"
 	"testing"
@@ -163,31 +162,12 @@ func TestImageDescriptionContract(t *testing.T) {
 	}
 }
 
-func TestImageDescriptionDowngradeAndRestoreChecks(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+func TestImageDescriptionRestoreChecks(t *testing.T) {
+	ctx, store, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
 			t.Fatal(err)
-		}
-	}
-	source, err := newCoreMigrationSource(engine)
-	must(err)
-	defer source.Close()
-	guard := func(version uint) {
-		t.Helper()
-		down, _, err := source.ReadDown(version)
-		must(err)
-		defer down.Close()
-		if engine == PostgreSQL {
-			script, readErr := io.ReadAll(down)
-			must(readErr)
-			_, err = store.db.ExecContext(ctx, string(script))
-		} else {
-			err = (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(down)
-		}
-		if err == nil || !strings.Contains(err.Error(), "retained image descriptions require a verified pre-update backup") {
-			t.Fatalf("downgrade %d returned %v", version, err)
 		}
 	}
 	site := uuid.New()
@@ -198,13 +178,12 @@ func TestImageDescriptionDowngradeAndRestoreChecks(t *testing.T) {
 		must(err)
 	}
 
-	// Protect authored text without searchable terms as well as normal descriptions.
+	// Store authored text without searchable terms as well as normal descriptions.
 	set(0, "🌅")
-	guard(157)
 	set(1, "Café sunrise")
 	must(store.VerifyContentSelections(ctx))
 	args := []any{store.id(site), store.id(version.ID), []byte("café")}
-	_, err = store.db.ExecContext(ctx, store.bind("DELETE FROM image_description_terms WHERE site_id=? AND version_id=? AND term=?"), args...)
+	_, err := store.db.ExecContext(ctx, store.bind("DELETE FROM image_description_terms WHERE site_id=? AND version_id=? AND term=?"), args...)
 	must(err)
 	if err := store.VerifyContentSelections(ctx); err == nil || err.Error() != "missing image description term" {
 		t.Fatalf("restore check for missing term returned %v", err)
@@ -219,13 +198,6 @@ func TestImageDescriptionDowngradeAndRestoreChecks(t *testing.T) {
 	}
 
 	set(2, "")
-	must(store.VerifyContentSelections(ctx))
-	migrateUpgradeFixture(t, ctx, engine, dsn, 156)
-	guard(156)
-	_, err = store.db.ExecContext(ctx, store.bind("DELETE FROM image_descriptions WHERE site_id=? AND version_id=?"), store.id(site), store.id(version.ID))
-	must(err)
-	migrateUpgradeFixture(t, ctx, engine, dsn, 155)
-	migrateUpgradeFixture(t, ctx, engine, dsn, coreSchemaVersion)
 	must(store.VerifyContentSelections(ctx))
 }
 

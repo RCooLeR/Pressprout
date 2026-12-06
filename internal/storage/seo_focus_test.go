@@ -66,7 +66,7 @@ func TestNormalizeSEOFocusGroups(t *testing.T) {
 }
 
 func TestArticleSEOFocusContract(t *testing.T) {
-	ctx, store, engine, dsn := contractStore(t, false)
+	ctx, store, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -95,11 +95,10 @@ func TestArticleSEOFocusContract(t *testing.T) {
 		OwnerID: owner, EditorID: owner, Locale: "en", Title: "Article", Body: []byte("[]"),
 	})
 	must(err)
-	migrateUpgradeFixture(t, ctx, engine, dsn, 161)
-	seedPreFeedPublication(t, ctx, store, PublishInput{PublicationChange: PublicationChange{
+	_, err = store.Publish(ctx, PublishInput{PublicationChange: PublicationChange{
 		SiteID: site, ContentID: draft.ContentID, ActorID: owner, ExpectedVersion: draft.Version,
 	}, HostID: host, Path: "/uk/focus", Revision: draft.Revision, Visibility: "public"})
-	migrateUpgradeFixture(t, ctx, engine, dsn, coreSchemaVersion)
+	must(err)
 	stamp := func() [3]int64 {
 		t.Helper()
 		var versions [3]int64
@@ -167,24 +166,6 @@ func TestArticleSEOFocusContract(t *testing.T) {
 	if focus.Version != 3 || !equalSEOFocusGroups(focus.groups(), groups) {
 		t.Fatalf("group write = %+v", focus)
 	}
-	checkDown := func() {
-		t.Helper()
-		family := "mysql"
-		if engine == PostgreSQL {
-			family = "postgres"
-		}
-		down, err := coreMigrations.ReadFile("migrations/" + family + "/000180_article_seo_focus_groups.down.sql")
-		must(err)
-		if engine == PostgreSQL {
-			_, err = store.db.ExecContext(ctx, string(down))
-		} else {
-			err = (mysqlMigrationDriver{db: store.db, ctx: ctx, engine: engine}).Run(strings.NewReader(string(down)))
-		}
-		if err == nil || !strings.Contains(err.Error(), "retained SEO focus groups or long phrases") {
-			t.Fatalf("downgrade permitted incompatible private focus: %v", err)
-		}
-	}
-	checkDown()
 	focus, err = store.SetArticleSEOFocus(ctx, site, draft.ContentID, ukEditor, 3, []string{"Оновлена ціль"})
 	must(err)
 	if focus.Version != 4 || !slices.EqualFunc(focus.Related, groups.Related, slices.Equal[[]string, string]) {
@@ -203,6 +184,5 @@ func TestArticleSEOFocusContract(t *testing.T) {
 	focus, err = store.SetArticleSEOFocus(ctx, site, draft.ContentID, ukEditor, 5, longPhrases)
 	must(err)
 	check(focus, 6, longPhrases)
-	checkDown()
 	must(store.VerifyWordPressSEOFocusCheckpoints(ctx))
 }

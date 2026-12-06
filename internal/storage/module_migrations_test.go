@@ -51,14 +51,9 @@ func TestStorageModuleMigrations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	migrateUpgradeFixture(t, ctx, engine, dsn, 81)
-	version, dirty, count, err := readCoreJournal(ctx, s.db)
-	if err != nil || version != 81 || dirty || count != 1 {
-		t.Fatalf("historical fixture journal: version=%d dirty=%t count=%d error=%v", version, dirty, count, err)
-	}
 	var placeholder int
 	if err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM "+journal).Scan(&placeholder); !missingMigrationJournal(err) {
-		t.Fatalf("historical fixture already has an owned module journal: %v", err)
+		t.Fatalf("fresh database already has an owned module journal: %v", err)
 	}
 	insert := func(table, consumer string, version, generation, revision int, raw string) {
 		t.Helper()
@@ -70,9 +65,6 @@ func TestStorageModuleMigrations(t *testing.T) {
 	insert("module_projections", resourcetools.Projection, 1, 3, 1, `{"words":1}`)
 	insert("module_projections", resourcetools.Projection, 2, 4, 0, `{}`)
 	insert("module_projections", "other.module.project", 1, 3, 1, `{}`)
-	if err := Migrate(ctx, engine, dsn); err != nil {
-		t.Fatal(err)
-	}
 	interrupted := errors.New("interrupt module migration")
 	s.provisionHook = func(point string) error {
 		if point == "module-migration.ddl" {

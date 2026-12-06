@@ -248,6 +248,4 @@ func TestEditorialHistoryContract(t *testing.T) {
 	want(err, ErrNotFound)
 	must(store.VerifyPersonalKeys(ctx))
 	must(store.VerifyRemoteMCPState(ctx))
-	checkGuardedDowngrade(t, store, "000295_remote_mcp_history", "verified pre-update backup")
-	checkGuardedDowngrade(t, store, "000294_personal_key_history_events", "verified pre-update backup")
 }

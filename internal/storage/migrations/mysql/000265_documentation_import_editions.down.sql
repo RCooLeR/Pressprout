@@ -1,2 +1,0 @@
--- require_empty_documentation_import_editions
-DROP TABLE documentation_import_editions;

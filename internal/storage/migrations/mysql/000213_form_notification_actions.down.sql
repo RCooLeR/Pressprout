@@ -1,2 +1,0 @@
--- require_empty_form_notification_actions
-DROP TABLE form_notification_actions;
