@@ -16,9 +16,7 @@ import (
 // not change it; a section's saved menu also needs menus.
 func TestPageTreeRights(t *testing.T) {
 	site, user := uuid.New(), uuid.New()
-	sectionsOn := &storage.Store{}
-	sectionsOn.SetSiteSections(true)
-	api := &API{siteID: site, store: sectionsOn}
+	api := &API{siteID: site, store: &storage.Store{}}
 	group := uuid.NewString()
 	refused := []struct {
 		name      string
@@ -45,19 +43,6 @@ func TestPageTreeRights(t *testing.T) {
 		tc.handler(w, req, tc.principal)
 		if w.Code != tc.want {
 			t.Errorf("%s: HTTP %d %s", tc.name, w.Code, w.Body)
-		}
-	}
-	// Site sections are off unless serve turns them on: their API answers as a switched-off module.
-	operator := access.Principal{SiteID: site, UserID: user, Role: access.Admin}
-	off := &API{siteID: site, store: &storage.Store{}}
-	for _, handler := range []authenticated{off.siteSections, off.createSiteSection, off.siteSection} {
-		req := httptest.NewRequest(http.MethodGet, "/api/v1/site-sections", strings.NewReader(`{}`))
-		req.Header.Set("Content-Type", "application/json")
-		req.SetPathValue("key", "hcr")
-		w := httptest.NewRecorder()
-		handler(w, req, operator)
-		if w.Code != http.StatusNotFound || !strings.Contains(w.Body.String(), "module_disabled") {
-			t.Errorf("sections off: HTTP %d %s", w.Code, w.Body)
 		}
 	}
 	for _, tc := range []struct {

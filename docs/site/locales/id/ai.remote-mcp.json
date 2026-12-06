@@ -326,7 +326,7 @@
         "content": [
          {
           "type": "text",
-          "text": "Konfigurasi saja tidak membuat siapa pun dapat terhubung. Di Desk, administrator membuka Pengaturan, Pengaturan agen, lalu mengaktifkan Let agents connect. Pada situs baru, pengaturan ini nonaktif. Hanya pengguna dengan kapabilitas settings yang dapat mengubahnya, dan menonaktifkannya menghentikan setiap koneksi pada panggilan berikutnya."
+          "text": "Konfigurasi saja tidak membuat siapa pun dapat terhubung. Di Desk, administrator membuka Pengaturan, Pengaturan agen, lalu mengaktifkan Agents (Settings › Modules). Pada situs baru, pengaturan ini nonaktif. Hanya pengguna dengan kapabilitas settings yang dapat mengubahnya, dan menonaktifkannya menghentikan setiap koneksi pada panggilan berikutnya."
          }
         ]
        },
@@ -1283,7 +1283,7 @@
         "content": [
          {
           "type": "text",
-          "text": "Jika agen tidak dapat terhubung, periksa berurutan: sakelar situs Let agents connect aktif, peran pengguna memegang Connect AI agents, dan agen diizinkan. Halaman otorisasi menyebut host agen jika tidak ada dalam daftar yang diizinkan. Bandingkan generasi dan berkas aktif dengan setiap proses yang melayani, lalu verifikasi penerbit, sumber daya, callback yang tepat, dukungan PKCE klien, dan hak pengguna saat ini. Alat yang hilang berarti peran pengguna atau cakupan yang diberikan tidak mencakupnya, atau operasi yang memerlukan pengguna tanpa batas bahasa dipanggil oleh pengguna dengan batas bahasa."
+          "text": "Jika agen tidak dapat terhubung, periksa berurutan: sakelar situs Agents (Settings › Modules) aktif, peran pengguna memegang Connect AI agents, dan agen diizinkan. Halaman otorisasi menyebut host agen jika tidak ada dalam daftar yang diizinkan. Bandingkan generasi dan berkas aktif dengan setiap proses yang melayani, lalu verifikasi penerbit, sumber daya, callback yang tepat, dukungan PKCE klien, dan hak pengguna saat ini. Alat yang hilang berarti peran pengguna atau cakupan yang diberikan tidak mencakupnya, atau operasi yang memerlukan pengguna tanpa batas bahasa dipanggil oleh pengguna dengan batas bahasa."
          }
         ]
        },

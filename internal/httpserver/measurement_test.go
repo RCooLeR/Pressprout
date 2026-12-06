@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/rendering"
 	"pressprout/internal/storage"
 )
@@ -16,8 +17,10 @@ import (
 func TestMeasurementPublicSlotAndCache(t *testing.T) {
 	site, host, id := uuid.New(), uuid.New(), uuid.New()
 	item := storage.PublishedItem{ContentID: id, SiteID: site, HostID: host, Path: "/en/article", Locale: "en", Title: "Article", Revision: 1, Generation: 1}
-	reader := &cachedReaderFixture{gate: storage.PublicRenderGate{Item: item}, page: storage.PublicPage{
-		PublishedArticle: storage.PublishedArticle{PublishedItem: item, Body: []byte("[]")},
+	// The consent module owns the consent and measurement slots.
+	modules := builtinmodules.Everything()
+	reader := &cachedReaderFixture{gate: storage.PublicRenderGate{Item: item, Modules: modules}, page: storage.PublicPage{
+		PublishedArticle: storage.PublishedArticle{PublishedItem: item, Body: []byte("[]")}, Modules: modules,
 	}}
 	theme, err := rendering.Load("")
 	if err != nil {

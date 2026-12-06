@@ -59,7 +59,7 @@ func TestAgentApprovalInboxHTTPContract(t *testing.T) {
 	must(json.Unmarshal(desk("POST", "/api/v1/content", session.Token, "", map[string]any{"type_id": typ.String(), "locale": "en", "title": "Waiting for a person", "slug": "waiting", "body": []any{}}, 201).Body.Bytes(), &article))
 
 	// The desk turns agents on; the agent gets content and publish without direct execution.
-	desk("PUT", "/api/v1/agents/settings", session.Token, "", map[string]any{"connections_enabled": true, "any_client": false, "client_domains": []string{}, "version": 0}, 200)
+	desk("PUT", "/api/v1/agents/settings", session.Token, "", map[string]any{"any_client": false, "client_domains": []string{}, "version": 0}, 200)
 	browser := sha256.Sum256([]byte(uuid.NewString()))
 	verifier := strings.Repeat("A", 43)
 	challenge, err := oauthserver.PKCEChallenge(verifier)

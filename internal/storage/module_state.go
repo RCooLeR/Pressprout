@@ -29,7 +29,7 @@ func (s *Store) ModuleEnabled(ctx context.Context, id string) (bool, error) {
 
 // EnabledModules lists the current installation-wide enabled module IDs.
 func (s *Store) EnabledModules(ctx context.Context) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT module_id FROM module_states WHERE enabled=TRUE ORDER BY module_id")
+	rows, err := s.db.QueryContext(ctx, "SELECT module_id FROM module_states WHERE enabled=TRUE AND "+compiledModuleRows+" ORDER BY module_id")
 	if err != nil {
 		return nil, err
 	}

@@ -634,7 +634,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A native restore keeps the policy and receipt history but disables consent-managed services. Check Analytics → Consent and Analytics → Google Analytics before re-enabling the intended settings. The new installation epoch invalidates earlier browser grants. Repeat the signed-out test and verify a fresh receipt."
+                    "text": "A native restore keeps the policy and receipt history but turns the Consent module off. Check Analytics → Consent and Analytics → Google Analytics, then turn the Consent module on in Settings › Modules and re-enable the intended settings. The new installation epoch invalidates earlier browser grants. Repeat the signed-out test and verify a fresh receipt."
                   }
                 ]
               }
@@ -674,7 +674,7 @@
       }
     ]
   },
-  "facts_sha256": "b3c6e26065e45805cc3fe9261b908740700ea5a68527a9fb6c1f36e757078649",
+  "facts_sha256": "adebccd70c78934c7247bdf95eaee94cc49c829b7d263f161c8f660d9afec612",
   "title": "Enable GA4 on public articles and verify visitor consent",
   "topic_id": "measurement.ga4"
 }

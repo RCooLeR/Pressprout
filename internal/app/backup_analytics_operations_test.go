@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
 	"slices"
 	"strings"
@@ -58,7 +59,7 @@ func prepareAnalyticsOperationsBackup(t *testing.T, ctx context.Context, source 
 			setting, err := current.GetAnalyticsSetting(ctx, o.site)
 			must(err)
 			key.Operation = "setAnalyticsSettings"
-			saved, err := current.WriteOperationAnalyticsSettings(ctx, key, setting.Version, storage.AnalyticsSetting{Enabled: setting.Enabled, NotFoundMonitor: setting.NotFoundMonitor})
+			saved, err := current.WriteOperationAnalyticsSettings(ctx, key, setting.Version, storage.AnalyticsSetting{NotFoundMonitor: setting.NotFoundMonitor})
 			must(err)
 			must(current.FenceOperationRelease(ctx, saved.Release))
 			key.Operation = "getAnalyticsSummary"
@@ -68,12 +69,8 @@ func prepareAnalyticsOperationsBackup(t *testing.T, ctx context.Context, source 
 				config, err = current.ConfigureRemoteMCP(ctx, o.site, config.Generation, true, sha256.Sum256([]byte("analytics backup config")))
 				must(err)
 			}
-			settings, err := current.AgentSettings(ctx, o.site)
+			_, err = current.SetModule(ctx, builtinmodules.Agents, true)
 			must(err)
-			if !settings.ConnectionsEnabled {
-				_, err = current.SetAgentSettings(ctx, a, settings.Version, storage.AgentSettings{ConnectionsEnabled: true})
-				must(err)
-			}
 			browser, code := sha256.Sum256([]byte(uuid.NewString())), sha256.Sum256([]byte(uuid.NewString()))
 			access, refresh := sha256.Sum256([]byte(uuid.NewString())), sha256.Sum256([]byte(uuid.NewString()))
 			challenge := strings.Repeat("A", 43)

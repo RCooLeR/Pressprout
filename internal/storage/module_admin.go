@@ -16,7 +16,7 @@ func (s *Store) ModuleAdminStates(ctx context.Context, authority ModuleManagemen
 	if err := s.lockModuleManagementGrant(ctx, tx, authority); err != nil {
 		return nil, err
 	}
-	rows, err := tx.QueryContext(ctx, "SELECT "+installedModuleColumns+" FROM module_states WHERE enabled=TRUE ORDER BY module_id LIMIT 129")
+	rows, err := tx.QueryContext(ctx, "SELECT "+installedModuleColumns+" FROM module_states WHERE enabled=TRUE AND "+compiledModuleRows+" ORDER BY module_id LIMIT 129")
 	if err != nil {
 		return nil, err
 	}

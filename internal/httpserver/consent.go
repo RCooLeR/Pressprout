@@ -3,6 +3,7 @@ package httpserver
 import (
 	"html/template"
 	"net/http"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/rendering"
 )
 
@@ -23,7 +24,7 @@ func publicConsentSlot(eligible bool) template.HTML {
 }
 
 func consentEligibleRequest(r *http.Request) bool {
-	if len(r.Header.Values("Authorization")) != 0 {
+	if len(r.Header.Values("Authorization")) != 0 || !builtinmodules.FromContext(r.Context()).On(builtinmodules.Consent) {
 		return false
 	}
 	for _, name := range []string{"__Host-pressprout", "pressprout_dev"} {

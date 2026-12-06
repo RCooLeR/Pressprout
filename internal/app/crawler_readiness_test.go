@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"pressprout/internal/access"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
 )
 
@@ -36,7 +37,10 @@ func TestCrawlerReadinessSiteContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, enabled := range []bool{false, true} {
-		config := siteConfig{public: "https://public.example", admin: "https://desk.example", themesDir: t.TempDir(), publicContentAPI: enabled, llmsTXT: enabled}
+		config := siteConfig{public: "https://public.example", admin: "https://desk.example", themesDir: t.TempDir()}
+		if _, err := store.SetModule(ctx, builtinmodules.HeadlessAPI, enabled); err != nil {
+			t.Fatal(err)
+		}
 		if enabled {
 			config.llmsPaths = []string{"/uk/Україна", "/spaced%20path"}
 		}

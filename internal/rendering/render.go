@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	article "pressprout/internal/content"
 	"pressprout/internal/i18n"
 	"pressprout/internal/seo"
@@ -102,9 +103,9 @@ type Page struct {
 	// site section it belongs to; both are nil outside them.
 	PageTree    *article.PageTreeView
 	SiteSection *article.SiteSectionView
-	// Modules reports the switchable modules that are on, by ID, such as
-	// "sections"; templates read .Modules.sections.
-	Modules map[string]bool
+	// Modules are the built-in modules that are on; templates read
+	// .Modules.<id>, such as .Modules.sections.
+	Modules builtinmodules.Set
 }
 
 // ModuleBlocks prepares theme-safe text and public links. A shared-cache
@@ -133,7 +134,8 @@ type presentation struct {
 	// TokensURL is the token stylesheet of the page: its site section's token
 	// set, or the release's tokens.
 	TokensURL string
-	// Modules reports the switchable modules that are on.
+	// Modules reports every built-in module as on or off, so templates
+	// compiled with missingkey=error can test one that is off.
 	Modules map[string]bool
 }
 
@@ -262,7 +264,7 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 		PageTree:     page.PageTree,
 		SiteSection:  r.presentSection(page.SiteSection),
 		TokensURL:    r.tokensURL(page.SiteSection),
-		Modules:      moduleFlags(page.Modules),
+		Modules:      page.Modules.Flags(),
 		Content: content{
 			FeaturedImageURL:   page.FeaturedImageURL,
 			DiscussionURL:      page.DiscussionURL,

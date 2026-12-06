@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 	"pressprout/internal/rendering"
 )
@@ -111,7 +112,7 @@ func TestSignalDeskHTMXExample(t *testing.T) {
 		}
 	}
 	var out bytes.Buffer
-	if err := renderer.RenderNotFound(&out, "en"); err != nil {
+	if err := renderer.RenderNotFound(&out, "en", builtinmodules.Set{}); err != nil {
 		t.Fatal(err)
 	}
 	fixtures["404.html"] = out.String()

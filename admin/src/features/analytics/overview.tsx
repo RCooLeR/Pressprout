@@ -8,7 +8,7 @@ import {formatLongDay} from "./analytics-format";
 import {analyticsMessages} from "./analytics-messages";
 import {rangeQuery, readRange} from "./analytics-range";
 import {RangeBar} from "./range-bar";
-import {CategoryChip, CategoryShares, CollectionOff, Lead, ListingName, ReportProblem, StatusChip, useChartLabels, useDayFormat} from "./report-parts";
+import {CategoryChip, CategoryShares, Lead, ListingName, ReportProblem, StatusChip, useChartLabels, useDayFormat} from "./report-parts";
 import {BarChart} from "./ui/bar-chart";
 import {StatTile, percentChange} from "./ui/stat-tile";
 import {useReport} from "./ui/use-report";
@@ -31,7 +31,7 @@ export function AnalyticsOverview({session, location}: {session: Session; locati
 
   return <main id="main" className="ps-main ps-analytics" lang={format.locale}>
     <ScreenHeader title={t("Analytics")} actions={<a className="rc-button" href={exportHref("days", range)} download>{t("Download CSV")}</a>}>
-      {data && !data.enabled && <CollectionOff session={session}/>}
+
       <Lead>{t("Views of your articles and listing pages, and site searches, counted on the server without cookies or personal data.")}</Lead>
     </ScreenHeader>
     <RangeBar path="analytics" range={range}/>

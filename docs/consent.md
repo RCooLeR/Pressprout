@@ -1,5 +1,7 @@
 # Built-in consent
 
+Consent is the `consent` [built-in module](../README.md#turn-built-in-modules-on-and-off), off by default on a new site. While it is off, the banner, the policy and every vendor tag are absent and the consent routes answer 404 `module_disabled`. Turn it on in **Settings › Modules** or with `pressprout module enable --module consent`. The editor's "Enable consent controls" checkbox is that module: it shows checked, and saving with it cleared turns the module off.
+
 Desk → Analytics → Consent configures visitor choices, localized notices, declared services, choice lifetime and receipt retention. Site-wide operators can edit these settings and inspect retained policy and consent history. Concurrent edits require reloading the current revision before saving.
 
 Google Analytics keeps its existing configuration at Analytics → Google Analytics. The consent policy exposes that destination as the reserved ga4 analytics service. Do not add a second GA4 declaration. Existing API routes and the .Measurement theme slot remain available, but the old runtime's configuration endpoint no longer authorizes analytics. The new runtime requires a fresh choice at cutover.
@@ -30,7 +32,7 @@ Optional categories default off. Visitors can accept all, reject optional catego
 
 Choices are scoped to the site, policy version and installation epoch. Material changes require a fresh choice. The default choice lifetime is 180 days, and receipt retention is 365 days; both are configurable product defaults. Records retain policy snapshots and decisions without collecting page URLs, IP addresses or user-agent fingerprints. Retention cleanup removes expired records and unreferenced snapshots; backups have their own retention lifecycle.
 
-Native backup and restore includes policy and receipt history. Restore disables consent-managed services and obtains a fresh installation epoch. Operators must review and re-enable settings; old browser grants cannot become active on the restored site.
+Native backup and restore includes policy and receipt history. Restore turns the consent module off, advances the policy once and obtains a fresh installation epoch. Operators must review and re-enable settings; old browser grants cannot become active on the restored site.
 
 ## Regional profiles and privacy signals
 

@@ -13,6 +13,7 @@ import (
 	consentapi "github.com/RCooLeR/consent/httpapi"
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/rendering"
 	"pressprout/internal/seo"
 	"pressprout/internal/storage"
@@ -33,11 +34,12 @@ func consentHandler(site, host uuid.UUID, origin *url.URL, store *storage.Store,
 	provider := consent.ConfigProviderFunc(func(ctx context.Context) (consent.Config, error) {
 		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
-		setting, policy, err := store.ConsentPolicy(ctx, site)
+		_, policy, err := store.ConsentPolicy(ctx, site)
 		if err != nil {
 			return consent.Config{}, err
 		}
-		config := consent.Config{Enabled: setting.Enabled, Policy: policy, AllowedServices: []string{}, ReceiptURL: consentPrefix + "receipts", RecheckAfterSeconds: 10}
+		// The consent routes answer only while the consent module is on.
+		config := consent.Config{Enabled: store.ModuleOn(ctx, builtinmodules.Consent), Policy: policy, AllowedServices: []string{}, ReceiptURL: consentPrefix + "receipts", RecheckAfterSeconds: 10}
 		r, _ := ctx.Value(consentRequestKey{}).(*http.Request)
 		if r == nil || r.Method != http.MethodGet || !consentAnonymousRequest(r) {
 			return config, nil
@@ -53,7 +55,7 @@ func consentHandler(site, host uuid.UUID, origin *url.URL, store *storage.Store,
 		}
 		// Global choices do not establish page eligibility. Keep the existing live
 		// public article check separate, including the canonical escaped path.
-		currentSetting, currentPolicy, gate, err := store.ConsentPublicArticle(ctx, site, host, decoded)
+		_, currentPolicy, gate, err := store.ConsentPublicArticle(ctx, site, host, decoded)
 		if err != nil {
 			return config, nil
 		}
@@ -61,7 +63,7 @@ func consentHandler(site, host uuid.UUID, origin *url.URL, store *storage.Store,
 		if !ok || address.EscapedPath() != path {
 			return config, nil
 		}
-		config.Enabled, config.Policy = currentSetting.Enabled, currentPolicy
+		config.Policy = currentPolicy
 		archive := false
 		if gate.TypeNamespace == "core" && gate.TypeKey == "page" && gate.LayoutKey != "" {
 			if theme == nil {

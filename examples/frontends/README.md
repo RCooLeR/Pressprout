@@ -10,7 +10,7 @@ own source, dependency lock, built browser assets and setup instructions.
 | [Reading Room browser](reading-room-react/README.md#run-the-browser-reader) | React | Public content, search, native translation links and browser history |
 | [Field Notes](field-notes-vue/README.md) | Vue | A composable reader state, structured block rendering and responsive RTL UI |
 
-Enable `--public-content-api` on the CMS. For either browser reader, configure
+Turn on the `headless-api` [built-in module](../../README.md#turn-built-in-modules-on-and-off) on the CMS with `pressprout module enable --module headless-api`. For either browser reader, configure
 the CMS public origin and allow the exact frontend origin in the CMS CORS
 settings. The React server uses `PRESSPROUT_PUBLIC_ORIGIN` and reads the
 public API directly from Node. It needs no browser CORS entry.

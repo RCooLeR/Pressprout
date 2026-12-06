@@ -34,7 +34,7 @@ func TestAnalyticsOperationsRestoreSource(t *testing.T) {
 				must(err)
 				must(s.FenceOperationRelease(ctx, release))
 				key.Operation = "setAnalyticsSettings"
-				saved, err := s.WriteOperationAnalyticsSettings(ctx, key, 0, AnalyticsSetting{Enabled: false, NotFoundMonitor: true})
+				saved, err := s.WriteOperationAnalyticsSettings(ctx, key, 0, AnalyticsSetting{NotFoundMonitor: false})
 				must(err)
 				must(s.FenceOperationRelease(ctx, saved.Release))
 			}
@@ -125,7 +125,7 @@ func TestAnalyticsOperationsRestored(t *testing.T) {
 		}
 		setting, err := s.GetAnalyticsSetting(ctx, site)
 		must(err)
-		if setting.Enabled || setting.Version != 1 {
+		if setting.NotFoundMonitor || setting.Version != 1 {
 			t.Fatal("restore lost committed analytics setting")
 		}
 	}

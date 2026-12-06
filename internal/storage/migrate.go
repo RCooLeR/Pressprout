@@ -21,7 +21,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 333
+const coreSchemaVersion = 337
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -171,6 +171,9 @@ var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 	"-- require_empty_agent_requests":       {"agent_requests WRITE", "agent_requests", "retained agent requests require a verified pre-update backup"},
 	"-- require_no_agent_revisions":         {"article_revisions WRITE", "article_revisions WHERE agent_name IS NOT NULL", "retained agent attribution requires a verified pre-update backup"},
 	"-- require_no_exclusive_editing":       {"editing_settings WRITE", "editing_settings WHERE exclusive_editing", "retained exclusive editing settings require a verified pre-update backup"},
+	"-- require_analytics_module_on":        {"module_states READ, analytics_settings WRITE", "module_states WHERE module_id='analytics' AND NOT enabled", "turn the analytics module on before downgrading"},
+	"-- require_consent_module_off":         {"module_states READ, consent_settings WRITE", "module_states WHERE module_id='consent' AND enabled", "turn the consent module off before downgrading"},
+	"-- require_agents_module_off":          {"module_states READ, agent_settings WRITE", "module_states WHERE module_id='agents' AND enabled", "turn the agents module off before downgrading"},
 }
 
 func (d mysqlMigrationDriver) Run(reader io.Reader) error {

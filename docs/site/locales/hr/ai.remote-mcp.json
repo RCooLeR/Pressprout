@@ -326,7 +326,7 @@
         "content": [
          {
           "type": "text",
-          "text": "Sama konfiguracija nikome ne dopušta povezivanje. U Desk-u administrator otvara Postavke, Postavke agenata i uključuje Let agents connect. Na novom mjestu je isključeno. Mijenjati ga može samo korisnik s ovlasti settings, a isključivanje zaustavlja svaku vezu pri sljedećem pozivu."
+          "text": "Sama konfiguracija nikome ne dopušta povezivanje. U Desk-u administrator otvara Postavke, Postavke agenata i uključuje Agents (Settings › Modules). Na novom mjestu je isključeno. Mijenjati ga može samo korisnik s ovlasti settings, a isključivanje zaustavlja svaku vezu pri sljedećem pozivu."
          }
         ]
        },
@@ -1283,7 +1283,7 @@
         "content": [
          {
           "type": "text",
-          "text": "Ako se agent ne može povezati, provjerite redom: prekidač mjesta Let agents connect je uključen, uloga korisnika ima Connect AI agents i agent je dopušten. Stranica autorizacije imenuje host agenta kad nije na popisu dopuštenih. Usporedite aktivnu generaciju i datoteku sa svakim procesom koji poslužuje te provjerite izdavatelja, resurs, točan povratni poziv, podršku klijenta za PKCE i korisnikova trenutačna prava. Alat koji nedostaje znači da ga korisnikova uloga ili odobreni opsezi ne pokrivaju, ili da operaciju koja traži korisnika bez jezičnog ograničenja poziva korisnik s jezičnim ograničenjem."
+          "text": "Ako se agent ne može povezati, provjerite redom: prekidač mjesta Agents (Settings › Modules) je uključen, uloga korisnika ima Connect AI agents i agent je dopušten. Stranica autorizacije imenuje host agenta kad nije na popisu dopuštenih. Usporedite aktivnu generaciju i datoteku sa svakim procesom koji poslužuje te provjerite izdavatelja, resurs, točan povratni poziv, podršku klijenta za PKCE i korisnikova trenutačna prava. Alat koji nedostaje znači da ga korisnikova uloga ili odobreni opsezi ne pokrivaju, ili da operaciju koja traži korisnika bez jezičnog ograničenja poziva korisnik s jezičnim ograničenjem."
          }
         ]
        },

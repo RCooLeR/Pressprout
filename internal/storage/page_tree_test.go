@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"pressprout/internal/builtinmodules"
 )
 
 func TestPageTreeAncestry(t *testing.T) {
@@ -49,7 +51,9 @@ func TestPageTreeAncestry(t *testing.T) {
 
 func TestPageTreeContract(t *testing.T) {
 	ctx, store, _, _ := contractStore(t, false)
-	store.SetSiteSections(true)
+	if _, err := store.SetModule(ctx, builtinmodules.Sections, true); err != nil {
+		t.Fatal(err)
+	}
 	pageType, researcherType := uuid.New(), contractType
 	for _, def := range []TypeDefinition{
 		{SiteID: contractSite, TypeID: pageType, Namespace: "core", Key: "page", Label: "Page"},
@@ -241,9 +245,11 @@ func TestPageTreeContract(t *testing.T) {
 	}
 
 	// With site sections off the tree stays, sections are ignored and kept.
-	store.SetSiteSections(false)
+	if _, err := store.SetModule(ctx, builtinmodules.Sections, false); err != nil {
+		t.Fatal(err)
+	}
 	gate, page = read("/hcr/faq")
-	if gate.Section.Key != "" || gate.Section.Layout != "" || page.SiteSection != nil || page.PageTree == nil || page.SiteSections || gate.Section.TreeGeneration == 0 {
+	if gate.Section.Key != "" || gate.Section.Layout != "" || page.SiteSection != nil || page.PageTree == nil || page.Modules.On(builtinmodules.Sections) || gate.Section.TreeGeneration == 0 {
 		t.Fatalf("sections off = %+v, %+v", gate.Section, page.SiteSection)
 	}
 	if gate, _ = read("/researchers/jane"); gate.Section.Reads() {
@@ -252,7 +258,9 @@ func TestPageTreeContract(t *testing.T) {
 	if _, _, view, err := store.PageTreeContext(ctx, contractSite, contractHost, faq.ContentID); err != nil || view != nil {
 		t.Fatalf("a preview resolved a section while they are off: %+v, %v", view, err)
 	}
-	store.SetSiteSections(true)
+	if _, err := store.SetModule(ctx, builtinmodules.Sections, true); err != nil {
+		t.Fatal(err)
+	}
 
 	// A move and a section's menu reach the gate.
 	place(faq, hcr.TranslationGroupID, 1)
@@ -314,7 +322,9 @@ func TestPageTreeContract(t *testing.T) {
 // refuses while its table holds rows and that the upgrades apply again.
 func TestPageTreeMigrationContract(t *testing.T) {
 	ctx, store, engine, _ := contractStore(t, false)
-	store.SetSiteSections(true)
+	if _, err := store.SetModule(ctx, builtinmodules.Sections, true); err != nil {
+		t.Fatal(err)
+	}
 	source, err := newCoreMigrationSource(engine)
 	if err != nil {
 		t.Fatal(err)

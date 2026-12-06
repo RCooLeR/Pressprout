@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/storage"
 )
@@ -40,7 +41,8 @@ func TestPublicContentSearchSiteContract(t *testing.T) {
 	_ = makeItem(kind, "searchneedle beta", "public")
 	_ = makeItem(other, "searchneedle news", "public")
 	_ = makeItem(kind, "searchneedle private", "private")
-	handler, err := siteHandler(ctx, site, host, db, siteConfig{public: "https://public.example", themesDir: t.TempDir(), publicContentAPI: true})
+	turnOnModules(t, db, builtinmodules.HeadlessAPI)
+	handler, err := siteHandler(ctx, site, host, db, siteConfig{public: "https://public.example", themesDir: t.TempDir()})
 	must(err)
 	request := func(path string, want int) *httptest.ResponseRecorder {
 		t.Helper()

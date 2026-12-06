@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/net/html"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/storage"
 )
@@ -56,10 +57,10 @@ func TestSiteDiscussionFeedContract(t *testing.T) {
 	const hiddenText = "Pending visitor text stays private"
 	site, host, typ, actor := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	config := siteConfig{public: origin, themesDir: t.TempDir(), cacheEpoch: uuid.NewString()}
-	config.wordpressCommentFeeds = true
+	// The WordPress comment feed addresses follow the import and discussion modules.
+	turnOnModules(t, first, builtinmodules.Import, builtinmodules.Discussion)
 	firstSite, err := siteHandler(ctx, site, host, first, config)
 	check(err)
-	config.wordpressCommentFeeds = false
 	secondSite, err := siteHandler(ctx, site, host, second, config)
 	check(err)
 	check(first.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "visitor", Key: "article", Label: "Article"}))
@@ -88,11 +89,17 @@ func TestSiteDiscussionFeedContract(t *testing.T) {
 		if otherHost.Code != http.StatusNotFound || otherHost.Header().Get("Location") != "" {
 			t.Fatalf("legacy URL on a different host returned %d with %q", otherHost.Code, otherHost.Header().Get("Location"))
 		}
+		turnOffModules(t, first, builtinmodules.Import)
+		_, err := second.ReadModules(ctx)
+		check(err)
 		withoutRedirect := httptest.NewRecorder()
 		secondSite.ServeHTTP(withoutRedirect, httptest.NewRequest(http.MethodGet, origin+legacyPath, nil).WithContext(ctx))
 		if withoutRedirect.Code == http.StatusPermanentRedirect && withoutRedirect.Header().Get("Location") == origin+hostFeed {
-			t.Fatalf("%s redirected to the comment feed with the compatibility flag disabled", legacyPath)
+			t.Fatalf("%s redirected to the comment feed with the import module off", legacyPath)
 		}
+		turnOnModules(t, first, builtinmodules.Import)
+		_, err = second.ReadModules(ctx)
+		check(err)
 	}
 	change := func(content uuid.UUID) storage.PublicationChange {
 		t.Helper()

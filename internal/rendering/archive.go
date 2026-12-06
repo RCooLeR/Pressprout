@@ -11,6 +11,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"pressprout/internal/builtinmodules"
 	article "pressprout/internal/content"
 	"pressprout/internal/i18n"
 	"pressprout/internal/seo"
@@ -47,6 +48,8 @@ func (r *Renderer) ArchivePageBinding(layout string) (ArchivePageBinding, bool) 
 // identify type archives. Both pairs are empty for general collections.
 // RecentComments indicates that Items link to comments and PublishedAt is the comment date.
 type ArchivePage struct {
+	// Modules are the built-in modules that are on (.Modules.<id>).
+	Modules                                                                                 builtinmodules.Set
 	Consent                                                                                 template.HTML
 	Locale, Title, CanonicalURL, RSS, Atom, Next, NextLabel, EmptyLabel, Taxonomy, TermSlug string
 	Namespace, TypeKey                                                                      string
@@ -114,7 +117,7 @@ func (p ArchivePage) presentation() presentation {
 	return presentation{
 		Consent: p.Consent, Locale: p.Locale, CanonicalURL: p.CanonicalURL, SiteTitle: p.SiteTitle, Tagline: p.Tagline,
 		Content: content{Title: p.Title}, Archive: &p, Navigation: p.Navigation, Dates: p.Dates.ForLocale(p.Locale),
-		Modules: moduleFlags(nil),
+		Modules: p.Modules.Flags(),
 	}
 }
 

@@ -4,14 +4,14 @@ import "testing"
 
 func TestAnalyticsToolArgumentsStayOperationSpecific(t *testing.T) {
 	for _, tc := range []struct{ operation, arguments string }{
-		{"getAnalyticsSummary", `{}`}, {"getAnalyticsOverview", `{"from":"2026-01-01","to":"2026-01-31"}`}, {"listAnalyticsArticles", `{"locale":"uk","page":2,"per_page":20}`}, {"getAnalyticsArticle", `{"content_id":"2e1db650-118b-43e0-8da1-22e703d19482"}`}, {"exportAnalytics", `{"cursor":"opaque","limit":10}`}, {"setAnalyticsSettings", `{"if_match":"\"0\"","enabled":false,"not_found_monitor":true}`},
+		{"getAnalyticsSummary", `{}`}, {"getAnalyticsOverview", `{"from":"2026-01-01","to":"2026-01-31"}`}, {"listAnalyticsArticles", `{"locale":"uk","page":2,"per_page":20}`}, {"getAnalyticsArticle", `{"content_id":"2e1db650-118b-43e0-8da1-22e703d19482"}`}, {"exportAnalytics", `{"cursor":"opaque","limit":10}`}, {"setAnalyticsSettings", `{"if_match":"\"0\"","not_found_monitor":true}`},
 	} {
 		if _, _, err := parseAnalyticsInput(tc.operation, []byte(tc.arguments)); err != nil {
 			t.Fatalf("valid %s rejected: %v", tc.operation, err)
 		}
 	}
 	for _, tc := range []struct{ operation, arguments string }{
-		{"getAnalyticsSummary", `null`}, {"getAnalyticsSummary", `{"site_id":"other"}`}, {"getAnalyticsSummary", `{"from":"2026-01-01"}`}, {"getAnalyticsOverview", `{"from":null}`}, {"getAnalyticsOverview", `{"from":"2026-01-01","from":"2026-02-01"}`}, {"getAnalyticsOverview", `{"before":1}`}, {"getAnalyticsArticle", `{}`}, {"getAnalyticsArticle", `{"content_id":null}`}, {"getAnalyticsSettings", `{"content_id":"other"}`}, {"listAnalyticsReferrers", `{"locale":"uk"}`}, {"exportAnalytics", `{"limit":0}`}, {"exportAnalytics", `{"limit":null}`}, {"setAnalyticsSettings", `{"if_match":"\"0\"","enabled":true}`}, {"setAnalyticsSettings", `{"if_match":"\"0\"","enabled":null,"not_found_monitor":true}`},
+		{"getAnalyticsSummary", `null`}, {"getAnalyticsSummary", `{"site_id":"other"}`}, {"getAnalyticsSummary", `{"from":"2026-01-01"}`}, {"getAnalyticsOverview", `{"from":null}`}, {"getAnalyticsOverview", `{"from":"2026-01-01","from":"2026-02-01"}`}, {"getAnalyticsOverview", `{"before":1}`}, {"getAnalyticsArticle", `{}`}, {"getAnalyticsArticle", `{"content_id":null}`}, {"getAnalyticsSettings", `{"content_id":"other"}`}, {"listAnalyticsReferrers", `{"locale":"uk"}`}, {"exportAnalytics", `{"limit":0}`}, {"exportAnalytics", `{"limit":null}`}, {"setAnalyticsSettings", `{"if_match":"\"0\""}`}, {"setAnalyticsSettings", `{"if_match":"\"0\"","not_found_monitor":null}`}, {"setAnalyticsSettings", `{"if_match":"\"0\"","enabled":true,"not_found_monitor":true}`},
 	} {
 		if _, _, err := parseAnalyticsInput(tc.operation, []byte(tc.arguments)); err == nil {
 			t.Fatalf("invalid %s accepted %s", tc.operation, tc.arguments)

@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/storage"
 )
@@ -32,7 +33,8 @@ func TestPublicFieldContentSiteContract(t *testing.T) {
 	must(err)
 	_, err = db.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: draft.ContentID, ActorID: actor, ExpectedVersion: 1}, HostID: host, Revision: 1, Visibility: "public", Path: "/guide"})
 	must(err)
-	h, err := siteHandler(ctx, site, host, db, siteConfig{public: "https://public.example", themesDir: t.TempDir(), publicContentAPI: true})
+	turnOnModules(t, db, builtinmodules.HeadlessAPI)
+	h, err := siteHandler(ctx, site, host, db, siteConfig{public: "https://public.example", themesDir: t.TempDir()})
 	must(err)
 	request := func(tag string, want int) *httptest.ResponseRecorder {
 		t.Helper()

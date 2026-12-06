@@ -73,7 +73,7 @@ func TestExternalEditorialArtworkHTTPContract(t *testing.T) {
 	must(err)
 	origin, _ := url.Parse("https://desk.example")
 	config := Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: origin,
-		PrivateFilesDir: dir, ExternalEditorial: true}
+		PrivateFilesDir: dir}
 	api, err := New(config)
 	must(err)
 	call := editorialAIRequest(t, &api, origin)

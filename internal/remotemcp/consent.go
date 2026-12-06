@@ -16,7 +16,6 @@ import (
 
 type consentInput struct {
 	IfMatch              string                    `json:"if_match"`
-	Enabled              *bool                     `json:"enabled"`
 	Notices              map[string]consent.Notice `json:"notices"`
 	ChoiceTTLDays        int                       `json:"choice_ttl_days"`
 	ReceiptRetentionDays int                       `json:"receipt_retention_days"`
@@ -35,7 +34,6 @@ func consentInputFields(op string) (map[string]any, []string) {
 		return fields, nil
 	}
 	fields["if_match"] = map[string]any{"type": "string"}
-	fields["enabled"] = map[string]any{"type": "boolean"}
 	text := func(limit int) map[string]any { return map[string]any{"type": "string", "maxLength": limit} }
 	object := func(properties map[string]any, required ...string) map[string]any {
 		return map[string]any{"type": "object", "properties": properties, "required": required, "additionalProperties": false}
@@ -58,7 +56,7 @@ func consentInputFields(op string) (map[string]any, []string) {
 		"url_passthrough": map[string]any{"type": "boolean"}, "region_defaults": map[string]any{"type": "array", "maxItems": 20, "items": regionDefault}})
 	vendors := object(map[string]any{"mode": map[string]any{"type": "string", "enum": []string{consent.VendorModeBasic, consent.VendorModeAdvanced}}, "google": google}, "mode")
 	fields["vendors"] = map[string]any{"anyOf": []any{vendors, map[string]any{"type": "null"}}}
-	return fields, []string{"if_match", "enabled", "notices", "choice_ttl_days", "receipt_retention_days", "services"}
+	return fields, []string{"if_match", "notices", "choice_ttl_days", "receipt_retention_days", "services"}
 }
 func parseConsentInput(op string, raw []byte) (consentInput, error) {
 	if len(raw) == 0 {
@@ -160,7 +158,7 @@ func (s *Server) consentTool(ctx context.Context, remote caller, op string, req 
 		if e != nil || expected < 0 || strongDraftTag(expected) != input.IfMatch {
 			return toolFailure("Use the current strong consent settings ETag."), nil
 		}
-		setting, e := (consentservice.Input{Enabled: input.Enabled, Notices: input.Notices, ChoiceTTLDays: input.ChoiceTTLDays, ReceiptRetentionDays: input.ReceiptRetentionDays, Services: input.Services, Regional: input.Regional, Vendors: input.Vendors}).Setting()
+		setting, e := (consentservice.Input{Notices: input.Notices, ChoiceTTLDays: input.ChoiceTTLDays, ReceiptRetentionDays: input.ReceiptRetentionDays, Services: input.Services, Regional: input.Regional, Vendors: input.Vendors}).Setting()
 		if e != nil {
 			return toolFailure("Invalid consent settings."), nil
 		}

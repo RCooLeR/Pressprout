@@ -45,7 +45,6 @@ export interface Listing {kind: ListingKind; ref: string; locale: string; views:
 export interface SearchTerm {locale: string; term: string; searches: number; empty: number}
 
 export interface Overview {
-  enabled: boolean;
   not_found_monitor: boolean;
   from: string;
   to: string;
@@ -94,11 +93,11 @@ export interface NotFoundStats {
   can_redirect: boolean;
 }
 
-export interface CollectionSetting {enabled: boolean; not_found_monitor: boolean; version: number}
+/** The 404 monitor switch; statistics follow the Analytics module (Settings › Modules). */
+export interface CollectionSetting {not_found_monitor: boolean; version: number}
 
 /** The summary the Overview dashboard widget reads: views for the last 7 days in the site time zone. */
 export interface Summary {
-  enabled: boolean;
   from: string;
   to: string;
   views: number;
@@ -151,8 +150,8 @@ export const readNotFound = (signal?: AbortSignal) => api<NotFoundStats>("/analy
 
 export const readSetting = (signal?: AbortSignal) => api<CollectionSetting>("/analytics/settings", "GET", undefined, undefined, signal);
 
-export const saveSetting = (enabled: boolean, notFoundMonitor: boolean, version: number) =>
-  api<CollectionSetting>("/analytics/settings", "PUT", {enabled, not_found_monitor: notFoundMonitor}, version);
+export const saveSetting = (notFoundMonitor: boolean, version: number) =>
+  api<CollectionSetting>("/analytics/settings", "PUT", {not_found_monitor: notFoundMonitor}, version);
 
 export function exportHref(report: ExportReport, range: Range) {
   return "/api/v1/analytics/export.csv" + query({report, from: range.from, to: range.to});

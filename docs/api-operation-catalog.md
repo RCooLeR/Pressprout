@@ -1,6 +1,6 @@
 # Admin operation catalog
 
-The admin [OpenAPI document](../internal/httpapi/openapi.json) describes 339 registered operations, including optional external editorial, remote article MCP and embedded security routes. Each operation has a stable existing operation ID and an explicit version-1 `x-pressprout-operation` classification. The document is available through the existing OpenAPI endpoint; the catalog itself does not authorize a credential. [Personal integration keys](personal-integration-keys.md) provide session-only lifecycle/operation-choice routes and bounded credential alternatives on explicitly supported article/history, analytics and discussion operations. Public reader API operations are documented separately in [Public content API](public-content-api.md).
+The admin [OpenAPI document](../internal/httpapi/openapi.json) describes 369 registered operations, including optional external editorial, remote article MCP and embedded security routes. Each operation has a stable existing operation ID and an explicit version-1 `x-pressprout-operation` classification. The document is available through the existing OpenAPI endpoint; the catalog itself does not authorize a credential. [Personal integration keys](personal-integration-keys.md) provide session-only lifecycle/operation-choice routes and bounded credential alternatives on explicitly supported article/history, analytics and discussion operations. Public reader API operations are documented separately in [Public content API](public-content-api.md).
 
 ## Current access and coverage
 
@@ -21,6 +21,7 @@ This catalog covers registered admin HTTP operations, not every CLI or backgroun
 | `effects` | Known direct/domain effects, including possible branches. These are not a whole-program guarantee that no other consequence can occur. |
 | `preconditions` | Reviewed current mechanisms such as version CAS, saved revision, scoped grant or human secret. Existing schemas and services define the complete input and authority rules. |
 | `replay` | Existing repeat behavior, distinguishing version conflicts, retained receipts, one-time protocols and operations without a general replay guarantee. |
+| `module` | Optional. The [built-in module](../README.md#turn-built-in-modules-on-and-off) that owns the operation, such as `forms`. While that module is off, the route answers 404 `module_disabled` before authentication and its handler never runs. An operation without the member always runs, as the page tree, content and settings do. Settings › Modules (`listSiteModules`, `setSiteModule`) carries none. |
 | `registration` | The configured registrar that adds the route. Registration is independent of runtime service availability. |
 | `dispatch` | Known semantic multiplexing that a future adapter must address explicitly rather than granting every subaction together. |
 

@@ -411,7 +411,7 @@ func (s *Store) deletePurgedContent(ctx context.Context, tx *sql.Tx, t transitio
 // deleteModuleOwnedProjections removes the article from the projection tables
 // that installed modules own. Their names derive from the module ID.
 func (s *Store) deleteModuleOwnedProjections(ctx context.Context, tx *sql.Tx, site, contentID uuid.UUID) error {
-	rows, err := tx.QueryContext(ctx, "SELECT module_id FROM module_states ORDER BY module_id")
+	rows, err := tx.QueryContext(ctx, "SELECT module_id FROM module_states WHERE "+compiledModuleRows+" ORDER BY module_id")
 	if err != nil {
 		return err
 	}

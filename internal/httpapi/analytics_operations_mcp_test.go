@@ -300,14 +300,14 @@ func TestAnalyticsOperationsMCPContract(t *testing.T) {
 			}
 			var settings analyticsSettingsEnvelopeTest
 			must(t, json.Unmarshal(call(t, version, token, "getAnalyticsSettings", map[string]any{}, false), &settings))
-			saved := call(t, version, token, "setAnalyticsSettings", map[string]any{"if_match": settings.ETag, "enabled": !settings.Setting.Enabled, "not_found_monitor": settings.Setting.NotFoundMonitor}, false)
+			saved := call(t, version, token, "setAnalyticsSettings", map[string]any{"if_match": settings.ETag, "not_found_monitor": !settings.Setting.NotFoundMonitor}, false)
 			var updated analyticsSettingsEnvelopeTest
 			must(t, json.Unmarshal(saved, &updated))
 			if updated.Setting.Version != settings.Setting.Version+1 {
 				t.Fatal("MCP settings CAS changed")
 			}
-			call(t, version, token, "setAnalyticsSettings", map[string]any{"if_match": settings.ETag, "enabled": true, "not_found_monitor": true}, true)
-			denied(t, version, unscoped, "setAnalyticsSettings", map[string]any{"if_match": updated.ETag, "enabled": true, "not_found_monitor": true})
+			call(t, version, token, "setAnalyticsSettings", map[string]any{"if_match": settings.ETag, "not_found_monitor": true}, true)
+			denied(t, version, unscoped, "setAnalyticsSettings", map[string]any{"if_match": updated.ETag, "not_found_monitor": true})
 			denied(t, version, unscoped, "exportAnalytics", map[string]any{})
 			call(t, version, token, "getAnalyticsSummary", map[string]any{"site_id": uuid.NewString()}, true)
 			call(t, version, token, "exportAnalytics", map[string]any{"cursor": "invalid"}, true)

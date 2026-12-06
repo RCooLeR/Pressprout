@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
 )
 
@@ -135,10 +136,12 @@ func (f *fakeStore) RecordAnalyticsDay(_ context.Context, site, host uuid.UUID, 
 	return nil
 }
 
-func (f *fakeStore) GetAnalyticsSetting(_ context.Context, site uuid.UUID) (storage.AnalyticsSetting, error) {
+// ReadModules turns the analytics module off while any site is marked disabled:
+// module state belongs to the installation.
+func (f *fakeStore) ReadModules(context.Context) (builtinmodules.Set, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return storage.AnalyticsSetting{Enabled: !f.disabled[site]}, nil
+	return builtinmodules.Everything().With(builtinmodules.Analytics, len(f.disabled) == 0), nil
 }
 
 func TestRecorderAggregatesDailyCounts(t *testing.T) {

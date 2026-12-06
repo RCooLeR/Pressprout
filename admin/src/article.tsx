@@ -48,6 +48,7 @@ import {ThemeReleaseBrowser} from "./theme-release-browser";
 import {themeMessages} from "./theme-messages";
 import type {ApprovedArtwork} from "./external-editorial";
 import {useAdminPatternLabels} from "./desk/admin-pattern-labels";
+import {moduleOn} from "./desk/modules";
 import {EditorScreenOptions, revealInBox, useEditorBoxes} from "./features/editor/editor-boxes";
 import {preferencesAccount} from "./features/editor/editor-preferences";
 import {isFirstInvalidControl} from "./field-tabs";
@@ -780,15 +781,15 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         <section className="ps-metabox ps-panel">
           <ArticleReviews article={article} session={session} blocked={saveBlocked || dirty} initiallyOpen={openReview} onStale={refreshConflict}/>
         </section>
-        <section className="ps-metabox ps-panel">
+        {moduleOn(session, "quality") && <section className="ps-metabox ps-panel">
           <ArticleQuality key={"quality-findings:"+article.content_id} article={article} canEdit={can(session, "content")} blocked={saveBlocked || dirty} initiallyOpen={openQuality}/>
           <QualityPolicy key={"review-policy:"+article.content_id} articleID={article.content_id} editable={can(session, "content") && !locked}/>
-        </section>
+        </section>}
       </div>},
       {id:"revisions", title:e("Revisions"), anchor:"article-revisions-box", className:"ps-revisions-box", render:() => <History article={article} blocked={saveBlocked || dirty} canRestore={can(session, "content")} layoutName={layoutName} referenceScope={referenceScope}
           restore={revision => void perform(() => api(`/content/${article.content_id}/revisions/${revision}/restore`, "POST", undefined, article.version),
             "Revision {revision} restored as a new draft.", true, true, String(revision))}/>},
-      ...(can(session, "discussion") && supported("discussion") ? [{id:"discussion", title:e("Discussion"), className:"ps-discussion-box", render:() =>
+      ...(can(session, "discussion") && moduleOn(session, "discussion") && supported("discussion") ? [{id:"discussion", title:e("Discussion"), className:"ps-discussion-box", render:() =>
         <Discussion articleID={article.content_id}/>}] : []),
       {id:"tools", title:t("Article tools"), anchor:"article-tools-box", className:"ps-article-tools", render:() => <div className="ps-article-tools-content">
         <div>
@@ -803,8 +804,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         </div>
         <div>
           <ArticlePromotionLink key={`promotion-link:${article.content_id}`} article={article} disabled={saveBlocked || dirty}/>
-          <ArticleSyndication key={`syndication:${article.content_id}`} id={article.content_id} locale={article.locale} disabled={saveBlocked || dirty}
-            canEdit={can(session, "content")} onChanged={async () => accept(await api<Article>(`/content/${article.content_id}`), true)}/>
+          {moduleOn(session, "syndication") && <ArticleSyndication key={`syndication:${article.content_id}`} id={article.content_id} locale={article.locale} disabled={saveBlocked || dirty}
+            canEdit={can(session, "content")} onChanged={async () => accept(await api<Article>(`/content/${article.content_id}`), true)}/>}
           {canRedirect && <Redirects articleID={article.content_id} version={article.version} locale={article.locale}
             canonicalPath={article.path ?? ""} siteWide={can(session, "seo")} blocked={locked} change={changeRedirect} onStale={refreshConflict}
             initialPath={redirectPath} onFinish={onFinishRedirect}/>}

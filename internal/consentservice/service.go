@@ -18,7 +18,6 @@ type Service struct {
 	CurrentTheme func(context.Context) (*rendering.Renderer, error)
 }
 type Input struct {
-	Enabled              *bool                     `json:"enabled"`
 	Notices              map[string]consent.Notice `json:"notices"`
 	ChoiceTTLDays        int                       `json:"choice_ttl_days"`
 	ReceiptRetentionDays int                       `json:"receipt_retention_days"`
@@ -29,10 +28,10 @@ type Input struct {
 }
 
 func (i Input) Setting() (storage.ConsentSetting, error) {
-	if i.Enabled == nil {
+	if i.Notices == nil {
 		return storage.ConsentSetting{}, storage.ErrInvalid
 	}
-	return storage.ConsentSetting{Enabled: *i.Enabled, Notices: i.Notices, ChoiceTTLDays: i.ChoiceTTLDays, ReceiptRetentionDays: i.ReceiptRetentionDays, Services: i.Services, Regional: i.Regional, Vendors: i.Vendors}, nil
+	return storage.ConsentSetting{Notices: i.Notices, ChoiceTTLDays: i.ChoiceTTLDays, ReceiptRetentionDays: i.ReceiptRetentionDays, Services: i.Services, Regional: i.Regional, Vendors: i.Vendors}, nil
 }
 
 type Settings struct {

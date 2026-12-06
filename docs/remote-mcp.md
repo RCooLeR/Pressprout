@@ -49,7 +49,7 @@ The clients list may be empty: agents can also identify themselves with a
 registration is not offered.
 
 Every configuration offers the agent scopes, refresh tokens and client ID metadata documents; the
-site switch in the desk decides whether any agent may connect. The authorization server metadata
+`agents` [built-in module](../README.md#turn-built-in-modules-on-and-off) decides whether any agent may connect; while it is off, `/mcp`, `/oauth/*` and the OAuth well-known documents answer 404 `module_disabled`. The authorization server metadata
 advertises `refresh_token` and `client_id_metadata_document_supported`, and an unauthenticated
 `/mcp` request answers 401 with `resource_metadata` and the agent `scope` list in
 `WWW-Authenticate`. The protocol rejects requests from cross-origin browser JavaScript; a browser may
@@ -82,9 +82,10 @@ grant has one. A role change, a removed capability or a narrowed language applie
 
 **Who may connect.** Three things must hold, and the server checks them again on every call:
 
-1. The site switch **Settings, Agent settings, Let agents connect** is on. It is off on a new site.
-   Turning it off ends every live connection for good; turning it on again does not revive them. Only
-   a user with the settings capability changes it. Removing a host, or turning off the any-client
+1. The `agents` module is on in **Settings › Modules** (it needs the `api-keys` module). It is off on a
+   new site. Turning it off ends every live connection for good; turning it on again does not revive
+   them. Only a user with the settings capability changes it, or an operator with
+   `pressprout module enable --module agents`. Removing a host, or turning off the any-client
    option, likewise ends the connections it no longer allows.
 2. The user's role holds the **Connect AI agents** capability (`agents`). The built-in admin role holds
    it; editor, publisher and translator do not. A custom role may include it. It is separate from
@@ -109,7 +110,7 @@ token lasts at most 15 minutes. Each refresh rotates the refresh token; presenti
 that was already used revokes the whole connection, since someone else holds a copy. A replayed authorization code revokes the connection it opened. A connection
 ends earlier when the user signs out of the desk or signs out everywhere, when the user's credentials
 change (password, recovery, authenticator or role change), when the user or a user manager revokes
-it, when the site switch is turned off or the agent's host is removed, and when the configuration
+it, when the `agents` module is turned off or the agent's host is removed, and when the configuration
 generation changes or a backup is restored. Session expiry alone does not end it.
 
 **Connected agents.** The desk screen lists the user's connections with their scopes, status, start,
@@ -145,7 +146,7 @@ library files.
 
 Many agents identify themselves with a client ID metadata document: their client ID is an https URL
 whose JSON document names the agent and its redirects. The site fetches such a document only when
-the switch is on and the document's host is on **Allowed agent hosts** in Agent settings (or the
+the `agents` module is on and the document's host is on **Allowed agent hosts** in Agent settings (or the
 operator chose **Allow any agent with an https client ID metadata document**, which is not
 recommended). Hosts are lowercase names such as `claude.ai`, matched exactly, at most 32. The fetch
 goes only to public addresses, follows no redirect, reads at most 8 KiB within ten seconds and keeps a

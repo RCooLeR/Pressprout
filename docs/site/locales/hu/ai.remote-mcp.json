@@ -326,7 +326,7 @@
         "content": [
          {
           "type": "text",
-          "text": "A konfiguráció önmagában nem engedi, hogy bárki csatlakozzon. A Desk-ben az adminisztrátor megnyitja a Beállítások, Ügynökbeállítások oldalt, és bekapcsolja a Let agents connect kapcsolót. Új webhelyen ki van kapcsolva. Csak a settings jogosultságú felhasználó módosíthatja, és a kikapcsolása minden kapcsolatot a következő hívásnál leállít."
+          "text": "A konfiguráció önmagában nem engedi, hogy bárki csatlakozzon. A Desk-ben az adminisztrátor megnyitja a Beállítások, Ügynökbeállítások oldalt, és bekapcsolja a Agents (Settings › Modules) kapcsolót. Új webhelyen ki van kapcsolva. Csak a settings jogosultságú felhasználó módosíthatja, és a kikapcsolása minden kapcsolatot a következő hívásnál leállít."
          }
         ]
        },
@@ -1283,7 +1283,7 @@
         "content": [
          {
           "type": "text",
-          "text": "Ha egy ügynök nem tud csatlakozni, ellenőrizze sorrendben: a Let agents connect webhelykapcsoló be van kapcsolva, a felhasználó szerepköre rendelkezik a Connect AI agents jogosultsággal, és az ügynök engedélyezett. Az engedélyezési oldal megnevezi az ügynök hosztját, ha az nincs az engedélyezettek listáján. Hasonlítsa össze az aktív generációt és fájlt minden kiszolgáló folyamattal, és ellenőrizze a kibocsátót, az erőforrást, a pontos visszahívást, a kliens PKCE-támogatását és a felhasználó aktuális jogait. A hiányzó eszköz azt jelenti, hogy a felhasználó szerepköre vagy a megadott hatókörök nem fedik le, vagy hogy nyelvi korlát nélküli felhasználót igénylő műveletet nyelvi korláttal rendelkező felhasználó hív."
+          "text": "Ha egy ügynök nem tud csatlakozni, ellenőrizze sorrendben: a Agents (Settings › Modules) webhelykapcsoló be van kapcsolva, a felhasználó szerepköre rendelkezik a Connect AI agents jogosultsággal, és az ügynök engedélyezett. Az engedélyezési oldal megnevezi az ügynök hosztját, ha az nincs az engedélyezettek listáján. Hasonlítsa össze az aktív generációt és fájlt minden kiszolgáló folyamattal, és ellenőrizze a kibocsátót, az erőforrást, a pontos visszahívást, a kliens PKCE-támogatását és a felhasználó aktuális jogait. A hiányzó eszköz azt jelenti, hogy a felhasználó szerepköre vagy a megadott hatókörök nem fedik le, vagy hogy nyelvi korlát nélküli felhasználót igénylő műveletet nyelvi korláttal rendelkező felhasználó hív."
          }
         ]
        },

@@ -35,16 +35,6 @@ func pageTreeWritable(w http.ResponseWriter, p access.Principal) bool {
 	return true
 }
 
-// siteSectionsOff answers a section request while site sections are off
-// (Store.SiteSectionsEnabled), as a switched-off module does.
-func (a *API) siteSectionsOff(w http.ResponseWriter) bool {
-	if a.store.SiteSectionsEnabled() {
-		return false
-	}
-	problem(w, http.StatusNotFound, "module_disabled", "Site sections are turned off on this site.")
-	return true
-}
-
 func pageTreeFailure(w http.ResponseWriter, err error) {
 	var claimed *storage.SiteSectionTypeConflict
 	switch {
@@ -74,7 +64,7 @@ func (a *API) pageTree(w http.ResponseWriter, r *http.Request, p access.Principa
 		failure(w, err)
 		return
 	}
-	if !a.store.SiteSectionsEnabled() {
+	if !a.store.SiteSectionsEnabled(r.Context()) {
 		// Stored sections stay, but the desk shows the tree without them.
 		tree.Sections = []storage.SiteSection{}
 	}
@@ -184,7 +174,7 @@ func (a *API) activeSectionTheme(ctx context.Context) (siteSectionTheme, error) 
 }
 
 func (a *API) siteSections(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !pageTreeReadable(w, p) || a.siteSectionsOff(w) {
+	if !pageTreeReadable(w, p) {
 		return
 	}
 	ctx := r.Context()
@@ -237,7 +227,7 @@ func writeSiteSection(w http.ResponseWriter, status int, section storage.SiteSec
 }
 
 func (a *API) createSiteSection(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !pageTreeWritable(w, p) || a.siteSectionsOff(w) {
+	if !pageTreeWritable(w, p) {
 		return
 	}
 	var input siteSectionInput
@@ -266,7 +256,7 @@ func isTypeConflict(err error) bool {
 }
 
 func (a *API) siteSection(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if r.Method == http.MethodGet && !pageTreeReadable(w, p) || r.Method != http.MethodGet && !pageTreeWritable(w, p) || a.siteSectionsOff(w) {
+	if r.Method == http.MethodGet && !pageTreeReadable(w, p) || r.Method != http.MethodGet && !pageTreeWritable(w, p) {
 		return
 	}
 	ctx := r.Context()

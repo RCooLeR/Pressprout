@@ -4,7 +4,7 @@ This example connects a frontend to Pressprout's anonymous public API. It works
 with ordinary content types and public taxonomy assignments. It needs no admin
 key, Desk session or MCP connection.
 
-Enable `--public-content-api` on the CMS server. For a browser served from another
+Turn on the `headless-api` built-in module on the CMS (`pressprout module enable --module headless-api`). For a browser served from another
 origin, also configure `--public-content-api-origin https://frontend.example`.
 Use the deployment's public origin for `publicOrigin` below. The [public API
 reference](../../public-content-api.md) describes its visibility, CORS and
@@ -388,7 +388,7 @@ For an independent form UI, read `/_pressprout/api/v1/forms?key=contact` using
 the existing anonymous read origin policy. This returns explicit controls and
 the exact form version, with no answers or private delivery configuration.
 The [public form contract](../../public-content-api.md#read-one-public-form-definition)
-explains the field shapes and separate `--public-form-origin` submission opt-in.
+explains the field shapes and separate `--public-form-origin` submission opt-in. Submission needs the `forms` built-in module.
 Render every control. A `conditional` field remains editable and is required
 only when its server-side condition applies; the boolean is not a client
 visibility rule. Keep `max_bytes` separate from the optional Unicode-character
@@ -455,7 +455,7 @@ encoded body and ID for explicit retry. A 409 requires deliberate restart;
 429 supplies Retry-After. Closing or withdrawing a thread can deny an old
 retry even after a commit. Do not silently submit a new ID. As with forms,
 inspect status and Content-Type because early errors may be plain text.
-See the [discussion contract](../../public-content-api.md#read-approved-discussion).
+Submission needs the `discussion` built-in module. See the [discussion contract](../../public-content-api.md#read-approved-discussion).
 Hosted pages and feeds remain usable independently of this UI.
 
 ## Preview a saved draft in the desk

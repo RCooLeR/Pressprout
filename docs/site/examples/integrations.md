@@ -65,8 +65,8 @@ before retrying. Article draft saves retain their separate HTTP 412 contract.
 
 ## Review the agent's consent screen
 
-An administrator first turns on **Settings, Agent settings, Let agents connect**
-in Desk and allows the agent's host. Follow the
+An administrator first turns on the `agents` built-in module in
+**Settings › Modules** and allows the agent's host in Agent settings. Follow the
 [registration example](operations.md#register-a-remote-mcp-client-and-inspect-its-tools)
 for the remote MCP configuration file, and the
 [Connect your agent](../locales/en/ai.connect-agent.json) guide for each agent.

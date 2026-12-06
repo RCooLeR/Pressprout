@@ -180,18 +180,16 @@ test("the analytics box shows the week, its top articles and a link to all stati
     assert.match(await box.locator(".ps-analytics-facts").textContent(), /Listing views30Entrances45/);
     assert.equal(await box.getByRole("link", {name:"Live with edits", exact:true}).getAttribute("href"), "/admin/analytics/articles/00000000-0000-4000-8000-000000000001");
     assert.equal(await box.getByRole("link", {name:"View all statistics", exact:true}).getAttribute("href"), "/admin/analytics");
-    assert.equal(await box.getByText("Statistics collection is off.").count(), 0);
 
-    // No views: no numbers, and a note when collection is off; a zero previous week has no percentage.
-    state.analytics = {...state.analytics, enabled:false, views:0, previous_views:0, listing_views:0, entrances:0, top_articles:[],
+    // No views: no numbers; a zero previous week has no percentage.
+    state.analytics = {...state.analytics, views:0, previous_views:0, listing_views:0, entrances:0, top_articles:[],
       days:state.analytics.days.map(({date}) => ({date, views:0}))};
     await page.reload();
     await box.getByText("No views in the last 7 days.").waitFor();
-    await box.getByText("Statistics collection is off.").waitFor();
     assert.equal(await box.locator(".ps-analytics-total").count(), 0);
     assert.equal(await box.getByRole("link", {name:"View all statistics", exact:true}).count(), 1);
 
-    state.analytics = {...state.analytics, enabled:true, views:5, days:state.analytics.days.map(({date}, index) => ({date, views:index === 6 ? 5 : 0}))};
+    state.analytics = {...state.analytics, views:5, days:state.analytics.days.map(({date}, index) => ({date, views:index === 6 ? 5 : 0}))};
     await page.reload();
     await box.getByText("No views in the previous 7 days.").waitFor();
     assert.deepEqual(fixture.pageErrors, []);

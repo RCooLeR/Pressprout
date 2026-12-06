@@ -5,6 +5,8 @@ import (
 	"io"
 	"strings"
 	"testing"
+
+	"pressprout/internal/builtinmodules"
 )
 
 func TestManagedArchiveHeadIncludesLocalizedURLs(t *testing.T) {
@@ -182,7 +184,7 @@ func TestLegacyArticleIndexUsesArchiveFallback(t *testing.T) {
 		t.Fatalf("built-in archive: %q, %v", &out, err)
 	}
 	out.Reset()
-	if err := r.RenderNotFound(&out, "en"); err != nil || !strings.Contains(out.String(), "<h1>Page not found</h1>") {
+	if err := r.RenderNotFound(&out, "en", builtinmodules.Set{}); err != nil || !strings.Contains(out.String(), "<h1>Page not found</h1>") {
 		t.Fatalf("built-in missing page: %q, %v", &out, err)
 	}
 

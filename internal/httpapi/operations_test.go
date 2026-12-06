@@ -168,9 +168,7 @@ func TestOperationCatalogConfiguredRegistrationProfiles(t *testing.T) {
 			site := uuid.New()
 			store := &storage.Store{}
 			config := Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: public}
-			if mask&1 != 0 {
-				config.ExternalEditorial = true
-			}
+			// The editorial bearer routes are always registered (the agents module gates them).
 			if mask&2 != 0 {
 				protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Clients: []oauthserver.Client{{ID: "fixture", Name: "Fixture", RedirectURIs: []string{"https://client.example/callback"}}}, Scopes: []string{"article:seo"}})
 				if err != nil {

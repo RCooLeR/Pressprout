@@ -1,8 +1,8 @@
 # Public content API
 
-Enable the anonymous content API with `pressprout serve --public-content-api` or `PRESSPROUT_PUBLIC_CONTENT_API=true`. It is disabled by default and works without enabling the publishing desk. Requests use the configured public origin and its existing Gate and IP rules. The editorial API at `/api/v1` keeps its authentication and draft-editing contract.
+Turn on the anonymous content API with the `headless-api` [built-in module](../README.md#turn-built-in-modules-on-and-off): run `pressprout module enable --module headless-api` or use **Settings › Modules** in the desk. It is off by default on a new site and works without enabling the publishing desk. While it is off, its routes answer 404 `module_disabled`. Requests use the configured public origin and its existing Gate and IP rules. The editorial API at `/api/v1` keeps its authentication and draft-editing contract.
 
-Optionally add `--llms-txt` and repeated `--llms-path /article` selections to expose a small [public reading index](agent-discovery.md). It links to these interfaces and eligible Markdown pages without granting agent write access.
+Add repeated `--llms-path /article` selections to `serve` to list articles in the small [public reading index](agent-discovery.md) at `/llms.txt`, which the same module serves. It links to these interfaces and eligible Markdown pages without granting agent write access.
 
 The public specification is available at `/_pressprout/api/v1/openapi.json` while enabled. [Source OpenAPI document](../internal/httpserver/content_api_openapi.json)
 
@@ -197,10 +197,10 @@ GET/HEAD/OPTIONS here; it grants no submission authority.
 
 ## Submit a visitor form from another frontend
 
-The existing `POST /_pressprout/forms/{key}` has an independent opt-in setting:
+The existing `POST /_pressprout/forms/{key}` belongs to the `forms` built-in module and has an independent opt-in setting:
 
 ```sh
-pressprout serve --public-content-api \
+pressprout serve \
   --public-content-api-origin https://reader.example \
   --public-form-origin https://reader.example
 ```
@@ -268,7 +268,7 @@ The normal anonymous read origin policy remains GET/HEAD/OPTIONS only.
 
 ## Submit a visitor comment or reply
 
-The existing `POST /_pressprout/discussion/{content-id}` separately supports
+The existing `POST /_pressprout/discussion/{content-id}` belongs to the `discussion` built-in module and separately supports
 credential-free external JSON-result submissions when the operator enables
 `--public-discussion-origin https://reader.example` (repeat up to 32 exact
 HTTPS or loopback HTTP origins), or `PRESSPROUT_PUBLIC_DISCUSSION_ORIGINS`.
@@ -330,7 +330,7 @@ Approved module aggregate blocks use the closed `public-aggregate` DTO. Aggregat
 
 ## Read directly from a browser application
 
-With the public API enabled, add `--public-content-api-origin https://frontend.example` for each allowed frontend origin, up to 32 entries, or set `PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS` using the CLI's comma-separated list convention. This is deployment configuration and takes effect when that server starts. Use the same configuration across replicas. HTTPS origins and explicit loopback HTTP origins such as `http://127.0.0.1:3000` are accepted; paths, trailing slashes, credentials, wildcard origins and `null` are refused. Standard default ports and hostname case are canonicalized. Configuring origins without enabling the public API is an error.
+With the public API enabled, add `--public-content-api-origin https://frontend.example` for each allowed frontend origin, up to 32 entries, or set `PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS` using the CLI's comma-separated list convention. This is deployment configuration and takes effect when that server starts. Use the same configuration across replicas. HTTPS origins and explicit loopback HTTP origins such as `http://127.0.0.1:3000` are accepted; paths, trailing slashes, credentials, wildcard origins and `null` are refused. Standard default ports and hostname case are canonicalized.
 
 Browser clients use anonymous reads:
 

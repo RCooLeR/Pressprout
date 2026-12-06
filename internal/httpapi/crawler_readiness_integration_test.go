@@ -61,7 +61,7 @@ func TestCrawlerReadinessHTTPContract(t *testing.T) {
 	if err := json.Unmarshal(request("GET", path, operator, "", nil, 200).Body.Bytes(), &report); err != nil || report.Runtime == nil || report.Runtime.PublicContentAPI {
 		t.Fatalf("disabled runtime %+v %v", report, err)
 	}
-	config.CrawlerReadiness = &CrawlerReadinessConfig{PublicContentAPI: true, LLMSTXT: true, SelectedPaths: []string{"/missing-configured-route"}}
+	config.CrawlerReadiness = &CrawlerReadinessConfig{SelectedPaths: []string{"/missing-configured-route"}}
 	api, err = New(config)
 	if err != nil {
 		t.Fatal(err)

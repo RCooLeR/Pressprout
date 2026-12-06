@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 	"pressprout/internal/rendering"
 )
@@ -285,7 +286,7 @@ func TestNotFoundThemeEntrypointOverlay(t *testing.T) {
 			t.Fatalf("wrong winning 404 source: %q", source)
 		}
 		var html bytes.Buffer
-		if err := r.RenderNotFound(&html, "en"); err != nil || html.String() != strings.TrimPrefix(owner, "missing-")+" Page not found" {
+		if err := r.RenderNotFound(&html, "en", builtinmodules.Set{}); err != nil || html.String() != strings.TrimPrefix(owner, "missing-")+" Page not found" {
 			t.Fatalf("wrong winning bytes for %s: %s, %v", owner, &html, err)
 		}
 	}
@@ -314,7 +315,7 @@ func TestManagedLegacyArticleIndex(t *testing.T) {
 		t.Fatalf("archive fallback failed: %q, %v", &html, err)
 	}
 	html.Reset()
-	if err := r.RenderNotFound(&html, "en"); err != nil || !strings.Contains(html.String(), "Page not found") {
+	if err := r.RenderNotFound(&html, "en", builtinmodules.Set{}); err != nil || !strings.Contains(html.String(), "Page not found") {
 		t.Fatalf("404 fallback failed: %q, %v", &html, err)
 	}
 }

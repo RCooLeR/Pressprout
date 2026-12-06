@@ -1,0 +1,145 @@
+package app
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/builtinmodules"
+	"pressprout/internal/storage"
+)
+
+// TestBuiltinModuleCLIContract covers how a site picks its modules: site init
+// --modules, module status, enable and disable, and the refusal of a switched-off
+// module's commands, its public routes and its MCP endpoints.
+func TestBuiltinModuleCLIContract(t *testing.T) {
+	engine, dsn := ManagedTestDatabase(t)
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	dir := t.TempDir()
+	dsnFile, passFile := filepath.Join(dir, "database.dsn"), filepath.Join(dir, "password")
+	must(os.WriteFile(dsnFile, []byte(dsn), 0600))
+	must(os.WriteFile(passFile, []byte(uuid.NewString()), 0600))
+	run := func(args ...string) (string, error) {
+		t.Helper()
+		var out bytes.Buffer
+		err := Run(ctx, append([]string{"pressprout", "--engine", string(engine), "--dsn-file", dsnFile}, args...), &out)
+		return out.String(), err
+	}
+	for _, list := range []string{"forms,blog", "agents"} {
+		if _, err := run("site", "init", "--username", "owner", "--password-file", passFile, "--modules", list); err == nil {
+			t.Fatalf("site init accepted modules %q", list)
+		}
+	}
+	out, err := run("site", "init", "--username", "owner", "--password-file", passFile, "--modules", "forms,discussion,import")
+	must(err)
+	var receipt storage.InstalledSite
+	must(json.Unmarshal([]byte(out), &receipt))
+	status := func() map[string]bool {
+		t.Helper()
+		out, err := run("module", "status")
+		must(err)
+		var lines []struct {
+			ID      string `json:"id"`
+			Kind    string `json:"kind"`
+			Enabled bool   `json:"enabled"`
+		}
+		must(json.Unmarshal([]byte(out), &lines))
+		result := map[string]bool{}
+		for _, line := range lines {
+			if line.Kind == "built-in" {
+				result[line.ID] = line.Enabled
+			}
+		}
+		if len(result) != len(builtinmodules.All()) {
+			t.Fatalf("module status lists %d built-in modules", len(result))
+		}
+		return result
+	}
+	var on []string
+	for id, enabled := range status() {
+		if enabled {
+			on = append(on, id)
+		}
+	}
+	if slices.Sort(on); !slices.Equal(on, []string{"discussion", "forms", "import"}) {
+		t.Fatalf("site init turned on %v", on)
+	}
+	site := receipt.SiteID.String()
+	if _, err := run("form", "show", "--site-id", site, "--key", "contact"); err != nil && strings.Contains(err.Error(), "module is off") {
+		t.Fatalf("form command refused while forms is on: %v", err)
+	}
+	_, err = run("module", "disable", "--module", "forms")
+	must(err)
+	if _, err := run("form", "show", "--site-id", site, "--key", "contact"); err == nil || !strings.Contains(err.Error(), "the forms module is off") {
+		t.Fatalf("form command with forms off: %v", err)
+	}
+	if _, err := run("module", "enable", "--module", "agents"); err == nil || !strings.Contains(err.Error(), "api-keys") {
+		t.Fatalf("agents on without api-keys: %v", err)
+	}
+	_, err = run("module", "enable", "--module", "api-keys")
+	must(err)
+	_, err = run("module", "enable", "--module", "agents")
+	must(err)
+	if state := status(); state["forms"] || !state["agents"] {
+		t.Fatalf("module status after changes %v", state)
+	}
+	if _, err := run("module", "disable", "--module", "api-keys"); err == nil {
+		t.Fatal("api-keys turned off while agents is on")
+	}
+
+	// Public routes of a module that is off answer 404 module_disabled.
+	store, err := storage.Open(ctx, engine, dsn)
+	must(err)
+	defer store.Close()
+	handler, err := siteHandler(ctx, receipt.SiteID, receipt.HostID, store, siteConfig{public: "https://public.example", themesDir: t.TempDir(), privateFiles: t.TempDir()})
+	must(err)
+	get := func(path string) *httptest.ResponseRecorder {
+		t.Helper()
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "https://public.example"+path, nil))
+		return response
+	}
+	routes := map[string][]string{
+		builtinmodules.Consent:     {"/_pressprout/consent/config", "/_pressprout/measurement/config"},
+		builtinmodules.HeadlessAPI: {"/_pressprout/api/v1/locales", "/llms.txt"},
+		builtinmodules.Forms:       {"/_pressprout/forms/contact"},
+		builtinmodules.Downloads:   {"/download/" + uuid.NewString()},
+		builtinmodules.Discussion:  {"/_pressprout/discussion/feed.rss"},
+	}
+	for module, paths := range routes {
+		turnOffModules(t, store, module)
+		for _, path := range paths {
+			if response := get(path); response.Code != http.StatusNotFound || !strings.Contains(response.Body.String(), "module_disabled") {
+				t.Fatalf("%s with %s off: %d %s", path, module, response.Code, response.Body)
+			}
+		}
+		turnOnModules(t, store, module)
+		for _, path := range paths {
+			if response := get(path); strings.Contains(response.Body.String(), "module_disabled") {
+				t.Fatalf("%s with %s on: %d %s", path, module, response.Code, response.Body)
+			}
+		}
+	}
+	// WordPress comment feed addresses follow the import module.
+	if response := get("/comments/feed/"); response.Code != http.StatusPermanentRedirect {
+		t.Fatalf("comment feed alias with import on: %d", response.Code)
+	}
+	turnOffModules(t, store, builtinmodules.Import)
+	if response := get("/comments/feed/"); response.Code == http.StatusPermanentRedirect {
+		t.Fatal("comment feed alias with import off")
+	}
+}

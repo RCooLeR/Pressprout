@@ -28,26 +28,26 @@ export {useAnalyticsRowAction} from "./row-action";
 export const analyticsFeature = defineDeskFeature({
   key: "analytics",
   screens: [
-    {id: "analytics", path: "analytics", title: deskMessage(analyticsMessages, "Analytics"), visible: canViewAnalytics,
+    {id: "analytics", module: "analytics", path: "analytics", title: deskMessage(analyticsMessages, "Analytics"), visible: canViewAnalytics,
       render: ({session, location}) => (zoned(session), <AnalyticsOverview session={session} location={location}/>)},
     // analytics/articles lists views by article; analytics/articles/<id> shows one article.
-    {id: "analytics-articles", path: "analytics/articles", prefix: true, title: deskMessage(analyticsMessages, "Article views"), visible: canViewAnalytics,
+    {id: "analytics-articles", module: "analytics", path: "analytics/articles", prefix: true, title: deskMessage(analyticsMessages, "Article views"), visible: canViewAnalytics,
       render: ({rest, session, location}) => (zoned(session), rest)
         ? <AnalyticsArticle key={rest} id={rest} session={session} location={location}/>
         : <AnalyticsArticles session={session} location={location}/>},
-    {id: "analytics-listings", path: "analytics/listings", title: deskMessage(analyticsMessages, "Listing views"), visible: canViewAnalytics,
+    {id: "analytics-listings", module: "analytics", path: "analytics/listings", title: deskMessage(analyticsMessages, "Listing views"), visible: canViewAnalytics,
       render: ({session, location}) => (zoned(session), <AnalyticsListings location={location}/>)},
-    {id: "analytics-referrers", path: "analytics/referrers", title: deskMessage(analyticsMessages, "Referrers"), visible: canViewAnalytics,
+    {id: "analytics-referrers", module: "analytics", path: "analytics/referrers", title: deskMessage(analyticsMessages, "Referrers"), visible: canViewAnalytics,
       render: ({session, location}) => (zoned(session), <AnalyticsReferrers location={location}/>)},
-    {id: "analytics-searches", path: "analytics/searches", title: deskMessage(analyticsMessages, "Site searches"), visible: canViewAnalytics,
+    {id: "analytics-searches", module: "analytics", path: "analytics/searches", title: deskMessage(analyticsMessages, "Site searches"), visible: canViewAnalytics,
       render: ({session, location}) => (zoned(session), <AnalyticsSearches location={location}/>)},
-    {id: "analytics-not-found", path: "analytics/not-found", title: deskMessage(analyticsMessages, "Not found"), visible: canViewAnalytics,
+    {id: "analytics-not-found", module: "analytics", path: "analytics/not-found", title: deskMessage(analyticsMessages, "Not found"), visible: canViewAnalytics,
       render: ({session}) => <AnalyticsNotFound session={session}/>},
-    {id: "analytics-settings", path: "analytics/settings", title: deskMessage(analyticsMessages, "Analytics settings"), visible: session => can(session, "analytics"),
+    {id: "analytics-settings", module: "analytics", path: "analytics/settings", title: deskMessage(analyticsMessages, "Analytics settings"), visible: session => can(session, "analytics"),
       render: ({setDirty, setBusy}) => <AnalyticsSettings onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "consent-settings", path: "analytics/consent", title: deskMessage(consentMessages, "Consent"), visible: session => can(session, "settings"),
-      render: ({setDirty, setBusy}) => <ConsentSettings onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "measurement-settings", path: "analytics/measurement", title: deskMessage(measurementMessages, "Google Analytics"), visible: session => can(session, "settings"),
+    {id: "consent-settings", module: "consent", path: "analytics/consent", title: deskMessage(consentMessages, "Consent"), visible: session => can(session, "settings"),
+      render: ({setDirty, setBusy, refreshSession}) => <ConsentSettings onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
+    {id: "measurement-settings", module: "consent", path: "analytics/measurement", title: deskMessage(measurementMessages, "Google Analytics"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <MeasurementSettings onDirty={setDirty} onBusy={setBusy}/>},
   ],
   menu: [

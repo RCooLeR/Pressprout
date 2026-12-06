@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/downloads"
@@ -85,7 +86,8 @@ func TestPublicAggregateViewsHTTPContract(t *testing.T) {
 		publish(snapshot, "/"+locale+"/offer")
 		articles[locale] = snapshot
 	}
-	handler, err := newSiteHandler(ctx, site, host, store, registry, siteConfig{public: "https://offer.example", themesDir: t.TempDir(), privateFiles: dir, publicContentAPI: true, cacheEpoch: "aggregate-test"})
+	turnOnModules(t, store, builtinmodules.HeadlessAPI)
+	handler, err := newSiteHandler(ctx, site, host, store, registry, siteConfig{public: "https://offer.example", themesDir: t.TempDir(), privateFiles: dir, cacheEpoch: "aggregate-test"})
 	must(err)
 	request := func(method, path string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, "https://offer.example"+path, nil)
@@ -313,7 +315,8 @@ func TestPublicAggregateViewsRestored(t *testing.T) {
 	}
 	defer store.Close()
 	registry := aggregateFixtureRegistry(t, &aggregateFixtureControl{})
-	handler, err := newSiteHandler(ctx, aggregateFixtureSite, aggregateFixtureHost, store, registry, siteConfig{public: "https://offer.example", themesDir: t.TempDir(), publicContentAPI: true})
+	turnOnModules(t, store, builtinmodules.HeadlessAPI)
+	handler, err := newSiteHandler(ctx, aggregateFixtureSite, aggregateFixtureHost, store, registry, siteConfig{public: "https://offer.example", themesDir: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}

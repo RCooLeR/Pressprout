@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"pressprout/internal/builtinmodules"
 )
 
 func TestSiteInstallationContract(t *testing.T) {
@@ -41,7 +43,7 @@ func TestSiteInstallationContract(t *testing.T) {
 	foreignSite := uuid.New()
 	exec("INSERT INTO site_seo_settings(site_id,version,definition) VALUES (?,1,'{}')", store.id(foreignSite))
 	expect(store.CheckSiteInstallTarget(ctx), ErrSiteInstallOccupied)
-	_, err = store.InstallSite(ctx, "unwanted", "fixture")
+	_, err = store.InstallSite(ctx, "unwanted", "fixture", builtinmodules.Defaults())
 	expect(err, ErrSiteInstallOccupied)
 	_, err = store.InstalledSite(ctx)
 	expect(err, ErrNotFound)
@@ -65,7 +67,7 @@ func TestSiteInstallationContract(t *testing.T) {
 	}))
 	must(err)
 	defer failing.Close()
-	_, err = failing.InstallSite(ctx, "rolled-back", "fixture")
+	_, err = failing.InstallSite(ctx, "rolled-back", "fixture", builtinmodules.Defaults())
 	expect(err, hookFailure)
 	count("SELECT COUNT(*) FROM content_types", 0)
 	count("SELECT COUNT(*) FROM schema_versions", 0)
@@ -83,7 +85,7 @@ func TestSiteInstallationContract(t *testing.T) {
 	for _, username := range []string{"initial-one", "initial-two"} {
 		go func() {
 			<-start
-			site, err := store.InstallSite(ctx, username, "fixture-"+username)
+			site, err := store.InstallSite(ctx, username, "fixture-"+username, builtinmodules.Defaults())
 			outcomes <- outcome{site, err}
 		}()
 	}
@@ -114,7 +116,7 @@ func TestSiteInstallationContract(t *testing.T) {
 	must(err)
 	exec("UPDATE content_types SET label='Edited' WHERE type_id=?", store.id(site.PostTypeID))
 	must(store.ChangeSiteUserGrant(ctx, site.SiteID, username, UserGrant{Role: "editor"}))
-	replay, err := store.InstallSite(ctx, username, "replacement")
+	replay, err := store.InstallSite(ctx, username, "replacement", builtinmodules.Defaults())
 	must(err)
 	if replay != site {
 		t.Fatal("installer replay changed site identity")
@@ -128,7 +130,7 @@ func TestSiteInstallationContract(t *testing.T) {
 	count("SELECT COUNT(*) FROM content_types WHERE label='Edited'", 1)
 	_, err = store.EraseSiteAccount(ctx, site.SiteID, previous.UserID)
 	must(err)
-	replay, err = store.InstallSite(ctx, "new-user", "fixture")
+	replay, err = store.InstallSite(ctx, "new-user", "fixture", builtinmodules.Defaults())
 	must(err)
 	if replay != site {
 		t.Fatal("installer replay after erasure changed the receipt")
@@ -140,11 +142,11 @@ func TestSiteInstallationContract(t *testing.T) {
 	expect(store.CheckSiteInstallTarget(ctx), ErrRestoreMaintenance)
 	_, err = store.InstalledSite(ctx)
 	expect(err, ErrRestoreMaintenance)
-	_, err = store.InstallSite(ctx, "new-user", "fixture")
+	_, err = store.InstallSite(ctx, "new-user", "fixture", builtinmodules.Defaults())
 	expect(err, ErrRestoreMaintenance)
 	exec("UPDATE " + store.restoreTable() + " SET phase='ready' WHERE singleton=1")
 	must(store.CheckSiteInstallTarget(ctx))
-	replay, err = store.InstallSite(ctx, "new-user", "fixture")
+	replay, err = store.InstallSite(ctx, "new-user", "fixture", builtinmodules.Defaults())
 	must(err)
 	if replay != site {
 		t.Fatal("restored installer receipt was not replayed")

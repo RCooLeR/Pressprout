@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"pressprout/internal/builtinmodules"
 )
 
 func agentContractSession(t *testing.T, s *Store, name string, grant UserGrant, bootstrap bool) EditorialAuthority {
@@ -87,15 +89,19 @@ func TestAgentConnectionContract(t *testing.T) {
 	must(err)
 	f := agentFixture{config: config, client: "contract-agent"}
 
-	// The switch is off on a new site.
+	// Agent connections need the agents module.
+	_, err = s.SetModule(ctx, builtinmodules.Agents, false)
+	must(err)
 	p, browser := f.pending(t, ctx, s, "content analytics settings")
 	if _, err := f.approve(ctx, s, admin, p, browser, "content"); !errors.Is(err, ErrAgentsDisabled) {
 		t.Fatalf("approval with agents off: %v", err)
 	}
-	if _, err := s.SetAgentSettings(ctx, editor, 0, AgentSettings{ConnectionsEnabled: true}); !errors.Is(err, ErrForbidden) {
+	if _, err := s.SetAgentSettings(ctx, editor, 0, AgentSettings{}); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("editor changed agent settings: %v", err)
 	}
-	settings, err := s.SetAgentSettings(ctx, admin, 0, AgentSettings{ConnectionsEnabled: true})
+	_, err = s.SetModule(ctx, builtinmodules.Agents, true)
+	must(err)
+	settings, err := s.SetAgentSettings(ctx, admin, 0, AgentSettings{})
 	must(err)
 	// The editor role lacks the agents capability; scopes outside the request or the role are refused.
 	ep, eb := f.pending(t, ctx, s, "content")
@@ -171,18 +177,18 @@ func TestAgentConnectionContract(t *testing.T) {
 		t.Fatal("a revoked connection refreshed")
 	}
 
-	// Turning the switch off ends live connections for good.
+	// Turning the agents module off ends live connections for good.
 	p, browser = f.pending(t, ctx, s, "content publish")
 	code, err = f.approve(ctx, s, admin, p, browser, "content", "publish")
 	must(err)
 	token, _, err = f.exchange(ctx, s, p, code)
 	must(err)
-	settings, err = s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{})
+	_, err = s.SetModule(ctx, builtinmodules.Agents, false)
 	must(err)
 	if _, err := s.ReadAgentSession(ctx, token); err == nil {
 		t.Fatal("connection worked with agents off")
 	}
-	settings, err = s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{ConnectionsEnabled: true})
+	_, err = s.SetModule(ctx, builtinmodules.Agents, true)
 	must(err)
 	if _, err := s.ReadAgentSession(ctx, token); err == nil {
 		t.Fatal("a connection ended by the switch came back")
@@ -222,16 +228,16 @@ func TestAgentConnectionContract(t *testing.T) {
 	if _, err := cimd.approve(ctx, s, admin, p, browser, "content"); !errors.Is(err, ErrAgentClient) {
 		t.Fatalf("unlisted metadata host connected: %v", err)
 	}
-	settings, err = s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{ConnectionsEnabled: true, ClientDomains: []string{"agent.example.test"}})
+	settings, err = s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{ClientDomains: []string{"agent.example.test"}})
 	must(err)
-	if _, err := s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{ConnectionsEnabled: true, ClientDomains: []string{"127.0.0.1"}}); !errors.Is(err, ErrInvalid) {
+	if _, err := s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{ClientDomains: []string{"127.0.0.1"}}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("an IP address was accepted as an agent host: %v", err)
 	}
 	code, err = cimd.approve(ctx, s, admin, p, browser, "content")
 	must(err)
 	cimdToken, _, err := cimd.exchange(ctx, s, p, code)
 	must(err)
-	_, err = s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{ConnectionsEnabled: true})
+	_, err = s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{})
 	must(err)
 	if _, err := s.ReadAgentSession(ctx, cimdToken); err == nil {
 		t.Fatal("connection survived removal of its host")
@@ -283,7 +289,7 @@ func TestAgentRequestContract(t *testing.T) {
 	editor := agentContractSession(t, s, "request-editor", UserGrant{Role: "editor"}, false)
 	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("agent request configuration")))
 	must(err)
-	_, err = s.SetAgentSettings(ctx, admin, 0, AgentSettings{ConnectionsEnabled: true})
+	_, err = s.SetAgentSettings(ctx, admin, 0, AgentSettings{})
 	must(err)
 	typ := uuid.New()
 	must(s.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: typ, Namespace: "agents", Key: "request", Label: "Agent request"}))
@@ -435,7 +441,7 @@ func TestAgentMigrationsContract(t *testing.T) {
 	admin := agentContractSession(t, store, "migration-admin", UserGrant{Role: "admin"}, true)
 	_, err = store.SetSiteRole(ctx, contractSite, "custom:migration-agents", "Agents", []string{"content", "agents"}, 0)
 	must(err)
-	_, err = store.SetAgentSettings(ctx, admin, 0, AgentSettings{ConnectionsEnabled: true, ClientDomains: []string{"agent.example.test"}})
+	_, err = store.SetAgentSettings(ctx, admin, 0, AgentSettings{ClientDomains: []string{"agent.example.test"}})
 	must(err)
 	for version := uint(330); version >= 327; version-- {
 		must(run(version, source.ReadDown))

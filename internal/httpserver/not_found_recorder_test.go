@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
 )
 
@@ -21,7 +22,11 @@ func (write notFoundWriterFunc) RecordNotFound(ctx context.Context, site, host u
 
 // Every site runs the monitor unless a test says otherwise.
 func (notFoundWriterFunc) GetAnalyticsSetting(context.Context, uuid.UUID) (storage.AnalyticsSetting, error) {
-	return storage.AnalyticsSetting{Enabled: true, NotFoundMonitor: true}, nil
+	return storage.AnalyticsSetting{NotFoundMonitor: true}, nil
+}
+
+func (notFoundWriterFunc) ReadModules(context.Context) (builtinmodules.Set, error) {
+	return builtinmodules.Everything(), nil
 }
 
 func TestNotFoundRecorderShutdown(t *testing.T) {

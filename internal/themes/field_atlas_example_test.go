@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 	"pressprout/internal/rendering"
 )
@@ -126,7 +127,7 @@ func TestFieldAtlasVueExample(t *testing.T) {
 		t.Fatal("native search controls lost")
 	}
 	out.Reset()
-	if err := renderer.RenderNotFound(&out, "en"); err != nil {
+	if err := renderer.RenderNotFound(&out, "en", builtinmodules.Set{}); err != nil {
 		t.Fatal(err)
 	}
 	fixtures["404.html"] = out.String()

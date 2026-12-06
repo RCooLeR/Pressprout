@@ -43,7 +43,7 @@ func TestConsentHTTPContract(t *testing.T) {
 	if initial.Header().Get("ETag") != versionTag(0) || len(setting.Notices) != 2 {
 		t.Fatal("initial localized settings")
 	}
-	body := map[string]any{"enabled": setting.Enabled, "notices": setting.Notices, "choice_ttl_days": setting.ChoiceTTLDays, "receipt_retention_days": setting.ReceiptRetentionDays, "services": setting.Services}
+	body := map[string]any{"notices": setting.Notices, "choice_ttl_days": setting.ChoiceTTLDays, "receipt_retention_days": setting.ReceiptRetentionDays, "services": setting.Services}
 	request("PUT", path, editor, versionTag(0), body, 403)
 	request("PUT", path, operator, "", body, 428)
 	saved := request("PUT", path, operator, versionTag(0), body, 200)

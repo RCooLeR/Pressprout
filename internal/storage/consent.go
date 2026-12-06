@@ -15,10 +15,10 @@ import (
 
 const maxConsentRevision int64 = 4503599627370494
 
-// ConsentSetting configures the site's public choice controls. GA4 remains owned
-// by MeasurementSetting; an operator cannot declare a second GA4 destination.
+// ConsentSetting configures the site's public choice controls while the
+// consent module is on. GA4 remains owned by MeasurementSetting; an operator
+// cannot declare a second GA4 destination.
 type ConsentSetting struct {
-	Enabled              bool                      `json:"enabled"`
 	Notices              map[string]consent.Notice `json:"notices"`
 	ChoiceTTLDays        int                       `json:"choice_ttl_days"`
 	ReceiptRetentionDays int                       `json:"receipt_retention_days"`
@@ -74,17 +74,17 @@ func defaultConsentRegional() *consent.RegionalPolicy {
 }
 
 func defaultConsentSetting() ConsentSetting {
-	return ConsentSetting{Enabled: true, Regional: defaultConsentRegional(), Notices: map[string]consent.Notice{"en": {Title: "Privacy preferences", Description: "Choose which optional services this site may use. You can change or withdraw your choice at any time.", PrivacyURL: "/"}, "uk": {Title: "Налаштування приватності", Description: "Виберіть необов'язкові сервіси для цього сайту. Ви можете змінити або відкликати свій вибір будь-коли.", PrivacyURL: "/"}}, ChoiceTTLDays: 180, ReceiptRetentionDays: 365, Services: []consent.Service{}}
+	return ConsentSetting{Regional: defaultConsentRegional(), Notices: map[string]consent.Notice{"en": {Title: "Privacy preferences", Description: "Choose which optional services this site may use. You can change or withdraw your choice at any time.", PrivacyURL: "/"}, "uk": {Title: "Налаштування приватності", Description: "Виберіть необов'язкові сервіси для цього сайту. Ви можете змінити або відкликати свій вибір будь-коли.", PrivacyURL: "/"}}, ChoiceTTLDays: 180, ReceiptRetentionDays: 365, Services: []consent.Service{}}
 }
 
 func (s *Store) ensureConsentSettingsTx(ctx context.Context, tx *sql.Tx, site uuid.UUID) error {
 	setting := defaultConsentSetting()
 	notices, _ := json.Marshal(setting.Notices)
-	query := "INSERT INTO consent_settings(site_id,enabled,notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version) VALUES (?,?,?,?,?,?,0) ON CONFLICT(site_id) DO NOTHING"
+	query := "INSERT INTO consent_settings(site_id,notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version) VALUES (?,?,?,?,?,0) ON CONFLICT(site_id) DO NOTHING"
 	if s.engine != PostgreSQL {
-		query = "INSERT IGNORE INTO consent_settings(site_id,enabled,notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version) VALUES (?,?,?,?,?,?,0)"
+		query = "INSERT IGNORE INTO consent_settings(site_id,notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version) VALUES (?,?,?,?,?,0)"
 	}
-	if _, err := tx.ExecContext(ctx, s.bind(query), s.id(site), setting.Enabled, string(notices), setting.ChoiceTTLDays, setting.ReceiptRetentionDays, "[]"); err != nil {
+	if _, err := tx.ExecContext(ctx, s.bind(query), s.id(site), string(notices), setting.ChoiceTTLDays, setting.ReceiptRetentionDays, "[]"); err != nil {
 		return err
 	}
 	var version int64
@@ -95,11 +95,11 @@ func (s *Store) consentSettingTx(ctx context.Context, q rowQueryer, site uuid.UU
 	var out ConsentSetting
 	var raw, notices string
 	var regional, vendors sql.NullString
-	query := "SELECT enabled,notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version,regional_policy_json,vendors_json FROM consent_settings WHERE site_id=?"
+	query := "SELECT notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version,regional_policy_json,vendors_json FROM consent_settings WHERE site_id=?"
 	if lock {
 		query += " FOR UPDATE"
 	}
-	err := q.QueryRowContext(ctx, s.bind(query), s.id(site)).Scan(&out.Enabled, &notices, &out.ChoiceTTLDays, &out.ReceiptRetentionDays, &raw, &out.Version, &regional, &vendors)
+	err := q.QueryRowContext(ctx, s.bind(query), s.id(site)).Scan(&notices, &out.ChoiceTTLDays, &out.ReceiptRetentionDays, &raw, &out.Version, &regional, &vendors)
 	if errors.Is(err, sql.ErrNoRows) {
 		return defaultConsentSetting(), nil
 	}
@@ -279,7 +279,7 @@ func (s *Store) setConsentSettingTx(ctx context.Context, tx *sql.Tx, site uuid.U
 	if current.Version != expected {
 		return ConsentSetting{}, consent.Policy{}, ErrConflict
 	}
-	_, err = tx.ExecContext(ctx, s.bind("UPDATE consent_settings SET enabled=?,notices_json=?,choice_ttl_days=?,receipt_retention_days=?,services_json=?,settings_version=?,regional_policy_json=?,vendors_json=? WHERE site_id=?"), in.setting.Enabled, string(in.notices), in.setting.ChoiceTTLDays, in.setting.ReceiptRetentionDays, string(in.services), in.setting.Version, string(in.regional), in.vendors, s.id(site))
+	_, err = tx.ExecContext(ctx, s.bind("UPDATE consent_settings SET notices_json=?,choice_ttl_days=?,receipt_retention_days=?,services_json=?,settings_version=?,regional_policy_json=?,vendors_json=? WHERE site_id=?"), string(in.notices), in.setting.ChoiceTTLDays, in.setting.ReceiptRetentionDays, string(in.services), in.setting.Version, string(in.regional), in.vendors, s.id(site))
 	if err != nil {
 		return ConsentSetting{}, consent.Policy{}, err
 	}
@@ -336,11 +336,11 @@ func (a ConsentReceiptStore) Record(ctx context.Context, policy consent.Policy, 
 		if err := s.ensureConsentSettingsTx(ctx, tx, a.Site); err != nil {
 			return err
 		}
-		setting, current, err := s.consentPolicyTx(ctx, tx, a.Site, true)
+		_, current, err := s.consentPolicyTx(ctx, tx, a.Site, true)
 		if err != nil {
 			return err
 		}
-		if !setting.Enabled || !reflect.DeepEqual(current, policy) {
+		if !reflect.DeepEqual(current, policy) {
 			return consent.ErrStalePolicy
 		}
 		if err := consent.ValidateRequestPrivacy(ctx, current, in); err != nil {
@@ -474,7 +474,7 @@ func (s *Store) PruneConsent(ctx context.Context, site uuid.UUID) (bool, error) 
 // VerifyConsent validates settings, historical policies and receipts before a
 // restored installation is released. Historical epochs intentionally survive.
 func (s *Store) VerifyConsent(ctx context.Context) error {
-	rows, err := s.db.QueryContext(ctx, "SELECT site_id,enabled,notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version,regional_policy_json,vendors_json FROM consent_settings")
+	rows, err := s.db.QueryContext(ctx, "SELECT site_id,notices_json,choice_ttl_days,receipt_retention_days,services_json,settings_version,regional_policy_json,vendors_json FROM consent_settings")
 	if err != nil {
 		return err
 	}
@@ -483,7 +483,7 @@ func (s *Store) VerifyConsent(ctx context.Context) error {
 		var setting ConsentSetting
 		var notices, services string
 		var regional, vendors sql.NullString
-		if err = rows.Scan(&site, &setting.Enabled, &notices, &setting.ChoiceTTLDays, &setting.ReceiptRetentionDays, &services, &setting.Version, &regional, &vendors); err != nil {
+		if err = rows.Scan(&site, &notices, &setting.ChoiceTTLDays, &setting.ReceiptRetentionDays, &services, &setting.Version, &regional, &vendors); err != nil {
 			rows.Close()
 			return err
 		}

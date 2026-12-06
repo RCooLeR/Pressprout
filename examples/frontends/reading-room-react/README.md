@@ -8,7 +8,7 @@ runs inside Pressprout and has its own setup.
 ## Run the server-rendered reader
 
 Use Node.js 24 or later and a running Pressprout site with
-`--public-content-api` enabled. From this directory, build both readers and
+the `headless-api` module on. From this directory, build both readers and
 start the Node server. Replace the example CMS origin with your site's public
 origin, including the port if needed. Leave out paths and credentials.
 
@@ -89,7 +89,7 @@ publications from a local CMS and Chromium with JavaScript disabled.
    the React, React DOM and Scheduler license notices included. `npm test` runs
    focused client checks. Dependencies remain outside `public/`; no CDN is
    needed.
-2. Enable `--public-content-api` on a local Pressprout server. Allow the exact
+2. Turn on the `headless-api` module on a local Pressprout site (`pressprout module enable --module headless-api`). Allow the exact
    frontend origin with `--public-content-api-origin http://127.0.0.1:3000` (or
    its equivalent environment configuration). Use the installation's normal
    database and site options; see
@@ -117,11 +117,11 @@ current controls, labels, options and version from the public definition API.
 Article discussion pages show five approved comments at a time, native comment
 links, replies, refresh and continuation. Pending comments stay private.
 
-Enable the independent command policies on the CMS for the same frontend
-origin, alongside anonymous read CORS:
+Turn on the `forms` and `discussion` built-in modules and enable the independent
+command policies on the CMS for the same frontend origin, alongside anonymous read CORS:
 
 ```sh
-pressprout serve --public-content-api \
+pressprout serve \
   --public-content-api-origin https://reader.example \
   --public-form-origin https://reader.example \
   --public-discussion-origin https://reader.example

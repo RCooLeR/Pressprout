@@ -35,13 +35,10 @@ func serveCommand(output io.Writer) *cli.Command {
 			installedSiteFlag(), publicationHostFlag(),
 			&cli.StringFlag{Name: "aegrail-gate-state", Usage: "Enable Aegrail Gate using this private state file (requires aegrailgate build tag)"},
 			&cli.StringFlag{Name: "public-origin", Usage: "Public origin used for host matching and canonical URLs", Value: "http://localhost:8080", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_ORIGIN")},
-			&cli.BoolFlag{Name: "public-content-api", Usage: "Enable the anonymous public content API under /_pressprout/api/v1", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_CONTENT_API")},
 			&cli.StringSliceFlag{Name: "public-content-api-origin", Usage: "Allow anonymous public API browser reads from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS")},
 			&cli.StringSliceFlag{Name: "public-form-origin", Usage: "Allow credential-free URL-encoded public form submissions with JSON responses from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_FORM_ORIGINS")},
 			&cli.StringSliceFlag{Name: "public-discussion-origin", Usage: "Allow credential-free URL-encoded visitor comments with JSON responses from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_DISCUSSION_ORIGINS")},
-			&cli.BoolFlag{Name: "site-sections", Usage: "Turn on site sections: section layouts, navigation and token sets inherited down the page tree", Sources: cli.EnvVars("PRESSPROUT_SITE_SECTIONS")},
-			&cli.BoolFlag{Name: "llms-txt", Usage: "Enable the public agent reading index at /llms.txt (requires public-content-api)", Sources: cli.EnvVars("PRESSPROUT_LLMS_TXT")},
-			&cli.StringSliceFlag{Name: "llms-path", Usage: "Select a local published article route for llms.txt; repeat up to 32 times"},
+			&cli.StringSliceFlag{Name: "llms-path", Usage: "Select a local published article route for /llms.txt (headless-api module); repeat up to 32 times"},
 			&cli.StringFlag{Name: "search-fallback-locale", Usage: "Offer a link to search this language when another edition returns no articles", Sources: cli.EnvVars("PRESSPROUT_SEARCH_FALLBACK_LOCALE")},
 			&cli.StringFlag{Name: "content-fallback-locale", Usage: "Offer this published edition for missing article translations", Sources: cli.EnvVars("PRESSPROUT_CONTENT_FALLBACK_LOCALE")},
 			&cli.StringFlag{Name: "postmark-event-username", Usage: "Basic authentication username for the optional Postmark webhook", Sources: cli.EnvVars("PRESSPROUT_POSTMARK_EVENT_USERNAME")},
@@ -65,7 +62,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "backup-dir", Usage: "Local folder of backup bundles whose manifests the desk lists as backup status", Sources: cli.EnvVars("PRESSPROUT_BACKUP_DIR")},
 			&cli.StringFlag{Name: "import-dir", Usage: "Private folder for the uploads of desk import jobs until they finish (default: a folder in the system temp directory)", Sources: cli.EnvVars("PRESSPROUT_IMPORT_DIR")},
 			&cli.StringFlag{Name: "ai-text-model", Usage: "Locally installed Ollama model for editorial suggestions", Sources: cli.EnvVars("PRESSPROUT_AI_TEXT_MODEL")},
-			&cli.BoolFlag{Name: "editorial-mcp", Usage: "Allow editors to connect an external MCP client to a saved article", Sources: cli.EnvVars("PRESSPROUT_EDITORIAL_MCP")},
+
 			&cli.StringFlag{Name: "remote-mcp-config-file", Usage: "Validated remote MCP public client configuration file", Sources: cli.EnvVars("PRESSPROUT_REMOTE_MCP_CONFIG_FILE")},
 			&cli.BoolFlag{Name: "remote-mcp-allow-loopback-http", Usage: "Permit remote MCP loopback HTTP for development only", Sources: cli.EnvVars("PRESSPROUT_REMOTE_MCP_ALLOW_LOOPBACK_HTTP")},
 			&cli.StringFlag{Name: "ai-ollama-origin", Usage: "Loopback HTTP origin of the local Ollama server", Sources: cli.EnvVars("PRESSPROUT_AI_OLLAMA_ORIGIN")},
@@ -73,7 +70,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "ai-image-provider-id", Usage: "Stable UUID identifying the image daemon shared by this site's workers", Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_PROVIDER_ID")},
 			&cli.StringFlag{Name: "ai-image-origin", Usage: "Loopback HTTP origin of stable-diffusion.cpp (default http://127.0.0.1:1234)", Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_ORIGIN")},
 			&cli.IntFlag{Name: "ai-image-daily-limit", Usage: "Maximum new image requests per site per UTC day", Value: 10, Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_DAILY_LIMIT")},
-			&cli.BoolFlag{Name: "wordpress-comment-feeds", Usage: "Redirect the standard WordPress site comment RSS URLs to Pressprout", Sources: cli.EnvVars("PRESSPROUT_WORDPRESS_COMMENT_FEEDS")},
+
 			&cli.StringFlag{Name: "wordpress-feed-source", Usage: "Serve the imported WordPress main RSS2 and Atom subscriptions for this source key", Sources: cli.EnvVars("PRESSPROUT_WORDPRESS_FEED_SOURCE")},
 			wordPressEventFeedSourceFlag(), wordPressEventFeedBaseFlag(),
 			newsPublicationFlag(),
@@ -87,10 +84,10 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "preview-origin", Usage: "Enable private /preview/ links on the given origin or 'public' for the public site (requires the desk)", Sources: cli.EnvVars("PRESSPROUT_PREVIEW_ORIGIN")},
 		}, searchFlags()...),
 		Action: func(ctx context.Context, c *cli.Command) error {
-			if err := httpserver.ValidateAgentDiscovery(c.Bool("llms-txt"), c.Bool("public-content-api"), c.StringSlice("llms-path")); err != nil {
+			if err := httpserver.ValidateAgentDiscovery(c.StringSlice("llms-path")); err != nil {
 				return err
 			}
-			if err := httpserver.ValidateContentAPIOrigins(c.Bool("public-content-api"), c.StringSlice("public-content-api-origin")); err != nil {
+			if err := httpserver.ValidateContentAPIOrigins(c.StringSlice("public-content-api-origin")); err != nil {
 				return err
 			}
 			if err := forms.ValidateOrigins(c.StringSlice("public-form-origin")); err != nil {
@@ -141,7 +138,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				return err
 			}
 			defer store.Close()
-			store.SetSiteSections(c.Bool("site-sections"))
+
 			epoch, err := store.RuntimeEpoch(ctx)
 			if err != nil {
 				return err
@@ -245,19 +242,24 @@ func serveCommand(output io.Writer) *cli.Command {
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return proxies.ResolveClientIP(r).String() },
 				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: proxies.ResolveClientIP, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:    c.String("search-fallback-locale"),
-				publicContentAPI:        c.Bool("public-content-api"),
 				publicContentAPIOrigins: c.StringSlice("public-content-api-origin"),
 				publicFormOrigins:       c.StringSlice("public-form-origin"),
 				publicDiscussionOrigins: c.StringSlice("public-discussion-origin"),
-				llmsTXT:                 c.Bool("llms-txt"), llmsPaths: c.StringSlice("llms-path"),
+				llmsPaths:               c.StringSlice("llms-path"),
+				moduleConfig: moduleServerConfig{
+					"private-files-dir": c.String("private-files-dir") != "", "download-grant-key-file": grantKey != nil,
+					"remote-mcp-config-file": c.String("remote-mcp-config-file") != "", "ai-text-model": c.String("ai-text-model") != "",
+					"ai-image-model-file": images != nil, "search-vector-dsn-file": search != nil, "oidc-config-file": c.String("oidc-config-file") != "",
+					"aegrail-gate-state": securityGate != nil,
+				},
 				contentFallbackLocale: c.String("content-fallback-locale"),
 				newsPublicationName:   c.String("news-publication-name"),
 				preview:               featureOrigin("preview-origin"), themeDir: c.String("theme-dir"), themeSource: c.String("theme-source"), watchTheme: c.Bool("watch-theme"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
 				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: c.Uint64("trace-every"), traceCapacity: capacity, traceRetention: retention, notFoundRecorder: recorder, analytics: statistics, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), importDir: c.String("import-dir"),
-				wordpressCommentFeeds: c.Bool("wordpress-comment-feeds"), aiModel: c.String("ai-text-model"),
+				aiModel:             c.String("ai-text-model"),
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),
-				aiOrigin: c.String("ai-ollama-origin"), imageGeneration: images, externalEditorial: c.Bool("editorial-mcp"), remoteMCPFile: c.String("remote-mcp-config-file"), remoteMCPLoopback: c.Bool("remote-mcp-allow-loopback-http"),
+				aiOrigin: c.String("ai-ollama-origin"), imageGeneration: images, remoteMCPFile: c.String("remote-mcp-config-file"), remoteMCPLoopback: c.Bool("remote-mcp-allow-loopback-http"),
 				authenticatorKeyFile: c.String("authenticator-key-file"), recoveryKey: recoveryKey, recoveryFrom: recoveryFrom, mailFrom: mailFrom, oidcFile: c.String("oidc-config-file")})
 			if err != nil {
 				return err

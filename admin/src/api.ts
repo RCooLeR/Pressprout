@@ -101,9 +101,9 @@ export interface Session {
   ai_writing_guides?: boolean;
   external_editorial?: boolean;
   remote_mcp?: boolean;
-  /** Site sections are turned on (serve --site-sections): section settings, layouts, token sets and section navigation. */
-  site_sections?: boolean;
-  /** The server offers editing presence, holds and live merge in the article editor. */
+  /** The built-in modules that are on (Settings › Modules); their screens, menu entries and panels show only then. */
+  modules?: string[];
+  /** The collaboration module is on: editing presence, holds and live merge in the article editor. */
   live_editing?: boolean;
   can_list_theme_releases?: boolean;
   can_preview?: boolean;

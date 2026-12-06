@@ -216,6 +216,13 @@ func TestSiteInitCLIContract(t *testing.T) {
 		t.Setenv(name, "")
 		must(os.Unsetenv(name))
 	}
+	// A new site starts with semantic search off; its commands refuse until it is on.
+	if _, err := run("search", "index", "--locale", "en"); err == nil || !strings.Contains(err.Error(), "the semantic-search module is off") {
+		t.Fatalf("search index with the module off: %v", err)
+	}
+	if _, err := run("module", "enable", "--module", "semantic-search"); err != nil {
+		t.Fatal(err)
+	}
 	indexArgs := []string{"search", "index", "--locale", "en"}
 	expectIndexError := func(want string, extra ...string) {
 		t.Helper()

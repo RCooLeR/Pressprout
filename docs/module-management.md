@@ -1,5 +1,7 @@
 # Owned module management
 
+This page covers compiled modules, whose IDs have a dot. The switchable features of the executable itself are [built-in modules](themes-and-modules.md#built-in-modules).
+
 Extension API 1.1 adds private, operator-managed module aggregates. A compiled module declares its owned record and receipt tables, typed validator and management commands. The host prepares authorized data, runs the module's computation outside SQL, then commits one aggregate and its metadata receipt atomically.
 
 This is a foundation for modules with operational data. It does not provide stock reservations, payments, durable module jobs, multi-product transactions, or custom financial permissions. A deployment-owned React interface is available through the [trusted admin extension SDK](admin-extensions.md). Native Go modules remain trusted process code. The supported service supplies no SQL handle, session token or service credentials to callbacks.

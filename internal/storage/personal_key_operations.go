@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/machineops"
 )
 
@@ -32,7 +33,9 @@ func (s *Store) ReadPersonalKeyOperationChoices(ctx context.Context, a Editorial
 			return err
 		}
 		result.Operations = []PersonalKeyOperationChoice{}
-		for _, definition := range machineops.Definitions() {
+		// Operations of built-in modules that are off leave the key scopes.
+		modules := s.Modules(ctx)
+		for _, definition := range machineops.Available(modules.On) {
 			eligible := AllowsOperation(manager.grant, definition.ID)
 			choice := PersonalKeyOperationChoice{Definition: definition, Eligible: eligible}
 			if !eligible {
@@ -47,6 +50,9 @@ func (s *Store) ReadPersonalKeyOperationChoices(ctx context.Context, a Editorial
 			{ID: "analytics_settings_read", Operations: []string{"getAnalyticsSettings"}},
 			{ID: "analytics_settings_write", Operations: []string{"setAnalyticsSettings"}},
 			{ID: "analytics_export", Operations: []string{"exportAnalytics"}},
+		}
+		if !modules.On(builtinmodules.Analytics) {
+			result.Presets = result.Presets[:2]
 		}
 		result.Release = s.keyManagementRelease(a, manager, a.ActorID, false, nil, false)
 		return s.personalKeyManagerCurrent(manager)

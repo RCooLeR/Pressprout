@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"pressprout/internal/access"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/modules"
 	"pressprout/internal/storage"
 )
@@ -188,7 +189,7 @@ func TestNetworkProvisionCLIContract(t *testing.T) {
 	must(prepareSiteSchema(ctx, alternateStore, engine, alternate, registry))
 	verifier, err := access.NewPasswordVerifier(password)
 	must(err)
-	interrupted, err := alternateStore.InstallNetworkSite(ctx, "recovered-owner", verifier, recovery.SiteID, recovery.HostID)
+	interrupted, err := alternateStore.InstallNetworkSite(ctx, "recovered-owner", verifier, recovery.SiteID, recovery.HostID, builtinmodules.Defaults())
 	must(err)
 	if pending, err := primary.NetworkProvision(ctx, home.SiteID, recovery.ProvisionKey); err != nil || pending.ProvisionState != "pending" {
 		t.Fatalf("durable target belonged to a non-pending fixture: %+v %v", pending, err)

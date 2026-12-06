@@ -14,12 +14,9 @@ import (
 
 func TestContentAPIOriginConfiguration(t *testing.T) {
 	for _, origins := range [][]string{{"*"}, {"null"}, {"https://frontend.example/"}, {"https://frontend.example/path"}, {"https://user:secret@frontend.example"}, {"http://frontend.example"}, {"https://frontend.example?"}, {"https://frontend.example#"}, {"https://127.1"}, {strings.Repeat("x", 513)}, make([]string, 33)} {
-		if err := ValidateContentAPIOrigins(true, origins); err == nil {
+		if err := ValidateContentAPIOrigins(origins); err == nil {
 			t.Fatalf("accepted invalid origin configuration %q", origins)
 		}
-	}
-	if ValidateContentAPIOrigins(false, []string{"https://frontend.example"}) == nil {
-		t.Fatal("accepted origins for a disabled API")
 	}
 	origins, err := contentAPIOrigins([]string{"https://FRONTEND.example:443", "https://frontend.example", "http://127.0.0.1:3000", "http://[::1]:3000"})
 	if err != nil || len(origins) != 3 {

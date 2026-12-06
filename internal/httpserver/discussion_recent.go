@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/rendering"
 	"pressprout/internal/seo"
 	"pressprout/internal/storage"
@@ -73,7 +74,7 @@ func (h *discussionHandler) serveRecentDiscussion(w http.ResponseWriter, r *http
 		return
 	}
 	link, _ := seo.AbsoluteURL(h.origin, recentDiscussionPath)
-	page := rendering.ArchivePage{
+	page := rendering.ArchivePage{Modules: builtinmodules.FromContext(r.Context()),
 		Locale: "en", Title: recentDiscussionTitle, CanonicalURL: link.String(),
 		EmptyLabel: "No comments yet.", RecentComments: true,
 		CommentFeeds: []rendering.ArchiveFeedLink{

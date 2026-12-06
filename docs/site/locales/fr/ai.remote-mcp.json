@@ -326,7 +326,7 @@
         "content": [
          {
           "type": "text",
-          "text": "La configuration seule ne permet à personne de se connecter. Dans Desk, un administrateur ouvre Réglages, Réglages des agents et active Let agents connect. Cette option est désactivée sur un nouveau site. Seul un utilisateur disposant de la capacité settings peut la modifier, et la désactiver arrête chaque connexion à son prochain appel."
+          "text": "La configuration seule ne permet à personne de se connecter. Dans Desk, un administrateur ouvre Réglages, Réglages des agents et active Agents (Settings › Modules). Cette option est désactivée sur un nouveau site. Seul un utilisateur disposant de la capacité settings peut la modifier, et la désactiver arrête chaque connexion à son prochain appel."
          }
         ]
        },
@@ -1283,7 +1283,7 @@
         "content": [
          {
           "type": "text",
-          "text": "Si un agent ne peut pas se connecter, vérifiez dans l’ordre : l’interrupteur du site Let agents connect est activé, le rôle de l’utilisateur détient Connect AI agents et l’agent est autorisé. La page d’autorisation nomme l’hôte d’un agent lorsqu’il ne figure pas dans la liste autorisée. Comparez la génération et le fichier actifs avec chaque processus de service, puis vérifiez l’émetteur, la ressource, le rappel exact, la prise en charge de PKCE par le client et les droits actuels de l’utilisateur. Un outil manquant signifie que le rôle de l’utilisateur ou les portées accordées ne le couvrent pas, ou qu’un utilisateur limité à une langue appelle une opération qui exige un utilisateur sans limite de langue."
+          "text": "Si un agent ne peut pas se connecter, vérifiez dans l’ordre : l’interrupteur du site Agents (Settings › Modules) est activé, le rôle de l’utilisateur détient Connect AI agents et l’agent est autorisé. La page d’autorisation nomme l’hôte d’un agent lorsqu’il ne figure pas dans la liste autorisée. Comparez la génération et le fichier actifs avec chaque processus de service, puis vérifiez l’émetteur, la ressource, le rappel exact, la prise en charge de PKCE par le client et les droits actuels de l’utilisateur. Un outil manquant signifie que le rôle de l’utilisateur ou les portées accordées ne le couvrent pas, ou qu’un utilisateur limité à une langue appelle une opération qui exige un utilisateur sans limite de langue."
          }
         ]
        },

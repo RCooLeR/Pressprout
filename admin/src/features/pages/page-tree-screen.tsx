@@ -6,6 +6,7 @@ import {useMessages} from "../../desk-language";
 import {languageName} from "../../desk-language-packs";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import type {DeskScreenContext} from "../../desk/registry";
+import {moduleOn} from "../../desk/modules";
 import {deskHref} from "../../desk/router";
 import {SortableTree} from "../menus/ui/sortable-tree";
 import {availableMoves, moveNode} from "../menus/ui/tree-moves";
@@ -63,7 +64,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const {announce, region} = useAnnouncer();
   const writable = changesPageTree(session);
-  const sectionsOn = !!session.site_sections;
+  const sectionsOn = moduleOn(session, "sections");
   const version = useRef(0);
 
   const apply = useCallback((data: PageTreeData) => {

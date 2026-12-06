@@ -18,6 +18,7 @@ import (
 	"pressprout/admin"
 	"pressprout/internal/access"
 	"pressprout/internal/analytics"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/downloads"
@@ -44,14 +45,15 @@ type siteConfig struct {
 	publicContentAPIOrigins []string
 	publicFormOrigins       []string
 	publicDiscussionOrigins []string
-	llmsTXT                 bool
 	llmsPaths               []string
-	adminBundle             *admin.Bundle
-	postmarkEvents          http.Handler
-	watchTheme              bool
-	themeSource             string
-	gate                    siteGate
-	gatePeer                func(*http.Request) string
+	// moduleConfig reports which built-in modules have their serve settings.
+	moduleConfig   moduleServerConfig
+	adminBundle    *admin.Bundle
+	postmarkEvents http.Handler
+	watchTheme     bool
+	themeSource    string
+	gate           siteGate
+	gatePeer       func(*http.Request) string
 	// ipAccess enforces the site's own IP lists; clientAddr resolves the client behind trusted proxies.
 	ipAccess *ipaccess.Guard
 	// securityEvents records refused requests; nil records none.
@@ -62,10 +64,8 @@ type siteConfig struct {
 	searchFallbackLocale                                                  string
 	contentFallbackLocale                                                 string
 	newsPublicationName                                                   string
-	externalEditorial                                                     bool
 	remoteMCPFile                                                         string
 	remoteMCPLoopback                                                     bool
-	publicContentAPI                                                      bool
 	public, admin, preview, themeDir, themesDir, privateFiles, cacheEpoch string
 	downloadMirror                                                        *downloads.S3Mirror
 	traceEvery                                                            uint64
@@ -76,7 +76,6 @@ type siteConfig struct {
 	downloadGrantKey                                                      []byte
 	backupDir                                                             string
 	importDir                                                             string
-	wordpressCommentFeeds                                                 bool
 	wordpressFeedSource, wordpressFeedBase                                string
 	wordpressEventFeedSource, wordpressEventFeedBase                      string
 	aiModel, aiOrigin                                                     string
@@ -89,10 +88,10 @@ type siteConfig struct {
 }
 
 func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storage.Store, registry *extension.Registry, c siteConfig) (http.Handler, error) {
-	if err := httpserver.ValidateAgentDiscovery(c.llmsTXT, c.publicContentAPI, c.llmsPaths); err != nil {
+	if err := httpserver.ValidateAgentDiscovery(c.llmsPaths); err != nil {
 		return nil, err
 	}
-	if err := httpserver.ValidateContentAPIOrigins(c.publicContentAPI, c.publicContentAPIOrigins); err != nil {
+	if err := httpserver.ValidateContentAPIOrigins(c.publicContentAPIOrigins); err != nil {
 		return nil, err
 	}
 	if err := forms.ValidateOrigins(c.publicFormOrigins); err != nil {
@@ -127,6 +126,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if err != nil {
 		return nil, err
 	}
+	useThemeModules(store, repo)
 	if err := validateDevelopmentTheme(c.themeDir, c.themeSource, c.watchTheme); err != nil {
 		return nil, err
 	}
@@ -230,9 +230,10 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		gallery = downloads.GalleryHandler(siteID, hostID, store, c.privateFiles)
 		siteImages = downloads.SiteImageHandler(siteID, store, c.privateFiles)
 	}
-	var publicContent http.Handler = http.NotFoundHandler()
-	var agentDiscovery http.Handler
-	if c.publicContentAPI {
+	// The public content API and /llms.txt are the headless-api module; the
+	// dispatcher below answers 404 module_disabled while it is off.
+	var publicContent, agentDiscovery http.Handler
+	{
 		api, err := httpserver.NewContentAPI(siteID, hostID, c.public, store, c.privateFiles != "", c.cacheEpoch, c.publicContentAPIOrigins...)
 		if err != nil {
 			return nil, err
@@ -266,11 +267,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			api.SetPublicSearchHybrid(c.hybridSearch)
 		}
 		publicContent = api
-		if c.llmsTXT {
-			agentDiscovery, err = api.AgentDiscovery(c.llmsPaths)
-			if err != nil {
-				return nil, err
-			}
+		agentDiscovery, err = api.AgentDiscovery(c.llmsPaths)
+		if err != nil {
+			return nil, err
 		}
 	}
 	consentPublic, err := consentHandler(siteID, hostID, publicOrigin, store, passwordTheme, c.consentRegionResolver)
@@ -284,29 +283,37 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}
 	public := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.EscapedPath()
-		if strings.HasPrefix(path, consentPrefix) {
-			consentPublic.ServeHTTP(w, r)
-			return
-		}
-		if strings.HasPrefix(path, measurementPrefix) {
-			measurementPublic.ServeHTTP(w, r)
+		modules := builtinmodules.FromContext(r.Context())
+		if strings.HasPrefix(path, consentPrefix) || strings.HasPrefix(path, measurementPrefix) {
+			if !modules.On(builtinmodules.Consent) {
+				publicModuleDisabled(w, builtinmodules.Consent)
+			} else if strings.HasPrefix(path, consentPrefix) {
+				consentPublic.ServeHTTP(w, r)
+			} else {
+				measurementPublic.ServeHTTP(w, r)
+			}
 			return
 		}
 		if strings.HasPrefix(path, "/hooks/postmark/") {
 			postmarkHooks.ServeHTTP(w, r)
 			return
 		}
-		if path == httpserver.AgentDiscoveryPath && agentDiscovery != nil {
-			agentDiscovery.ServeHTTP(w, r)
-			return
-		}
-		if path == httpserver.ContentAPIPath || strings.HasPrefix(path, httpserver.ContentAPIPath+"/") {
+		if path == httpserver.AgentDiscoveryPath || path == httpserver.ContentAPIPath || strings.HasPrefix(path, httpserver.ContentAPIPath+"/") {
 			w.Header().Set("Cache-Control", "no-store")
 			w.Header().Set("X-Robots-Tag", "noindex")
-			publicContent.ServeHTTP(w, r)
+			switch {
+			case !modules.On(builtinmodules.HeadlessAPI):
+				publicModuleDisabled(w, builtinmodules.HeadlessAPI)
+			case path == httpserver.AgentDiscoveryPath:
+				agentDiscovery.ServeHTTP(w, r)
+			default:
+				publicContent.ServeHTTP(w, r)
+			}
 			return
 		}
-		if c.wordpressCommentFeeds && wordpressCommentFeedAlias(r.URL) {
+		// WordPress comment feed addresses belong to the import module's
+		// WordPress compatibility and lead to the discussion feed.
+		if modules.On(builtinmodules.Import) && modules.On(builtinmodules.Discussion) && wordpressCommentFeedAlias(r.URL) {
 			w.Header().Set("Cache-Control", "no-store")
 			if r.Method != http.MethodGet && r.Method != http.MethodHead {
 				w.Header().Set("Allow", "GET, HEAD")
@@ -336,10 +343,18 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			return
 		}
 		if strings.HasPrefix(r.URL.EscapedPath(), forms.PathPrefix) {
+			if !modules.On(builtinmodules.Forms) {
+				publicModuleDisabled(w, builtinmodules.Forms)
+				return
+			}
 			publicForms.ServeHTTP(w, r)
 			return
 		}
-		if files != nil && strings.HasPrefix(r.URL.EscapedPath(), downloads.PathPrefix) {
+		if strings.HasPrefix(r.URL.EscapedPath(), downloads.PathPrefix) && (files != nil || !modules.On(builtinmodules.Downloads)) {
+			if !modules.On(builtinmodules.Downloads) {
+				publicModuleDisabled(w, builtinmodules.Downloads)
+				return
+			}
 			files.ServeHTTP(w, r)
 			return
 		}
@@ -351,14 +366,22 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	})
 	pagesWithTraces := httpserver.TraceArchives(siteID, traces, c.traceEvery, public)
 	qualityPublic := httpserver.AtOrigin(publicOrigin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Every public request carries the module state its renderers read
+		// (.Modules.<id>, consent slots).
+		modules := store.Modules(r.Context())
+		r = r.WithContext(builtinmodules.NewContext(r.Context(), modules))
 		if strings.HasPrefix(r.URL.EscapedPath(), httpserver.DiscussionPrefix) {
+			if !modules.On(builtinmodules.Discussion) {
+				publicModuleDisabled(w, builtinmodules.Discussion)
+				return
+			}
 			discussion.ServeHTTP(w, r)
 			return
 		}
 		pagesWithTraces.ServeHTTP(w, r)
 	}), http.NotFoundHandler())
-	publicSite := protectPublicGate(c.gate, siteID.String(), publicOrigin.Host,
-		protectPublicAddresses(c.ipAccess, publicOrigin.Host, qualityPublic, c.clientAddress), c.gatePeer)
+	addresses := protectPublicAddresses(c.ipAccess, publicOrigin.Host, qualityPublic, c.clientAddress)
+	publicSite := gateWhileOn(store, c.gate, protectPublicGate(c.gate, siteID.String(), publicOrigin.Host, addresses, c.gatePeer), addresses)
 	if c.admin == "" {
 		if c.authenticatorKeyFile != "" {
 			return nil, errors.New("authenticator enrollment requires an admin origin")
@@ -464,10 +487,10 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			return theme.Layouts(), nil
 		}
 	}
-	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{PublicContentAPI: c.publicContentAPI, LLMSTXT: c.llmsTXT, SelectedPaths: c.llmsPaths}, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, TraceEvery: c.traceEvery, Themes: managedThemes,
+	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{SelectedPaths: c.llmsPaths}, ModuleConfigured: c.moduleConfig.configured, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, TraceEvery: c.traceEvery, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
 		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, PublicHandler: qualityPublic,
-		TextAssistant: assistant, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial, RemoteMCP: remote, Search: c.hybridSearch,
+		TextAssistant: assistant, ImageGeneration: c.imageGeneration, RemoteMCP: remote, Search: c.hybridSearch,
 		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String()),
 		IPAccess: c.ipAccess, ImportJobs: imports, SecurityEvents: c.securityEventSink()})
 	if err != nil {
@@ -475,11 +498,21 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}
 	mux := http.NewServeMux()
 	if remote != nil {
-		mux.Handle("/mcp", remote.Handler())
-		mux.Handle("/oauth/authorize", remote.AuthorizationHandler())
-		mux.Handle("/oauth/token", remote.TokenHandler())
-		mux.Handle("/.well-known/oauth-protected-resource/mcp", remote.ResourceMetadataHandler())
-		mux.Handle("/.well-known/oauth-authorization-server/oauth", remote.AuthorizationMetadataHandler())
+		// Remote MCP and its OAuth endpoints are the agents module.
+		agents := func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if !store.ModuleOn(r.Context(), builtinmodules.Agents) {
+					publicModuleDisabled(w, builtinmodules.Agents)
+					return
+				}
+				next.ServeHTTP(w, r)
+			})
+		}
+		mux.Handle("/mcp", agents(remote.Handler()))
+		mux.Handle("/oauth/authorize", agents(remote.AuthorizationHandler()))
+		mux.Handle("/oauth/token", agents(remote.TokenHandler()))
+		mux.Handle("/.well-known/oauth-protected-resource/mcp", agents(remote.ResourceMetadataHandler()))
+		mux.Handle("/.well-known/oauth-authorization-server/oauth", agents(remote.AuthorizationMetadataHandler()))
 	}
 	mux.Handle("/admin/", admin.HandlerWithBundle(c.adminBundle))
 	mux.Handle("/api/v1/", api)
@@ -496,7 +529,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	})
 	// Gate inspects first; the site's own lists refuse what it lets through.
 	authentication := protectAuthenticationAddresses(c.ipAccess, editor, c.clientAddress)
-	desk := protectGateAuthentication(c.gate, siteID.String(), authentication, c.gatePeer)
+	desk := gateWhileOn(store, c.gate, protectGateAuthentication(c.gate, siteID.String(), authentication, c.gatePeer), authentication)
 	if remote != nil && *adminOrigin == *publicOrigin {
 		publicSite = mountPaths(desk, publicSite, "/mcp/", "/oauth/", "/.well-known/oauth-protected-resource/mcp/", "/.well-known/oauth-authorization-server/oauth/")
 	}

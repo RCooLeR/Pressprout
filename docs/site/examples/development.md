@@ -119,7 +119,7 @@ Expect `active.id` to be `studio.journal` and `active.version` to be `1.0.0`. If
 
 ## Read a published article over the public API
 
-Enable `--public-content-api` on the site’s ordinary server. In another shell, set `ORIGIN` to the configured public origin with no trailing slash. Read its languages and choose one that has at least one public article. The shell commands below use English as an example.
+Turn on the `headless-api` built-in module with `pressprout module enable --module headless-api`; a running server applies it within a second. In another shell, set `ORIGIN` to the configured public origin with no trailing slash. Read its languages and choose one that has at least one public article. The shell commands below use English as an example.
 
 ```sh
 ORIGIN=https://cms.example
@@ -178,7 +178,7 @@ curl -fsSG "$API/search" --data-urlencode "locale=$LOCALE" \
   | jq '{mode, items, next_cursor}'
 ```
 
-A frontend on a separate origin needs an explicit public API origin allowlist. Configure the serving process with `--public-content-api --public-content-api-origin https://frontend.example`. From that frontend, issue an anonymous read.
+A frontend on a separate origin needs an explicit public API origin allowlist. Turn on the `headless-api` built-in module and configure the serving process with `--public-content-api-origin https://frontend.example`. From that frontend, issue an anonymous read.
 
 ```js
 const url = new URL('/_pressprout/api/v1/content', 'https://cms.example');

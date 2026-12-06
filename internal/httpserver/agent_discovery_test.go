@@ -129,17 +129,14 @@ func TestAgentDiscoveryLiveSelectionsAndValidators(t *testing.T) {
 
 func TestAgentDiscoveryConfiguration(t *testing.T) {
 	for _, paths := range [][]string{{""}, {"https://other.test/a"}, {"//other/a"}, {"/a?secret=yes"}, {"/a", "/a/"}, {"/uk/Нова", "/uk/%D0%9D%D0%BE%D0%B2%D0%B0"}, {"/llms.txt"}, {"/api/v1/content"}, {"/preview/token"}, {"/a/../b"}, make([]string, 33)} {
-		if ValidateAgentDiscovery(true, true, paths) == nil {
+		if ValidateAgentDiscovery(paths) == nil {
 			t.Fatalf("accepted invalid paths %q", paths)
 		}
 	}
-	if ValidateAgentDiscovery(true, false, nil) == nil || ValidateAgentDiscovery(false, true, []string{"/a"}) == nil {
-		t.Fatal("missing flag dependency")
-	}
-	if err := ValidateAgentDiscovery(true, true, []string{"/", "/uk/Україна", "/ar/العربية"}); err != nil {
+	if err := ValidateAgentDiscovery([]string{"/", "/uk/Україна", "/ar/العربية"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := ValidateAgentDiscovery(false, false, nil); err != nil {
+	if err := ValidateAgentDiscovery(nil); err != nil {
 		t.Fatal(err)
 	}
 }

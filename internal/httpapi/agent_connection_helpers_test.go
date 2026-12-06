@@ -2,11 +2,11 @@ package httpapi
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"testing"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/machineops"
 	"pressprout/internal/storage"
 )
@@ -44,19 +44,9 @@ func enableDirectPublication(ctx context.Context, s *storage.Store, authority st
 	return nil
 }
 
-// enableAgents turns the site's agent connections on once.
-func enableAgents(ctx context.Context, s *storage.Store, authority storage.EditorialAuthority) error {
-	current, err := s.AgentSettings(ctx, authority.SiteID)
-	if err != nil {
-		return err
-	}
-	if current.ConnectionsEnabled {
-		return nil
-	}
-	_, err = s.SetAgentSettings(ctx, authority, current.Version, storage.AgentSettings{ConnectionsEnabled: true, AnyClient: current.AnyClient, ClientDomains: current.ClientDomains})
-	if errors.Is(err, storage.ErrConflict) {
-		return nil
-	}
+// enableAgents turns the agents module on.
+func enableAgents(ctx context.Context, s *storage.Store, _ storage.EditorialAuthority) error {
+	_, err := s.SetModule(ctx, builtinmodules.Agents, true)
 	return err
 }
 

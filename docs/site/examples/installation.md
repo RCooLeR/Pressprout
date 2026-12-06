@@ -21,6 +21,9 @@ pressprout site show
 ```
 
 Keep the site, host and type IDs from the receipt. Verify them before importing.
+A new site starts with the `analytics` and `collaboration` built-in modules on;
+add `--modules forms,discussion` (IDs, `all` or `none`) to choose others, or
+use `pressprout module enable --module <id>` later.
 Running `site init` again preserves the existing account and content. For an
 existing site, follow the [upgrade rehearsal](operations.md#rehearse-an-upgrade).
 

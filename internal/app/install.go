@@ -11,6 +11,7 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"pressprout/internal/access"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
 	"pressprout/pkg/extension"
 )
@@ -24,16 +25,24 @@ func siteCommand(output io.Writer) *cli.Command {
 				Flags: []cli.Flag{
 					&cli.StringFlag{Name: "username", Usage: "Initial administrator username", Required: true},
 					&cli.StringFlag{Name: "password-file", Usage: "File containing the initial administrator password", Required: true},
+					&cli.StringFlag{Name: "modules", Usage: "Comma-separated built-in modules to turn on, \"all\" or \"none\" (default: analytics,collaboration)"},
 				},
 				Action: func(ctx context.Context, c *cli.Command) error {
 					if c.NArg() != 0 {
 						return errors.New("site init takes no positional arguments")
 					}
+					modules := builtinmodules.Defaults()
+					if c.IsSet("modules") {
+						var err error
+						if modules, err = parseModuleList(c.String("modules")); err != nil {
+							return err
+						}
+					}
 					username, verifier, err := firstAdministrator(c)
 					if err != nil {
 						return err
 					}
-					receipt, err := installFirstSite(ctx, c, username, verifier)
+					receipt, err := installFirstSite(ctx, c, username, verifier, modules)
 					if err != nil {
 						return err
 					}
@@ -85,7 +94,19 @@ func firstAdministrator(c *cli.Command) (string, string, error) {
 	return strings.ToLower(username), verifier, err
 }
 
-func installFirstSite(ctx context.Context, c *cli.Command, username, verifier string) (storage.InstalledSite, error) {
+// parseModuleList reads site init's --modules value: built-in module IDs, or
+// "all" or "none".
+func parseModuleList(value string) (builtinmodules.Set, error) {
+	switch strings.TrimSpace(value) {
+	case "all":
+		return builtinmodules.Everything(), nil
+	case "none":
+		return builtinmodules.Set{}, nil
+	}
+	return builtinmodules.Parse(value)
+}
+
+func installFirstSite(ctx context.Context, c *cli.Command, username, verifier string, modules builtinmodules.Set) (storage.InstalledSite, error) {
 	engine, dsn, err := databaseConfig(c)
 	if err != nil {
 		return storage.InstalledSite{}, err
@@ -112,7 +133,7 @@ func installFirstSite(ctx context.Context, c *cli.Command, username, verifier st
 		if err := prepareSiteSchema(ctx, store, engine, dsn, registry); err != nil {
 			return err
 		}
-		receipt, err = store.InstallSite(ctx, username, verifier)
+		receipt, err = store.InstallSite(ctx, username, verifier, modules)
 		return err
 	})
 	return receipt, err

@@ -15,6 +15,7 @@ import (
 
 	"pressprout/internal/access"
 	"pressprout/internal/analytics"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
 )
 
@@ -122,39 +123,44 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 		var setting storage.AnalyticsSetting
 		initial := request("GET", path, operator, "", nil, 200)
 		decodeBody(initial, &setting)
-		if initial.Header().Get("ETag") != versionTag(0) || setting != (storage.AnalyticsSetting{Enabled: true, NotFoundMonitor: true}) {
+		if initial.Header().Get("ETag") != versionTag(0) || setting != (storage.AnalyticsSetting{NotFoundMonitor: true}) {
 			t.Fatalf("default setting %+v", setting)
 		}
-		off := map[string]bool{"enabled": false, "not_found_monitor": true}
+		// Statistics follow the analytics module; the setting is the 404 monitor.
+		off := map[string]bool{"not_found_monitor": false}
 		request("PUT", path, editor, versionTag(0), off, 403)
 		request("PUT", path, operator, "", off, 428)
 		request("PUT", path, operator, versionTag(0), map[string]any{}, 422)
-		request("PUT", path, operator, versionTag(0), map[string]bool{"enabled": false}, 422)
+		request("PUT", path, operator, versionTag(0), map[string]bool{"enabled": false, "not_found_monitor": true}, 400)
 		saved := request("PUT", path, operator, versionTag(0), off, 200)
 		decodeBody(saved, &setting)
-		if saved.Header().Get("ETag") != versionTag(1) || setting.Enabled || !setting.NotFoundMonitor {
-			t.Fatalf("disabled setting %+v", setting)
+		if saved.Header().Get("ETag") != versionTag(1) || setting.NotFoundMonitor {
+			t.Fatalf("saved setting %+v", setting)
 		}
-		if stale := request("PUT", path, operator, versionTag(0), map[string]bool{"enabled": true, "not_found_monitor": true}, 409); stale.Header().Get("ETag") != versionTag(1) {
+		if stale := request("PUT", path, operator, versionTag(0), map[string]bool{"not_found_monitor": true}, 409); stale.Header().Get("ETag") != versionTag(1) {
 			t.Fatal("a stale save must report the current version")
 		}
-		// Collection is off: nothing reaches the database.
+		// With the analytics module off its routes answer module_disabled and nothing reaches the database.
+		_, err := store.SetModule(ctx, builtinmodules.Analytics, false)
+		must(err)
+		if body := request("GET", "/api/v1/analytics/overview", analyst, "", nil, 404).Body.String(); !strings.Contains(body, "module_disabled") {
+			t.Fatalf("analytics off: %s", body)
+		}
 		visit(published.ContentID, "en", "")
 		must(recorder.Flush())
 		visit(published.ContentID, "en", "")
 		must(recorder.Flush())
+		_, err = store.SetModule(ctx, builtinmodules.Analytics, true)
+		must(err)
 		var overview struct {
-			Enabled bool `json:"enabled"`
-			Totals  struct {
+			Totals struct {
 				Views int64 `json:"views"`
 			} `json:"totals"`
 		}
 		decodeBody(request("GET", "/api/v1/analytics/overview", analyst, "", nil, 200), &overview)
-		if overview.Enabled || overview.Totals.Views != 0 {
-			t.Fatalf("disabled collection counted %+v", overview)
+		if overview.Totals.Views != 0 {
+			t.Fatalf("the analytics module counted while off: %+v", overview)
 		}
-		// Statistics on, the 404 monitor off: the Not found report says so.
-		request("PUT", path, operator, versionTag(1), map[string]bool{"enabled": true, "not_found_monitor": false}, 200)
 		must(recorder.Flush())
 	})
 
@@ -175,10 +181,9 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 
 		today := time.Now().UTC().Format(time.DateOnly)
 		var overview struct {
-			Enabled bool   `json:"enabled"`
-			From    string `json:"from"`
-			To      string `json:"to"`
-			Totals  struct {
+			From   string `json:"from"`
+			To     string `json:"to"`
+			Totals struct {
 				storage.AnalyticsTotals
 				Entrances int64 `json:"entrances"`
 				NotFound  int64 `json:"not_found"`
@@ -193,7 +198,7 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 		decodeBody(request("GET", "/api/v1/analytics/overview", analyst, "", nil, 200), &overview)
 		want := storage.AnalyticsTotals{Views: 4, ListingViews: 1, ReferredViews: 3, DirectViews: 1, InternalViews: 1, SearchViews: 2, SocialViews: 1,
 			Searches: 5, EmptySearches: 2, OtherSearches: 1, BotRequests: 1}
-		if !overview.Enabled || overview.To != today || len(overview.Days) != 30 || overview.Totals.AnalyticsTotals != want || overview.Totals.Entrances != 4 ||
+		if overview.To != today || len(overview.Days) != 30 || overview.Totals.AnalyticsTotals != want || overview.Totals.Entrances != 4 ||
 			len(overview.TopListings) != 1 || overview.TopListings[0].Kind != storage.ListingHome {
 			t.Fatalf("overview %+v", overview)
 		}

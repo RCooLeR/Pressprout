@@ -183,7 +183,7 @@ func TestConsentOperationsHTTPMCPContract(t *testing.T) {
 	}
 	var initial storage.ConsentSetting
 	must(json.Unmarshal(native.Body.Bytes(), &initial))
-	update := map[string]any{"enabled": initial.Enabled, "notices": initial.Notices, "choice_ttl_days": initial.ChoiceTTLDays, "receipt_retention_days": initial.ReceiptRetentionDays, "services": initial.Services, "regional": initial.Regional}
+	update := map[string]any{"notices": initial.Notices, "choice_ttl_days": initial.ChoiceTTLDays, "receipt_retention_days": initial.ReceiptRetentionDays, "services": initial.Services, "regional": initial.Regional}
 	updated := key("PUT", path, native.Header().Get("ETag"), update, 200)
 	if updated.Header().Get("ETag") != "\"1\"" {
 		t.Fatal("missing committed version")

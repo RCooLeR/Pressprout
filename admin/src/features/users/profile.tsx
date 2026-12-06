@@ -10,6 +10,7 @@ import {ProfileNotifications} from "./profile-notifications";
 import type {LinkOutcome} from "./profile-linked-sign-in";
 import {ProfilePassword} from "./profile-password";
 import {ProfileRecoveryEmail} from "./profile-recovery-email";
+import {moduleOn} from "../../desk/modules";
 import {deskHref} from "../../desk/router";
 import {integrationKeyMessages} from "../integration-keys/messages";
 import {ProfileSessions} from "./profile-sessions";
@@ -69,8 +70,8 @@ export function Profile({session, linkOutcome, onDirty, onBusy, close}: {
     <ProfilePassword onDirty={dirtyFor.password} onBusy={busyFor.password} close={close}/>
     <ProfileAuthenticator mayLeave={mayLeave} onDirty={dirtyFor.authenticator} onBusy={busyFor.authenticator} close={close}/>
     <ProfileSessions onBusy={busyFor.sessions} onNotice={setNotice} close={close}/>
-    <a href={deskHref("integration-keys")}>{keys("Integration keys")}</a>
-    <ProfileLinkedSignIn outcome={linkOutcome} onDirty={dirtyFor.linked} onBusy={busyFor.linked} close={close}/>
+    {moduleOn(session, "api-keys") && <a href={deskHref("integration-keys")}>{keys("Integration keys")}</a>}
+    {moduleOn(session, "sso") && <ProfileLinkedSignIn outcome={linkOutcome} onDirty={dirtyFor.linked} onBusy={busyFor.linked} close={close}/>}
     <ProfileRecoveryEmail onDirty={dirtyFor.recovery} onBusy={busyFor.recovery} close={close}/>
     <ProfileNotifications onDirty={dirtyFor.notifications} onBusy={busyFor.notifications} close={close}/>
   </main>;

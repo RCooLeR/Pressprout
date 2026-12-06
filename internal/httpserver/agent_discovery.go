@@ -19,13 +19,7 @@ const maxAgentDiscoveryBytes = 256 << 10
 
 // ValidateAgentDiscovery checks deployment configuration without reading SQL or
 // files. Paths are local article routes, never URLs to fetch or private previews.
-func ValidateAgentDiscovery(enabled, publicAPI bool, paths []string) error {
-	if enabled && !publicAPI {
-		return errors.New("llms-txt requires public-content-api")
-	}
-	if !enabled && len(paths) != 0 {
-		return errors.New("llms-path requires llms-txt")
-	}
+func ValidateAgentDiscovery(paths []string) error {
 	if len(paths) > maxAgentDiscoveryPaths {
 		return fmt.Errorf("llms-path accepts at most %d routes", maxAgentDiscoveryPaths)
 	}
@@ -44,7 +38,7 @@ func ValidateAgentDiscovery(enabled, publicAPI bool, paths []string) error {
 // publication reader, configured origin and validators with the public API.
 // It grants no access or agent authority and does not express training consent.
 func (a *ContentAPI) AgentDiscovery(paths []string) (http.Handler, error) {
-	if err := ValidateAgentDiscovery(true, true, paths); err != nil {
+	if err := ValidateAgentDiscovery(paths); err != nil {
 		return nil, err
 	}
 	selected := make([]string, len(paths))

@@ -12,9 +12,7 @@ import (
 // it must not be interpreted as disabled. SelectedPaths are configuration only,
 // not claims that the routes are currently anonymously readable or indexable.
 type CrawlerReadinessConfig struct {
-	PublicContentAPI bool
-	LLMSTXT          bool
-	SelectedPaths    []string
+	SelectedPaths []string
 }
 
 type ConfiguredCrawlerRoute struct {
@@ -57,31 +55,43 @@ func PrepareCrawlerReadiness(config *CrawlerReadinessConfig, origin *url.URL) (C
 	if config == nil {
 		return result, nil
 	}
-	if err := httpserver.ValidateAgentDiscovery(config.LLMSTXT, config.PublicContentAPI, config.SelectedPaths); err != nil {
+	if err := httpserver.ValidateAgentDiscovery(config.SelectedPaths); err != nil {
 		return CrawlerReadinessReport{}, err
 	}
+	// The report assumes the headless-api module is on; ForHeadlessAPI removes
+	// its links at read time while the module is off.
 	runtime := &CrawlerReadinessRuntime{
-		PublicContentAPI: config.PublicContentAPI,
+		PublicContentAPI: true,
 		PublicAPIPath:    httpserver.ContentAPIPath,
-		LLMSTXT:          config.LLMSTXT,
+		LLMSTXT:          true,
+		SchemaURL:        link(httpserver.ContentAPIPath + "/openapi.json"),
+		LLMSTXTURL:       link(httpserver.AgentDiscoveryPath),
 		ConfiguredRoutes: []ConfiguredCrawlerRoute{},
-	}
-	if config.PublicContentAPI {
-		runtime.SchemaURL = link(httpserver.ContentAPIPath + "/openapi.json")
-	}
-	if config.LLMSTXT {
-		runtime.LLMSTXTURL = link(httpserver.AgentDiscoveryPath)
 	}
 	for _, selected := range config.SelectedPaths {
 		path, _ := storage.NormalizeArticleRedirectPath(selected)
-		route := ConfiguredCrawlerRoute{Path: path, HTMLURL: link(path)}
-		if config.PublicContentAPI {
-			target := origin.ResolveReference(&url.URL{Path: httpserver.ContentAPIPath + "/content/resolve"})
-			target.RawQuery = url.Values{"path": {(&url.URL{Path: path}).EscapedPath()}, "format": {"markdown"}}.Encode()
-			route.MarkdownURL = target.String()
-		}
-		runtime.ConfiguredRoutes = append(runtime.ConfiguredRoutes, route)
+		target := origin.ResolveReference(&url.URL{Path: httpserver.ContentAPIPath + "/content/resolve"})
+		target.RawQuery = url.Values{"path": {(&url.URL{Path: path}).EscapedPath()}, "format": {"markdown"}}.Encode()
+		runtime.ConfiguredRoutes = append(runtime.ConfiguredRoutes, ConfiguredCrawlerRoute{Path: path, HTMLURL: link(path), MarkdownURL: target.String()})
 	}
 	result.Runtime = runtime
 	return result, nil
+}
+
+// ForHeadlessAPI returns a copy of the report for the headless-api module's
+// current state: while it is off the public API and /llms.txt links go.
+func (r CrawlerReadinessReport) ForHeadlessAPI(on bool) CrawlerReadinessReport {
+	if r.Runtime == nil {
+		return r
+	}
+	runtime := *r.Runtime
+	runtime.ConfiguredRoutes = append([]ConfiguredCrawlerRoute{}, runtime.ConfiguredRoutes...)
+	if !on {
+		runtime.PublicContentAPI, runtime.LLMSTXT, runtime.SchemaURL, runtime.LLMSTXTURL = false, false, "", ""
+		for i := range runtime.ConfiguredRoutes {
+			runtime.ConfiguredRoutes[i].MarkdownURL = ""
+		}
+	}
+	r.Runtime = &runtime
+	return r
 }

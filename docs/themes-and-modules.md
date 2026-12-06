@@ -119,7 +119,7 @@ A site section gives a subtree of the page tree its own layout family, token set
 - Each value is inherited separately: the nearest site section on the page's way up the tree that sets it, then for an article outside the tree the section that claims its type, then the theme default (no section layout, the release's tokens, the section's pages as navigation). A layout or token set the active theme does not declare renders as unset.
 - Templates read `.SiteSection`, `.PageTree` and `.TokensURL` ([presentation data](#presentation-data-and-helpers)). Helpers are compiled once per release, so `{{asset "tokens"}}` keeps naming the release's own stylesheet.
 
-Site sections are off unless `serve` runs with `--site-sections` (`PRESSPROUT_SITE_SECTIONS=true`); the page tree is always on. While they are off, `.SiteSection` is nil, pages use the ordinary lookup and token stylesheet, and stored sections stay. `{{if .Modules.sections}}` tells a template whether they are on; it is set on article pages and previews, and other page families report it off for now.
+Site sections are the `sections` [built-in module](#built-in-modules), off by default; the page tree is always on. While the module is off, `.SiteSection` is nil, pages use the ordinary lookup and token stylesheet, and stored sections stay. `{{if .Modules.sections}}` tells a template whether it is on, on every page family.
 
 Section layouts and token sets belong to theme API 1.0 like tokens: an older 1.0 host rejects a manifest that declares them.
 
@@ -278,7 +278,7 @@ Templates receive a versioned presentation model containing only values and revi
 | `.Navigation` | The selected menu in the request locale. Items expose `.Label`, `.Group`, `.URL`, `.Children`, `.Title`, `.NewTab`, `.Rel` and `.Class`. Use `.LinkRel` for the rendered relationship tokens, including `noopener` when a link opens in a new tab. `.Class` holds the editor's CSS class names separated by single spaces, each matching `-?[A-Za-z_][A-Za-z0-9_-]*`, or is empty; the built-in navigation puts it on the item's `li`, as WordPress does: `<li{{with .Class}} class="{{.}}"{{end}}>`. |
 | `.SiteSection` | The [site section](#site-sections) of the article, or nil outside one. `.Key`; `.Title` and `.URL` of its root page in the page's language; `.Layout` and `.TokenSet`, the layout family and token set this theme applies (empty when none); `.Menu`, its navigation as items like `.Navigation` (a saved menu, or its published pages); `.Pages`, its published pages below the root as nested links. Test it with `{{with .SiteSection}}`. |
 | `.PageTree` | The article's place in the page tree, or nil when it is not placed. `.Ancestors` from the top, `.Siblings` with the article itself and `.Children`, each published in the page's language. A link has `.Title`, `.URL`, `.Current` for the article shown, `.Active` for it and its ancestors, and `.Children`. |
-| `.Modules` | The switchable modules by ID, each `true` or `false`, such as `{{if .Modules.sections}}`. Today it lists `sections`, which is on while [site sections](#site-sections) are turned on; article pages and previews report it, other page families report it off. |
+| `.Modules` | Every [built-in module](#built-in-modules) by ID, each `true` or `false`, such as `{{if .Modules.forms}}` or `{{if .Modules.sections}}`. Every page family has it: articles, archives, search, discussion pages, the 404 page, password pages and previews. |
 | `.TokensURL` | The token stylesheet for this page: its site section's token set, else the release's `tokens` stylesheet; empty for a theme without tokens. Link it in a shared head partial instead of `{{asset "tokens"}}` so section pages get their look. |
 | `.Dates` | Public dates in the site's time zone and with the date and time formats of General settings. `{{$.Dates.Date .PublishedAt}}`, `{{$.Dates.Time .PublishedAt}}` and `{{$.Dates.DateTime .PublishedAt}}` format an instant; `{{$.Dates.Format .PublishedAt "j F Y"}}` uses an explicit format; `{{($.Dates.Local .PublishedAt).Format "2006-01-02"}}` gives a Go layout the local time; `{{$.Dates.Zone .PublishedAt}}` names the zone and `.Dates.WeekStart` is the first day of the week (0 Sunday). Formats use WordPress letters (`d j m n Y y F M D l S N` for dates, `H G h g i s a A T P O` for times, a backslash keeps the next letter as text). Month and weekday names follow the page locale from the host's text catalogs (`internal/i18n/locales/<tag>.json`, namespaces `dates`, `dates.genitive` and `dates.short`; English, Ukrainian and Polish ship today), with the genitive month after a day where a catalog supplies it. A language without names uses English. Inside a `range` reach the helper through `$`. Keep machine-readable attributes in UTC, as the built-in templates do. |
 
@@ -432,6 +432,41 @@ The same template renders a whole discussion and a single approved comment. On a
 ```
 
 Each discussion request checks the current publication on that host and reads approved entries with a keyset cursor. The response uses `no-store` so a later moderation decision takes effect on the next read. Search robots receive `noindex, nofollow` on the standalone discussion URL. The article keeps its own SEO settings. Keep form data in the POST body and use the supplied same-origin action without a query string. The redirect's `submitted=1` is a generic display flag and carries no submission data. [Public reader](../internal/storage/public_discussion.go) · [Built-in localized template](../internal/rendering/default-discussion.html)
+
+## Built-in modules
+
+A built-in module is a feature area of the Pressprout executable that a site turns on or off. The registry is `internal/builtinmodules`. It lists the modules, their titles, whether each is on for a new site, the modules each depends on and the serve settings each needs. The [user guide](../README.md#turn-built-in-modules-on-and-off) lists them and shows the commands.
+
+A built-in module ID is one word, such as `forms` or `headless-api`. A compiled module ID always has a dot, such as `library.resource-tools` ([extension packages](#extension-packages-and-ownership)). Both kinds keep their state in `module_states`, and the dot keeps their IDs apart ([storage](storage.md#built-in-module-state)). A row missing for a built-in module added later means that module's default. A running instance reads the state at most once a second, so a change by the command line or another instance reaches it within a second. A change on the instance itself applies at once.
+
+While a built-in module is off:
+
+- Every desk API operation of the module answers 404 `urn:pressprout:problem:module_disabled` before authentication, because the module is "not there". `x-pressprout-operation.module` in the [OpenAPI document](../internal/httpapi/openapi.json) names the module of each operation ([catalog](api-operation-catalog.md)).
+- Its public routes answer the same problem: consent and measurement, the headless API and `/llms.txt`, forms, downloads and discussion. The WordPress comment feed addresses stop redirecting while `import` or `discussion` is off. `/mcp`, `/oauth/*` and the agents' OAuth well-known documents follow `agents`.
+- Its machine operations leave remote MCP tool lists, and an integration key's calls answer 404 `module_disabled` while `api-keys` is off. Storage refuses them for every credential.
+- Its commands refuse, its background jobs wait or skip, and its desk screens, menu entries and role capabilities are hidden. A role keeps the capability bits it already holds.
+- Its data stays, and backups include `module_states` like every table. Turning `agents` off also ends every live agent connection.
+
+A module that depends on another needs it on: turning `agents` on needs `api-keys`. The desk answers 409 `module-required` when a change would break a dependency or an active theme's requirement.
+
+### Modules in templates
+
+Every page family receives `.Modules`, so a template can hide markup for a module that is off, for example `{{if .Modules.forms}}`. The set is part of the render gate, so a module change renders cached pages anew. Themes draw their own form and comment markup. A theme should test `.Modules.forms` and `.Modules.discussion`, or require the module, so it shows no form while the module is off.
+
+### Requiring a module in theme.json
+
+A theme release lists `module:<id>` in `requires` when it cannot work without a built-in module:
+
+```json
+{ "requires": ["content.translations", "module:forms"] }
+```
+
+An unknown module ID fails manifest validation. Only an explicit `module:<id>` requires a module; capabilities such as `consent.preferences-v1` and `measurement.ga4-consent` mean that the host supports the slot, not that consent is on. [Theme requirements](theme-compatibility.md)
+
+- Activating a release is refused while a module it requires is off.
+- Turning a module off is refused while the active theme (or a parent in its chain) requires it, with 409 `module-required`. Activate another theme first.
+
+Both checks are serialized on the `core.content` row lock, so a theme activation and a module change cannot cross.
 
 ## Extension packages and ownership
 

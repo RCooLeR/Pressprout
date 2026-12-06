@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"pressprout/internal/builtinmodules"
 )
 
 // Editing presence shows who has an article open in the desk, where they are and which places
@@ -481,6 +483,9 @@ func (s *Store) SetEditingSettings(ctx context.Context, site uuid.UUID, expected
 // checkExclusiveEditing refuses a draft write by an account other than the one holding the live
 // article lock while the site enforces exclusive editing. The caller holds the item lock.
 func (s *Store) checkExclusiveEditing(ctx context.Context, tx *sql.Tx, site, content, editor uuid.UUID) error {
+	if !s.ModuleOn(ctx, builtinmodules.Collaboration) {
+		return nil
+	}
 	var holder uuid.UUID
 	err := tx.QueryRowContext(ctx, s.bind(`SELECT l.actor_id FROM editing_settings e
 		JOIN editing_locks l ON l.site_id=e.site_id AND l.content_id=? AND l.lock_path=?
@@ -504,6 +509,9 @@ func (s *Store) checkExclusiveEditing(ctx context.Context, tx *sql.Tx, site, con
 func (s *Store) recordEditingSave(ctx context.Context, tx *sql.Tx, site, content, actor uuid.UUID, kind string, credential uuid.UUID, client string, revision int64) error {
 	if credential == uuid.Nil || kind != EditingKey && kind != EditingAgent {
 		return ErrInvalid
+	}
+	if !s.ModuleOn(ctx, builtinmodules.Collaboration) {
+		return nil
 	}
 	if len(client) > 128 {
 		client = client[:128]

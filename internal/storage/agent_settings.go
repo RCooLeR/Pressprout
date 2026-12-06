@@ -17,14 +17,13 @@ import (
 // MaxAgentClientDomains bounds the operator's client host allowlist.
 const MaxAgentClientDomains = 32
 
-// AgentSettings is the site switch for agent connections and the hosts whose
-// client ID metadata documents may register. Clients configured in the
-// remote MCP file are the operator's own list and need no host entry.
+// AgentSettings names the hosts whose client ID metadata documents may
+// register while the agents module is on. Clients configured in the remote
+// MCP file are the operator's own list and need no host entry.
 type AgentSettings struct {
-	ConnectionsEnabled bool     `json:"connections_enabled"`
-	AnyClient          bool     `json:"any_client"`
-	ClientDomains      []string `json:"client_domains"`
-	Version            int64    `json:"version"`
+	AnyClient     bool     `json:"any_client"`
+	ClientDomains []string `json:"client_domains"`
+	Version       int64    `json:"version"`
 }
 
 var ErrAgentsDisabled = errors.New("agent connections are turned off")
@@ -54,7 +53,7 @@ func normalizeAgentSettings(in AgentSettings) (AgentSettings, error) {
 	if len(in.ClientDomains) > MaxAgentClientDomains {
 		return AgentSettings{}, ErrInvalid
 	}
-	out := AgentSettings{ConnectionsEnabled: in.ConnectionsEnabled, AnyClient: in.AnyClient, ClientDomains: []string{}}
+	out := AgentSettings{AnyClient: in.AnyClient, ClientDomains: []string{}}
 	for _, domain := range in.ClientDomains {
 		canonical, ok := CanonicalAgentDomain(domain)
 		if !ok || slices.Contains(out.ClientDomains, canonical) {
@@ -89,7 +88,7 @@ func (st AgentSettings) AllowsClient(clientID string) bool { return st.allowsCli
 func (s *Store) agentSettings(ctx context.Context, q revisionReader, site uuid.UUID) (AgentSettings, error) {
 	var out AgentSettings
 	var domains string
-	err := q.QueryRowContext(ctx, s.bind("SELECT connections_enabled,any_client,client_domains,settings_version FROM agent_settings WHERE site_id=?"), s.id(site)).Scan(&out.ConnectionsEnabled, &out.AnyClient, &domains, &out.Version)
+	err := q.QueryRowContext(ctx, s.bind("SELECT any_client,client_domains,settings_version FROM agent_settings WHERE site_id=?"), s.id(site)).Scan(&out.AnyClient, &domains, &out.Version)
 	if errors.Is(err, sql.ErrNoRows) {
 		return AgentSettings{ClientDomains: []string{}}, nil
 	}
@@ -109,7 +108,7 @@ func (s *Store) agentSettings(ctx context.Context, q revisionReader, site uuid.U
 }
 
 // AgentSettings reads the site's agent settings; a site that never saved
-// them has connections turned off.
+// them allows only the clients of the remote MCP file.
 func (s *Store) AgentSettings(ctx context.Context, site uuid.UUID) (AgentSettings, error) {
 	if site == uuid.Nil {
 		return AgentSettings{}, ErrInvalid
@@ -118,9 +117,8 @@ func (s *Store) AgentSettings(ctx context.Context, site uuid.UUID) (AgentSetting
 }
 
 // SetAgentSettings saves the agent settings for a desk session holding the
-// settings capability site-wide. Turning connections off, or removing a host,
-// ends the affected connections on their next call. No agent credential can
-// reach this write.
+// settings capability site-wide. Removing a host ends the affected
+// connections on their next call. No agent credential can reach this write.
 func (s *Store) SetAgentSettings(ctx context.Context, a EditorialAuthority, expected int64, in AgentSettings) (AgentSettings, error) {
 	if a.Kind != EditorialSession || !a.valid() || expected < 0 || expected >= 9007199254740991 {
 		return AgentSettings{}, ErrEditorialCredentials
@@ -150,13 +148,13 @@ func (s *Store) SetAgentSettings(ctx context.Context, a EditorialAuthority, expe
 		normalized.Version = expected + 1
 		domains := strings.Join(normalized.ClientDomains, " ")
 		if expected == 0 {
-			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO agent_settings(site_id,connections_enabled,any_client,client_domains,settings_version) VALUES(?,?,?,?,1)"), s.id(a.SiteID), normalized.ConnectionsEnabled, normalized.AnyClient, domains)
+			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO agent_settings(site_id,any_client,client_domains,settings_version) VALUES(?,?,?,1)"), s.id(a.SiteID), normalized.AnyClient, domains)
 			if uniqueViolation(err) {
 				return ErrConflict
 			}
 		} else {
 			var result sql.Result
-			result, err = tx.ExecContext(ctx, s.bind("UPDATE agent_settings SET connections_enabled=?,any_client=?,client_domains=?,settings_version=? WHERE site_id=? AND settings_version=?"), normalized.ConnectionsEnabled, normalized.AnyClient, domains, normalized.Version, s.id(a.SiteID), expected)
+			result, err = tx.ExecContext(ctx, s.bind("UPDATE agent_settings SET any_client=?,client_domains=?,settings_version=? WHERE site_id=? AND settings_version=?"), normalized.AnyClient, domains, normalized.Version, s.id(a.SiteID), expected)
 			if err == nil {
 				if n, rowsErr := result.RowsAffected(); rowsErr != nil || n != 1 {
 					err = errors.Join(ErrConflict, rowsErr)
@@ -180,14 +178,10 @@ func (s *Store) SetAgentSettings(ctx context.Context, a EditorialAuthority, expe
 	return normalized, nil
 }
 
-// revokeDisallowedAgents ends, for good, the live connections the new
-// settings no longer allow: every one when connections are turned off, else
-// those whose client ID metadata document host is no longer allowed. Turning
-// the switch on again does not revive them.
+// revokeDisallowedAgents ends, for good, the live connections whose client ID
+// metadata document host the new settings no longer allow. Allowing the host
+// again does not revive them.
 func (s *Store) revokeDisallowedAgents(ctx context.Context, tx *sql.Tx, site uuid.UUID, settings AgentSettings) error {
-	if !settings.ConnectionsEnabled {
-		return s.revokeAgentConnections(ctx, tx, site, "1=?", 1, AgentRevokedSettings)
-	}
 	rows, err := tx.QueryContext(ctx, s.bind("SELECT connection_id,client_id FROM agent_connections WHERE site_id=? AND revoked_at IS NULL"), s.id(site))
 	if err != nil {
 		return err

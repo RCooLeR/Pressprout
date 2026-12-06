@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/diagnostics"
 )
 
@@ -45,7 +46,7 @@ func writeNotFound(ctx context.Context, w http.ResponseWriter, r *http.Request, 
 	}
 	var body bytes.Buffer
 	started := time.Now()
-	err = theme.RenderNotFound(&body, locale)
+	err = theme.RenderNotFound(&body, locale, builtinmodules.FromContext(ctx))
 	if capture := diagnostics.FromContext(ctx); capture != nil {
 		traceTemplate(capture, time.Since(started), theme, locale, theme.NotFoundLookup())
 	}

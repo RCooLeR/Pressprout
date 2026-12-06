@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/analytics"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/origin"
@@ -504,6 +505,8 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	if page.PublicAggregates != nil && requireDeclared {
 		return representation{}, errUnknownDependencies
 	}
+	// The consent banner and its measurement tags exist only while the consent module is on.
+	consentOn := measurementEligible && page.Modules.On(builtinmodules.Consent)
 	entry := theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey, page.Section.Layout)
 	collections, err := h.articleCollections(ctx, page, theme.CollectionsFor(entry), requireDeclared)
 	if err != nil {
@@ -665,8 +668,8 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Navigation: page.Navigation, PublishedAt: page.PublishedAt,
 		Title: page.Title, Locale: page.Locale, CanonicalURL: canonical,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
-		PageTree: page.PageTree, SiteSection: page.SiteSection, Modules: map[string]bool{"sections": page.SiteSections},
-		Head: head, Consent: h.consentSlot(measurementEligible), Measurement: h.measurementSlot(measurementEligible), TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, PreparedBlocks: prepared, Fields: page.Fields, ModuleFields: page.ModuleFields,
+		PageTree: page.PageTree, SiteSection: page.SiteSection, Modules: page.Modules,
+		Head: head, Consent: h.consentSlot(consentOn), Measurement: h.measurementSlot(consentOn), TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, PreparedBlocks: prepared, Fields: page.Fields, ModuleFields: page.ModuleFields,
 	})
 	if err != nil {
 		return representation{}, err

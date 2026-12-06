@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/storage"
 )
@@ -49,7 +50,8 @@ func TestPublicDiscussionHeadlessHTTPContract(t *testing.T) {
 	policy, err := store.SetDiscussionPolicy(ctx, storage.DiscussionPolicyChange{SiteID: site, ContentID: draft.ContentID, ActorID: actor, CommentsOpen: true})
 	must(err)
 	path := httpserver.DiscussionPrefix + draft.ContentID.String()
-	config := siteConfig{public: cms, themesDir: t.TempDir(), publicContentAPI: true, publicContentAPIOrigins: []string{reader}, publicFormOrigins: []string{reader}}
+	turnOnModules(t, store, builtinmodules.HeadlessAPI)
+	config := siteConfig{public: cms, themesDir: t.TempDir(), publicContentAPIOrigins: []string{reader}, publicFormOrigins: []string{reader}}
 	readOnly, err := siteHandler(ctx, site, host, store, config)
 	must(err)
 	const media = "application/vnd.pressprout.discussion+json"

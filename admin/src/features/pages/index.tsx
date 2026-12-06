@@ -11,8 +11,8 @@ import {SiteSectionsScreen} from "./site-sections-screen";
 // and the subtrees that carry their own layout family, token set and navigation. Reading needs
 // draft access; the screens themselves say what changing needs.
 const readsTree = (session: Session) => readsDrafts(session);
-/** Site sections are a switch of their own (the future "sections" module); the tree is always on. */
-const readsSections = (session: Session) => readsTree(session) && !!session.site_sections;
+/** Site sections are the "sections" module (the screen names it); the tree is always on. */
+const readsSections = (session: Session) => readsTree(session);
 
 /** The entries sit in the Pages type's menu section, or under Articles when Pages is hidden. */
 function pagesMenu(_session: Session, {types = []}: DeskMenuContext): {sections: []; entries: DeskMenuEntry[]} {
@@ -29,7 +29,7 @@ export const pagesFeature = defineDeskFeature({
   screens: [
     {id: "page-tree", path: "pages/tree", title: deskMessage(pagesMessages, "Page tree"), visible: readsTree,
       render: context => <PageTreeScreen context={context}/>},
-    {id: "site-sections", path: "pages/sections", prefix: true, title: deskMessage(pagesMessages, "Site sections"), visible: readsSections,
+    {id: "site-sections", module: "sections", path: "pages/sections", prefix: true, title: deskMessage(pagesMessages, "Site sections"), visible: readsSections,
       render: context => <SiteSectionsScreen context={context}/>},
   ],
   menu: [],

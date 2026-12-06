@@ -34,7 +34,6 @@ type analyticsInput struct {
 	Page            int    `json:"page,omitempty"`
 	PerPage         int    `json:"per_page,omitempty"`
 	Limit           int    `json:"limit,omitempty"`
-	Enabled         *bool  `json:"enabled,omitempty"`
 	NotFoundMonitor *bool  `json:"not_found_monitor,omitempty"`
 }
 
@@ -72,9 +71,8 @@ func analyticsInputFields(operation string) (map[string]any, []string) {
 		fields["limit"] = map[string]any{"type": "integer", "minimum": 1, "maximum": analyticsservice.MaxExportPageRows}
 	case "setAnalyticsSettings":
 		stringField("if_match")
-		fields["enabled"] = map[string]any{"type": "boolean"}
 		fields["not_found_monitor"] = map[string]any{"type": "boolean"}
-		required = []string{"if_match", "enabled", "not_found_monitor"}
+		required = []string{"if_match", "not_found_monitor"}
 	}
 	return fields, required
 }
@@ -174,14 +172,14 @@ func (s *Server) analyticsTool(ctx context.Context, remote caller, operation str
 		r, err := service.ReadSettings(ctx, a)
 		return analyticsToolResult(ctx, s, analyticsservice.Result[analyticsSettingsEnvelope]{Data: analyticsSettingsEnvelope{r.Data, strongDraftTag(r.Data.Version)}, Release: r.Release}, err)
 	case "setAnalyticsSettings":
-		if len(in.IfMatch) < 3 || in.IfMatch[0] != '"' || in.IfMatch[len(in.IfMatch)-1] != '"' || in.Enabled == nil || in.NotFoundMonitor == nil {
-			return toolFailure("Supply one strong if_match version and both settings."), nil
+		if len(in.IfMatch) < 3 || in.IfMatch[0] != '"' || in.IfMatch[len(in.IfMatch)-1] != '"' || in.NotFoundMonitor == nil {
+			return toolFailure("Supply one strong if_match version and the 404 monitor setting."), nil
 		}
 		expected, err := strconv.ParseInt(in.IfMatch[1:len(in.IfMatch)-1], 10, 64)
 		if err != nil || expected < 0 || strongDraftTag(expected) != in.IfMatch {
 			return toolFailure("Supply one strong if_match version."), nil
 		}
-		r, err := service.WriteSettings(ctx, a, expected, storage.AnalyticsSetting{Enabled: *in.Enabled, NotFoundMonitor: *in.NotFoundMonitor})
+		r, err := service.WriteSettings(ctx, a, expected, storage.AnalyticsSetting{NotFoundMonitor: *in.NotFoundMonitor})
 		if err != nil {
 			return toolFailure("The analytics settings could not be saved."), nil
 		}
@@ -233,11 +231,16 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 			return list, nil
 		}
 	})
+	modules := s.Store.Modules(r.Context())
 	for _, route := range machineops.PerCallRoutes() {
 		if !operations.Has(route.ID) {
 			continue
 		}
 		definition, _ := machineops.Lookup(route.ID)
+		// An operation of a built-in module that is off leaves the tool list.
+		if module := definition.Module(); module != "" && !modules.On(module) {
+			continue
+		}
 		fields, required := analyticsInputFields(route.ID)
 		description := "Run the explicitly approved native analytics operation " + route.ID + "."
 		if definition.Domain == "seo" {
@@ -528,7 +531,7 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 			return s.analyticsTool(ctx, remote, route.ID, req)
 		})
 	}
-	s.registerAgentTools(server, remote, operations, mediaAllowed)
+	s.registerAgentTools(server, remote, operations, mediaAllowed, modules)
 	mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: limit, DisableLocalhostProtection: true}).ServeHTTP(w, r)
 }
 

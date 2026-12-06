@@ -22,6 +22,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/imagegen"
@@ -85,8 +86,8 @@ type API struct {
 	blockProposer        blockProposer
 	mediaRecommender     mediaRecommender
 	assistantSlots       chan struct{}
-	externalEditorial    bool
 	remoteMCP            *remotemcp.Server
+	moduleConfigured     func(string) bool
 	search               *semantic.Search
 	recoveryKey          *mail.RecoveryKey
 	recoveryFrom         string
@@ -115,12 +116,14 @@ type Config struct {
 	Themes                    *themes.Repository
 	PublicHandler             http.Handler
 	TextAssistant             TextAssistant
-	ExternalEditorial         bool
 	RemoteMCP                 *remotemcp.Server
-	Search                    *semantic.Search
-	RecoveryKey               *mail.RecoveryKey
-	RecoveryFrom              string
-	Federation                FederatedProvider
+	// ModuleConfigured reports whether this process has the serve settings a
+	// built-in module needs; nil reports every module configured.
+	ModuleConfigured func(string) bool
+	Search           *semantic.Search
+	RecoveryKey      *mail.RecoveryKey
+	RecoveryFrom     string
+	Federation       FederatedProvider
 	// BackupDir is the local folder whose backup bundles the desk lists.
 	BackupDir string
 	// IPAccess enforces the site's own IP lists; the security endpoints edit them
@@ -132,9 +135,7 @@ type Config struct {
 	SecurityEvents SecurityEventSink
 	// ImportJobs is the background WordPress import worker; nil disables desk import jobs.
 	ImportJobs *importjob.Runner
-	// DisableCollaboration turns off editing presence, holds, live merge and exclusive editing:
-	// their routes answer 404 and the desk edits as before, with the usual save conflict check.
-	DisableCollaboration bool
+
 	// DownloadGrantKey is the private key material (32 to 256 bytes) grant tokens
 	// derive from, as for the download grant command; empty disables issuing
 	// grants from the desk.
@@ -150,12 +151,13 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	if catalogErr != nil {
 		return nil, catalogErr
 	}
-	registrations := &operationMux{editorialMux: mux}
+	registrations := &operationMux{editorialMux: mux, catalog: catalog}
 	mux = registrations
 	siteID, hostID, store, origin, publicOrigin := c.SiteID, c.HostID, c.Store, c.AdminOrigin, c.PublicOrigin
 	if siteID == uuid.Nil || hostID == uuid.Nil || store == nil || origin == nil || origin.Host == "" || publicOrigin == nil || publicOrigin.Host == "" {
 		return nil, errors.New("admin requires a site, host, store and configured origin")
 	}
+	registrations.modules = store
 	host := origin.Hostname()
 	ip := net.ParseIP(host)
 	if origin.Scheme != "https" && !(origin.Scheme == "http" && (host == "localhost" || strings.HasSuffix(host, ".localhost") || ip != nil && ip.IsLoopback())) {
@@ -187,7 +189,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 		api.mux.HandleFunc("GET /api/v1/security/aegrail-gate", api.auth(api.aegrailGate))
 		api.mux.HandleFunc("POST /api/v1/security/aegrail-gate", api.auth(api.aegrailGate))
 	}
-	api.externalEditorial = c.ExternalEditorial
+	api.moduleConfigured = c.ModuleConfigured
 	api.remoteMCP = c.RemoteMCP
 	if api.remoteMCP != nil {
 		api.remoteMCP.Search = c.Search
@@ -208,7 +210,8 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.registerFormSubmissions()
 	api.registerOverview()
 	api.registerBlockPatterns()
-	api.registerEditing(c.DisableCollaboration)
+	api.registerEditing()
+	api.registerModules()
 	api.mux.HandleFunc("GET /api/v1/themes/releases", api.auth(api.themeReleases))
 	api.mux.HandleFunc("GET /api/v1/themes/releases/{id}/{version}", api.auth(api.themeReleaseDetails))
 	api.mux.HandleFunc("GET /api/v1/themes/releases/{id}/{version}/screenshot", api.auth(api.themeReleaseScreenshot))
@@ -232,9 +235,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 		return nil, errors.New("the desk test message sender must be a bare mailbox")
 	}
 	api.mailFrom = c.MailFrom
-	if api.externalEditorial {
-		api.registerExternalEditorial()
-	}
+	api.registerExternalEditorial()
 	if origin.Scheme == "http" {
 		api.cookie = "pressprout_dev"
 	}
@@ -519,7 +520,7 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	// Browsers attach the session cookie automatically. Require the full admin
 	// origin on every mutation, including sign-in, before reading its payload.
-	if a.externalEditorial && isExternalEditorialBearerPath(r.URL.Path) {
+	if isExternalEditorialBearerPath(r.URL.Path) {
 		// Dedicated bearer routes accept native clients without Origin.
 		origins := r.Header.Values("Origin")
 		if len(origins) != 0 && (len(origins) != 1 || origins[0] != a.origin.String()) {
@@ -572,6 +573,14 @@ func writeJSON(w http.ResponseWriter, status int, data any) {
 }
 
 func failure(w http.ResponseWriter, err error) {
+	if required, ok := errors.AsType[*storage.ModuleRequiredError](err); ok {
+		moduleFailure(w, required)
+		return
+	}
+	if errors.Is(err, storage.ErrModuleDisabled) {
+		problem(w, http.StatusNotFound, "module_disabled", "This module is off on this site.")
+		return
+	}
 	switch {
 	case errors.Is(err, storage.ErrReferenceUsageRebuilding):
 		problem(w, http.StatusConflict, "reference-usage-rebuild", "Reference usage is unavailable until a site operator finishes the index rebuild.")
@@ -723,32 +732,34 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		return
 	}
 	settings := p.Allows(access.Settings, "")
+	// The desk hides the screens, menu entries and article panels of modules
+	// that are off, and the role editor their capabilities.
+	modules := a.store.Modules(r.Context())
+	assistant := modules.On(builtinmodules.AIAssistant)
 	info := map[string]any{"username": p.Username, "site_id": a.siteID, "user_id": p.UserID, "role": p.Role, "locale": p.Locale, "public_origin": a.publicOrigin.String(),
 		"capabilities": sessionCapabilities(p),
+		"modules":      modules.IDs(),
 		"can_preview":  a.preview != nil && p.Allows(access.Preview, p.Locale),
-		"aegrail_gate": a.securityAdmin != nil && p.Allows(access.Users, ""), "ai_writing_guides": settings || a.canUseAssistant(p)}
+		"aegrail_gate": a.securityAdmin != nil && modules.On(builtinmodules.AegrailGate) && p.Allows(access.Users, ""), "ai_writing_guides": assistant && (settings || a.canUseAssistant(p))}
 	info["site_dates"] = a.siteDatesInfo(r)
 	info["site_languages"] = a.siteLanguagesInfo(r)
-	if network {
+	if network && modules.On(builtinmodules.Network) {
 		info["can_manage_network"] = true
 	}
 	if a.themes != nil {
 		info["can_list_theme_releases"] = p.Allows(access.Themes, "") || p.Allows(access.Preview, p.Locale)
 	}
-	if a.remoteMCP != nil {
+	if a.remoteMCP != nil && modules.On(builtinmodules.Agents) {
 		info["remote_mcp"] = true
 	}
-	if a.store.SiteSectionsEnabled() {
-		info["site_sections"] = true
-	}
-	if a.collaboration() && p.Allows(access.ReadDraft, p.Locale) {
+	if modules.On(builtinmodules.Collaboration) && p.Allows(access.ReadDraft, p.Locale) {
 		// Article editors join presence and follow the live editing channel.
 		info["live_editing"] = true
 	}
-	if a.externalEditorial && p.Allows(access.Content, p.Locale) {
+	if modules.On(builtinmodules.Agents) && p.Allows(access.Content, p.Locale) {
 		info["external_editorial"] = true
 	}
-	if a.canUseAssistant(p) {
+	if assistant && a.canUseAssistant(p) {
 		info["ai_assistance"] = true
 		if a.blockProposer != nil {
 			info["ai_insertions"] = true
@@ -757,10 +768,10 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 			info["ai_media_suggestions"] = true
 		}
 	}
-	if a.canCompose(p, p.Locale) {
+	if assistant && a.canCompose(p, p.Locale) {
 		info["ai_composition"] = true
 	}
-	if a.imageGeneration != nil && p.Allows(access.Media, "") {
+	if a.imageGeneration != nil && modules.On(builtinmodules.ImageGeneration) && p.Allows(access.Media, "") {
 		info["ai_image_generation"] = true
 	}
 	writeJSON(w, 200, info)

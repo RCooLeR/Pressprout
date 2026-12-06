@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"pressprout/internal/access"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/httpapi"
 	"pressprout/internal/remotemcp"
 	"pressprout/internal/storage"
@@ -63,7 +64,7 @@ func TestTaxonomyDeleteAuthorityRevokedBeforeRelease(t *testing.T) {
 	epoch, err := s.RuntimeEpoch(ctx)
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
-	_, err = s.SetAgentSettings(ctx, authority, 0, storage.AgentSettings{ConnectionsEnabled: true})
+	_, err = s.SetModule(ctx, builtinmodules.Agents, true)
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: storage.AgentScopeNames(), RefreshTokens: true, Clients: []oauthserver.Client{{ID: "client", Name: "Target client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)

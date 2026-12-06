@@ -109,7 +109,6 @@ export const overviewMessages = defineMessages("features/overview/overview-messa
   "Entrances",
   "Top articles",
   "No views in the last 7 days.",
-  "Statistics collection is off.",
   "View all statistics",
   "Could not load the statistics.",
 ]);

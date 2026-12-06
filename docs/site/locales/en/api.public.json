@@ -34,11 +34,11 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Start the site with its usual configuration and "
+                    "text": "Start the site with its usual configuration and turn on the headless-api built-in module with "
                   },
                   {
                     "type": "text",
-                    "text": "pressprout serve --public-content-api",
+                    "text": "pressprout module enable --module headless-api",
                     "marks": [
                       {
                         "type": "code"
@@ -47,20 +47,7 @@
                   },
                   {
                     "type": "text",
-                    "text": ", or set "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " at startup. The public API is off by default. It works independently of the publishing desk and uses the configured public origin and the site’s Gate and IP rules. A server-side client can start reading immediately. Keep editorial operations on the separate authenticated "
+                    "text": ", or in Settings › Modules. The public API is off by default. It works independently of the publishing desk and uses the configured public origin and the site’s Gate and IP rules. A server-side client can start reading immediately. Keep editorial operations on the separate authenticated "
                   },
                   {
                     "type": "text",
@@ -2030,20 +2017,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " alongside "
-                  },
-                  {
-                    "type": "text",
-                    "text": "--public-content-api",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", then restart each serving replica. Repeat the flag up to 32 times or supply the comma-separated "
+                    "text": " and turn on the headless-api built-in module, then restart each serving replica. Repeat the flag up to 32 times or supply the comma-separated "
                   },
                   {
                     "type": "text",
@@ -3045,7 +3019,7 @@
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "c27f5a6aebd541a50e525d8ccb739d6684bec1cebc60db33a602beb725b4ca21",
+  "facts_sha256": "8a235cd3c5177524384955c13db2ba5116348f45fd9eb01e018baee2810cfc28",
   "title": "Using the public content API",
   "topic_id": "api.public"
 }

@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/quality"
 	"pressprout/internal/storage"
@@ -33,6 +34,8 @@ type notFoundWriter interface {
 	RecordNotFound(context.Context, uuid.UUID, uuid.UUID, []storage.NotFoundHit) error
 	// GetAnalyticsSetting says whether a site runs the 404 monitor (desk Analytics settings).
 	GetAnalyticsSetting(context.Context, uuid.UUID) (storage.AnalyticsSetting, error)
+	// ReadModules says whether the analytics module, which owns the monitor, is on.
+	ReadModules(context.Context) (builtinmodules.Set, error)
 }
 
 type notFoundHost struct {
@@ -177,8 +180,10 @@ func (r *NotFoundRecorder) refreshSettings(ctx context.Context) (map[uuid.UUID]b
 	r.mu.Unlock()
 	var readErr error
 	off := make(map[uuid.UUID]bool, len(sites))
+	modules, modulesErr := r.writer.ReadModules(ctx)
 	for _, site := range sites {
 		setting, err := r.writer.GetAnalyticsSetting(ctx, site)
+		err = errors.Join(err, modulesErr)
 		if err != nil {
 			readErr = errors.Join(readErr, err)
 			r.mu.Lock()
@@ -186,7 +191,7 @@ func (r *NotFoundRecorder) refreshSettings(ctx context.Context) (map[uuid.UUID]b
 			r.mu.Unlock()
 			continue
 		}
-		off[site] = !setting.NotFoundMonitor
+		off[site] = !setting.NotFoundMonitor || !modules.On(builtinmodules.Analytics)
 	}
 	r.mu.Lock()
 	maps.Copy(r.disabled, off)

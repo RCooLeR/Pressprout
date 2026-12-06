@@ -48,7 +48,7 @@ func (s *Store) ModuleActionCatalog(ctx context.Context, siteID uuid.UUID, sessi
 		return "", nil, ErrInvalid
 	}
 	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT t.api_key,m.module_id,m.package_version,m.package_digest `+
-		moduleTargetJoins+` LEFT JOIN module_states m ON m.enabled=TRUE`+moduleTargetWhere),
+		moduleTargetJoins+` LEFT JOIN module_states m ON m.enabled=TRUE AND m.`+compiledModuleRows+moduleTargetWhere),
 		s.id(siteID), session[:], s.now().UTC(), s.id(contentID), revision)
 	if err != nil {
 		return "", nil, err

@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/rendering"
 	"pressprout/internal/seo"
 	"pressprout/internal/storage"
@@ -155,7 +156,7 @@ func (h *discussionHandler) readDiscussion(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	link, _ := seo.AbsoluteURL(h.origin, discussionPath(id))
-	page := rendering.DiscussionPage{Title: thread.Title, Locale: thread.Locale, ArticleURL: article.String(),
+	page := rendering.DiscussionPage{Modules: builtinmodules.FromContext(r.Context()), Title: thread.Title, Locale: thread.Locale, ArticleURL: article.String(),
 		CanonicalURL: link.String(), FeedURL: link.String() + discussionFeedSuffix, Open: thread.Open, Submitted: submitted, Problem: problem,
 		Items: make([]rendering.DiscussionItem, 0, len(thread.Comments))}
 	if thread.Open && h.submitter != nil {

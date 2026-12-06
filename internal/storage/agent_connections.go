@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/machineops"
 )
 
@@ -275,7 +276,9 @@ func (s *Store) ApproveAgentConnection(ctx context.Context, a AgentApproval) (uu
 		if err != nil {
 			return err
 		}
-		if !settings.ConnectionsEnabled {
+		if on, err := s.moduleOnTx(ctx, tx, builtinmodules.Agents); err != nil {
+			return err
+		} else if !on {
 			return ErrAgentsDisabled
 		}
 		if !settings.allowsClient(p.ClientID) {
@@ -369,8 +372,12 @@ func (s *Store) checkAgentRow(ctx context.Context, tx *sql.Tx, site uuid.UUID, r
 	if err != nil {
 		return err
 	}
+	agentsOn, err := s.moduleOnTx(ctx, tx, builtinmodules.Agents)
+	if err != nil {
+		return err
+	}
 	if r.revoked.Valid || !now.Before(r.expires) || r.generation != generation || !sameRemoteMCPDigest(r.config, configuration[:]) ||
-		r.epoch.UUID != recovery.epoch || r.version != version || grant.Held()&capAgents == 0 || !settings.ConnectionsEnabled || !settings.allowsClient(r.client) {
+		r.epoch.UUID != recovery.epoch || r.version != version || grant.Held()&capAgents == 0 || !agentsOn || !settings.allowsClient(r.client) {
 		return ErrNotFound
 	}
 	return nil

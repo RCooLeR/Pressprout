@@ -8,6 +8,8 @@ import {DiscussionSettings} from "./discussion";
 import {ExportScreen} from "./export";
 import {GeneralSettings} from "./general";
 import {ImportScreen} from "./import";
+import {modulesMessages} from "./modules-messages";
+import {ModulesScreen} from "./modules";
 import {Network} from "./network";
 import {NotFoundReport} from "./not-found-report";
 import {permalinksMessages} from "./permalinks-messages";
@@ -28,11 +30,13 @@ export const settingsFeature = defineDeskFeature({
   screens: [
     {id: "general", path: "settings/general", title: deskMessage(settingsMessages, "General settings"), visible: session => can(session, "settings"),
       render: ({session, setDirty, setBusy}) => <GeneralSettings session={session} onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "writing", path: "settings/writing", title: deskMessage(settingsMessages, "Writing settings"), visible: session => can(session, "settings") && !!session.live_editing,
+    {id: "writing", module: "collaboration", path: "settings/writing", title: deskMessage(settingsMessages, "Writing settings"), visible: session => can(session, "settings") && !!session.live_editing,
       render: ({setDirty, setBusy}) => <WritingSettings onDirty={setDirty} onBusy={setBusy}/>},
+    {id: "modules", path: "settings/modules", title: deskMessage(modulesMessages, "Modules"), visible: session => can(session, "settings"),
+      render: ({refreshSession}) => <ModulesScreen refreshSession={refreshSession}/>},
     {id: "reading", path: "settings/reading", title: deskMessage(workspaceMessages, "Reading settings"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <Reading onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => can(session, "discussion"),
+    {id: "discussion", module: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => can(session, "discussion"),
       render: ({setDirty, setBusy}) => <DiscussionSettings onDirty={setDirty} onBusy={setBusy}/>},
     {id: "search", path: "settings/search", title: deskMessage(searchMessages, "Search settings"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <SearchSettings onDirty={setDirty} onBusy={setBusy}/>},
@@ -41,9 +45,9 @@ export const settingsFeature = defineDeskFeature({
         languages={session.site_languages}/>},
     {id: "options", path: "settings/options", title: deskMessage(workspaceMessages, "Site options"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <SiteOptions onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "network", path: "network", title: deskMessage(workspaceMessages, "Network"), visible: session => Boolean(session.can_manage_network),
+    {id: "network", module: "network", path: "network", title: deskMessage(workspaceMessages, "Network"), visible: session => Boolean(session.can_manage_network),
       render: ({setDirty, setBusy}) => <Network onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "import", path: "tools/import", title: deskMessage(toolsMessages, "Import"), visible: session => can(session, "settings"),
+    {id: "import", module: "import", path: "tools/import", title: deskMessage(toolsMessages, "Import"), visible: session => can(session, "settings"),
       render: ({setBusy}) => <ImportScreen onBusy={setBusy}/>},
     {id: "export", path: "tools/export", title: deskMessage(toolsMessages, "Export"), visible: session => can(session, "settings"),
       render: ({session, types}) => <ExportScreen types={types} canEdit={can(session, "content")}/>},
@@ -51,7 +55,7 @@ export const settingsFeature = defineDeskFeature({
       keepsArticle: true,
       render: ({location, articles, setBusy}) => <RedirectsScreen view={location.query.get("view") === "prefix" ? "prefix" : "article"}
         onOpenArticle={id => articles.open(id)} onBusy={setBusy}/>},
-    {id: "not-found", path: "tools/404", title: deskMessage(workspaceMessages, "404 report"), visible: session => can(session, "seo"),
+    {id: "not-found", module: "analytics", path: "tools/404", title: deskMessage(workspaceMessages, "404 report"), visible: session => can(session, "seo"),
       keepsArticle: true,
       render: ({session, articles}) => <NotFoundReport canRedirect={can(session, "seo")} onChoose={(id, path) => articles.open(id, {redirectPath: path})}/>},
     {id: "backups", path: "tools/backups", title: deskMessage(toolsMessages, "Backups"), visible: session => can(session, "settings"),
@@ -64,6 +68,7 @@ export const settingsFeature = defineDeskFeature({
   ],
   menu: [
     {section: "settings", screen: "general", order: 5},
+    {section: "settings", screen: "modules", order: 6},
     {section: "settings", screen: "writing", order: 8},
     {section: "settings", screen: "reading", order: 10},
     {section: "settings", screen: "discussion", order: 15},

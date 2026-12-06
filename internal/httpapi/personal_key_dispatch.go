@@ -9,6 +9,7 @@ import (
 	"github.com/RCooLeR/kit/webauth"
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/machineops"
 	"pressprout/internal/storage"
 )
@@ -139,8 +140,13 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	}
 	// Keep the existing scoped editorial bearer protocol separate. Its parser
 	// rejects the new credential; it never falls back to a Desk cookie.
-	if a.externalEditorial && isExternalEditorialBearerPath(r.URL.Path) {
+	if isExternalEditorialBearerPath(r.URL.Path) {
 		return false
+	}
+	// Integration keys are the api-keys module.
+	if !a.store.ModuleOn(r.Context(), builtinmodules.APIKeys) {
+		moduleDisabled(w, builtinmodules.APIKeys)
+		return true
 	}
 	if r.Method == http.MethodHead {
 		w = editorialHeadWriter{w}

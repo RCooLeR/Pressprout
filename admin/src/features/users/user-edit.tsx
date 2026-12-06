@@ -5,6 +5,7 @@ import {APIError, errorText} from "../../api";
 import type {Session} from "../../api";
 import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import {moduleOn} from "../../desk/modules";
 import {deskHref} from "../../desk/router";
 import {UserFields} from "../../site-options";
 import {integrationKeyMessages} from "../integration-keys/messages";
@@ -192,7 +193,7 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
       </section>}
       <UserFields userID={user.user_id} username={user.username} disabled={saving}
         onDirty={setFieldsDirty} onBusy={setFieldsBusy} onDenied={deny}/>
-      <a href={deskHref(self ? "integration-keys" : `user-integration-keys/${user.user_id}`)}>{keys("Integration keys")}</a>
+      {moduleOn(session, "api-keys") && <a href={deskHref(self ? "integration-keys" : `user-integration-keys/${user.user_id}`)}>{keys("Integration keys")}</a>}
       <GrantHistory key={user.user_id} user={user} roleLabel={roleLabel} deny={deny}/>
       <AccountActivity key={"activity-" + user.user_id} title={ti("Account activity")} filter={{user: user.user_id}} revision={activityRevision} deny={deny}/>
     </>}

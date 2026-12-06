@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/rendering"
 	"pressprout/internal/seo"
 	"pressprout/internal/storage"
@@ -76,7 +77,7 @@ func (h *publicHandler) servePostsPage(w http.ResponseWriter, r *http.Request, p
 		publicError(w, r, http.StatusServiceUnavailable)
 		return
 	}
-	page := rendering.ArchivePage{
+	page := rendering.ArchivePage{Modules: builtinmodules.FromContext(r.Context()),
 		Locale: result.Page.Locale, Title: result.Page.Title, CanonicalURL: canonical.String(),
 		SEOTitle: result.SEO.Title, Description: result.SEO.Description,
 		SiteTitle: result.SiteTitle, Tagline: result.Tagline, SiteURL: siteURL(h.origin),

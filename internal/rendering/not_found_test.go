@@ -5,6 +5,8 @@ import (
 	"io"
 	"strings"
 	"testing"
+
+	"pressprout/internal/builtinmodules"
 )
 
 func TestNotFoundTemplateSelection(t *testing.T) {
@@ -38,7 +40,7 @@ func TestNotFoundTemplateSelection(t *testing.T) {
 				t.Errorf("unexpected template source %q", source)
 			}
 			var html bytes.Buffer
-			if err := r.RenderNotFound(&html, "uk-UA"); err != nil || !strings.Contains(html.String(), tt.marker) {
+			if err := r.RenderNotFound(&html, "uk-UA", builtinmodules.Set{}); err != nil || !strings.Contains(html.String(), tt.marker) {
 				t.Fatalf("rendered %s, want %q: %v", &html, tt.marker, err)
 			}
 			if tt.filename == builtin && !strings.Contains(html.String(), `lang="uk-UA"`) {
@@ -57,7 +59,7 @@ func TestNotFoundModelAndValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	var html bytes.Buffer
-	if err := r.RenderNotFound(&html, `"><script>`); err != nil || html.String() != "en|Page not found|" {
+	if err := r.RenderNotFound(&html, `"><script>`, builtinmodules.Set{}); err != nil || html.String() != "en|Page not found|" {
 		t.Fatalf("invalid locale was not sanitized: %q, %v", &html, err)
 	}
 	html.Reset()
@@ -71,7 +73,7 @@ func TestNotFoundModelAndValidation(t *testing.T) {
 	if _, err := LoadEntries(map[string]string{"404.html": `{{if eq .Locale "uk"}}{{.NotFound.RawPath}}{{end}}`}, nil); err == nil || !strings.Contains(err.Error(), "404.html") {
 		t.Fatalf("expected validation failure for unknown field, got %v", err)
 	}
-	if err := r.RenderNotFound(io.Discard, "en"); err != nil {
+	if err := r.RenderNotFound(io.Discard, "en", builtinmodules.Set{}); err != nil {
 		t.Fatal(err)
 	}
 }

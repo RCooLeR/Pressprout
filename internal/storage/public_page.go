@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 )
 
@@ -36,8 +37,8 @@ type PublicPage struct {
 	SiteSection *content.SiteSectionView
 	// Section is the gate's resolved placement.
 	Section SiteSectionPlacement
-	// SiteSections reports that site sections are turned on.
-	SiteSections bool
+	// Modules are the built-in modules that are on (the gate's).
+	Modules builtinmodules.Set
 }
 
 // LookupPublicPage reads the selected revision and its eligible language
