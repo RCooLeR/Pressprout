@@ -2,7 +2,6 @@ package storage
 
 import (
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"sync/atomic"
 	"testing"
@@ -108,7 +107,7 @@ func TestEditorialReviewOperationsAuthorityContract(t *testing.T) {
 	must(err)
 	_, err = s.SaveAccountNotifications(ctx, contractSite, actor.ActorID, 0, AccountNotifications{Email: "reviewer@example.test", Locale: "en"})
 	must(err)
-	connector, err := s.db.Driver().(driver.DriverContext).OpenConnector(dsn)
+	connector, err := openConnector(s.engine, dsn, false)
 	must(err)
 	var commits atomic.Int32
 	db := sql.OpenDB(navigationAckConnector{Connector: connector, commits: &commits})

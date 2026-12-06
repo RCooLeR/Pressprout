@@ -219,7 +219,7 @@ func (t taxonomyDeleteAckTx) Commit() error {
 func TestTaxonomyDeleteUnknownCommit(t *testing.T) {
 	ctx, s, engine, dsn := contractStore(t, false)
 	owner, term, articles := taxonomyDeleteFixture(t, s)
-	connector, err := s.db.Driver().(driver.DriverContext).OpenConnector(dsn)
+	connector, err := openConnector(s.engine, dsn, false)
 	if err != nil {
 		t.Fatal(err)
 	}

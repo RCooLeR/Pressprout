@@ -4,6 +4,7 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	"errors"
 	"fmt"
 	"strconv"
@@ -141,10 +142,23 @@ func connectionError(ctx context.Context) error {
 }
 
 func openPool(engine Engine, dsn string, migration bool) (*sql.DB, error) {
+	connector, err := openConnector(engine, dsn, migration)
+	if err != nil {
+		return nil, err
+	}
+	db := sql.OpenDB(connector)
+	db.SetMaxOpenConns(16)
+	db.SetMaxIdleConns(8)
+	db.SetConnMaxLifetime(30 * time.Minute)
+	return db, nil
+}
+
+// openConnector applies the session settings every connection needs: UTC, UTF-8 and, for the
+// MySQL family, parsed DATETIME values.
+func openConnector(engine Engine, dsn string, migration bool) (driver.Connector, error) {
 	if dsn == "" {
 		return nil, fmt.Errorf("%w: empty database connection string", ErrInvalid)
 	}
-	var db *sql.DB
 	switch engine {
 	case PostgreSQL:
 		cfg, err := pgx.ParseConfig(dsn)
@@ -153,7 +167,7 @@ func openPool(engine Engine, dsn string, migration bool) (*sql.DB, error) {
 		}
 		cfg.RuntimeParams["timezone"] = "UTC"
 		cfg.RuntimeParams["client_encoding"] = "UTF8"
-		db = stdlib.OpenDB(*cfg)
+		return stdlib.GetConnector(*cfg), nil
 	case MySQL, MariaDB:
 		cfg, err := mysql.ParseDSN(dsn)
 		if err != nil || cfg.DBName == "" {
@@ -170,14 +184,10 @@ func openPool(engine Engine, dsn string, migration bool) (*sql.DB, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%w: invalid MySQL-family configuration", ErrInvalid)
 		}
-		db = sql.OpenDB(conn)
+		return conn, nil
 	default:
 		return nil, fmt.Errorf("%w: database engine must be postgres, mysql or mariadb", ErrInvalid)
 	}
-	db.SetMaxOpenConns(16)
-	db.SetMaxIdleConns(8)
-	db.SetConnMaxLifetime(30 * time.Minute)
-	return db, nil
 }
 
 // bind translates placeholders in application-owned SQL. Queries using this

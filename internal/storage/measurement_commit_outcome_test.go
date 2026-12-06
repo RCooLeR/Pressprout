@@ -2,7 +2,6 @@ package storage
 
 import (
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"sync/atomic"
 	"testing"
@@ -12,7 +11,7 @@ func TestMeasurementUnknownCommitContract(t *testing.T) {
 	ctx, s, engine, dsn := contractStore(t, false)
 	owner := analyticsOperationSession(t, s, contractSite, "measurement-ack-admin", UserGrant{Role: "admin"}, true)
 	var err error
-	connector, err := s.db.Driver().(driver.DriverContext).OpenConnector(dsn)
+	connector, err := openConnector(s.engine, dsn, false)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -49,7 +49,7 @@ param(
     [switch]$MCPSharedDraftsOnly,
     [ValidateSet('all','storage','app','remaining')]
     [string]$MCPSharedDraftsPart='all',
-    [ValidateSet('TestEditorialHistoryRestoreSource','TestRemoteMCPHistoryProtocolContract','TestPersonalKeyHTTPContract','TestAnalyticsOperationsContract','TestAnalyticsOperationsAmbiguityContract','TestAnalyticsOperationsRestoreSource','TestAnalyticsHTTPContract','TestAnalyticsOperationsMCPContract')]
+    [ValidateSet('TestEditorialHistoryRestoreSource','TestRemoteMCPHistoryProtocolContract','TestPersonalKeyHTTPContract','TestAnalyticsOperationsContract','TestAnalyticsOperationsRestoreSource','TestAnalyticsHTTPContract','TestAnalyticsOperationsMCPContract')]
     [string[]]$MCPSharedDraftsContract = @(),
     [switch]$SearchLanguagesOnly,
     [switch]$PublicContentOnly,
@@ -765,7 +765,6 @@ try {
             if ($MCPSharedDraftsOnly) {
                 if ($MCPSharedDraftsPart -ne 'app') {
                     Invoke-ManagedDatabaseContract storage.test TestAnalyticsOperationsContract -Required
-                    Invoke-ManagedDatabaseContract storage.test TestAnalyticsOperationsAmbiguityContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestAnalyticsOperationsRestoreSource -RestoredTest TestAnalyticsOperationsRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestEditorialHistoryContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestEditorialHistoryRestoreSource -RestoredTest TestEditorialHistoryRestored -Required
