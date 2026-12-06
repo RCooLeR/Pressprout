@@ -1,4 +1,5 @@
 import {useContext, useEffect, useId, useMemo, useState} from "react";
+import {PresenceFieldset} from "./features/editor/presence/presence-ui";
 import {parseJSON, writeJSON} from "./api";
 import type {Field, FieldPredicate, Session} from "./api";
 import {ArticleDeskContext} from "./features/content/article-desk";
@@ -631,7 +632,8 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
         };
         const focusID = focusAnchor && scope.field === root && f.one_layout && v.row_id
           ? `${focusAnchor}-${f.id.toLowerCase()}-${v.row_id.toLowerCase()}` : undefined;
-        return <fieldset key={v.value_id} className="ps-field" id={focusID} tabIndex={focusID ? -1 : undefined}>
+        return <PresenceFieldset key={v.value_id} path={v.state === "container" ? undefined : `value:${v.value_id.toLowerCase()}`}
+          className="ps-field" id={focusID} tabIndex={focusID ? -1 : undefined}>
           {v.state==="container" ? <><legend>{selectedLayoutOnly ? label : fillFieldMessage(t("{label} · Row {number}"), {label, number:String(index + 1)})}</legend>{renderFields({field:f.id, instance:v.value_id, outer:scope, public:publicField}, f.one_layout)}</>
             : <>{f.kind === "text" && f.text_editor === "html_source" && <legend>{label}</legend>}{scalar(f, v, fieldDisabled)}</>}
           {hideChoice && <p className="ps-muted">{fillFieldMessage(t("{label} layout is hidden by field conditions."), {label:chosen.label || chosen.key})}</p>}
@@ -642,7 +644,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
             {(f.kind === "container" ? f.one_layout || v.state === "null" || populated > minimum : !f.required) &&
               <button type="button" onClick={()=>remove(v.value_id)}>{t(f.kind === "container" ? "Remove row" : "Remove value")}</button>}
           </div>}
-        </fieldset>;
+        </PresenceFieldset>;
       })}
       {!fieldDisabled && !selectedLayoutOnly && !f.one_layout && (f.min_rows ?? 0) > populated &&
         <p className="ps-muted">{fillFieldMessage(t("{label} needs at least {count}."), {label, count:fieldCount(deskLocale, f.min_rows ?? 0, "row", true)})}</p>}

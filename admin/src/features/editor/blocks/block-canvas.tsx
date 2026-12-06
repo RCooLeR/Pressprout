@@ -1,4 +1,5 @@
 import {useEffect, useLayoutEffect, useRef, useState} from "react";
+import {PresenceScope} from "../presence/presence-ui";
 import type {DragEvent, KeyboardEvent, ReactNode} from "react";
 import {createPortal} from "react-dom";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
@@ -401,7 +402,7 @@ export function BlockCanvas({blocks, disabled, selected, onSelect, onMove, onMov
             onCreatePattern={onCreatePattern && (() => onCreatePattern(block.id))}
             onDragStart={event => startDrag(block.id, event)} onDragEnd={() => setDrag(undefined)}/>}
           {panel(block.id)}
-          <div className="ps-block-content">{block.content}</div>
+          <PresenceScope path={`block:${block.id}`}><div className="ps-block-content">{block.content}</div></PresenceScope>
           {slashOpen && <div className="ps-slash-menu">
             {slashItems.length ? <ul id={slashID} role="listbox" aria-label={t("Insert a block")}>
               {slashItems.map((item, position) => <li key={item.key} id={`${slashID}-${position}`} role="option" aria-selected={position === slashActiveIndex}

@@ -314,7 +314,7 @@ export function ArticleReviews(props: {article: Article; session: Session; block
   const [expanded, setExpanded] = useState(props.initiallyOpen);
   return <details className="ps-article-reviews" open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
     <summary>{t("Editorial review")}</summary>
-    {expanded && <ReviewHistory key={props.article.content_id + "/" + props.article.draft_revision} {...props} />}
+    {expanded && <ReviewHistory key={props.article.content_id} {...props} />}
   </details>;
 }
 
@@ -322,6 +322,16 @@ function ReviewHistory({article, session, blocked, onStale}: {article: Article; 
   const t = useMessages(messages);
   const history = useReviewPages<Review>(`/content/${article.content_id}/reviews`);
   const [notice, setNotice] = useState("");
+  // A new draft revision, saved here or by another editor, refreshes the history in place, so
+  // revisions a reviewer has open stay open.
+  const revision = String(article.draft_revision);
+  const shown = useRef(revision);
+  useEffect(() => {
+    if (shown.current === revision) return;
+    shown.current = revision;
+    setNotice("");
+    void history.load();
+  }, [revision]);
   const current = history.items.find(review => String(review.revision) === String(article.draft_revision));
   return <div className="ps-review-history">
     {notice && <p role="status">{t(notice as keyof typeof messages)}</p>}

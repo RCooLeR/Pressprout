@@ -12351,6 +12351,118 @@
         }
       }
     },
+    "/content/{id}/live": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+      "get": {
+        "operationId": "streamEditingPresence",
+        "x-pressprout-operation": {"version":1,"domain":"content","credential":"cookie_session","scope":"article","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "summary": "Stream who is editing an article and each saved revision",
+        "description": "Server-sent events for one article, for a Desk session that can read its drafts. `presence` carries the complete list of editor tabs, integration keys and agents present, the places they hold and whether the site enforces exclusive editing; `saved` a new draft revision with its version and actor; `changed` a new version without a new draft revision (publication, redirects); `closed` that the session, its grant, the language or the article no longer allows the stream. Presence never carries field values: a place is `title`, `slug`, `article`, `block:<block ID>` or `value:<field occurrence ID>`. The server reads presence by polling, checks the session again at least every 10 seconds before releasing a change, sends a comment every 15 seconds and ends the stream after 20 minutes; browsers reconnect.",
+        "responses": {
+          "200": {"description":"Event stream","content":{"text/event-stream":{"schema":{"type":"string"},"examples":{"presence":{"value":"event: presence\ndata: {\"exclusive\":false,\"editors\":[{\"presence_id\":\"0193c1aa-0000-7000-8000-000000000001\",\"actor_id\":\"0193c1aa-0000-7000-8000-000000000002\",\"name\":\"olena\",\"kind\":\"desk\",\"focus\":\"block:intro\"}],\"locks\":[{\"path\":\"block:intro\",\"presence_id\":\"0193c1aa-0000-7000-8000-000000000001\",\"actor_id\":\"0193c1aa-0000-7000-8000-000000000002\"}]}\n\n"},"saved":{"value":"event: saved\ndata: {\"revision\":14,\"version\":22,\"actor\":{\"actor_id\":\"0193c1aa-0000-7000-8000-000000000002\",\"name\":\"olena\",\"kind\":\"key\",\"client\":\"Newsroom bot\"}}\n\n"}}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/content/{id}/presence": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+      "post": {
+        "operationId": "joinEditingPresence",
+        "x-pressprout-operation": {"version":1,"domain":"content","credential":"cookie_session","scope":"article","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "summary": "Join an article's editing presence",
+        "description": "Adds this Desk tab for an account that can read the article's drafts. The presence belongs to the session that joined. Renew it every `heartbeat_seconds`; it ends after `lease_seconds` without a heartbeat. A session keeps at most eight tabs per article.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "responses": {
+          "201": {"description":"Joined","content":{"application/json":{"schema":{"type":"object","required":["presence_id","heartbeat_seconds","lease_seconds","lock_seconds"],"properties":{
+            "presence_id":{"type":"string","format":"uuid"},"heartbeat_seconds":{"type":"integer"},"lease_seconds":{"type":"integer"},"lock_seconds":{"type":"integer"}}}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/content/{id}/presence/{presence}": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},
+        {"name":"presence","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+      "put": {
+        "operationId": "renewEditingPresence",
+        "x-pressprout-operation": {"version":1,"domain":"content","credential":"cookie_session","scope":"article","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "summary": "Renew this tab's presence and say where it is",
+        "description": "`focus` is the place the editor is in, or null. An ended or foreign presence returns 404 `presence-expired`; join again.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"focus":{"oneOf":[{"$ref":"#/components/schemas/EditingPath"},{"type":"null"}]}}}}}},
+        "responses": {
+          "200": {"description":"Renewed","content":{"application/json":{"schema":{"type":"object","required":["expires_at"],"properties":{"expires_at":{"type":"string","format":"date-time"}}}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "leaveEditingPresence",
+        "x-pressprout-operation": {"version":1,"domain":"content","credential":"cookie_session","scope":"article","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "summary": "Leave an article's editing presence",
+        "description": "Removes this tab's presence and releases the places it held. Leaving twice changes nothing.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "responses": {
+          "204": {"description":"Left"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/content/{id}/presence/{presence}/locks/{path}": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},
+        {"name":"presence","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},
+        {"name":"path","in":"path","required":true,"schema":{"$ref":"#/components/schemas/EditingPath"}}],
+      "put": {
+        "operationId": "takeEditingLock",
+        "x-pressprout-operation": {"version":1,"domain":"content","credential":"cookie_session","scope":"article","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "summary": "Hold or renew a place in the article",
+        "description": "Needs the content or SEO capability in the article's language. The hold lasts `lock_seconds` after each renewal; the Desk renews it while the editor types. A tab holds one place besides `article`: taking another releases the previous one. A place another live tab holds returns 409 `lock-held` with the holder, unless `take_over` is true; the previous holder then sees `taken_from` in the stream. Soft holds are advisory. When the site enforces exclusive editing, a live `article` hold makes the server refuse new draft revisions by other accounts with 423 `editing-locked`.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":false,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"take_over":{"type":"boolean","default":false}}}}}},
+        "responses": {
+          "200": {"description":"Held","content":{"application/json":{"schema":{"type":"object","required":["path","presence_id","expires_at"],"properties":{
+            "path":{"$ref":"#/components/schemas/EditingPath"},"presence_id":{"type":"string","format":"uuid"},"taken_from":{"type":["string","null"],"format":"uuid"},"expires_at":{"type":"string","format":"date-time"}}}}}},
+          "409": {"description":"Another editor holds the place","content":{"application/problem+json":{"schema":{"type":"object","required":["type","status","title","holder"],"properties":{
+            "type":{"type":"string"},"status":{"type":"integer"},"title":{"type":"string"},"holder":{"type":"object","properties":{
+              "presence_id":{"type":"string","format":"uuid"},"actor_id":{"type":"string","format":"uuid"},"name":{"type":"string"},"kind":{"type":"string","enum":["desk","key","agent"]},"focus":{"type":"string"}}}}}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "releaseEditingLock",
+        "x-pressprout-operation": {"version":1,"domain":"content","credential":"cookie_session","scope":"article","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "summary": "Release a place this tab holds",
+        "description": "Releasing a place the tab does not hold changes nothing.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "responses": {
+          "204": {"description":"Released"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/site/editing": {
+      "get": {
+        "operationId": "getEditingSettings",
+        "x-pressprout-operation": {"version":1,"domain":"settings","credential":"cookie_session","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "summary": "Read whether the site enforces exclusive editing",
+        "description": "Any account that can read drafts or change settings may read it. Version 0 is the default (off) before the first save.",
+        "responses": {
+          "200": {"description":"Editing settings","headers":{"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EditingSettings"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "setEditingSettings",
+        "x-pressprout-operation": {"version":1,"domain":"settings","credential":"cookie_session","scope":"site","interaction":"business","effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "summary": "Turn exclusive editing on or off",
+        "description": "Needs the settings capability. While exclusive editing is on, the first Desk editor of an article holds it; the server refuses new draft revisions by other accounts (Desk, REST, integration keys, MCP, restores) with 423 `editing-locked` until that editor leaves or someone takes over. The holder's own sessions, keys and agents can still save. A stale If-Match returns 412 with the current ETag.",
+        "parameters": [{"$ref":"#/components/parameters/origin"},
+          {"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Strong quoted settings version, quoted zero before the first save."}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["exclusive_editing"],"additionalProperties":false,"properties":{"exclusive_editing":{"type":"boolean"}}}}}},
+        "responses": {
+          "200": {"description":"Saved editing settings","headers":{"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EditingSettings"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/session/preferences/editor": {
       "get": {
         "operationId": "getEditorPreferences",
@@ -17864,6 +17976,8 @@
           }
         }
       },
+      "EditingPath": {"type":"string","maxLength":80,"pattern":"^(?:title|slug|article|block:[A-Za-z0-9_-]{1,64}|value:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$","description":"A place in a draft, never its value: the title, the slug, the whole article (exclusive editing), a native block by its ID or a custom field occurrence by its ID."},
+      "EditingSettings": {"type":"object","required":["version","exclusive_editing"],"properties":{"version":{"type":"integer","minimum":0},"exclusive_editing":{"type":"boolean"}}},
       "EditorPreferencesStatus": {
         "type": "object",
         "required": ["version", "preferences"],

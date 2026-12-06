@@ -318,6 +318,22 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 		if err != nil {
 			return err
 		}
+		// Editors with the article open see the key or agent that saved it.
+		switch {
+		case key.id != uuid.Nil:
+			var name string
+			if err = tx.QueryRowContext(ctx, s.bind("SELECT name FROM site_api_keys WHERE site_id=? AND key_id=?"), s.id(a.SiteID), s.id(key.id)).Scan(&name); err != nil {
+				return err
+			}
+			err = s.recordEditingSave(ctx, tx, a.SiteID, change.ContentID, actor, EditingKey, key.id, name, snap.Revision)
+		case oauth.agent.id != uuid.Nil:
+			err = s.recordEditingSave(ctx, tx, a.SiteID, change.ContentID, actor, EditingAgent, oauth.agent.id, oauth.agent.client, snap.Revision)
+		case oauth.grant.id != uuid.Nil:
+			err = s.recordEditingSave(ctx, tx, a.SiteID, change.ContentID, actor, EditingAgent, oauth.grant.id, oauth.grant.client, snap.Revision)
+		}
+		if err != nil {
+			return err
+		}
 		if oauth.grant.id != uuid.Nil {
 			oauth, err = s.advanceRemoteMCPEditorial(ctx, tx, a, oauth, snap)
 			if err != nil {

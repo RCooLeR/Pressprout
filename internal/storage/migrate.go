@@ -21,7 +21,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 330
+const coreSchemaVersion = 333
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -170,6 +170,7 @@ var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 	"-- require_empty_agent_refresh_tokens": {"agent_refresh_tokens WRITE", "agent_refresh_tokens", "retained agent connections require a verified pre-update backup"},
 	"-- require_empty_agent_requests":       {"agent_requests WRITE", "agent_requests", "retained agent requests require a verified pre-update backup"},
 	"-- require_no_agent_revisions":         {"article_revisions WRITE", "article_revisions WHERE agent_name IS NOT NULL", "retained agent attribution requires a verified pre-update backup"},
+	"-- require_no_exclusive_editing":       {"editing_settings WRITE", "editing_settings WHERE exclusive_editing", "retained exclusive editing settings require a verified pre-update backup"},
 }
 
 func (d mysqlMigrationDriver) Run(reader io.Reader) error {

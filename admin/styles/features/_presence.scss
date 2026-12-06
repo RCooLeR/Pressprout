@@ -1,0 +1,124 @@
+// Editing presence in the article editor: the avatar stack in the header, the marker around a
+// place another editor is in, and the hold bar with Take over. Each editor has one colour,
+// --ps-presence-color, dark enough for white initials in both themes.
+
+.ps-admin .ps-presence-avatars { display: inline-flex; align-items: center; }
+
+.ps-admin .ps-presence-stack {
+  display: inline-flex;
+  align-items: center;
+  padding: .1rem .25rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  &:hover { border-color: var(--ps-border); }
+  &:focus-visible { outline: 2px solid var(--ps-focus); outline-offset: 2px; }
+  .ps-presence-avatar + .ps-presence-avatar, .ps-presence-more { margin-inline-start: -.45rem; }
+}
+
+.ps-admin .ps-presence-avatar, .ps-admin .ps-presence-more {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.85rem;
+  block-size: 1.85rem;
+  border: 2px solid var(--ps-paper);
+  border-radius: 50%;
+  background: var(--ps-presence-color, var(--ps-muted));
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: .02em;
+}
+// Keys and agents read as tools, not people: a square with a dashed ring.
+.ps-admin .ps-presence-avatar[data-kind="key"], .ps-admin .ps-presence-avatar[data-kind="agent"] {
+  border-radius: .45rem;
+  outline: 1px dashed var(--ps-presence-color);
+  outline-offset: 1px;
+}
+.ps-admin .ps-presence-more { background: var(--ps-state); color: var(--ps-ink); }
+
+.ps-admin .ps-presence-popover { min-inline-size: 16rem; max-inline-size: 22rem; }
+.ps-admin .ps-presence-list {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  margin: 0;
+  padding: .25rem;
+  list-style: none;
+  li { display: flex; align-items: flex-start; gap: .6rem; }
+}
+.ps-admin .ps-presence-who { display: flex; flex-direction: column; min-inline-size: 0; }
+.ps-admin .ps-presence-name { font-weight: 600; overflow-wrap: anywhere; }
+.ps-admin .ps-presence-badge {
+  align-self: flex-start;
+  margin-block: .1rem;
+  padding: 0 .4rem;
+  border-radius: .25rem;
+  background: var(--ps-soft);
+  color: var(--ps-green-strong);
+  font-size: .72rem;
+  font-weight: 600;
+}
+.ps-admin .ps-presence-status { color: var(--ps-muted); font-size: .82rem; }
+
+// A place: without a marker the scope adds no box of its own.
+.ps-admin .ps-presence-scope { position: relative; }
+.ps-admin .ps-presence-scope:not(.has-presence) { display: contents; }
+.ps-admin .ps-presence-scope.has-presence, .ps-admin .ps-presence-place.has-presence {
+  border-inline-start: 3px solid var(--ps-presence-color);
+  padding-inline-start: .5rem;
+  margin-inline-start: -.65rem;
+}
+.ps-admin .ps-presence-body { min-inline-size: 0; }
+.ps-admin .ps-presence-scope:not(.has-presence) > .ps-presence-body { display: contents; }
+
+.ps-admin .ps-presence-chip {
+  position: absolute;
+  inset-block-start: -.7rem;
+  inset-inline-end: .25rem;
+  z-index: 2;
+  max-inline-size: 60%;
+  overflow: hidden;
+  padding: .05rem .45rem;
+  border-radius: .3rem;
+  background: var(--ps-presence-color);
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ps-admin .ps-presence-hold {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem .75rem;
+  margin-block-end: .35rem;
+  padding: .3rem .5rem;
+  border-radius: .3rem;
+  background: color-mix(in srgb, var(--ps-presence-color) 12%, var(--ps-paper));
+  color: var(--ps-ink);
+  font-size: .85rem;
+}
+.ps-admin .ps-presence-take {
+  padding: .1rem .55rem;
+  border: 1px solid var(--ps-presence-color);
+  border-radius: .3rem;
+  background: var(--ps-paper);
+  color: var(--ps-ink);
+  font-size: .82rem;
+  font-weight: 600;
+  &:focus-visible { outline: 2px solid var(--ps-focus); outline-offset: 2px; }
+}
+.ps-admin .ps-presence-scope.is-held > .ps-presence-body, .ps-admin .ps-presence-place.is-held { opacity: .72; }
+.ps-admin .ps-presence-anchor { position: relative; block-size: 0; }
+.ps-admin .ps-presence-anchor > .ps-presence-chip { inset-block-start: -.35rem; }
+
+.ps-admin .ps-presence-exclusive { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; p { margin: 0; } }
+.ps-admin .ps-presence-holding, .ps-admin .ps-presence-offline { margin: 0 0 .5rem; font-size: .85rem; }

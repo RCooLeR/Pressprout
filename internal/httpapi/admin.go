@@ -29,6 +29,7 @@ import (
 	"pressprout/internal/ipaccess"
 	"pressprout/internal/mail"
 	"pressprout/internal/modules"
+	"pressprout/internal/presence"
 	"pressprout/internal/preview"
 	"pressprout/internal/remotemcp"
 	"pressprout/internal/rendering"
@@ -50,6 +51,7 @@ type editorialMux interface {
 
 type API struct {
 	personalKeys         *personalKeyRequests
+	presence             *presence.Hub
 	crawlerReadinessInfo crawlerReadinessResponse
 	securityAdmin        http.Handler
 	ipAccess             *ipaccess.Guard
@@ -130,6 +132,9 @@ type Config struct {
 	SecurityEvents SecurityEventSink
 	// ImportJobs is the background WordPress import worker; nil disables desk import jobs.
 	ImportJobs *importjob.Runner
+	// DisableCollaboration turns off editing presence, holds, live merge and exclusive editing:
+	// their routes answer 404 and the desk edits as before, with the usual save conflict check.
+	DisableCollaboration bool
 	// DownloadGrantKey is the private key material (32 to 256 bytes) grant tokens
 	// derive from, as for the download grant command; empty disables issuing
 	// grants from the desk.
@@ -203,6 +208,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.registerFormSubmissions()
 	api.registerOverview()
 	api.registerBlockPatterns()
+	api.registerEditing(c.DisableCollaboration)
 	api.mux.HandleFunc("GET /api/v1/themes/releases", api.auth(api.themeReleases))
 	api.mux.HandleFunc("GET /api/v1/themes/releases/{id}/{version}", api.auth(api.themeReleaseDetails))
 	api.mux.HandleFunc("GET /api/v1/themes/releases/{id}/{version}/screenshot", api.auth(api.themeReleaseScreenshot))
@@ -544,6 +550,12 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			timeout = importRequestTimeout
 		}
 	}
+	if r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/live") {
+		// The live editing channel is a long stream that ends itself and reconnects.
+		if _, pattern := a.mux.Handler(r); pattern == liveRoute {
+			timeout = liveStreamDuration
+		}
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), timeout)
 	defer cancel()
 	a.mux.ServeHTTP(w, r.WithContext(ctx))
@@ -583,6 +595,8 @@ func failure(w http.ResponseWriter, err error) {
 		problem(w, 422, "syndication_signature", "The signed update does not match the trusted source.")
 	case errors.Is(err, storage.ErrSyndicationUnavailable):
 		problem(w, 404, "syndication_unavailable", "The source signing identity is unavailable.")
+	case errors.Is(err, storage.ErrEditingLocked):
+		problem(w, http.StatusLocked, "editing-locked", "Another editor is editing this article exclusively. Save again after they leave or take over in the desk.")
 	case errors.Is(err, storage.ErrConflict):
 		problem(w, 409, "conflict", "The requested change conflicts with the current state.")
 	case errors.Is(err, access.ErrAuthenticatorRequired):
@@ -726,6 +740,10 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 	}
 	if a.store.SiteSectionsEnabled() {
 		info["site_sections"] = true
+	}
+	if a.collaboration() && p.Allows(access.ReadDraft, p.Locale) {
+		// Article editors join presence and follow the live editing channel.
+		info["live_editing"] = true
 	}
 	if a.externalEditorial && p.Allows(access.Content, p.Locale) {
 		info["external_editorial"] = true

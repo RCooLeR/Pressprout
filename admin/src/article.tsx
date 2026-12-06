@@ -1,6 +1,7 @@
 import {useEffect, useId, useMemo, useRef, useState} from "react";
 import type {FormEvent} from "react";
-import {revealRow} from "@rcooler/react-admin";
+import {Notice, Snackbar, revealRow} from "@rcooler/react-admin";
+import type {SnackbarNotice} from "@rcooler/react-admin";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {articleMessages} from "./article-messages";
 import type {ArticleMessage} from "./article-messages";
@@ -61,6 +62,10 @@ import {PublishBox} from "./features/editor/publish-box";
 import {PostBoxColumn} from "./features/editor/ui/postbox-column";
 import type {ColumnBox} from "./features/editor/ui/postbox-column";
 import {suggestedArticlePath} from "./features/settings/permalinks";
+import {presenceMessages} from "./features/editor/presence/presence-messages";
+import {PresenceAvatars, PresenceContext, PresenceScope} from "./features/editor/presence/presence-ui";
+import {articlePath, useEditingPresence} from "./features/editor/presence/use-editing-presence";
+import type {PresenceEditor, SavedActor} from "./features/editor/presence/use-editing-presence";
 
 interface PreviewLink {id: string; url: string; expires_at: string;}
 interface PreviewTheme {id: string; version: string;}
@@ -328,7 +333,17 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const recovery = useDraftRecovery(account, scope, recoverySnapshot);
   const moduleFields = useModuleFields(can(session, "content") ? selectedTypeID : "");
   const [pendingRecovery, setPendingRecovery] = useState<{copy: RecoveryCopy; version: string; revision: string; conflicts: RecoveryConflict[]}>();
-  const locked = busy || !!conflict || !!pendingRecovery;
+  // Who else has the article open, the places they hold, and every saved revision to merge.
+  const pt = useMessages(presenceMessages);
+  const editorRoot = useRef<HTMLElement>(null);
+  const liveSyncRef = useRef<(actor?: SavedActor) => Promise<void>>(async () => undefined);
+  const liveTakenRef = useRef<(path: string, by?: PresenceEditor) => void>(() => undefined);
+  const [liveNotice, setLiveNotice] = useState<SnackbarNotice | null>(null);
+  const [conflictActor, setConflictActor] = useState("");
+  const live = useEditingPresence({contentID: session.live_editing ? article?.content_id : undefined, userID: session.user_id, canLock: can(session, "content") || can(session, "seo"),
+    root: editorRoot, onSaved: event => void liveSyncRef.current(event.actor), onChanged: () => void liveSyncRef.current(),
+    onTaken: (path, by) => liveTakenRef.current(path, by)});
+  const locked = busy || !!conflict || !!pendingRecovery || !!live.exclusiveHolder;
   const saveBlocked = locked || stagingProposal || pendingBodySource;
   const publishBlocked = saveBlocked || dirty;
   const referenceScope = JSON.stringify([selectedTypeID, article?.content_id, translationSource?.content_id,
@@ -415,6 +430,76 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     setOverrideEdits(merged.overrides); setOverlaps([]);
     setConflict(null); setProblem(undefined); setMessage({text: "Current version loaded. Review your edits before saving again."});
   };
+  const savedName = (actor: SavedActor) => actor.kind === "key" ? pt("Integration key “{client}” of {name}", {client: actor.client ?? "", name: actor.name})
+    : actor.kind === "agent" ? pt("{client}, on behalf of {name}", {client: actor.client ?? "", name: actor.name}) : actor.name;
+  const placeLabel = (path: string) => {
+    if (path === "title") return pt("the title");
+    if (path === "slug") return pt("the slug");
+    if (path === articlePath) return pt("the whole article");
+    if (path.startsWith("block:")) {
+      const blocks = Array.from(editorRoot.current?.querySelectorAll<HTMLElement>(".ps-block[data-block-id]") ?? []);
+      const at = blocks.findIndex(block => block.dataset.blockId === path.slice("block:".length));
+      return at < 0 ? pt("a block") : pt("block {number}", {number: String(at + 1)});
+    }
+    return pt("a custom field");
+  };
+  // A revision saved elsewhere merges into this draft with the "Keep my edits" merge: an editor
+  // without edits sees it at once, separate places merge silently, overlaps open the chooser.
+  const pendingLive = useRef<SavedActor | null | undefined>(undefined);
+  const liveSync = async (actor?: SavedActor) => {
+    if (!article) return;
+    if (busy || pendingRecovery) {
+      pendingLive.current = actor ?? pendingLive.current ?? null;
+      return;
+    }
+    let latest: Article;
+    try { latest = await api<Article>(`/content/${article.content_id}`); }
+    catch { return; }
+    if (String(latest.version) === String(article.version) || latest.content_id !== article.content_id) return;
+    if (conflict) {
+      setConflict(latest);
+      setOverlaps([]);
+      return;
+    }
+    const who = actor ? savedName(actor) : "";
+    const revision = String(latest.draft_revision);
+    // Publication, redirects or a password changed without a new revision: the next write
+    // meets the usual version check, so open forms there are reviewed, not overwritten.
+    if (String(latest.draft_revision) === String(article.draft_revision)) return;
+    if (pendingBodySource || stagingProposal) {
+      setConflictActor(who);
+      setConflict(latest);
+      return;
+    }
+    if (!dirty) {
+      accept(latest, true, true);
+      if (who) setLiveNotice({id: Date.now(), message: pt("{name} saved revision {revision}. The editor shows it.", {name: who, revision})});
+      return;
+    }
+    const rebased = draftFromArticle(latest, preferredLocale);
+    const merged = mergeDraftEdits(baseline, rebased, draftEdits, article.module_overrides, latest.module_overrides, overrideEdits);
+    if (merged.conflicts.length) {
+      setConflictActor(who);
+      setConflict(latest);
+      setOverlaps(merged.conflicts);
+      return;
+    }
+    if (path === (article.path ?? "")) setPath(latest.path ?? "");
+    if (visibility === (article.visibility ?? "public")) setVisibility(latest.visibility ?? "public");
+    setDraft({...rebased, ...merged.edits}); setArticle(latest); onSaved(latest);
+    setOverrideEdits(merged.overrides);
+    if (who) setLiveNotice({id: Date.now(), message: pt("{name} saved revision {revision}. Their changes are merged into your draft.", {name: who, revision})});
+  };
+  liveSyncRef.current = liveSync;
+  liveTakenRef.current = (place, by) => setLiveNotice({id: Date.now(), message: pt("{name} took over {place}. Your edits there are still in your draft.",
+    {name: by?.name ?? "", place: placeLabel(place)})});
+  useEffect(() => {
+    if (busy || pendingRecovery || pendingLive.current === undefined) return;
+    const actor = pendingLive.current;
+    pendingLive.current = undefined;
+    void liveSyncRef.current(actor ?? undefined);
+  }, [busy, pendingRecovery]);
+  useEffect(() => { if (!conflict) setConflictActor(""); }, [conflict]);
   const perform = async (request: () => Promise<Article>, success: ArticleMessage, reload: boolean, preservePublication = reload, revision?: string) => {
     setBusy(true); setProblem(undefined); setMessage(undefined);
     try {
@@ -736,7 +821,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         onChange={event => set("values", event.target.value)} disabled={!can(session, "content") || locked} />
     </>},
   ];
-  return <section className="ps-article-editor" aria-labelledby="article-heading">
+  return <PresenceContext.Provider value={article && session.live_editing ? {presence: live, userID: session.user_id, placeLabel} : null}>
+  <section ref={editorRoot} className="ps-article-editor" aria-labelledby="article-heading">
     <div className="ps-editor-meta">
       <EditorScreenOptions boxes={[...sideBoxes, ...fieldBoxes.filter(box => box.position !== "side"), ...advancedBoxes]} state={boxes}/>
     </div>
@@ -746,6 +832,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         {article && onNew && <button type="button" onClick={onNew} disabled={locked}>{t("New article")}</button>}
       </div>
       <div className="ps-editor-quick-links">
+        <PresenceAvatars/>
         {onBrowse && <button type="button" className="ps-quiet ps-editor-browse" onClick={onBrowse}>{t("All articles")}</button>}
         <a className="ps-publish-shortcut" href="#publication-box" onClick={event => {
           event.preventDefault();
@@ -768,7 +855,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       onApply={serverFields => void recoverDraft(pendingRecovery.copy, {version:pendingRecovery.version, serverFields})}/>}
     {dirty && recovery.unavailable && <p className="ps-notice" role="status">{t("Draft recovery storage is unavailable for these edits.")}</p>}
     {conflict && <section className="ps-notice" aria-labelledby="article-conflict">
-      <h2 id="article-conflict">{t("A newer version is available")}</h2>
+      <h2 id="article-conflict">{conflictActor ? pt("{name} saved revision {revision} while you were editing", {name: conflictActor, revision: String(conflict.draft_revision)})
+        : t("A newer version is available")}</h2>
+      {conflictActor && overlaps.length > 0 && <p>{pt("Choose a value where you both changed the same place, then save.")}</p>}
       <p>{authoredTitle(t("The server has draft revision {revision} of “{title}”. Your draft and publication inputs are still here.")
         .replace("{revision}", String(conflict.draft_revision)), conflict)}</p>
       {overlaps.length > 0 ? <RecoveryConflicts key={String(conflict.version)} concurrent conflicts={overlaps}
@@ -777,6 +866,13 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         <button type="button" onClick={() => { recovery.clearSaved(); accept(conflict, true); setConflict(null); setProblem(undefined); setMessage({text: "Latest revision loaded."}); }}>{t("Use latest revision")}</button>
       </div>}
     </section>}
+    {live.exclusiveHolder && <Notice tone="warning" className="ps-presence-exclusive">
+      <p>{pt("{name} is editing this article. Editing is paused until they leave or you take over.", {name: live.exclusiveHolder.name})}</p>
+      <button type="button" className="rc-button" onClick={() => void live.takeOver(articlePath)}>{pt("Take over")}</button>
+    </Notice>}
+    {live.holdsArticle && <p className="ps-muted ps-presence-holding" role="status">{pt("You are editing this article. Others can read it until you leave.")}</p>}
+    {article && session.live_editing && !live.available && <p className="ps-muted ps-presence-offline">{pt("Live updates are unavailable. Saving still checks for newer revisions.")}</p>}
+    <Snackbar notice={liveNotice} onDismiss={() => setLiveNotice(null)} dismissLabel={pt("Dismiss")}/>
     <div className="ps-editor-layout">
       <div className="ps-editor-main">
       <form id="article-draft-form" className="ps-edit-form" onSubmit={save} onInvalidCapture={event => { if (revealInvalidField(event.target)) event.preventDefault(); }}>
@@ -785,7 +881,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           disabled={saveBlocked || dirty} onOpen={onOpen} onTranslate={locale => onTranslate(article, locale)}/>}
         <div className="ps-article-title">
           <label htmlFor={titleID}>{t("Title")}</label>
-          <textarea id={titleID} rows={1} placeholder={t("Add a title")} lang={draft.locale || undefined} dir="auto" required value={draft.title}
+          <PresenceScope path="title"><textarea id={titleID} rows={1} placeholder={t("Add a title")} lang={draft.locale || undefined} dir="auto" required value={draft.title}
             onChange={event => set("title", event.target.value.replace(/[\r\n]+/g, " "))}
             onKeyDown={event => {
               if (event.key === "Enter" && !event.nativeEvent.isComposing) {
@@ -793,14 +889,14 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
                 event.currentTarget.form?.querySelector<HTMLElement>(".rich-editor-input[contenteditable=true]")?.focus();
               }
             }}
-            disabled={!can(session, "content") || locked} maxLength={1024} />
+            disabled={!can(session, "content") || locked} maxLength={1024} /></PresenceScope>
         </div>
         <div className="ps-article-permalink">
           <span className="ps-permalink-label">{t("Permalink")}</span>
           {article?.visibility === "public" && article.path?.startsWith("/") && !article.path.startsWith("//")
             ? <a className="ps-permalink-url" href={new URL(article.path.split("/").map(encodeURIComponent).join("/"), session.public_origin).href} target="_blank" rel="noreferrer">{new URL(article.path, session.public_origin).href}</a>
             : <span className="ps-permalink-url ps-muted">{session.public_origin}{path || `/${draft.locale}/${draft.slug || "…"}`}</span>}
-          <label className="ps-permalink-slug">{t("Slug")}<input form="article-draft-form" lang={draft.locale || undefined} dir="auto" value={draft.slug} onChange={event => set("slug", event.target.value)} disabled={!can(session, "content") || locked} maxLength={512} /></label>
+          <PresenceScope path="slug"><label className="ps-permalink-slug">{t("Slug")}<input form="article-draft-form" lang={draft.locale || undefined} dir="auto" value={draft.slug} onChange={event => set("slug", event.target.value)} disabled={!can(session, "content") || locked} maxLength={512} /></label></PresenceScope>
         </div>
         {fieldBoxes.some(box => box.position === "after_title") && <PostBoxColumn boxes={fieldBoxes.filter(box => box.position === "after_title")}
           state={boxes} labels={labels.postBox} className="ps-field-group-boxes ps-field-groups-after-title"/>}
@@ -877,5 +973,6 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           className="ps-editor-metaboxes"/>}
       </div>
     </div>
-  </section>;
+  </section>
+  </PresenceContext.Provider>;
 }

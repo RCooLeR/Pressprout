@@ -2835,10 +2835,12 @@ test("article recovery preserves offline edits and independent tabs without repl
   } finally { await browser.close(); }
 });
 
-test("concurrent editors keep independent blocks and repeater rows and choose overlapping edits", {timeout: 90000}, async () => {
+test("concurrent editors see each other, take over held places, merge saved revisions live and choose overlapping edits", {timeout: 120000}, async () => {
   const {admin, password, browser} = await openBrowserFixture();
+  let exclusiveVersion = 0, local;
   try {
-    const local = await browser.newPage({locale: "en-US"}), colleague = await browser.newPage({locale: "en-US"});
+    local = await browser.newPage({locale: "en-US"});
+    const colleague = await browser.newPage({locale: "en-US"});
     await openEditorialSession(local, admin, "browser-admin", password);
     const title = "Concurrent blocks " + randomUUID();
     const typeLabel = "Concurrent repeater", rows = randomUUID(), note = randomUUID();
@@ -2881,23 +2883,31 @@ test("concurrent editors keep independent blocks and repeater rows and choose ov
     await button(list, "Search").click();
     await list.getByRole("link", {name:title, exact:true}).click();
 
+    // Each editor sees the other in the header.
+    await visible(local.getByRole("button", {name:"People editing this article: browser-editor", exact:true}));
+    await visible(colleague.getByRole("button", {name:"People editing this article: browser-admin", exact:true}));
+
     await structuredBody(local);
     await paragraphText(local).fill("Local opening");
     await fillHeading(local, "Local middle");
-    await fillHeading(colleague, "Saved middle");
-    await fillHeading(colleague, "Saved closing", 1);
     await rowNote(local, 1).fill("First local");
     await rowNote(local, 2).fill("Middle local");
+    // The place the local editor types in is held: read-only for the colleague until a take-over.
+    const held = row(colleague, 2).getByRole("note").filter({hasText:"browser-admin is editing here. Take over to change it."});
+    await visible(held);
+    assert.equal(await rowNote(colleague, 2).evaluate(input => input.closest("[inert]") !== null), true);
+    await visible(local.locator(".ps-presence-chip").filter({hasText:"browser-editor is editing here"}).or(local.locator(".ps-presence-avatars")));
+    await fillHeading(colleague, "Saved middle");
+    await fillHeading(colleague, "Saved closing", 1);
+    await button(held, "Take over").click();
+    await visible(local.getByText(/^browser-editor took over a custom field\. Your edits there are still in your draft\.$/));
+    assert.equal(await rowNote(local, 2).evaluate(input => input.closest("[inert]") !== null), true);
     await rowNote(colleague, 2).fill("Middle saved");
     await rowNote(colleague, 3).fill("Last saved");
     await button(colleague, "Save draft").click();
     await visible(colleague.getByText("Draft saved.", {exact:true}));
-    const [stale] = await Promise.all([
-      local.waitForResponse(response => response.request().method() === "PUT" && response.url() === endpoint),
-      button(local, "Save draft").click(),
-    ]);
-    assert.equal(stale.status(), 412);
-    await button(local, "Keep my edits").click();
+    // The saved revision reaches the open editor: overlapping places open the chooser without a save.
+    await visible(local.getByRole("heading", {name:/^browser-editor saved revision 2 while you were editing$/}));
     const compare = local.getByRole("region", {name:"Compare overlapping edits"});
     await visible(compare);
     const choices = await compare.locator("fieldset > legend").allTextContents();
@@ -2914,6 +2924,9 @@ test("concurrent editors keep independent blocks and repeater rows and choose ov
     assert.equal(await rowNote(local, 3).inputValue(), "Last saved");
     const before = await (await local.request.get(endpoint)).json();
     assert.deepEqual(before.body.blocks.map(blockText), ["Opening", "Saved middle", "Saved closing"]);
+    // The colleague edits another place before the next save: it merges without a choice.
+    const colleagueSlug = "merge-colleague-" + randomUUID();
+    await field(colleague, "Slug").fill(colleagueSlug);
     await button(local, "Save draft").click();
     await visible(local.getByText("Draft saved.", {exact:true}));
     const after = await (await local.request.get(endpoint)).json();
@@ -2922,7 +2935,44 @@ test("concurrent editors keep independent blocks and repeater rows and choose ov
     assert.deepEqual(after.body.blocks.map(blockText), ["Local opening", "Local middle", "Saved closing"]);
     assert.deepEqual(after.values.map(value => value.value_id), article.values.map(value => value.value_id));
     assert.deepEqual(after.values.filter(value => value.kind === "text").map(value => value.text_value), ["First local", "Middle saved", "Last saved"]);
-  } finally { await browser.close(); }
+
+    await visible(colleague.getByText(/^browser-admin saved revision 3\. Their changes are merged into your draft\.$/));
+    assert.equal(await headingPreview(colleague, 0).textContent(), "Local middle");
+    assert.equal(await field(colleague, "Slug").inputValue(), colleagueSlug);
+
+    // Exclusive editing: the editor who has the article holds it; others pause and may take over.
+    const settingsURL = new URL("/api/v1/site/editing", admin).href;
+    const current = await (await local.request.get(settingsURL)).json();
+    const on = await local.request.put(settingsURL, {headers:{Origin:admin.origin, "If-Match":`"${current.version}"`}, data:{exclusive_editing:true}});
+    assert.equal(on.status(), 200);
+    exclusiveVersion = (await on.json()).version;
+    const holding = "You are editing this article. Others can read it until you leave.";
+    let holder, waiting, holderName;
+    for (const deadline = Date.now() + 15000; !holder && Date.now() < deadline;) {
+      if (await local.getByText(holding, {exact:true}).count()) [holder, waiting, holderName] = [local, colleague, "browser-admin"];
+      else if (await colleague.getByText(holding, {exact:true}).count()) [holder, waiting, holderName] = [colleague, local, "browser-editor"];
+      else await local.waitForTimeout(250);
+    }
+    assert.ok(holder, "no editor holds the article after exclusive editing was switched on");
+    const paused = waiting.getByText(`${holderName} is editing this article. Editing is paused until they leave or you take over.`, {exact:true});
+    await visible(paused);
+    assert.equal(await field(waiting, "Title").isDisabled(), true);
+    const refused = await waiting.request.put(endpoint, {headers:{Origin:admin.origin, "If-Match":`"${(await (await waiting.request.get(endpoint)).json()).version}"`},
+      data:{title:"Refused while held", slug:after.slug, body:after.body}});
+    assert.equal(refused.status(), 423);
+    await button(waiting.locator(".ps-presence-exclusive"), "Take over").click();
+    await visible(waiting.getByText(holding, {exact:true}));
+    assert.equal(await field(waiting, "Title").isEnabled(), true);
+    await visible(holder.locator(".ps-presence-exclusive"));
+    assert.equal(await field(holder, "Title").isDisabled(), true);
+  } finally {
+    // Switch exclusive editing off again for the following cases, without hiding a failure above.
+    if (exclusiveVersion) {
+      await local.request.put(new URL("/api/v1/site/editing", admin).href, {headers:{Origin:admin.origin, "If-Match":`"${exclusiveVersion}"`},
+        data:{exclusive_editing:false}}).catch(() => undefined);
+    }
+    await browser.close();
+  }
 });
 
 test("reference usage shows article and media occurrences without disclosing restricted drafts", {timeout: 90000}, async () => {
@@ -6115,12 +6165,8 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     await field(second, "Slug").fill(`${slug}-concurrent`);
     await button(second, "Save draft").click();
     await visible(second.getByText("Draft saved.", {exact: true}));
-    const staleSave = page.waitForResponse(response => response.request().method() === "PUT" && response.url().includes("/content/"));
-    await button(page, "Save draft").click();
-    assert.equal((await staleSave).status(), 412);
-    await visible(page.getByRole("heading", {name: "A newer version is available"}));
-    assert.equal(await field(page, "Title").inputValue(), `${title} revised`);
-    await button(page, "Keep my edits").click();
+    // The other tab's revision merges into this draft live: separate places need no choice.
+    await visible(page.getByText(/^browser-admin saved revision \d+\. Their changes are merged into your draft\.$/));
     assert.equal(await field(page, "Title").inputValue(), `${title} revised`);
     assert.equal(await field(page, "Slug").inputValue(), `${slug}-concurrent`);
     await button(page, "Save draft").click();
