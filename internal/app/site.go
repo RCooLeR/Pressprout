@@ -52,7 +52,7 @@ type siteConfig struct {
 	postmarkEvents http.Handler
 	watchTheme     bool
 	themeSource    string
-	gate           siteGate
+	gate           SiteGate
 	gatePeer       func(*http.Request) string
 	// ipAccess enforces the site's own IP lists; clientAddr resolves the client behind trusted proxies.
 	ipAccess *ipaccess.Guard

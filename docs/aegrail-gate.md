@@ -15,6 +15,21 @@ lines name that checkout and the AegrailGate checkout by absolute Windows paths
 (Git Bash `/d/...` paths fail). Never commit a workspace file;
 `github.com/RCooLeR/AegrailGate` stays out of `go.mod`.
 
+The adapter is the `pkg/aegrailgate` package, which builds only with the tag.
+`cmd/pressprout` imports it from a tagged file, and a site executable turns Gate on
+the same way:
+
+```go
+//go:build aegrailgate
+
+package main
+
+import _ "pressprout/pkg/aegrailgate"
+```
+
+No package a site imports otherwise refers to Gate, so `go mod tidy` works in a site
+without access to the Gate repository.
+
 Use an installation-owned private state file outside the public document root.
 Without `--aegrail-gate-state`, Gate is disabled. The flag requires an admin origin;
 startup fails if the state cannot be read or compiled. A new state starts in
@@ -100,7 +115,7 @@ fixture at an existing installation. Set `PRESSPROUT_TEST_DISPOSABLE=1`,
 connection, then run:
 
 ```powershell
-go test -tags aegrailgate ./internal/app -run '^TestAegrailGateHTTPStack$' -count=1 -v
+go test -tags aegrailgate ./pkg/aegrailgate -run '^TestAegrailGateHTTPStack$' -count=1 -v
 ```
 
 Set `PRESSPROUT_TEST_GATE_BROWSER=1` to also open the normal embedded desk in

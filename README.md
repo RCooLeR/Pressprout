@@ -1713,7 +1713,7 @@ A built-in module is a feature area of the Pressprout executable that a site swi
 | `network` | The multi-site directory and site provisioning | off | |
 | `collaboration` | Editing presence, held places and live merge of saves | on | |
 | `sections` | Site sections; the page tree stays on | off | |
-| `aegrail-gate` | The external firewall | off | `--aegrail-gate-state` and a binary built with the `aegrailgate` tag |
+| `aegrail-gate` | The external firewall | off | `--aegrail-gate-state` and a binary built with the `aegrailgate` tag that links `pkg/aegrailgate` ([Aegrail Gate](docs/aegrail-gate.md)) |
 
 Choose the modules when you create the site. `--modules` takes a comma-separated list of IDs, `all` or `none`; without it a site starts with `analytics` and `collaboration`. Network provisioning takes the same flag.
 
