@@ -39,6 +39,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringSliceFlag{Name: "public-content-api-origin", Usage: "Allow anonymous public API browser reads from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS")},
 			&cli.StringSliceFlag{Name: "public-form-origin", Usage: "Allow credential-free URL-encoded public form submissions with JSON responses from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_FORM_ORIGINS")},
 			&cli.StringSliceFlag{Name: "public-discussion-origin", Usage: "Allow credential-free URL-encoded visitor comments with JSON responses from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_DISCUSSION_ORIGINS")},
+			&cli.BoolFlag{Name: "site-sections", Usage: "Turn on site sections: section layouts, navigation and token sets inherited down the page tree", Sources: cli.EnvVars("PRESSPROUT_SITE_SECTIONS")},
 			&cli.BoolFlag{Name: "llms-txt", Usage: "Enable the public agent reading index at /llms.txt (requires public-content-api)", Sources: cli.EnvVars("PRESSPROUT_LLMS_TXT")},
 			&cli.StringSliceFlag{Name: "llms-path", Usage: "Select a local published article route for llms.txt; repeat up to 32 times"},
 			&cli.StringFlag{Name: "search-fallback-locale", Usage: "Offer a link to search this language when another edition returns no articles", Sources: cli.EnvVars("PRESSPROUT_SEARCH_FALLBACK_LOCALE")},
@@ -140,6 +141,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				return err
 			}
 			defer store.Close()
+			store.SetSiteSections(c.Bool("site-sections"))
 			epoch, err := store.RuntimeEpoch(ctx)
 			if err != nil {
 				return err

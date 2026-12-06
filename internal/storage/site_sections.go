@@ -21,6 +21,16 @@ import (
 // are its root page's. Articles of a member type belong to the section even
 // outside the tree.
 
+// SetSiteSections turns site sections on or off for this process. They are
+// off by default; the page tree itself is always on.
+func (s *Store) SetSiteSections(on bool) { s.siteSections.Store(on) }
+
+// SiteSectionsEnabled is the one check behind site sections: the section API,
+// the desk's section settings and the section values public pages and
+// previews resolve. While it is off, stored sections stay and pages render
+// with the ordinary theme lookup; it becomes the "sections" module switch.
+func (s *Store) SiteSectionsEnabled() bool { return s.siteSections.Load() }
+
 // MaxSiteSections bounds the sections of one site.
 const MaxSiteSections = 64
 

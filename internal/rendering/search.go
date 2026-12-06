@@ -50,7 +50,7 @@ type SearchPage struct {
 
 func (p SearchPage) presentation() presentation {
 	return presentation{Consent: p.Consent, Locale: p.Locale, SiteTitle: p.SiteTitle, Tagline: p.Tagline,
-		Content: content{Title: p.Title}, Search: &p, Navigation: p.Navigation, Dates: p.Dates.ForLocale(p.Locale)}
+		Content: content{Title: p.Title}, Search: &p, Navigation: p.Navigation, Dates: p.Dates.ForLocale(p.Locale), Modules: moduleFlags(nil)}
 }
 
 func (r *Renderer) searchEntry(consulted *[]string) *template.Template {

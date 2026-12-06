@@ -30,7 +30,7 @@ func notFoundPresentation(locale string) presentation {
 	title := i18n.Public.Get(locale, "public", "Page not found")
 	return presentation{
 		Locale: locale, Content: content{Title: title}, Dates: article.SiteDates{}.ForLocale(locale),
-		NotFound: &notFound{Locale: locale, Title: title},
+		NotFound: &notFound{Locale: locale, Title: title}, Modules: moduleFlags(nil),
 	}
 }
 

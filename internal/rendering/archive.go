@@ -114,6 +114,7 @@ func (p ArchivePage) presentation() presentation {
 	return presentation{
 		Consent: p.Consent, Locale: p.Locale, CanonicalURL: p.CanonicalURL, SiteTitle: p.SiteTitle, Tagline: p.Tagline,
 		Content: content{Title: p.Title}, Archive: &p, Navigation: p.Navigation, Dates: p.Dates.ForLocale(p.Locale),
+		Modules: moduleFlags(nil),
 	}
 }
 

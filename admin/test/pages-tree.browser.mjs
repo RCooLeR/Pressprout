@@ -56,7 +56,7 @@ const theme = {
   tokens:[{key:"accent", type:"color", label:"Accent", value:"#556744"}, {key:"measure", type:"length", label:"Width", value:"42rem"}],
 };
 
-async function openDesk(browser, {capabilities = allCapabilities, locale, staleOnce = false, styles = false, viewport = {width:1280, height:900}} = {}) {
+async function openDesk(browser, {capabilities = allCapabilities, locale, staleOnce = false, styles = false, sections = true, viewport = {width:1280, height:900}} = {}) {
   const [{outputFiles}, {outputFiles:css}] = await Promise.all([bundle, stylesheet]);
   const store = treeStore();
   const writes = [];
@@ -76,7 +76,7 @@ async function openDesk(browser, {capabilities = allCapabilities, locale, staleO
     const body = method === "PUT" || method === "POST" ? request.postDataJSON() : undefined;
     if (method !== "GET") writes.push({method, path, body, ifMatch:request.headers()["if-match"]});
     if (path === "/api/v1/session") return reply({username:"editor", role:"admin", capabilities, public_origin:"https://public.example",
-      ...(locale ? {locale} : {}), site_languages:{default:"en", locales:["en", "uk"]}});
+      ...(locale ? {locale} : {}), ...(sections ? {site_sections:true} : {}), site_languages:{default:"en", locales:["en", "uk"]}});
     if (path === "/api/v1/types") return reply({items:[{type_id:pageType, key:"page", namespace:"core", label:"Page", settings:{plural_label:"Pages"}},
       {type_id:researcherType, key:"researcher", namespace:"hcr", label:"Researcher"}]});
     if (path === "/api/v1/page-tree") return reply(store.read());
@@ -213,6 +213,23 @@ test("readers without menus or without content for every language", {timeout:90_
     assert.equal(await translator.page.locator("[data-move]").count(), 0);
     assert.equal(await translator.page.getByRole("button", {name:"Add About us to the tree", exact:true}).count(), 0);
     assert.deepEqual([...editor.errors, ...translator.errors], []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("with site sections off the tree stays and section settings disappear", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, errors} = await openDesk(browser, {sections:false});
+    await page.goto(origin + "/admin/pages/tree");
+    await page.getByRole("list", {name:"Page structure", exact:true}).waitFor();
+    assert.equal(await menuEntry(page, "Page tree").count(), 1);
+    assert.equal(await menuEntry(page, "Site sections").count(), 0);
+    assert.equal(await page.getByRole("link", {name:"Site sections", exact:true}).count(), 0);
+    assert.equal(await page.getByRole("link", {name:/^Make .* a site section$/}).count(), 0);
+    assert.ok(await page.locator("[data-move]").count() > 0);
+    assert.deepEqual(errors, []);
   } finally {
     await browser.close();
   }

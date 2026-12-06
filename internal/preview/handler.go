@@ -149,6 +149,10 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 	var tree *content.PageTreeView
 	var section *content.SiteSectionView
 	sectionLayout := ""
+	sections := false
+	if reader, ok := s.store.(interface{ SiteSectionsEnabled() bool }); ok {
+		sections = reader.SiteSectionsEnabled()
+	}
 	if reader, ok := s.store.(interface {
 		PageTreeContext(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (storage.SiteSectionPlacement, *content.PageTreeView, *content.SiteSectionView, error)
 	}); ok {
@@ -223,7 +227,7 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		Navigation: navigation, FeaturedImageURL: featuredURL, InlineImages: images,
 		FeaturedImageWidth: width, FeaturedImageHeight: height,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
-		PageTree: tree, SiteSection: section,
+		PageTree: tree, SiteSection: section, Modules: map[string]bool{"sections": sections},
 	}); err != nil {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return

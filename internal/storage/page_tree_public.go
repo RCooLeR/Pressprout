@@ -26,7 +26,7 @@ type publicTreeRow struct {
 // resolveGateSection reads the site sections for an article that is placed in
 // the page tree or whose type a section claims, and resolves its values.
 func (s *Store) resolveGateSection(ctx context.Context, tx *sql.Tx, gate *PublicRenderGate, claimed string) error {
-	if !gate.Section.PageTree && claimed == "" {
+	if !s.SiteSectionsEnabled() || !gate.Section.PageTree && claimed == "" {
 		return nil
 	}
 	started := time.Now()

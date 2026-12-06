@@ -108,7 +108,7 @@ func renderPasswordArticle(ctx context.Context, theme *rendering.Renderer, modul
 		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Navigation: page.Navigation,
 		Title: page.Title, Locale: page.Locale, TypeKey: page.TypeKey, Revision: page.Revision, PublishedAt: page.PublishedAt,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
-		PageTree: page.PageTree, SiteSection: page.SiteSection,
+		PageTree: page.PageTree, SiteSection: page.SiteSection, Modules: map[string]bool{"sections": page.SiteSections},
 		Body: page.Body, Fields: page.Fields,
 		Head: template.HTML("<title>" + template.HTMLEscapeString(page.Title) + `</title><meta name="robots" content="noindex, nofollow, noarchive">`),
 	}

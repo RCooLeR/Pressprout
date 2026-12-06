@@ -724,6 +724,9 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 	if a.remoteMCP != nil {
 		info["remote_mcp"] = true
 	}
+	if a.store.SiteSectionsEnabled() {
+		info["site_sections"] = true
+	}
 	if a.externalEditorial && p.Allows(access.Content, p.Locale) {
 		info["external_editorial"] = true
 	}

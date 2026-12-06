@@ -80,3 +80,19 @@ func TestSiteSectionSelectionAndPresentation(t *testing.T) {
 		t.Fatal("an invalid section layout key loaded")
 	}
 }
+
+func TestSiteSectionsModuleData(t *testing.T) {
+	r, err := LoadLocalizedTheme(map[string]string{"single.html": `{{if .Modules.sections}}sections on{{else}}sections off{{end}}`}, nil, nil, "", nil, ThemeOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for want, modules := range map[string]map[string]bool{"sections on": {"sections": true}, "sections off": nil} {
+		var out strings.Builder
+		if err := r.Render(&out, Page{Locale: "en", Title: "Page", Modules: modules}); err != nil {
+			t.Fatal(err)
+		}
+		if out.String() != want {
+			t.Errorf("modules %v rendered %q", modules, out.String())
+		}
+	}
+}

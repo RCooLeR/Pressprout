@@ -45,6 +45,8 @@ type Store struct {
 	referenceBlocks  atomic.Pointer[extension.Registry]
 	mailSearchKey    atomic.Pointer[MailSearchKey]
 	postmarkEventKey atomic.Pointer[PostmarkEventKey]
+	// siteSections turns site sections on (see SiteSectionsEnabled).
+	siteSections atomic.Bool
 }
 
 type Option func(*Store)

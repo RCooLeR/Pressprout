@@ -2359,7 +2359,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Read the page tree",
-        "description": "Requires draft access (content, SEO or publishing) in any language. Lists the placed translation groups (parents before children, siblings in order) with each language's draft title, published path and state, up to 500 pages outside the tree, and the site sections. The ETag is the tree version every move expects.",
+        "description": "Requires draft access (content, SEO or publishing) in any language. The page tree is always on; sections is empty while site sections are turned off. Lists the placed translation groups (parents before children, siblings in order) with each language's draft title, published path and state, up to 500 pages outside the tree, and the site sections. The ETag is the tree version every move expects.",
         "responses": {
           "200": {
             "description": "The page tree",
@@ -2591,8 +2591,11 @@
           "admin_mcp": "unsupported"
         },
         "summary": "List site sections and what the active theme offers them",
-        "description": "Requires draft access (content, SEO or publishing) in any language. Returns the sections in key order and the active theme's section layouts, token sets and tokens.",
+        "description": "Requires draft access (content, SEO or publishing) in any language. Returns the sections in key order and the active theme's section layouts, token sets and tokens. While site sections are turned off (the default; serve --site-sections turns them on) every site section operation answers 404 module_disabled and stored sections stay.",
         "responses": {
+          "404": {
+            "description": "Site sections are turned off (module_disabled), or no such section"
+          },
           "200": {
             "description": "Sections and theme declarations",
             "content": {
@@ -2632,7 +2635,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Make a page in the tree the root of a site section",
-        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. Empty layout, token set and navigation inherit from the enclosing section, then the theme default.",
+        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. Empty layout, token set and navigation inherit from the enclosing section, then the theme default. While site sections are turned off (the default; serve --site-sections turns them on) every site section operation answers 404 module_disabled and stored sections stay.",
         "parameters": [
           {
             "$ref": "#/components/parameters/origin"
@@ -2649,6 +2652,9 @@
           }
         },
         "responses": {
+          "404": {
+            "description": "Site sections are turned off (module_disabled), or no such section"
+          },
           "201": {
             "description": "The new section",
             "headers": {
@@ -2709,8 +2715,11 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Read a site section",
-        "description": "Requires draft access (content, SEO or publishing) in any language.",
+        "description": "Requires draft access (content, SEO or publishing) in any language. While site sections are turned off (the default; serve --site-sections turns them on) every site section operation answers 404 module_disabled and stored sections stay.",
         "responses": {
+          "404": {
+            "description": "Site sections are turned off (module_disabled), or no such section"
+          },
           "200": {
             "description": "The section",
             "headers": {
@@ -2728,9 +2737,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "No such section"
           },
           "default": {
             "$ref": "#/components/responses/Problem"
@@ -2759,7 +2765,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Change a site section's settings",
-        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. The key and root page stay.",
+        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. The key and root page stay. While site sections are turned off (the default; serve --site-sections turns them on) every site section operation answers 404 module_disabled and stored sections stay.",
         "parameters": [
           {
             "$ref": "#/components/parameters/origin"
@@ -2785,6 +2791,9 @@
           }
         },
         "responses": {
+          "404": {
+            "description": "Site sections are turned off (module_disabled), or no such section"
+          },
           "200": {
             "description": "The saved section",
             "headers": {
@@ -2842,7 +2851,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Delete a site section",
-        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. The root page and its subtree stay in the tree.",
+        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. The root page and its subtree stay in the tree. While site sections are turned off (the default; serve --site-sections turns them on) every site section operation answers 404 module_disabled and stored sections stay.",
         "parameters": [
           {
             "$ref": "#/components/parameters/origin"
@@ -2858,6 +2867,9 @@
           }
         ],
         "responses": {
+          "404": {
+            "description": "Site sections are turned off (module_disabled), or no such section"
+          },
           "204": {
             "description": "Deleted"
           },
@@ -19957,6 +19969,7 @@
           },
           "capabilities": {"type":"array","uniqueItems":true,"description":"Capabilities this session can use: content, SEO, publishing, discussion and forms within the grant's language, and the other areas only on a grant without a language.","items":{"type":"string","enum":["content","seo","publish","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"]}},
           "remote_mcp": {"type":"boolean","description":"The explicitly activated remote MCP consent and connected-client screens are available."},
+          "site_sections": {"type":"boolean","description":"Site sections are turned on (serve --site-sections): the desk shows section settings and pages inherit section values."},
           "external_editorial": {
             "type": "boolean",
             "description": "The desk can offer an external editorial connection when this field is true."

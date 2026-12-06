@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "en",
   "title": "Developing a Pressprout theme",
-  "facts_sha256": "2233db3a471d03b2b1cdfb987a9d161e6a045c58072fa4a0ddcad5c003ec55d0",
+  "facts_sha256": "7a5b344c56e519c4879d140fce70365f399b9f13eeade1d96d7e1a2b4217bbc7",
   "status": "technically-checked",
   "body": {
     "format": "pressprout.blocks",
@@ -1006,7 +1006,33 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Each choice is inherited down the tree from the nearest section that sets it, then the theme default. Preview a page in the section before you activate the release."
+                    "text": "Site sections are off until the server runs with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --site-sections",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; test "
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{if .Modules.sections}}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " where a template needs to know. Each choice is inherited down the tree from the nearest section that sets it, then the theme default. Preview a page in the section before you activate the release."
                   }
                 ]
               }
