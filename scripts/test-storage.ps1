@@ -334,7 +334,7 @@ function Lock-EngineStack {
     } catch {
         throw "Another test-storage.ps1 run is using the $engineProject stack ($($_.Exception.InnerException.Message))."
     }
-    docker compose -p $engineProject -f $engineCompose down -v --remove-orphans | Out-Host
+    docker compose -p $engineProject -f $engineCompose down -v --rmi local --remove-orphans | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Could not remove the earlier $engineProject stack." }
     if ($devContainer) {
         docker compose -p devhelper exec -T -u dev dev sh -c 'rm -rf /tmp/pressprout-tests-*'
@@ -1243,8 +1243,8 @@ try {
     # Runs on failure and on Ctrl+C too. Nothing of the run may remain: the stack, its tmpfs data
     # and the build output in the dev container go here.
     if ($engineLock) {
-        docker compose -p $engineProject -f $engineCompose down -v --remove-orphans | Out-Host
-        if ($LASTEXITCODE -ne 0) { Write-Warning "Could not remove the $engineProject stack; run: docker compose -p $engineProject down -v" }
+        docker compose -p $engineProject -f $engineCompose down -v --rmi local --remove-orphans | Out-Host
+        if ($LASTEXITCODE -ne 0) { Write-Warning "Could not remove the $engineProject stack; run: docker compose -p $engineProject down -v --rmi local" }
         if ($devContainer) {
             docker compose -p devhelper exec -T -u dev dev rm -rf $devBuildDir
             if ($LASTEXITCODE -ne 0) { Write-Warning "Could not remove $devBuildDir from the dev container." }
