@@ -90,8 +90,12 @@ type Page struct {
 	TypeKey                                 string
 	Revision                                int64
 	Body                                    json.RawMessage
-	Fields                                  article.ThemeFields
-	ModuleFields                            map[string]int64
+	// Design is the body's design settings by block or row ID. Callers that
+	// withhold Body (prepared module blocks, public aggregates) pass it here;
+	// when nil the renderer reads it from Body.
+	Design       map[string]article.Design
+	Fields       article.ThemeFields
+	ModuleFields map[string]int64
 	// PublishedAt is the first publication time of the article's edition;
 	// it is zero in a preview of an edition that was never published.
 	PublishedAt time.Time
@@ -251,7 +255,11 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 	}
 	// Design settings reach templates only as far as the theme offers them.
 	if r.design != nil {
-		page.Fields = page.Fields.WithDesign(article.ReadDesign(page.Body), r.resolveDesign)
+		settings := page.Design
+		if settings == nil {
+			settings = article.ReadDesign(page.Body)
+		}
+		page.Fields = page.Fields.WithDesign(settings, r.resolveDesign)
 	}
 	blocks, err := r.pageBlocks(page)
 	if err != nil {

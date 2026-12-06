@@ -669,7 +669,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		Title: page.Title, Locale: page.Locale, CanonicalURL: canonical,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
 		PageTree: page.PageTree, SiteSection: page.SiteSection, Modules: page.Modules,
-		Head: head, Consent: h.consentSlot(consentOn), Measurement: h.measurementSlot(consentOn), TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, PreparedBlocks: prepared, Fields: page.Fields, ModuleFields: page.ModuleFields,
+		Head: head, Consent: h.consentSlot(consentOn), Measurement: h.measurementSlot(consentOn), TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, Design: content.ReadDesign(page.Body), PreparedBlocks: prepared, Fields: page.Fields, ModuleFields: page.ModuleFields,
 	})
 	if err != nil {
 		return representation{}, err

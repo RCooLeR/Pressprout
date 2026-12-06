@@ -161,3 +161,24 @@ func TestDesignReachesRepeaterRows(t *testing.T) {
 		t.Fatalf("catalog repeaters: %+v", catalog.Repeaters)
 	}
 }
+
+// Module blocks and public aggregates are prepared outside the renderer, which then gets no body. The
+// design settings come along separately so rows keep theirs.
+func TestDesignWithPreparedBlocks(t *testing.T) {
+	rowID := uuid.MustParse("019ac000-0000-7000-8000-000000000077")
+	r, err := LoadLocalizedTheme(map[string]string{"single.html": designTemplate}, nil, nil, "en", nil, ThemeOptions{Design: testDesign})
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := designPage(rowID)
+	design := article.ReadDesign(page.Body)
+	prepared, _, _ := article.ParseBlocks(page.Body)
+	page.Body, page.PreparedBlocks, page.Design = nil, prepared, design
+	var out strings.Builder
+	if err := r.Render(&out, page); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `<section id="adopt" class="module pp-pt-l pp-width-wide">`) || !strings.Contains(out.String(), `<h2 id="intro" class="pp-bg-forest`) {
+		t.Fatalf("design without the body: %s", &out)
+	}
+}

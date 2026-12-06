@@ -338,7 +338,8 @@ export function BlockCanvas({blocks, disabled, selected, onSelect, onMove, onMov
       <BlockIcon name={current.icon} size={24}/>
       <div><h3>{current.label}</h3><p className="ps-muted">{t(descriptions[current.kind])}</p></div>
     </div>
-    {design && blockDesign ? <DesignTabs label={current.label} contentLabel="Settings"
+    {/* A reusable section block is replaced by the section's blocks, so it has no element to style. */}
+    {design && blockDesign && current.type !== "core.section" ? <DesignTabs label={current.label} contentLabel="Settings"
       content={current.settings ? <div className="ps-inspector-settings">{current.settings}</div> : null}
       design={<DesignPanel catalog={design.catalog} target={blockDesign} value={design.of(current.id)} disabled={design.disabled || disabled}
         url={design.url} onChange={next => design.change(current.id, next)}/>}/>

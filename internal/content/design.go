@@ -212,6 +212,28 @@ func readDesign(raw json.RawMessage) (map[string]Design, error) {
 	return design, nil
 }
 
+// readDesignTolerant keeps the valid entries of a design map and drops the
+// rest, so one malformed entry cannot take the others with it.
+func readDesignTolerant(raw json.RawMessage) map[string]Design {
+	if design, err := readDesign(raw); err == nil {
+		return design
+	}
+	var entries map[string]json.RawMessage
+	if jsonv2.Unmarshal(raw, &entries) != nil {
+		return nil
+	}
+	design := make(map[string]Design, len(entries))
+	for key, entry := range entries {
+		id, err := uuid.Parse(key)
+		var value Design
+		if err != nil || id == uuid.Nil || len(key) != 36 || decodeObject(entry, &value) != nil || value.validate() != nil {
+			continue
+		}
+		design[id.String()] = value
+	}
+	return design
+}
+
 // ReadDesign returns the design settings of a native block document by
 // lowercase block or row ID, or nil for a document without valid settings.
 func ReadDesign(body json.RawMessage) map[string]Design {

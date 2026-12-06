@@ -145,6 +145,33 @@ func ExpandSectionsRetaining(raw json.RawMessage, source, copySeed uuid.UUID, re
 		result.FieldRowBlocks = root.FieldRowBlocks
 	}
 	var selectedLists []uuid.UUID
+	// The article's own entries (blocks and field rows) stay when it is not a copy; a section's block
+	// entries follow its blocks to their expanded IDs. A repeated anchor is dropped, as the first wins.
+	designs := make(map[string]Design)
+	anchors := make(map[string]bool)
+	keepDesign := func(id string, design Design) {
+		if anchors[design.Anchor] {
+			design.Anchor = ""
+		}
+		if design.validate() != nil {
+			return
+		}
+		if design.Anchor != "" {
+			anchors[design.Anchor] = true
+		}
+		designs[id] = design
+	}
+	sectionBlocks := make(map[string]bool)
+	for id := range pins {
+		sectionBlocks[id.String()] = true
+	}
+	if copySeed == uuid.Nil {
+		for id, design := range readDesignTolerant(root.Design) {
+			if !sectionBlocks[id] {
+				keepDesign(id, design)
+			}
+		}
+	}
 	active := map[uuid.UUID]bool{source: true}
 	replaced, totalBytes := 0, 0
 	var resolveErr error
@@ -158,12 +185,17 @@ func ExpandSectionsRetaining(raw json.RawMessage, source, copySeed uuid.UUID, re
 		if err != nil {
 			return err
 		}
+		// Entries of the root document are kept above, unless it is copied under new IDs.
+		var ownDesign map[string]Design
+		if namespace != uuid.Nil {
+			ownDesign = readDesignTolerant(doc.Design)
+		}
 		for _, rawBlock := range doc.Blocks {
 			var block blockEnvelope
 			if err := json.Unmarshal(rawBlock, &block); err != nil {
 				return err
 			}
-			id, selectedList := block.ID, lists[block.ID]
+			id, selectedList, original := block.ID, lists[block.ID], block.ID.String()
 			if namespace != uuid.Nil {
 				id = uuid.NewSHA1(namespace, block.ID[:])
 			}
@@ -223,6 +255,9 @@ func ExpandSectionsRetaining(raw json.RawMessage, source, copySeed uuid.UUID, re
 			if selectedList {
 				selectedLists = append(selectedLists, id)
 			}
+			if design, ok := ownDesign[original]; ok {
+				keepDesign(id.String(), design)
+			}
 			totalBytes += len(rawBlock)
 			if len(result.Blocks) >= maxBlocks || totalBytes > maxSectionBodyBytes {
 				return errors.New("expanded reusable section exceeds the body limit")
@@ -239,6 +274,12 @@ func ExpandSectionsRetaining(raw json.RawMessage, source, copySeed uuid.UUID, re
 	}
 	if len(selectedLists) > 0 {
 		result.ListBlocks, err = json.Marshal(selectedLists)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if len(designs) > 0 {
+		result.Design, err = json.Marshal(designs)
 		if err != nil {
 			return nil, err
 		}
