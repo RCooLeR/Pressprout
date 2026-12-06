@@ -7,6 +7,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 func TestNavigationConcurrentFirstSaveContract(t *testing.T) {
@@ -114,10 +116,10 @@ func TestNavigationTargetAndExpiryContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var auditedActor string
+	var auditedActor uuid.UUID
 	err = s.db.QueryRowContext(ctx, s.bind("SELECT actor_id FROM navigation_menu_audit WHERE site_id=? AND locale=? AND menu_key=? AND version=?"), s.id(contractSite), "en", "oauth-audit", saved.Menu.Version).Scan(&auditedActor)
-	if err != nil || auditedActor != owner.ActorID.String() {
-		t.Fatalf("MCP native menu audit lost real actor: %v %q", err, auditedActor)
+	if err != nil || auditedActor != owner.ActorID {
+		t.Fatalf("MCP native menu audit lost real actor: %v %s", err, auditedActor)
 	}
 	s.provisionHook = func(point string) error {
 		if point == "navigation-operation:before-commit" {

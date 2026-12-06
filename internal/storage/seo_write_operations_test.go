@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"reflect"
 	"sync/atomic"
@@ -220,7 +219,7 @@ func TestSEOWriteUnknownCommitContract(t *testing.T) {
 	}
 	owner := analyticsOperationSession(t, s, contractSite, "seo-ack-admin", UserGrant{Role: "admin"}, true)
 	must(s.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "seo", Key: "post", Label: "SEO"}))
-	connector, err := s.db.Driver().(driver.DriverContext).OpenConnector(dsn)
+	connector, err := openConnector(s.engine, dsn, false)
 	must(err)
 	var commits atomic.Int32
 	db := sql.OpenDB(navigationAckConnector{connector, &commits})

@@ -3,7 +3,6 @@ package storage
 import (
 	"context"
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"slices"
 	"sync/atomic"
@@ -148,7 +147,7 @@ func TestReviewQueueCommentsAuthorityContract(t *testing.T) {
 		t.Fatal("known rollback marked committed")
 	}
 	// A durable append loses its COMMIT acknowledgement, then a same-ID retry returns it.
-	connector, err := s.db.Driver().(driver.DriverContext).OpenConnector(dsn)
+	connector, err := openConnector(s.engine, dsn, false)
 	must(err)
 	var commits atomic.Int32
 	wrapped, err := Open(ctx, engine, dsn)

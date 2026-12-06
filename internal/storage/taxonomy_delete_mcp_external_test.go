@@ -27,6 +27,9 @@ func TestTaxonomyDeleteAuthorityRevokedBeforeRelease(t *testing.T) {
 		t.Skip("requires disposable database")
 	}
 	engine, dsn := storage.Engine(os.Getenv("PRESSPROUT_TEST_ENGINE")), os.Getenv("PRESSPROUT_TEST_DSN")
+	if engine != storage.PostgreSQL {
+		t.Skip("its disposable-database check reads PostgreSQL connection strings only")
+	}
 	database := os.Getenv("PRESSPROUT_TEST_DATABASE")
 	pgConfig, err := pgx.ParseConfig(dsn)
 	if engine != storage.PostgreSQL || err != nil || pgConfig.Host != "127.0.0.1" || pgConfig.Database != database || len(pgConfig.Fallbacks) != 0 || !regexp.MustCompile(`^ps_[a-f0-9]{32}$`).MatchString(database) {

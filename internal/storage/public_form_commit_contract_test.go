@@ -2,7 +2,6 @@ package storage
 
 import (
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"sync/atomic"
 	"testing"
@@ -22,7 +21,7 @@ func TestPublicFormLostCommitACKContract(t *testing.T) {
 	must(store.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: kind, Namespace: "forms", Key: "lostack", Label: "Lost ACK", Fields: []FieldDefinition{{ID: field, Key: "answer", Kind: "integer", Required: true}}}))
 	version, err := store.SaveForm(ctx, site, 0, FormDefinition{Key: "lost-ack", Title: "Lost ACK", Locale: "en", TypeID: kind, Enabled: true, FieldIDs: []uuid.UUID{field}, NotifyFrom: "desk@example.test", NotifyTo: "review@example.test"})
 	must(err)
-	connector, err := store.db.Driver().(driver.DriverContext).OpenConnector(dsn)
+	connector, err := openConnector(store.engine, dsn, false)
 	must(err)
 	var commits atomic.Int32
 	wrapped, err := Open(ctx, engine, dsn)

@@ -2,7 +2,6 @@ package storage
 
 import (
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"github.com/google/uuid"
 	"sync/atomic"
@@ -14,7 +13,7 @@ func TestMediaTextsUnknownCommitContract(t *testing.T) {
 	site := uuid.New()
 	owner := analyticsOperationSession(t, s, site, "media-text-ack", UserGrant{Role: "admin"}, true)
 	image := registerEditorialTestMedia(t, ctx, s, site, uuid.Nil, "Image", "image/png")
-	connector, err := s.db.Driver().(driver.DriverContext).OpenConnector(dsn)
+	connector, err := openConnector(s.engine, dsn, false)
 	if err != nil {
 		t.Fatal(err)
 	}

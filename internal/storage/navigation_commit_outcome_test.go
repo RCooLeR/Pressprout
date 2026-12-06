@@ -51,7 +51,7 @@ func (tx navigationAckTx) Commit() error {
 func TestNavigationUnknownCommitContract(t *testing.T) {
 	ctx, s, engine, dsn := contractStore(t, false)
 	owner := analyticsOperationSession(t, s, contractSite, "navigation-ack-admin", UserGrant{Role: "admin"}, true)
-	connector, err := s.db.Driver().(driver.DriverContext).OpenConnector(dsn)
+	connector, err := openConnector(s.engine, dsn, false)
 	if err != nil {
 		t.Fatal(err)
 	}

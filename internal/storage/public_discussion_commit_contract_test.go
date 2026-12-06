@@ -2,7 +2,6 @@ package storage
 
 import (
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"net/netip"
 	"sync/atomic"
@@ -27,7 +26,7 @@ func TestPublicDiscussionLostCommitACKContract(t *testing.T) {
 	must(err)
 	_, err = store.SetDiscussionPolicy(ctx, DiscussionPolicyChange{SiteID: site, ContentID: draft.ContentID, ActorID: actor, CommentsOpen: true})
 	must(err)
-	connector, err := store.db.Driver().(driver.DriverContext).OpenConnector(dsn)
+	connector, err := openConnector(store.engine, dsn, false)
 	must(err)
 	var commits atomic.Int32
 	wrapped, err := Open(ctx, engine, dsn)

@@ -2,7 +2,6 @@ package storage
 
 import (
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"sync/atomic"
 	"testing"
@@ -20,7 +19,7 @@ func TestPublicationUnknownCommitContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	connector, err := s.db.Driver().(driver.DriverContext).OpenConnector(dsn)
+	connector, err := openConnector(s.engine, dsn, false)
 	if err != nil {
 		t.Fatal(err)
 	}

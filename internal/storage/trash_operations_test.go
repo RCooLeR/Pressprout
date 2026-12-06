@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"sync/atomic"
 	"testing"
@@ -130,7 +129,7 @@ func TestLifecycleOperationsAuthorityContract(t *testing.T) {
 	_, err = s.PrepareLifecycleOperation(ctx, wrong, "trashArticle", first.ContentID)
 	want(err, ErrEditorialCredentials)
 	// A real durable COMMIT whose ACK is lost must never replay either transition.
-	connector, err := s.db.Driver().(driver.DriverContext).OpenConnector(dsn)
+	connector, err := openConnector(s.engine, dsn, false)
 	must(err)
 	var commits atomic.Int32
 	wrapped, err := Open(ctx, engine, dsn)
@@ -190,9 +189,9 @@ func TestLifecycleOperationsAuthorityContract(t *testing.T) {
 	oauthMoved, err := s.WriteLifecycleOperation(ctx, oauth, "trashArticle", oauthDraft.ContentID, 1)
 	must(err)
 	must(s.FenceLifecycleRelease(ctx, oauthMoved.Access))
-	var auditActor string
+	var auditActor uuid.UUID
 	must(s.db.QueryRowContext(ctx, s.bind("SELECT actor_id FROM audit_entries WHERE site_id=? AND content_id=? AND action='content.trashed'"), s.id(contractSite), s.id(oauthDraft.ContentID)).Scan(&auditActor))
-	if auditActor != actor.ActorID.String() || auditActor == owner.ActorID.String() {
+	if auditActor != actor.ActorID || auditActor == owner.ActorID {
 		t.Fatal("OAuth lifecycle audit used article owner")
 	}
 	now = sharedMCPClock.Add(16 * time.Minute)

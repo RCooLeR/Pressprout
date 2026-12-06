@@ -3,12 +3,13 @@ package storage
 import (
 	"context"
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 func TestNavigationLocationOperationsContract(t *testing.T) {
@@ -136,9 +137,9 @@ func TestNavigationLocationOperationsContract(t *testing.T) {
 	if len(after) != 0 {
 		t.Fatal("delete did not cascade location assignment")
 	}
-	var actor string
+	var actor uuid.UUID
 	must(s.db.QueryRowContext(ctx, s.bind("SELECT actor_id FROM navigation_menu_audit WHERE site_id=? AND locale=? AND menu_key=? AND version=?"), s.id(contractSite), "en", "main", menu.Version+1).Scan(&actor))
-	if actor != owner.ActorID.String() {
+	if actor != owner.ActorID {
 		t.Fatal("OAuth delete lost real native audit actor")
 	}
 	recreated, err := s.SaveNavigationMenu(ctx, contractSite, owner.ActorID, "en", "main", 0, []NavigationEntry{})
@@ -159,7 +160,7 @@ func TestNavigationLocationOperationsContract(t *testing.T) {
 	must(err)
 	want(s.FenceNavigationLocationsRelease(ctx, read.Release), ErrEditorialCredentials)
 	// Both mutations use the shared real lost-ack wrapper, never replaying a commit.
-	connector, err := s.db.Driver().(driver.DriverContext).OpenConnector(dsn)
+	connector, err := openConnector(s.engine, dsn, false)
 	must(err)
 	var commits atomic.Int32
 	db := sql.OpenDB(navigationAckConnector{connector, &commits})

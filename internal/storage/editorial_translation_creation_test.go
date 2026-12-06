@@ -2,7 +2,6 @@ package storage
 
 import (
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"fmt"
 	"strings"
@@ -187,7 +186,7 @@ func TestTranslationCreationAuthorityContract(t *testing.T) {
 	_, err = s.PrepareTranslationCreation(ctx, wrongSession, clean.ContentID)
 	want(err, ErrRestoreMaintenance)
 	// Real database COMMIT succeeds, then the ACK is lost: exactly one durable creation.
-	connector, err := s.db.Driver().(driver.DriverContext).OpenConnector(dsn)
+	connector, err := openConnector(s.engine, dsn, false)
 	must(err)
 	var commits atomic.Int32
 	db := sql.OpenDB(navigationAckConnector{connector, &commits})

@@ -2,7 +2,6 @@ package storage
 
 import (
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"reflect"
 	"slices"
@@ -146,7 +145,7 @@ func TestRevisionRestorationAuthorityParityAndConcurrency(t *testing.T) {
 	_, err = s.PrepareRevisionRestoration(ctx, wrong, initial.ContentID)
 	want(err, ErrRestoreMaintenance)
 	// A real COMMIT with a lost ACK produces one durable append and no receipt.
-	connector, err := s.db.Driver().(driver.DriverContext).OpenConnector(dsn)
+	connector, err := openConnector(s.engine, dsn, false)
 	must(err)
 	var commits atomic.Int32
 	db := sql.OpenDB(navigationAckConnector{connector, &commits})
