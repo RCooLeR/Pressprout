@@ -25,7 +25,7 @@ func siteCommand(output io.Writer) *cli.Command {
 				Flags: []cli.Flag{
 					&cli.StringFlag{Name: "username", Usage: "Initial administrator username", Required: true},
 					&cli.StringFlag{Name: "password-file", Usage: "File containing the initial administrator password", Required: true},
-					&cli.StringFlag{Name: "modules", Usage: "Comma-separated built-in modules to turn on, \"all\" or \"none\" (default: analytics,collaboration)"},
+					&cli.StringFlag{Name: "modules", Usage: "Comma-separated built-in modules to turn on, \"all\" or \"none\" (default: analytics,collaboration,aegrail-gate)"},
 				},
 				Action: func(ctx context.Context, c *cli.Command) error {
 					if c.NArg() != 0 {

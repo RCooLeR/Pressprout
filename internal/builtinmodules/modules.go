@@ -73,7 +73,7 @@ var modules = []Module{
 	{ID: Network, Title: "Network", Description: "The multi-site directory and site provisioning."},
 	{ID: Collaboration, Title: "Collaboration", Description: "Editing presence, held places and live merge of saves.", Default: true},
 	{ID: Sections, Title: "Site sections", Description: "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on."},
-	{ID: AegrailGate, Title: "Aegrail Gate", Description: "The external firewall; also needs a binary built with the aegrailgate tag.", ServerConfig: []string{"aegrail-gate-state"}},
+	{ID: AegrailGate, Title: "Aegrail Gate", Description: "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.", Default: true, ServerConfig: []string{"aegrail-gate-state"}},
 }
 
 // All returns every built-in module in registry order.

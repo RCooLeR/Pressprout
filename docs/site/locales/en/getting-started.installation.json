@@ -2,7 +2,7 @@
   "topic_id": "getting-started.installation",
   "locale": "en",
   "title": "Install Pressprout and deploy your first site",
-  "facts_sha256": "e37c886014c4ba87494b00f3e6f1bd0c7a3b967c4445a687093a21b73dcc55d6",
+  "facts_sha256": "30f5cce8126cf60b28207d827c4c79437e49afcd4f67c8b5eeedaa5e48d6d3a7",
   "status": "technically-checked",
   "body": {
     "format": "pressprout.blocks",

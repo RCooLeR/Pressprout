@@ -3382,7 +3382,7 @@
     "Firewall policy saved.": "Firewallová politika je uložena.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "Firewall se změnil jinde. Tato obrazovka nyní zobrazuje aktuální politiku; zopakujte změnu.",
     "The firewall refused the change.": "Firewall odmítl změnu.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate není na tomto serveru povolen. Potřebuje stavbu s tagem aegrailgate a pressprout servo --aegrail-gate-state. Pressprout vlastní IP seznamy a přihlašovací limity chrání stránky v každé budování.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate na tomto serveru nefiltruje požadavky: modul je vypnutý, nebo byl server spuštěn bez --aegrail-gate-state. Dokud nejsou nastaveny obě věci, firewallem projdou všechny požadavky. Vlastní seznamy IP a limity přihlášení Pressproutu platí vždy.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Tato politika firewallu předchází kontrolám provozu. Otevřete panel firewallu, abyste jej mohli upgradovat.",
     "Open the firewall panel": "Otevřete panel firewall",
     "Sign-in, per account": "Přihláška, na účet",
@@ -4062,7 +4062,7 @@
     "Site sections": "Sekce webu",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Rozvržení sekcí, navigace a sady tokenů děděné dolů stromem stránek; samotný strom stránek zůstává zapnutý.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "Externí firewall; vyžaduje také binární soubor sestavený se značkou aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Vestavěný firewall. Filtruje veřejné požadavky, jakmile server běží s --aegrail-gate-state; do té doby projdou všechny požadavky."
   },
   "features/settings/tools-messages": {
     "Import": "dovozu",

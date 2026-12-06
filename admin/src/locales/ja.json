@@ -3389,7 +3389,7 @@
     "Firewall policy saved.": "ファイアウォール ポリシーが保存されました。",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "ファイアウォールの政策は、他の場所で変更されました。この画面では、現在のポリシーが表示されます; 変更を繰り返します。",
     "The firewall refused the change.": "ファイアウォールは変更を拒否した。",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate はこのサーバーで有効ではありません。「Aegrailgate tag and pressprout serve --aegrail-gate-state」というタグを搭載したビルドが必要です。Pressprout の独自の IP リストとログイン制限は、すべてのビルドでサイトを保護します。",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "このサーバーでは Aegrail Gate がリクエストをフィルタリングしていません。モジュールがオフになっているか、サーバーが --aegrail-gate-state なしで起動されています。両方が設定されるまで、すべてのリクエストがファイアウォールを通過します。Pressprout 自身の IP リストとサインイン制限は常に適用されます。",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "このファイアウォールポリシーは、トラフィックコントロールを先行します。ファイアウォールパネルを開いてアップグレードします。",
     "Open the firewall panel": "ファイアウォールパネルを開く",
     "Sign-in, per account": "登録、口座ごとに",
@@ -4069,7 +4069,7 @@
     "Site sections": "サイトセクション",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "ページツリーを下位へ継承するセクションレイアウト、ナビゲーション、トークンセット。ページツリー自体は常にオンです。",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "外部ファイアウォール。aegrailgate タグ付きでビルドしたバイナリも必要です。"
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "組み込みのファイアウォール。サーバーを --aegrail-gate-state 付きで起動すると公開リクエストをフィルタリングします。それまではすべてのリクエストが通過します。"
   },
   "features/settings/tools-messages": {
     "Import": "輸入",

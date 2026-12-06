@@ -3372,7 +3372,7 @@
     "Firewall policy saved.": "Firewall policy salvato.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "La politica del firewall è cambiata altrove. Questa schermata ora mostra la politica corrente; ripetere il cambiamento.",
     "The firewall refused the change.": "Il firewall ha rifiutato il cambiamento.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate non è abilitato su questo server. Ha bisogno di una build con il tag aegrailgate e pressprout serve --aegrail-gate-state. I propri elenchi IP di Pressprout e i limiti di accesso proteggono il sito in ogni build.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate non filtra le richieste su questo server: il modulo è disattivato oppure il server è stato avviato senza --aegrail-gate-state. Finché non sono impostati entrambi, tutte le richieste attraversano il firewall. Gli elenchi IP e i limiti di accesso di Pressprout valgono sempre.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Questa politica del firewall precede i controlli del traffico. Apri il pannello del firewall per aggiornarlo.",
     "Open the firewall panel": "Apri il pannello del firewall",
     "Sign-in, per account": "Inserimento, per conto",
@@ -4052,7 +4052,7 @@
     "Site sections": "Sezioni del sito",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Layout delle sezioni, navigazione e set di token ereditati lungo l’albero delle pagine; l’albero delle pagine resta sempre attivo.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "Il firewall esterno; richiede anche un binario compilato con il tag aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Il firewall integrato. Filtra le richieste pubbliche quando il server è avviato con --aegrail-gate-state; fino ad allora tutte le richieste passano."
   },
   "features/settings/tools-messages": {
     "Import": "importare",

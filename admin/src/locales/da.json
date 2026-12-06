@@ -3362,7 +3362,7 @@
     "Firewall policy saved.": "Firewall politikken er gemt.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "Firewall-politikken har ændret sig andre steder. Denne skærm viser nu den aktuelle politik; gentag din ændring.",
     "The firewall refused the change.": "Firewall afviser ændringen.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate er ikke aktiveret på denne server. Det har brug for en build med tagget aegrailgate og pressprout serv --aegrail-gate-state. Pressprout's egne IP-lister og login-begrænsninger beskytter webstedet i hver bygning.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate filtrerer ikke forespørgsler på denne server: modulet er slået fra, eller serveren blev startet uden --aegrail-gate-state. Indtil begge dele er på plads, slipper alle forespørgsler gennem firewallen. Pressprouts egne IP-lister og loginbegrænsninger gælder altid.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Denne firewall-politik går forud for trafikkontrol. Åbn firewall-panelet for at opgradere den.",
     "Open the firewall panel": "Åbn brændvæggen",
     "Sign-in, per account": "Indtastning, pr. konto",
@@ -4042,7 +4042,7 @@
     "Site sections": "Webstedssektioner",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Sektionslayouts, navigation og token-sæt, der nedarves ned gennem sidetræet; selve sidetræet forbliver slået til.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "Den eksterne firewall; kræver også en binær fil bygget med tagget aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Den indbyggede firewall. Den filtrerer offentlige forespørgsler, når serveren kører med --aegrail-gate-state; indtil da slipper alle forespørgsler igennem."
   },
   "features/settings/tools-messages": {
     "Import": "Import af",

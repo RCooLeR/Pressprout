@@ -3372,7 +3372,7 @@
     "Firewall policy saved.": "Politique de pare-feu sauvegardée.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "La politique de firewall a changé ailleurs. Cet écran affiche maintenant la politique actuelle ; répétez votre changement.",
     "The firewall refused the change.": "Le firewall a refusé le changement.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate n'est pas activé sur ce serveur. Il a besoin d'une construction avec le tag aegrailgate et pressprout serve --aegrail-gate-state. Les listes IP de Pressprout et les limites de connexion protègent le site dans chaque construction.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate ne filtre pas les requêtes sur ce serveur : son module est désactivé ou le serveur a été démarré sans --aegrail-gate-state. Tant que les deux ne sont pas réglés, toutes les requêtes traversent le pare-feu. Les listes d'IP et les limites de connexion propres à Pressprout s'appliquent toujours.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Cette politique de pare-feu précède les contrôles de trafic. Ouvrez le panneau de pare-feu pour le mettre à niveau.",
     "Open the firewall panel": "Ouvrir le panneau de pare-feu",
     "Sign-in, per account": "Inscription, par compte",
@@ -4052,7 +4052,7 @@
     "Site sections": "Sections du site",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Mises en page de sections, navigation et jeux de jetons hérités le long de l’arborescence des pages ; l’arborescence elle-même reste active.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "Le pare-feu externe ; nécessite aussi un binaire compilé avec la balise aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Le pare-feu intégré. Il filtre les requêtes publiques dès que le serveur tourne avec --aegrail-gate-state ; d'ici là, toutes les requêtes passent."
   },
   "features/settings/tools-messages": {
     "Import": "importations",

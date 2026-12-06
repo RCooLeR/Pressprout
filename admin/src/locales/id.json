@@ -3389,7 +3389,7 @@
     "Firewall policy saved.": "Kebijakan Firewall disimpan.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "Kebijakan firewall berubah di tempat lain. Layar ini sekarang menampilkan kebijakan saat ini; ulangi perubahan Anda.",
     "The firewall refused the change.": "Firewall menolak perubahan tersebut.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate tidak diaktifkan pada server ini. Ini membutuhkan build dengan tag aegrailgate dan pressprout serve --aegrail-gate-state. Pressprout sendiri daftar IP dan batas masuk melindungi situs di setiap build.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate tidak menyaring permintaan di server ini: modulnya nonaktif, atau server dijalankan tanpa --aegrail-gate-state. Sampai keduanya diatur, semua permintaan melewati firewall. Daftar IP dan batas masuk milik Pressprout sendiri selalu berlaku.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Kebijakan firewall ini melampaui kontrol lalu lintas. Buka panel firewall untuk meng-upgrade.",
     "Open the firewall panel": "Buka panel firewall",
     "Sign-in, per account": "Tanda-tanda, per akun",
@@ -4069,7 +4069,7 @@
     "Site sections": "Bagian situs",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Tata letak bagian, navigasi, dan set token yang diwariskan ke bawah pohon halaman; pohon halaman itu sendiri tetap aktif.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "Firewall eksternal; juga memerlukan biner yang dibangun dengan tag aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Firewall bawaan. Firewall ini menyaring permintaan publik setelah server berjalan dengan --aegrail-gate-state; sampai saat itu semua permintaan lolos."
   },
   "features/settings/tools-messages": {
     "Import": "Imporsi",

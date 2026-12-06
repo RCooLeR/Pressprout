@@ -1,38 +1,28 @@
-# Aegrail Gate local integration
+# Aegrail Gate
 
-The optional `aegrailgate` build tag enables the inbound firewall adapter. Standard
-Pressprout builds have no Gate module dependency. With the two repositories beside
-one another, use the local AegrailGate workspace (its `use` paths are relative):
+Every Pressprout build includes the Aegrail Gate inbound firewall, and the built-in
+`aegrail-gate` module is on for a new site. Gate filters requests only on a server
+started with a state file:
 
 ```powershell
-$env:GOWORK = (Resolve-Path ..\AegrailGate\go.work).Path
-go run -tags aegrailgate ./cmd/pressprout serve <ordinary site and database options> --admin-origin http://desk.localhost:8080 --aegrail-gate-state <private-state-file>
+go run ./cmd/pressprout serve <ordinary site and database options> --admin-origin http://desk.localhost:8080 --aegrail-gate-state <private-state-file>
 ```
 
-That workspace points at the sibling `Pressprout` checkout. Another checkout, such
-as a git worktree, needs its own `go.work` outside the repository whose `use`
-lines name that checkout and the AegrailGate checkout by absolute Windows paths
-(Git Bash `/d/...` paths fail). Never commit a workspace file;
-`github.com/RCooLeR/AegrailGate` stays out of `go.mod`.
+Without `--aegrail-gate-state` Gate fails open: nothing is filtered, **Settings ›
+Modules** shows the module as **on, needs server configuration**, and the Security
+screens explain how to configure it. Turning the module off routes requests around
+Gate even on a configured server.
 
-The adapter is the `pkg/aegrailgate` package, which builds only with the tag.
-`cmd/pressprout` imports it from a tagged file, and a site executable turns Gate on
-the same way:
+Gate comes from the private module `github.com/RCooLeR/AegrailGate`, pinned in
+`go.mod`. A build needs `GOPRIVATE=github.com/RCooLeR/AegrailGate` and Git read
+access to that repository; CI reads it with a deploy key. A build host without Git
+credentials stages the module source beside the other pinned sources and points a
+`replace` at it. To work on Gate and Pressprout together, use a `go.work` outside both
+repositories whose `use` lines name the two checkouts by absolute paths (Git Bash
+`/d/...` paths fail), and never commit it.
 
-```go
-//go:build aegrailgate
-
-package main
-
-import _ "pressprout/pkg/aegrailgate"
-```
-
-No package a site imports otherwise refers to Gate, so `go mod tidy` works in a site
-without access to the Gate repository.
-
-Use an installation-owned private state file outside the public document root.
-Without `--aegrail-gate-state`, Gate is disabled. The flag requires an admin origin;
-startup fails if the state cannot be read or compiled. A new state starts in
+Use an installation-owned private state file outside the public document root. The
+flag requires an admin origin; startup fails if the state cannot be read or compiled. A new state starts in
 `detect-only` mode. The ordinary serve adapter always uses Gate's bundled rules;
 it does not enable the demonstration marker.
 
@@ -115,7 +105,7 @@ fixture at an existing installation. Set `PRESSPROUT_TEST_DISPOSABLE=1`,
 connection, then run:
 
 ```powershell
-go test -tags aegrailgate ./pkg/aegrailgate -run '^TestAegrailGateHTTPStack$' -count=1 -v
+go test ./internal/app -run '^TestAegrailGateHTTPStack$' -count=1 -v
 ```
 
 Set `PRESSPROUT_TEST_GATE_BROWSER=1` to also open the normal embedded desk in

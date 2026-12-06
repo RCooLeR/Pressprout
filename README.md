@@ -36,7 +36,7 @@ In a PostgreSQL trial, Qwen selected the intended cover from three eligible imag
 
 <a id="try-the-prototype"></a>
 
-Optional local firewall integration: [Aegrail Gate](docs/aegrail-gate.md).
+Built-in inbound firewall: [Aegrail Gate](docs/aegrail-gate.md).
 
 ## Build and install Pressprout
 
@@ -680,7 +680,7 @@ pressprout security ip-rules remove --site-id "$SITE_ID" --network 203.0.113.0/2
 
 Running servers apply the removal within 15 seconds.
 
-With an Aegrail Gate build, the same screens also edit Gate's allow and block lists, request rates and brute-force settings through its versioned policy. Traffic lists Gate's live requests (address, method, route label, status and Gate's decision, refreshed every five seconds while the screen is open; **Pause** stops it) and can block an address in Gate's list; Login security lists the addresses Gate has locked out for a while and can release one. Gate keeps both only in the memory of the serving process. **Security → Aegrail Gate** opens Gate's own panel for the rule catalog, exceptions and policy history. [Aegrail Gate](docs/aegrail-gate.md)
+With Aegrail Gate configured (`--aegrail-gate-state`), the same screens also edit Gate's allow and block lists, request rates and brute-force settings through its versioned policy. Traffic lists Gate's live requests (address, method, route label, status and Gate's decision, refreshed every five seconds while the screen is open; **Pause** stops it) and can block an address in Gate's list; Login security lists the addresses Gate has locked out for a while and can release one. Gate keeps both only in the memory of the serving process. **Security → Aegrail Gate** opens Gate's own panel for the rule catalog, exceptions and policy history. [Aegrail Gate](docs/aegrail-gate.md)
 
 ### Inspect crawler readiness
 
@@ -1713,7 +1713,7 @@ A built-in module is a feature area of the Pressprout executable that a site swi
 | `network` | The multi-site directory and site provisioning | off | |
 | `collaboration` | Editing presence, held places and live merge of saves | on | |
 | `sections` | Site sections; the page tree stays on | off | |
-| `aegrail-gate` | The external firewall | off | `--aegrail-gate-state` and a binary built with the `aegrailgate` tag that links `pkg/aegrailgate` ([Aegrail Gate](docs/aegrail-gate.md)) |
+| `aegrail-gate` | The built-in firewall; without the state file it lets every request through | on | `--aegrail-gate-state` ([Aegrail Gate](docs/aegrail-gate.md)) |
 
 Choose the modules when you create the site. `--modules` takes a comma-separated list of IDs, `all` or `none`; without it a site starts with `analytics` and `collaboration`. Network provisioning takes the same flag.
 

@@ -60,7 +60,7 @@ export const securityMessages = defineMessages("features/security/security-messa
   "Firewall policy saved.",
   "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.",
   "The firewall refused the change.",
-  "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.",
+  "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.",
   "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.",
   "Open the firewall panel",
   "Sign-in, per account",

@@ -3439,7 +3439,7 @@
     "Firewall policy saved.": "نظام Firewall محفوظ",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "لقد تغيرت سياسات الحريق في أي مكان آخر. هذا الشاشة يظهر الآن السياسة الحالية؛ تكرار التغيير.",
     "The firewall refused the change.": "ورفض الحافلة التغيير.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate ليست فعالة على هذا المورد. تحتاج إلى بناء مع علامة aegrailgate و pressprout serve --aegrail-gate-state. Pressprout لديها قائمة IP وقيود التسجيل حماية الموقع في كل بناء.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "لا يرشّح Aegrail Gate الطلبات على هذا الخادم: الوحدة متوقفة، أو شُغّل الخادم دون --aegrail-gate-state. إلى أن يُضبط الأمران، تمر جميع الطلبات عبر جدار الحماية. تبقى قوائم IP وحدود تسجيل الدخول الخاصة بـ Pressprout سارية دائمًا.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "هذه السياسات الحمراء تتجاوز سياسات التحكم في حركة المرور. قم بتفتح منصة Firewall لتعزيزها.",
     "Open the firewall panel": "فتح منصة Firewall",
     "Sign-in, per account": "- التسجيل ، حسب حساب",
@@ -4119,7 +4119,7 @@
     "Site sections": "أقسام الموقع",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "تخطيطات الأقسام والتنقل ومجموعات الرموز الموروثة نزولًا في شجرة الصفحات؛ تبقى شجرة الصفحات نفسها مفعّلة.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "جدار الحماية الخارجي؛ ويحتاج أيضًا إلى ملف ثنائي مبني بالوسم aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "جدار الحماية المدمج. يرشّح الطلبات العامة بعد تشغيل الخادم مع --aegrail-gate-state؛ وحتى ذلك الحين تمر جميع الطلبات."
   },
   "features/settings/tools-messages": {
     "Import": "التصدير",

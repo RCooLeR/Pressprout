@@ -3389,7 +3389,7 @@
     "Firewall policy saved.": "นโยบายการป้องกันไฟร์วอลล์บันทึกไว้",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "นโยบายไฟร์วอลล์มีการเปลี่ยนแปลงที่อื่น ๆ หน้าจอนี้แสดงให้เห็นนโยบายปัจจุบัน; ทําซ้ําการเปลี่ยนแปลงของคุณ",
     "The firewall refused the change.": "ปิโตรเลียมปฏิเสธการเปลี่ยนแปลง",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate ไม่เปิดใช้งานบนเซิร์ฟเวอร์นี้ มันต้องการ build กับ tag aegrailgate และ pressprout serve --aegrail-gate-state รายการ IP ของ Pressprout และข้อ จํากัด ในการเข้าสู่ระบบช่วยปกป้องเว็บไซต์ในแต่ละการสร้าง",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate ไม่ได้กรองคำขอบนเซิร์ฟเวอร์นี้: โมดูลปิดอยู่ หรือเซิร์ฟเวอร์เริ่มทำงานโดยไม่มี --aegrail-gate-state จนกว่าจะตั้งค่าทั้งสองอย่าง คำขอทั้งหมดจะผ่านไฟร์วอลล์ไปได้ รายการ IP และขีดจำกัดการลงชื่อเข้าใช้ของ Pressprout เองยังมีผลเสมอ",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "นโยบายไฟร์วอลล์นี้ก่อนการควบคุมการจราจร เปิดแผงไฟร์วอลล์เพื่ออัพเกรด",
     "Open the firewall panel": "เปิดแผงไฟร์วอลล์",
     "Sign-in, per account": "ลงทะเบียนตามบัญชี",
@@ -4069,7 +4069,7 @@
     "Site sections": "ส่วนของเว็บไซต์",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "เลย์เอาต์ส่วน การนำทาง และชุดโทเค็นที่สืบทอดลงไปตามโครงสร้างหน้า ตัวโครงสร้างหน้าเองเปิดอยู่เสมอ",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "ไฟร์วอลล์ภายนอก ต้องมีไบนารีที่สร้างด้วยแท็ก aegrailgate ด้วย"
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "ไฟร์วอลล์ในตัว จะกรองคำขอสาธารณะเมื่อเซิร์ฟเวอร์ทำงานด้วย --aegrail-gate-state จนกว่าจะถึงตอนนั้น คำขอทั้งหมดจะผ่านไปได้"
   },
   "features/settings/tools-messages": {
     "Import": "การนําเข้า",

@@ -24,7 +24,7 @@ func networkProvisionCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "target-dsn-file", Required: true, Usage: "Local file containing destination database connection settings"},
 			&cli.StringFlag{Name: "username", Required: true, Usage: "Initial destination administrator username"},
 			&cli.StringFlag{Name: "password-file", Required: true, Usage: "Local file containing the initial administrator password"},
-			&cli.StringFlag{Name: "modules", Usage: "Comma-separated built-in modules the new site turns on, \"all\" or \"none\" (default: analytics,collaboration)"},
+			&cli.StringFlag{Name: "modules", Usage: "Comma-separated built-in modules the new site turns on, \"all\" or \"none\" (default: analytics,collaboration,aegrail-gate)"},
 		},
 		Action: func(ctx context.Context, c *cli.Command) error {
 			if c.NArg() != 0 {

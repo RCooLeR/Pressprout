@@ -3389,7 +3389,7 @@
     "Firewall policy saved.": "Firewall 정책이 저장되었습니다.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "다른 곳에서 방화벽 정책이 바뀌었다. 이 화면은 현재 정책을 표시합니다; 변경을 반복합니다.This screen now shows the current policy; repeat your change.",
     "The firewall refused the change.": "방화벽은 변경을 거부했다.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate는 이 서버에서 활성화되지 않습니다. 그것은 에그레일 게이트 태그와 pressprout 서버 -aegrail-gate-state를 가진 build가 필요합니다. Pressprout의 자체 IP 목록 및 로그인 제한은 모든 빌드에서 사이트를 보호합니다.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "이 서버에서 Aegrail Gate가 요청을 걸러 내지 않습니다. 모듈이 꺼져 있거나 서버가 --aegrail-gate-state 없이 시작되었습니다. 둘 다 설정될 때까지 모든 요청이 방화벽을 통과합니다. Pressprout 자체의 IP 목록과 로그인 제한은 항상 적용됩니다.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "이 방화벽 정책은 트래픽 컨트롤에 앞서 있습니다. Firewall 패널을 열어 업그레이드하십시오.",
     "Open the firewall panel": "Firewall Panel을 열어보세요",
     "Sign-in, per account": "계좌별로, 계좌별로",
@@ -4069,7 +4069,7 @@
     "Site sections": "사이트 섹션",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "페이지 트리를 따라 아래로 상속되는 섹션 레이아웃, 내비게이션, 토큰 세트. 페이지 트리 자체는 항상 켜져 있습니다.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "외부 방화벽입니다. aegrailgate 태그로 빌드한 바이너리도 필요합니다."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "기본 제공 방화벽입니다. 서버를 --aegrail-gate-state로 실행하면 공개 요청을 걸러 내며, 그 전까지는 모든 요청이 통과합니다."
   },
   "features/settings/tools-messages": {
     "Import": "수입",

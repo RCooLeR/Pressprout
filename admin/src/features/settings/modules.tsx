@@ -36,7 +36,7 @@ const moduleTexts: Readonly<Record<ModuleID, {title: Key; description: Key}>> = 
   "network": {title: "Network", description: "The multi-site directory and site provisioning."},
   "collaboration": {title: "Collaboration", description: "Editing presence, held places and live merge of saves."},
   "sections": {title: "Site sections", description: "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on."},
-  "aegrail-gate": {title: "Aegrail Gate", description: "The external firewall; also needs a binary built with the aegrailgate tag."},
+  "aegrail-gate": {title: "Aegrail Gate", description: "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes."},
 };
 
 // Settings › Modules: every built-in module with a switch, and the compiled modules of this

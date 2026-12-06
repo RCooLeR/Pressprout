@@ -3409,7 +3409,7 @@
     "Firewall policy saved.": "Firewall-ul este salvat",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "Politica de firewall-uri s-a schimbat în altă parte. Acest ecran afișează acum politica curentă; repetați schimbarea.",
     "The firewall refused the change.": "Firewall-ul a refuzat schimbarea.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate nu este activat pe acest server. Acesta are nevoie de o construcție cu eticheta aegrailgate și presprout serve --aegrail-gate-state. Pressprout are propriile liste IP și limite de conectare pentru a proteja site-ul în fiecare construcție.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate nu filtrează cererile pe acest server: modulul este dezactivat sau serverul a fost pornit fără --aegrail-gate-state. Până când ambele sunt setate, toate cererile trec prin firewall. Listele IP și limitele de autentificare proprii Pressprout se aplică întotdeauna.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Această politică a firewall-ului precede controlul traficului. Deschideți panoul de firewall pentru a-l actualiza.",
     "Open the firewall panel": "Deschideți panourile de firewall",
     "Sign-in, per account": "Înregistrare, pe cont",
@@ -4089,7 +4089,7 @@
     "Site sections": "Secțiuni ale site-ului",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Aspecte de secțiune, navigare și seturi de tokenuri moștenite în josul arborelui de pagini; arborele de pagini în sine rămâne activ.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "Firewallul extern; necesită și un binar compilat cu eticheta aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Firewallul integrat. Filtrează cererile publice după ce serverul rulează cu --aegrail-gate-state; până atunci, toate cererile trec."
   },
   "features/settings/tools-messages": {
     "Import": "Importuri",

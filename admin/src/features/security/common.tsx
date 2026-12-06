@@ -48,7 +48,7 @@ export function GateNotices({gate}: {gate: Gate}) {
 /** Why Gate screens are empty on this server. */
 export function GateUnavailable() {
   const t = useMessages(securityMessages);
-  return <p className="ps-security-note">{t("Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.")}</p>;
+  return <p className="ps-security-note">{t("Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.")}</p>;
 }
 
 /** A link to one tab of the embedded Aegrail Gate panel. */
