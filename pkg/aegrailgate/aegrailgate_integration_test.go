@@ -1,6 +1,6 @@
 //go:build aegrailgate
 
-package app
+package aegrailgate
 
 import (
 	"bytes"
@@ -20,6 +20,7 @@ import (
 	gate "github.com/RCooLeR/AegrailGate"
 	"github.com/google/uuid"
 	"pressprout/internal/access"
+	"pressprout/internal/app"
 	"pressprout/internal/storage"
 )
 
@@ -47,11 +48,11 @@ func TestAegrailGateHTTPStack(t *testing.T) {
 	t.Cleanup(func() { _ = db.Close() })
 	site, other, host, typ := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	identity, password := access.New(db), uuid.NewString()
-	actor, err := identity.CreateUser(ctx, site, "gate-admin", password, access.Admin, "", uuid.Nil, true)
+	actor, err := identity.CreateUser(ctx, site, "gate-admin", password, access.Admin, "", true)
 	check(err)
-	_, err = identity.CreateUser(ctx, site, "gate-editor", password, access.Editor, "", uuid.Nil, false)
+	_, err = identity.CreateUser(ctx, site, "gate-editor", password, access.Editor, "", false)
 	check(err)
-	_, err = identity.CreateUser(ctx, other, "gate-other", password, access.Admin, "", uuid.Nil, true)
+	_, err = identity.CreateUser(ctx, other, "gate-other", password, access.Admin, "", true)
 	check(err)
 	check(db.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "qa", Key: "gate", Label: "Gate fixture"}))
 	draft, err := db.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: actor, EditorID: actor, Locale: "en", Title: "Harmless Gate fixture", Slug: "gate-fixture", Body: json.RawMessage(`[]`)})
@@ -64,8 +65,8 @@ func TestAegrailGateHTTPStack(t *testing.T) {
 	server := httptest.NewUnstartedServer(nil)
 	_, port, err := net.SplitHostPort(server.Listener.Addr().String())
 	check(err)
-	cfg := siteConfig{public: "http://public.localhost:" + port, admin: "http://desk.localhost:" + port, gate: guard, themesDir: filepath.Join(t.TempDir(), "themes")}
-	h, err := siteHandler(ctx, site, host, db, cfg)
+	public, desk, themesDir := "http://public.localhost:"+port, "http://desk.localhost:"+port, filepath.Join(t.TempDir(), "themes")
+	h, err := app.GateSiteHandler(ctx, site, host, db, guard, public, desk, themesDir)
 	check(err)
 	server.Config.Handler = h
 	server.Start()
@@ -105,7 +106,7 @@ func TestAegrailGateHTTPStack(t *testing.T) {
 		req, err := http.NewRequestWithContext(ctx, "POST", server.URL+"/api/v1/session", bytes.NewReader(body))
 		check(err)
 		req.Host = "desk.localhost:" + port
-		req.Header.Set("Origin", cfg.admin)
+		req.Header.Set("Origin", desk)
 		req.Header.Set("Content-Type", "application/json")
 		res, err := server.Client().Do(req)
 		check(err)
@@ -167,7 +168,7 @@ const {chromium}=require('playwright');
 `)
 		command.Dir, err = filepath.Abs(filepath.Join("..", "..", "admin"))
 		check(err)
-		command.Env = append(os.Environ(), "GATE_QA_SESSION="+admin, "GATE_QA_ORIGIN="+cfg.admin, "GATE_QA_PUBLIC="+cfg.public)
+		command.Env = append(os.Environ(), "GATE_QA_SESSION="+admin, "GATE_QA_ORIGIN="+desk, "GATE_QA_PUBLIC="+public)
 		output, err := command.CombinedOutput()
 		if err != nil {
 			t.Fatalf("browser smoke: %s", output)
@@ -209,7 +210,7 @@ const {chromium}=require('playwright');
 		t.Helper()
 		body, err := json.Marshal(map[string]any{"site_id": site.String(), "expected_version": version(), "action": action, "policy": p})
 		check(err)
-		call("POST", "desk.localhost", endpoint, admin, cfg.admin, "application/json", body, false, want)
+		call("POST", "desk.localhost", endpoint, admin, desk, "application/json", body, false, want)
 	}
 	call("GET", "public.localhost", "/en/gate-fixture", "", "", "", nil, false, 200)
 	call("GET", "public.localhost", "/en/gate-fixture", "", "", "", nil, true, 200)
@@ -257,17 +258,16 @@ const {chromium}=require('playwright');
 	mutate("apply", loginPolicy, 200)
 	badCredentials, err := json.Marshal(map[string]string{"username": "gate-admin", "password": "harmless incorrect fixture password"})
 	check(err)
-	call("POST", "desk.localhost", "/api/v1/session", "", cfg.admin, "application/json", badCredentials, false, 401)
-	call("POST", "desk.localhost", "/api/v1/session", "", cfg.admin, "application/json", badCredentials, false, 401)
-	call("POST", "desk.localhost", "/api/v1/session", "", cfg.admin, "application/json", badCredentials, false, 429)
+	call("POST", "desk.localhost", "/api/v1/session", "", desk, "application/json", badCredentials, false, 401)
+	call("POST", "desk.localhost", "/api/v1/session", "", desk, "application/json", badCredentials, false, 401)
+	call("POST", "desk.localhost", "/api/v1/session", "", desk, "application/json", badCredentials, false, 429)
 	call("GET", "desk.localhost", endpoint, admin, "", "", nil, false, 200)
 	unblock := url.Values{"site_id": {site.String()}, "expected_version": {strconv.FormatInt(version(), 10)}, "section": {"access"}, "action": {"unblock-temporary"}, "ip": {"127.0.0.1"}}
-	call("POST", "desk.localhost", endpoint, admin, cfg.admin, "application/x-www-form-urlencoded", []byte(unblock.Encode()), false, 200)
+	call("POST", "desk.localhost", endpoint, admin, desk, "application/x-www-form-urlencoded", []byte(unblock.Encode()), false, 200)
 	mutate("apply", saved, 200)
 	reopened, err := gate.OpenDemo(state, []string{site.String(), other.String()})
 	check(err)
-	cfg.gate = reopened
-	restart, err := siteHandler(ctx, site, host, db, cfg)
+	restart, err := app.GateSiteHandler(ctx, site, host, db, reopened, public, desk, themesDir)
 	check(err)
 	restarted := httptest.NewServer(restart)
 	t.Cleanup(restarted.Close)
