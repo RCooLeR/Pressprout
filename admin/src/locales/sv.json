@@ -951,6 +951,10 @@
     "Remove {label} clear": "Ta bort {label} klar",
     "Clear {label}": "Rätt {label}",
     "{label} · Row {number}": "{label} · Rå {number}",
+    "Row {number}": "Rad {number}",
+    "Fill in {label}.": "Fyll i ”{label}”.",
+    "Use default": "Använd standard",
+    "Use default for {label}": "Använd standardvärdet för {label}",
     "{label} layout is hidden by field conditions.": "{label} layout är dolt av fältförhållanden.",
     "Move row up": "Röda uppåt Röda uppåt",
     "Move row down": "Flytta raden ner",
@@ -2126,6 +2130,18 @@
     "Insert into article": "Inkludera i artikeln",
     "This content type has no body text. Use the title and its fields.": "Den här innehållstypen har ingen kroppstext. Använd rubriken och dess fält.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Den här artikeln har fortfarande kroppstext från tidigare. Att spara det tar bort kroppen; tidigare revideringar behåller den."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Avstånd",
+    "Space above": "Avstånd ovanför",
+    "Space below": "Avstånd nedanför",
+    "Theme default": "Temats standard",
+    "None": "Inget",
+    "Small": "Litet",
+    "Medium": "Medel",
+    "Large": "Stort",
+    "Extra large": "Extra stort",
+    "Spacing of {name}": "Avstånd för {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Personer som redigerar den här artikeln: {names}",

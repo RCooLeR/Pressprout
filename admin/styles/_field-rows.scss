@@ -1,17 +1,180 @@
-// Custom fields in the article editor after the builder redesign: fields that share a row, real
-// tabs, page modules and repeater rows from @rcooler/react-admin, and the new controls.
+@use "bootstrap/scss/bootstrap" as bs;
 
-// Fields flow in rows; a field with a width shares the row with its neighbours.
+// Custom fields in the article editor: every field shows its control at once, under a compact
+// name line with an inline clear button; fields flow on a twelve-column grid; image fields are
+// tiles; groups are panels; repeaters are rows that open and close, or table lines; page modules
+// and the new controls.
+
+// Fields flow on a grid. A field takes the whole line unless its author gave it a width; image and
+// file tiles share a line on a wide form.
+.ps-admin .ps-cf-form { container-type: inline-size; }
 .ps-admin .ps-cf-flow, .ps-admin .ps-field-tab-panels > [role="tabpanel"]:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: .85rem 1rem;
+  align-items: start;
+  > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
+}
+@container (min-width: 32rem) {
+  .ps-admin .ps-cf-flow > .ps-cf-field.is-tile { grid-column: span 6; }
+  .ps-admin .ps-cf-flow > .ps-cf-cell { grid-column: span var(--ps-cf-span, 12); }
+}
+@container (min-width: 52rem) {
+  .ps-admin .ps-cf-flow > .ps-cf-field.is-tile { grid-column: span 4; }
+}
+.ps-admin .ps-cf-form > h3:first-child { @include bs.visually-hidden(); }
+
+// One field: no frame of its own, the name line, then the control.
+.ps-admin .ps-cf-field {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  > .ps-field-instructions { margin-top: .3rem; }
+}
+.ps-admin .ps-cf-head {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 1rem;
-  > * { flex: 1 1 100%; min-width: 0; }
-  > .ps-cf-cell { flex: 0 1 calc(var(--ps-cf-width) - 1rem); }
+  align-items: center;
+  min-height: 1.5rem;
+  gap: .25rem;
+  > label, > .ps-cf-label {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: .875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  + input, + select, + textarea, + .rc-input-group, + .ps-code-field { margin-top: .2rem; }
 }
-@media (max-width: 40rem) {
-  .ps-admin .ps-cf-flow > .ps-cf-cell { flex-basis: 100%; }
+.ps-admin .ps-cf-label { display: block; font-size: .875rem; font-weight: 600; }
+// Text areas grow with their text (where the browser can), so nothing hides behind a scroll bar.
+.ps-admin .ps-cf-form textarea:not(.ps-code) { field-sizing: content; min-height: 2.75rem; max-height: 24rem; }
+.ps-admin .ps-cf-required { margin-inline-start: .2rem; color: var(--ps-danger); }
+.ps-admin .ps-cf-clear {
+  display: inline-grid;
+  flex: none;
+  margin-inline-start: auto !important;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ps-muted);
+  cursor: pointer;
+  &:hover { background: var(--ps-state); color: var(--ps-danger); }
 }
+// A control that draws its own name keeps the clear button in the cell's corner.
+.ps-admin .ps-cf-own { position: relative; }
+.ps-admin .ps-cf-corner { position: absolute; top: 0; inset-inline-end: 0; }
+.ps-admin .ps-cf-currency { margin-top: .5rem; font-size: .875rem; font-weight: 600; max-width: 10rem; }
+.ps-admin .ps-cf-choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  > legend { margin-bottom: .25rem; padding: 0; font-size: .875rem; font-weight: 600; }
+}
+.ps-admin .ps-cf-choice { display: grid; gap: .3rem; justify-items: start; }
+
+// A group is a panel: its name on a quiet strip, its fields below.
+.ps-admin .ps-cf-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ps-border);
+  border-radius: .5rem;
+  background: var(--ps-paper);
+  overflow: hidden;
+  > .ps-cf-group-head, > legend {
+    display: block;
+    float: none;
+    width: 100%;
+    margin: 0;
+    padding: .45rem .9rem;
+    border-bottom: 1px solid var(--ps-border);
+    background: var(--ps-rail);
+    font-size: .875rem;
+    font-weight: 650;
+  }
+  > .ps-cf-flow, > .ps-actions, > .ps-field-instructions { margin: .8rem .9rem; }
+  > .ps-cf-flow + .ps-actions { margin-top: 0; }
+}
+// A flexible row's chosen layout has no frame: the module row is its frame.
+.ps-admin .ps-cf-layout { min-width: 0; margin: 0; padding: 0; border: 0; > legend { @include bs.visually-hidden(); } }
+
+// Image and file fields: a tile with the thumbnail, a choose button and ×.
+.ps-admin .ps-media-field { min-width: 0; }
+.ps-admin .ps-media-tile {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 3.6rem;
+  margin-top: .2rem;
+  padding: .45rem .55rem;
+  border: 1px dashed var(--ps-control);
+  border-radius: .45rem;
+  background: var(--ps-rail);
+  .ps-media-field.has-value & { border-style: solid; border-color: var(--ps-border); background: var(--ps-paper); }
+  .ps-media-field-item { display: flex; flex: 1 1 auto; align-items: center; gap: .6rem; min-width: 0; }
+  .ps-media-field-thumb {
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid var(--ps-border);
+    border-radius: .3rem;
+    background: var(--ps-rail);
+    img { width: 100%; height: 100%; object-fit: cover; }
+    .ps-media-thumb-type { gap: 0; padding: .1rem; font-size: .6rem; svg { width: 1.1rem; height: 1.1rem; } }
+    .ps-media-thumb-name { display: none; }
+  }
+  .ps-media-field-name { min-width: 0; overflow: hidden; font-size: .85rem; text-overflow: ellipsis; white-space: nowrap; }
+  > .ps-muted { flex: 1 1 auto; font-size: .85rem; }
+}
+.ps-admin .ps-media-tile-empty { display: grid; flex: none; width: 3rem; height: 3rem; place-items: center; border-radius: .3rem; background: var(--ps-wash); color: var(--ps-muted); }
+.ps-admin .ps-media-tile > .ps-media-choose {
+  flex: none;
+  margin: 0 0 0 auto;
+  padding: .3rem .65rem;
+  font-size: .82rem;
+}
+.ps-admin .ps-media-field.is-compact .ps-media-tile { min-height: 0; padding: .3rem; border: 0; background: none; }
+.ps-admin .ps-media-field.is-compact .ps-media-field-name { display: none; }
+
+// Reference lists: items in a column; gallery images as tiles in a row, each with small tools.
+.ps-admin .ps-cf-references {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  > legend { margin-bottom: .3rem; padding: 0; }
+  > .ps-link { margin-top: .35rem; padding: 0; border: 0; background: none; color: var(--ps-green); font-size: .85rem; text-decoration: underline; }
+}
+.ps-admin .ps-cf-reference-items {
+  display: grid;
+  gap: .5rem;
+  margin: 0 0 .5rem;
+  padding: 0;
+  list-style: none;
+  > li { display: flex; align-items: flex-start; gap: .35rem; min-width: 0; padding: .35rem; border: 1px solid var(--ps-border); border-radius: .45rem;
+    > :first-child { flex: 1 1 auto; min-width: 0; } }
+}
+.ps-admin .ps-cf-references.is-gallery > .ps-cf-reference-items {
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  > li { flex-direction: column; align-items: stretch; }
+  .ps-media-tile { flex-direction: column; align-items: stretch; gap: .35rem; padding: 0; }
+  .ps-media-field-item { flex-direction: column; align-items: stretch; }
+  .ps-media-field-thumb { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+  .ps-media-tile > .ps-media-choose { margin: 0; }
+  .ps-cf-item-tools { justify-content: center; }
+}
+.ps-admin .ps-cf-item-tools { display: flex; flex: none; flex-wrap: wrap; gap: 2px; }
+.ps-admin .ps-gallery-add { margin-top: .1rem; }
 
 // Field tabs read as tabs: an underlined row, or a column on the left.
 .ps-admin .ps-field-tab-list {
@@ -44,39 +207,85 @@
 }
 
 // Repeater rows and page modules.
-.ps-rows-label { display: block; margin-bottom: .35rem; font-weight: 600; }
-.ps-rows { margin-bottom: .75rem; }
-.ps-row-fields, .ps-row-body { min-width: 0; }
-// A row's first fields start at the top of its body.
-.ps-admin .ps-row-body > .ps-cf-flow > .ps-custom-field:first-child,
-.ps-admin .ps-row-body.is-module > .ps-cf-flow > .ps-custom-field > fieldset > .ps-cf-flow > .ps-custom-field:first-child { margin-top: 0; }
-// The chosen layout's own box would repeat the module header.
-.ps-row-body.is-module > .ps-cf-flow > .ps-custom-field > fieldset.ps-field {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ps-admin .ps-rows-label { display: block; margin-bottom: .35rem; font-size: .875rem; font-weight: 600; }
+.ps-admin .ps-cf-rows-field.is-nested > .ps-rows-label { color: var(--ps-muted); font-size: .82rem; text-transform: none; }
+.ps-admin .ps-rows { margin: 0; }
+.ps-admin .ps-rows .rc-repeater { gap: 6px; }
+.ps-admin .ps-rows .rc-collapse-body { padding: .75rem .9rem .85rem; }
+.ps-admin .ps-rows .rc-repeater-insert { margin-bottom: 0; }
+.ps-admin .ps-rows .rc-repeater-add { padding: .4rem; }
+.ps-admin .ps-row-fields, .ps-admin .ps-row-body { min-width: 0; }
+// Rows inside a row sit on the wash, so the levels read apart.
+.ps-admin .ps-cf-rows-field.is-nested .rc-collapse, .ps-admin .ps-cf-rows-field.is-nested .rc-repeater-line { background: var(--ps-rail); }
+.ps-admin .ps-cf-rows-field.is-nested {
+  .rc-repeater-add { justify-content: flex-start; padding: 0; border: 0; }
+  .rc-repeater-add > .rc-button { padding: .2rem .6rem; font-size: .82rem; }
+  .ps-rows-empty { display: none; }
 }
-.ps-row-body.is-labels-left .ps-custom-field > label:not(.ps-checkbox) {
+// Table lines: the column titles name the fields, so each line's own names are only read out.
+.ps-admin .ps-rows.is-lines {
+  .rc-repeater-line { align-items: center; padding: .35rem .4rem; }
+  .rc-repeater-number { padding-top: 0; }
+  .rc-repeater-head { font-size: .8rem; }
+  .ps-row-body > .ps-cf-flow.is-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    > * { flex: 1 1 12rem; }
+  }
+  .ps-cf-head { @include bs.visually-hidden(); }
+  .ps-cf-head + input, .ps-cf-head + textarea, .ps-cf-head + select { margin-top: 0; }
+  textarea { min-height: 2.6rem; }
+}
+// The chosen layout's own box would repeat the module header.
+.ps-admin .ps-row-body.is-labels-left .ps-cf-field:not(.is-tile) {
   display: grid;
   grid-template-columns: minmax(8rem, 28%) minmax(0, 1fr);
-  gap: .75rem;
+  gap: .25rem .75rem;
   align-items: center;
+  > .ps-cf-head { grid-column: 1; }
+  > :not(.ps-cf-head) { grid-column: 2; margin-top: 0; }
 }
-.ps-rows.is-modules .rc-repeater-add {
-  margin-top: .75rem;
-  padding: 1rem;
+.ps-admin .ps-rows.is-modules .rc-repeater-add {
+  margin-top: .5rem;
+  padding: .75rem;
   border: 2px dashed var(--ps-control);
   border-radius: .4rem;
   text-align: center;
 }
-.ps-rows.is-modules .rc-collapse-marker {
+.ps-admin .ps-rows.is-modules .rc-collapse-marker {
   background: var(--ps-badge-bg);
   color: var(--ps-badge-ink);
 }
 .ps-rows-empty { margin: .25rem 0; }
 .ps-module-picker { --rc-admin-popover-width: 36rem; }
 .ps-module-picker .ps-fg-drawing, .ps-module-picker svg { width: 100%; height: 3.5rem; color: var(--ps-control); }
+
+// Spacing: the button beside a module's title, and the two choices it opens.
+.ps-admin .ps-spacing-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0 .4rem;
+  border: 1px solid transparent;
+  border-radius: .35rem;
+  background: none;
+  color: var(--ps-muted);
+  font-size: .75rem;
+  font-weight: 650;
+  cursor: pointer;
+  &:hover, &[aria-expanded="true"] { border-color: var(--ps-border); color: var(--ps-ink); }
+  &.is-set { color: var(--ps-green); }
+}
+.ps-spacing-popover { --rc-admin-popover-width: 17rem; }
+.ps-admin .ps-spacing-title { margin: 0 0 .4rem; font-weight: 650; }
+.ps-admin .ps-spacing-fields { display: grid; gap: .55rem; }
+.ps-admin .ps-spacing-choice {
+  > label { font-size: .85rem; font-weight: 600; }
+  > select { margin-top: .2rem; }
+}
 
 // New controls.
 .ps-field-message {
@@ -88,8 +297,36 @@
 }
 .ps-field-choice { display: grid; gap: .35rem; justify-items: start; margin-block: .5rem; }
 .ps-field-label { font-weight: 600; }
-.ps-field-range { display: grid; gap: .35rem; margin-block: .5rem; }
+.ps-field-range { display: grid; gap: .35rem; }
 .ps-admin .ps-range-row { display: flex; align-items: center; gap: .75rem; input[type="range"] { flex: 1 1 auto; min-width: 8rem; margin-top: 0; padding: 0; border: 0; } }
 .ps-admin .ps-range-row .ps-range-number { flex: none; width: 6.5rem; margin-top: 0; }
 .ps-range-row > .ps-muted { flex: none; white-space: nowrap; }
-.ps-field-link { display: grid; gap: .5rem; > label:not(.ps-checkbox) { display: grid; gap: .25rem; } }
+.ps-admin .ps-field-link {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: .5rem .75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  > legend { grid-column: 1 / -1; margin-bottom: .1rem; padding: 0; font-size: .875rem; font-weight: 600; }
+  > label:not(.ps-checkbox) { display: grid; gap: .2rem; font-size: .82rem; font-weight: 600; color: var(--ps-muted); > input { margin-top: 0; } }
+  > .ps-checkbox { grid-column: 1 / -1; font-size: .85rem; font-weight: 400; }
+}
+@container (max-width: 32rem) {
+  .ps-admin .ps-field-link { grid-template-columns: minmax(0, 1fr); }
+}
+
+// "Use default": a quiet link at the end of an empty field's name line.
+.ps-admin .ps-cf-default {
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ps-green);
+  font-size: .8rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.ps-admin .ps-cf-check { display: flex; align-items: center; gap: .5rem; }
+.ps-admin .ps-cf-tools { display: flex; margin-top: .2rem; }

@@ -111,7 +111,7 @@ func mergeSectionDeclarations(parentLayouts, ownLayouts map[string]SectionLayout
 // tokenSetStylesheets writes one complete stylesheet per token set: the
 // release's merged tokens with the set's values on top, so Customize values
 // still apply to the tokens a set leaves alone.
-func tokenSetStylesheets(tokens map[string]Token, sets map[string]TokenSet) map[string][]byte {
+func tokenSetStylesheets(tokens map[string]Token, sets map[string]TokenSet, spacing map[string]string) map[string][]byte {
 	files := make(map[string][]byte, len(sets))
 	for key, set := range sets {
 		merged := maps.Clone(tokens)
@@ -120,7 +120,7 @@ func tokenSetStylesheets(tokens map[string]Token, sets map[string]TokenSet) map[
 			token.Value = NormalizeTokenValue(token, value)
 			merged[name] = token
 		}
-		files[tokenSetFile(key)] = TokensCSS(merged)
+		files[tokenSetFile(key)] = TokensCSS(merged, spacing)
 	}
 	return files
 }

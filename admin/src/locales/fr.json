@@ -915,6 +915,10 @@
     "Remove {label} clear": "{label} dévoilée",
     "Clear {label}": "Éléments {label}",
     "{label} · Row {number}": "{label} • Roi {number}",
+    "Row {number}": "Ligne {number}",
+    "Fill in {label}.": "Remplissez « {label} ».",
+    "Use default": "Utiliser la valeur par défaut",
+    "Use default for {label}": "Utiliser la valeur par défaut de {label}",
     "{label} layout is hidden by field conditions.": "La disposition {label} est cachée par les conditions de champ.",
     "Move row up": "Mouvement Route Up",
     "Move row down": "Mouvez la ligne vers le bas",
@@ -2095,6 +2099,18 @@
     "Insert into article": "Insérer dans l'article",
     "This content type has no body text. Use the title and its fields.": "Ce type de contenu n'a pas de texte corporel. Utilisez le titre et ses champs.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Cet article contient encore du texte corporel d'avant. En le sauvegardant, on enlève le corps ; les révisions antérieures le conservent."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Espacement",
+    "Space above": "Espace au-dessus",
+    "Space below": "Espace au-dessous",
+    "Theme default": "Valeur du thème",
+    "None": "Aucun",
+    "Small": "Petit",
+    "Medium": "Moyen",
+    "Large": "Grand",
+    "Extra large": "Très grand",
+    "Spacing of {name}": "Espacement de {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Personnes modifiant cet article : {names}",

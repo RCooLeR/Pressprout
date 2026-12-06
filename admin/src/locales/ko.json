@@ -950,6 +950,10 @@
     "Remove {label} clear": "{label} 명확한 삭제",
     "Clear {label}": "⁇  {label}",
     "{label} · Row {number}": "{label} · 로우 {number}",
+    "Row {number}": "행 {number}",
+    "Fill in {label}.": "‘{label}’을(를) 입력하세요.",
+    "Use default": "기본값 사용",
+    "Use default for {label}": "{label} 기본값 사용",
     "{label} layout is hidden by field conditions.": "{label} 레이아웃은 필드 조건에 의해 숨겨져 있습니다.",
     "Move row up": "움직이기 ROW UP",
     "Move row down": "롤 다운 로드 Move ROW DOWN",
@@ -2120,6 +2124,18 @@
     "Insert into article": "를 기사에 넣어",
     "This content type has no body text. Use the title and its fields.": "이 콘텐츠 유형에는 몸체 텍스트가 없습니다.This content type has no body text. 제목과 그 필드를 사용하십시오.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "이 글에는 이전의 텍스트가 포함되어 있습니다. 그것을 저장하면 몸을 제거합니다; 이전의 개정은 그것을 유지합니다."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "간격",
+    "Space above": "위쪽 간격",
+    "Space below": "아래쪽 간격",
+    "Theme default": "테마 기본값",
+    "None": "없음",
+    "Small": "작게",
+    "Medium": "보통",
+    "Large": "크게",
+    "Extra large": "아주 크게",
+    "Spacing of {name}": "{name} 간격"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "이 글을 편집 중인 사람: {names}",

@@ -950,6 +950,10 @@
     "Remove {label} clear": "{label} クリア",
     "Clear {label}": "シンボル {label}",
     "{label} · Row {number}": "{label} ■ROW {number}",
+    "Row {number}": "行 {number}",
+    "Fill in {label}.": "「{label}」を入力してください。",
+    "Use default": "既定値を使う",
+    "Use default for {label}": "{label} の既定値を使う",
     "{label} layout is hidden by field conditions.": "{label} レイアウトはフィールド条件によって隠されています。",
     "Move row up": "レッドアップ Move ROW UP",
     "Move row down": "ローグダウン Move ROW DOWN",
@@ -2120,6 +2124,18 @@
     "Insert into article": "記事に挿入",
     "This content type has no body text. Use the title and its fields.": "このコンテンツ型には、ボディテキストがありません。タイトルとそのフィールドを使用します。",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "この記事は以前から体のテキストがあります。それを保存することは体を除去する;以前の修正はそれを保持します。"
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "余白",
+    "Space above": "上の余白",
+    "Space below": "下の余白",
+    "Theme default": "テーマの既定値",
+    "None": "なし",
+    "Small": "小",
+    "Medium": "中",
+    "Large": "大",
+    "Extra large": "特大",
+    "Spacing of {name}": "{name}の余白"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "この記事を編集中のユーザー: {names}",

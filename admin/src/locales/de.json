@@ -914,6 +914,10 @@
     "Remove {label} clear": "{label} klar entfernen",
     "Clear {label}": "Schaufenster {label}",
     "{label} · Row {number}": "{label} · Linie {number}",
+    "Row {number}": "Zeile {number}",
+    "Fill in {label}.": "Füllen Sie „{label}“ aus.",
+    "Use default": "Standard verwenden",
+    "Use default for {label}": "Standardwert für {label} verwenden",
     "{label} layout is hidden by field conditions.": "{label} Layout ist durch Feldbedingungen verborgen.",
     "Move row up": "Route nach oben",
     "Move row down": "Route nach unten bewegen",
@@ -2089,6 +2093,18 @@
     "Insert into article": "In den Artikel einfügen",
     "This content type has no body text. Use the title and its fields.": "Dieser Inhaltstyp hat keinen Körpertext. Verwenden Sie den Titel und seine Felder.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Dieser Artikel hat noch Körpertext von früher. Sie zu speichern entfernt den Körper; frühere Revisionen behalten es."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Abstand",
+    "Space above": "Abstand oben",
+    "Space below": "Abstand unten",
+    "Theme default": "Standard des Themes",
+    "None": "Kein",
+    "Small": "Klein",
+    "Medium": "Mittel",
+    "Large": "Groß",
+    "Extra large": "Sehr groß",
+    "Spacing of {name}": "Abstand von {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Personen, die diesen Artikel bearbeiten: {names}",

@@ -1,7 +1,9 @@
 // Rows of a repeater or flexible content field in the article editor: numbered rows that open and
 // close, sort by dragging a handle or with Alt+Arrow keys, copy, and remove, with "Expand all" and
-// "Collapse all". Flexible content adds modules from a picker of its layouts, between rows or at
-// the end. The rows edit the editor's flat value tree through the parent, which owns it.
+// "Collapse all". A repeater of a few simple fields draws its rows as table lines instead. A row is
+// named by what it holds (its first text), not by its number. Flexible content adds modules from a
+// picker of its layouts, between rows or at the end, and can give each module space above and
+// below. The rows edit the editor's flat value tree through the parent, which owns it.
 import {useRef, useState} from "react";
 import type {ReactNode} from "react";
 import {CardPicker, Popover, Repeater, useDisclosureSet} from "@rcooler/react-admin";
@@ -11,6 +13,8 @@ import {useMessages} from "./desk-language";
 import {fieldMessages, fillFieldMessage} from "./custom-field-messages";
 import type {FieldValue as Value} from "./field-values";
 import {LayoutDrawing} from "./features/types/builder/field-icons";
+import {SpacingButton} from "./features/editor/fields/spacing";
+import type {RowSpacing} from "./features/editor/fields/spacing";
 
 /** A row the parent has not made yet: a copy of another row, or a module of a layout. */
 export type RowDraft = Value & {copyOf?: string; layoutID?: string};
@@ -28,19 +32,23 @@ export interface ContainerRowsProps {
   layouts?: readonly LayoutOption[];
   /** The layout a flexible row holds. */
   layoutOf: (row: Value) => Field | undefined;
-  /** The text of the row's summary field, for a closed row. */
+  /** The text that names a row: its summary field, or its first text. */
   summary: (row: Value) => string | undefined;
   renderRow: (row: Value) => ReactNode;
-  /** Whether the reader's role keeps the row from being removed. */
+  /** Rows as table lines under one line of column titles. */
+  inline?: boolean;
+  header?: ReactNode;
   /** The id the row's fields take, so a link elsewhere can focus them. */
   rowAnchor?: (row: Value) => string | undefined;
+  /** Space above and below each module, when the theme offers a spacing scale. */
+  spacing?: RowSpacing;
   /** Called with the rows in their new order, including drafts for new rows. */
   apply: (rows: RowDraft[]) => void;
   /** A new empty repeater row. */
   newRow: () => RowDraft;
 }
 
-export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf, summary, renderRow, rowAnchor, apply, newRow}: ContainerRowsProps) {
+export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf, summary, renderRow, inline, header, rowAnchor, spacing, apply, newRow}: ContainerRowsProps) {
   const t = useMessages(fieldMessages);
   const label = field.label || field.key;
   const flexible = !!layouts;
@@ -51,21 +59,24 @@ export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf
   const disclosure = useDisclosureSet(keys, {defaultOpen: rows.length <= 3});
   const nameOf = (_row: Value, index: number) => fillFieldMessage(t("{label} · Row {number}"), {label, number: String(index + 1)});
   const addLabel = presentation.button_label || fillFieldMessage(t(flexible ? "Add {label} module" : "Add {label} row"), {label});
-  return <div className={`ps-rows${flexible ? " is-modules" : ""}`}>
+  return <div className={`ps-rows${flexible ? " is-modules" : ""}${inline ? " is-lines" : ""}`}>
     <Repeater label={label} rows={rows} rowKey={row => row.value_id} rowName={nameOf} disabled={disabled} disclosure={disclosure}
-      layout={presentation.row_layout === "table" ? "inline" : "block"} min={minimum} max={field.max_rows || undefined}
+      layout={inline ? "inline" : "block"} header={header} min={minimum} max={field.max_rows || undefined}
       rowTitle={(row, index) => {
         const layout = flexible ? layoutOf(row) : undefined;
-        return layout ? layout.label || layout.key : fillFieldMessage(t("{label} · Row {number}"), {label, number: String(index + 1)});
+        if (layout) return layout.label || layout.key;
+        return summary(row) ?? fillFieldMessage(t("Row {number}"), {number: String(index + 1)});
       }}
-      rowSummary={row => summary(row)}
+      rowSummary={flexible ? row => summary(row) : undefined}
+      rowMeta={spacing && spacing.steps.length ? (row => row.row_id ? <SpacingButton spacing={spacing} id={row.row_id}
+        name={nameOf(row, rows.indexOf(row))}/> : undefined) : undefined}
       onChange={next => apply(next as RowDraft[])}
       duplicateRow={row => ({...row, value_id: newID(), copyOf: row.value_id} as RowDraft)}
       createRow={flexible ? undefined : newRow}
       renderAdd={flexible ? (insert, position) => <AddModule layouts={layouts!} label={label} compact={position < rows.length}
         position={position} disabled={disabled} buttonLabel={addLabel}
         onPick={layout => insert({...newRow(), layoutID: layout.id} as RowDraft)}/> : undefined}
-      insertBetween
+      insertBetween={!inline}
       labels={{add: addLabel, insert: position => fillFieldMessage(t("Add a row at position {position}"), {position: String(position)}),
         duplicate: name => fillFieldMessage(t("Duplicate {name}"), {name}), remove: name => fillFieldMessage(t("Remove {name}"), {name}),
         expandAll: t("Expand all"), collapseAll: t("Collapse all"), invalid: t("has errors"),
@@ -73,7 +84,9 @@ export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf
         moved: (name, position, count) => fillFieldMessage(t("{name} moved to position {position} of {count}."), {name, position: String(position), count: String(count)})}}
       renderRow={(row, {index}) => {
         const anchor = rowAnchor?.(row);
-        return <div className="ps-row-fields" role="group" aria-label={nameOf(row, index)} id={anchor} tabIndex={anchor ? -1 : undefined}>{renderRow(row)}</div>;
+        // Table lines are groups already; a block names the group around its fields.
+        return inline ? renderRow(row)
+          : <div className="ps-row-fields" role="group" aria-label={nameOf(row, index)} id={anchor} tabIndex={anchor ? -1 : undefined}>{renderRow(row)}</div>;
       }}
       empty={<p className="ps-muted ps-rows-empty">{flexible ? t("No modules yet.") : t("No rows yet.")}</p>}/>
   </div>;

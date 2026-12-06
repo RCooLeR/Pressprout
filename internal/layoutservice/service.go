@@ -14,6 +14,9 @@ const ResponseLimit = 128 << 10
 type Provider func(context.Context) (*rendering.Renderer, error)
 type Page struct {
 	Layouts []rendering.Layout `json:"layouts"`
+	// Spacing lists the steps of the theme's spacing scale besides "none",
+	// smallest first; omitted for a theme without a scale.
+	Spacing []string `json:"spacing,omitempty"`
 }
 type Result struct {
 	Data     Page
@@ -38,6 +41,9 @@ func Read(ctx context.Context, store *storage.Store, a storage.OperationAuthorit
 		result.theme, err = resolve(ctx, provider)
 		if err == nil && result.theme != nil {
 			result.Data.Layouts = result.theme.Layouts()
+			if steps := result.theme.SpacingSteps(); len(steps) != 0 {
+				result.Data.Spacing = steps
+			}
 		}
 	}
 	if err != nil {

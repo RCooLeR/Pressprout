@@ -13,7 +13,9 @@ import type {BlockCanvasState} from "./blocks";
 import {Scheduling} from "./scheduling";
 import {Redirects} from "./redirects";
 import type {RedirectChange} from "./redirects";
-import {FieldsEditor, flexibleRowChoices} from "./fields";
+import {FieldsEditor, flexibleRowChoices, initialFieldValues} from "./fields";
+import {pruneSpacing, readSpacing, themeSpacingSteps, writeSpacing} from "./features/editor/fields/spacing";
+import type {RowSpacing, SpacingStep} from "./features/editor/fields/spacing";
 import type {FlexibleRowChoice} from "./fields";
 import {fieldRoot, parseFieldValues} from "./field-values";
 import {Translations} from "./translations";
@@ -226,21 +228,28 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const [previewProblem, setPreviewProblem] = useState("");
   const [recoveredSource, setRecoveredSource] = useState<Article>();
   const [layouts, setLayouts] = useState<ArticleLayout[] | null>();
+  // The spacing scale of the active theme: the steps editors may choose for blocks and modules.
+  const [spacingSteps, setSpacingSteps] = useState<SpacingStep[]>([]);
   const [layoutAttempt, setLayoutAttempt] = useState(0);
   useEffect(() => {
     const request = new AbortController();
-    api<{layouts?: unknown}>("/layouts", "GET", undefined, undefined, AbortSignal.any([request.signal, AbortSignal.timeout(10_000)])).then(result => {
+    api<{layouts?: unknown; spacing?: unknown}>("/layouts", "GET", undefined, undefined, AbortSignal.any([request.signal, AbortSignal.timeout(10_000)])).then(result => {
       const entries = result?.layouts;
       if (!Array.isArray(entries) || !entries.every(layout => typeof layout?.key === "string" && typeof layout.label === "string")) {
         throw new Error("Invalid article layout catalog.");
       }
-      if (!request.signal.aborted) setLayouts(entries);
+      if (!request.signal.aborted) { setLayouts(entries); setSpacingSteps(themeSpacingSteps(result.spacing)); }
     }).catch(() => {
       if (!request.signal.aborted) setLayouts(null);
     });
     return () => request.abort();
   }, [layoutAttempt]);
-  const baseline = useMemo(() => draftFromArticle(article, preferredLocale), [article, preferredLocale]);
+  // A new article starts with the editor defaults of its root fields, as its saved baseline.
+  const [startingValues, setStartingValues] = useState<{scope: string; values: string}>();
+  const baseline = useMemo(() => {
+    const saved = draftFromArticle(article, preferredLocale);
+    return !article && startingValues ? {...saved, values: startingValues.values} : saved;
+  }, [article, preferredLocale, startingValues]);
   const savedOpaque = useMemo(() => savedOpaqueBlocks(article?.body), [article?.body]);
   const selectedTypeID = typeID || defaultTypeID;
   const schemaScope = JSON.stringify([selectedTypeID, session.role, session.locale]);
@@ -258,6 +267,13 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const schema = schemaState?.scope === schemaScope ? schemaState.schema : undefined;
   const schemaError = schemaState?.scope === schemaScope ? schemaState.error : undefined;
   const schemaFields = useMemo(() => schema?.definition.fields ?? [], [schema]);
+  useEffect(() => {
+    if (article || translationSource || !schema) return;
+    if (startingValues?.scope === schemaScope) return;
+    const seeded = writeJSON(initialFieldValues(schemaFields), true);
+    setStartingValues({scope: schemaScope, values: seeded});
+    setDraft(previous => previous.values === "[]" || previous.values === startingValues?.values ? {...previous, values: seeded} : previous);
+  }, [article, translationSource, schema, schemaScope]);
   const fieldsAnchor = useId();
   const titleID = useId();
   const fieldRows = useMemo(() => {
@@ -347,6 +363,12 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const locked = busy || !!conflict || !!pendingRecovery || !!live.exclusiveHolder;
   const saveBlocked = locked || stagingProposal || pendingBodySource;
   const publishBlocked = saveBlocked || dirty;
+  const rowSpacing: RowSpacing | undefined = spacingSteps.length ? {
+    steps: spacingSteps,
+    of: id => readSpacing(draft.body)[id.toLowerCase()],
+    change: (id, next) => setDraft(previous => ({...previous, body: writeSpacing(previous.body, id, next)})),
+    disabled: !can(session, "content") || locked,
+  } : undefined;
   const referenceScope = JSON.stringify([selectedTypeID, article?.content_id, translationSource?.content_id,
     session.username, session.role, session.locale]);
   const featuredID = referenceID(draft.featuredImage);
@@ -544,6 +566,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     const bodyProblem = blockEditorProblem(body, savedOpaque);
     if (bodyProblem) {reportProblem(bodyProblem); return;}
     if (!Array.isArray(values)) { reportProblem("Custom field values must be an array."); return; }
+    // Spacing of a removed block or module row leaves with it.
+    body = pruneSpacing(body, new Set(values.flatMap(value => typeof value?.row_id === "string" ? [value.row_id] : [])));
     const moduleOverrides = Object.fromEntries((moduleFields.items ?? [])
       .filter(({id}) => Object.hasOwn(overrideEdits, id))
       .map(({id}) => [id, overrideEdits[id] === "" ? null : Number(overrideEdits[id])]));
@@ -735,7 +759,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     title:group.title ?? t("Custom fields"), position:group.position, anchor:`field-group-${group.key}`, seamless:group.seamless,
     className:`ps-fields-box${group.labelsLeft ? " ps-fields-labels-left" : ""}`,
     render:() => <FieldsEditor referenceScope={referenceScope} locale={draft.locale} focusAnchor={index === 0 ? fieldsAnchor : undefined}
-      fields={group.fields}
+      fields={group.fields} boxTitle={group.title} rowSpacing={rowSpacing}
       document={draft.values} disabled={!can(session, "content") || locked} update={value=>set("values",value)}
       renderRowPreview={session.can_preview ? rowID => <FlexibleRowPreview key={rowID} rowID={rowID}
         contentID={article?.content_id} revision={article?.draft_revision} dirty={dirty} locked={saveBlocked}
@@ -909,7 +933,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           allowSections={types.some(item => item.key === reusableSectionType)}
           defaultEditor={editorMode(type?.settings?.editor)} rememberKey={article?.content_id ?? ""} inspectorHost={inspectorHost}
           onCanvasState={state => setCanvas(previous => previous.active === state.active && previous.selected === state.selected ? previous : state)}
-          onShowSettings={() => setRevealBlock(count => count + 1)} />}
+          onShowSettings={() => setRevealBlock(count => count + 1)} spacingSteps={spacingSteps}/>}
         </div>
 
         {(compose || shareArticle || suggestText || insertText || findImage || generateImage) && <EditorialTools>

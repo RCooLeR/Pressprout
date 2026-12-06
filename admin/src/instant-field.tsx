@@ -6,8 +6,8 @@ const messages = defineMessages("instant-field", [
   "Exact timestamp",
 ]);
 
-export function InstantField({label, value, disabled, onChange}: {
-  label: string; value: string; disabled: boolean; onChange: (value: string) => void;
+export function InstantField({label, value, required = true, disabled, onChange}: {
+  label: string; value: string; required?: boolean; disabled: boolean; onChange: (value: string) => void;
 }) {
   const t = useMessages(messages);
   const instant = new Date(value);
@@ -17,7 +17,7 @@ export function InstantField({label, value, disabled, onChange}: {
   const fraction = value.match(/T\d\d:\d\d:\d\d(\.\d+)/i)?.[1] ?? "";
   return <div className="ps-custom-field">
     <label>{t("{label} (UTC)", {label})}
-      <input type="datetime-local" step="1" value={text} disabled={disabled} required
+      <input type="datetime-local" step="1" value={text} disabled={disabled} required={required}
         onChange={event => {
           const input = event.target;
           if (!input.value) { onChange(""); return; }

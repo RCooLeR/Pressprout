@@ -259,6 +259,9 @@ func themeFieldsAt(visible map[uuid.UUID]FieldDefinition, children map[uuid.UUID
 			}
 			rowFields, rowOrder := themeFieldsAt(visible, children, value.ID, refs)
 			row := content.ThemeRow{Layout: *value.Layout, Fields: rowFields, Order: rowOrder}
+			if value.RowID != nil {
+				row.BindRow(*value.RowID)
+			}
 			if selected := children[value.ID]; refs.layouts[value.FieldID].OneLayout && len(selected) == 1 {
 				layout := refs.layouts[selected[0].FieldID]
 				if layout.ID != uuid.Nil && selected[0].State == "container" {

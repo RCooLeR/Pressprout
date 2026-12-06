@@ -1,3 +1,5 @@
+import {readSpacing, writeSpacing} from "./features/editor/fields/spacing";
+import type {SpacingStep} from "./features/editor/fields/spacing";
 import {useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from "react";
 import type {ReactNode} from "react";
 import {createPortal} from "react-dom";
@@ -364,8 +366,10 @@ type Picking = {kind: "insert"; at: number} | {kind: "replace"; id: string} | {k
 const kindIcon = (kind: BlockKind, list?: ListAttributes) => kind === "list" ? list?.ordered ? "numbered-list" : "bulleted-list" : kind;
 
 export function BlocksEditor({value, change, disabled, referenceScope, locale, savedOpaque, allowSections, sectionOnly, post, flexibleRows, focusFields,
-  onSourceDirty, preferStructured = false, session, articleID = "", defaultEditor, rememberKey = "", inspectorHost, onCanvasState, onShowSettings}: {
-  value: string; change: (value: string) => void; disabled: boolean; referenceScope: string; locale: string; savedOpaque: ReadonlySet<string>;
+  onSourceDirty, preferStructured = false, session, articleID = "", defaultEditor, rememberKey = "", inspectorHost, onCanvasState, onShowSettings, spacingSteps}: {
+  value: string; change: (value: string) => void;
+  /** The active theme's spacing scale; blocks then offer space above and below. */
+  spacingSteps?: readonly SpacingStep[]; disabled: boolean; referenceScope: string; locale: string; savedOpaque: ReadonlySet<string>;
   /** With a session, new images come from the media picker, which copies the library alt text and caption. */
   session?: Session;
   articleID?: string;
@@ -862,6 +866,8 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
       </>
         : <BlockCanvas blocks={canvasBlocks} disabled={disabled} selected={selectedID} onSelect={setSelected} outline={outline}
           inspectorHost={inspectorHost} onSettings={onShowSettings}
+          spacing={spacingSteps?.length ? {steps: spacingSteps, of: id => readSpacing(value)[id.toLowerCase()],
+            change: (id, next) => change(writeSpacing(value, id, next)), disabled} : undefined}
           onMove={(id, delta) => {
             const from = blockIndex(id);
             if (from >= 0 && from + delta >= 0 && from + delta < blocks.length) update(move(blocks, from, from + delta), undefined, undefined, "move");

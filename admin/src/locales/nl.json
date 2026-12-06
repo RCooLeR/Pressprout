@@ -914,6 +914,10 @@
     "Remove {label} clear": "{label} Clear verwijderen",
     "Clear {label}": "Uitzicht {label}",
     "{label} · Row {number}": "{label} · Roer {number}",
+    "Row {number}": "Rij {number}",
+    "Fill in {label}.": "Vul ‘{label}’ in.",
+    "Use default": "Standaard gebruiken",
+    "Use default for {label}": "Standaardwaarde voor {label} gebruiken",
     "{label} layout is hidden by field conditions.": "{label} is verborgen door de veldomstandigheden.",
     "Move row up": "Route op rij",
     "Move row down": "Route naar beneden bewegen",
@@ -2089,6 +2093,18 @@
     "Insert into article": "Invoegen in artikel",
     "This content type has no body text. Use the title and its fields.": "Dit inhoudstype heeft geen lichaamstekst. Gebruik de titel en haar velden.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Dit artikel heeft nog steeds lichaam tekst van voorheen. Het opslaan verwijdert het lichaam; eerdere herzieningen houden het."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Witruimte",
+    "Space above": "Ruimte boven",
+    "Space below": "Ruimte onder",
+    "Theme default": "Standaard van het thema",
+    "None": "Geen",
+    "Small": "Klein",
+    "Medium": "Middel",
+    "Large": "Groot",
+    "Extra large": "Extra groot",
+    "Spacing of {name}": "Witruimte van {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Mensen die dit artikel bewerken: {names}",

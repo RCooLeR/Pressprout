@@ -915,6 +915,10 @@
     "Remove {label} clear": "{label} jasno ukloniti",
     "Clear {label}": "Čista {label}",
     "{label} · Row {number}": "{label} · Red {number}",
+    "Row {number}": "Redak {number}",
+    "Fill in {label}.": "Ispunite „{label}”.",
+    "Use default": "Koristi zadano",
+    "Use default for {label}": "Koristi zadanu vrijednost za {label}",
     "{label} layout is hidden by field conditions.": "{label} raspored je skriven uvjetima polja.",
     "Move row up": "Postavite rute gore",
     "Move row down": "Move row dolje",
@@ -2095,6 +2099,18 @@
     "Insert into article": "Uključiti u članak",
     "This content type has no body text. Use the title and its fields.": "Ovaj tip sadržaja nema tijelo teksta. Koristite naslov i njegova polja.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Ovaj članak još uvijek ima tijelo tekst od prije. Čuvanje ga uklanja tijelo; prethodne revizije ga zadržavaju."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Razmak",
+    "Space above": "Razmak iznad",
+    "Space below": "Razmak ispod",
+    "Theme default": "Zadano u temi",
+    "None": "Bez razmaka",
+    "Small": "Mali",
+    "Medium": "Srednji",
+    "Large": "Veliki",
+    "Extra large": "Vrlo veliki",
+    "Spacing of {name}": "Razmak za {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Osobe koje uređuju ovaj članak: {names}",

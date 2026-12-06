@@ -914,6 +914,10 @@
     "Remove {label} clear": "Fjern {label} klar",
     "Clear {label}": "Læser {label}",
     "{label} · Row {number}": "{label} · Række {number}",
+    "Row {number}": "Række {number}",
+    "Fill in {label}.": "Udfyld “{label}”.",
+    "Use default": "Brug standard",
+    "Use default for {label}": "Brug standardværdien for {label}",
     "{label} layout is hidden by field conditions.": "{label} layout er skjult af feltforhold.",
     "Move row up": "Flyt rækken op",
     "Move row down": "Flyt rækken ned",
@@ -2089,6 +2093,18 @@
     "Insert into article": "Indsæt i artiklen",
     "This content type has no body text. Use the title and its fields.": "Denne indholdstype har ingen kropstekst. Brug titlen og dens felter.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Denne artikel har stadig krop tekst fra før. At gemme det fjerner kroppen; tidligere revisioner holder det."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Afstand",
+    "Space above": "Afstand over",
+    "Space below": "Afstand under",
+    "Theme default": "Temaets standard",
+    "None": "Ingen",
+    "Small": "Lille",
+    "Medium": "Mellem",
+    "Large": "Stor",
+    "Extra large": "Ekstra stor",
+    "Spacing of {name}": "Afstand for {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Personer, der redigerer denne artikel: {names}",

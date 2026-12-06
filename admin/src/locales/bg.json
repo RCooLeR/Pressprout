@@ -914,6 +914,10 @@
     "Remove {label} clear": "{label} Clear Изтриване",
     "Clear {label}": "Изчистена {label}",
     "{label} · Row {number}": "{label} · Роу {number}",
+    "Row {number}": "Ред {number}",
+    "Fill in {label}.": "Попълнете „{label}“.",
+    "Use default": "По подразбиране",
+    "Use default for {label}": "Стойност по подразбиране за {label}",
     "{label} layout is hidden by field conditions.": "{label} оформление е скрито от полеви условия.",
     "Move row up": "Направи си роуп",
     "Move row down": "Преместване на ред надолу",
@@ -2089,6 +2093,18 @@
     "Insert into article": "Включете в статията",
     "This content type has no body text. Use the title and its fields.": "Този тип съдържание няма текст на тялото. Използвайте заглавието и неговите полета.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Тази статия все още има текст на тялото от преди. Спасяването му премахва тялото; предишните ревизии го запазват."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Разстояние",
+    "Space above": "Разстояние отгоре",
+    "Space below": "Разстояние отдолу",
+    "Theme default": "По подразбиране от темата",
+    "None": "Без",
+    "Small": "Малко",
+    "Medium": "Средно",
+    "Large": "Голямо",
+    "Extra large": "Много голямо",
+    "Spacing of {name}": "Разстояние на {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Хора, които редактират тази статия: {names}",

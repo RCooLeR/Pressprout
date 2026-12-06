@@ -140,7 +140,7 @@ test("field groups render as boxes by position, with instructions, a body-less s
     const details = box("Book details");
     assert.equal(await details.evaluate(element => !!element.closest(".ps-writing-column") && !!element.closest("#article-draft-form")), true);
     assert.equal(await page.locator(".ps-writing-column .ps-field-groups-after-title + .ps-bodyless-note").count(), 1);
-    assert.equal(await details.locator(".ps-custom-field > .ps-field > label").first().evaluate(label => getComputedStyle(label).display), "grid");
+    assert.equal(await details.locator(".ps-cf-flow > .ps-cf-field").first().evaluate(field => getComputedStyle(field).display), "grid");
     const isbn = details.getByRole("group", {name:"ISBN", exact:true});
     assert.equal(await isbn.locator(".ps-field-instructions").innerText(), "Thirteen digits, without hyphens.");
     assert.equal(await isbn.getAttribute("aria-describedby"), await isbn.locator(".ps-field-instructions").getAttribute("id"));

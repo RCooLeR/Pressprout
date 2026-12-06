@@ -953,6 +953,10 @@
     "Remove {label} clear": "Odstrániť {label} clear",
     "Clear {label}": "Čistý {label}",
     "{label} · Row {number}": "{label} · Rohož {number}",
+    "Row {number}": "Riadok {number}",
+    "Fill in {label}.": "Vyplňte „{label}“.",
+    "Use default": "Použiť predvolené",
+    "Use default for {label}": "Použiť predvolenú hodnotu pre {label}",
     "{label} layout is hidden by field conditions.": "{label} rozloženie je skryté poľnými podmienkami.",
     "Move row up": "Rada hore ťah",
     "Move row down": "Rada prechádza dole",
@@ -2138,6 +2142,18 @@
     "Insert into article": "Vložiť do článku",
     "This content type has no body text. Use the title and its fields.": "Tento typ obsahu nemá žiadny text tela. Použite názov a jeho polia.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Tento článok má ešte text tela z predchádzajúceho. Uložiť ho odstraňuje telo; predchádzajúce revízie udržať."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Medzery",
+    "Space above": "Medzera nad",
+    "Space below": "Medzera pod",
+    "Theme default": "Predvolené témou",
+    "None": "Žiadna",
+    "Small": "Malá",
+    "Medium": "Stredná",
+    "Large": "Veľká",
+    "Extra large": "Extra veľká",
+    "Spacing of {name}": "Medzery: {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Ľudia upravujúci tento článok: {names}",

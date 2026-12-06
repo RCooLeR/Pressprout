@@ -673,6 +673,10 @@
     "Could not load the details.": "Nie udało się wczytać szczegółów.",
     "Remove": "Usuń",
     "{label} · Row {number}": "{label} · Wiersz {number}",
+    "Row {number}": "Wiersz {number}",
+    "Fill in {label}.": "Wypełnij „{label}”.",
+    "Use default": "Użyj domyślnej",
+    "Use default for {label}": "Użyj wartości domyślnej pola {label}",
     "Move row up": "Przenieś wiersz w górę",
     "Move row down": "Przenieś wiersz w dół",
     "Remove row": "Usuń wiersz",
@@ -1648,6 +1652,18 @@
     "Insert into article": "Wstaw do artykułu",
     "This content type has no body text. Use the title and its fields.": "Ten typ treści nie ma tekstu głównego. Wypełnij tytuł i pola.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Ten artykuł ma jeszcze tekst główny z wcześniejszych wersji. Zapisanie go usunie; wcześniejsze wersje go zachowują."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Odstępy",
+    "Space above": "Odstęp nad",
+    "Space below": "Odstęp pod",
+    "Theme default": "Domyślny motywu",
+    "None": "Brak",
+    "Small": "Mały",
+    "Medium": "Średni",
+    "Large": "Duży",
+    "Extra large": "Bardzo duży",
+    "Spacing of {name}": "Odstępy: {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Osoby edytujące ten artykuł: {names}",

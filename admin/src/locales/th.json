@@ -950,6 +950,10 @@
     "Remove {label} clear": "ลบ {label} Clear",
     "Clear {label}": "สัญญาณ {label}",
     "{label} · Row {number}": "{label} · รอบ {number}",
+    "Row {number}": "แถว {number}",
+    "Fill in {label}.": "กรอก “{label}”",
+    "Use default": "ใช้ค่าเริ่มต้น",
+    "Use default for {label}": "ใช้ค่าเริ่มต้นของ {label}",
     "{label} layout is hidden by field conditions.": "{label} การวางแผนถูกซ่อนไว้โดยเงื่อนไขในสนาม",
     "Move row up": "ขึ้นไป ROW",
     "Move row down": "ข้ามรากลง",
@@ -2120,6 +2124,18 @@
     "Insert into article": "ใส่ในบทความ",
     "This content type has no body text. Use the title and its fields.": "ประเภทเนื้อหานี้ไม่มีข้อความร่างกาย ใช้ชื่อและฟิลด์ของมัน",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "บทความนี้ยังคงมีข้อความร่างกายจากก่อนหน้านี้ การบันทึกจะลบร่างกาย; การแก้ไขก่อนหน้านี้จะรักษามัน"
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "ระยะห่าง",
+    "Space above": "ระยะห่างด้านบน",
+    "Space below": "ระยะห่างด้านล่าง",
+    "Theme default": "ค่าเริ่มต้นของธีม",
+    "None": "ไม่มี",
+    "Small": "เล็ก",
+    "Medium": "กลาง",
+    "Large": "ใหญ่",
+    "Extra large": "ใหญ่มาก",
+    "Spacing of {name}": "ระยะห่างของ {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "ผู้ที่กำลังแก้ไขบทความนี้: {names}",

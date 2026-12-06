@@ -951,6 +951,10 @@
     "Remove {label} clear": "{label} Açık Çözüm",
     "Clear {label}": "Çözüm {label}",
     "{label} · Row {number}": "{label} · Röportaj {number}",
+    "Row {number}": "Satır {number}",
+    "Fill in {label}.": "“{label}” alanını doldurun.",
+    "Use default": "Varsayılanı kullan",
+    "Use default for {label}": "{label} için varsayılanı kullan",
     "{label} layout is hidden by field conditions.": "{label} düzen alan koşulları tarafından gizlenir.",
     "Move row up": "Aşağıya doğru hareket et",
     "Move row down": "Röportajı indir",
@@ -2126,6 +2130,18 @@
     "Insert into article": "Makaleye ekleme",
     "This content type has no body text. Use the title and its fields.": "Bu içerik türü vücut metni yoktur. Başlık ve alanları kullanın.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Bu makale daha önceden vücut metinleri var. Kaydetmek vücudu kaldırır; önceki revizyonlar onu korur."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "Boşluk",
+    "Space above": "Üst boşluk",
+    "Space below": "Alt boşluk",
+    "Theme default": "Tema varsayılanı",
+    "None": "Yok",
+    "Small": "Küçük",
+    "Medium": "Orta",
+    "Large": "Büyük",
+    "Extra large": "Çok büyük",
+    "Spacing of {name}": "{name} boşluğu"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "Bu yazıyı düzenleyenler: {names}",

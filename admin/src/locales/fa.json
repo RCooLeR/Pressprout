@@ -951,6 +951,10 @@
     "Remove {label} clear": "دانلود {label} Clear",
     "Clear {label}": "روشنایی {label}",
     "{label} · Row {number}": "{label} · ریو {number}",
+    "Row {number}": "ردیف {number}",
+    "Fill in {label}.": "«{label}» را پر کنید.",
+    "Use default": "استفاده از پیش‌فرض",
+    "Use default for {label}": "استفاده از مقدار پیش‌فرض {label}",
     "{label} layout is hidden by field conditions.": "{label} طرح توسط شرایط زمینه پنهان شده است.",
     "Move row up": "حرکت را بالا ببرد",
     "Move row down": "حرکت را پایین ببرد",
@@ -2126,6 +2130,18 @@
     "Insert into article": "وارد مقاله شوید",
     "This content type has no body text. Use the title and its fields.": "این نوع محتوای هیچ متن بدن ندارد. از عنوان و زمینه های آن استفاده کنید.",
     "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "این مقاله هنوز نوشته های بدن از قبل دارد. حفظ آن بدن را حذف می کند؛ اصلاحات قبلی آن را حفظ می کند."
+  },
+  "features/editor/fields/spacing": {
+    "Spacing": "فاصله‌گذاری",
+    "Space above": "فاصله بالا",
+    "Space below": "فاصله پایین",
+    "Theme default": "پیش‌فرض پوسته",
+    "None": "هیچ",
+    "Small": "کوچک",
+    "Medium": "متوسط",
+    "Large": "بزرگ",
+    "Extra large": "خیلی بزرگ",
+    "Spacing of {name}": "فاصله‌گذاری {name}"
   },
   "features/editor/presence/presence-messages": {
     "People editing this article: {names}": "افرادی که این مقاله را ویرایش می‌کنند: {names}",
