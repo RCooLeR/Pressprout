@@ -307,7 +307,7 @@ func (r *Renderer) pageBlocks(page Page) ([]block, error) {
 	output := pageWriter{remaining: maxPageBytes}
 	for _, b := range blocks {
 		presentation := block{Block: b, PublicAggregate: publicAggregatePresentation(b.PublicAggregate, page.Locale)}
-		presentation.Design = r.resolveDesign(b.Settings, "")
+		presentation.Design = r.resolveDesign(b.Settings, "", "")
 		if b.Type == "image" {
 			image, ok := page.InlineImages[b.ImageVersionID]
 			if !ok {

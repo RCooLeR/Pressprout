@@ -58,11 +58,19 @@ type FlexibleRow struct {
 // spacing choices refer to, without exposing it to templates.
 func (row *ThemeRow) BindRow(id uuid.UUID) { row.rowID = id }
 
-// WithDesign returns the fields with each flexible row's design resolved
-// from settings, keyed by lowercase row ID, for the row's chosen layout. It
+// Kinds of row a design target names: a flexible row by its chosen layout's
+// key, a repeater row by its repeater field's key.
+const (
+	DesignLayout   = "layout"
+	DesignRepeater = "repeater"
+)
+
+// WithDesign returns the fields with the design of each flexible row and each
+// repeater row resolved from settings, keyed by lowercase row ID: a flexible
+// row for its chosen layout, a repeater row for its field, at any depth. It
 // copies only what it changes, so a shared field tree is never written;
 // without settings it returns fields itself.
-func (fields ThemeFields) WithDesign(settings map[string]Design, resolve func(Design, string) DesignView) ThemeFields {
+func (fields ThemeFields) WithDesign(settings map[string]Design, resolve func(design Design, kind, key string) DesignView) ThemeFields {
 	if len(settings) == 0 || len(fields) == 0 {
 		return fields
 	}
@@ -76,10 +84,15 @@ func (fields ThemeFields) WithDesign(settings map[string]Design, resolve func(De
 		next := make([]ThemeRow, len(rows))
 		for i, row := range rows {
 			row.Fields = row.Fields.WithDesign(settings, resolve)
+			design, styled := settings[row.rowID.String()]
+			styled = styled && row.rowID != uuid.Nil
+			if row.Flexible == nil && row.Layout == "repeater" && styled {
+				row.Design = resolve(design, DesignRepeater, key)
+			}
 			if row.Flexible != nil {
 				flexible := *row.Flexible
-				if design, ok := settings[row.rowID.String()]; ok && row.rowID != uuid.Nil {
-					row.Design = resolve(design, flexible.Key)
+				if styled {
+					row.Design = resolve(design, DesignLayout, flexible.Key)
 				}
 				flexible.Fields = flexible.Fields.WithDesign(settings, resolve)
 				flexible.Design = row.Design

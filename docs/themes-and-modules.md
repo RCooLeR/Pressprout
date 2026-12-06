@@ -99,7 +99,7 @@ Tokens belong to theme API 1.0 like the other optional manifest fields: an older
 
 ### Design scale
 
-A theme can let editors style each block and each flexible content module: background colour, text colour, size and weight, padding and margin, width, alignment and an anchor, with separate spacing, text sizes and text alignment for phones. It declares a design scale under `design` in `theme.json`. Every value an editor can choose is a key of the scale, never a CSS value, so the palette and the steps stay the theme's.
+A theme can let editors style each block, each flexible content module and each row of a repeater: background colour, text colour, size and weight, padding and margin, width, alignment and an anchor, with separate spacing, text sizes and text alignment for phones. It declares a design scale under `design` in `theme.json`. Every value an editor can choose is a key of the scale, never a CSS value, so the palette and the steps stay the theme's.
 
 ```json
 {
@@ -123,6 +123,10 @@ A theme can let editors style each block and each flexible content module: backg
       "banner": {"supports": ["background", "elements", "padding", "width", "align", "anchor"],
                  "elements": [{"key": "title", "label": "Title"}, {"key": "text", "label": "Text"}]},
       "*": {"supports": ["padding", "anchor"]}
+    },
+    "repeaters": {
+      "page_sections": {"supports": ["background", "elements", "padding", "margin", "anchor"],
+                        "elements": [{"key": "heading", "label": "Heading"}]}
     }
   }
 }
@@ -136,7 +140,7 @@ A theme can let editors style each block and each flexible content module: backg
 | `font_weights` | Distinct hundreds from 100 to 900. |
 | `spacing` | Steps `s`, `m`, `l`, `xl`, each mapped to a length token, for padding and margin. `none` (zero) comes with any scale. |
 | `widths` | `content` and `wide` map to length tokens used as a maximum width; `full` has no token. |
-| `blocks`, `layouts` | What each target supports: `background`, `text` (the target's own text), `elements` (layouts only: the listed elements, each with a colour, size and weight), `padding` (four sides), `margin` (top and bottom, so horizontal centering stays the theme's), `width`, `align` (text, and vertical for layouts) and `anchor`. A layout key is a flexible layout's key; `*` covers layouts not listed. A scale names blocks, layouts or both. |
+| `blocks`, `layouts`, `repeaters` | What each target supports: `background`, `text` (the target's own text), `elements` (layouts and repeaters only: the listed elements, each with a colour, size and weight), `padding` (four sides), `margin` (top and bottom, so horizontal centering stays the theme's), `width`, `align` (text, and vertical for layouts and repeaters) and `anchor`. A layout key is a flexible layout's key and a repeater key a repeater field's key, at any depth; `*` covers the layouts, or the repeaters, not listed. A scale names blocks, layouts, repeaters or a mix. |
 
 Colours, sizes, spacing steps and widths must name tokens of the right type in the release chain. A child inherits its parent's scale; a child that declares `design` replaces it as a whole. Because the values are tokens, **Customize** and [token sets](#site-sections) change them like any other value.
 
@@ -147,6 +151,7 @@ The editor's settings are stored in the article body as described in [Block and 
 | `renderBlocks .Content.Blocks` | Adds the block's classes to its outer element: the paragraph, heading, list, figure, rich-text `div` or `blockquote`, link paragraph, flexible row `div` or aggregate section. An anchor replaces the element's `id`. A block without settings keeps its markup unchanged. |
 | `.Design` on a block | `.Design.Class` and `.Design.Anchor` for templates that render blocks themselves. |
 | `.Design` on a flexible row | Each flexible row in `.Content.Fields` and each flexible layout partial has `.Design`: `.Design.Class` for the row's outer element, `.Design.Anchor` for its `id`, and `.Design.Element "title"` for the classes of an element the scale lists. |
+| `.Design` on a repeater row | Each row of a public repeater the scale lists (or covers with `*`) has `.Design` with the same members, also inside another row: `{{range .Value}}<section{{with .Design.Anchor}} id="{{.}}"{{end}} class="card {{.Design.Class}}">…{{end}}`. Rows of groups and other containers have none. The desk offers the Design tab on rows drawn as blocks; rows a repeater draws as table lines have no room for it. |
 
 ```gotemplate
 <section{{with .Design.Anchor}} id="{{.}}"{{end}} class="banner {{.Design.Class}}">

@@ -135,6 +135,21 @@ func TestThemeDesignScaleInheritance(t *testing.T) {
 	}
 }
 
+func TestThemeDesignRepeaterScale(t *testing.T) {
+	release, err := newTestRepository(t).Install(writePackage(t, map[string]string{
+		"theme.json": `{"id":"studio.cards","version":"1.0.0","theme_api":"^1.0.0","entrypoints":["single"],
+			"tokens":{"gap":{"type":"length","label":"Gap","value":"1rem"}},
+			"design":{"spacing":{"m":"gap"},"repeaters":{"page_sections":{"supports":["padding","margin","anchor"]},"*":{"supports":["padding"]}}}}`,
+		"templates/single.html": `{{.Content.Title}}`,
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(release.Design.Repeaters) != 2 || release.Design.Repeaters["page_sections"].Supports[2] != "anchor" {
+		t.Fatalf("repeater scale: %+v", release.Design)
+	}
+}
+
 func TestThemeDesignValidation(t *testing.T) {
 	tokens := `"tokens":{"gap":{"type":"length","label":"Gap","value":"1rem"},"ink":{"type":"color","label":"Ink","value":"#000000"}},`
 	blocks := `"blocks":{"supports":["padding"]}`
@@ -158,6 +173,8 @@ func TestThemeDesignValidation(t *testing.T) {
 		"repeated support":  tokens + `"design":{"blocks":{"supports":["padding","padding"]}}`,
 		"no tokens":         `"design":{"spacing":{"m":"gap"},` + blocks + `}`,
 		"repeated palette":  tokens + `"design":{"palette":["ink","ink"],` + blocks + `}`,
+		"bad repeater key":  tokens + `"design":{"repeaters":{"Page sections":{"supports":["padding"]}}}`,
+		"repeater elements": tokens + `"design":{"repeaters":{"page_sections":{"supports":["padding"],"elements":[{"key":"h","label":"H"}]}}}`,
 	}
 	for name, fields := range cases {
 		t.Run(name, func(t *testing.T) {
