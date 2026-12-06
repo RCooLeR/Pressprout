@@ -6,6 +6,9 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io/fs"
+	"regexp"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -125,16 +128,14 @@ func (s *Store) RestoreIntoEmpty(ctx context.Context, site uuid.UUID, runtimeDig
 		if err != nil {
 			return err
 		}
-		family := "mysql"
-		if s.engine == PostgreSQL {
-			family = "postgres"
-		}
-		ddl, err := coreMigrations.ReadFile("migrations/" + family + "/000081_restore_state.up.sql")
+		statements, err := restoreStateStatements(s.engine)
 		if err != nil {
 			return err
 		}
-		if _, err = s.db.ExecContext(ctx, string(ddl)); err != nil {
-			return err
+		for _, statement := range statements {
+			if _, err = s.db.ExecContext(ctx, statement); err != nil {
+				return err
+			}
 		}
 		if _, err = s.db.ExecContext(ctx, s.bind("INSERT INTO "+s.restoreTable()+" (singleton,site_id,cache_epoch,runtime_digest,phase) VALUES(1,?,?,?,'restoring')"),
 			site.String(), epoch.String(), hex.EncodeToString(runtimeDigest[:])); err != nil {
@@ -146,6 +147,33 @@ func (s *Store) RestoreIntoEmpty(ctx context.Context, site uuid.UUID, runtimeDig
 		return s.changeRestorePhase(ctx, site, "restoring", "verified")
 	})
 }
+
+// restoreStateStatements reads the guard table's statements from the schema baseline, so a
+// restore creates the table exactly as migration does and its DDL lives in one place. No later
+// migration may change the table; TestRestoreStateStatements enforces that.
+func restoreStateStatements(engine Engine) ([]string, error) {
+	family := "mysql"
+	if engine == PostgreSQL {
+		family = "postgres"
+	}
+	name := fmt.Sprintf("migrations/%s/%06d_baseline.up.sql", family, coreBaselineVersion)
+	script, err := fs.ReadFile(migrationScripts{FS: coreMigrations, engine: engine}, name)
+	if err != nil {
+		return nil, err
+	}
+	var statements []string
+	for _, statement := range splitMigrationStatements(string(script)) {
+		if restoreStateStatement.MatchString(statement) {
+			statements = append(statements, statement)
+		}
+	}
+	if len(statements) == 0 || !strings.HasPrefix(statements[0], "CREATE TABLE") {
+		return nil, fmt.Errorf("the schema baseline does not create %s", restoreStateTable)
+	}
+	return statements, nil
+}
+
+var restoreStateStatement = regexp.MustCompile("^(CREATE TABLE|ALTER TABLE ONLY) `?" + restoreStateTable + "`?\\s")
 
 // FinishRestore releases serving only after the operator has had an
 // opportunity to reconcile pending deliveries. A retried finish returns the
