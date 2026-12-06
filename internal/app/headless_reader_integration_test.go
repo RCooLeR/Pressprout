@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
 )
 
@@ -75,7 +76,8 @@ func TestHeadlessReaderNative(t *testing.T) {
 	defer api.Close()
 	frontendOrigin := "http://" + frontend.Listener.Addr().String()
 	apiOrigin := "http://" + api.Listener.Addr().String()
-	handler, err := siteHandler(ctx, site, host, db, siteConfig{public: apiOrigin, themesDir: t.TempDir(), publicContentAPI: true, publicContentAPIOrigins: []string{frontendOrigin}})
+	turnOnModules(t, db, builtinmodules.HeadlessAPI)
+	handler, err := siteHandler(ctx, site, host, db, siteConfig{public: apiOrigin, themesDir: t.TempDir(), publicContentAPIOrigins: []string{frontendOrigin}})
 	must(err)
 	api.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Cookie") != "" || r.Header.Get("Authorization") != "" {

@@ -94,6 +94,9 @@ func NewService(registry *extension.Registry, store *storage.Store) *Service {
 	return newService(registry, store)
 }
 
+// Manifests lists the compiled module manifests of this binary.
+func (s *Service) Manifests() []extension.Manifest { return s.registry.Manifests() }
+
 func newService(registry *extension.Registry, store actionStore) *Service {
 	service := &Service{registry: registry, store: store}
 	compiled := make(map[string]storage.ModulePackage)

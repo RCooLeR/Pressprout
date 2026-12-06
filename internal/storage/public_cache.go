@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 	"pressprout/internal/diagnostics"
 )
@@ -44,6 +45,8 @@ type PublicRenderGate struct {
 	// Section is the article's page tree position and inherited site
 	// section values, resolved in the same snapshot.
 	Section SiteSectionPlacement
+	// Modules are the built-in modules that are on; a change renders anew.
+	Modules builtinmodules.Set
 }
 
 const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.locale,p.title,p.canonical_path,
@@ -156,7 +159,7 @@ func (s *Store) readArticleRender(ctx context.Context, siteID, hostID uuid.UUID,
 }
 
 func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, siteID, hostID uuid.UUID, path string, menu NavigationSelector, postsMetadataOnly bool) (PublicRenderGate, error) {
-	var gate PublicRenderGate
+	gate := PublicRenderGate{Modules: s.Modules(ctx)}
 	var kind string
 	var featuredImage uuid.NullUUID
 	var claimed string
@@ -176,6 +179,7 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, siteID, hostID u
 		return PublicRenderGate{}, err
 	}
 	gate.Redirect = kind == "redirect"
+	gate.HasDiscussion = gate.HasDiscussion && gate.Modules.On(builtinmodules.Discussion)
 	gate.FeaturedImageVersionID = featuredImage.UUID
 	// Normalize the SQL timestamp for key equality across pooled connections.
 	p.PublishedAt = p.PublishedAt.UTC()
@@ -266,6 +270,7 @@ func publicPageFromGate(gate PublicRenderGate) PublicPage {
 		TypeKey:          gate.TypeKey, TypeNamespace: gate.TypeNamespace, TypeLabel: gate.TypeLabel,
 		LayoutKey: gate.LayoutKey, NoIndex: gate.NoIndex, Redirect: gate.Redirect, RedirectStatus: gate.RedirectStatus,
 		HasDiscussion: gate.HasDiscussion, IsPostsPage: gate.IsPostsPage, SiteProfile: gate.SiteProfile, Section: gate.Section,
+		Modules: gate.Modules,
 	}
 }
 
@@ -336,7 +341,7 @@ func (s *Store) loadPublicRender(ctx context.Context, tx *sql.Tx, gate PublicRen
 			return PublicPage{}, err
 		}
 	}
-	page.SiteSections = s.SiteSectionsEnabled()
+
 	if page.PageTree, page.SiteSection, err = s.loadPublicPageTree(ctx, tx, gate); err != nil {
 		return PublicPage{}, err
 	}

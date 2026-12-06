@@ -5,7 +5,7 @@
   "facts": [
     {
       "id": "prerequisites",
-      "statement": "Before anyone connects an agent, an administrator turns on Settings, Agent settings, Let agents connect, which is off on a new site and which only a user with the settings capability changes. Agents that identify themselves with a client ID metadata document can connect only from a host on Allowed agent hosts (lowercase host names, at most 32) unless the operator allowed any such agent, which is not recommended. A user connects an agent only when their role holds the Connect AI agents capability: the admin role does, editor, publisher and translator do not, and a custom role may include it.",
+      "statement": "Before anyone connects an agent, an administrator turns on the Agents module in Settings, Modules, which needs the Integration keys module and is off on a new site and which only a user with the settings capability changes. Agents that identify themselves with a client ID metadata document can connect only from a host on Allowed agent hosts (lowercase host names, at most 32) unless the operator allowed any such agent, which is not recommended. A user connects an agent only when their role holds the Connect AI agents capability: the admin role does, editor, publisher and translator do not, and a custom role may include it.",
       "evidence": [
         {
           "path": "internal/storage/agent_settings.go",

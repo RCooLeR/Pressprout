@@ -6,10 +6,12 @@ import {api, APIError, errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {consentMessages} from "./consent-messages";
 
-type Settings = ConsentSettingsValue & {version: number; policy: Policy; default_article_slot: "present" | "missing" | "unknown"};
+type Settings = Omit<ConsentSettingsValue, "enabled"> & {version: number; policy: Policy; default_article_slot: "present" | "missing" | "unknown"};
 type Receipt = {region?:RegionSelection;restrictions?:PrivacyRestrictions;privacy_signals?:PrivacySignals;receipt_id:string; policy_version:number; locale:string; received_at:string; choices:{preferences:boolean;analytics:boolean;marketing:boolean}};
+// The editor's "Enable consent controls" switch is the consent module: the screen shows only while
+// it is on, and saving with the switch off turns the module off (Settings › Modules).
 const editable = (setting: Settings): ConsentSettingsValue => ({
-  enabled: setting.enabled, notices: setting.notices, choice_ttl_days: setting.choice_ttl_days,
+  enabled: true, notices: setting.notices, choice_ttl_days: setting.choice_ttl_days,
   receipt_retention_days: setting.receipt_retention_days, services: setting.services,
   ...(setting.regional ? {regional: setting.regional} : {}),
   // Tag manager and advertising options: without them preview and validation
@@ -17,7 +19,8 @@ const editable = (setting: Settings): ConsentSettingsValue => ({
   ...(setting.vendors ? {vendors: setting.vendors} : {}),
 });
 
-export function ConsentSettings({onDirty, onBusy}: {onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void}) {
+export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void;
+  refreshSession: () => Promise<void>}) {
   const t = useMessages(consentMessages);
   const {locale} = useDeskLanguage();
   const [saved, setSaved] = useState<Settings>();
@@ -60,8 +63,14 @@ export function ConsentSettings({onDirty, onBusy}: {onDirty: (dirty: boolean) =>
     if (!saved || !draft || !valid || pending || conflict) return;
     setPending(true); onBusy(true); setError(undefined); setSuccess(false);
     try {
-      const value = await api<Settings>("/consent/settings", "PUT", draft, saved.version);
+      const {enabled, ...settings} = draft;
+      const value = await api<Settings>("/consent/settings", "PUT", settings, saved.version);
       setSaved(value); setDraft(editable(value)); setSuccess(true);
+      if (!enabled) {
+        await api("/site/modules/consent", "PUT", {on: false});
+        onDirty(false);
+        await refreshSession();
+      }
     } catch (problem) {
       if (problem instanceof APIError && problem.status === 409) {setError(undefined); setConflict(true);}
       else setError(problem);

@@ -115,6 +115,9 @@ func (s *Store) setTheme(ctx context.Context, siteID, actorID uuid.UUID, digest 
 		if state.Generation != expected {
 			return ErrConflict
 		}
+		if err := s.checkThemeModules(ctx, tx, next); err != nil {
+			return err
+		}
 		if next == nil && state.Active == nil || next != nil && state.Active != nil && *state.Active == ref {
 			result = state
 			return nil

@@ -68,6 +68,9 @@ func (s *Store) lockOperationCredential(ctx context.Context, tx *sql.Tx, a Opera
 	if errors.Is(err, ErrNotFound) || errors.Is(err, ErrInvalid) {
 		err = ErrEditorialCredentials
 	}
+	if err == nil {
+		err = s.requireOperationModule(ctx, tx, operation)
+	}
 	if err != nil {
 		return UserGrant{}, time.Time{}, key, oauth, err
 	}

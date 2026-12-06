@@ -22,12 +22,14 @@ func TestCrawlerReadinessRuntimeProjection(t *testing.T) {
 	if !strings.Contains(string(raw), `"runtime":null`) {
 		t.Fatal("unknown configuration was inferred disabled")
 	}
-	disabled, err := prepareCrawlerReadiness(&CrawlerReadinessConfig{}, origin)
-	if err != nil || disabled.Runtime == nil || disabled.Runtime.PublicContentAPI || disabled.Runtime.LLMSTXT || disabled.Runtime.SchemaURL != "" || disabled.Runtime.LLMSTXTURL != "" || disabled.Runtime.ConfiguredRoutes == nil {
+	// The report assumes the headless-api module is on; ForHeadlessAPI clears it while off.
+	prepared, err := prepareCrawlerReadiness(&CrawlerReadinessConfig{}, origin)
+	disabled := prepared.ForHeadlessAPI(false)
+	if err != nil || !prepared.Runtime.PublicContentAPI || prepared.Runtime.SchemaURL == "" || disabled.Runtime == nil || disabled.Runtime.PublicContentAPI || disabled.Runtime.LLMSTXT || disabled.Runtime.SchemaURL != "" || disabled.Runtime.LLMSTXTURL != "" || disabled.Runtime.ConfiguredRoutes == nil {
 		t.Fatalf("disabled report: %+v %v", disabled, err)
 	}
 	paths := []string{"/uk/Україна", "/ar/العربية", "/spaced%20path", "/alias"}
-	config := &CrawlerReadinessConfig{PublicContentAPI: true, LLMSTXT: true, SelectedPaths: paths}
+	config := &CrawlerReadinessConfig{SelectedPaths: paths}
 	report, err := prepareCrawlerReadiness(config, origin)
 	if err != nil {
 		t.Fatal(err)
@@ -61,7 +63,7 @@ func TestCrawlerReadinessRuntimeProjection(t *testing.T) {
 	if strings.Contains(string(raw), "SECRET") || strings.Contains(string(raw), "private-config") || sanitized.PublicOrigin != "https://public.example" {
 		t.Fatal("custom host configuration escaped the explicit origin projection")
 	}
-	maximum := &CrawlerReadinessConfig{PublicContentAPI: true, LLMSTXT: true}
+	maximum := &CrawlerReadinessConfig{}
 	for i := 0; i < 32; i++ {
 		maximum.SelectedPaths = append(maximum.SelectedPaths, fmt.Sprintf("/selected-%d", i))
 	}
@@ -70,8 +72,7 @@ func TestCrawlerReadinessRuntimeProjection(t *testing.T) {
 		t.Fatalf("maximum route selection: %+v %v", bounded, err)
 	}
 	for _, config := range []*CrawlerReadinessConfig{
-		{LLMSTXT: true}, {PublicContentAPI: true, SelectedPaths: []string{"/guide"}}, {PublicContentAPI: true, LLMSTXT: true, SelectedPaths: []string{"https://private.test/secret"}},
-		{PublicContentAPI: true, LLMSTXT: true, SelectedPaths: []string{"/a", "/a/"}}, {PublicContentAPI: true, LLMSTXT: true, SelectedPaths: make([]string, 33)},
+		{SelectedPaths: []string{"https://private.test/secret"}}, {SelectedPaths: []string{"/a", "/a/"}}, {SelectedPaths: make([]string, 33)},
 	} {
 		if _, err := prepareCrawlerReadiness(config, origin); err == nil {
 			t.Fatalf("accepted invalid runtime config %+v", config)

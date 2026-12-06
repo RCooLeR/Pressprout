@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/urfave/cli/v3"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/modules"
 	"pressprout/internal/storage"
 	"pressprout/pkg/extension"
@@ -51,16 +52,16 @@ func RunWithAdmin(ctx context.Context, args []string, output io.Writer, bundle *
 			documentationCommand(output),
 			serveCommand(output),
 			siteCommand(output),
-			networkCommand(output),
-			federationCommand(output),
-			searchCommand(output),
+			forModule(builtinmodules.Network, networkCommand(output)),
+			forModule(builtinmodules.SSO, federationCommand(output)),
+			forModule(builtinmodules.SemanticSearch, searchCommand(output)),
 			mcpCommand(),
-			remoteMCPCommand(output),
+			forModule(builtinmodules.Agents, remoteMCPCommand(output)),
 			healthcheckCommand(output),
 			contentCommand(output),
 			optionsCommand(output),
 			seoCommand(output),
-			importCommand(output),
+			forModule(builtinmodules.Import, importCommand(output)),
 			exportCommand(output),
 			usersCommand(output),
 			roleCommand(output),
@@ -72,15 +73,15 @@ func RunWithAdmin(ctx context.Context, args []string, output io.Writer, bundle *
 			outboxCommand(output),
 			mailCommand(output),
 			postmarkEventCommand(output),
-			downloadCommand(output),
+			forModule(builtinmodules.Downloads, downloadCommand(output)),
 			mediaCommand(output),
 			verifyCommand(output),
 			verifyURLsCommand(output),
-			qualityCommand(output),
+			forModule(builtinmodules.Quality, qualityCommand(output)),
 			backupCommand(output),
 			restoreCommand(output),
-			formCommand(output),
-			discussionCommand(output),
+			forModule(builtinmodules.Forms, formCommand(output)),
+			forModule(builtinmodules.Discussion, discussionCommand(output)),
 			navigationCommand(output),
 			taxonomyCommand(output),
 			{Name: "migrate", Usage: "Apply core and compiled module migrations and optionally provision a content type", Flags: []cli.Flag{

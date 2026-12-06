@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 	"pressprout/internal/downloads"
 	"pressprout/internal/httpserver"
@@ -149,9 +150,11 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 	var tree *content.PageTreeView
 	var section *content.SiteSectionView
 	sectionLayout := ""
-	sections := false
-	if reader, ok := s.store.(interface{ SiteSectionsEnabled() bool }); ok {
-		sections = reader.SiteSectionsEnabled()
+	var modules builtinmodules.Set
+	if reader, ok := s.store.(interface {
+		Modules(context.Context) builtinmodules.Set
+	}); ok {
+		modules = reader.Modules(ctx)
 	}
 	if reader, ok := s.store.(interface {
 		PageTreeContext(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (storage.SiteSectionPlacement, *content.PageTreeView, *content.SiteSectionView, error)
@@ -227,7 +230,7 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		Navigation: navigation, FeaturedImageURL: featuredURL, InlineImages: images,
 		FeaturedImageWidth: width, FeaturedImageHeight: height,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
-		PageTree: tree, SiteSection: section, Modules: map[string]bool{"sections": sections},
+		PageTree: tree, SiteSection: section, Modules: modules,
 	}); err != nil {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return

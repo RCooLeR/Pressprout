@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/presence"
 	"pressprout/internal/storage"
 )
@@ -29,36 +31,24 @@ const (
 // liveAuthInterval bounds how long a stream releases changes without checking the session again.
 var liveAuthInterval = 10 * time.Second
 
-// registerEditing registers the collaboration routes. They stay registered (the route contract
-// lists them) but answer 404 while collaboration is off.
-func (a *API) registerEditing(off bool) {
-	if !off {
-		a.presence = presence.NewHub(a.store, a.siteID, 0)
-	}
-	a.mux.HandleFunc(liveRoute, a.auth(a.collaborative(a.liveContent)))
-	a.mux.HandleFunc("POST /api/v1/content/{id}/presence", a.auth(a.collaborative(a.joinEditing)))
-	a.mux.HandleFunc("PUT /api/v1/content/{id}/presence/{presence}", a.auth(a.collaborative(a.touchEditing)))
-	a.mux.HandleFunc("DELETE /api/v1/content/{id}/presence/{presence}", a.auth(a.collaborative(a.leaveEditing)))
-	a.mux.HandleFunc("PUT /api/v1/content/{id}/presence/{presence}/locks/{path}", a.auth(a.collaborative(a.editingLock)))
-	a.mux.HandleFunc("DELETE /api/v1/content/{id}/presence/{presence}/locks/{path}", a.auth(a.collaborative(a.editingLock)))
-	a.mux.HandleFunc("GET /api/v1/site/editing", a.auth(a.collaborative(a.editingSettings)))
-	a.mux.HandleFunc("PUT /api/v1/site/editing", a.auth(a.collaborative(a.editingSettings)))
+// registerEditing registers the collaboration routes. They answer 404 module_disabled while the
+// collaboration module is off (their OpenAPI classification names it).
+func (a *API) registerEditing() {
+	a.presence = presence.NewHub(a.store, a.siteID, 0)
+	a.mux.HandleFunc(liveRoute, a.auth(a.liveContent))
+	a.mux.HandleFunc("POST /api/v1/content/{id}/presence", a.auth(a.joinEditing))
+	a.mux.HandleFunc("PUT /api/v1/content/{id}/presence/{presence}", a.auth(a.touchEditing))
+	a.mux.HandleFunc("DELETE /api/v1/content/{id}/presence/{presence}", a.auth(a.leaveEditing))
+	a.mux.HandleFunc("PUT /api/v1/content/{id}/presence/{presence}/locks/{path}", a.auth(a.editingLock))
+	a.mux.HandleFunc("DELETE /api/v1/content/{id}/presence/{presence}/locks/{path}", a.auth(a.editingLock))
+	a.mux.HandleFunc("GET /api/v1/site/editing", a.auth(a.editingSettings))
+	a.mux.HandleFunc("PUT /api/v1/site/editing", a.auth(a.editingSettings))
 }
 
-// collaboration reports whether presence, holds, live merge and exclusive editing are on. Every
-// entry point asks it: the routes, the session's live_editing flag and so the desk indicators.
-// Turning collaboration into a switchable module changes only this check.
-func (a *API) collaboration() bool { return a.presence != nil }
-
-// collaborative answers 404 while collaboration is off, as if the routes did not exist.
-func (a *API) collaborative(next authenticated) authenticated {
-	return func(w http.ResponseWriter, r *http.Request, p access.Principal) {
-		if !a.collaboration() {
-			failure(w, storage.ErrNotFound)
-			return
-		}
-		next(w, r, p)
-	}
+// collaboration reports whether the collaboration module is on: presence, holds, live merge and
+// exclusive editing. The session's live_editing flag follows it, and so the desk indicators.
+func (a *API) collaboration(ctx context.Context) bool {
+	return a.store.ModuleOn(ctx, builtinmodules.Collaboration)
 }
 
 type editingActor struct {

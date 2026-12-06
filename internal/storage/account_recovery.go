@@ -227,8 +227,18 @@ func (s *Store) ClearRestoredAccountAccess(ctx context.Context) error {
 		if _, err = tx.ExecContext(ctx, "UPDATE measurement_settings SET enabled=FALSE,settings_version=settings_version+1 WHERE enabled=TRUE"); err != nil {
 			return err
 		}
-		if _, err = tx.ExecContext(ctx, "UPDATE consent_settings SET enabled=FALSE,settings_version=settings_version+1 WHERE enabled=TRUE"); err != nil {
+		// A restored consent banner must be explicitly turned on again: the
+		// consent module goes off and its policy advances once.
+		consentOff, err := tx.ExecContext(ctx, "UPDATE module_states SET enabled=FALSE,generation=generation+1 WHERE module_id='consent' AND enabled=TRUE")
+		if err != nil {
 			return err
+		}
+		if changed, err := consentOff.RowsAffected(); err != nil {
+			return err
+		} else if changed > 0 {
+			if _, err = tx.ExecContext(ctx, "UPDATE consent_settings SET settings_version=settings_version+1"); err != nil {
+				return err
+			}
 		}
 		// A restored OAuth configuration must be explicitly re-enabled with a new generation.
 		if _, err = tx.ExecContext(ctx, "UPDATE remote_mcp_admission SET enabled=FALSE,config_digest=NULL,generation=generation+1 WHERE enabled=TRUE"); err != nil {

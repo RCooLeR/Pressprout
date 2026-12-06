@@ -6,16 +6,16 @@ import (
 )
 
 func TestConsentInputRejectsUnknownAndNull(t *testing.T) {
-	for _, raw := range []string{`null`, `{"admin_email":"x"}`, `{"enabled":null}`, `{"enabled":true,"enabled":false}`, `{"if_match":"\"0\"","enabled":true,"notices":{"en":{"unknown":"x"}},"choice_ttl_days":1,"receipt_retention_days":1,"services":[]}`} {
+	for _, raw := range []string{`null`, `{"admin_email":"x"}`, `{"enabled":true}`, `{"notices":null}`, `{"choice_ttl_days":1,"choice_ttl_days":2}`, `{"if_match":"\"0\"","notices":{"en":{"unknown":"x"}},"choice_ttl_days":1,"receipt_retention_days":1,"services":[]}`} {
 		if _, err := parseConsentInput("setConsentSettings", []byte(raw)); err == nil {
 			t.Errorf("accepted %s", raw)
 		}
 	}
-	valid := `{"if_match":"\"0\"","enabled":true,"notices":{},"choice_ttl_days":1,"receipt_retention_days":1,"services":[],"regional":null}`
+	valid := `{"if_match":"\"0\"","notices":{},"choice_ttl_days":1,"receipt_retention_days":1,"services":[],"regional":null}`
 	if _, err := parseConsentInput("setConsentSettings", []byte(valid)); err != nil {
 		t.Fatal("native nullable regional setting rejected", err)
 	}
-	vendors := `{"if_match":"\"0\"","enabled":true,"notices":{},"choice_ttl_days":1,"receipt_retention_days":1,` +
+	vendors := `{"if_match":"\"0\"","notices":{},"choice_ttl_days":1,"receipt_retention_days":1,` +
 		`"services":[{"id":"tag-manager","name":"Tags","description":"Tags","provider":"Google","category":"analytics","kind":"gtm","tag_id":"GTM-ABC123","policy_url":"https://example.com","storage":[]}],` +
 		`"vendors":{"mode":"advanced","google":{"ga4_delivery":"gtm","wait_for_update_ms":500}}}`
 	input, err := parseConsentInput("setConsentSettings", []byte(vendors))

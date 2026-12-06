@@ -140,7 +140,7 @@ func TestDocumentedEditorialRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	api, err := newAPI(Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: publicOrigin, ExternalEditorial: true, RemoteMCP: remote,
+	api, err := newAPI(Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: publicOrigin, RemoteMCP: remote,
 		SecurityAdmin: http.NotFoundHandler()}, routes)
 	if err != nil {
 		t.Fatal(err)

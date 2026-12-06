@@ -91,7 +91,7 @@
     },
     {
       "id": "site-sections",
-      "statement": "A theme can declare section_layouts, each with a label and an optional token_set, and token_sets, each with a label and values for declared tokens. A site section chooses one of each. Its articles then try section-{layout}-single-{type}.html and section-{layout}-single.html after a named layout and the content-ID override, and .TokensURL names the generated tokens-{set} stylesheet. Templates read .SiteSection and .PageTree. Each value comes from the nearest site section that sets it, then the theme default. Site sections are off unless pressprout serve runs with --site-sections; .Modules.sections reports whether they are on.",
+      "statement": "A theme can declare section_layouts, each with a label and an optional token_set, and token_sets, each with a label and values for declared tokens. A site section chooses one of each. Its articles then try section-{layout}-single-{type}.html and section-{layout}-single.html after a named layout and the content-ID override, and .TokensURL names the generated tokens-{set} stylesheet. Templates read .SiteSection and .PageTree. Each value comes from the nearest site section that sets it, then the theme default. Site sections are the sections built-in module, off by default; .Modules.sections reports whether they are on, on every page family.",
       "evidence": [
         {
           "path": "internal/themes/site_sections.go",

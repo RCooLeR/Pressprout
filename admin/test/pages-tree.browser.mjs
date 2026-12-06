@@ -76,7 +76,7 @@ async function openDesk(browser, {capabilities = allCapabilities, locale, staleO
     const body = method === "PUT" || method === "POST" ? request.postDataJSON() : undefined;
     if (method !== "GET") writes.push({method, path, body, ifMatch:request.headers()["if-match"]});
     if (path === "/api/v1/session") return reply({username:"editor", role:"admin", capabilities, public_origin:"https://public.example",
-      ...(locale ? {locale} : {}), ...(sections ? {site_sections:true} : {}), site_languages:{default:"en", locales:["en", "uk"]}});
+      ...(locale ? {locale} : {}), modules:sections ? ["sections"] : [], site_languages:{default:"en", locales:["en", "uk"]}});
     if (path === "/api/v1/types") return reply({items:[{type_id:pageType, key:"page", namespace:"core", label:"Page", settings:{plural_label:"Pages"}},
       {type_id:researcherType, key:"researcher", namespace:"hcr", label:"Researcher"}]});
     if (path === "/api/v1/page-tree") return reply(store.read());

@@ -45,7 +45,7 @@ function AnalyticsBox({path}: {path: string}) {
   const tone = change === null || change === 0 ? "flat" : change > 0 ? "up" : "down";
 
   return <div className="ps-analytics-box">
-    {!data.enabled && <p className="ps-analytics-off" role="status">{t("Statistics collection is off.")}</p>}
+
     {data.views === 0 && days.every(item => item.views === 0) ? <p className="ps-muted">{t("No views in the last 7 days.")}</p> : <>
       <p className="ps-analytics-total">
         <strong>{number.format(data.views)}</strong> <span>{t("Views in the last 7 days")}</span>

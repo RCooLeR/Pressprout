@@ -7,6 +7,8 @@ import (
 	"io"
 
 	article "pressprout/internal/content"
+
+	"pressprout/internal/builtinmodules"
 )
 
 //go:embed default-search.html
@@ -25,6 +27,8 @@ type SearchItem struct {
 // SearchPage contains the public results and localized controls prepared for a
 // search response. Links contain only canonical, public article targets.
 type SearchPage struct {
+	// Modules are the built-in modules that are on (.Modules.<id>).
+	Modules builtinmodules.Set
 	Consent template.HTML
 	// HybridAvailable enables an opt-in form control named mode with value
 	// hybrid. Hybrid marks ranked mode, which has a keyword link instead of
@@ -50,7 +54,7 @@ type SearchPage struct {
 
 func (p SearchPage) presentation() presentation {
 	return presentation{Consent: p.Consent, Locale: p.Locale, SiteTitle: p.SiteTitle, Tagline: p.Tagline,
-		Content: content{Title: p.Title}, Search: &p, Navigation: p.Navigation, Dates: p.Dates.ForLocale(p.Locale), Modules: moduleFlags(nil)}
+		Content: content{Title: p.Title}, Search: &p, Navigation: p.Navigation, Dates: p.Dates.ForLocale(p.Locale), Modules: p.Modules.Flags()}
 }
 
 func (r *Renderer) searchEntry(consulted *[]string) *template.Template {

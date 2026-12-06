@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/analytics"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 	"pressprout/internal/rendering"
 	"pressprout/internal/seo"
@@ -126,7 +127,7 @@ func (h *taxonomyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusPermanentRedirect)
 		return
 	}
-	page := rendering.ArchivePage{Locale: term.Locale, Title: term.Label, CanonicalURL: canonical.String(),
+	page := rendering.ArchivePage{Modules: builtinmodules.FromContext(r.Context()), Locale: term.Locale, Title: term.Label, CanonicalURL: canonical.String(),
 		SiteTitle: profile.SiteTitle, Tagline: profile.Tagline, SiteURL: siteURL(*h.base),
 		Taxonomy: term.Kind, TermSlug: term.Slug, NextLabel: publicText(locale, "Older articles"),
 		EmptyLabel: publicText(locale, "No published articles yet."), TranslationsLabel: publicText(locale, "Languages")}

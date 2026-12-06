@@ -13,6 +13,7 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/i18n"
 	"pressprout/internal/rendering"
 	"pressprout/internal/storage"
@@ -159,6 +160,7 @@ func (h *publicHandler) serveSearch(ctx context.Context, w http.ResponseWriter, 
 		return true
 	}
 	page := searchLabels(locale)
+	page.Modules = builtinmodules.FromContext(ctx)
 	if reader, ok := h.search.(searchProfileReader); ok {
 		profile, err := reader.PublicSiteProfile(ctx, h.siteID, h.hostID, locale)
 		if err != nil {

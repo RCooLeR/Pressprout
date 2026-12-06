@@ -326,7 +326,7 @@
         "content": [
          {
           "type": "text",
-          "text": "Pelkkä määritys ei vielä anna kenenkään yhdistää. Deskissä ylläpitäjä avaa Asetukset, Agenttiasetukset ja kytkee päälle Let agents connect. Se on uudella sivustolla pois päältä. Vain käyttäjä, jolla on settings-oikeus, voi muuttaa sitä, ja sen kytkeminen pois pysäyttää jokaisen yhteyden seuraavalla kutsulla."
+          "text": "Pelkkä määritys ei vielä anna kenenkään yhdistää. Deskissä ylläpitäjä avaa Asetukset, Agenttiasetukset ja kytkee päälle Agents (Settings › Modules). Se on uudella sivustolla pois päältä. Vain käyttäjä, jolla on settings-oikeus, voi muuttaa sitä, ja sen kytkeminen pois pysäyttää jokaisen yhteyden seuraavalla kutsulla."
          }
         ]
        },
@@ -1283,7 +1283,7 @@
         "content": [
          {
           "type": "text",
-          "text": "Jos agentti ei pääse yhdistämään, tarkista järjestyksessä: sivuston kytkin Let agents connect on päällä, käyttäjän roolilla on Connect AI agents ja agentti on sallittu. Valtuutussivu nimeää agentin isännän, kun se ei ole sallittujen luettelossa. Vertaa aktiivista sukupolvea ja tiedostoa jokaiseen palveluprosessiin sekä tarkista myöntäjä, resurssi, tarkka paluuosoite, asiakkaan PKCE-tuki ja käyttäjän nykyiset oikeudet. Puuttuva työkalu tarkoittaa, ettei käyttäjän rooli tai myönnetyt laajuudet kata sitä, tai että kielirajattu käyttäjä kutsuu toimintoa, joka vaatii käyttäjän ilman kielirajausta."
+          "text": "Jos agentti ei pääse yhdistämään, tarkista järjestyksessä: sivuston kytkin Agents (Settings › Modules) on päällä, käyttäjän roolilla on Connect AI agents ja agentti on sallittu. Valtuutussivu nimeää agentin isännän, kun se ei ole sallittujen luettelossa. Vertaa aktiivista sukupolvea ja tiedostoa jokaiseen palveluprosessiin sekä tarkista myöntäjä, resurssi, tarkka paluuosoite, asiakkaan PKCE-tuki ja käyttäjän nykyiset oikeudet. Puuttuva työkalu tarkoittaa, ettei käyttäjän rooli tai myönnetyt laajuudet kata sitä, tai että kielirajattu käyttäjä kutsuu toimintoa, joka vaatii käyttäjän ilman kielirajausta."
          }
         ]
        },

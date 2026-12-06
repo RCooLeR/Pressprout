@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
 )
 
@@ -45,11 +46,6 @@ func agentFailure(w http.ResponseWriter, err error) {
 // the scopes it asks for and which of them the account can give.
 func (a *API) agentConsent(w http.ResponseWriter, r *http.Request, p access.Principal, pending storage.RemoteMCPPending, client oauthserver.Client, session [32]byte) {
 	grant := storage.UserGrant{Role: string(p.Role), Locale: p.Locale, Capabilities: p.Capabilities}
-	settings, err := a.store.AgentSettings(r.Context(), a.siteID)
-	if err != nil {
-		failure(w, err)
-		return
-	}
 	host := ""
 	if u, err := url.Parse(pending.RedirectURI); err == nil {
 		host = u.Hostname()
@@ -58,7 +54,7 @@ func (a *API) agentConsent(w http.ResponseWriter, r *http.Request, p access.Prin
 		"client_name": client.Name, "client_id": client.ID, "metadata_document": oauthserver.IsClientIDMetadataURL(client.ID), "native": client.Native,
 		"redirect_uri": pending.RedirectURI, "redirect_host": host, "resource": pending.Resource, "requested_scopes": strings.Split(pending.RequestedScopes, " "),
 		"eligible_scopes": storage.AgentEligibleScopes(grant), "locale": p.Locale, "can_connect": p.Allows(access.Agents, p.Locale),
-		"connections_enabled": settings.ConnectionsEnabled, "lifetime_hours": int(storage.AgentConnectionLifetime.Hours()), "expires_at": pending.ExpiresAt})
+		"connections_enabled": a.store.ModuleOn(r.Context(), builtinmodules.Agents), "lifetime_hours": int(storage.AgentConnectionLifetime.Hours()), "expires_at": pending.ExpiresAt})
 }
 
 func (a *API) agentApprove(w http.ResponseWriter, r *http.Request, p access.Principal, pending storage.RemoteMCPPending, browser [32]byte) {
@@ -119,10 +115,9 @@ func (a *API) agentSettings(w http.ResponseWriter, r *http.Request, p access.Pri
 
 func (a *API) setAgentSettings(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	var in struct {
-		ConnectionsEnabled bool     `json:"connections_enabled"`
-		AnyClient          bool     `json:"any_client"`
-		ClientDomains      []string `json:"client_domains"`
-		Version            int64    `json:"version"`
+		AnyClient     bool     `json:"any_client"`
+		ClientDomains []string `json:"client_domains"`
+		Version       int64    `json:"version"`
 	}
 	if !decode(w, r, &in, 8192) {
 		return
@@ -131,7 +126,7 @@ func (a *API) setAgentSettings(w http.ResponseWriter, r *http.Request, p access.
 	if !ok {
 		return
 	}
-	settings, err := a.store.SetAgentSettings(r.Context(), authority, in.Version, storage.AgentSettings{ConnectionsEnabled: in.ConnectionsEnabled, AnyClient: in.AnyClient, ClientDomains: in.ClientDomains})
+	settings, err := a.store.SetAgentSettings(r.Context(), authority, in.Version, storage.AgentSettings{AnyClient: in.AnyClient, ClientDomains: in.ClientDomains})
 	if errors.Is(err, storage.ErrInvalid) {
 		problem(w, 422, "invalid", "Use lowercase host names such as claude.ai, at most 32.")
 		return

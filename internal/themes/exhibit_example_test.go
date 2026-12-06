@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 	"pressprout/internal/rendering"
 )
@@ -108,7 +109,7 @@ func TestExhibitBootstrapExample(t *testing.T) {
 	}
 	fixtures["search.html"] = search.String()
 	var missing bytes.Buffer
-	if err := renderer.RenderNotFound(&missing, "en"); err != nil {
+	if err := renderer.RenderNotFound(&missing, "en", builtinmodules.Set{}); err != nil {
 		t.Fatal(err)
 	}
 	fixtures["404.html"] = missing.String()

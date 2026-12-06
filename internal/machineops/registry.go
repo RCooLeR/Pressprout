@@ -144,7 +144,38 @@ var definitions = []Definition{
 	{"deleteTaxonomyTerm", 1, "taxonomy", "write", "site", "per_call", "taxonomy"},
 }
 
+// moduleOperations names the built-in module that owns an operation. While
+// the module is off the operation leaves agent tool lists and key scopes, and
+// every call is refused as module_disabled. Operations not listed are core.
+var moduleOperations = map[string]string{
+	"listFormSubmissions": "forms", "getFormSubmission": "forms", "createDraftFromFormSubmission": "forms",
+	"getAnalyticsSummary": "analytics", "getAnalyticsOverview": "analytics", "listAnalyticsArticles": "analytics", "getAnalyticsArticle": "analytics",
+	"listAnalyticsListings": "analytics", "listAnalyticsReferrers": "analytics", "listAnalyticsSearches": "analytics", "getAnalyticsNotFound": "analytics",
+	"getAnalyticsSettings": "analytics", "setAnalyticsSettings": "analytics", "exportAnalytics": "analytics",
+	"listDiscussion": "discussion", "getDiscussionPolicy": "discussion", "setDiscussionPolicy": "discussion", "moderateDiscussion": "discussion",
+	"getDiscussionSettings": "discussion", "setDiscussionSettings": "discussion",
+	"getMeasurementSettings": "consent", "setMeasurementSettings": "consent", "getConsentSettings": "consent", "setConsentSettings": "consent",
+	"getConsentPolicies": "consent", "getConsentReceipts": "consent",
+}
+
+// Module returns the built-in module that owns the operation, or "" for core.
+func (d Definition) Module() string { return moduleOperations[d.ID] }
+
+// ModuleOf returns the built-in module that owns an operation ID, or "".
+func ModuleOf(id string) string { return moduleOperations[id] }
+
 func Definitions() []Definition { return slices.Clone(definitions) }
+
+// Available lists the definitions whose built-in module is on (core always).
+func Available(on func(module string) bool) []Definition {
+	result := []Definition{}
+	for _, definition := range definitions {
+		if module := definition.Module(); module == "" || on(module) {
+			result = append(result, definition)
+		}
+	}
+	return result
+}
 func Lookup(id string) (Definition, bool) {
 	for _, definition := range definitions {
 		if definition.ID == id {

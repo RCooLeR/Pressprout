@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/downloads"
 	"pressprout/internal/storage"
 )
@@ -80,9 +81,15 @@ func (s *Service) Notify() {
 func (s *Service) Run(ctx context.Context) {
 	worker := uuid.New()
 	for ctx.Err() == nil {
-		work, cancel := context.WithTimeout(ctx, 45*time.Second)
-		err := s.Step(work, worker)
-		cancel()
+		var err error
+		// Jobs wait while the image-generation module is off.
+		if s.store.ModuleOn(ctx, builtinmodules.ImageGeneration) {
+			work, cancel := context.WithTimeout(ctx, 45*time.Second)
+			err = s.Step(work, worker)
+			cancel()
+		} else {
+			err = storage.ErrNotFound
+		}
 		if err == nil || errors.Is(err, storage.ErrConflict) || errors.Is(err, storage.ErrImageJobForbidden) {
 			continue
 		}

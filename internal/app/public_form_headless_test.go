@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/forms"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/storage"
@@ -64,7 +65,8 @@ func TestPublicFormHeadlessHTTPContract(t *testing.T) {
 	definition := storage.FormDefinition{Key: "survey", Title: "Survey", Locale: "fr", TypeID: kind, Enabled: true, FieldIDs: []uuid.UUID{field}, NotifyFrom: "desk@example.test", NotifyTo: "private-review@example.test"}
 	version, err := store.SaveForm(ctx, site, 0, definition)
 	must(err)
-	config := siteConfig{public: cms, themesDir: t.TempDir(), publicContentAPI: true, publicContentAPIOrigins: []string{reader}}
+	turnOnModules(t, store, builtinmodules.HeadlessAPI)
+	config := siteConfig{public: cms, themesDir: t.TempDir(), publicContentAPIOrigins: []string{reader}}
 	readOnly, err := siteHandler(ctx, site, host, store, config)
 	must(err)
 	request := func(handler http.Handler, method, path, origin, accept string, values url.Values) *httptest.ResponseRecorder {

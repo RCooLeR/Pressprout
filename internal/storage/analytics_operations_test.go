@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"pressprout/internal/builtinmodules"
 )
 
 func analyticsOperationSession(t *testing.T, s *Store, site uuid.UUID, name string, grant UserGrant, bootstrap bool) EditorialAuthority {
@@ -69,14 +71,7 @@ func agentOperator(t *testing.T, ctx context.Context, s *Store, site uuid.UUID) 
 // enableAgentConnections turns the site switch on once.
 func enableAgentConnections(t *testing.T, ctx context.Context, s *Store, operator EditorialAuthority) {
 	t.Helper()
-	current, err := s.AgentSettings(ctx, operator.SiteID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if current.ConnectionsEnabled {
-		return
-	}
-	if _, err := s.SetAgentSettings(ctx, operator, current.Version, AgentSettings{ConnectionsEnabled: true}); err != nil {
+	if _, err := s.SetModule(ctx, builtinmodules.Agents, true); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -232,15 +227,15 @@ func TestAnalyticsOperationsContract(t *testing.T) {
 	_, err = s.RevokePersonalKey(ctx, reader, key.KeyID, 3)
 	must(err)
 	denied(s.FenceOperationRelease(ctx, release))
-	settings, err := s.WriteOperationAnalyticsSettings(ctx, OperationAuthority(admin), 0, AnalyticsSetting{Enabled: false, NotFoundMonitor: true})
+	settings, err := s.WriteOperationAnalyticsSettings(ctx, OperationAuthority(admin), 0, AnalyticsSetting{NotFoundMonitor: false})
 	must(err)
 	if settings.Conflict || settings.Setting.Version != 1 || !settings.Release.Committed() {
 		t.Fatal("settings CAS did not commit")
 	}
 	must(s.FenceOperationRelease(ctx, settings.Release))
-	stale, err := s.WriteOperationAnalyticsSettings(ctx, OperationAuthority(admin), 0, AnalyticsSetting{Enabled: true})
+	stale, err := s.WriteOperationAnalyticsSettings(ctx, OperationAuthority(admin), 0, AnalyticsSetting{NotFoundMonitor: true})
 	must(err)
-	if !stale.Conflict || stale.Release.Committed() || stale.Setting.Version != 1 || stale.Setting.Enabled {
+	if !stale.Conflict || stale.Release.Committed() || stale.Setting.Version != 1 || stale.Setting.NotFoundMonitor {
 		t.Fatal("stale settings leaked a current body or committed")
 	}
 	must(s.FenceOperationRelease(ctx, stale.Release))
@@ -333,7 +328,7 @@ func TestAnalyticsOperationGrantCommitExpiry(t *testing.T) {
 		}
 		return nil
 	}
-	result, err := s.WriteOperationAnalyticsSettings(ctx, authority, before.Version, AnalyticsSetting{Enabled: !before.Enabled, NotFoundMonitor: !before.NotFoundMonitor})
+	result, err := s.WriteOperationAnalyticsSettings(ctx, authority, before.Version, AnalyticsSetting{NotFoundMonitor: !before.NotFoundMonitor})
 	s.provisionHook = nil
 	now = sharedMCPClock
 	if !errors.Is(err, ErrEditorialCredentials) || result.Release.Committed() {

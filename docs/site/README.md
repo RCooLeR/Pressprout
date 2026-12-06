@@ -18,7 +18,8 @@ languages available to readers or Desk users.
   or [custom module](../module-development.md) only where needed. See the
   [independent site build](examples/development.md#build-a-site-executable-that-registers-a-block)
   for the local Pressprout replacement and dependency checks.
-- **Connect a reader or agent.** Use the [public content API](../public-content-api.md)
+- **Connect a reader or agent.** Turn on the `headless-api` or `agents` [built-in module](../../README.md#turn-built-in-modules-on-and-off),
+  then use the [public content API](../public-content-api.md)
   for published pages and [agent discovery](../agent-discovery.md) for the
   public index. For private work, choose a [server-side API key](examples/editorial-api.md)
   or have a user [connect their own agent](locales/en/ai.connect-agent.json) and review its

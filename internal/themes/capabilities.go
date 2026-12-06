@@ -6,6 +6,9 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
+
+	"pressprout/internal/builtinmodules"
 )
 
 // Capability identifies a supported, additive theme contract. Requirements
@@ -31,6 +34,11 @@ func Capabilities() []Capability {
 	}
 }
 
+// ModuleRequirementPrefix marks a requirement on a built-in module, such as
+// "module:forms": activating the theme needs the module on, and the module
+// cannot be turned off while the theme is active.
+const ModuleRequirementPrefix = "module:"
+
 func validateRequirements(required []string) error {
 	if len(required) > 64 {
 		return errors.New("theme.json requires at most 64 capabilities")
@@ -41,7 +49,11 @@ func validateRequirements(required []string) error {
 	}
 	seen := make(map[string]bool)
 	for _, id := range required {
-		if !known[id] {
+		if module, ok := strings.CutPrefix(id, ModuleRequirementPrefix); ok {
+			if !builtinmodules.Known(module) {
+				return fmt.Errorf("unknown required built-in module %q", module)
+			}
+		} else if !known[id] {
 			return fmt.Errorf("unsupported required theme capability %q", id)
 		}
 		if seen[id] {
@@ -50,6 +62,26 @@ func validateRequirements(required []string) error {
 		seen[id] = true
 	}
 	return nil
+}
+
+// RequiredModules lists the built-in modules the release and its parents require.
+func (r Release) RequiredModules() []string {
+	result := []string{}
+	for _, id := range r.Requires {
+		if module, ok := strings.CutPrefix(id, ModuleRequirementPrefix); ok {
+			result = append(result, module)
+		}
+	}
+	return result
+}
+
+// RequiredModules reads the built-in modules an installed release requires.
+func (r *Repository) RequiredModules(ref Reference) ([]string, error) {
+	s, err := r.snapshot(ref)
+	if err != nil {
+		return nil, err
+	}
+	return s.release.RequiredModules(), nil
 }
 
 func mergeRequirements(own, inherited []string) []string {

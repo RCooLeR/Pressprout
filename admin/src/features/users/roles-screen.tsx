@@ -5,6 +5,7 @@ import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {deskPlural} from "../../desk-language-packs";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import {capabilityShown} from "../../desk/modules";
 import {deskHref} from "../../desk/router";
 import {AccountActivity} from "./account-activity";
 import {accessLost, countUsers, createRole, deleteRole, problemType, readCapabilities, updateRole} from "./api";
@@ -160,7 +161,7 @@ export function RolesScreen({session, onDirty, onBusy, close}: {
       </div>
     </ScreenHeader>
     {!matrix && !readProblem && <p role="status">{t("Loading roles…")}</p>}
-    {matrix && <RoleMatrix capabilities={matrix.capabilities} columns={columns} draft={draft} busy={saving} count={count}
+    {matrix && <RoleMatrix capabilities={matrix.capabilities.filter(capability => capabilityShown(session, capability))} columns={columns} draft={draft} busy={saving} count={count}
       roleLabel={roleLabel} capabilityLabel={capabilityLabel} onDraft={next => { setDraft(next); setConfirming(false); }}
       onEdit={role => start({mode: "edit", role, label: role.label, capabilities: role.capabilities})} onDelete={askDelete}/>}
     {draft && <div className="ps-users-role-editor" role="group" aria-label={draft.mode === "new" ? ti("New role") : ti("Edit the role {role}", {role: draft.role.label})}>

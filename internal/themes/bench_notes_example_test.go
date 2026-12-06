@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 	"pressprout/internal/rendering"
 	"pressprout/internal/storage"
@@ -140,7 +141,7 @@ func TestBenchNotesSvelteExample(t *testing.T) {
 	}
 	fixtures["search.html"] = out.String()
 	out.Reset()
-	if err := renderer.RenderNotFound(&out, "en"); err != nil {
+	if err := renderer.RenderNotFound(&out, "en", builtinmodules.Set{}); err != nil {
 		t.Fatal(err)
 	}
 	fixtures["404.html"] = out.String()

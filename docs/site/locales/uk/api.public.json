@@ -26,7 +26,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "pressprout serve --public-content-api",
+                    "text": "pressprout module enable --module headless-api",
                     "marks": [
                       {
                         "type": "code"
@@ -39,7 +39,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "text": "Settings › Modules",
                     "marks": [
                       {
                         "type": "code"

@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/analytics"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/rendering"
 	"pressprout/internal/storage"
@@ -27,8 +28,8 @@ func (s *statisticsStore) RecordAnalyticsDay(_ context.Context, _, _ uuid.UUID, 
 	return nil
 }
 
-func (*statisticsStore) GetAnalyticsSetting(context.Context, uuid.UUID) (storage.AnalyticsSetting, error) {
-	return storage.AnalyticsSetting{Enabled: true}, nil
+func (*statisticsStore) ReadModules(context.Context) (builtinmodules.Set, error) {
+	return builtinmodules.Everything(), nil
 }
 
 // Article views count after the cache decision: misses, hits, revalidations and bypasses alike,

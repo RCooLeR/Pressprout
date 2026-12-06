@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"pressprout/internal/builtinmodules"
 )
 
 func TestNetworkProvisionContract(t *testing.T) {
@@ -22,7 +24,7 @@ func TestNetworkProvisionContract(t *testing.T) {
 			t.Fatalf("got %v, want %v", err, want)
 		}
 	}
-	installed, err := store.InstallSite(ctx, "network-owner", "fixture-verifier")
+	installed, err := store.InstallSite(ctx, "network-owner", "fixture-verifier", builtinmodules.Everything())
 	must(err)
 	site := installed.SiteID
 	owner, err := store.SiteUserCredential(ctx, site, "network-owner")

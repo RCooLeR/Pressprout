@@ -14,16 +14,16 @@ export const editorialFeature = defineDeskFeature({
   screens: [
     {id: "reviews", path: "reviews", title: deskMessage(workspaceMessages, "Reviews"), visible: () => true,
       render: ({articles}) => <EditorialQueue open={id => articles.open(id)}/>},
-    {id: "contributions", path: "contributions", title: deskMessage(workspaceMessages, "Contributions"),
+    {id: "contributions", module: "forms", path: "contributions", title: deskMessage(workspaceMessages, "Contributions"),
       visible: session => can(session, "forms"),
       render: ({session, articles}) => <FormSubmissions canCreate={Boolean(articles.create)} canSetLocale={!session.locale}
         onOpen={id => { articles.open(id); articles.changed(); }}/>},
     {id: "calendar", path: "calendar", title: deskMessage(workspaceMessages, "Calendar"), visible: () => true,
       render: ({session, articles}) => <EditorialCalendar onOpen={id => articles.open(id)} canEdit={can(session, "content")}
         canPublish={can(session, "publish")} timeZone={session.site_dates?.time_zone}/>},
-    {id: "quality", path: "quality", title: deskMessage(workspaceMessages, "Quality"), visible: () => true,
+    {id: "quality", module: "quality", path: "quality", title: deskMessage(workspaceMessages, "Quality"), visible: () => true,
       render: ({articles}) => <ContentQualityDesk open={id => articles.open(id)}/>},
-    {id: "writing-guides", path: "writing-guides", title: deskMessage(workspaceMessages, "Writing guides"),
+    {id: "writing-guides", module: "ai-assistant", path: "writing-guides", title: deskMessage(workspaceMessages, "Writing guides"),
       visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <EditorialTools>{({WritingGuides}) => <WritingGuides onDirty={setDirty} onBusy={setBusy}/>}</EditorialTools>},
   ],

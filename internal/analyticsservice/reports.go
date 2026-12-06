@@ -12,7 +12,6 @@ type SummaryDay struct {
 	Views int64  `json:"views"`
 }
 type Summary struct {
-	Enabled       bool                            `json:"enabled"`
 	From          string                          `json:"from"`
 	To            string                          `json:"to"`
 	Views         int64                           `json:"views"`
@@ -25,10 +24,6 @@ type Summary struct {
 
 func (s Service) Summary(ctx context.Context, a storage.OperationAuthority) (Result[Summary], error) {
 	return prepare(ctx, s, a, "getAnalyticsSummary", func() (Summary, error) {
-		setting, err := s.Store.GetAnalyticsSetting(ctx, a.SiteID)
-		if err != nil {
-			return Summary{}, err
-		}
 		today, err := s.today(ctx, a.SiteID)
 		if err != nil {
 			return Summary{}, err
@@ -50,7 +45,7 @@ func (s Service) Summary(ctx context.Context, a storage.OperationAuthority) (Res
 		for i, day := range days {
 			series[i] = SummaryDay{day.Date, day.Views}
 		}
-		return Summary{setting.Enabled, date(p.from), date(p.to), totals.Views, previous.Views, totals.ListingViews, totals.Entrances, series, nonNil(top)}, nil
+		return Summary{date(p.from), date(p.to), totals.Views, previous.Views, totals.ListingViews, totals.Entrances, series, nonNil(top)}, nil
 	})
 }
 
@@ -74,7 +69,6 @@ type Retention struct {
 	TermThreshold int `json:"term_threshold"`
 }
 type Overview struct {
-	Enabled         bool                            `json:"enabled"`
 	NotFoundMonitor bool                            `json:"not_found_monitor"`
 	From            string                          `json:"from"`
 	To              string                          `json:"to"`
@@ -131,7 +125,7 @@ func (s Service) Overview(ctx context.Context, a storage.OperationAuthority, q Q
 		if err != nil {
 			return Overview{}, err
 		}
-		return Overview{setting.Enabled, setting.NotFoundMonitor, date(p.from), date(p.to), date(before.from), date(before.to), totals, previous, days, nonNil(articles), categorized(referrers), searches.Items, nonNil(listings), searches.HiddenTerms, searches.HiddenSearches, Retention{storage.AnalyticsRetentionDays, storage.AnalyticsSearchRetentionDays, 30, storage.AnalyticsTermThreshold}}, nil
+		return Overview{setting.NotFoundMonitor, date(p.from), date(p.to), date(before.from), date(before.to), totals, previous, days, nonNil(articles), categorized(referrers), searches.Items, nonNil(listings), searches.HiddenTerms, searches.HiddenSearches, Retention{storage.AnalyticsRetentionDays, storage.AnalyticsSearchRetentionDays, 30, storage.AnalyticsTermThreshold}}, nil
 	})
 }
 

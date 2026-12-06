@@ -14,6 +14,7 @@ async function load() {
         export {trashMessages} from './features/content/trash-messages';
         export {buildDeskMenu, deskMessage, defineDeskFeature, resolveDeskScreen} from './desk/registry';
         export {deskFeatures} from './desk/features';
+        export {capabilityShown, moduleOn} from './desk/modules';
         export {deskMenuSections} from './desk/menu-sections';
         export {defineMessages} from './desk-language-packs';
         export {translateMessage} from './desk-language';`,
@@ -83,6 +84,37 @@ test("the menu shows visible entries in order and marks the exact address as cur
   const editing = buildDeskMenu([feature], sections, editor, {screen:"list", href:"/admin/things/42"}, {canCreate:false});
   assert.deepEqual(editing.map(section => section.id), ["articles"]);
   assert.deepEqual(editing[0].items.map(item => [item.label.key, item.current]), [["All things", true]]);
+});
+
+test("a built-in module that is off hides its screens, menu entries and capability", async () => {
+  const {buildDeskMenu, capabilityShown, defineDeskFeature, deskFeatures, deskMenuSections, deskMessage, moduleOn, resolveDeskScreen} = await load();
+  const title = deskMessage({Things:"Речі"}, "Things");
+  const feature = defineDeskFeature({key:"sample", module:"forms", menu:[{section:"tools", screen:"things", order:1}], screens:[
+    {id:"things", path:"tools/things", title, visible:() => true, render:() => null},
+    {id:"reports", path:"tools/reports", module:"analytics", title, visible:() => true, render:() => null},
+  ]});
+  const on = {...operator, modules:["forms", "analytics"]};
+  const off = {...operator, modules:["analytics"]};
+  const at = path => ({path, query:new URLSearchParams()});
+  assert.equal(resolveDeskScreen([feature], at("tools/things"), off).screen.visible(off), false);
+  assert.equal(resolveDeskScreen([feature], at("tools/things"), on).screen.visible(on), true);
+  assert.equal(resolveDeskScreen([feature], at("tools/reports"), off).screen.visible(off), true);
+  assert.deepEqual(buildDeskMenu([feature], deskMenuSections, off, {href:"/admin/"}, {canCreate:true}), []);
+  assert.equal(buildDeskMenu([feature], deskMenuSections, on, {href:"/admin/"}, {canCreate:true}).length, 1);
+  // A mocked session without a module list has every module on.
+  assert.equal(moduleOn(operator, "forms"), true);
+  assert.equal(moduleOn(off, "forms"), false);
+  assert.equal(capabilityShown(off, "forms"), false);
+  assert.equal(capabilityShown(off, "analytics"), true);
+  assert.equal(capabilityShown(off, "content"), true);
+  // The real screens of switched-off modules are hidden; the Modules screen and core screens stay.
+  const screens = new Map(deskFeatures.flatMap(item => item.screens).map(screen => [screen.id, screen]));
+  const none = {...operator, capabilities:[...operator.capabilities, "agents"], modules:[], remote_mcp:true, can_manage_network:true, live_editing:true};
+  for (const id of ["contributions", "quality", "downloads", "analytics", "consent-settings", "integration-keys", "remote-mcp", "site-sections", "import", "network", "writing", "discussion"]) {
+    assert.equal(screens.get(id)?.visible(none), false, id);
+    assert.equal(screens.get(id)?.visible({...none, modules:undefined}), true, id);
+  }
+  for (const id of ["modules", "general", "page-tree", "users"]) assert.equal(screens.get(id)?.visible(none), true, id);
 });
 
 test("catalog translations stay with their catalog and fall back to English", async () => {

@@ -55,7 +55,7 @@
     },
     {
       "id": "deployment-opt-in",
-      "statement": "The remote configuration file has two shared-article options, shared_article_operations and shared_article_history; history requires shared_article_operations. The agent scopes, refresh tokens and client ID metadata documents are always offered, and the desk site switch decides whether any agent may connect. The file rejects unknown members, so the removed shared_site_operations option is no longer accepted. Configuration needs the generation-checked configure command and a serving-process restart and grants no consent. Changing the configuration invalidates old requests, grants and agent connections; startup does not activate or rewrite configuration.",
+      "statement": "The remote configuration file has two shared-article options, shared_article_operations and shared_article_history; history requires shared_article_operations. The agent scopes, refresh tokens and client ID metadata documents are always offered, and the agents built-in module decides whether any agent may connect; while it is off, /mcp, /oauth/* and the OAuth well-known documents answer 404 module_disabled. The file rejects unknown members, so the removed shared_site_operations option is no longer accepted. Configuration needs the generation-checked configure command and a serving-process restart and grants no consent. Changing the configuration invalidates old requests, grants and agent connections; startup does not activate or rewrite configuration.",
       "evidence": [
         {
           "path": "docs/remote-mcp.md",
@@ -209,7 +209,7 @@
     },
     {
       "id": "agent-consent",
-      "statement": "A request whose scopes are the thirteen area capabilities (and no article scope) starts an agent connection instead of a shared-article grant. The consent screen lists the scopes the requested set names, enables only those the user's role can give, selects none, and the user chooses. The approval binds the user's desk session and the browser that reviewed it. A connection has no selected-article binding: per-call tools need the user's current role, the granted scopes, the site switch, the configuration generation and the restore epoch on every call, and tool arguments select a target within authority, never expand authority. Shared-article formats 1-3 keep their own binding.",
+      "statement": "A request whose scopes are the thirteen area capabilities (and no article scope) starts an agent connection instead of a shared-article grant. The consent screen lists the scopes the requested set names, enables only those the user's role can give, selects none, and the user chooses. The approval binds the user's desk session and the browser that reviewed it. A connection has no selected-article binding: per-call tools need the user's current role, the granted scopes, the agents module, the configuration generation and the restore epoch on every call, and tool arguments select a target within authority, never expand authority. Shared-article formats 1-3 keep their own binding.",
       "evidence": [
         {
           "path": "internal/storage/agent_connections.go",
@@ -1017,7 +1017,7 @@
     },
     {
       "id": "agent-connection-requirements",
-      "statement": "An agent connection acts for one user and needs three things, all checked again on every call. The site switch Settings, Agent settings, Let agents connect is on; it is off on a new site, only a user with the settings capability changes it, and turning it off ends every live connection for good; turning it on again does not revive them. The user's role holds the agents capability (desk label Connect AI agents): the built-in admin role holds it, editor, publisher and translator do not, and a custom role may include it. The agent is an allowed client. The agents capability is never an OAuth scope and never part of a personal key.",
+      "statement": "An agent connection acts for one user and needs three things, all checked again on every call. The agents module is on in Settings, Modules (it needs the api-keys module); it is off on a new site, only a user with the settings capability changes it, and turning it off ends every live connection for good; turning it on again does not revive them. The user's role holds the agents capability (desk label Connect AI agents): the built-in admin role holds it, editor, publisher and translator do not, and a custom role may include it. The agent is an allowed client. The agents capability is never an OAuth scope and never part of a personal key.",
       "evidence": [
         {
           "path": "internal/storage/agent_connections.go",
@@ -1061,7 +1061,7 @@
     },
     {
       "id": "agent-connection-lifetime",
-      "statement": "A connection lives at most eight hours from approval, refreshes included, and an access token at most 15 minutes. An authorization code lasts one minute. Each refresh rotates the refresh token, and presenting a refresh token that was already used revokes the whole connection. Desk sign-out and sign-out everywhere revoke the user's connections; credential changes, revocation by the user or a user manager, turning the site switch off, removing the agent's host, a configuration generation change and a backup restore also end them. Session expiry alone does not.",
+      "statement": "A connection lives at most eight hours from approval, refreshes included, and an access token at most 15 minutes. An authorization code lasts one minute. Each refresh rotates the refresh token, and presenting a refresh token that was already used revokes the whole connection. Desk sign-out and sign-out everywhere revoke the user's connections; credential changes, revocation by the user or a user manager, turning the agents module off, removing the agent's host, a configuration generation change and a backup restore also end them. Session expiry alone does not.",
       "evidence": [
         {
           "path": "internal/storage/agent_connections.go",

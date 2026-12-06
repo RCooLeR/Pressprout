@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/ipaccess"
 	"pressprout/internal/storage"
@@ -89,11 +90,11 @@ func TestPublicContentAPIContract(t *testing.T) {
 		return []ipaccess.Rule{{ID: uuid.New(), Prefix: netip.MustParsePrefix("192.0.2.0/24")}}, nil
 	})
 	must(guard.Refresh(ctx))
-	config := siteConfig{public: "https://public.example", themesDir: t.TempDir(), publicContentAPI: true, gate: gate, ipAccess: guard, clientAddr: func(r *http.Request) netip.Addr { addr, _ := netip.ParseAddrPort(r.RemoteAddr); return addr.Addr() }}
+	turnOnModules(t, store, builtinmodules.HeadlessAPI)
+	config := siteConfig{public: "https://public.example", themesDir: t.TempDir(), gate: gate, ipAccess: guard, clientAddr: func(r *http.Request) netip.Addr { addr, _ := netip.ParseAddrPort(r.RemoteAddr); return addr.Addr() }}
 	handler, err := siteHandler(ctx, site, host, store, config)
 	must(err)
 	discoveryConfig := config
-	discoveryConfig.llmsTXT = true
 	discoveryConfig.llmsPaths = []string{"/first", "/private", "/missing"}
 	discovery, err := siteHandler(ctx, site, host, store, discoveryConfig)
 	must(err)
@@ -144,7 +145,10 @@ func TestPublicContentAPIContract(t *testing.T) {
 		t.Fatal("agent index did not honor public eligibility")
 	}
 	readDiscovery(discovery, discoveryTag, allowed, 304)
-	readDiscovery(handler, "", allowed, 404)
+	// /llms.txt is the headless-api module too.
+	turnOffModules(t, store, builtinmodules.HeadlessAPI)
+	readDiscovery(discovery, "", allowed, 404)
+	turnOnModules(t, store, builtinmodules.HeadlessAPI)
 	readDiscovery(discovery, discoveryTag, "192.0.2.3:1234", 403)
 	gate.deny = true
 	readDiscovery(discovery, discoveryTag, allowed, 403)
@@ -298,12 +302,10 @@ func TestPublicContentAPIContract(t *testing.T) {
 	request(handler, "GET", "/content/resolve?path=%2Ffirst&format=markdown", markdownTag, allowed, 403)
 	gate.deny = false
 	request(handler, "GET", "/content/resolve?path=%2Ffirst&format=markdown", markdownTag, "192.0.2.3:1234", 403)
-	config.publicContentAPI = false
-	disabled, err := siteHandler(ctx, site, host, store, config)
-	must(err)
-	request(disabled, "GET", "/locales", "", allowed, 404)
-	request(disabled, "GET", "/content/resolve?path=%2Ffirst&format=markdown", markdownTag, allowed, 404)
-	config.publicContentAPI = true
+	turnOffModules(t, store, builtinmodules.HeadlessAPI)
+	request(handler, "GET", "/locales", "", allowed, 404)
+	request(handler, "GET", "/content/resolve?path=%2Ffirst&format=markdown", markdownTag, allowed, 404)
+	turnOnModules(t, store, builtinmodules.HeadlessAPI)
 	config.admin = "https://public.example"
 	shared, err := siteHandler(ctx, site, host, store, config)
 	must(err)

@@ -3,6 +3,7 @@ package diagnosticsservice
 import (
 	"context"
 	"encoding/json"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
 )
 
@@ -41,13 +42,7 @@ func (s Service) Read(ctx context.Context, a storage.OperationAuthority, operati
 		if s.Crawler == nil {
 			return fail(storage.ErrNotFound)
 		}
-		report := *s.Crawler
-		if report.Runtime != nil {
-			runtime := *report.Runtime
-			runtime.ConfiguredRoutes = append([]ConfiguredCrawlerRoute{}, runtime.ConfiguredRoutes...)
-			report.Runtime = &runtime
-		}
-		result.Data = report
+		result.Data = s.Crawler.ForHeadlessAPI(s.Store.ModuleOn(ctx, builtinmodules.HeadlessAPI))
 	}
 	return result, nil
 }

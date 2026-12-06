@@ -2,7 +2,7 @@
  "status": "technically-checked",
  "locale": "en",
  "title": "Connect an AI agent over remote MCP",
- "facts_sha256": "df797ef6541ba7f38e747b108efaefdf2cb838cc0056f16e5bd78d67cad3305b",
+ "facts_sha256": "0735fbea8cdd4cb1cd7009bb7b04d9dc473f9c778fc9547e4fca06bc26ad62a8",
  "body": {
   "format": "pressprout.blocks",
   "version": 1,
@@ -328,7 +328,7 @@
         "content": [
          {
           "type": "text",
-          "text": "Configuration alone does not let anyone connect. In Desk, an administrator opens Settings, Agent settings and turns on Let agents connect. It is off on a new site. Only a user with the settings capability can change it. Turning it off ends every live connection for good; turning it on again does not bring them back."
+          "text": "Configuration alone does not let anyone connect. In Desk, an administrator opens Settings, Modules and turns on Agents, which needs Integration keys. It is off on a new site. Only a user with the settings capability can change it. Turning it off ends every live connection for good; turning it on again does not bring them back."
          }
         ]
        },
@@ -8201,7 +8201,7 @@
         "content": [
          {
           "type": "text",
-          "text": "If an agent cannot connect, check in order: the site switch Let agents connect is on, the user's role holds Connect AI agents, and the agent is allowed. The authorization page names an agent's host when it is not on the allowed list. Compare the active generation and file with each serving process, and verify the issuer, resource, exact callback, client PKCE support and the user's current rights. A missing tool means the user's role or the granted scopes do not cover it, or an operation that needs a user without a language limit is called by a language-limited user."
+          "text": "If an agent cannot connect, check in order: the Agents module is on, the user's role holds Connect AI agents, and the agent is allowed. The authorization page names an agent's host when it is not on the allowed list. Compare the active generation and file with each serving process, and verify the issuer, resource, exact callback, client PKCE support and the user's current rights. A missing tool means the user's role or the granted scopes do not cover it, or an operation that needs a user without a language limit is called by a language-limited user."
          }
         ]
        },

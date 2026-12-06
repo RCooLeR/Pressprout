@@ -26,6 +26,7 @@ import (
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/downloads"
 	"pressprout/internal/editorialservice"
 	"pressprout/internal/machineops"
@@ -173,7 +174,7 @@ func (r *ClientResolver) Resolve(ctx context.Context, id string) (oauthserver.Cl
 	if err != nil {
 		return oauthserver.Client{}, err
 	}
-	if u, err := url.Parse(id); err != nil || u.Port() != "" || !oauthserver.IsClientIDMetadataURL(id) || !settings.ConnectionsEnabled || !settings.AllowsClient(id) {
+	if u, err := url.Parse(id); err != nil || u.Port() != "" || !oauthserver.IsClientIDMetadataURL(id) || !r.Store.ModuleOn(ctx, builtinmodules.Agents) || !settings.AllowsClient(id) {
 		return oauthserver.Client{}, fmt.Errorf("%w: %w", oauthserver.ErrInvalid, storage.ErrAgentClient)
 	}
 	now := time.Now()
@@ -329,7 +330,7 @@ const maxImportBytes = 32 << 20
 
 // registerAgentTools adds the tools that work on any article and the media
 // tools. Each one checks the caller's capabilities at call time.
-func (s *Server) registerAgentTools(server *mcp.Server, c caller, operations machineops.Set, mediaAllowed bool) {
+func (s *Server) registerAgentTools(server *mcp.Server, c caller, operations machineops.Set, mediaAllowed bool, modules builtinmodules.Set) {
 	service := editorialservice.Service{Store: s.Store, Layouts: s.Layouts}
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
@@ -447,7 +448,7 @@ func (s *Server) registerAgentTools(server *mcp.Server, c caller, operations mac
 			return s.storeMedia(ctx, c, name, data)
 		})
 	}
-	if mediaAllowed && s.ImageGeneration != nil {
+	if mediaAllowed && s.ImageGeneration != nil && modules.On(builtinmodules.ImageGeneration) {
 		createSchema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"brief"}, "properties": map[string]any{
 			"brief": map[string]any{"type": "string", "maxLength": 4000}, "request_id": map[string]any{"type": "string", "format": "uuid", "description": "Reuse to retry safely."}}}
 		server.AddTool(&mcp.Tool{Name: "create_image_generation", Description: "Start an image-generation job from a brief. The image lands in the media library as a private file; poll get_image_generation for its version_id. Daily site limits apply.", InputSchema: createSchema, Annotations: write}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {

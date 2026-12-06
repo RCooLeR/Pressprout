@@ -10,6 +10,7 @@ import {RemoteMCPScreen} from "./screen";
 // and the site's agent settings. The server checks every action again.
 export const remoteMCPFeature = defineDeskFeature({
   key: "remote-mcp",
+  module: "agents",
   screens: [{
     id: "remote-mcp",
     path: "remote-mcp",

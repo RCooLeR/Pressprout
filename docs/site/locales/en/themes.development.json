@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "en",
   "title": "Developing a Pressprout theme",
-  "facts_sha256": "7a5b344c56e519c4879d140fce70365f399b9f13eeade1d96d7e1a2b4217bbc7",
+  "facts_sha256": "9893be5d92ff3544ed29f4a3ac28c7858c1c6ef71ed8dbb83ca35f058b6ee8d4",
   "status": "technically-checked",
   "body": {
     "format": "pressprout.blocks",
@@ -1006,11 +1006,11 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Site sections are off until the server runs with "
+                    "text": "Site sections are the sections built-in module and stay off until you run "
                   },
                   {
                     "type": "text",
-                    "text": "pressprout serve --site-sections",
+                    "text": "pressprout module enable --module sections",
                     "marks": [
                       {
                         "type": "code"

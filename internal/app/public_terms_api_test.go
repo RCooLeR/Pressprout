@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/storage"
 )
@@ -39,7 +40,8 @@ func TestPublicTermsSiteContract(t *testing.T) {
 	must(err)
 	_, err = store.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: item.ContentID, ActorID: actor, ExpectedVersion: 1}, HostID: host, Revision: 1, Path: "/term-item", Visibility: "public"})
 	must(err)
-	config := siteConfig{public: "https://public.example", themesDir: t.TempDir(), publicContentAPI: true, publicContentAPIOrigins: []string{"https://reader.example"}}
+	turnOnModules(t, store, builtinmodules.HeadlessAPI)
+	config := siteConfig{public: "https://public.example", themesDir: t.TempDir(), publicContentAPIOrigins: []string{"https://reader.example"}}
 	handler, err := siteHandler(ctx, site, host, store, config)
 	must(err)
 	request := func(method string, status int) *httptest.ResponseRecorder {

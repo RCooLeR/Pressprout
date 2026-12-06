@@ -35,7 +35,7 @@ func (s *Store) ReadPasswordArticle(ctx context.Context, authorized ArticlePassw
 			SELECT MAX(current_theme.generation) FROM theme_activations current_theme WHERE current_theme.site_id=p.site_id
 		)
 		WHERE p.site_id=? AND p.content_id=?`
-	gate := PublicRenderGate{NoIndex: true, Item: PublishedItem{
+	gate := PublicRenderGate{NoIndex: true, Modules: s.Modules(ctx), Item: PublishedItem{
 		SiteID: authorized.SiteID, HostID: authorized.HostID, ContentID: authorized.ContentID,
 		Path: authorized.Path, Locale: authorized.Locale, Revision: authorized.Revision, Generation: authorized.Generation,
 	}}

@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/rendering"
 	"pressprout/internal/seo"
 	"pressprout/internal/storage"
@@ -48,7 +49,7 @@ func (h *discussionHandler) serveDiscussionComment(w http.ResponseWriter, r *htt
 	}
 	threadURL, _ := seo.AbsoluteURL(h.origin, discussionPath(id))
 	canonical, _ := seo.AbsoluteURL(h.origin, item.URL)
-	h.writeDiscussion(ctx, w, r, http.StatusOK, rendering.DiscussionPage{
+	h.writeDiscussion(ctx, w, r, http.StatusOK, rendering.DiscussionPage{Modules: builtinmodules.FromContext(r.Context()),
 		Locale: thread.Locale, Title: thread.Title, Open: thread.Open, ArticleURL: article.String(),
 		CanonicalURL: canonical.String(), ThreadURL: threadURL.String(), FeedURL: threadURL.String() + discussionFeedSuffix,
 		Items: []rendering.DiscussionItem{item},

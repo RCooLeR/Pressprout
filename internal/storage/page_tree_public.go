@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 	"pressprout/internal/diagnostics"
 )
@@ -26,7 +27,7 @@ type publicTreeRow struct {
 // resolveGateSection reads the site sections for an article that is placed in
 // the page tree or whose type a section claims, and resolves its values.
 func (s *Store) resolveGateSection(ctx context.Context, tx *sql.Tx, gate *PublicRenderGate, claimed string) error {
-	if !s.SiteSectionsEnabled() || !gate.Section.PageTree && claimed == "" {
+	if !gate.Modules.On(builtinmodules.Sections) || !gate.Section.PageTree && claimed == "" {
 		return nil
 	}
 	started := time.Now()
@@ -233,7 +234,7 @@ func (s *Store) PageTreeContext(ctx context.Context, site, host, contentID uuid.
 		return SiteSectionPlacement{}, nil, nil, err
 	}
 	defer tx.Rollback()
-	gate := PublicRenderGate{Item: PublishedItem{ContentID: contentID, SiteID: site, HostID: host}}
+	gate := PublicRenderGate{Item: PublishedItem{ContentID: contentID, SiteID: site, HostID: host}, Modules: s.Modules(ctx)}
 	var claimed string
 	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.translation_group_id,i.type_id,i.locale,COALESCE(pt.ancestry,''),COALESCE(sst.section_key,'') FROM content_items i
 		LEFT JOIN page_tree pt ON pt.site_id=i.site_id AND pt.translation_group_id=i.translation_group_id

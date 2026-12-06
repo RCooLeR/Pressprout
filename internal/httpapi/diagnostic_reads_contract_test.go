@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/diagnosticsservice"
 	"pressprout/internal/remotemcp"
 	"pressprout/internal/storage"
@@ -213,7 +214,9 @@ func TestDiagnosticReadsHTTPMCPContract(t *testing.T) {
 	if report.Runtime == nil || report.Runtime.PublicContentAPI || report.Runtime.LLMSTXT || len(report.Runtime.ConfiguredRoutes) != 0 {
 		t.Fatal("disabled configuration")
 	}
-	crawlerConfig := &CrawlerReadinessConfig{PublicContentAPI: true, LLMSTXT: true, SelectedPaths: []string{"/en/not-published"}}
+	_, err = s.SetModule(ctx, builtinmodules.HeadlessAPI, true)
+	must(err)
+	crawlerConfig := &CrawlerReadinessConfig{SelectedPaths: []string{"/en/not-published"}}
 	api, err = New(Config{SiteID: site, HostID: host, Store: s, AdminOrigin: origin, PublicOrigin: publicOrigin, RemoteMCP: remote, CrawlerReadiness: crawlerConfig})
 	must(err)
 	crawlerConfig.SelectedPaths[0] = "/mutated"

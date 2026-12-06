@@ -1,6 +1,8 @@
 import type {ReactNode} from "react";
 import type {Article, ContentType, Session} from "../api";
 import type {DeskIconName} from "../desk-icons";
+import {moduleOn} from "./modules";
+import type {ModuleID} from "./modules";
 import {deskHref} from "./router";
 import type {DeskLocation} from "./router";
 
@@ -39,6 +41,8 @@ export interface DeskScreenContext {
   openScreen: (screen: string) => void;
   /** Ends the session: back to sign-in with an optional problem or notice. */
   close: (message?: string, notice?: string) => void;
+  /** Reads the session again, as after a module change, so screens and menus follow it. */
+  refreshSession: () => Promise<void>;
 }
 
 /** The article desk as other screens see it. */
@@ -66,6 +70,8 @@ export interface DeskScreen {
   title: DeskMessage;
   /** The capability check; a hidden screen is neither in the menu nor reachable by address. */
   visible: (session: Session) => boolean;
+  /** The built-in module the screen belongs to: while it is off the screen is hidden like one the reader may not see. */
+  module?: ModuleID;
   /** Keeps the open article for "Return to editor" when the reader comes back to Articles. */
   keepsArticle?: boolean;
   /** Screens not translated yet render in English with lang="en". */
@@ -113,6 +119,8 @@ export interface DeskMenuContext {
 export interface DeskFeature {
   /** The feature's name, as in its branch feature/desk-<key>. */
   key: string;
+  /** The built-in module every screen of the feature belongs to (a screen can name its own). */
+  module?: ModuleID;
   screens: DeskScreen[];
   menu: DeskMenuEntry[];
   /** Sections and entries built from runtime data, such as one section per content type. */
@@ -120,7 +128,13 @@ export interface DeskFeature {
 }
 
 export function defineDeskFeature(feature: DeskFeature): DeskFeature {
-  return feature;
+  const screens = feature.screens.map(screen => {
+    const module = screen.module ?? feature.module;
+    if (!module) return screen;
+    const visible = screen.visible;
+    return {...screen, module, visible: (session: Session) => moduleOn(session, module) && visible(session)};
+  });
+  return {...feature, screens};
 }
 
 export interface ResolvedScreen {

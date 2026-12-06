@@ -159,20 +159,14 @@ test("Article views list, one article's statistics, referrers, searches and 404s
   }
 });
 
-test("Operators turn collection off and on; analysts read reports and editors see no Analytics", {timeout: 90_000}, async () => {
+test("Operators turn the 404 monitor off and on; analysts read reports and editors see no Analytics", {timeout: 90_000}, async () => {
   const operator = await openDesk({session: operatorSession});
   try {
     const {page, data} = operator;
     await page.goto(origin + "/admin/analytics/settings");
-    const box = page.getByRole("checkbox", {name: "Count article views and site searches"});
-    await box.waitFor();
-    assert.equal(await box.isChecked(), true);
-    assert.equal(await page.getByRole("button", {name: "Save changes"}).isDisabled(), true);
-    await box.uncheck();
-    await page.getByRole("button", {name: "Save changes"}).click();
-    await page.getByText("Settings saved.").waitFor();
-    assert.deepEqual(data.saved, [{tag: '"0"', body: {enabled: false, not_found_monitor: true}}]);
-    // The 404 monitor is its own switch; both values travel together and either one makes the form dirty.
+    // Statistics follow the Analytics module (Settings › Modules); the screen keeps the 404 monitor.
+    await page.getByText("Article views and site searches are counted while the Analytics module is on.", {exact: false}).waitFor();
+    assert.equal(await page.getByRole("checkbox", {name: "Count article views and site searches"}).count(), 0);
     const monitor = page.getByRole("checkbox", {name: "Count missing pages for the 404 report"});
     assert.equal(await monitor.isChecked(), true);
     assert.equal(await page.getByRole("button", {name: "Save changes"}).isDisabled(), true);
@@ -182,10 +176,10 @@ test("Operators turn collection off and on; analysts read reports and editors se
     assert.equal(await page.getByRole("button", {name: "Save changes"}).isDisabled(), true);
     await monitor.uncheck();
     await page.getByRole("button", {name: "Save changes"}).click();
-    await page.waitForFunction(() => document.body.innerText.includes("Settings saved."));
-    assert.deepEqual(data.saved[1], {tag: '"1"', body: {enabled: false, not_found_monitor: false}});
-    await page.goto(origin + "/admin/analytics");
-    await page.getByText("Statistics collection is off.", {exact: false}).waitFor();
+    await page.getByText("Settings saved.").waitFor();
+    assert.deepEqual(data.saved, [{tag: '"0"', body: {not_found_monitor: false}}]);
+    await page.goto(origin + "/admin/analytics/not-found");
+    await page.getByText("The 404 monitor is off, so no new missing pages are counted.", {exact: false}).waitFor();
     assert.equal(await page.getByRole("link", {name: "Turn it on in Analytics settings."}).getAttribute("href"), "/admin/analytics/settings");
   } finally {
     await operator.browser.close();

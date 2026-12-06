@@ -185,7 +185,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
       {agentRequest ? <>
         <p>{agentText("This agent asks to act for you with your current role.")}</p>
         {pending.native && <p>{agentText("This agent runs on your own computer: it receives the result on a local address.")}</p>}
-        {!pending.connections_enabled && <p role="alert">{agentText("Agent connections are turned off on this site. An administrator can turn them on under Agent settings.")}</p>}
+        {!pending.connections_enabled && <p role="alert">{agentText("Agent connections are turned off on this site. An administrator can turn on the Agents module under Settings › Modules.")}</p>}
         {pending.connections_enabled && !pending.can_connect && <p role="alert">{agentText("Your account cannot connect agents. An administrator can give your role the Connect AI agents capability.")}</p>}
         <p>{agentText("Choose what the agent may do. It can never do more than your role allows, and a change to your role applies at once.")}</p>
         <fieldset disabled={busy || !canConnect}>

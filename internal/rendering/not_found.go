@@ -5,6 +5,7 @@ import (
 	"html/template"
 	"io"
 
+	"pressprout/internal/builtinmodules"
 	article "pressprout/internal/content"
 	"pressprout/internal/i18n"
 )
@@ -20,7 +21,7 @@ const (
 // notFound only exposes presentation data common to every missing route.
 type notFound struct{ Locale, Title string }
 
-func notFoundPresentation(locale string) presentation {
+func notFoundPresentation(locale string, modules builtinmodules.Set) presentation {
 	tag, err := i18n.ParseLocale(locale)
 	if err != nil {
 		locale = "en"
@@ -30,7 +31,7 @@ func notFoundPresentation(locale string) presentation {
 	title := i18n.Public.Get(locale, "public", "Page not found")
 	return presentation{
 		Locale: locale, Content: content{Title: title}, Dates: article.SiteDates{}.ForLocale(locale),
-		NotFound: &notFound{Locale: locale, Title: title}, Modules: moduleFlags(nil),
+		NotFound: &notFound{Locale: locale, Title: title}, Modules: modules.Flags(),
 	}
 }
 
@@ -43,13 +44,14 @@ func (r *Renderer) NotFoundTemplateName() string { return r.notFoundEntry(nil).N
 
 // RenderNotFound writes a localized missing page. Callers that require atomic
 // output must buffer it before writing HTTP headers or sending any bytes.
-func (r *Renderer) RenderNotFound(w io.Writer, locale string) error {
-	return execute(w, r.notFoundEntry(nil), notFoundPresentation(locale))
+// RenderNotFound renders the theme's 404 page with the built-in modules that are on.
+func (r *Renderer) RenderNotFound(w io.Writer, locale string, modules builtinmodules.Set) error {
+	return execute(w, r.notFoundEntry(nil), notFoundPresentation(locale, modules))
 }
 
 func smokeNotFound(entry *template.Template, defaultLocale string) error {
 	for _, locale := range [...]string{"en", "uk", defaultLocale} {
-		if err := execute(io.Discard, entry, notFoundPresentation(locale)); err != nil {
+		if err := execute(io.Discard, entry, notFoundPresentation(locale, builtinmodules.Set{})); err != nil {
 			return err
 		}
 	}

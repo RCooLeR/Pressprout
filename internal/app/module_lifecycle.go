@@ -11,7 +11,9 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
+	"pressprout/internal/themes"
 	"pressprout/pkg/extension"
 )
 
@@ -70,49 +72,83 @@ func checkActiveModules(ctx context.Context, store *storage.Store, registry *ext
 	return store.CheckModuleMigrations(ctx, plans)
 }
 
+// moduleStatus is one line of module status: a built-in module (kind
+// "built-in") or a compiled one ("compiled", or "host" for core.content).
 type moduleStatus struct {
 	ID               string `json:"id"`
+	Kind             string `json:"kind"`
 	CompiledVersion  string `json:"compiled_version,omitempty"`
 	InstalledVersion string `json:"installed_version,omitempty"`
 	Generation       int64  `json:"generation"`
 	Enabled          bool   `json:"enabled"`
 	ReleaseMatches   bool   `json:"release_matches"`
+	// Built-in modules only.
+	Title        string   `json:"title,omitempty"`
+	Default      *bool    `json:"default,omitempty"`
+	Dependencies []string `json:"dependencies,omitempty"`
+	ServerConfig []string `json:"server_config,omitempty"`
 }
 
 func installedModuleStatus(ctx context.Context, store *storage.Store, registry *extension.Registry) ([]moduleStatus, error) {
+	builtin, err := store.BuiltinModuleStates(ctx)
+	if err != nil {
+		return nil, err
+	}
 	states, err := store.InstalledModuleStates(ctx)
 	if err != nil {
 		return nil, err
+	}
+	result := make([]moduleStatus, 0, len(builtin)+len(states))
+	for _, state := range builtin {
+		result = append(result, moduleStatus{ID: state.ID, Kind: "built-in", Generation: state.Generation, Enabled: state.On, ReleaseMatches: true,
+			Title: state.Title, Default: &state.Default, Dependencies: state.Dependencies, ServerConfig: state.ServerConfig})
 	}
 	byID := make(map[string]moduleStatus, len(states))
 	installed := make(map[string]extension.ModulePackage, len(states))
 	for _, state := range states {
 		installed[state.ID] = state.ModulePackage
-		byID[state.ID] = moduleStatus{ID: state.ID, InstalledVersion: state.Version, Generation: state.Generation, Enabled: state.Enabled}
+		byID[state.ID] = moduleStatus{ID: state.ID, Kind: "compiled", InstalledVersion: state.Version, Generation: state.Generation, Enabled: state.Enabled}
 	}
 	for _, pkg := range registry.Packages() {
 		s := byID[pkg.ID]
-		s.ID, s.CompiledVersion = pkg.ID, pkg.Version
+		s.ID, s.Kind, s.CompiledVersion = pkg.ID, "compiled", pkg.Version
 		s.ReleaseMatches = installed[pkg.ID] == pkg
 		byID[pkg.ID] = s
 	}
-	result := make([]moduleStatus, 0, len(byID))
+	for _, m := range registry.Manifests() {
+		if s, ok := byID[m.ID]; ok && m.Kind == "host" {
+			s.Kind = "host"
+			byID[m.ID] = s
+		}
+	}
 	for _, id := range slices.Sorted(maps.Keys(byID)) {
 		result = append(result, byID[id])
 	}
 	return result, nil
 }
 
+// setBuiltinModule turns a built-in module on or off from the command line,
+// with the theme requirement check of the installed releases.
+func setBuiltinModule(ctx context.Context, c *cli.Command, store *storage.Store, id string, on bool) error {
+	repo, err := themes.Open(c.String("themes-dir"))
+	if err != nil {
+		return err
+	}
+	useThemeModules(store, repo)
+	_, err = store.SetModule(ctx, id, on)
+	return err
+}
+
 func moduleStateCommands(output io.Writer) []*cli.Command {
 	var commands []*cli.Command
 	for _, sub := range []struct{ name, usage string }{
-		{"status", "Show the installed activation state for compiled modules"},
-		{"enable", "Enable a migrated module after checking its dependencies"},
-		{"disable", "Stop module actions and consumers and retain their data"},
+		{"status", "Show the state of every built-in module and the installed state of compiled modules"},
+		{"enable", "Turn a built-in module on, or enable a migrated compiled module, after checking dependencies"},
+		{"disable", "Turn a module off: its routes, operations, commands and jobs stop and its data stays"},
 	} {
 		cmd := &cli.Command{Name: sub.name, Usage: sub.usage}
 		if sub.name != "status" {
-			cmd.Flags = []cli.Flag{&cli.StringFlag{Name: "module", Required: true, Usage: "Exact compiled module ID"}}
+			cmd.Flags = []cli.Flag{&cli.StringFlag{Name: "module", Required: true, Usage: "Built-in module ID (such as forms) or exact compiled module ID"}, themesDirFlag()}
 		}
 		cmd.Action = func(ctx context.Context, c *cli.Command) error {
 			if c.NArg() != 0 {
@@ -135,10 +171,20 @@ func moduleStateCommands(output io.Writer) []*cli.Command {
 			if _, err := store.RuntimeEpoch(ctx); err != nil {
 				return err
 			}
+			id := c.String("module")
+			if builtinmodules.Known(id) {
+				enable := c.Name == "enable"
+				if err := setBuiltinModule(ctx, c, store, id, enable); err != nil {
+					return err
+				}
+				return json.NewEncoder(output).Encode(struct {
+					ID      string `json:"id"`
+					Enabled bool   `json:"enabled"`
+				}{id, enable})
+			}
 			if err := store.ExpectModulePackages(registry.Packages()); err != nil {
 				return err
 			}
-			id := c.String("module")
 			index := slices.IndexFunc(manifests, func(m extension.Manifest) bool { return m.ID == id })
 			if index < 0 {
 				return fmt.Errorf("module %q is missing from this binary", id)

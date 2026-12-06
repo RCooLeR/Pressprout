@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/downloads"
 	"pressprout/internal/storage"
 )
@@ -69,6 +70,9 @@ func TestExternalEditorialHTTPContract(t *testing.T) {
 	must(downloads.PrepareFeaturedImage(ctx, dir, store, site, otherMedia.ID))
 	origin, _ := url.Parse("https://desk.example")
 	config := Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: origin, PrivateFilesDir: dir}
+	// The editorial MCP bridge is the agents module.
+	_, err = store.SetModule(ctx, builtinmodules.Agents, false)
+	must(err)
 	api, err := New(config)
 	must(err)
 	desk := editorialAIRequest(t, &api, origin)
@@ -83,8 +87,7 @@ func TestExternalEditorialHTTPContract(t *testing.T) {
 	if reply := desk("GET", "/api/v1/session", cookie, "", nil, 200).Body.String(); strings.Contains(reply, "external_editorial") {
 		t.Fatal("disabled feature was advertised to the desk")
 	}
-	config.ExternalEditorial = true
-	api, err = New(config)
+	_, err = store.SetModule(ctx, builtinmodules.Agents, true)
 	must(err)
 	if reply := desk("GET", "/api/v1/session", cookie, "", nil, 200).Body.String(); !strings.Contains(reply, `"external_editorial":true`) {
 		t.Fatal("editor session did not advertise the enabled feature")

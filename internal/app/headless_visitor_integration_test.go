@@ -17,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/storage"
 )
@@ -97,7 +98,8 @@ func TestHeadlessVisitorWorkflowsNative(t *testing.T) {
 	defer frontend.Close()
 	defer api.Close()
 	frontendOrigin, apiOrigin := "http://"+frontend.Listener.Addr().String(), "http://"+api.Listener.Addr().String()
-	native, err := siteHandler(ctx, site, host, store, siteConfig{public: apiOrigin, themesDir: t.TempDir(), publicContentAPI: true, publicContentAPIOrigins: []string{frontendOrigin}, publicFormOrigins: []string{frontendOrigin}, publicDiscussionOrigins: []string{frontendOrigin}})
+	turnOnModules(t, store, builtinmodules.HeadlessAPI)
+	native, err := siteHandler(ctx, site, host, store, siteConfig{public: apiOrigin, themesDir: t.TempDir(), publicContentAPIOrigins: []string{frontendOrigin}, publicFormOrigins: []string{frontendOrigin}, publicDiscussionOrigins: []string{frontendOrigin}})
 	must(err)
 	var dropForm, dropComment, delayMore atomic.Bool
 	var refusedCredentials atomic.Int32

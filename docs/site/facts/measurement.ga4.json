@@ -5,7 +5,7 @@
   "facts": [
     {
       "id": "enablement",
-      "statement": "A site-wide operator configures one direct GA4 web stream under Analytics → Google Analytics. The ID must match G- followed by 1 to 32 uppercase letters or digits. Measurement starts disabled and is independent of native statistics. Enabling it adds the reserved ga4 service to the consent policy. The operator manages notices and the shared controls in Analytics → Consent.",
+      "statement": "A site-wide operator configures one direct GA4 web stream under Analytics → Google Analytics. The ID must match G- followed by 1 to 32 uppercase letters or digits. Measurement starts disabled, runs only while the consent built-in module is on and is independent of native statistics. Enabling it adds the reserved ga4 service to the consent policy. The operator manages notices and the shared controls in Analytics → Consent.",
       "evidence": [
         {
           "path": "admin/src/features/analytics/index.tsx",
@@ -123,7 +123,7 @@
     },
     {
       "id": "restore",
-      "statement": "Native restore retains policy and receipt history but disables consent-managed services and measurement. Review and re-enable both settings deliberately. Restored installations use a fresh epoch and require a new choice.",
+      "statement": "Native restore retains policy and receipt history but turns the consent module off and disables measurement. Review the policy, turn the consent module on and re-enable measurement deliberately. Restored installations use a fresh epoch and require a new choice.",
       "evidence": [
         {
           "path": "docs/consent.md",

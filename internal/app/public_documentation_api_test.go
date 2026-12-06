@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/docbundle"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/storage"
@@ -91,7 +92,8 @@ func TestPublicDocumentationAPIContract(t *testing.T) {
 	publish(hidden.Entries[0], "/private/guide", "private", host)
 	remote := importTopic("v8.0.0", topic, 1, "en")
 	publish(remote.Entries[0], "/remote/guide", "public", uuid.New())
-	handler, err := siteHandler(ctx, site, host, store, siteConfig{public: "https://docs.example", themesDir: t.TempDir(), publicContentAPI: true})
+	turnOnModules(t, store, builtinmodules.HeadlessAPI)
+	handler, err := siteHandler(ctx, site, host, store, siteConfig{public: "https://docs.example", themesDir: t.TempDir()})
 	must(err)
 	request := func(method, path, tag string, want int) *httptest.ResponseRecorder {
 		t.Helper()

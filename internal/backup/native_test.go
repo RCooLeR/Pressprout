@@ -195,3 +195,34 @@ func TestNativeCommandDoesNotExposeSubprocessDiagnostics(t *testing.T) {
 		t.Fatalf("unexpected subprocess deadline result: %v", err)
 	}
 }
+
+// A backup dumps the whole database, whatever built-in modules are on: the
+// only table left out is the restore state, so switched-off modules keep their
+// data in every bundle.
+func TestNativeDumpCoversEveryTable(t *testing.T) {
+	for engine, dsn := range map[storage.Engine]string{
+		storage.PostgreSQL: "postgres://backup:secret@127.0.0.1:5432/press?sslmode=disable",
+		storage.MySQL:      "backup:secret@tcp(127.0.0.1:3306)/press",
+		storage.MariaDB:    "backup:secret@tcp(127.0.0.1:3306)/press",
+	} {
+		_, args, _, err := nativeDatabaseCommand(engine, dsn, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		excluded := 0
+		for _, arg := range args {
+			switch {
+			case strings.HasPrefix(arg, "--exclude-table="), strings.HasPrefix(arg, "--ignore-table="):
+				if !strings.HasSuffix(arg, ".pressprout_restore_state") {
+					t.Fatalf("%s dump leaves out %s", engine, arg)
+				}
+				excluded++
+			case strings.HasPrefix(arg, "--table="), strings.HasPrefix(arg, "-t"), strings.HasPrefix(arg, "--tables"), strings.HasPrefix(arg, "--exclude-table-data"):
+				t.Fatalf("%s dump selects tables: %s", engine, arg)
+			}
+		}
+		if excluded != 1 {
+			t.Fatalf("%s dump exclusions: %d", engine, excluded)
+		}
+	}
+}

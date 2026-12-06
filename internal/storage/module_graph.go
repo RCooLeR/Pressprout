@@ -65,7 +65,7 @@ func (s *Store) moduleDependencies(ctx context.Context, tx *sql.Tx, id string) (
 }
 
 func enabledModuleGraph(ctx context.Context, tx *sql.Tx) (moduleDependencyGraph, error) {
-	rows, err := tx.QueryContext(ctx, "SELECT module_id,dependencies FROM module_states WHERE enabled=TRUE ORDER BY module_id")
+	rows, err := tx.QueryContext(ctx, "SELECT module_id,dependencies FROM module_states WHERE enabled=TRUE AND "+compiledModuleRows+" ORDER BY module_id")
 	if err != nil {
 		return nil, err
 	}

@@ -178,10 +178,10 @@ type AnalyticsDayBatch struct {
 	Searches  []AnalyticsSearchCount
 }
 
-// AnalyticsSetting reports whether the public server collects statistics and
-// runs the 404 monitor. A site without a saved setting does both (Version 0).
+// AnalyticsSetting reports whether the public server runs the 404 monitor
+// while the analytics module is on; statistics follow the module alone. A site
+// without a saved setting runs it (Version 0).
 type AnalyticsSetting struct {
-	Enabled         bool  `json:"enabled"`
 	NotFoundMonitor bool  `json:"not_found_monitor"`
 	Version         int64 `json:"version"`
 }
@@ -195,15 +195,15 @@ func (s *Store) analyticsSetting(ctx context.Context, q revisionReader, siteID u
 		return AnalyticsSetting{}, ErrInvalid
 	}
 	var setting AnalyticsSetting
-	err := q.QueryRowContext(ctx, s.bind("SELECT enabled,not_found_monitor,settings_version FROM analytics_settings WHERE site_id=?"), s.id(siteID)).
-		Scan(&setting.Enabled, &setting.NotFoundMonitor, &setting.Version)
+	err := q.QueryRowContext(ctx, s.bind("SELECT not_found_monitor,settings_version FROM analytics_settings WHERE site_id=?"), s.id(siteID)).
+		Scan(&setting.NotFoundMonitor, &setting.Version)
 	if errors.Is(err, sql.ErrNoRows) {
-		return AnalyticsSetting{Enabled: true, NotFoundMonitor: true}, nil
+		return AnalyticsSetting{NotFoundMonitor: true}, nil
 	}
 	return setting, err
 }
 
-// SetAnalyticsSetting saves the collection and 404 monitor switches when the
+// SetAnalyticsSetting saves the 404 monitor switch when the
 // stored version still equals expectedVersion (0 for a site that never saved them).
 func (s *Store) SetAnalyticsSetting(ctx context.Context, siteID uuid.UUID, expectedVersion int64, setting AnalyticsSetting) (AnalyticsSetting, error) {
 	var result AnalyticsSetting
@@ -218,8 +218,8 @@ func (s *Store) setAnalyticsSettingTx(ctx context.Context, tx *sql.Tx, siteID uu
 	if siteID == uuid.Nil || expectedVersion < 0 {
 		return AnalyticsSetting{}, ErrInvalid
 	}
-	enabled, monitor := setting.Enabled, setting.NotFoundMonitor
-	updated := AnalyticsSetting{Enabled: enabled, NotFoundMonitor: monitor, Version: expectedVersion + 1}
+	monitor := setting.NotFoundMonitor
+	updated := AnalyticsSetting{NotFoundMonitor: monitor, Version: expectedVersion + 1}
 	now := s.now().UTC().Truncate(time.Microsecond)
 	err := func() error {
 		var current int64
@@ -229,8 +229,8 @@ func (s *Store) setAnalyticsSettingTx(ctx context.Context, tx *sql.Tx, siteID uu
 			if expectedVersion != 0 {
 				return ErrConflict
 			}
-			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO analytics_settings(site_id,enabled,not_found_monitor,settings_version,updated_at) VALUES (?,?,?,?,?)"),
-				s.id(siteID), enabled, monitor, updated.Version, now)
+			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO analytics_settings(site_id,not_found_monitor,settings_version,updated_at) VALUES (?,?,?,?)"),
+				s.id(siteID), monitor, updated.Version, now)
 			if uniqueViolation(err) {
 				return ErrConflict
 			}
@@ -240,8 +240,8 @@ func (s *Store) setAnalyticsSettingTx(ctx context.Context, tx *sql.Tx, siteID uu
 		case current != expectedVersion:
 			return ErrConflict
 		}
-		_, err = tx.ExecContext(ctx, s.bind("UPDATE analytics_settings SET enabled=?,not_found_monitor=?,settings_version=?,updated_at=? WHERE site_id=?"),
-			enabled, monitor, updated.Version, now, s.id(siteID))
+		_, err = tx.ExecContext(ctx, s.bind("UPDATE analytics_settings SET not_found_monitor=?,settings_version=?,updated_at=? WHERE site_id=?"),
+			monitor, updated.Version, now, s.id(siteID))
 		return err
 	}()
 	if err != nil {

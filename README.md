@@ -26,7 +26,7 @@ The publishing desk includes an optional editorial assistant that uses the selec
 
 Accepting text or placing an image updates the working draft. The editor can review several changes together and save one revision. A publisher chooses when readers see it. [MVP and follow-up work](docs/roadmap.md#ai-editorial-assistant-mvp)
 
-For a writing-only installation, configure `--ai-text-model` on `pressprout serve`. To use an editor's own LLM client for text, search descriptions or library covers, enable `--editorial-mcp` on the site. For new illustrations, configure the image provider and private file storage on `serve`, which runs the image worker. Enable both the image provider and MCP if an external client should propose illustration briefs. [Writing setup](#request-local-ai-writing-suggestions) · [MCP setup](#connect-an-external-ai-client-to-a-saved-article) · [Image provider setup](#generate-a-private-image)
+For a writing-only installation, configure `--ai-text-model` on `pressprout serve`. To use an editor's own LLM client for text, search descriptions or library covers, turn on the [agents module](#turn-built-in-modules-on-and-off). For new illustrations, configure the image provider and private file storage on `serve`, which runs the image worker. Enable both the image provider and MCP if an external client should propose illustration briefs. [Writing setup](#request-local-ai-writing-suggestions) · [MCP setup](#connect-an-external-ai-client-to-a-saved-article) · [Image provider setup](#generate-a-private-image)
 
 For example, an editor preparing a Ukrainian event announcement can share the saved article's text, search description and eligible covers with an external client. The client calls `read_draft` for the wording, `list_cover_images` for approved options and `submit_proposal` to suggest a description and a cover. The editor can keep the cover, rewrite the description and save both together. [Client setup and tool examples](#connect-an-external-ai-client-to-a-saved-article)
 
@@ -83,7 +83,7 @@ export const glossaryFeature = defineDeskFeature({
 });
 ```
 
-List the module in `admin/src/desk/features.ts`: one import and one line. `section` names a top-level menu entry from `admin/src/desk/menu-sections.ts`, and a section opens its first visible entry. `visible` is the capability check: a screen it hides is neither in the menu nor reachable by its address. `render` receives the session, the content types, the article desk (`articles.open(id)`), and `setDirty` and `setBusy`, which make the desk ask before the reader leaves unsaved work.
+List the module in `admin/src/desk/features.ts`: one import and one line. `section` names a top-level menu entry from `admin/src/desk/menu-sections.ts`, and a section opens its first visible entry. `visible` is the capability check: a screen it hides is neither in the menu nor reachable by its address. A screen, or the whole feature, can name the [built-in module](#turn-built-in-modules-on-and-off) it belongs to with `module: "forms"`; while that module is off the screen is hidden the same way. `render` receives the session, the content types, the article desk (`articles.open(id)`), and `setDirty` and `setBusy`, which make the desk ask before the reader leaves unsaved work.
 
 Keep a feature's files together:
 
@@ -108,7 +108,7 @@ pressprout serve --admin-origin public --preview-origin public
 
 Open [the publishing desk](http://localhost:8080/admin/) and sign in as `owner`. Choose **New article**, select **Post** or **Page** and a content language, then save a draft. Publish it and open its public path on `http://localhost:8080`. The library starts empty.
 
-The installer migrates the database and records the site, publication host and both type IDs. Run `pressprout site show` to retrieve these IDs for integrations. Repeating `site init` returns the existing record and preserves edits, passwords and permissions. Manually configured sites, including the demo below, continue to use their explicit site and host IDs.
+The installer migrates the database and records the site, publication host and both type IDs. Run `pressprout site show` to retrieve these IDs for integrations. Repeating `site init` returns the existing record and preserves edits, passwords and permissions. A new site starts with the `analytics` and `collaboration` [built-in modules](#turn-built-in-modules-on-and-off) on; add `--modules` to choose others. Manually configured sites, including the demo below, continue to use their explicit site and host IDs.
 
 On an initialized site, `pressprout worker`, `pressprout backup` and `pressprout restore finish` also read the site ID from the database. The backup includes the installation record, so after recovery the same server command finds the restored publications.
 
@@ -355,7 +355,7 @@ Reading and previewing drafts come with `content`, `seo` or `publish`. An admini
 
 The desk calls the versioned REST API on its own origin. Its machine-readable contract is available at `/api/v1/openapi.json`. A write to an existing draft uses the strong `ETag` from its last read as `If-Match`. A stale write returns 412 with the current version. [Editorial API specification](internal/httpapi/openapi.json)
 
-For a separate website or application that reads published content, start `serve` with `--public-content-api` or `PRESSPROUT_PUBLIC_CONTENT_API=true`. The public origin then offers locale and type discovery, paginated article summaries and a safe core presentation of each current public article under `/_pressprout/api/v1`. It uses the site's public Gate and IP rules and requires no desk session. For direct browser reads, explicitly allow each frontend with `--public-content-api-origin https://frontend.example`; credentials and private APIs remain separate. [Public content API guide](docs/public-content-api.md) · [Public OpenAPI specification](internal/httpserver/content_api_openapi.json)
+For a separate website or application that reads published content, turn on the `headless-api` [built-in module](#turn-built-in-modules-on-and-off) with `pressprout module enable --module headless-api`. The public origin then offers locale and type discovery, paginated article summaries and a safe core presentation of each current public article under `/_pressprout/api/v1`. It uses the site's public Gate and IP rules and requires no desk session. For direct browser reads, explicitly allow each frontend with `--public-content-api-origin https://frontend.example`; credentials and private APIs remain separate. [Public content API guide](docs/public-content-api.md) · [Public OpenAPI specification](internal/httpserver/content_api_openapi.json)
 
 ### Manage the media library
 
@@ -457,7 +457,7 @@ When composing, inserting paragraphs or requesting writing and SEO edits, previe
 
 ### Connect an external AI client to a saved article
 
-Add `--editorial-mcp` to the site's `serve` command, or set `PRESSPROUT_EDITORIAL_MCP=true`. An editor with read and edit access to an article can then share its saved revision with a Model Context Protocol (MCP) client. This works independently of the CMS's local model configuration. The external client controls which model receives the tool results.
+Turn on the `agents` [built-in module](#turn-built-in-modules-on-and-off), which needs `api-keys`, in **Settings › Modules** or with `pressprout module enable --module agents`. An editor with read and edit access to an article can then share its saved revision with a Model Context Protocol (MCP) client. This works independently of the CMS's local model configuration. The external client controls which model receives the tool results.
 
 1. Open the saved article in the publishing desk and expand **External editorial client**. Choose which saved fields to share. The client can propose a paragraph, a search description or an eligible library cover according to those choices. A site operator with image generation configured can also choose **Allow the client to propose an artwork brief**. Choosing only this option shares the article ID, language and revision identifiers. The text, SEO and media library each require their own permission.
 2. Choose **Create external access token**. Copy the token displayed there into a local file readable only by your account. The connection lasts up to 15 minutes and ends earlier if the issuing session expires. Replacing the token discards its pending proposal.
@@ -787,11 +787,11 @@ Counts are best effort. An instance flushes pending hits every 15 seconds and du
 
 ### Read site statistics
 
-The desk's **Analytics** section shows first-party statistics: views of published articles per day and language (pages from the public HTML cache and `304` revalidations included), views of listing pages (the home page, the archive, the posts page, content type listings and category and tag pages), the host names of referring sites with their category (search engine, social network or other), site search terms and the 404 report's last 30 days, with a date range and CSV downloads. Entrances are the views that arrived directly or from another site; referrer counts cover article and listing views. Site operators, editors and publishers with a site-wide grant can read it; operators turn collection and the 404 monitor on or off in **Analytics › Analytics settings** (both on by default, applied by every serving instance within 15 seconds). The public server counts on its own, without a script or cookie. It never stores IP addresses, user agents, cookies, full URLs or visitor identifiers, so the reports show views, not unique visitors. Requests with `DNT: 1` or `Sec-GPC: 1`, prefetches and bots are not counted. A search term appears only after 3 searches in the selected range, and terms with an `@` or six or more digits are never kept. Daily totals, article views, listing views and referrers are kept for 730 days and search terms for 90; the site's `worker` removes older rows. Each host keeps at most 500 listings per day, busiest first; the rest count only in the listing total. Days are calendar days in the site time zone from the General settings, not UTC. A day already recorded keeps its date if the time zone changes later.
+The desk's **Analytics** section shows first-party statistics: views of published articles per day and language (pages from the public HTML cache and `304` revalidations included), views of listing pages (the home page, the archive, the posts page, content type listings and category and tag pages), the host names of referring sites with their category (search engine, social network or other), site search terms and the 404 report's last 30 days, with a date range and CSV downloads. Entrances are the views that arrived directly or from another site; referrer counts cover article and listing views. Site operators, editors and publishers with a site-wide grant can read it; operators turn collection on or off with the `analytics` [built-in module](#turn-built-in-modules-on-and-off) (on for a new site) and the 404 monitor in **Analytics › Analytics settings**. A serving instance applies a change within 15 seconds. The public server counts on its own, without a script or cookie. It never stores IP addresses, user agents, cookies, full URLs or visitor identifiers, so the reports show views, not unique visitors. Requests with `DNT: 1` or `Sec-GPC: 1`, prefetches and bots are not counted. A search term appears only after 3 searches in the selected range, and terms with an `@` or six or more digits are never kept. Daily totals, article views, listing views and referrers are kept for 730 days and search terms for 90; the site's `worker` removes older rows. Each host keeps at most 500 listings per day, busiest first; the rest count only in the listing total. Days are calendar days in the site time zone from the General settings, not UTC. A day already recorded keeps its date if the time zone changes later.
 
 The same reports are available at `/api/v1/analytics/overview`, `articles`, `articles/{id}`, `listings`, `referrers`, `searches`, `not-found`, `settings` and `export.csv?report=days|articles|listings|referrers|searches` on the admin origin; `/api/v1/analytics/summary` returns the last seven days for a dashboard widget.
 
-Operators can optionally enable [consent-gated GA4 measurement](docs/measurement.md) for eligible public articles; native statistics remain independent.
+Operators can optionally enable [consent-gated GA4 measurement](docs/measurement.md) for eligible public articles; it needs the `consent` built-in module, and native statistics remain independent.
 
 ### Verify public addresses after a change
 
@@ -1328,7 +1328,7 @@ For an archive link, supply `term_id` with the site's term UUID and a label. The
 
 Open **Pages → Page tree** (`/admin/pages/tree`). Every language shares one tree: a row is a page in all its languages, with one state per language (published, changed since publication, draft, scheduled, in Trash or not translated). **Titles in** chooses the language the rows are named in. Drag a row to reorder it and drag it right to place it under the row above, up to eight levels; the move buttons do the same from the keyboard. Each move saves at once. Moving a page never changes its address. **Pages outside the tree** lists the pages not placed yet; **Add to tree** puts them at the end of the top level.
 
-A site section gives a page and everything below it their own layout family, token set (colours and other design tokens) and navigation, such as a microsite with its own header and menu. Site sections are off by default: start `serve` with `--site-sections` or `PRESSPROUT_SITE_SECTIONS=true` to turn them on. The page tree itself is always on. While sections are off, the desk shows the tree without section settings, pages render with the ordinary theme templates, and saved sections stay for when you turn them on again. Choose **Make site section** on a row, or **Pages → Site sections → Add site section**, pick the root page and a permanent key, then choose:
+A site section gives a page and everything below it their own layout family, token set (colours and other design tokens) and navigation, such as a microsite with its own header and menu. Site sections are the `sections` [built-in module](#turn-built-in-modules-on-and-off), which is off by default: turn it on in **Settings › Modules** or with `pressprout module enable --module sections`. The page tree itself is always on. While sections are off, the desk shows the tree without section settings, pages render with the ordinary theme templates, and saved sections stay for when you turn them on again. Choose **Make site section** on a row, or **Pages → Site sections → Add site section**, pick the root page and a permanent key, then choose:
 
 - **Layout**: a layout family the active theme declares (`section_layouts`), or **Inherit**.
 - **Token set**: a token set the theme declares (`token_sets`), or **Inherit**; the colour swatches preview it.
@@ -1689,11 +1689,63 @@ The core schema starts from one baseline (000317). No release precedes it, so th
 
 To retain a baseline for the following release, keep the exact executable and a small native backup for each database family. Seed two linked language editions, publish both, then save a newer draft in one language. Record the binary and dump hashes, content IDs, public revisions, current drafts and canonical paths. Restore each bundle onto an empty database with the executable that created it. For the next upgrade, run the candidate's `migrate` and `check` on that restored copy and verify the recorded selections before and after a retry. [Native backup and restore](#back-up-and-restore-an-installation)
 
+### Turn built-in modules on and off
+
+A built-in module is a feature area of the Pressprout executable that a site switches on or off. Its module ID is one word, such as `forms`. A compiled module has a dotted ID, such as `library.resource-tools` ([use compiled modules](#use-compiled-modules)). While a built-in module is off, its desk screens and desk API, its public routes, its commands and its background jobs are not there, and its operations leave agent tool lists and integration key scopes. Desk API calls, public routes, `/mcp` and integration-key calls answer 404 `module_disabled`; a command refuses to run. The module's data stays, and turning it on again brings it back.
+
+| Module ID | What it covers | New site | Needs |
+| --- | --- | --- | --- |
+| `forms` | Public forms, submissions and their notifications | off | |
+| `discussion` | Visitor comments, moderation and comment feeds | off | |
+| `downloads` | Download packages, grants, quotas, terms and the S3 mirror | off | `--private-files-dir`, `--download-grant-key-file` |
+| `analytics` | Site statistics and the 404 monitor | on | |
+| `consent` | The consent banner, regional policy and vendor tags | off | |
+| `headless-api` | The anonymous public content API, its CORS origins and `/llms.txt` | off | |
+| `api-keys` | Personal integration keys | off | |
+| `agents` | Remote MCP with OAuth, agent connections, the approval inbox and the editorial MCP bridge | off | module `api-keys`, `--remote-mcp-config-file` |
+| `ai-assistant` | Editorial AI text | off | `--ai-text-model` |
+| `image-generation` | Local image generation jobs | off | `--ai-image-model-file` |
+| `semantic-search` | Vector search for readers; keyword search stays on | off | `--search-vector-dsn-file` |
+| `quality` | Content quality findings, assignments and sweeps | off | |
+| `import` | WordPress, ACF, feed and upload imports, and WordPress feed compatibility | off | |
+| `syndication` | Signed cross-site publication feeds | off | |
+| `sso` | OpenID Connect sign-in for the desk | off | `--oidc-config-file` |
+| `network` | The multi-site directory and site provisioning | off | |
+| `collaboration` | Editing presence, held places and live merge of saves | on | |
+| `sections` | Site sections; the page tree stays on | off | |
+| `aegrail-gate` | The external firewall | off | `--aegrail-gate-state` and a binary built with the `aegrailgate` tag |
+
+Choose the modules when you create the site. `--modules` takes a comma-separated list of IDs, `all` or `none`; without it a site starts with `analytics` and `collaboration`. Network provisioning takes the same flag.
+
+```sh
+pressprout site init --username owner --password-file /private/pressprout-owner.password --modules forms,analytics
+```
+
+Change them later in the desk with **Settings › Modules** (needs the settings capability for the whole site), or from a command line that reads the same database:
+
+```sh
+pressprout module status
+pressprout module enable --module forms
+pressprout module disable --module forms
+```
+
+Pass `--themes-dir` (or `PRESSPROUT_THEMES_DIR`) so the command can check the active theme. Running instances apply a change within a second.
+
+Three rules apply to a change:
+
+- A module needs its dependencies on. Turning `agents` on needs `api-keys`, and turning `api-keys` off needs `agents` off. The desk answers 409 `module-required`.
+- A theme can require a module with `module:<id>` in its `requires` list. While that theme is active, its modules cannot be turned off, and the theme cannot be activated while one is off. [Theme contract](docs/themes-and-modules.md#built-in-modules)
+- Turning `agents` off ends every live agent connection for good.
+
+Some modules also need server configuration, listed in the table's last column. A module that is on without it shows **on, needs server configuration** in **Settings › Modules**. The module state and the serve settings are independent: turning a module on does not start anything the server has no settings for. Settings such as `--public-content-api-origin` and `--llms-path` stay on `serve` and apply while their module is on.
+
+A site that existed before built-in modules keeps its behaviour: every module is on except `headless-api` and `sections`, and `analytics` and `consent` follow their saved switches. The analytics collection switch, the consent switch and **Let agents connect** are now the `analytics`, `consent` and `agents` modules. Themes render their own form and comment markup. A theme should test `{{if .Modules.forms}}` or require the module so it shows no form while the module is off.
+
 ### Use compiled modules
 
 `pressprout/pkg/host` lets a site build its own Pressprout executable in a separate Go project. Pass each module's registration function to `host.Run`. The resulting CLI, HTTP server and worker share the same module inventory. [Build an executable with your own module](docs/themes-and-modules.md#build-a-custom-executable)
 
-`module list` shows the compiled manifests in dependency order. `module check` validates their APIs, dependency ranges, migration files and handler bindings offline. `module status` reads the database and shows the installed and compiled versions, whether their fingerprints match, the activation generation and the enabled state. Activation applies to the whole installation.
+`module list` shows the compiled manifests in dependency order. `module check` validates their APIs, dependency ranges, migration files and handler bindings offline. `module status` reads the database and shows the [built-in modules](#turn-built-in-modules-on-and-off) and the compiled ones, with the installed and compiled versions, whether their fingerprints match, the activation generation and the enabled state. Activation applies to the whole installation.
 
 Take a backup and stop serving instances and workers for a package upgrade. To recover an older bundle, restore it with the matching binary before upgrading. Run the new binary's `migrate` command with a schema-managing account, then run `check` and restart the deployment. Migrations apply in dependency order and record the digest of each step. An interrupted operator run can be retried with the same release. Custom modules without an activation record start disabled. Enable the packages that installation uses.
 
@@ -1730,7 +1782,7 @@ Open a language's public archive, such as `/_pressprout/uk/archive`. Its **Recen
 
 Visit `/_pressprout/discussion/recent` to read recent comments without a feed reader. The built-in theme shows each comment's author, article, date and a short excerpt. Its subscription link opens the mixed RSS feed.
 
-To retain subscribers when migrating WordPress, run `pressprout serve --wordpress-comment-feeds` or set `PRESSPROUT_WORDPRESS_COMMENT_FEEDS=true` on every public instance. This gives the standard site-wide RSS URLs, including `/comments/feed/` and `/?feed=comments-rss2`, precedence over existing routes and redirects them to the mixed feed with HTTP 308. Check which URLs the source site advertised before enabling the option. Custom permalink bases and per-post feed URLs need their own migration mapping. [WordPress feed links](https://developer.wordpress.org/reference/functions/get_feed_link/)
+To retain subscribers when migrating WordPress, turn on the `import` and `discussion` [built-in modules](#turn-built-in-modules-on-and-off). While both are on, the standard site-wide RSS URLs, including `/comments/feed/` and `/?feed=comments-rss2`, take precedence over existing routes and redirect to the mixed feed with HTTP 308. Check which URLs the source site advertised before turning them on. Custom permalink bases and per-post feed URLs need their own migration mapping. [WordPress feed links](https://developer.wordpress.org/reference/functions/get_feed_link/)
 
 Each site defaults to five accepted posts per client bucket and 120 across the site in a ten-minute window. The counters are shared by all serving instances. Client addresses are mapped into 4,096 buckets with an HMAC key that rotates when a new window starts. IPv6 uses the client's /64 prefix. Different clients can share a bucket. The discussion tables store counts and a window key. Comments and receipts carry no raw IP address. A rate-limited request returns `429` with `Retry-After`.
 

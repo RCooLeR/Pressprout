@@ -13,6 +13,7 @@ import (
 
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
 )
 
@@ -108,13 +109,8 @@ func (s *Server) AuthorizationHandler() http.Handler {
 			return
 		}
 		if agent {
-			settings, err := s.Store.AgentSettings(ctx, s.Site)
-			if err != nil {
-				http.Error(w, "temporarily unavailable", http.StatusServiceUnavailable)
-				return
-			}
-			if !settings.ConnectionsEnabled {
-				refuseAgent(w, "Agent connections are turned off on this site. An administrator can turn them on under Settings, Agents.", "")
+			if !s.Store.ModuleOn(ctx, builtinmodules.Agents) {
+				refuseAgent(w, "Agent connections are turned off on this site. An administrator can turn on the agents module under Settings, Modules.", "")
 				return
 			}
 		}

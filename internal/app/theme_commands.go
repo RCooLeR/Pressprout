@@ -186,6 +186,7 @@ func changeTheme(output io.Writer, rollback bool) cli.ActionFunc {
 			}
 			next = &release.Reference
 		}
+		useThemeModules(store, repo)
 		state, err := store.SetTheme(ctx, siteID, expected, next)
 		if err != nil {
 			return err

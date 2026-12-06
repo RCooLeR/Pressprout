@@ -16,7 +16,7 @@ type AgentRequest = {
   decided_at?: string; decided_by?: string; outcome?: string; can_decide: boolean;
 };
 
-type AgentSettings = {connections_enabled: boolean; any_client: boolean; client_domains: string[]; version: number};
+type AgentSettings = {any_client: boolean; client_domains: string[]; version: number};
 
 function useDate() {
   const {locale} = useDeskLanguage();
@@ -187,7 +187,7 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
     setProblem("");
     try {
       const client_domains = domains.split(/\s+/).map(value => value.trim()).filter(Boolean);
-      const result = await api<{settings: AgentSettings}>("/agents/settings", "PUT", {connections_enabled: settings.connections_enabled, any_client: settings.any_client, client_domains, version: settings.version});
+      const result = await api<{settings: AgentSettings}>("/agents/settings", "PUT", {any_client: settings.any_client, client_domains, version: settings.version});
       setSettings(result.settings);
       setDomains(result.settings.client_domains.join("\n"));
       setSaved(true);
@@ -206,8 +206,7 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
     {remote && <p>{t("Agents connect over remote MCP at {address}. See the guide Connect your agent.", {address: `${window.location.origin}/mcp`})}</p>}
     {settings && <form onSubmit={event => { event.preventDefault(); void save(); }}>
       <fieldset disabled={busy}>
-        <label><input type="checkbox" checked={settings.connections_enabled} onChange={event => change({connections_enabled: event.target.checked})}/> {t("Let agents connect")}</label>
-        <p>{t("Off by default. When off, no agent can connect and every connection stops working.")}</p>
+        <p>{t("Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.")}</p>
         <label htmlFor="ps-agent-domains">{t("Allowed agent hosts")}</label>
         <textarea id="ps-agent-domains" rows={6} value={domains} spellCheck={false} onChange={event => { setDomains(event.target.value); setSaved(false); onDirty(true); }}/>
         <p>{t("One host name per line, such as claude.ai. An agent that identifies itself with a client ID metadata document is allowed only if the document's host is listed. Agents in the operator's remote MCP file need no entry.")}</p>

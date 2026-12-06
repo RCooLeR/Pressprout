@@ -52,6 +52,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "forms",
+          "module": "forms",
           "credential": "cookie_or_personal_key",
           "scope": "editorial",
           "interaction": "business",
@@ -92,6 +93,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "forms",
+          "module": "forms",
           "credential": "cookie_or_personal_key",
           "scope": "editorial",
           "interaction": "business",
@@ -123,7 +125,7 @@
     },
     "/form-submissions/{key}/{id}/draft": {
       "parameters": [{"$ref":"#/components/parameters/formSubmissionKey"},{"$ref":"#/components/parameters/formSubmissionID"}],
-      "post": {"operationId":"createDraftFromFormSubmission","x-pressprout-operation":{"version":1,"domain":"forms","credential":"cookie_or_personal_key","scope":"editorial","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"createDraftFromFormSubmission","relation":"shared_authority"}},"summary":"Create a private draft from a form submission","description":"Requires exact createDraftFromFormSubmission consent and current forms and content capabilities. Account and key locale restrictions intersect. Compatible active schemas are enforced before creation. Title and slug are required JSON strings; locale is required for the first promotion of a legacy receipt; a linked replay can omit it. Unknown or null properties and all query parameters are rejected. The receipt serializes creation and links one draft. While the link exists, a repeat returns the linked content ID without rewriting its title, slug or values; that content may since have been published or trashed. Permanent purge clears the link and permits a new promotion. No publication is performed. Responses are private no-store and contain only content_id after current authority, target and schema checks. Unknown commits are not replayed internally: inspect the current receipt in Desk or with separate read permission before retrying. If purge or restore may have intervened, confirm that creating a new draft is intended.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["title","slug"],"properties":{"title":{"type":"string"},"slug":{"type":"string"},"locale":{"type":"string","description":"Required for the first promotion of a legacy receipt. A linked replay may omit locale; a supplied locale must match the linked content. Otherwise it must match the receipt."}}}}}},"responses":{"200":{"description":"Previously linked draft","content":{"application/json":{"schema":{"$ref":"#/components/schemas/FormSubmissionDraft"}}}},"201":{"description":"New private draft","content":{"application/json":{"schema":{"$ref":"#/components/schemas/FormSubmissionDraft"}}}},"400":{"description":"Malformed JSON or unexpected property"},"401":{"description":"A valid session or authorized personal integration key is required"},"403":{"description":"Current scoped review and editing permissions are required; Desk sessions also require the configured Origin"},"404":{"description":"The receipt is unavailable"},"409":{"description":"Draft creation conflicts with the current state"},"413":{"description":"The request body exceeds 4 KiB"},"415":{"description":"Send an application/json object"},"422":{"description":"Invalid draft title, slug, locale or submitted content"},"503":{"description":"The commit or final receipt could not be confirmed. Inspect the current receipt before retrying. Repeating a linked receipt never rewrites its content; permanent purge clears the link and permits new creation."}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"parameters":[{"$ref":"#/components/parameters/sessionOrigin"}]}
+      "post": {"operationId":"createDraftFromFormSubmission","x-pressprout-operation":{"version":1,"domain":"forms","module":"forms","credential":"cookie_or_personal_key","scope":"editorial","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"createDraftFromFormSubmission","relation":"shared_authority"}},"summary":"Create a private draft from a form submission","description":"Requires exact createDraftFromFormSubmission consent and current forms and content capabilities. Account and key locale restrictions intersect. Compatible active schemas are enforced before creation. Title and slug are required JSON strings; locale is required for the first promotion of a legacy receipt; a linked replay can omit it. Unknown or null properties and all query parameters are rejected. The receipt serializes creation and links one draft. While the link exists, a repeat returns the linked content ID without rewriting its title, slug or values; that content may since have been published or trashed. Permanent purge clears the link and permits a new promotion. No publication is performed. Responses are private no-store and contain only content_id after current authority, target and schema checks. Unknown commits are not replayed internally: inspect the current receipt in Desk or with separate read permission before retrying. If purge or restore may have intervened, confirm that creating a new draft is intended.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["title","slug"],"properties":{"title":{"type":"string"},"slug":{"type":"string"},"locale":{"type":"string","description":"Required for the first promotion of a legacy receipt. A linked replay may omit locale; a supplied locale must match the linked content. Otherwise it must match the receipt."}}}}}},"responses":{"200":{"description":"Previously linked draft","content":{"application/json":{"schema":{"$ref":"#/components/schemas/FormSubmissionDraft"}}}},"201":{"description":"New private draft","content":{"application/json":{"schema":{"$ref":"#/components/schemas/FormSubmissionDraft"}}}},"400":{"description":"Malformed JSON or unexpected property"},"401":{"description":"A valid session or authorized personal integration key is required"},"403":{"description":"Current scoped review and editing permissions are required; Desk sessions also require the configured Origin"},"404":{"description":"The receipt is unavailable"},"409":{"description":"Draft creation conflicts with the current state"},"413":{"description":"The request body exceeds 4 KiB"},"415":{"description":"Send an application/json object"},"422":{"description":"Invalid draft title, slug, locale or submitted content"},"503":{"description":"The commit or final receipt could not be confirmed. Inspect the current receipt before retrying. Repeating a linked receipt never rewrites its content; permanent purge clears the link and permits new creation."}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"parameters":[{"$ref":"#/components/parameters/sessionOrigin"}]}
     },
     "/seo/drafts": {
       "get": {
@@ -339,18 +341,19 @@
         }
       }
     },
-    "/agents/settings": {"get": {"operationId": "agentSettings", "x-pressprout-operation": {"version": 1, "domain": "connections", "credential": "cookie_session", "scope": "site", "interaction": "self_account", "effects": ["read"], "preconditions": [], "replay": "read_again", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Read the site's agent settings (settings capability)", "responses": {"200": {"description": "The site switch, the allowed client hosts and the agent scopes.", "content": {"application/json": {"schema": {"type": "object", "required": ["settings", "remote_mcp", "scopes"], "properties": {"settings": {"$ref": "#/components/schemas/AgentSettings"}, "remote_mcp": {"type": "boolean"}, "scopes": {"type": "array", "items": {"type": "string", "enum": ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"]}}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}, "put": {"operationId": "setAgentSettings", "x-pressprout-operation": {"version": 1, "domain": "connections", "credential": "cookie_session", "scope": "site", "interaction": "self_account", "effects": ["credential_write"], "preconditions": ["admin_origin", "body_version"], "replay": "conditional_version", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Turn agent connections on or off and set the allowed client hosts (settings capability, no agent credential)", "parameters": [{"$ref": "#/components/parameters/origin"}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "required": ["connections_enabled", "any_client", "client_domains", "version"], "properties": {"connections_enabled": {"type": "boolean"}, "any_client": {"type": "boolean"}, "client_domains": {"type": "array", "maxItems": 32, "uniqueItems": true, "items": {"type": "string", "maxLength": 253}}, "version": {"type": "integer", "minimum": 0}}}}}}, "responses": {"200": {"description": "Saved settings with the next version.", "content": {"application/json": {"schema": {"type": "object", "required": ["settings"], "properties": {"settings": {"$ref": "#/components/schemas/AgentSettings"}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}},
-    "/agents/connections": {"get": {"operationId": "agentConnections", "x-pressprout-operation": {"version": 1, "domain": "connections", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["read"], "preconditions": [], "replay": "read_again", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "List the account's agent connections, or every site connection for a user manager", "parameters": [{"name": "before", "in": "query", "schema": {"type": "string", "format": "uuid"}}, {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100}}, {"name": "all", "in": "query", "schema": {"type": "string", "enum": ["1"]}}], "responses": {"200": {"description": "Newest first; status is a fact, not a promise of current authorization.", "content": {"application/json": {"schema": {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "maxItems": 100, "items": {"$ref": "#/components/schemas/AgentConnection"}}, "next": {"type": "string", "format": "uuid"}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}},
-    "/agents/connections/{id}/revoke": {"post": {"operationId": "revokeAgentConnection", "x-pressprout-operation": {"version": 1, "domain": "connections", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["credential_write"], "preconditions": ["admin_origin"], "replay": "no_general_guarantee", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "End one agent connection: the account's own, or any for a user manager", "parameters": [{"$ref": "#/components/parameters/origin"}, {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false}}}}, "responses": {"204": {"description": "Done."}, "default": {"$ref": "#/components/responses/Problem"}}}},
-    "/agents/connections/{id}/direct-publication": {"put": {"operationId": "setAgentDirectPublication", "x-pressprout-operation": {"version": 1, "domain": "connections", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["credential_write"], "preconditions": ["admin_origin"], "replay": "no_general_guarantee", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Let one agent connection publish, unpublish, schedule and trash without approval, or take that back (user manager)", "parameters": [{"$ref": "#/components/parameters/origin"}, {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "required": ["direct"], "properties": {"direct": {"type": "boolean"}}}}}}, "responses": {"204": {"description": "Done."}, "default": {"$ref": "#/components/responses/Problem"}}}},
-    "/agents/requests": {"get": {"operationId": "agentRequests", "x-pressprout-operation": {"version": 1, "domain": "connections", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["read"], "preconditions": [], "replay": "read_again", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "List the approval inbox: requests the account may decide, or its own agents' requests", "parameters": [{"name": "before", "in": "query", "schema": {"type": "string", "format": "uuid"}}, {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100}}, {"name": "status", "in": "query", "schema": {"type": "string", "enum": ["pending"]}}], "responses": {"200": {"description": "Newest first.", "content": {"application/json": {"schema": {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "maxItems": 100, "items": {"$ref": "#/components/schemas/AgentRequest"}}, "next": {"type": "string", "format": "uuid"}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}},
-    "/agents/requests/{id}/approve": {"post": {"operationId": "approveAgentRequest", "x-pressprout-operation": {"version": 1, "domain": "connections", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["publication_write"], "preconditions": ["admin_origin"], "replay": "no_general_guarantee", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Run a waiting agent request with the approver's own authority and its exact arguments", "parameters": [{"$ref": "#/components/parameters/origin"}, {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false}}}}, "responses": {"200": {"description": "approved, or failed with the operation's outcome.", "content": {"application/json": {"schema": {"type": "object", "required": ["status", "outcome"], "properties": {"status": {"enum": ["approved", "failed"]}, "outcome": {"type": "string"}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}},
-    "/agents/requests/{id}/reject": {"post": {"operationId": "rejectAgentRequest", "x-pressprout-operation": {"version": 1, "domain": "connections", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["state_write"], "preconditions": ["admin_origin"], "replay": "no_general_guarantee", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Reject a waiting agent request", "parameters": [{"$ref": "#/components/parameters/origin"}, {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"reason": {"type": "string", "maxLength": 500}}}}}}, "responses": {"200": {"description": "Rejected.", "content": {"application/json": {"schema": {"type": "object", "required": ["status"], "properties": {"status": {"const": "rejected"}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}},
+    "/agents/settings": {"get": {"operationId": "agentSettings", "x-pressprout-operation": {"version": 1, "domain": "connections", "module": "agents", "credential": "cookie_session", "scope": "site", "interaction": "self_account", "effects": ["read"], "preconditions": [], "replay": "read_again", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Read the site's agent settings (settings capability)", "responses": {"200": {"description": "The allowed client hosts and the agent scopes; agent connections follow the agents module.", "content": {"application/json": {"schema": {"type": "object", "required": ["settings", "remote_mcp", "scopes"], "properties": {"settings": {"$ref": "#/components/schemas/AgentSettings"}, "remote_mcp": {"type": "boolean"}, "scopes": {"type": "array", "items": {"type": "string", "enum": ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"]}}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}, "put": {"operationId": "setAgentSettings", "x-pressprout-operation": {"version": 1, "domain": "connections", "module": "agents", "credential": "cookie_session", "scope": "site", "interaction": "self_account", "effects": ["credential_write"], "preconditions": ["admin_origin", "body_version"], "replay": "conditional_version", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Turn agent connections on or off and set the allowed client hosts (settings capability, no agent credential)", "parameters": [{"$ref": "#/components/parameters/origin"}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "required": ["any_client", "client_domains", "version"], "properties": {"any_client": {"type": "boolean"}, "client_domains": {"type": "array", "maxItems": 32, "uniqueItems": true, "items": {"type": "string", "maxLength": 253}}, "version": {"type": "integer", "minimum": 0}}}}}}, "responses": {"200": {"description": "Saved settings with the next version.", "content": {"application/json": {"schema": {"type": "object", "required": ["settings"], "properties": {"settings": {"$ref": "#/components/schemas/AgentSettings"}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}},
+    "/agents/connections": {"get": {"operationId": "agentConnections", "x-pressprout-operation": {"version": 1, "domain": "connections", "module": "agents", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["read"], "preconditions": [], "replay": "read_again", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "List the account's agent connections, or every site connection for a user manager", "parameters": [{"name": "before", "in": "query", "schema": {"type": "string", "format": "uuid"}}, {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100}}, {"name": "all", "in": "query", "schema": {"type": "string", "enum": ["1"]}}], "responses": {"200": {"description": "Newest first; status is a fact, not a promise of current authorization.", "content": {"application/json": {"schema": {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "maxItems": 100, "items": {"$ref": "#/components/schemas/AgentConnection"}}, "next": {"type": "string", "format": "uuid"}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}},
+    "/agents/connections/{id}/revoke": {"post": {"operationId": "revokeAgentConnection", "x-pressprout-operation": {"version": 1, "domain": "connections", "module": "agents", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["credential_write"], "preconditions": ["admin_origin"], "replay": "no_general_guarantee", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "End one agent connection: the account's own, or any for a user manager", "parameters": [{"$ref": "#/components/parameters/origin"}, {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false}}}}, "responses": {"204": {"description": "Done."}, "default": {"$ref": "#/components/responses/Problem"}}}},
+    "/agents/connections/{id}/direct-publication": {"put": {"operationId": "setAgentDirectPublication", "x-pressprout-operation": {"version": 1, "domain": "connections", "module": "agents", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["credential_write"], "preconditions": ["admin_origin"], "replay": "no_general_guarantee", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Let one agent connection publish, unpublish, schedule and trash without approval, or take that back (user manager)", "parameters": [{"$ref": "#/components/parameters/origin"}, {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "required": ["direct"], "properties": {"direct": {"type": "boolean"}}}}}}, "responses": {"204": {"description": "Done."}, "default": {"$ref": "#/components/responses/Problem"}}}},
+    "/agents/requests": {"get": {"operationId": "agentRequests", "x-pressprout-operation": {"version": 1, "domain": "connections", "module": "agents", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["read"], "preconditions": [], "replay": "read_again", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "List the approval inbox: requests the account may decide, or its own agents' requests", "parameters": [{"name": "before", "in": "query", "schema": {"type": "string", "format": "uuid"}}, {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100}}, {"name": "status", "in": "query", "schema": {"type": "string", "enum": ["pending"]}}], "responses": {"200": {"description": "Newest first.", "content": {"application/json": {"schema": {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "maxItems": 100, "items": {"$ref": "#/components/schemas/AgentRequest"}}, "next": {"type": "string", "format": "uuid"}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}},
+    "/agents/requests/{id}/approve": {"post": {"operationId": "approveAgentRequest", "x-pressprout-operation": {"version": 1, "domain": "connections", "module": "agents", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["publication_write"], "preconditions": ["admin_origin"], "replay": "no_general_guarantee", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Run a waiting agent request with the approver's own authority and its exact arguments", "parameters": [{"$ref": "#/components/parameters/origin"}, {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false}}}}, "responses": {"200": {"description": "approved, or failed with the operation's outcome.", "content": {"application/json": {"schema": {"type": "object", "required": ["status", "outcome"], "properties": {"status": {"enum": ["approved", "failed"]}, "outcome": {"type": "string"}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}},
+    "/agents/requests/{id}/reject": {"post": {"operationId": "rejectAgentRequest", "x-pressprout-operation": {"version": 1, "domain": "connections", "module": "agents", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["state_write"], "preconditions": ["admin_origin"], "replay": "no_general_guarantee", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Reject a waiting agent request", "parameters": [{"$ref": "#/components/parameters/origin"}, {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"reason": {"type": "string", "maxLength": 500}}}}}}, "responses": {"200": {"description": "Rejected.", "content": {"application/json": {"schema": {"type": "object", "required": ["status"], "properties": {"status": {"const": "rejected"}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}},
     "/remote-mcp/pending": {
       "get": {"operationId":"remoteMCPPending",
       "x-pressprout-operation": {
         "version": 1,
         "domain": "connections",
+        "module": "agents",
         "credential": "cookie_session",
         "scope": "self",
         "interaction": "authentication_protocol",
@@ -365,12 +368,13 @@
         "admin_mcp": "unsupported"
       },"summary":"Inspect the current browser-bound client request","responses":{"200":{"description":"Private client, redirect and requested scopes; live consent eligibility does not itself authorize an article. No OAuth state or credentials.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/RemoteMCPPending"}}}},"default":{"$ref":"#/components/responses/Problem"}}}
     },
-    "/remote-mcp/pending/approve": {"post": {"operationId": "remoteMCPApprove", "x-pressprout-operation": {"version": 1, "domain": "connections", "credential": "cookie_session", "scope": "self", "interaction": "authentication_protocol", "effects": ["credential_write"], "preconditions": ["admin_origin", "review_context"], "replay": "one_time_protocol", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Approve selected article fields or an agent connection's selected scopes", "parameters": [{"$ref": "#/components/parameters/origin"}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["pending_id", "review_context", "content_id", "version", "revision", "text", "seo", "media"], "properties": {"pending_id": {"type": "string", "format": "uuid"}, "review_context": {"type": "string"}, "content_id": {"type": "string", "format": "uuid"}, "version": {"type": "integer", "format": "int64", "minimum": 1}, "revision": {"type": "integer", "format": "int64", "minimum": 1}, "text": {"type": "boolean"}, "seo": {"type": "boolean"}, "media": {"type": "boolean"}, "full_read": {"type": "boolean", "default": false, "description": "Complete permitted saved article; explicitly requested article:full-read scope only."}, "save": {"type": "boolean", "default": false, "description": "Versioned draft save; requires full_read and requested article:save scope."}, "history": {"type": "boolean", "default": false, "description": "Retained private revision list/read; requires full_read and explicitly requested article:history scope."}}}, {"type": "object", "additionalProperties": false, "required": ["pending_id", "review_context", "scopes"], "properties": {"pending_id": {"type": "string", "format": "uuid"}, "review_context": {"type": "string"}, "scopes": {"type": "array", "minItems": 1, "maxItems": 13, "uniqueItems": true, "items": {"type": "string", "enum": ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"]}}}}]}}}}, "responses": {"200": {"description": "One-time registered client redirect; do not cache."}, "default": {"$ref": "#/components/responses/Problem"}}}},
+    "/remote-mcp/pending/approve": {"post": {"operationId": "remoteMCPApprove", "x-pressprout-operation": {"version": 1, "domain": "connections", "module": "agents", "credential": "cookie_session", "scope": "self", "interaction": "authentication_protocol", "effects": ["credential_write"], "preconditions": ["admin_origin", "review_context"], "replay": "one_time_protocol", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Approve selected article fields or an agent connection's selected scopes", "parameters": [{"$ref": "#/components/parameters/origin"}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["pending_id", "review_context", "content_id", "version", "revision", "text", "seo", "media"], "properties": {"pending_id": {"type": "string", "format": "uuid"}, "review_context": {"type": "string"}, "content_id": {"type": "string", "format": "uuid"}, "version": {"type": "integer", "format": "int64", "minimum": 1}, "revision": {"type": "integer", "format": "int64", "minimum": 1}, "text": {"type": "boolean"}, "seo": {"type": "boolean"}, "media": {"type": "boolean"}, "full_read": {"type": "boolean", "default": false, "description": "Complete permitted saved article; explicitly requested article:full-read scope only."}, "save": {"type": "boolean", "default": false, "description": "Versioned draft save; requires full_read and requested article:save scope."}, "history": {"type": "boolean", "default": false, "description": "Retained private revision list/read; requires full_read and explicitly requested article:history scope."}}}, {"type": "object", "additionalProperties": false, "required": ["pending_id", "review_context", "scopes"], "properties": {"pending_id": {"type": "string", "format": "uuid"}, "review_context": {"type": "string"}, "scopes": {"type": "array", "minItems": 1, "maxItems": 13, "uniqueItems": true, "items": {"type": "string", "enum": ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"]}}}}]}}}}, "responses": {"200": {"description": "One-time registered client redirect; do not cache."}, "default": {"$ref": "#/components/responses/Problem"}}}},
     "/remote-mcp/pending/deny": {
       "post": {"operationId":"remoteMCPDeny",
       "x-pressprout-operation": {
         "version": 1,
         "domain": "connections",
+        "module": "agents",
         "credential": "cookie_session",
         "scope": "self",
         "interaction": "authentication_protocol",
@@ -393,6 +397,7 @@
       "x-pressprout-operation": {
         "version": 1,
         "domain": "connections",
+        "module": "agents",
         "credential": "cookie_session",
         "scope": "self",
         "interaction": "self_account",
@@ -412,6 +417,7 @@
       "x-pressprout-operation": {
         "version": 1,
         "domain": "connections",
+        "module": "agents",
         "credential": "cookie_session",
         "scope": "self",
         "interaction": "self_account",
@@ -435,6 +441,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "connections",
+          "module": "agents",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "delegated_editorial",
@@ -462,6 +469,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "connections",
+          "module": "agents",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "delegated_editorial",
@@ -511,6 +519,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "connections",
+          "module": "agents",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "delegated_editorial",
@@ -548,6 +557,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "connections",
+          "module": "agents",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "delegated_editorial",
@@ -584,6 +594,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "connections",
+          "module": "agents",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "delegated_editorial",
@@ -633,6 +644,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "connections",
+          "module": "agents",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "delegated_editorial",
@@ -674,6 +686,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "connections",
+          "module": "agents",
           "credential": "editorial_bearer",
           "scope": "connection",
           "interaction": "delegated_editorial",
@@ -720,6 +733,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "connections",
+          "module": "agents",
           "credential": "editorial_bearer",
           "scope": "connection",
           "interaction": "delegated_editorial",
@@ -770,6 +784,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "connections",
+          "module": "agents",
           "credential": "editorial_bearer",
           "scope": "connection",
           "interaction": "delegated_editorial",
@@ -819,6 +834,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "ai",
+          "module": "ai-assistant",
           "credential": "cookie_session",
           "scope": "locale",
           "interaction": "business",
@@ -844,6 +860,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "ai",
+          "module": "ai-assistant",
           "credential": "cookie_session",
           "scope": "locale",
           "interaction": "business",
@@ -877,6 +894,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "ai",
+          "module": "ai-assistant",
           "credential": "cookie_session",
           "scope": "type",
           "interaction": "business",
@@ -936,6 +954,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "ai",
+          "module": "ai-assistant",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "business",
@@ -989,6 +1008,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "ai",
+          "module": "ai-assistant",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "business",
@@ -1035,6 +1055,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "ai",
+          "module": "ai-assistant",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "business",
@@ -1082,6 +1103,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "ai",
+          "module": "ai-assistant",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "transfer",
@@ -1374,6 +1396,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "content",
+          "module": "syndication",
           "credential": "cookie_session",
           "scope": "site",
           "interaction": "business",
@@ -1398,6 +1421,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "content",
+          "module": "syndication",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "business",
@@ -1418,6 +1442,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "content",
+          "module": "syndication",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "business",
@@ -2577,6 +2602,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "content",
+          "module": "sections",
           "credential": "cookie_session",
           "scope": "site",
           "interaction": "business",
@@ -2591,7 +2617,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "List site sections and what the active theme offers them",
-        "description": "Requires draft access (content, SEO or publishing) in any language. Returns the sections in key order and the active theme's section layouts, token sets and tokens. While site sections are turned off (the default; serve --site-sections turns them on) every site section operation answers 404 module_disabled and stored sections stay.",
+        "description": "Requires draft access (content, SEO or publishing) in any language. Returns the sections in key order and the active theme's section layouts, token sets and tokens. While the sections module is off (the default; PUT /site/modules/sections turns it on) every site section operation answers 404 module_disabled and stored sections stay.",
         "responses": {
           "404": {
             "description": "Site sections are turned off (module_disabled), or no such section"
@@ -2619,6 +2645,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "content",
+          "module": "sections",
           "credential": "cookie_session",
           "scope": "site",
           "interaction": "business",
@@ -2635,7 +2662,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Make a page in the tree the root of a site section",
-        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. Empty layout, token set and navigation inherit from the enclosing section, then the theme default. While site sections are turned off (the default; serve --site-sections turns them on) every site section operation answers 404 module_disabled and stored sections stay.",
+        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. Empty layout, token set and navigation inherit from the enclosing section, then the theme default. While the sections module is off (the default; PUT /site/modules/sections turns it on) every site section operation answers 404 module_disabled and stored sections stay.",
         "parameters": [
           {
             "$ref": "#/components/parameters/origin"
@@ -2701,6 +2728,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "content",
+          "module": "sections",
           "credential": "cookie_session",
           "scope": "site",
           "interaction": "business",
@@ -2715,7 +2743,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Read a site section",
-        "description": "Requires draft access (content, SEO or publishing) in any language. While site sections are turned off (the default; serve --site-sections turns them on) every site section operation answers 404 module_disabled and stored sections stay.",
+        "description": "Requires draft access (content, SEO or publishing) in any language. While the sections module is off (the default; PUT /site/modules/sections turns it on) every site section operation answers 404 module_disabled and stored sections stay.",
         "responses": {
           "404": {
             "description": "Site sections are turned off (module_disabled), or no such section"
@@ -2748,6 +2776,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "content",
+          "module": "sections",
           "credential": "cookie_session",
           "scope": "site",
           "interaction": "business",
@@ -2765,7 +2794,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Change a site section's settings",
-        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. The key and root page stay. While site sections are turned off (the default; serve --site-sections turns them on) every site section operation answers 404 module_disabled and stored sections stay.",
+        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. The key and root page stay. While the sections module is off (the default; PUT /site/modules/sections turns it on) every site section operation answers 404 module_disabled and stored sections stay.",
         "parameters": [
           {
             "$ref": "#/components/parameters/origin"
@@ -2834,6 +2863,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "content",
+          "module": "sections",
           "credential": "cookie_session",
           "scope": "site",
           "interaction": "business",
@@ -2851,7 +2881,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Delete a site section",
-        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. The root page and its subtree stay in the tree. While site sections are turned off (the default; serve --site-sections turns them on) every site section operation answers 404 module_disabled and stored sections stay.",
+        "description": "Requires content on a grant without a language restriction, because every language shares the tree, and the configured admin Origin. Showing a saved menu (navigation menu), changing it or removing it also requires menus. The root page and its subtree stay in the tree. While the sections module is off (the default; PUT /site/modules/sections turns it on) every site section operation answers 404 module_disabled and stored sections stay.",
         "parameters": [
           {
             "$ref": "#/components/parameters/origin"
@@ -2891,6 +2921,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "connections",
+          "module": "sso",
           "credential": "authentication_flow",
           "scope": "none",
           "interaction": "authentication_protocol",
@@ -2913,6 +2944,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "connections",
+          "module": "sso",
           "credential": "authentication_flow",
           "scope": "self",
           "interaction": "authentication_protocol",
@@ -2941,6 +2973,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "connections",
+          "module": "sso",
           "credential": "authentication_flow",
           "scope": "self",
           "interaction": "authentication_protocol",
@@ -2972,6 +3005,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "network",
+          "module": "network",
           "credential": "cookie_session",
           "scope": "network",
           "interaction": "business",
@@ -3001,6 +3035,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "network",
+          "module": "network",
           "credential": "cookie_session",
           "scope": "network",
           "interaction": "business",
@@ -3028,6 +3063,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "network",
+          "module": "network",
           "credential": "cookie_session",
           "scope": "network",
           "interaction": "business",
@@ -3055,6 +3091,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "network",
+          "module": "network",
           "credential": "cookie_session",
           "scope": "network",
           "interaction": "business",
@@ -4280,6 +4317,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "comments",
+          "module": "discussion",
           "credential": "cookie_or_personal_key",
           "scope": "article",
           "interaction": "business",
@@ -4391,6 +4429,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "comments",
+          "module": "discussion",
           "credential": "cookie_or_personal_key",
           "scope": "article",
           "interaction": "business",
@@ -4453,6 +4492,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "comments",
+          "module": "discussion",
           "credential": "cookie_or_personal_key",
           "scope": "article",
           "interaction": "business",
@@ -4576,6 +4616,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "comments",
+          "module": "discussion",
           "credential": "cookie_or_personal_key",
           "scope": "article",
           "interaction": "business",
@@ -4686,6 +4727,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "quality",
+          "module": "quality",
           "credential": "cookie_session",
           "scope": "editorial",
           "interaction": "business",
@@ -4719,6 +4761,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "quality",
+          "module": "quality",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "business",
@@ -4751,6 +4794,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "quality",
+          "module": "quality",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "business",
@@ -4789,6 +4833,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "quality",
+          "module": "quality",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "business",
@@ -4827,6 +4872,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "quality",
+          "module": "quality",
           "credential": "cookie_session",
           "scope": "article",
           "interaction": "business",
@@ -5234,6 +5280,7 @@
       "x-pressprout-operation": {
         "version": 1,
         "domain": "quality",
+        "module": "quality",
         "credential": "cookie_session",
         "scope": "article",
         "interaction": "business",
@@ -5253,6 +5300,7 @@
       "x-pressprout-operation": {
         "version": 1,
         "domain": "quality",
+        "module": "quality",
         "credential": "cookie_session",
         "scope": "article",
         "interaction": "business",
@@ -6209,6 +6257,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "media",
+          "module": "image-generation",
           "credential": "cookie_session",
           "scope": "media",
           "interaction": "business",
@@ -6231,6 +6280,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "media",
+          "module": "image-generation",
           "credential": "cookie_session",
           "scope": "media",
           "interaction": "business",
@@ -6259,6 +6309,7 @@
       "x-pressprout-operation": {
         "version": 1,
         "domain": "media",
+        "module": "image-generation",
         "credential": "cookie_session",
         "scope": "media",
         "interaction": "business",
@@ -6279,6 +6330,7 @@
       "x-pressprout-operation": {
         "version": 1,
         "domain": "media",
+        "module": "image-generation",
         "credential": "cookie_session",
         "scope": "media",
         "interaction": "business",
@@ -7419,6 +7471,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7456,6 +7509,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7502,6 +7556,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7529,6 +7584,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7559,6 +7615,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7593,6 +7650,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7626,6 +7684,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7663,6 +7722,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7700,6 +7760,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7735,6 +7796,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7773,6 +7835,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7805,6 +7868,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7843,6 +7907,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7887,6 +7952,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7920,6 +7986,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7946,6 +8013,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -7985,6 +8053,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -8006,6 +8075,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -8033,6 +8103,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -8068,6 +8139,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -8103,6 +8175,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "business",
@@ -8147,6 +8220,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "downloads",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "download",
           "interaction": "transfer",
@@ -8776,24 +8850,25 @@
         }
       }
     },
-    "/analytics/summary": {"get":{"operationId":"getAnalyticsSummary","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsSummary","relation":"shared_authority"}},"summary":"Read the views of the last 7 site days for a dashboard widget","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Days are calendar days in the site time zone (General settings), not UTC. Returns the views per day for today and the six days before, their total, the total of the seven days before, the listing views and entrances (direct plus referred views) of the seven days, the three most viewed articles and whether collection is on. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","responses":{"200":{"description":"Seven-day view summary","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSummary"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
-    "/analytics/overview": {"get":{"operationId":"getAnalyticsOverview","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsOverview","relation":"shared_authority"}},"summary":"Read the site statistics for a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Days are calendar days in the site time zone (General settings), not UTC. Totals for the range and for the period of the same length before it, every day of the range (zero-filled, with the 404 report's hits), and the top five articles, listings, referrer hosts (with their category) and search terms. Search terms with fewer than 3 searches in the range are only counted. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}}],"responses":{"200":{"description":"Statistics overview","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsOverview"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
-    "/analytics/articles": {"get":{"operationId":"listAnalyticsArticles","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"listAnalyticsArticles","relation":"shared_authority"}},"summary":"Rank content items by views in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). One row per content item (one locale), busiest first, described by its current publication or its latest revision; status is published, unpublished or deleted. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}},{"name":"locale","in":"query","description":"Only items in this canonical locale.","schema":{"type":"string"}}],"responses":{"200":{"description":"A page of article views","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsArticlePage"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
-    "/analytics/articles/{id}": {"get":{"operationId":"getAnalyticsArticle","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsArticle","relation":"shared_authority"}},"summary":"Read one article's daily views by language","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Returns the content item and its translations with their views, every day of the range with views per item (by_item follows items), and the views of the period before. A deleted item that still has statistics is returned alone. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}}],"responses":{"200":{"description":"One article's statistics","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsArticle"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
-    "/analytics/listings": {"get":{"operationId":"listAnalyticsListings","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"listAnalyticsListings","relation":"shared_authority"}},"summary":"Rank listing pages by views in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Views of the home page, archive, posts page, content type listings and term pages, busiest first. At most 500 listings are kept per host and day; the overflow counts only in listing_views. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}}],"responses":{"200":{"description":"A page of listings","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsListingPage"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
-    "/analytics/referrers": {"get":{"operationId":"listAnalyticsReferrers","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"listAnalyticsReferrers","relation":"shared_authority"}},"summary":"Rank referrer hosts by views in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Only the host name of a referring page is stored, without www. and port. Referrer counters cover article and listing views. Each host has a category (search, social or other); categories sums the range by search, social, direct and other, and entrances is direct plus referred views. Totals carry direct, internal and over-the-cap (other) views. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}}],"responses":{"200":{"description":"A page of referrer hosts","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsReferrerPage"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
-    "/analytics/searches": {"get":{"operationId":"listAnalyticsSearches","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"listAnalyticsSearches","relation":"shared_authority"}},"summary":"Rank site search terms in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Lists terms with at least 3 searches in the range (kept 90 days); the rest are counted in hidden_terms and hidden_searches. sort=empty orders by searches without results. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}},{"name":"sort","in":"query","schema":{"type":"string","enum":["empty"]}}],"responses":{"200":{"description":"A page of search terms","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSearchPage"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
-    "/analytics/not-found": {"get":{"operationId":"getAnalyticsNotFound","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsNotFound","relation":"shared_authority"}},"summary":"Read the 404 report's last 30 days for Analytics","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Daily hits and the top 100 missing paths of the existing 404 report for this host; enabled reports the stored 404 monitor setting (Analytics settings in the desk; on by default). Days are site days. can_redirect is true for operators. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","responses":{"200":{"description":"Missing page statistics","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsNotFound"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
-    "/analytics/export.csv": {"get":{"operationId":"exportAnalytics","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"transfer","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"exportAnalytics","relation":"shared_authority"}},"summary":"Download a statistics report as CSV","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Dates are site days. report=days: date, views, listing_views, entrances, views_from_other_sites, views_from_search_engines, views_from_social_networks, direct_views, internal_views, searches, searches_without_results, bot_requests_filtered, not_found. report=articles: date, content_id, locale, title, path, views. report=listings: date, listing, reference, locale, views. report=referrers: date, referrer_host, category, views. report=searches: locale, term, searches, searches_without_results (range totals, terms with at least 3 searches). One download at a time per instance (503 export-busy). Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. CSV is fully generated before headers, bounded to 100000 data rows and 16 MiB. MCP returns at most 100 ordered CSV-equivalent rows and 64 KiB of encoded cells per page, with a bounded deterministic continuation; it is not an immutable report snapshot.","parameters":[{"name":"report","in":"query","required":true,"schema":{"type":"string","enum":["days","articles","listings","referrers","searches"]}},{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}}],"responses":{"200":{"description":"UTF-8 CSV with a header row","headers":{"Content-Disposition":{"description":"Attachment with a CSV filename.","schema":{"type":"string"}}},"content":{"text/csv":{"schema":{"type":"string"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
-    "/consent/settings": {"get":{"operationId":"getConsentSettings","x-pressprout-operation":{"version":1,"domain":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getConsentSettings","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Read consent settings and policy","description":"Requires a site-wide operator grant. The template diagnostic samples the default article only.","responses":{"200":{"description":"Settings, current policy and template diagnostic","headers":{"ETag":{"description":"Current settings revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConsentSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}}},"put":{"operationId":"setConsentSettings","x-pressprout-operation":{"version":1,"domain":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"setConsentSettings","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Update consent settings","description":"Requires a site-wide operator grant and current If-Match revision. Material policy changes require a fresh visitor choice. The reserved ga4 declaration is managed through measurement settings.","parameters":[{"$ref":"#/components/parameters/sessionOrigin"},{"$ref":"#/components/parameters/ifMatch"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConsentEditableSettings"}}}},"responses":{"200":{"description":"Updated settings and policy","headers":{"ETag":{"description":"Current settings revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConsentSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
-    "/consent/policies": {"get":{"operationId":"getConsentPolicies","x-pressprout-operation":{"version":1,"domain":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getConsentPolicies","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Read retained consent policy snapshots","description":"Requires a site-wide operator grant. Returns at most 128 retained policy snapshots for this site.","responses":{"200":{"description":"Retained policy snapshots","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["policies"],"properties":{"policies":{"type":"array","maxItems":128,"items":{"$ref":"#/components/schemas/ConsentPolicy"}}}}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
-    "/consent/receipts": {"get":{"operationId":"getConsentReceipts","x-pressprout-operation":{"version":1,"domain":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getConsentReceipts","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Read recent consent choices","description":"Requires a site-wide operator grant. Returns at most 50 recent records, scoped to this site, without IP addresses, user agents or page URLs.","responses":{"200":{"description":"Recent consent records","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["receipts"],"properties":{"receipts":{"type":"array","maxItems":50,"items":{"$ref":"#/components/schemas/ConsentReceiptSummary"}}}}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/analytics/summary": {"get":{"operationId":"getAnalyticsSummary","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsSummary","relation":"shared_authority"}},"summary":"Read the views of the last 7 site days for a dashboard widget","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Days are calendar days in the site time zone (General settings), not UTC. Returns the views per day for today and the six days before, their total, the total of the seven days before, the listing views and entrances (direct plus referred views) of the seven days and the three most viewed articles. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","responses":{"200":{"description":"Seven-day view summary","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSummary"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
+    "/analytics/overview": {"get":{"operationId":"getAnalyticsOverview","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsOverview","relation":"shared_authority"}},"summary":"Read the site statistics for a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Days are calendar days in the site time zone (General settings), not UTC. Totals for the range and for the period of the same length before it, every day of the range (zero-filled, with the 404 report's hits), and the top five articles, listings, referrer hosts (with their category) and search terms. Search terms with fewer than 3 searches in the range are only counted. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}}],"responses":{"200":{"description":"Statistics overview","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsOverview"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
+    "/analytics/articles": {"get":{"operationId":"listAnalyticsArticles","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"listAnalyticsArticles","relation":"shared_authority"}},"summary":"Rank content items by views in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). One row per content item (one locale), busiest first, described by its current publication or its latest revision; status is published, unpublished or deleted. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}},{"name":"locale","in":"query","description":"Only items in this canonical locale.","schema":{"type":"string"}}],"responses":{"200":{"description":"A page of article views","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsArticlePage"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
+    "/analytics/articles/{id}": {"get":{"operationId":"getAnalyticsArticle","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsArticle","relation":"shared_authority"}},"summary":"Read one article's daily views by language","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Returns the content item and its translations with their views, every day of the range with views per item (by_item follows items), and the views of the period before. A deleted item that still has statistics is returned alone. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}}],"responses":{"200":{"description":"One article's statistics","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsArticle"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
+    "/analytics/listings": {"get":{"operationId":"listAnalyticsListings","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"listAnalyticsListings","relation":"shared_authority"}},"summary":"Rank listing pages by views in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Views of the home page, archive, posts page, content type listings and term pages, busiest first. At most 500 listings are kept per host and day; the overflow counts only in listing_views. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}}],"responses":{"200":{"description":"A page of listings","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsListingPage"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
+    "/analytics/referrers": {"get":{"operationId":"listAnalyticsReferrers","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"listAnalyticsReferrers","relation":"shared_authority"}},"summary":"Rank referrer hosts by views in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Only the host name of a referring page is stored, without www. and port. Referrer counters cover article and listing views. Each host has a category (search, social or other); categories sums the range by search, social, direct and other, and entrances is direct plus referred views. Totals carry direct, internal and over-the-cap (other) views. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}}],"responses":{"200":{"description":"A page of referrer hosts","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsReferrerPage"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
+    "/analytics/searches": {"get":{"operationId":"listAnalyticsSearches","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"listAnalyticsSearches","relation":"shared_authority"}},"summary":"Rank site search terms in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Lists terms with at least 3 searches in the range (kept 90 days); the rest are counted in hidden_terms and hidden_searches. sort=empty orders by searches without results. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}},{"name":"sort","in":"query","schema":{"type":"string","enum":["empty"]}}],"responses":{"200":{"description":"A page of search terms","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSearchPage"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
+    "/analytics/not-found": {"get":{"operationId":"getAnalyticsNotFound","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsNotFound","relation":"shared_authority"}},"summary":"Read the 404 report's last 30 days for Analytics","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Daily hits and the top 100 missing paths of the existing 404 report for this host; enabled reports the stored 404 monitor setting (Analytics settings in the desk; on by default). Days are site days. can_redirect is true for operators. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","responses":{"200":{"description":"Missing page statistics","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsNotFound"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
+    "/analytics/export.csv": {"get":{"operationId":"exportAnalytics","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"transfer","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"exportAnalytics","relation":"shared_authority"}},"summary":"Download a statistics report as CSV","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Dates are site days. report=days: date, views, listing_views, entrances, views_from_other_sites, views_from_search_engines, views_from_social_networks, direct_views, internal_views, searches, searches_without_results, bot_requests_filtered, not_found. report=articles: date, content_id, locale, title, path, views. report=listings: date, listing, reference, locale, views. report=referrers: date, referrer_host, category, views. report=searches: locale, term, searches, searches_without_results (range totals, terms with at least 3 searches). One download at a time per instance (503 export-busy). Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. CSV is fully generated before headers, bounded to 100000 data rows and 16 MiB. MCP returns at most 100 ordered CSV-equivalent rows and 64 KiB of encoded cells per page, with a bounded deterministic continuation; it is not an immutable report snapshot.","parameters":[{"name":"report","in":"query","required":true,"schema":{"type":"string","enum":["days","articles","listings","referrers","searches"]}},{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}}],"responses":{"200":{"description":"UTF-8 CSV with a header row","headers":{"Content-Disposition":{"description":"Attachment with a CSV filename.","schema":{"type":"string"}}},"content":{"text/csv":{"schema":{"type":"string"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
+    "/consent/settings": {"get":{"operationId":"getConsentSettings","x-pressprout-operation":{"version":1,"domain":"consent","module":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getConsentSettings","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Read consent settings and policy","description":"Requires a site-wide operator grant. The template diagnostic samples the default article only.","responses":{"200":{"description":"Settings, current policy and template diagnostic","headers":{"ETag":{"description":"Current settings revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConsentSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}}},"put":{"operationId":"setConsentSettings","x-pressprout-operation":{"version":1,"domain":"consent","module":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"setConsentSettings","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Update consent settings","description":"Requires a site-wide operator grant and current If-Match revision. Material policy changes require a fresh visitor choice. The reserved ga4 declaration is managed through measurement settings.","parameters":[{"$ref":"#/components/parameters/sessionOrigin"},{"$ref":"#/components/parameters/ifMatch"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConsentEditableSettings"}}}},"responses":{"200":{"description":"Updated settings and policy","headers":{"ETag":{"description":"Current settings revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConsentSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/consent/policies": {"get":{"operationId":"getConsentPolicies","x-pressprout-operation":{"version":1,"domain":"consent","module":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getConsentPolicies","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Read retained consent policy snapshots","description":"Requires a site-wide operator grant. Returns at most 128 retained policy snapshots for this site.","responses":{"200":{"description":"Retained policy snapshots","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["policies"],"properties":{"policies":{"type":"array","maxItems":128,"items":{"$ref":"#/components/schemas/ConsentPolicy"}}}}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/consent/receipts": {"get":{"operationId":"getConsentReceipts","x-pressprout-operation":{"version":1,"domain":"consent","module":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getConsentReceipts","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Read recent consent choices","description":"Requires a site-wide operator grant. Returns at most 50 recent records, scoped to this site, without IP addresses, user agents or page URLs.","responses":{"200":{"description":"Recent consent records","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["receipts"],"properties":{"receipts":{"type":"array","maxItems":50,"items":{"$ref":"#/components/schemas/ConsentReceiptSummary"}}}}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
     "/measurement/settings": {
       "get": {
         "operationId": "getMeasurementSettings",
         "x-pressprout-operation": {
           "version": 1,
           "domain": "measurement",
+          "module": "consent",
           "credential": "cookie_or_personal_key",
           "scope": "site",
           "interaction": "business",
@@ -8854,6 +8929,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "measurement",
+          "module": "consent",
           "credential": "cookie_or_personal_key",
           "scope": "site",
           "interaction": "business",
@@ -8947,13 +9023,14 @@
         ]
       }
     },
-    "/analytics/settings": {"get":{"operationId":"getAnalyticsSettings","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsSettings","relation":"shared_authority"}},"summary":"Read whether the public server collects statistics","description":"Requires a site-wide operator grant. Collection and the 404 monitor are on by default (version 0). The ETag carries the version. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. Settings read and write each require the corresponding explicit permission and a live site operator owner.","responses":{"200":{"description":"Collection setting","headers":{"ETag":{"description":"The setting version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]},"put":{"parameters":[{"$ref":"#/components/parameters/sessionOrigin"}],"operationId":"setAnalyticsSettings","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"setAnalyticsSettings","relation":"shared_authority"}},"summary":"Turn statistics collection and the 404 monitor on or off","description":"Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). Serving processes apply the change within 15 seconds; turning collection off keeps the counted statistics; the 404 monitor is a separate setting. A stale version returns 409 with the current ETag. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. Settings read and write each require the corresponding explicit permission and a live site operator owner.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["enabled","not_found_monitor"],"additionalProperties":false,"properties":{"enabled":{"type":"boolean"},"not_found_monitor":{"type":"boolean","description":"Count requests for missing pages."}}}}}},"responses":{"200":{"description":"Saved setting","headers":{"ETag":{"description":"The new version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
+    "/analytics/settings": {"get":{"operationId":"getAnalyticsSettings","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsSettings","relation":"shared_authority"}},"summary":"Read whether the public server runs the 404 monitor","description":"Requires a site-wide operator grant. Statistics are collected while the analytics module is on; the 404 monitor is on by default (version 0). The ETag carries the version. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. Settings read and write each require the corresponding explicit permission and a live site operator owner.","responses":{"200":{"description":"Collection setting","headers":{"ETag":{"description":"The setting version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]},"put":{"parameters":[{"$ref":"#/components/parameters/sessionOrigin"}],"operationId":"setAnalyticsSettings","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"setAnalyticsSettings","relation":"shared_authority"}},"summary":"Turn the 404 monitor on or off","description":"Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). Serving processes apply the change within 15 seconds. Statistics collection follows the analytics module (PUT /site/modules/analytics). A stale version returns 409 with the current ETag. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. Settings read and write each require the corresponding explicit permission and a live site operator owner.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["not_found_monitor"],"additionalProperties":false,"properties":{"not_found_monitor":{"type":"boolean","description":"Count requests for missing pages."}}}}}},"responses":{"200":{"description":"Saved setting","headers":{"ETag":{"description":"The new version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
     "/reports/not-found": {
       "get": {
         "operationId": "listNotFoundReport",
         "x-pressprout-operation": {
           "version": 1,
           "domain": "diagnostics",
+          "module": "analytics",
           "credential": "cookie_session",
           "scope": "site",
           "interaction": "business",
@@ -8992,6 +9069,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "diagnostics",
+          "module": "analytics",
           "credential": "cookie_session",
           "scope": "site",
           "interaction": "transfer",
@@ -9248,6 +9326,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "settings",
+          "module": "discussion",
           "credential": "cookie_or_personal_key",
           "scope": "site",
           "interaction": "business",
@@ -9308,6 +9387,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "settings",
+          "module": "discussion",
           "credential": "cookie_or_personal_key",
           "scope": "site",
           "interaction": "business",
@@ -9724,6 +9804,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "security",
+          "module": "aegrail-gate",
           "credential": "cookie_session",
           "scope": "security_app",
           "interaction": "embedded_application",
@@ -9761,6 +9842,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "security",
+          "module": "aegrail-gate",
           "credential": "cookie_session",
           "scope": "security_app",
           "interaction": "embedded_application",
@@ -10132,6 +10214,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "imports",
+          "module": "import",
           "credential": "cookie_session",
           "scope": "site",
           "interaction": "business",
@@ -10184,6 +10267,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "imports",
+          "module": "import",
           "credential": "cookie_session",
           "scope": "site",
           "interaction": "business",
@@ -10647,6 +10731,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "imports",
+          "module": "import",
           "credential": "cookie_session",
           "scope": "site",
           "interaction": "business",
@@ -10679,6 +10764,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "imports",
+          "module": "import",
           "credential": "cookie_session",
           "scope": "site",
           "interaction": "business",
@@ -10723,6 +10809,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "imports",
+          "module": "import",
           "credential": "cookie_session",
           "scope": "site",
           "interaction": "business",
@@ -10754,6 +10841,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "imports",
+          "module": "import",
           "credential": "cookie_session",
           "scope": "site",
           "interaction": "business",
@@ -12355,7 +12443,7 @@
       "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
       "get": {
         "operationId": "streamEditingPresence",
-        "x-pressprout-operation": {"version":1,"domain":"content","credential":"cookie_session","scope":"article","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "x-pressprout-operation": {"version":1,"domain":"content","module":"collaboration","credential":"cookie_session","scope":"article","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
         "summary": "Stream who is editing an article and each saved revision",
         "description": "Server-sent events for one article, for a Desk session that can read its drafts. `presence` carries the complete list of editor tabs, integration keys and agents present, the places they hold and whether the site enforces exclusive editing; `saved` a new draft revision with its version and actor; `changed` a new version without a new draft revision (publication, redirects); `closed` that the session, its grant, the language or the article no longer allows the stream. Presence never carries field values: a place is `title`, `slug`, `article`, `block:<block ID>` or `value:<field occurrence ID>`. The server reads presence by polling, checks the session again at least every 10 seconds before releasing a change, sends a comment every 15 seconds and ends the stream after 20 minutes; browsers reconnect.",
         "responses": {
@@ -12368,7 +12456,7 @@
       "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
       "post": {
         "operationId": "joinEditingPresence",
-        "x-pressprout-operation": {"version":1,"domain":"content","credential":"cookie_session","scope":"article","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "x-pressprout-operation": {"version":1,"domain":"content","module":"collaboration","credential":"cookie_session","scope":"article","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
         "summary": "Join an article's editing presence",
         "description": "Adds this Desk tab for an account that can read the article's drafts. The presence belongs to the session that joined. Renew it every `heartbeat_seconds`; it ends after `lease_seconds` without a heartbeat. A session keeps at most eight tabs per article.",
         "parameters": [{"$ref":"#/components/parameters/origin"}],
@@ -12384,7 +12472,7 @@
         {"name":"presence","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
       "put": {
         "operationId": "renewEditingPresence",
-        "x-pressprout-operation": {"version":1,"domain":"content","credential":"cookie_session","scope":"article","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "x-pressprout-operation": {"version":1,"domain":"content","module":"collaboration","credential":"cookie_session","scope":"article","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
         "summary": "Renew this tab's presence and say where it is",
         "description": "`focus` is the place the editor is in, or null. An ended or foreign presence returns 404 `presence-expired`; join again.",
         "parameters": [{"$ref":"#/components/parameters/origin"}],
@@ -12396,7 +12484,7 @@
       },
       "delete": {
         "operationId": "leaveEditingPresence",
-        "x-pressprout-operation": {"version":1,"domain":"content","credential":"cookie_session","scope":"article","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "x-pressprout-operation": {"version":1,"domain":"content","module":"collaboration","credential":"cookie_session","scope":"article","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
         "summary": "Leave an article's editing presence",
         "description": "Removes this tab's presence and releases the places it held. Leaving twice changes nothing.",
         "parameters": [{"$ref":"#/components/parameters/origin"}],
@@ -12412,7 +12500,7 @@
         {"name":"path","in":"path","required":true,"schema":{"$ref":"#/components/schemas/EditingPath"}}],
       "put": {
         "operationId": "takeEditingLock",
-        "x-pressprout-operation": {"version":1,"domain":"content","credential":"cookie_session","scope":"article","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "x-pressprout-operation": {"version":1,"domain":"content","module":"collaboration","credential":"cookie_session","scope":"article","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
         "summary": "Hold or renew a place in the article",
         "description": "Needs the content or SEO capability in the article's language. The hold lasts `lock_seconds` after each renewal; the Desk renews it while the editor types. A tab holds one place besides `article`: taking another releases the previous one. A place another live tab holds returns 409 `lock-held` with the holder, unless `take_over` is true; the previous holder then sees `taken_from` in the stream. Soft holds are advisory. When the site enforces exclusive editing, a live `article` hold makes the server refuse new draft revisions by other accounts with 423 `editing-locked`.",
         "parameters": [{"$ref":"#/components/parameters/origin"}],
@@ -12428,7 +12516,7 @@
       },
       "delete": {
         "operationId": "releaseEditingLock",
-        "x-pressprout-operation": {"version":1,"domain":"content","credential":"cookie_session","scope":"article","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "x-pressprout-operation": {"version":1,"domain":"content","module":"collaboration","credential":"cookie_session","scope":"article","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
         "summary": "Release a place this tab holds",
         "description": "Releasing a place the tab does not hold changes nothing.",
         "parameters": [{"$ref":"#/components/parameters/origin"}],
@@ -12438,10 +12526,37 @@
         }
       }
     },
+    "/site/modules": {
+      "get": {
+        "operationId": "listSiteModules",
+        "x-pressprout-operation": {"version":1,"domain":"settings","credential":"cookie_session","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "summary": "List the site's modules and whether each is on",
+        "description": "Needs the settings capability for the whole site. Lists every built-in module with its dependencies, its default for a new site, the role capability it owns, the serve settings it needs, whether it is on and whether this process has those settings (`configured`), then the compiled modules of this binary with their installed state. A built-in module that is on but not configured reports \"on, needs server configuration\" on the desk. While a module is off its desk API, public routes, `/mcp` and integration-key calls answer 404 `module_disabled`, its operations leave agent tool lists and key scopes, its commands refuse and its jobs skip; its data stays.",
+        "responses": {
+          "200": {"description":"Modules","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SiteModules"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/site/modules/{id}": {
+      "put": {
+        "operationId": "setSiteModule",
+        "x-pressprout-operation": {"version":1,"domain":"settings","credential":"cookie_session","scope":"site","interaction":"business","effects":["state_write"],"preconditions":["admin_origin"],"replay":"no_general_guarantee","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "summary": "Turn a built-in module on or off",
+        "description": "Needs the settings capability for the whole site. Turning a module on needs its dependencies on; turning it off needs the modules that depend on it off and an active theme that does not require it (`module:<id>` in theme.json). Both refusals answer 409 `module-required`. Turning the agents module off ends every live agent connection. Data stays either way. Compiled modules change with the `module enable` and `module disable` commands.",
+        "parameters": [{"$ref":"#/components/parameters/origin"},
+          {"name":"id","in":"path","required":true,"schema":{"type":"string"},"description":"Built-in module ID, such as forms"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["on"],"additionalProperties":false,"properties":{"on":{"type":"boolean"}}}}}},
+        "responses": {
+          "200": {"description":"Modules after the change","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SiteModules"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/site/editing": {
       "get": {
         "operationId": "getEditingSettings",
-        "x-pressprout-operation": {"version":1,"domain":"settings","credential":"cookie_session","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "x-pressprout-operation": {"version":1,"domain":"settings","module":"collaboration","credential":"cookie_session","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
         "summary": "Read whether the site enforces exclusive editing",
         "description": "Any account that can read drafts or change settings may read it. Version 0 is the default (off) before the first save.",
         "responses": {
@@ -12451,7 +12566,7 @@
       },
       "put": {
         "operationId": "setEditingSettings",
-        "x-pressprout-operation": {"version":1,"domain":"settings","credential":"cookie_session","scope":"site","interaction":"business","effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+        "x-pressprout-operation": {"version":1,"domain":"settings","module":"collaboration","credential":"cookie_session","scope":"site","interaction":"business","effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
         "summary": "Turn exclusive editing on or off",
         "description": "Needs the settings capability. While exclusive editing is on, the first Desk editor of an article holds it; the server refuses new draft revisions by other accounts (Desk, REST, integration keys, MCP, restores) with 423 `editing-locked` until that editor leaves or someone takes over. The holder's own sessions, keys and agents can still save. A stale If-Match returns 412 with the current ETag.",
         "parameters": [{"$ref":"#/components/parameters/origin"},
@@ -12527,6 +12642,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "connections",
+          "module": "sso",
           "credential": "cookie_session",
           "scope": "self",
           "interaction": "self_account",
@@ -12554,6 +12670,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "connections",
+          "module": "sso",
           "credential": "cookie_session",
           "scope": "self",
           "interaction": "human_proof",
@@ -12589,6 +12706,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "connections",
+          "module": "sso",
           "credential": "cookie_session",
           "scope": "self",
           "interaction": "human_proof",
@@ -15116,7 +15234,7 @@
 "/session/integration-keys/operations": {
   "get": {
     "operationId":"listPersonalIntegrationKeyOperations",
-    "x-pressprout-operation":{"version":1,"domain":"identity","credential":"cookie_session","scope":"self","interaction":"self_account","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
+    "x-pressprout-operation":{"version":1,"domain":"identity","module":"api-keys","credential":"cookie_session","scope":"self","interaction":"self_account","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},
     "summary":"List implemented key operations and exact permission presets",
     "description":"Session-only, live-owner eligibility and informational preset lists. Maximum1024 implemented operation IDs; permission labels do not authorize requests.",
     "responses":{"200":{"description":"Implemented operations, semantic versions, supported scope kinds, current owner eligibility and exact presets","content":{"application/json":{"schema":{"type":"object","required":["operations","presets"],"properties":{"operations":{"type":"array","maxItems":1024,"items":{"type":"object","required":["id","semantic_version","domain","effect","scope_kind","eligible"],"properties":{"id":{"type":"string","maxLength":128},"semantic_version":{"type":"integer","minimum":1},"domain":{"type":"string"},"effect":{"enum":["read","write","transfer"]},"scope_kind":{"enum":["article","site","editorial"]},"eligible":{"type":"boolean"},"reason":{"type":"string"}}}},"presets":{"type":"array","maxItems":1024,"items":{"type":"object","required":["id","operations"],"properties":{"id":{"type":"string"},"operations":{"type":"array","maxItems":1024,"items":{"type":"string","maxLength":128}}}}}}}}}},"default":{"$ref":"#/components/responses/Problem"}}
@@ -15128,6 +15246,7 @@
     "x-pressprout-operation": {
       "version": 1,
       "domain": "identity",
+      "module": "api-keys",
       "credential": "cookie_session",
       "scope": "self",
       "interaction": "self_account",
@@ -15184,6 +15303,7 @@
     "x-pressprout-operation": {
       "version": 1,
       "domain": "identity",
+      "module": "api-keys",
       "credential": "cookie_session",
       "scope": "self",
       "interaction": "self_account",
@@ -15247,6 +15367,7 @@
     "x-pressprout-operation": {
       "version": 1,
       "domain": "identity",
+      "module": "api-keys",
       "credential": "cookie_session",
       "scope": "self",
       "interaction": "self_account",
@@ -15317,6 +15438,7 @@
     "x-pressprout-operation": {
       "version": 1,
       "domain": "identity",
+      "module": "api-keys",
       "credential": "cookie_session",
       "scope": "self",
       "interaction": "self_account",
@@ -15389,6 +15511,7 @@
     "x-pressprout-operation": {
       "version": 1,
       "domain": "identity",
+      "module": "api-keys",
       "credential": "cookie_session",
       "scope": "self",
       "interaction": "self_account",
@@ -15449,6 +15572,7 @@
     "x-pressprout-operation": {
       "version": 1,
       "domain": "users",
+      "module": "api-keys",
       "credential": "cookie_session",
       "scope": "user",
       "interaction": "business",
@@ -15516,6 +15640,7 @@
     "x-pressprout-operation": {
       "version": 1,
       "domain": "users",
+      "module": "api-keys",
       "credential": "cookie_session",
       "scope": "user",
       "interaction": "business",
@@ -16345,7 +16470,7 @@
       "RemoteMCPPending": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["can_share_legacy", "can_full_read", "can_save", "can_history", "account", "review_context", "pending_id", "client_name", "client_id", "redirect_uri", "resource", "requested_scopes", "expires_at"], "properties": {"can_share_legacy": {"type": "boolean"}, "can_full_read": {"type": "boolean"}, "can_save": {"type": "boolean"}, "can_history": {"type": "boolean"}, "account": {"type": "string"}, "review_context": {"type": "string"}, "pending_id": {"type": "string", "format": "uuid"}, "client_name": {"type": "string"}, "client_id": {"type": "string"}, "redirect_uri": {"type": "string", "format": "uri"}, "resource": {"type": "string", "format": "uri"}, "requested_scopes": {"type": "array", "uniqueItems": true, "items": {"type": "string", "enum": ["article:text", "article:seo", "article:media", "article:full-read", "article:save", "article:history"]}}, "expires_at": {"type": "string", "format": "date-time"}}}, {"type": "object", "additionalProperties": false, "required": ["kind", "account", "review_context", "pending_id", "client_name", "client_id", "metadata_document", "native", "redirect_uri", "redirect_host", "resource", "requested_scopes", "eligible_scopes", "locale", "can_connect", "connections_enabled", "lifetime_hours", "expires_at"], "properties": {"account": {"type": "string"}, "review_context": {"type": "string"}, "pending_id": {"type": "string", "format": "uuid"}, "client_name": {"type": "string"}, "client_id": {"type": "string", "maxLength": 1024, "description": "A configured client ID or a client ID metadata document URL."}, "redirect_uri": {"type": "string", "format": "uri"}, "resource": {"type": "string", "format": "uri"}, "expires_at": {"type": "string", "format": "date-time"}, "kind": {"const": "agent"}, "metadata_document": {"type": "boolean"}, "native": {"type": "boolean", "description": "The agent receives the result on a loopback address."}, "redirect_host": {"type": "string"}, "requested_scopes": {"type": "array", "minItems": 1, "maxItems": 13, "uniqueItems": true, "items": {"type": "string", "enum": ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"]}}, "eligible_scopes": {"type": "array", "maxItems": 13, "uniqueItems": true, "items": {"type": "string", "enum": ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"]}, "description": "Scopes the account's current role can give; empty without the agents capability."}, "locale": {"type": "string"}, "can_connect": {"type": "boolean"}, "connections_enabled": {"type": "boolean"}, "lifetime_hours": {"type": "integer", "const": 8}}}]},
       "AgentConnection": {"type": "object", "additionalProperties": false, "required": ["id", "actor_id", "client_id", "client_name", "redirect_uri", "scopes", "direct_publication", "status", "approved_at", "expires_at"], "properties": {"id": {"type": "string", "format": "uuid"}, "actor_id": {"type": "string", "format": "uuid"}, "account": {"type": "string", "description": "Only in the site-wide list."}, "client_id": {"type": "string", "maxLength": 1024}, "client_name": {"type": "string", "maxLength": 128}, "redirect_uri": {"type": "string", "format": "uri"}, "scopes": {"type": "array", "maxItems": 13, "uniqueItems": true, "items": {"type": "string", "enum": ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"]}}, "direct_publication": {"type": "boolean"}, "status": {"enum": ["active", "pending", "expired", "revoked"]}, "approved_at": {"type": "string", "format": "date-time"}, "expires_at": {"type": "string", "format": "date-time"}, "last_used_at": {"type": "string", "format": "date-time"}, "revoked_at": {"type": "string", "format": "date-time"}, "revoked_reason": {"enum": ["user", "operator", "sign_out", "refresh_reused", "restore"]}}},
       "AgentRequest": {"type": "object", "additionalProperties": false, "required": ["id", "connection_id", "actor_id", "account", "client_name", "operation", "content_id", "locale", "arguments", "status", "created_at", "expires_at", "can_decide"], "properties": {"id": {"type": "string", "format": "uuid"}, "connection_id": {"type": "string", "format": "uuid"}, "actor_id": {"type": "string", "format": "uuid"}, "account": {"type": "string"}, "client_name": {"type": "string"}, "operation": {"enum": ["publish", "unpublish", "schedule", "cancelSchedule", "trashArticle"]}, "content_id": {"type": "string", "format": "uuid"}, "locale": {"type": "string"}, "title": {"type": "string"}, "arguments": {"type": "object", "description": "The exact MCP tool arguments; approval runs them unchanged."}, "status": {"enum": ["pending", "approved", "rejected", "failed", "expired"]}, "created_at": {"type": "string", "format": "date-time"}, "expires_at": {"type": "string", "format": "date-time"}, "decided_at": {"type": "string", "format": "date-time"}, "decided_by": {"type": "string"}, "outcome": {"type": "string", "maxLength": 512}, "can_decide": {"type": "boolean"}}},
-      "AgentSettings": {"type": "object", "additionalProperties": false, "required": ["connections_enabled", "any_client", "client_domains", "version"], "properties": {"connections_enabled": {"type": "boolean"}, "any_client": {"type": "boolean"}, "client_domains": {"type": "array", "maxItems": 32, "uniqueItems": true, "items": {"type": "string", "maxLength": 253}}, "version": {"type": "integer", "minimum": 0}}},
+      "AgentSettings": {"type": "object", "additionalProperties": false, "required": ["any_client", "client_domains", "version"], "properties": {"any_client": {"type": "boolean"}, "client_domains": {"type": "array", "maxItems": 32, "uniqueItems": true, "items": {"type": "string", "maxLength": 253}}, "version": {"type": "integer", "minimum": 0}}},
       "RemoteMCPConnection": {"type": "object", "additionalProperties": false, "required": ["id", "content_id", "client_id", "scope", "approved_at", "expires_at", "revoked"], "properties": {"id": {"type": "string", "format": "uuid"}, "content_id": {"type": "string", "format": "uuid"}, "client_id": {"type": "string"}, "approved_at": {"type": "string", "format": "date-time"}, "expires_at": {"type": "string", "format": "date-time"}, "revoked": {"type": "boolean"}, "scope": {"type": "object", "additionalProperties": false, "required": ["share_text", "share_seo", "share_media", "share_artwork"], "properties": {"share_text": {"type": "boolean"}, "share_seo": {"type": "boolean"}, "share_media": {"type": "boolean"}, "share_artwork": {"type": "boolean", "const": false}, "share_full_read": {"type": "boolean", "default": false}, "share_save": {"type": "boolean", "default": false}, "share_history": {"type": "boolean", "default": false}}}}},
       "ExternalEditorialScope": {
         "type":"object","required":["share_text","share_seo","share_media"],
@@ -17977,6 +18102,8 @@
         }
       },
       "EditingPath": {"type":"string","maxLength":80,"pattern":"^(?:title|slug|article|block:[A-Za-z0-9_-]{1,64}|value:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$","description":"A place in a draft, never its value: the title, the slug, the whole article (exclusive editing), a native block by its ID or a custom field occurrence by its ID."},
+      "SiteModules": {"type":"object","required":["modules","compiled"],"properties":{"modules":{"type":"array","items":{"$ref":"#/components/schemas/SiteModule"}},"compiled":{"type":"array","items":{"type":"object","required":["id","kind","enabled"],"properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["compiled","host"]},"version":{"type":"string"},"enabled":{"type":"boolean"}}}}}},
+      "SiteModule": {"type":"object","required":["id","title","description","dependencies","default","server_config","on","configured"],"properties":{"id":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"dependencies":{"type":"array","items":{"type":"string"}},"default":{"type":"boolean"},"capability":{"type":"string"},"server_config":{"type":"array","items":{"type":"string"}},"on":{"type":"boolean"},"configured":{"type":"boolean"}}},
       "EditingSettings": {"type":"object","required":["version","exclusive_editing"],"properties":{"version":{"type":"integer","minimum":0},"exclusive_editing":{"type":"boolean"}}},
       "EditorPreferencesStatus": {
         "type": "object",
@@ -18888,8 +19015,8 @@
       },
       "AnalyticsTotals": {"type":"object","properties":{"views":{"type":"integer","minimum":0},"listing_views":{"type":"integer","minimum":0,"description":"Views of home, archive, posts, type and term pages."},"search_views":{"type":"integer","minimum":0,"description":"Referred views from search engines."},"social_views":{"type":"integer","minimum":0,"description":"Referred views from social networks."},"referred_views":{"type":"integer","minimum":0},"direct_views":{"type":"integer","minimum":0},"internal_views":{"type":"integer","minimum":0},"other_referrer_views":{"type":"integer","minimum":0},"searches":{"type":"integer","minimum":0},"empty_searches":{"type":"integer","minimum":0},"other_searches":{"type":"integer","minimum":0},"bot_requests":{"type":"integer","minimum":0}}},
       "AnalyticsArticleViews": {"type":"object","required":["content_id","locale","title","status","views"],"properties":{"content_id":{"type":"string","format":"uuid"},"locale":{"type":"string"},"title":{"type":"string"},"path":{"type":"string"},"status":{"type":"string","enum":["published","unpublished","deleted"]},"type_label":{"type":"string"},"views":{"type":"integer","minimum":0}}},
-      "AnalyticsSummary": {"type":"object","properties":{"enabled":{"type":"boolean"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0},"previous_views":{"type":"integer","minimum":0},"listing_views":{"type":"integer","minimum":0},"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"days":{"type":"array","items":{"type":"object","properties":{"date":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0}}}},"top_articles":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}}}},
-      "AnalyticsOverview": {"type":"object","properties":{"enabled":{"type":"boolean"},"not_found_monitor":{"type":"boolean"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"previous_from":{"type":"string","format":"date"},"previous_to":{"type":"string","format":"date"},"totals":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"not_found":{"type":"integer","minimum":0}}}]},"previous":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"not_found":{"type":"integer","minimum":0}}}]},"days":{"type":"array","items":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"date":{"type":"string","format":"date"},"entrances":{"type":"integer","minimum":0},"not_found":{"type":"integer","minimum":0}}}]}},"top_articles":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}},"top_listings":{"type":"array","maxItems":5,"items":{"$ref":"#/components/schemas/AnalyticsListing"}},"top_referrers":{"type":"array","items":{"type":"object","properties":{"host":{"type":"string"},"category":{"type":"string","enum":["search","social","other"]},"views":{"type":"integer","minimum":0}}}},"top_searches":{"type":"array","items":{"type":"object","properties":{"locale":{"type":"string"},"term":{"type":"string"},"searches":{"type":"integer","minimum":0},"empty":{"type":"integer","minimum":0}}}},"hidden_terms":{"type":"integer","minimum":0},"hidden_searches":{"type":"integer","minimum":0},"retention":{"type":"object","properties":{"days":{"type":"integer","minimum":0},"search_days":{"type":"integer","minimum":0},"not_found_days":{"type":"integer","minimum":0},"term_threshold":{"type":"integer","minimum":0}}}}},
+      "AnalyticsSummary": {"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0},"previous_views":{"type":"integer","minimum":0},"listing_views":{"type":"integer","minimum":0},"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"days":{"type":"array","items":{"type":"object","properties":{"date":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0}}}},"top_articles":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}}}},
+      "AnalyticsOverview": {"type":"object","properties":{"not_found_monitor":{"type":"boolean"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"previous_from":{"type":"string","format":"date"},"previous_to":{"type":"string","format":"date"},"totals":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"not_found":{"type":"integer","minimum":0}}}]},"previous":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"not_found":{"type":"integer","minimum":0}}}]},"days":{"type":"array","items":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"date":{"type":"string","format":"date"},"entrances":{"type":"integer","minimum":0},"not_found":{"type":"integer","minimum":0}}}]}},"top_articles":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}},"top_listings":{"type":"array","maxItems":5,"items":{"$ref":"#/components/schemas/AnalyticsListing"}},"top_referrers":{"type":"array","items":{"type":"object","properties":{"host":{"type":"string"},"category":{"type":"string","enum":["search","social","other"]},"views":{"type":"integer","minimum":0}}}},"top_searches":{"type":"array","items":{"type":"object","properties":{"locale":{"type":"string"},"term":{"type":"string"},"searches":{"type":"integer","minimum":0},"empty":{"type":"integer","minimum":0}}}},"hidden_terms":{"type":"integer","minimum":0},"hidden_searches":{"type":"integer","minimum":0},"retention":{"type":"object","properties":{"days":{"type":"integer","minimum":0},"search_days":{"type":"integer","minimum":0},"not_found_days":{"type":"integer","minimum":0},"term_threshold":{"type":"integer","minimum":0}}}}},
       "AnalyticsListing": {"type":"object","required":["kind","ref","locale","views"],"properties":{"kind":{"type":"string","enum":["home","archive","posts","type","term"]},"ref":{"type":"string","description":"Empty for home and archive; the posts page UUID; namespace/key for a type; the term UUID."},"locale":{"type":"string"},"views":{"type":"integer","minimum":0},"title":{"type":"string"},"group":{"type":"string","enum":["category","tag"],"description":"The term kind, for term listings."}}},
       "AnalyticsListingPage": {"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"listing_views":{"type":"integer","minimum":0},"items":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsListing"}}}},
       "AnalyticsArticlePage": {"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"items":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}}}},
@@ -18906,12 +19033,12 @@
       "ConsentRegionSelection": {"type":"object","additionalProperties":false,"required":["source","profile_id","applicable_profiles","rules_version","selection_id"],"properties":{"country":{"type":"string","pattern":"^[A-Z]{2}$"},"subdivision":{"type":"string","pattern":"^[A-Z]{2}-[A-Z0-9]{1,3}$"},"source":{"type":"string","maxLength":32},"profile_id":{"type":"string","maxLength":64},"applicable_profiles":{"type":"array","items":{"type":"string","maxLength":64}},"rules_version":{"type":"string"},"selection_id":{"type":"string","pattern":"^[a-f0-9]{64}$"},"resolution_version":{"type":"string","maxLength":128}}},
       "ConsentService": {"type":"object","additionalProperties":false,"required":["id","name","description","provider","category","kind","policy_url","storage"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9_-]{0,62}$"},"name":{"type":"string","maxLength":120},"description":{"type":"string","maxLength":4000},"provider":{"type":"string","maxLength":200},"category":{"type":"string","enum":["necessary","preferences","analytics","marketing"]},"kind":{"type":"string","enum":["ga4","iframe","script","custom","gtm","google_ads","clarity","uet","meta_pixel","tiktok_pixel","linkedin_insight","youtube","google_maps"],"description":"Generic loaders, or a built-in vendor adapter. GA4 (ga4) is reserved for measurement settings. Each tagged vendor kind can appear once."},"destination":{"type":"string","maxLength":2048},"measurement_id":{"type":"string","maxLength":34},"tag_id":{"type":"string","maxLength":40,"description":"The vendor identifier for gtm (GTM-…), google_ads (AW-…), clarity, uet, meta_pixel, tiktok_pixel and linkedin_insight; absent for other kinds."},"policy_url":{"type":"string","maxLength":2048},"storage":{"type":"array","maxItems":32,"items":{"$ref":"#/components/schemas/ConsentStorageDeclaration"}},"processing":{"$ref":"#/components/schemas/ConsentProcessing"}}},
       "ConsentVendorSettings": {"type":"object","additionalProperties":false,"required":["mode"],"description":"Options of the built-in vendor adapters. Absent means basic mode: no vendor tag loads before the visitor's choice. Advanced mode loads GA4, Google Ads, GTM, Clarity and UET before a choice with denied signals.","properties":{"mode":{"type":"string","enum":["basic","advanced"]},"google":{"type":"object","additionalProperties":false,"properties":{"ga4_delivery":{"type":"string","enum":["direct","gtm"],"description":"Required when GA4 measurement and a gtm service are both on: direct loads gtag.js, gtm leaves GA4 to the container (which must be in the analytics category)."},"wait_for_update_ms":{"type":"integer","minimum":0,"maximum":10000},"ads_data_redaction":{"type":"boolean"},"url_passthrough":{"type":"boolean"},"region_defaults":{"type":"array","maxItems":20,"description":"Advanced mode only. Consent Mode types granted by default in ISO 3166-2 regions; leaving it empty keeps opt-in everywhere.","items":{"type":"object","additionalProperties":false,"required":["regions","granted"],"properties":{"regions":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","pattern":"^[A-Z]{2}(?:-[A-Z0-9]{1,3})?$"}},"granted":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","enum":["ad_storage","ad_user_data","ad_personalization","analytics_storage","functionality_storage","personalization_storage"]}}}}}}}}},
-      "ConsentEditableSettings": {"type":"object","additionalProperties":false,"required":["enabled","notices","choice_ttl_days","receipt_retention_days","services"],"properties":{"enabled":{"type":"boolean"},"notices":{"type":"object","minProperties":1,"maxProperties":20,"additionalProperties":{"$ref":"#/components/schemas/ConsentNotice"}},"choice_ttl_days":{"type":"integer","minimum":1,"maximum":730},"receipt_retention_days":{"type":"integer","minimum":1,"maximum":3650},"services":{"type":"array","maxItems":64,"items":{"$ref":"#/components/schemas/ConsentService"},"description":"Site-owned declarations; the reserved ga4 service comes from measurement settings."},"regional":{"anyOf":[{"$ref":"#/components/schemas/ConsentRegionalPolicy"},{"type":"null"}],"description":"Required profiles are additive; region and privacy restrictions never turn optional services on without opt-in."},"vendors":{"anyOf":[{"$ref":"#/components/schemas/ConsentVendorSettings"},{"type":"null"}],"description":"Omit or send null for basic mode."}}},
+      "ConsentEditableSettings": {"type":"object","additionalProperties":false,"required":["notices","choice_ttl_days","receipt_retention_days","services"],"properties":{"notices":{"type":"object","minProperties":1,"maxProperties":20,"additionalProperties":{"$ref":"#/components/schemas/ConsentNotice"}},"choice_ttl_days":{"type":"integer","minimum":1,"maximum":730},"receipt_retention_days":{"type":"integer","minimum":1,"maximum":3650},"services":{"type":"array","maxItems":64,"items":{"$ref":"#/components/schemas/ConsentService"},"description":"Site-owned declarations; the reserved ga4 service comes from measurement settings."},"regional":{"anyOf":[{"$ref":"#/components/schemas/ConsentRegionalPolicy"},{"type":"null"}],"description":"Required profiles are additive; region and privacy restrictions never turn optional services on without opt-in."},"vendors":{"anyOf":[{"$ref":"#/components/schemas/ConsentVendorSettings"},{"type":"null"}],"description":"Omit or send null for basic mode."}}},
       "ConsentPolicy": {"type":"object","additionalProperties":false,"required":["schema_version","site","epoch","version","expires_after_days","retention_days","notices","services"],"properties":{"schema_version":{"type":"integer","enum":[1]},"site":{"type":"string","maxLength":63},"epoch":{"type":"string","maxLength":128},"version":{"type":"integer","minimum":1,"maximum":9007199254740991},"expires_after_days":{"type":"integer","minimum":1,"maximum":3650},"retention_days":{"type":"integer","minimum":1,"maximum":3650},"notices":{"type":"object","minProperties":1,"maxProperties":20,"additionalProperties":{"$ref":"#/components/schemas/ConsentNotice"}},"services":{"type":"array","maxItems":64,"items":{"$ref":"#/components/schemas/ConsentService"}},"regional":{"$ref":"#/components/schemas/ConsentRegionalPolicy"},"vendors":{"$ref":"#/components/schemas/ConsentVendorSettings"}}},
-      "ConsentSettings": {"type":"object","additionalProperties":false,"required":["enabled","notices","choice_ttl_days","receipt_retention_days","services","version","policy","default_article_slot","regional"],"properties":{"enabled":{"type":"boolean"},"notices":{"type":"object","minProperties":1,"maxProperties":20,"additionalProperties":{"$ref":"#/components/schemas/ConsentNotice"}},"choice_ttl_days":{"type":"integer","minimum":1,"maximum":730},"receipt_retention_days":{"type":"integer","minimum":1,"maximum":3650},"services":{"type":"array","maxItems":64,"items":{"$ref":"#/components/schemas/ConsentService"},"description":"Site-owned declarations; the reserved ga4 service comes from measurement settings."},"version":{"type":"integer","minimum":0},"policy":{"$ref":"#/components/schemas/ConsentPolicy"},"default_article_slot":{"type":"string","enum":["present","missing","unknown"]},"regional":{"anyOf":[{"$ref":"#/components/schemas/ConsentRegionalPolicy"},{"type":"null"}],"description":"Required profiles are additive; region and privacy restrictions never turn optional services on without opt-in."},"vendors":{"anyOf":[{"$ref":"#/components/schemas/ConsentVendorSettings"},{"type":"null"}],"description":"Omit or send null for basic mode."}}},
+      "ConsentSettings": {"type":"object","additionalProperties":false,"required":["notices","choice_ttl_days","receipt_retention_days","services","version","policy","default_article_slot","regional"],"properties":{"notices":{"type":"object","minProperties":1,"maxProperties":20,"additionalProperties":{"$ref":"#/components/schemas/ConsentNotice"}},"choice_ttl_days":{"type":"integer","minimum":1,"maximum":730},"receipt_retention_days":{"type":"integer","minimum":1,"maximum":3650},"services":{"type":"array","maxItems":64,"items":{"$ref":"#/components/schemas/ConsentService"},"description":"Site-owned declarations; the reserved ga4 service comes from measurement settings."},"version":{"type":"integer","minimum":0},"policy":{"$ref":"#/components/schemas/ConsentPolicy"},"default_article_slot":{"type":"string","enum":["present","missing","unknown"]},"regional":{"anyOf":[{"$ref":"#/components/schemas/ConsentRegionalPolicy"},{"type":"null"}],"description":"Required profiles are additive; region and privacy restrictions never turn optional services on without opt-in."},"vendors":{"anyOf":[{"$ref":"#/components/schemas/ConsentVendorSettings"},{"type":"null"}],"description":"Omit or send null for basic mode."}}},
       "ConsentReceiptSummary": {"type":"object","additionalProperties":false,"required":["receipt_id","event_id","policy_version","epoch","choices","locale","received_at","expires_at"],"properties":{"receipt_id":{"type":"string","maxLength":128},"event_id":{"type":"string","maxLength":128},"policy_version":{"type":"integer","minimum":1},"epoch":{"type":"string","maxLength":128},"choices":{"type":"object","additionalProperties":false,"required":["preferences","analytics","marketing"],"properties":{"preferences":{"type":"boolean"},"analytics":{"type":"boolean"},"marketing":{"type":"boolean"}}},"locale":{"type":"string","maxLength":64},"received_at":{"type":"string","format":"date-time"},"expires_at":{"type":"string","format":"date-time"},"region":{"$ref":"#/components/schemas/ConsentRegionSelection"},"privacy_signals":{"$ref":"#/components/schemas/ConsentPrivacySignals"},"restrictions":{"$ref":"#/components/schemas/ConsentProcessing"}}},
       "MeasurementSettings": {"type":"object","required":["enabled","measurement_id","version","default_article_slot"],"properties":{"enabled":{"type":"boolean"},"measurement_id":{"type":"string"},"version":{"type":"integer","minimum":0},"default_article_slot":{"type":"string","enum":["present","missing","unknown"],"description":"Diagnostic of the default article template only."}}},
-      "AnalyticsSettings": {"type":"object","required":["enabled","not_found_monitor","version"],"properties":{"enabled":{"type":"boolean"},"not_found_monitor":{"type":"boolean"},"version":{"type":"integer","minimum":0}}},
+      "AnalyticsSettings": {"type":"object","required":["not_found_monitor","version"],"properties":{"not_found_monitor":{"type":"boolean"},"version":{"type":"integer","minimum":0}}},
       "SearchSettings": {
         "type": "object", "additionalProperties": false, "required": ["version", "mode", "profile_id", "effective_mode", "reason", "indexes"],
         "properties": {
@@ -20083,7 +20210,7 @@
           },
           "capabilities": {"type":"array","uniqueItems":true,"description":"Capabilities this session can use: content, SEO, publishing, discussion and forms within the grant's language, and the other areas only on a grant without a language.","items":{"type":"string","enum":["content","seo","publish","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"]}},
           "remote_mcp": {"type":"boolean","description":"The explicitly activated remote MCP consent and connected-client screens are available."},
-          "site_sections": {"type":"boolean","description":"Site sections are turned on (serve --site-sections): the desk shows section settings and pages inherit section values."},
+          "modules": {"type":"array","uniqueItems":true,"items":{"type":"string"},"description":"The built-in modules that are on (Settings › Modules), sorted. The desk hides the screens, menu entries, article panels and role capabilities of the others."},
           "external_editorial": {
             "type": "boolean",
             "description": "The desk can offer an external editorial connection when this field is true."

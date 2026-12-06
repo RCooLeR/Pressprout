@@ -46,8 +46,10 @@ type Store struct {
 	referenceBlocks  atomic.Pointer[extension.Registry]
 	mailSearchKey    atomic.Pointer[MailSearchKey]
 	postmarkEventKey atomic.Pointer[PostmarkEventKey]
-	// siteSections turns site sections on (see SiteSectionsEnabled).
-	siteSections atomic.Bool
+	// modules is the last built-in module state read (see Modules).
+	modules atomic.Pointer[moduleSnapshot]
+	// themeModules reports the modules a theme release requires (see UseThemeModules).
+	themeModules atomic.Pointer[ThemeModules]
 }
 
 type Option func(*Store)

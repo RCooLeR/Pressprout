@@ -8,6 +8,7 @@ import (
 	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/machineops"
 	"regexp"
 	"slices"
@@ -57,8 +58,11 @@ type MCPRelation struct {
 // Metadata describes verified current mechanisms, not requirements that a new
 // adapter can satisfy by trusting this object. Existing services remain policy.
 type Metadata struct {
-	Version          int            `json:"version"`
-	Domain           Domain         `json:"domain"`
+	Version int    `json:"version"`
+	Domain  Domain `json:"domain"`
+	// Module is the built-in module the operation belongs to; while it is off
+	// the route answers 404 module_disabled. Empty for core operations.
+	Module           string         `json:"module,omitempty"`
 	Credential       Credential     `json:"credential"`
 	Scope            Scope          `json:"scope"`
 	Interaction      Interaction    `json:"interaction"`
@@ -208,6 +212,9 @@ func distinct[T ~string](values []T, max int, valid func(string) bool) bool {
 func validateMetadata(m Metadata) error {
 	if m.Version != 1 || !oneOf(string(m.Domain), "system", "identity", "connections", "content", "seo", "ai", "forms", "users", "roles", "schemas", "settings", "navigation", "network", "themes", "modules", "comments", "quality", "reviews", "taxonomy", "media", "downloads", "mail", "analytics", "measurement", "consent", "security", "redirects", "backups", "imports", "exports", "diagnostics", "patterns", "search") {
 		return errors.New("invalid operation version or domain")
+	}
+	if m.Module != "" && !builtinmodules.Known(m.Module) {
+		return errors.New("unknown built-in module")
 	}
 	if !oneOf(string(m.Credential), "cookie_session", "cookie_or_personal_key", "authentication_flow", "anonymous_metadata", "editorial_bearer") ||
 		!oneOf(string(m.Scope), "none", "self", "site", "editorial", "article", "user", "type", "fields", "locale", "media", "download", "taxonomy", "navigation", "network", "module", "connection", "job", "theme", "security_app", "form") ||

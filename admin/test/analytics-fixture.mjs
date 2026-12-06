@@ -46,7 +46,7 @@ export function model() {
     {kind: "term", ref: id(41), locale: "en", views: 33, title: "Shade", group: "tag"},
     {kind: "term", ref: id(42), locale: "uk", views: 2},
   ];
-  return {articles, listings, setting: {enabled: true, not_found_monitor: true, version: 0}, saved: []};
+  return {articles, listings, setting: {not_found_monitor: true, version: 0}, saved: []};
 }
 
 function days(from, to, make) {
@@ -92,7 +92,7 @@ export async function openDesk({data = model(), session = operatorSession, viewp
       const totals = {...zero, views: sum("views"), listing_views: sum("listing_views"), search_views: sum("search_views"), social_views: sum("social_views"),
         entrances: sum("entrances"), referred_views: sum("referred_views"), direct_views: sum("direct_views"), internal_views: sum("internal_views"),
         searches: sum("searches"), empty_searches: sum("empty_searches"), bot_requests: 77, not_found: sum("not_found")};
-      return json({enabled: data.setting.enabled, not_found_monitor: data.setting.not_found_monitor, from, to, previous_from: isoDay(Date.parse(from + "T00:00:00Z") - daily.length * dayMs),
+      return json({not_found_monitor: data.setting.not_found_monitor, from, to, previous_from: isoDay(Date.parse(from + "T00:00:00Z") - daily.length * dayMs),
         previous_to: isoDay(Date.parse(from + "T00:00:00Z") - dayMs), totals, previous: {...totals, views: Math.round(totals.views / 2)}, days: daily,
         top_articles: data.articles.slice(0, 3), top_listings: data.listings.slice(0, 5),
         top_referrers: [{host: "google.com", views: 220, category: "search"}, {host: "news.example.org", views: 48, category: "other"}],
@@ -144,7 +144,7 @@ export async function openDesk({data = model(), session = operatorSession, viewp
       if (!session.capabilities?.includes("analytics")) return json({title: "Statistics settings require the analytics capability."}, 403);
       if (method === "PUT") {
         data.saved.push({tag: request.headers()["if-match"], body: request.postDataJSON()});
-        data.setting = {enabled: request.postDataJSON().enabled, not_found_monitor: request.postDataJSON().not_found_monitor, version: data.setting.version + 1};
+        data.setting = {not_found_monitor: request.postDataJSON().not_found_monitor, version: data.setting.version + 1};
       }
       return route.fulfill({json: data.setting, headers: {ETag: `"${data.setting.version}"`}});
     }

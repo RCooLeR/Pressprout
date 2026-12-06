@@ -33,24 +33,23 @@ func TestAnalyticsContract(t *testing.T) {
 	at := func(day int64) time.Time { return time.Unix(day*86400+12*3600, 0).UTC() }
 
 	t.Run("setting", func(t *testing.T) {
-		if got, err := store.GetAnalyticsSetting(ctx, site); err != nil || got != (AnalyticsSetting{Enabled: true, NotFoundMonitor: true}) {
+		if got, err := store.GetAnalyticsSetting(ctx, site); err != nil || got != (AnalyticsSetting{NotFoundMonitor: true}) {
 			t.Fatalf("default setting = %+v, %v", got, err)
 		}
-		off, err := store.SetAnalyticsSetting(ctx, site, 0, AnalyticsSetting{NotFoundMonitor: true})
-		if err != nil || off != (AnalyticsSetting{Enabled: false, NotFoundMonitor: true, Version: 1}) {
+		off, err := store.SetAnalyticsSetting(ctx, site, 0, AnalyticsSetting{NotFoundMonitor: false})
+		if err != nil || off != (AnalyticsSetting{NotFoundMonitor: false, Version: 1}) {
 			t.Fatalf("disable = %+v, %v", off, err)
 		}
-		if _, err := peer.SetAnalyticsSetting(ctx, site, 0, AnalyticsSetting{Enabled: true}); !errors.Is(err, ErrConflict) {
+		if _, err := peer.SetAnalyticsSetting(ctx, site, 0, AnalyticsSetting{NotFoundMonitor: true}); !errors.Is(err, ErrConflict) {
 			t.Fatalf("stale save: %v", err)
 		}
 		if got, err := peer.GetAnalyticsSetting(ctx, site); err != nil || got != off {
 			t.Fatalf("saved setting = %+v, %v", got, err)
 		}
-		// The 404 monitor switches separately; this site keeps it off.
-		if on, err := peer.SetAnalyticsSetting(ctx, site, 1, AnalyticsSetting{Enabled: true}); err != nil || on != (AnalyticsSetting{Enabled: true, Version: 2}) {
+		if on, err := peer.SetAnalyticsSetting(ctx, site, 1, AnalyticsSetting{NotFoundMonitor: true}); err != nil || on != (AnalyticsSetting{NotFoundMonitor: true, Version: 2}) {
 			t.Fatalf("enable = %+v, %v", on, err)
 		}
-		if got, err := store.GetAnalyticsSetting(ctx, otherSite); err != nil || !got.Enabled || !got.NotFoundMonitor || got.Version != 0 {
+		if got, err := store.GetAnalyticsSetting(ctx, otherSite); err != nil || !got.NotFoundMonitor || got.Version != 0 {
 			t.Fatalf("setting crossed sites: %+v, %v", got, err)
 		}
 	})

@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
 )
 
@@ -31,7 +32,8 @@ const (
 // Store saves daily counts and reads the site's collection setting.
 type Store interface {
 	RecordAnalyticsDay(context.Context, uuid.UUID, uuid.UUID, storage.AnalyticsDayBatch) error
-	GetAnalyticsSetting(context.Context, uuid.UUID) (storage.AnalyticsSetting, error)
+	// ReadModules reports whether the analytics module is still on.
+	ReadModules(context.Context) (builtinmodules.Set, error)
 }
 
 type bucket struct {
@@ -264,17 +266,17 @@ func (r *Recorder) Flush() error {
 	defer cancel()
 	var flushErr error
 	off := make(map[uuid.UUID]bool, len(sites))
+	modules, err := r.store.ReadModules(ctx)
 	for _, site := range sites {
-		setting, err := r.store.GetAnalyticsSetting(ctx, site)
 		if err != nil {
-			flushErr = errors.Join(flushErr, err)
 			r.mu.Lock()
 			off[site] = r.disabled[site]
 			r.mu.Unlock()
 			continue
 		}
-		off[site] = !setting.Enabled
+		off[site] = !modules.On(builtinmodules.Analytics)
 	}
+	flushErr = errors.Join(flushErr, err)
 	r.mu.Lock()
 	for site, disabled := range off {
 		r.disabled[site] = disabled

@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
 )
 
@@ -205,7 +206,9 @@ func TestEditingPresenceHTTPContract(t *testing.T) {
 	request("PUT", article+"/presence/"+editorTab, editor, "", map[string]any{"focus": nil}, 404)
 
 	// With collaboration off, the routes answer 404, the session offers nothing and saves need no hold.
-	off, err := New(Config{SiteID: site, HostID: host, Store: store, AdminOrigin: desk, PublicOrigin: public, DisableCollaboration: true})
+	_, err = store.SetModule(ctx, builtinmodules.Collaboration, false)
+	must(err)
+	off, err := New(Config{SiteID: site, HostID: host, Store: store, AdminOrigin: desk, PublicOrigin: public})
 	must(err)
 	offRequest := editorialAIRequest(t, &off, desk)
 	if session := offRequest("GET", "/api/v1/session", editor, "", nil, 200).Body.String(); strings.Contains(session, "live_editing") {
@@ -216,6 +219,8 @@ func TestEditingPresenceHTTPContract(t *testing.T) {
 	offRequest("PUT", article+"/presence/"+readerTab, publisher, "", map[string]any{"focus": nil}, 404)
 	offRequest("PUT", article+"/presence/"+readerTab+"/locks/title", publisher, "", nil, 404)
 	offRequest("GET", "/api/v1/site/editing", admin, "", nil, 404)
+	_, err = store.SetModule(ctx, builtinmodules.Collaboration, true)
+	must(err)
 
 	// Signing out closes the stream at the next change.
 	request("DELETE", "/api/v1/session", admin, "", nil, 204)

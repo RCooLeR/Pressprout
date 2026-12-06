@@ -58,7 +58,7 @@ func TestNotFoundMonitorCLIContract(t *testing.T) {
 		setting, err := store.GetAnalyticsSetting(ctx, site)
 		check(err)
 		if setting.NotFoundMonitor != enabled {
-			_, err = store.SetAnalyticsSetting(ctx, site, setting.Version, storage.AnalyticsSetting{Enabled: setting.Enabled, NotFoundMonitor: enabled})
+			_, err = store.SetAnalyticsSetting(ctx, site, setting.Version, storage.AnalyticsSetting{NotFoundMonitor: enabled})
 			check(err)
 		}
 		lifetime, stop := context.WithCancel(ctx)

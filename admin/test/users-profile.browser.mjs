@@ -120,6 +120,8 @@ test("readers manage their own password, authenticator, sessions and linked sign
     await sessions.getByRole("row").nth(3).getByRole("button", {name: "Sign out of this session", exact: true}).click();
     await page.getByText("Signed out of the session.").waitFor();
     assert.equal(requests.some(request => request.method === "DELETE" && request.path === "/api/v1/session/sessions/laptop"), true);
+    // The list reloads after the notice: wait until one other session is left.
+    await sessions.getByRole("cell", {name: "Another session"}).nth(1).waitFor({state: "detached"});
     await sessions.getByRole("cell", {name: "Another session"}).waitFor();
     await button("Sign out everywhere else").click();
     await page.getByText("Signed out of 1 other session.").waitFor();

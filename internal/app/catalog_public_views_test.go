@@ -14,6 +14,7 @@ import (
 	"testing/fstest"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/modules/resourcetools"
@@ -226,7 +227,8 @@ func TestCatalogPublicViewsHTTPContract(t *testing.T) {
 	legacyArticle, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor, EditorID: actor, Locale: "en", Title: "Historical draft offer", Slug: "legacy", Body: body(legacyID, "Historical values require explicit approval.")})
 	must(err)
 	publishArticle(legacyArticle, "/en/legacy")
-	handler, err := newSiteHandler(ctx, site, host, store, current, siteConfig{public: "https://catalog-pilot.example", themesDir: t.TempDir(), publicContentAPI: true, cacheEpoch: "catalog-pilot"})
+	turnOnModules(t, store, builtinmodules.HeadlessAPI)
+	handler, err := newSiteHandler(ctx, site, host, store, current, siteConfig{public: "https://catalog-pilot.example", themesDir: t.TempDir(), cacheEpoch: "catalog-pilot"})
 	must(err)
 	request := func(method, path string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, "https://catalog-pilot.example"+path, nil)

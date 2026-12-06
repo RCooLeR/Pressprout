@@ -2,7 +2,7 @@
   "status": "technically-checked",
   "locale": "en",
   "title": "Connect your agent",
-  "facts_sha256": "bf9516d5b24dfd8cd1fabfba6516f790de2dea623c3478769a3e05eae0ff3847",
+  "facts_sha256": "d77fd38e2c8b2a5fbe519e4ab5805414518bc1612a01d408240be0082f21edb4",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -29,7 +29,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "An administrator prepares the site once. In Desk, open Settings, Agent settings and turn on Let agents connect. It is off on a new site, and only a user with the settings capability can change it. Under Allowed agent hosts, add the hosts of the agents your team will use, as lowercase names such as "
+                    "text": "An administrator prepares the site once. In Desk, open Settings, Modules and turn on Agents (it needs Integration keys). It is off on a new site, and only a user with the settings capability can change it. Under Allowed agent hosts, add the hosts of the agents your team will use, as lowercase names such as "
                   },
                   {
                     "type": "text",
@@ -983,7 +983,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Check these in order. Let agents connect is on. Your role holds Connect AI agents. The agent's host is on Allowed agent hosts when it names itself with a client ID metadata document. The authorization page names the host and says why when it refuses an agent. A tool you expected is missing when your role or the granted scopes do not cover it, or when it changes the whole site and your account is limited to one language. After a connection ends, add the site again or reconnect from the agent. Steps for each agent follow the products' own documentation and may change; consult it if a menu or command differs."
+                    "text": "Check these in order. The Agents module is on. Your role holds Connect AI agents. The agent's host is on Allowed agent hosts when it names itself with a client ID metadata document. The authorization page names the host and says why when it refuses an agent. A tool you expected is missing when your role or the granted scopes do not cover it, or when it changes the whole site and your account is limited to one language. After a connection ends, add the site again or reconnect from the agent. Steps for each agent follow the products' own documentation and may change; consult it if a menu or command differs."
                   }
                 ]
               }

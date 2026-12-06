@@ -12,6 +12,7 @@ import (
 	"github.com/RCooLeR/consent"
 
 	"github.com/google/uuid"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
 )
 
@@ -68,8 +69,8 @@ func prepareMeasurementBackup(t *testing.T, ctx context.Context, source *storage
 		t.Helper()
 		consentSetting, err := restored.GetConsentSetting(ctx, site)
 		check(err)
-		if consentSetting.Enabled {
-			t.Fatal("restore did not disarm consent")
+		if modules, err := restored.ReadModules(ctx); err != nil || modules.On(builtinmodules.Consent) {
+			t.Fatalf("restore did not turn the consent module off: %v", err)
 		}
 		receipts, err := restored.ConsentReceipts(ctx, site)
 		check(err)
@@ -77,7 +78,8 @@ func prepareMeasurementBackup(t *testing.T, ctx context.Context, source *storage
 			t.Fatal("restore changed historical consent receipt")
 		}
 		check(restored.VerifyConsent(ctx))
-		consentSetting.Enabled = true
+		_, err = restored.SetModule(ctx, builtinmodules.Consent, true)
+		check(err)
 		_, err = restored.SetConsentSetting(ctx, site, consentSetting.Version, consentSetting)
 		check(err)
 		before, err := restored.GetMeasurementSetting(ctx, site)

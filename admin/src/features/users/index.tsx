@@ -19,9 +19,9 @@ const linkOutcome = (value: string | null): LinkOutcome => value === "failed" ||
 export const usersFeature = defineDeskFeature({
   key: "users",
   screens: [
-    {id: "integration-keys", path: "integration-keys", title: deskMessage(integrationKeyMessages, "Integration keys"), visible: () => true,
+    {id: "integration-keys", module: "api-keys", path: "integration-keys", title: deskMessage(integrationKeyMessages, "Integration keys"), visible: () => true,
       render: ({session, setDirty, setBusy, close}) => <IntegrationKeys key={`${session.site_id}/${session.user_id}`} session={session} onDirty={setDirty} onBusy={setBusy} close={close}/>},
-    {id: "user-integration-keys", path: "user-integration-keys", prefix: true, title: deskMessage(integrationKeyMessages, "User integration keys"), visible: session => can(session, "users"),
+    {id: "user-integration-keys", module: "api-keys", path: "user-integration-keys", prefix: true, title: deskMessage(integrationKeyMessages, "User integration keys"), visible: session => can(session, "users"),
       render: ({session, rest, setDirty, setBusy, close}) => <IntegrationKeys key={`${session.site_id}/${session.user_id}/${rest}`} session={session} userID={rest} onDirty={setDirty} onBusy={setBusy} close={close}/>},
     // users lists the accounts; users/<id> edits one, as articles/<id> opens an article.
     {id: "users", path: "users", prefix: true, title: deskMessage(usersMessages, "Users"), visible: session => can(session, "users"),

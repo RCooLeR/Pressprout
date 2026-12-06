@@ -4,6 +4,8 @@ Personal integration keys are owner-managed server-to-server credentials. A key 
 
 ## Issue and manage
 
+Integration keys are the `api-keys` [built-in module](../README.md#turn-built-in-modules-on-and-off), off by default on a new site. While it is off, key management and every call with a key answer 404 `module_disabled`.
+
 In Desk, open your profile's integration keys section. Only the owner can create, rotate or reduce a key. An operator may inspect bounded key metadata and revoke another owner's key from that user's detail; an operator cannot mint or rotate a credential for someone else. Existing session and CSRF requirements protect these lifecycle operations, and native storage rechecks the actual session, current actor grant, owner credential generation and restore epoch.
 
 Choose an explicit expiry no later than 90 days ahead. There are fixed limits of 25 unrevoked keys per owner and 1,000 per site, plus retained-row limits of 250 per owner and 10,000 per site. Transactional site admission enforces these limits across processes. Expired or generation-invalid keys may occupy admission capacity until bounded maintenance retires them; issuance also performs bounded cleanup. Revoked rows remain available for 90 days after retirement before bounded maintenance removes them. History cleanup is gradual, rather than a promise that every row disappears at its exact deadline.

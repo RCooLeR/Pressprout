@@ -8,6 +8,8 @@ import (
 	"github.com/google/uuid"
 
 	article "pressprout/internal/content"
+
+	"pressprout/internal/builtinmodules"
 )
 
 func TestSiteSectionEntryNames(t *testing.T) {
@@ -82,11 +84,15 @@ func TestSiteSectionSelectionAndPresentation(t *testing.T) {
 }
 
 func TestSiteSectionsModuleData(t *testing.T) {
-	r, err := LoadLocalizedTheme(map[string]string{"single.html": `{{if .Modules.sections}}sections on{{else}}sections off{{end}}`}, nil, nil, "", nil, ThemeOptions{})
+	r, err := LoadLocalizedTheme(map[string]string{"single.html": `{{if .Modules.sections}}sections on{{else}}sections off{{end}}{{if .Modules.forms}} forms{{end}}`}, nil, nil, "", nil, ThemeOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for want, modules := range map[string]map[string]bool{"sections on": {"sections": true}, "sections off": nil} {
+	for want, modules := range map[string]builtinmodules.Set{
+		"sections on":        builtinmodules.Set{}.With(builtinmodules.Sections, true),
+		"sections off":       {},
+		"sections off forms": builtinmodules.Set{}.With(builtinmodules.Forms, true),
+	} {
 		var out strings.Builder
 		if err := r.Render(&out, Page{Locale: "en", Title: "Page", Modules: modules}); err != nil {
 			t.Fatal(err)

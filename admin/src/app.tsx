@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import type {FormEvent} from "react";
 import {api, APIError, errorText} from "./api";
 import type {Session} from "./api";
@@ -167,6 +167,8 @@ export function App({initialResetLink, initialConfirmLink, initialProblem, initi
   const confirmLink = confirm.link;
   const [allowPassive, setAllowPassive] = useState(!localSignIn && !initialResetLink && !initialConfirmLink);
   const recoveryEnabled = useRecoveryEnabled(session === null && !resetLink);
+  // Settings › Modules reads the session again so screens and menus follow a module change.
+  const refreshSession = useCallback(async () => { setSession(await api<Session>("/session")); }, []);
   useEffect(() => {
     const openResetLink = () => {
       const confirmation = takeRecoveryEmailLink();
@@ -238,7 +240,7 @@ export function App({initialResetLink, initialConfirmLink, initialProblem, initi
       </div>}
   </main>;
   const {Workspace} = workspace;
-  return <Workspace session={session} close={(message = "", success = "") => {
+  return <Workspace session={session} refreshSession={refreshSession} close={(message = "", success = "") => {
     reservePassiveSignIn();
     setAllowPassive(false);
     setNotice(success);

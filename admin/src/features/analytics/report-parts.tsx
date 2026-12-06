@@ -1,15 +1,13 @@
 import type {ReactNode} from "react";
 import {Notice} from "@rcooler/react-admin";
-import {errorText, can} from "../../api";
-import type {Session} from "../../api";
+import {errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
-import {deskHref} from "../../desk/router";
 import {formatCount, formatShortDay, share} from "./analytics-format";
 import {analyticsMessages} from "./analytics-messages";
 import type {ArticleStatus, Listing, ReferrerCategory} from "./analytics-api";
 import type {BarChartLabels, ChartDay} from "./ui/bar-chart";
 
-// Pieces every Analytics screen shares: the load error, the collection-off notice, the status
+// Pieces every Analytics screen shares: the load error, the status
 // chip of an article that is no longer public, and chart texts.
 
 export function ReportProblem({error, retry, what}: {error: unknown; retry: () => void; what: string}) {
@@ -20,13 +18,6 @@ export function ReportProblem({error, retry, what}: {error: unknown; retry: () =
   </Notice>;
 }
 
-export function CollectionOff({session}: {session: Session}) {
-  const t = useMessages(analyticsMessages);
-  return <Notice tone="warning">
-    <p>{t("Statistics collection is off. The reports show what was counted before.")}
-      {can(session, "analytics") && <> <a href={deskHref("analytics/settings")}>{t("Turn it on in Analytics settings.")}</a></>}</p>
-  </Notice>;
-}
 
 export function StatusChip({status}: {status: ArticleStatus}) {
   const t = useMessages(analyticsMessages);

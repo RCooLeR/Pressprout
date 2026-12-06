@@ -13,6 +13,8 @@ Theme releases remain immutable. Each release declares `theme_api` and may also 
 
 The API version retains its existing exact-version and range semantics. Existing manifests without `requires` remain valid. A capability requirement is a compatibility check, not a request to enable services or grant permission. Unknown, repeated or differently cased names fail validation. Older hosts that do not understand `requires` reject the manifest as an unknown member.
 
+A release can also list `module:<id>`, such as `module:forms`, when it cannot work without a [built-in module](themes-and-modules.md#built-in-modules). Activating it is refused while that module is off, and turning the module off is refused while the theme is active. An unknown module ID fails validation. This is the one requirement that depends on the site's state.
+
 Run `pressprout theme capabilities` to discover this executable's theme API version and supported capabilities:
 
 | Capability | Contract |

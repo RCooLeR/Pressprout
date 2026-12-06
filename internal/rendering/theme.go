@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"pressprout/internal/builtinmodules"
 	article "pressprout/internal/content"
 	"pressprout/internal/i18n"
 	"pressprout/internal/seo"
@@ -383,7 +384,7 @@ func compile(name, source string, funcs template.FuncMap, partials sharedPartial
 		*usage = partials.reachable(t)
 	}
 	sample := presentation{
-		Modules:      moduleFlags(nil),
+		Modules:      builtinmodules.Set{}.Flags(),
 		Locale:       "en",
 		CanonicalURL: "https://example.com/en/sample",
 		Dates:        article.SiteDates{},

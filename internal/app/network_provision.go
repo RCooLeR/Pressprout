@@ -9,6 +9,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
 )
 
@@ -23,10 +24,18 @@ func networkProvisionCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "target-dsn-file", Required: true, Usage: "Local file containing destination database connection settings"},
 			&cli.StringFlag{Name: "username", Required: true, Usage: "Initial destination administrator username"},
 			&cli.StringFlag{Name: "password-file", Required: true, Usage: "Local file containing the initial administrator password"},
+			&cli.StringFlag{Name: "modules", Usage: "Comma-separated built-in modules the new site turns on, \"all\" or \"none\" (default: analytics,collaboration)"},
 		},
 		Action: func(ctx context.Context, c *cli.Command) error {
 			if c.NArg() != 0 {
 				return errors.New("network provision takes named options only")
+			}
+			modules := builtinmodules.Defaults()
+			if c.IsSet("modules") {
+				var err error
+				if modules, err = parseModuleList(c.String("modules")); err != nil {
+					return err
+				}
 			}
 			primary, err := openCommandStore(ctx, c)
 			if err != nil {
@@ -95,7 +104,7 @@ func networkProvisionCommand(output io.Writer) *cli.Command {
 					if err := prepareSiteSchema(ctx, target, engine, dsn, registry); err != nil {
 						return err
 					}
-					receipt, err = target.InstallNetworkSite(ctx, username, verifier, bound.SiteID, bound.HostID)
+					receipt, err = target.InstallNetworkSite(ctx, username, verifier, bound.SiteID, bound.HostID, modules)
 					if err != nil {
 						return err
 					}

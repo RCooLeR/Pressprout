@@ -57,7 +57,6 @@ func verifyURLsCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "record-quality-as", Usage: "Site account UUID for recording mismatches in the editorial quality queue"},
 			&cli.StringFlag{Name: "baseline-id", Usage: "Stable baseline name used with --record-quality-as"},
 			&cli.StringFlag{Name: "theme-dir", Usage: "Trusted local theme used to serve the site", Sources: cli.EnvVars("PRESSPROUT_THEME_DIR")},
-			&cli.BoolFlag{Name: "wordpress-comment-feeds", Sources: cli.EnvVars("PRESSPROUT_WORDPRESS_COMMENT_FEEDS")},
 			&cli.StringFlag{Name: "wordpress-feed-source", Sources: cli.EnvVars("PRESSPROUT_WORDPRESS_FEED_SOURCE")},
 			wordPressEventFeedSourceFlag(), wordPressEventFeedBaseFlag(),
 			newsPublicationFlag(),
@@ -137,7 +136,7 @@ func verifyURLsCommand(output io.Writer) *cli.Command {
 				}
 			}
 			handler, err := newSiteHandler(ctx, site, host, store, commandRegistry(c), siteConfig{public: origin.String(), themeDir: c.String("theme-dir"),
-				themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"), wordpressCommentFeeds: c.Bool("wordpress-comment-feeds"),
+				themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),
 				newsPublicationName: c.String("news-publication-name")})

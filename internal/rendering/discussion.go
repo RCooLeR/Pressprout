@@ -8,6 +8,8 @@ import (
 	"time"
 
 	article "pressprout/internal/content"
+
+	"pressprout/internal/builtinmodules"
 )
 
 //go:embed default-discussion.html
@@ -18,6 +20,8 @@ const defaultDiscussionEntryName = "default-discussion.html"
 
 // DiscussionPage exposes the public discussion of one currently published article.
 type DiscussionPage struct {
+	// Modules are the built-in modules that are on (.Modules.<id>).
+	Modules                                                           builtinmodules.Set
 	Consent                                                           template.HTML
 	Locale, Title, ArticleURL, CanonicalURL, Next, FeedURL, ThreadURL string
 	Open, Submitted                                                   bool
@@ -66,7 +70,7 @@ func (r *Renderer) RenderDiscussion(w io.Writer, page DiscussionPage) error {
 
 func renderDiscussion(w io.Writer, entry *template.Template, page DiscussionPage) error {
 	view := presentation{Consent: page.Consent, Locale: page.Locale, CanonicalURL: page.CanonicalURL, Content: content{Title: page.Title},
-		Discussion: &page, Navigation: page.Navigation, Dates: page.Dates.ForLocale(page.Locale), Modules: moduleFlags(nil)}
+		Discussion: &page, Navigation: page.Navigation, Dates: page.Dates.ForLocale(page.Locale), Modules: page.Modules.Flags()}
 	var head strings.Builder
 	if err := execute(&head, archiveHead, view); err != nil {
 		return err

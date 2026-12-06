@@ -82,7 +82,7 @@ func (s *Store) installedModuleState(ctx context.Context, q rowQueryer, id, lock
 // InstalledModuleStates returns enabled and disabled records in ID order,
 // including packages no longer compiled into the current executable.
 func (s *Store) InstalledModuleStates(ctx context.Context) ([]InstalledModuleState, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+installedModuleColumns+" FROM module_states ORDER BY module_id")
+	rows, err := s.db.QueryContext(ctx, "SELECT "+installedModuleColumns+" FROM module_states WHERE "+compiledModuleRows+" ORDER BY module_id")
 	if err != nil {
 		return nil, err
 	}

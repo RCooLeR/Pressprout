@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/storage"
 )
 
@@ -26,7 +27,7 @@ func TestNetworkDirectoryHTTPContract(t *testing.T) {
 	primaryPassword, otherPassword := uuid.NewString(), uuid.NewString()
 	verifier, err := access.NewPasswordVerifier(primaryPassword)
 	must(err)
-	primary, err := store.InstallSite(ctx, "network-owner", verifier)
+	primary, err := store.InstallSite(ctx, "network-owner", verifier, builtinmodules.Everything())
 	must(err)
 	identity := access.New(store)
 	otherID, err := identity.CreateUser(ctx, primary.SiteID, "site-admin", otherPassword, access.Admin, "", false)

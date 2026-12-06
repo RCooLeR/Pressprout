@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 	"pressprout/internal/storage"
 )
@@ -45,7 +46,7 @@ func contentCommand(output io.Writer) *cli.Command {
 		Commands: []*cli.Command{
 			contentACFBodyCommand(output),
 			contentPackageCommand(output),
-			contentSyndicationCommand(output),
+			forModule(builtinmodules.Syndication, contentSyndicationCommand(output)),
 			contentStatusCommand(output),
 			contentReindexUsageCommand(output),
 			contentEnableSectionsCommand(output),

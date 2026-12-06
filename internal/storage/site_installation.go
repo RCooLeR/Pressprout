@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"pressprout/internal/builtinmodules"
 )
 
 // InstalledSite is the immutable identity assigned by the first-site installer.
@@ -153,22 +155,26 @@ func (s *Store) CheckSiteInstallTarget(ctx context.Context) error {
 	return s.rejectExistingSiteRows(ctx, tx)
 }
 
-// InstallSite atomically creates the receipt, the first administrator and
-// the two body-only types. Retrying a successful install only reads its receipt.
-func (s *Store) InstallSite(ctx context.Context, username, verifier string) (InstalledSite, error) {
-	return s.installSite(ctx, username, verifier, uuid.Nil, uuid.Nil)
+// InstallSite atomically creates the receipt, the first administrator, the
+// two body-only types and the site's list of built-in modules. Retrying a
+// successful install only reads its receipt.
+func (s *Store) InstallSite(ctx context.Context, username, verifier string, modules builtinmodules.Set) (InstalledSite, error) {
+	return s.installSite(ctx, username, verifier, uuid.Nil, uuid.Nil, modules)
 }
 
 // InstallNetworkSite uses the two identities reserved by the primary directory.
 // Retries can recover the exact target without adopting an unrelated installation.
-func (s *Store) InstallNetworkSite(ctx context.Context, username, verifier string, siteID, hostID uuid.UUID) (InstalledSite, error) {
+func (s *Store) InstallNetworkSite(ctx context.Context, username, verifier string, siteID, hostID uuid.UUID, modules builtinmodules.Set) (InstalledSite, error) {
 	if siteID == uuid.Nil || hostID == uuid.Nil || siteID == hostID {
 		return InstalledSite{}, ErrInvalid
 	}
-	return s.installSite(ctx, username, verifier, siteID, hostID)
+	return s.installSite(ctx, username, verifier, siteID, hostID, modules)
 }
 
-func (s *Store) installSite(ctx context.Context, username, verifier string, siteID, hostID uuid.UUID) (InstalledSite, error) {
+func (s *Store) installSite(ctx context.Context, username, verifier string, siteID, hostID uuid.UUID, modules builtinmodules.Set) (InstalledSite, error) {
+	if module, dependency, ok := modules.Missing(); ok {
+		return InstalledSite{}, &ModuleRequiredError{Module: dependency, By: module}
+	}
 	if err := s.CheckReady(ctx); err != nil {
 		return InstalledSite{}, err
 	}
@@ -193,8 +199,10 @@ func (s *Store) installSite(ctx context.Context, username, verifier string, site
 			if username == "" || verifier == "" {
 				return ErrInvalid
 			}
-			installed, err = s.createInstalledSite(ctx, tx, username, verifier, siteID, hostID)
-			return err
+			if installed, err = s.createInstalledSite(ctx, tx, username, verifier, siteID, hostID); err != nil {
+				return err
+			}
+			return s.writeBuiltinModules(ctx, tx, modules)
 		})
 		if !errors.Is(err, errSiteInstallClaimed) {
 			if err != nil {

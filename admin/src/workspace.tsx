@@ -35,7 +35,9 @@ function storedFold() {
   catch { return false; }
 }
 
-export function Workspace({session, close}: {session: Session; close: (message?: string, notice?: string) => void}) {
+export function Workspace({session, close, refreshSession}: {session: Session; close: (message?: string, notice?: string) => void;
+  /** Reads the session again, as after a module change, so screens and menus follow it. */
+  refreshSession?: () => Promise<void>}) {
   const {locale} = useDeskLanguage();
   const deskFeatures=[...coreDeskFeatures,...useExtensionFeatures(session)];
   const t = useMessages(workspaceMessages);
@@ -148,6 +150,7 @@ export function Workspace({session, close}: {session: Session; close: (message?:
 
   const context: DeskScreenContext = {
     session, location, rest, types, reloadTypes: () => void loadTypes(), setDirty, setBusy: setManagementBusy, articles, close,
+    refreshSession: refreshSession ?? (async () => {}),
     openScreen: id => {
       const target = deskFeatures.flatMap(feature => feature.screens).find(candidate => candidate.id === id);
       if (target?.visible(session)) navigate(deskHref(target.path));

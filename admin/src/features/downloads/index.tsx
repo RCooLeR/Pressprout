@@ -12,6 +12,7 @@ import {downloadsMessages} from "./downloads-messages";
 // screen needs a site-wide operator, as the endpoints do. Owner session: Downloads.
 export const downloadsFeature = defineDeskFeature({
   key: "downloads",
+  module: "downloads",
   screens: [
     // downloads lists the packages; downloads/<id> edits one, as users/<id> edits an account.
     {id: "downloads", path: "downloads", prefix: true, title: deskMessage(workspaceMessages, "Downloads"), visible: session => can(session, "downloads"),

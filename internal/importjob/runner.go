@@ -16,6 +16,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/downloads"
 	"pressprout/internal/importer"
 	"pressprout/internal/storage"
@@ -101,7 +102,8 @@ func (r *Runner) Run(ctx context.Context) {
 		case <-timer.C:
 		case <-r.wake:
 		}
-		for ctx.Err() == nil {
+		// Jobs wait while the import module is off.
+		for ctx.Err() == nil && r.cfg.Store.ModuleOn(ctx, builtinmodules.Import) {
 			job, err := r.cfg.Store.ClaimImportJob(ctx, r.cfg.SiteID, r.worker, r.cfg.Lease)
 			if err != nil {
 				break

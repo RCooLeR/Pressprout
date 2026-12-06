@@ -5,7 +5,7 @@
   "facts": [
     {
       "id": "enablement",
-      "statement": "The anonymous content API is disabled by default. Enable it with pressprout serve --public-content-api or PRESSPROUT_PUBLIC_CONTENT_API=true; it works without enabling the publishing desk. Requests use the configured public origin and existing Gate and IP rules. The editorial API at /api/v1 retains its separate authenticated contract. Cross-origin browser access is disabled by default; a server-side consumer needs no CORS configuration. Explicit configured public-read origins can enable anonymous browser reads, as described in browser-origins. No editorial credential or article-unlock state expands public visibility.",
+      "statement": "The anonymous content API is the headless-api built-in module and is off by default on a new site. Turn it on with pressprout module enable --module headless-api or in Settings, Modules; it works without enabling the publishing desk, and its routes answer 404 module_disabled while it is off. Requests use the configured public origin and existing Gate and IP rules. The editorial API at /api/v1 retains its separate authenticated contract. Cross-origin browser access is disabled by default; a server-side consumer needs no CORS configuration. Explicit configured public-read origins can enable anonymous browser reads, as described in browser-origins. No editorial credential or article-unlock state expands public visibility.",
       "evidence": [
         {
           "path": "docs/public-content-api.md",

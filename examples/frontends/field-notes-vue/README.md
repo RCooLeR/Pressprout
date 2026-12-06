@@ -17,7 +17,7 @@ not a published shared client library.
 ## Run locally
 
 1. Run `npm ci`, `npm run build`, and `npm test` in this directory. The build type-checks the app and produces a self-contained `public/reader.js`, including Vue license notices. Node.js and npm are required; no CDN is used.
-2. Enable `--public-content-api` on Pressprout and allow the exact frontend origin, for example `--public-content-api-origin http://127.0.0.1:3000`. See [public content API](../../../docs/public-content-api.md) for server configuration.
+2. Turn on the `headless-api` module on Pressprout (`pressprout module enable --module headless-api`) and allow the exact frontend origin, for example `--public-content-api-origin http://127.0.0.1:3000`. See [public content API](../../../docs/public-content-api.md) for server configuration.
 3. Set `window.PRESSPROUT_PUBLIC_ORIGIN` in `public/config.js` to the exact public CMS origin, including port and without a path. Serve `public`, for example `python -m http.server 3000 --bind 127.0.0.1 --directory public`, and visit `http://127.0.0.1:3000/`.
 
 The origin is public configuration. Requests omit credentials; no admin key or cookie is needed. Use HTTPS for non-loopback browser origins. Links and images accept only HTTP(S); no raw HTML is rendered.

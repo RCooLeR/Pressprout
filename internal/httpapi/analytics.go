@@ -160,17 +160,16 @@ func (a *API) writeAnalyticsSettings(w http.ResponseWriter, r *http.Request, aut
 		return
 	}
 	var input struct {
-		Enabled         *bool `json:"enabled"`
 		NotFoundMonitor *bool `json:"not_found_monitor"`
 	}
 	if !decode(w, r, &input, 1<<10) {
 		return
 	}
-	if input.Enabled == nil || input.NotFoundMonitor == nil {
-		problem(w, 422, "enabled", "Choose whether to collect statistics and whether to run the 404 monitor.")
+	if input.NotFoundMonitor == nil {
+		problem(w, 422, "not-found-monitor", "Choose whether to run the 404 monitor.")
 		return
 	}
-	result, err := a.analyticsService().WriteSettings(ctx, authority, expected, storage.AnalyticsSetting{Enabled: *input.Enabled, NotFoundMonitor: *input.NotFoundMonitor})
+	result, err := a.analyticsService().WriteSettings(ctx, authority, expected, storage.AnalyticsSetting{NotFoundMonitor: *input.NotFoundMonitor})
 	if err != nil {
 		analyticsFailure(w, err)
 		return

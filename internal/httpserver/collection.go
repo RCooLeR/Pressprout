@@ -16,6 +16,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/i18n"
 	"pressprout/internal/rendering"
@@ -176,7 +177,7 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 			return true
 		}
 	}
-	page := rendering.ArchivePage{
+	page := rendering.ArchivePage{Modules: builtinmodules.FromContext(ctx),
 		Locale: locale, Title: articleArchiveTitle(locale), NextLabel: publicText(locale, "Older articles"),
 		SiteTitle: profile.SiteTitle, Tagline: profile.Tagline, SiteURL: siteURL(h.origin),
 		EmptyLabel:   publicText(locale, "No published articles yet."),
