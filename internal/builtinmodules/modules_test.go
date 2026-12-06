@@ -24,7 +24,7 @@ func TestRegistry(t *testing.T) {
 			}
 		}
 	}
-	if got := Defaults().IDs(); !slices.Equal(got, []string{Analytics, Collaboration}) {
+	if got := Defaults().IDs(); !slices.Equal(got, []string{AegrailGate, Analytics, Collaboration}) {
 		t.Fatalf("defaults %v", got)
 	}
 	if _, _, missing := Defaults().Missing(); missing {

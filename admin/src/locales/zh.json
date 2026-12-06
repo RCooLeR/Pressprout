@@ -3389,7 +3389,7 @@
     "Firewall policy saved.": "防火墙政策已保存",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "防火墙政策在其他地方发生了变化。此屏幕现在显示当前的策略;重复您的更改。",
     "The firewall refused the change.": "防火墙拒绝了这种变化。",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate 在此服务器上未启用。它需要具有 aegrailgate 标签和 pressprout 服务的 build --aegrail-gate-state。Pressprout 自己的 IP 列表和登录限制在每个构建中保护网站。",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate 未在此服务器上过滤请求：其模块已关闭，或服务器启动时未使用 --aegrail-gate-state。在两者都设置好之前，所有请求都会通过防火墙。Pressprout 自身的 IP 列表和登录限制始终有效。",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "此防火墙政策先于交通控制。打开防火墙面板来升级它。",
     "Open the firewall panel": "打开防火墙面板",
     "Sign-in, per account": "登记,按账户",
@@ -4069,7 +4069,7 @@
     "Site sections": "站点分区",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "沿页面树向下继承的分区布局、导航和令牌集;页面树本身始终开启。",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "外部防火墙;还需要使用 aegrailgate 标签构建的二进制文件。"
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "内置防火墙。服务器使用 --aegrail-gate-state 运行后，它会过滤公开请求；在此之前，所有请求都会通过。"
   },
   "features/settings/tools-messages": {
     "Import": "进口",

@@ -3372,7 +3372,7 @@
     "Firewall policy saved.": "Política de firewall salvo.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "A política de firewall mudou em outros lugares. Esta tela agora mostra a política atual; repita sua mudança.",
     "The firewall refused the change.": "O Firewall rejeitou a mudança.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "O Aegrail Gate não está habilitado neste servidor. Ele precisa de uma construção com a tag aegrailgate e pressprout serve --aegrail-gate-state. As próprias listas IP e limites de login do Pressprout protegem o site em cada construção.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "O Aegrail Gate não está a filtrar pedidos neste servidor: o módulo está desligado ou o servidor foi iniciado sem --aegrail-gate-state. Até ambos estarem definidos, todos os pedidos atravessam a firewall. As listas de IP e os limites de início de sessão do próprio Pressprout aplicam-se sempre.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Esta política de firewall precede os controles de tráfego. Abra o painel do firewall para atualizá-lo.",
     "Open the firewall panel": "Abra o painel do firewall",
     "Sign-in, per account": "Inscrições, por conta",
@@ -4052,7 +4052,7 @@
     "Site sections": "Secções do site",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Esquemas de secção, navegação e conjuntos de tokens herdados ao longo da árvore de páginas; a própria árvore de páginas fica sempre ativa.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "A firewall externa; requer também um binário compilado com a etiqueta aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "A firewall integrada. Filtra os pedidos públicos assim que o servidor é executado com --aegrail-gate-state; até lá, todos os pedidos passam."
   },
   "features/settings/tools-messages": {
     "Import": "Importação",

@@ -27,7 +27,7 @@
     },
     {
       "id": "first-site",
-      "statement": "site init prepares the schema and provisions the first administrator, site, publication host and Post and Page types. site show reads the installation receipt. A new site starts with the analytics and collaboration built-in modules on; --modules chooses others. Repeating initialization preserves the installation. Use migrate for upgrades.",
+      "statement": "site init prepares the schema and provisions the first administrator, site, publication host and Post and Page types. site show reads the installation receipt. A new site starts with the analytics, collaboration and aegrail-gate built-in modules on; --modules chooses others. Repeating initialization preserves the installation. Use migrate for upgrades.",
       "evidence": [
         {
           "path": "internal/app/install.go",

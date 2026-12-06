@@ -3362,7 +3362,7 @@
     "Firewall policy saved.": "A tűzfal politikája mentett.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "A tűzfal politika máshol megváltozott. Ez a képernyő most megjeleníti az aktuális irányelvet; ismételje meg a változást.",
     "The firewall refused the change.": "A tűzfal elutasította a változást.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Az Aegrail Gate nem engedélyezett ezen a szerveren. Szüksége van egy építésre az aegrailgate címkével és a pressprout kiszolgálással --aegrail-gate-state. A Pressprout saját IP listái és bejelentkezési korlátai minden egyes felépítésben megvédik a webhelyet.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Az Aegrail Gate ezen a szerveren nem szűri a kéréseket: a modul ki van kapcsolva, vagy a szerver --aegrail-gate-state nélkül indult. Amíg mindkettő nincs beállítva, minden kérés átjut a tűzfalon. A Pressprout saját IP-listái és bejelentkezési korlátai mindig érvényesek.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Ez a tűzfal politika megelőzi a forgalmi ellenőrzéseket. Nyissa meg a tűzfal panelt, hogy frissítse.",
     "Open the firewall panel": "Nyissa meg a tűzfal panel",
     "Sign-in, per account": "Bejelentkezés, számlára",
@@ -4042,7 +4042,7 @@
     "Site sections": "Webhelyszakaszok",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Szakaszelrendezések, navigáció és tokenkészletek, amelyek az oldalfán lefelé öröklődnek; maga az oldalfa mindig bekapcsolva marad.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "A külső tűzfal; emellett az aegrailgate címkével készített bináris fájl is kell hozzá."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "A beépített tűzfal. A nyilvános kéréseket akkor szűri, amikor a szerver --aegrail-gate-state kapcsolóval fut; addig minden kérés átjut."
   },
   "features/settings/tools-messages": {
     "Import": "importálás",

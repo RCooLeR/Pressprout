@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "en",
   "title": "Pressprout project structure",
-  "facts_sha256": "dce7f854b653c2e105eaa878079be3be8caf1862393da4442398f6b2712ddc49",
+  "facts_sha256": "bc35412c57111bf4325bfb07ab76eaf29d12be65680cc763033cae750cba81da",
   "status": "technically-checked",
   "body": {
     "format": "pressprout.blocks",
@@ -746,7 +746,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "This recipe uses the default build tags. "
+                    "text": "Every build includes Aegrail Gate. "
                   },
                   {
                     "type": "text",
@@ -759,7 +759,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " also considers the optional Aegrail-tagged source, which has a separately resolved dependency. For reproducible delivery, record the site and core revisions and dirty state, resolved consent and kit versions, module inventory, toolchain, dependency locks, theme versions and executable checksum. Keep the exact Pressprout source available to the build."
+                    "text": " also resolves the private Aegrail Gate module, so set GOPRIVATE=github.com/RCooLeR/AegrailGate and give Git read access to it. For reproducible delivery, record the site and core revisions and dirty state, resolved consent and kit versions, module inventory, toolchain, dependency locks, theme versions and executable checksum. Keep the exact Pressprout source available to the build."
                   }
                 ]
               }

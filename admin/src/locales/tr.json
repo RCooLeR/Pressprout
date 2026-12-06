@@ -3399,7 +3399,7 @@
     "Firewall policy saved.": "Firewall kurtarıldı",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "Firewall politikası başka yerlerde değişti. Bu ekran şu anda geçerli politikayı gösterir; değişikliklerinizi tekrarlayın.",
     "The firewall refused the change.": "Firewall değişikliği reddetti.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate bu sunucuda etkinleştirilmemiştir. Aegrailgate etiketine ve pressprout serv --aegrail-gate-state ile bir build gerektirir. Pressprout'in kendi IP listeleri ve giriş sınırlamaları, her yapılandırmada siteyi korur.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate bu sunucuda istekleri filtrelemiyor: modülü kapalı ya da sunucu --aegrail-gate-state olmadan başlatıldı. İkisi de ayarlanana kadar tüm istekler güvenlik duvarından geçer. Pressprout'un kendi IP listeleri ve oturum açma sınırları her zaman geçerlidir.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Bu güvenlik duvarı politikası trafik kontrollerini önler. Onu yükseltmek için firewall panelini açın.",
     "Open the firewall panel": "Firewall Paneli Açın",
     "Sign-in, per account": "Hesap başına, hesap başına",
@@ -4079,7 +4079,7 @@
     "Site sections": "Site bölümleri",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Sayfa ağacında aşağı doğru devralınan bölüm düzenleri, gezinme ve belirteç kümeleri; sayfa ağacının kendisi açık kalır.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "Harici güvenlik duvarı; ayrıca aegrailgate etiketiyle derlenmiş bir ikili dosya gerekir."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Yerleşik güvenlik duvarı. Sunucu --aegrail-gate-state ile çalıştığında herkese açık istekleri filtreler; o zamana kadar tüm istekler geçer."
   },
   "features/settings/tools-messages": {
     "Import": "İthalat",

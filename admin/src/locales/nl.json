@@ -3362,7 +3362,7 @@
     "Firewall policy saved.": "Firewall beleid is opgeslagen.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "De firewall is elders veranderd. Dit scherm toont nu het huidige beleid; herhaal uw wijziging.",
     "The firewall refused the change.": "De firewall weigerde de verandering.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate is niet ingeschakeld op deze server. Het heeft een build nodig met de aegrailgate tag en pressprout serve --aegrail-gate-state. Pressprout's eigen IP-lijsten en inloglimieten beschermen de site in elke build.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate filtert op deze server geen verzoeken: de module staat uit, of de server is gestart zonder --aegrail-gate-state. Tot beide zijn ingesteld, komen alle verzoeken door de firewall. De eigen IP-lijsten en aanmeldlimieten van Pressprout gelden altijd.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Dit firewallbeleid gaat vooraf aan verkeerscontroles. Open het firewall paneel om het te upgraden.",
     "Open the firewall panel": "Open het firewall paneel",
     "Sign-in, per account": "Inloggen, per account",
@@ -4042,7 +4042,7 @@
     "Site sections": "Siteonderdelen",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Sectie-indelingen, navigatie en tokensets die langs de paginastructuur worden overgeërfd; de paginastructuur zelf blijft altijd aan.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "De externe firewall; vereist ook een binary die is gebouwd met de tag aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "De ingebouwde firewall. Die filtert openbare verzoeken zodra de server draait met --aegrail-gate-state; tot dan komen alle verzoeken door."
   },
   "features/settings/tools-messages": {
     "Import": "Importen",

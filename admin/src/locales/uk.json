@@ -1,6 +1,9 @@
 {
   "features/analytics/consent-messages": {
-    "Preferences": "Налаштування", "Analytics": "Аналітика", "Marketing": "Маркетинг", "Rejected optional": "Необов'язкові відхилено",
+    "Preferences": "Налаштування",
+    "Analytics": "Аналітика",
+    "Marketing": "Маркетинг",
+    "Rejected optional": "Необов'язкові відхилено",
     "Consent": "Згода",
     "Save changes": "Зберегти зміни",
     "Loading consent settings…": "Завантаження налаштувань згоди…",
@@ -33,7 +36,6 @@
     "Sensitive data": "Чутливі дані",
     "Unknown": "Невідомо"
   },
-
   "features/article-history/messages": {
     "Read revision history": "Читати історію редакцій",
     "Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.": "Ключі можуть читати збережені статті й історію редакцій або зберігати чернетки. Публікувати вони не можуть. Завжди діють поточні права вашого облікового запису.",
@@ -3111,7 +3113,7 @@
     "Firewall policy saved.": "Політику брандмауера збережено.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "Політику брандмауера змінено деінде. Екран показує чинну політику; повторіть свою зміну.",
     "The firewall refused the change.": "Брандмауер відхилив зміну.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate не ввімкнено на цьому сервері. Потрібні збірка з тегом aegrailgate і pressprout serve --aegrail-gate-state. Власні списки IP і ліміти входу Pressprout захищають сайт у будь-якій збірці.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate не фільтрує запити на цьому сервері: модуль вимкнено або сервер запущено без --aegrail-gate-state. Доки не налаштовано обидва, усі запити проходять крізь брандмауер. Власні списки IP і ліміти входу Pressprout діють завжди.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Ця політика брандмауера старша за обмеження трафіку. Відкрийте панель брандмауера, щоб оновити її.",
     "Open the firewall panel": "Відкрити панель брандмауера",
     "Sign-in, per account": "Вхід, на обліковий запис",
@@ -3738,7 +3740,7 @@
     "Site sections": "Розділи сайту",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Макети розділів, навігація та набори токенів, що успадковуються вниз деревом сторінок; саме дерево сторінок завжди лишається ввімкненим.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "Зовнішній брандмауер; також потрібен бінарний файл, зібраний з тегом aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Вбудований брандмауер. Він фільтрує публічні запити, щойно сервер запущено з --aegrail-gate-state; доти всі запити проходять."
   },
   "features/settings/tools-messages": {
     "Import": "Імпорт",

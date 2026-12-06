@@ -3399,7 +3399,7 @@
     "Firewall policy saved.": "Η πολιτική του firewall έχει διασωθεί.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "Η πολιτική του firewall άλλαξε αλλού. Αυτή η οθόνη εμφανίζει τώρα την τρέχουσα πολιτική. επαναλάβετε την αλλαγή σας.",
     "The firewall refused the change.": "Το firewall αρνήθηκε την αλλαγή.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Το Aegrail Gate δεν είναι ενεργοποιημένο σε αυτόν τον διακομιστή. Χρειάζεται ένα build με την ετικέτα aegrailgate και pressprout serve --aegrail-gate-state. PressproutΤο δικό μας IP Οι λίστες και τα όρια σύνδεσης προστατεύουν την τοποθεσία σε κάθε κατασκευή.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Το Aegrail Gate δεν φιλτράρει αιτήματα σε αυτόν τον διακομιστή: η μονάδα είναι απενεργοποιημένη ή ο διακομιστής ξεκίνησε χωρίς --aegrail-gate-state. Μέχρι να ρυθμιστούν και τα δύο, όλα τα αιτήματα περνούν από το τείχος προστασίας. Οι λίστες IP και τα όρια σύνδεσης του Pressprout ισχύουν πάντα.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Αυτή η πολιτική του τείχους προστασίας προηγείται των ελέγχων κυκλοφορίας. Ανοίξτε το παράθυρο firewall για να το αναβαθμίσετε.",
     "Open the firewall panel": "Ανοίξτε το firewall",
     "Sign-in, per account": "Εισιτήρια, ανά λογαριασμό",
@@ -4079,7 +4079,7 @@
     "Site sections": "Ενότητες ιστότοπου",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Διατάξεις ενοτήτων, πλοήγηση και σύνολα tokens που κληρονομούνται προς τα κάτω στο δέντρο σελίδων· το ίδιο το δέντρο σελίδων παραμένει ενεργό.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "Το εξωτερικό τείχος προστασίας· απαιτεί επίσης δυαδικό αρχείο που έχει δημιουργηθεί με την ετικέτα aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Το ενσωματωμένο τείχος προστασίας. Φιλτράρει τα δημόσια αιτήματα μόλις ο διακομιστής εκτελείται με --aegrail-gate-state· μέχρι τότε όλα τα αιτήματα περνούν."
   },
   "features/settings/tools-messages": {
     "Import": "Εισαγωγές",

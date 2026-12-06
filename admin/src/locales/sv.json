@@ -3399,7 +3399,7 @@
     "Firewall policy saved.": "Firewall policy sparade.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "Brandväggen har ändrats någon annanstans. Den här skärmen visar nu den aktuella policyn; upprepa ändringen.",
     "The firewall refused the change.": "Brandväggen vägrade att ändra.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate är inte aktiverat på den här servern. Det behöver en build med taggen aegrailgate och pressprout server --aegrail-gate-state. Pressprouts egna IP-listor och inloggningsgränser skyddar webbplatsen i varje byggnad.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate filtrerar inte förfrågningar på den här servern: modulen är avstängd, eller servern startades utan --aegrail-gate-state. Tills båda är inställda släpps alla förfrågningar igenom brandväggen. Pressprouts egna IP-listor och inloggningsgränser gäller alltid.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Denna brandväggspolicy föregår trafikkontroll. Öppna brandväggspanelen för att uppgradera den.",
     "Open the firewall panel": "Öppna brandväggspanelen",
     "Sign-in, per account": "Registrera dig, per konto",
@@ -4079,7 +4079,7 @@
     "Site sections": "Webbplatsavsnitt",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Avsnittslayouter, navigering och tokenuppsättningar som ärvs nedåt i sidträdet; själva sidträdet är alltid på.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "Den externa brandväggen; kräver också en binär fil byggd med taggen aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Den inbyggda brandväggen. Den filtrerar offentliga förfrågningar när servern körs med --aegrail-gate-state; fram till dess släpps alla förfrågningar igenom."
   },
   "features/settings/tools-messages": {
     "Import": "Import av",

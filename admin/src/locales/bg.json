@@ -3362,7 +3362,7 @@
     "Firewall policy saved.": "Политиката за защитна стена е спасена.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "Политиката на защитната стена се променя другаде. Този екран сега показва текущата политика; повторете промяната си.",
     "The firewall refused the change.": "Файърмулът отхвърли промяната.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate не е разрешен на този сървър. Той се нуждае от изграждане с марката aegrailgate и pressprout serve --aegrail-gate-state. Собствените списъци IP на Pressprout и ограниченията за вход защитават сайта във всяка сграда.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate не филтрира заявки на този сървър: модулът е изключен или сървърът е стартиран без --aegrail-gate-state. Докато и двете не са настроени, всички заявки преминават през защитната стена. Собствените IP списъци и ограничения за вход на Pressprout важат винаги.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Тази политика на защитната стена предхожда контрола на трафика. Отворете панела на защитната стена, за да я надстроите.",
     "Open the firewall panel": "Отворете панела на защитната стена",
     "Sign-in, per account": "Регистрация, по сметка",
@@ -4042,7 +4042,7 @@
     "Site sections": "Раздели на сайта",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Оформления на раздели, навигация и набори от токени, наследявани надолу по дървото на страниците; самото дърво на страниците остава включено.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "Външната защитна стена; изисква и двоичен файл, компилиран с тага aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Вградената защитна стена. Тя филтрира публичните заявки, след като сървърът е стартиран с --aegrail-gate-state; дотогава всички заявки преминават."
   },
   "features/settings/tools-messages": {
     "Import": "внос",

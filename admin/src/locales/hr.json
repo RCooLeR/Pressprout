@@ -3372,7 +3372,7 @@
     "Firewall policy saved.": "Firewall politika je sačuvana.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "Politička politika firewall-a promijenila se negdje drugdje. Ovaj zaslon sada prikazuje trenutnu politiku; ponovite promjenu.",
     "The firewall refused the change.": "Vatrozid je odbio promjenu.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate nije omogućena na ovom poslužitelju. Potrebna je konstrukcija s tagom aegrailgate i pressprout služiti -aegrail-gate-state. Pressprout ima vlastite liste IP i ograničenja za prijavljivanje koje štite web-mjesto u svakoj izgradnji.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate na ovom poslužitelju ne filtrira zahtjeve: modul je isključen ili je poslužitelj pokrenut bez --aegrail-gate-state. Dok se ne postave oboje, svi zahtjevi prolaze kroz vatrozid. Vlastiti popisi IP adresa i ograničenja prijave u Pressproutu uvijek vrijede.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Ova politika požarnog zida prethodi kontrolama prometa. Otvorite panel požarnog zida kako biste ga nadogradili.",
     "Open the firewall panel": "Otvorite panel požarnog zida",
     "Sign-in, per account": "Prijavljivanje, po računu",
@@ -4052,7 +4052,7 @@
     "Site sections": "Odjeljci web-mjesta",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Rasporedi odjeljaka, navigacija i skupovi tokena koji se nasljeđuju niz stablo stranica; samo stablo stranica ostaje uključeno.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "Vanjski vatrozid; treba i binarnu datoteku izgrađenu s oznakom aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Ugrađeni vatrozid. Filtrira javne zahtjeve čim poslužitelj radi s --aegrail-gate-state; do tada prolaze svi zahtjevi."
   },
   "features/settings/tools-messages": {
     "Import": "uvoz",

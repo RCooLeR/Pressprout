@@ -3399,7 +3399,7 @@
     "Firewall policy saved.": "سیاست Firewall ذخیره شده است.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "سیاست آتش سوزی در جای دیگری تغییر کرد. این صفحه نمایش سیاست فعلی را نشان می دهد؛ تغییر خود را تکرار کنید.",
     "The firewall refused the change.": "آتش سوزی این تغییرات را رد کرد.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate در این سرور فعال نیست. برای این کار نیاز به یک ساخت با برچسب aegrailgate و pressprout serve --aegrail-gate-state دارد. لیست های IP و محدودیت های ثبت نام Pressprout از سایت در هر ساخت محافظت می کنند.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate در این سرور درخواست‌ها را پالایش نمی‌کند: ماژول آن خاموش است یا سرور بدون --aegrail-gate-state اجرا شده است. تا وقتی هر دو تنظیم نشوند، همهٔ درخواست‌ها از فایروال عبور می‌کنند. فهرست‌های IP و محدودیت‌های ورود خود Pressprout همیشه اعمال می‌شوند.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "این سیاست Firewall قبل از کنترل ترافیک است. صفحه Firewall را باز کنید تا آن را بهبود بخشد.",
     "Open the firewall panel": "صفحه Firewall را باز کنید",
     "Sign-in, per account": "ثبت نام، به حساب",
@@ -4079,7 +4079,7 @@
     "Site sections": "بخش‌های سایت",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "چیدمان بخش‌ها، ناوبری و مجموعه‌های توکن که در درخت صفحه‌ها به پایین ارث می‌روند؛ خود درخت صفحه‌ها روشن می‌ماند.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "فایروال بیرونی؛ همچنین به یک فایل دودویی ساخته‌شده با برچسب aegrailgate نیاز دارد."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "فایروال داخلی. پس از اجرای سرور با --aegrail-gate-state درخواست‌های عمومی را پالایش می‌کند؛ تا آن زمان همهٔ درخواست‌ها عبور می‌کنند."
   },
   "features/settings/tools-messages": {
     "Import": "واردات",

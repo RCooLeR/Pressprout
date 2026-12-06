@@ -3389,7 +3389,7 @@
     "Firewall policy saved.": "Chính sách tường lửa được lưu.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "Chính sách tường lửa đã thay đổi ở nơi khác. Màn hình này bây giờ hiển thị chính sách hiện tại; lặp lại thay đổi của bạn.",
     "The firewall refused the change.": "Firewall từ chối thay đổi.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate không được bật trên máy chủ này. Nó cần một build với thẻ aegrailgate và pressprout serve --aegrail-gate-state. Danh sách IP của riêng Pressprout và giới hạn đăng nhập bảo vệ trang web trong mỗi xây dựng.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate không lọc yêu cầu trên máy chủ này: mô-đun đang tắt, hoặc máy chủ được khởi động mà không có --aegrail-gate-state. Cho đến khi cả hai được thiết lập, mọi yêu cầu đều đi qua tường lửa. Danh sách IP và giới hạn đăng nhập riêng của Pressprout luôn được áp dụng.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "Chính sách tường lửa này đi trước việc kiểm soát giao thông. Mở Firewall để nâng cấp.",
     "Open the firewall panel": "Mở Firewall Panel",
     "Sign-in, per account": "Đăng ký, theo tài khoản",
@@ -4069,7 +4069,7 @@
     "Site sections": "Mục của trang",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Bố cục mục, điều hướng và bộ token được kế thừa xuống cây trang; bản thân cây trang luôn được bật.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "Tường lửa bên ngoài; cũng cần một tệp nhị phân được dựng với thẻ aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Tường lửa tích hợp. Nó lọc các yêu cầu công khai khi máy chủ chạy với --aegrail-gate-state; trước đó, mọi yêu cầu đều đi qua."
   },
   "features/settings/tools-messages": {
     "Import": "nhập khẩu",

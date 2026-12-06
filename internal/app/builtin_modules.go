@@ -96,7 +96,7 @@ func publicModuleDisabled(w http.ResponseWriter, id string) {
 
 // gateWhileOn routes requests through Aegrail Gate inspection while the
 // aegrail-gate module is on, and around it while the module is off.
-func gateWhileOn(store *storage.Store, gate SiteGate, inspected, direct http.Handler) http.Handler {
+func gateWhileOn(store *storage.Store, gate siteGate, inspected, direct http.Handler) http.Handler {
 	if gate == nil {
 		return direct
 	}

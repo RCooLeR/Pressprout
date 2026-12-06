@@ -3409,7 +3409,7 @@
     "Firewall policy saved.": "מדיניות Firewall שומרת.",
     "The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.": "המדיניות של חומת האש השתנתה במקומות אחרים. מסך זה מציג עכשיו את המדיניות הנוכחית; חזור על השינוי שלך.",
     "The firewall refused the change.": "חומת האש סירבה לשינוי.",
-    "Aegrail Gate is not enabled on this server. It needs a build with the aegrailgate tag and pressprout serve --aegrail-gate-state. Pressprout's own IP lists and sign-in limits protect the site in every build.": "Aegrail Gate אינו מופעל בשרת זה. הוא זקוק לבנייה עם תווית aegrailgate ו pressprout serve --aegrail-gate-state. רשימות IP של Pressprout והגבלות הכניסה להגנה על האתר בכל בניית.",
+    "Aegrail Gate is not filtering requests on this server: its module is off, or the server was started without --aegrail-gate-state. Until both are set, every request passes the firewall. Pressprout's own IP lists and sign-in limits always apply.": "Aegrail Gate לא מסנן בקשות בשרת זה: המודול כבוי, או שהשרת הופעל בלי --aegrail-gate-state. עד ששניהם מוגדרים, כל הבקשות עוברות את חומת האש. רשימות ה-IP ומגבלות הכניסה של Pressprout חלות תמיד.",
     "This firewall policy predates traffic controls. Open the firewall panel to upgrade it.": "מדיניות זו של חומת האש מקדימה את בקרת התנועה. פתח את חומת האש כדי לשדרג אותה.",
     "Open the firewall panel": "פתח את לוח החומת האש",
     "Sign-in, per account": "חשבונות, על חשבון",
@@ -4089,7 +4089,7 @@
     "Site sections": "מקטעי אתר",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "פריסות מקטעים, ניווט וערכות אסימונים שעוברים בירושה במורד עץ הדפים; עץ הדפים עצמו נשאר פעיל.",
     "Aegrail Gate": "Aegrail Gate",
-    "The external firewall; also needs a binary built with the aegrailgate tag.": "חומת האש החיצונית; דורשת גם קובץ בינארי שנבנה עם התג aegrailgate."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "חומת האש המובנית. היא מסננת בקשות ציבוריות ברגע שהשרת פועל עם --aegrail-gate-state; עד אז כל הבקשות עוברות."
   },
   "features/settings/tools-messages": {
     "Import": "ייבוא",
