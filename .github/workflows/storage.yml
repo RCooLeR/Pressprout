@@ -27,6 +27,10 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: Pressprout/go.mod
+      - name: Read the private Aegrail Gate module
+        env:
+          AEGRAIL_GATE_DEPLOY_KEY: ${{ secrets.AEGRAIL_GATE_DEPLOY_KEY }}
+        run: sh scripts/ci-private-modules.sh
       - run: go vet ./...
       - run: go test -race ./...
   databases:
@@ -41,6 +45,10 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: Read the private Aegrail Gate module
+        env:
+          AEGRAIL_GATE_DEPLOY_KEY: ${{ secrets.AEGRAIL_GATE_DEPLOY_KEY }}
+        run: sh scripts/ci-private-modules.sh
       - shell: pwsh
         run: ./scripts/test-storage.ps1 -Engine ${{ matrix.engine }} -Line ${{ matrix.line }}
   semantic-index:
@@ -50,6 +58,10 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: Read the private Aegrail Gate module
+        env:
+          AEGRAIL_GATE_DEPLOY_KEY: ${{ secrets.AEGRAIL_GATE_DEPLOY_KEY }}
+        run: sh scripts/ci-private-modules.sh
       - name: Verify the disposable pgvector index
         shell: bash
         run: |

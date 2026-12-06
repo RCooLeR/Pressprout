@@ -307,7 +307,7 @@ function Build-TestBinary([string]$Package, [string]$Output, [string]$Failure, [
         if ($LASTEXITCODE -ne 0) { throw $Failure }
         return
     }
-    docker compose -p devhelper exec -T -u dev -w $devRepository -e GOOS=linux -e "GOARCH=$env:GOARCH" -e CGO_ENABLED=0 -e GOFLAGS=-buildvcs=false dev go @goArgs | Out-Host
+    docker compose -p devhelper exec -T -u dev -w $devRepository -e GOOS=linux -e "GOARCH=$env:GOARCH" -e CGO_ENABLED=0 -e GOFLAGS=-buildvcs=false -e GOPRIVATE=github.com/RCooLeR/AegrailGate dev go @goArgs | Out-Host
     if ($LASTEXITCODE -ne 0) { throw $Failure }
     docker cp "${devContainer}:$target" $Output | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Could not copy the $Package build out of the dev container." }
