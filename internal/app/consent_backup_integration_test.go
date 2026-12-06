@@ -40,7 +40,7 @@ func TestConsentBackupContract(t *testing.T) {
 		must(Run(ctx, append([]string{"pressprout", "--engine", string(engine), "--dsn-file", file}, args...), io.Discard))
 	}
 	cli(sourceFile, "migrate")
-	cli(sourceFile, "site", "init", "--username", "consent-backup-owner", "--password-file", credential("owner.password", uuid.NewString()))
+	cli(sourceFile, "site", "init", "--username", "consent-backup-owner", "--password-file", credential("owner.password", uuid.NewString()), "--modules", "all")
 	source, err := storage.Open(ctx, engine, sourceDSN)
 	must(err)
 	defer source.Close()
