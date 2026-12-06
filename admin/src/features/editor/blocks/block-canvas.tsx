@@ -1,5 +1,7 @@
-import {SpacingSection} from "../fields/spacing";
-import type {RowSpacing} from "../fields/spacing";
+import {designTarget} from "../fields/design-model";
+import type {DesignControl} from "../fields/design-model";
+import {DesignPanel} from "../fields/design-panel";
+import {DesignTabs} from "../fields/design-tabs";
 import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {PresenceScope} from "../presence/presence-ui";
 import type {DragEvent, KeyboardEvent, ReactNode} from "react";
@@ -106,7 +108,7 @@ function editsText(target: EventTarget | null) {
 }
 
 export function BlockCanvas({blocks, disabled, selected, onSelect, onMove, onMoveTo, onRemove, onDuplicate, onTransform, inserter, outline,
-  inspectorHost, inspectorLabel, tools, onSettings, history, onCreatePattern, spacing}: {
+  inspectorHost, inspectorLabel, tools, onSettings, history, onCreatePattern, design}: {
   blocks: readonly CanvasBlock[];
   disabled: boolean;
   selected: string;
@@ -131,8 +133,8 @@ export function BlockCanvas({blocks, disabled, selected, onSelect, onMove, onMov
   history?: CanvasHistory;
   /** Opens "Create pattern" with this block chosen; undefined when patterns cannot be saved. */
   onCreatePattern?: (id: string) => void;
-  /** Space above and below blocks, when the active theme offers a spacing scale. */
-  spacing?: RowSpacing;
+  /** Design settings of blocks, when the active theme offers a design scale. */
+  design?: DesignControl;
 }) {
   const t = useMessages(blockEditorMessages);
   const {locale: deskLocale} = useDeskLanguage();
@@ -330,13 +332,17 @@ export function BlockCanvas({blocks, disabled, selected, onSelect, onMove, onMov
       remove(block.id);
     }
   };
+  const blockDesign = designTarget(design?.catalog);
   const inspector = current ? <>
     <div className="ps-inspector-card">
       <BlockIcon name={current.icon} size={24}/>
       <div><h3>{current.label}</h3><p className="ps-muted">{t(descriptions[current.kind])}</p></div>
     </div>
-    {current.settings && <div className="ps-inspector-settings">{current.settings}</div>}
-    {spacing && spacing.steps.length > 0 && <SpacingSection spacing={spacing} id={current.id}/>}
+    {design && blockDesign ? <DesignTabs label={current.label} contentLabel="Settings"
+      content={current.settings ? <div className="ps-inspector-settings">{current.settings}</div> : null}
+      design={<DesignPanel catalog={design.catalog} target={blockDesign} value={design.of(current.id)} disabled={design.disabled || disabled}
+        url={design.url} onChange={next => design.change(current.id, next)}/>}/>
+      : current.settings && <div className="ps-inspector-settings">{current.settings}</div>}
     <details className="ps-inspector-advanced">
       <summary>{t("Advanced")}</summary>
       <dl><div><dt>{t("Block type")}</dt><dd><code>{current.type}</code></dd></div><div><dt>{t("Block ID")}</dt><dd><code>{current.id}</code></dd></div></dl>

@@ -30,7 +30,7 @@ var defaultHTML string
 var articleBlocksHTML string
 
 var articleBlocksTemplate = template.Must(template.New("article-blocks").
-	Funcs(template.FuncMap{"linkRuns": linkRuns, "spacedList": spacedList}).Parse(articleBlocksHTML))
+	Funcs(template.FuncMap{"linkRuns": linkRuns, "spacedList": spacedList, "plainList": plainList}).Parse(articleBlocksHTML))
 
 // A linked label can span several emphasis runs. Yield slices of the prepared
 // paragraph so one native link produces one focus target in the public page.
@@ -158,6 +158,8 @@ type content struct {
 
 type block struct {
 	article.Block
+	// Design is the block's design settings resolved against the theme.
+	Design          article.DesignView
 	FieldRowHTML    template.HTML
 	PublicAggregate *renderedPublicAggregate
 }
@@ -188,9 +190,8 @@ type Renderer struct {
 	// the token stylesheet URL and each token set to its own.
 	sectionLayouts map[string]SectionLayout
 	tokenSets      map[string]string
-	// spacing maps each step of the theme's spacing scale to its length
-	// token; empty for a theme without a scale.
-	spacing map[string]string
+	// design is the theme's design scale, or nil for a theme without one.
+	design *designRules
 }
 
 // entry selects an article template. sectionLayout is the layout family the
@@ -248,8 +249,10 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 	if r.NavigationMenu(entry.Name()) == "" {
 		page.Navigation = nil
 	}
-	// Spacing choices reach templates only in the steps the theme styles.
-	page.Fields = page.Fields.WithSpacing(r.spacingChoices(page))
+	// Design settings reach templates only as far as the theme offers them.
+	if r.design != nil {
+		page.Fields = page.Fields.WithDesign(article.ReadDesign(page.Body), r.resolveDesign)
+	}
 	blocks, err := r.pageBlocks(page)
 	if err != nil {
 		return err
@@ -304,7 +307,7 @@ func (r *Renderer) pageBlocks(page Page) ([]block, error) {
 	output := pageWriter{remaining: maxPageBytes}
 	for _, b := range blocks {
 		presentation := block{Block: b, PublicAggregate: publicAggregatePresentation(b.PublicAggregate, page.Locale)}
-		presentation.Spacing = b.Spacing.Only(r.offersSpacing)
+		presentation.Design = r.resolveDesign(b.Settings, "")
 		if b.Type == "image" {
 			image, ok := page.InlineImages[b.ImageVersionID]
 			if !ok {

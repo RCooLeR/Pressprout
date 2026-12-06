@@ -44,9 +44,9 @@ type Block struct {
 	Image           *BlockImage
 	FieldRow        *FieldRowBinding
 	PublicAggregate *PublicAggregatePresentation
-	// Spacing is the editor's space above and below the block. The renderer
-	// keeps only the steps the active theme offers.
-	Spacing Spacing
+	// Settings are the editor's design settings for the block, as stored. The
+	// renderer resolves them against the active theme into .Design.
+	Settings Design
 }
 
 // BlockImage is attached by the renderer only after the delivery grant has
@@ -78,7 +78,7 @@ type document struct {
 	Sticky         json.RawMessage   `json:"sticky,omitempty"`
 	ListBlocks     json.RawMessage   `json:"list_blocks,omitempty"`
 	FieldRowBlocks json.RawMessage   `json:"field_row_blocks,omitempty"`
-	Spacing        json.RawMessage   `json:"spacing,omitempty"`
+	Design         json.RawMessage   `json:"design,omitempty"`
 }
 
 type blockEnvelope struct {
@@ -159,7 +159,7 @@ func parseBlocks(raw json.RawMessage, retainOpaqueImage func(uuid.UUID, json.Raw
 			return nil, true, err
 		}
 	}
-	spacing, err := readSpacing(doc.Spacing)
+	design, err := readDesign(doc.Design)
 	if err != nil && validateWrite {
 		return nil, true, err
 	}
@@ -256,7 +256,7 @@ func parseBlocks(raw json.RawMessage, retainOpaqueImage func(uuid.UUID, json.Raw
 	}
 	blocks = slices.DeleteFunc(blocks, func(block Block) bool { return block.Type == "" })
 	for index := range blocks {
-		blocks[index].Spacing = spacing[blocks[index].ID]
+		blocks[index].Settings = design[blocks[index].ID]
 	}
 	return blocks, true, nil
 }

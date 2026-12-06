@@ -1,0 +1,102 @@
+// The Design tab of flexible modules and blocks: sections with a reset link, colour swatches, text rows
+// with size and weight buttons, the box-model spacing editor, layout icons and the desktop/phone switch.
+
+.ps-admin .ps-design-tabs .rc-tabs-list { margin: -.25rem 0 .75rem; }
+.ps-admin .ps-design { display: grid; gap: .75rem; }
+.ps-admin .ps-design-device {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .75rem;
+  > p { flex: 1 1 14rem; margin: 0; font-size: .8rem; }
+}
+.ps-admin .ps-design-section {
+  padding: .65rem .75rem .75rem;
+  border: 1px solid var(--ps-border);
+  border-radius: .5rem;
+  background: var(--ps-paper);
+}
+.ps-admin .ps-design-head {
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+  margin-bottom: .5rem;
+  > h4 { margin: 0; font-size: .875rem; font-weight: 650; }
+  > .ps-link { margin-inline-start: auto; padding: 0; border: 0; background: none; color: var(--ps-green); font-size: .78rem; text-decoration: underline; cursor: pointer; }
+}
+.ps-admin .ps-design-label { display: block; margin-bottom: .25rem; font-size: .82rem; font-weight: 600; }
+.ps-admin .ps-design-choice + .ps-design-choice { margin-top: .6rem; }
+.ps-admin .ps-design-hint { margin: .35rem 0 0; font-size: .8rem; overflow-wrap: anywhere; }
+
+// Swatches: round colour buttons; the striped one keeps the theme's colour.
+.ps-admin .ps-swatches { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ps-admin .ps-swatch {
+  position: relative;
+  display: inline-grid;
+  margin: 0;
+  cursor: pointer;
+  .ps-swatch-color {
+    width: 1.6rem;
+    height: 1.6rem;
+    border: 1px solid rgba(0, 0, 0, .18);
+    border-radius: 50%;
+  }
+  &.is-default .ps-swatch-color { background: repeating-linear-gradient(45deg, #fff 0 4px, #dfe3df 4px 8px); }
+  input:checked + .ps-swatch-color { outline: 2px solid var(--ps-green); outline-offset: 2px; }
+  input:focus-visible + .ps-swatch-color { outline: 3px solid var(--ps-focus); outline-offset: 2px; }
+  input:disabled + .ps-swatch-color { opacity: .5; cursor: default; }
+}
+
+// A text row: its name, then swatches, sizes and weights on one line when there is room.
+.ps-admin .ps-design-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .75rem;
+  padding: .45rem 0;
+  border-bottom: 1px dashed var(--ps-border);
+  &:last-child { border-bottom: 0; }
+  .ps-swatch .ps-swatch-color { width: 1.3rem; height: 1.3rem; }
+}
+.ps-admin .ps-design-text-name { flex: 0 0 7.5rem; min-width: 0; font-size: .85rem; font-weight: 600; overflow-wrap: anywhere; }
+
+// The box model: margin around padding around the content, one compact choice per side.
+.ps-admin .ps-box, .ps-admin .ps-box-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(2.5rem, 1fr) auto;
+  grid-template-areas: ". top ." "left content right" ". bottom .";
+  gap: .3rem;
+  align-items: center;
+  justify-items: center;
+  padding: 1.4rem .5rem .5rem;
+  border: 1.5px dashed #c99a6a;
+  border-radius: .5rem;
+  background: #fff6ea;
+}
+.ps-admin .ps-box-inner { grid-area: content; justify-self: stretch; border-color: #6a9a7a; background: #eef7f0; }
+.ps-admin .ps-box:not(.ps-box-outer) { border: 0; background: none; padding: 0; > .ps-box-inner { grid-area: auto; grid-column: 1 / -1; } }
+.ps-admin .ps-box-name { position: absolute; top: .3rem; inset-inline-start: .55rem; font-size: .72rem; font-weight: 650; color: var(--ps-muted); }
+.ps-admin .ps-box-content { grid-area: content; justify-self: stretch; min-height: 1.6rem; border: 1px solid var(--ps-border); border-radius: .3rem; background: var(--ps-paper); }
+.ps-admin .ps-box-step {
+  width: auto;
+  max-width: 5.5rem;
+  margin: 0;
+  padding: .15rem .3rem;
+  font-size: .78rem;
+  &.is-top { grid-area: top; }
+  &.is-bottom { grid-area: bottom; }
+  &.is-left { grid-area: left; }
+  &.is-right { grid-area: right; }
+}
+
+// The summary of a module's design in its closed header.
+.ps-admin .ps-design-chip {
+  padding: .05rem .4rem;
+  border: 1px solid var(--ps-border);
+  border-radius: .3rem;
+  color: var(--ps-green);
+  font-size: .72rem;
+  font-weight: 650;
+  white-space: nowrap;
+}

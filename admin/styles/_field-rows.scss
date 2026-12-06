@@ -261,32 +261,6 @@
 .ps-module-picker { --rc-admin-popover-width: 36rem; }
 .ps-module-picker .ps-fg-drawing, .ps-module-picker svg { width: 100%; height: 3.5rem; color: var(--ps-control); }
 
-// Spacing: the button beside a module's title, and the two choices it opens.
-.ps-admin .ps-spacing-button {
-  display: inline-flex;
-  align-items: center;
-  gap: .25rem;
-  height: 1.75rem;
-  margin: 0;
-  padding: 0 .4rem;
-  border: 1px solid transparent;
-  border-radius: .35rem;
-  background: none;
-  color: var(--ps-muted);
-  font-size: .75rem;
-  font-weight: 650;
-  cursor: pointer;
-  &:hover, &[aria-expanded="true"] { border-color: var(--ps-border); color: var(--ps-ink); }
-  &.is-set { color: var(--ps-green); }
-}
-.ps-spacing-popover { --rc-admin-popover-width: 17rem; }
-.ps-admin .ps-spacing-title { margin: 0 0 .4rem; font-weight: 650; }
-.ps-admin .ps-spacing-fields { display: grid; gap: .55rem; }
-.ps-admin .ps-spacing-choice {
-  > label { font-size: .85rem; font-weight: 600; }
-  > select { margin-top: .2rem; }
-}
-
 // New controls.
 .ps-field-message {
   margin-block: .5rem;

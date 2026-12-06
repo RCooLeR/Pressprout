@@ -70,18 +70,19 @@ The version 1 block document opts specific `core.list` blocks into native editin
 
 Each list has a required `ordered` boolean and an `items` array. Each item has its own UUID, an array of rich-text inline nodes in `content`, and an optional child `list`. Ordered lists may specify a signed 32-bit `start`, a `reversed` flag, and an HTML numbering `type` of `1`, `a`, `A`, `i` or `I`. The block and item UUIDs share one document-wide namespace. An editor can move an item with its children and keep their public fragment links. The parser validates up to eight levels, 1,000 items, and the document's shared rich-text budget before rendering. [Import and edit lists](../README.md#import-and-edit-gutenberg-lists)
 
-### Block and row spacing
+### Block and row design
 
-A version 1 block document can carry a top-level `spacing` object: the editor's space above (`top`) and below (`bottom`) individual blocks and flexible content rows. Each key is the canonical UUID of a block in the document or the `row_id` of a container value in the same revision; each value names at least one side, with a step from `none`, `s`, `m`, `l` and `xl`. Writes reject other keys, steps or members, a repeated ID, and more than 2,000 entries. An entry whose block or row is gone is inert, and the desk drops it when it saves. Reads tolerate a malformed map by ignoring it. The choices belong to the revision like the blocks and field values, so publishing, scheduling and restoring carry them. Which steps reach a page, and how, is the theme's [spacing scale](themes-and-modules.md#spacing-scale).
+A version 1 block document can carry a top-level `design` object: the editor's design settings for individual blocks and flexible content rows. Each key is the canonical UUID of a block in the document or the `row_id` of a container value in the same revision. A value can hold `background` (`{"color"}`), `text` (`{"color", "size", "weight"}`), `elements` (element key → text style), `padding` (`top`, `right`, `bottom`, `left`), `margin` (`top`, `bottom`), `width`, `align` (`{"text", "vertical"}`), `anchor` and `mobile` (phone overrides of `padding`, `margin`, text and element sizes, and text alignment). Colours and element keys are lowercase words joined by hyphens; sizes are `xs` to `3xl`; spacing steps `none`, `s`, `m`, `l`, `xl`; weights hundreds from 100 to 900; widths `content`, `wide`, `full`; an anchor is a lowercase letter followed by up to 63 letters, digits or hyphens, not a UUID, and unique in the document. Writes reject other members, values, empty objects, a repeated ID and more than 2,000 entries. An entry whose block or row is gone is inert, and the desk drops it when it saves. Reads tolerate a malformed map by ignoring it. The settings belong to the revision like the blocks and field values, so publishing, scheduling and restoring carry them. Which of them reach a page, and how, is the theme's [design scale](themes-and-modules.md#design-scale).
 
 ```json
 {
   "format": "pressprout.blocks",
   "version": 1,
   "blocks": [{"id": "019ac000-0000-7000-8000-000000000051", "type": "core.paragraph", "version": 1, "attrs": {"text": "Before the steps"}}],
-  "spacing": {
-    "019ac000-0000-7000-8000-000000000051": {"bottom": "l"},
-    "019ac000-0000-7000-8000-000000000077": {"top": "none", "bottom": "m"}
+  "design": {
+    "019ac000-0000-7000-8000-000000000051": {"padding": {"bottom": "l"}, "align": {"text": "center"}},
+    "019ac000-0000-7000-8000-000000000077": {"background": {"color": "forest"}, "elements": {"title": {"color": "mint", "size": "xl"}},
+      "padding": {"top": "l", "bottom": "l"}, "width": "wide", "anchor": "adopt", "mobile": {"padding": {"top": "m"}}}
   }
 }
 ```
