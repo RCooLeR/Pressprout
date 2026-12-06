@@ -1,8 +1,8 @@
 # The database servers for scripts/test-storage.ps1: one service per supported engine line.
 # Only that script uses this stack. It starts one service at a time, runs the contracts inside it,
-# and removes the stack with `docker compose -p pressprout-engines down -v`, also when a run fails
-# or is stopped. Data lives on tmpfs, so the stack never creates a volume, and network_mode none
-# keeps the servers off every network.
+# and removes the stack with `docker compose -p pressprout-engines down -v --rmi local`, also when a
+# run fails or is stopped. Data lives on tmpfs, so the stack never creates a volume; network_mode none
+# keeps the servers off every network; and it builds no image, it runs the pinned upstream ones.
 name: pressprout-engines
 
 x-engine: &engine
