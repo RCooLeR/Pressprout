@@ -41,6 +41,9 @@ func prepareEditorialDiscoveryBackup(t *testing.T, ctx context.Context, source *
 	}
 	visual, err := repo.InstallVisual(site, design)
 	check(err)
+	// Activation checks the theme's required modules in the directory it was installed to, as
+	// theme activate does. An earlier fixture's site handler attached its own empty theme directory.
+	source.UseThemeModules(repo.RequiredModules)
 	prior, err := source.SetTheme(ctx, site, 0, &visual.Reference)
 	check(err)
 
