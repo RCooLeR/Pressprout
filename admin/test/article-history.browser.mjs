@@ -3,7 +3,6 @@ import test from "node:test";
 import {readFile, mkdir} from "node:fs/promises";
 import {join} from "node:path";
 import {openDesk, origin, id, operatorSession} from "./analytics-fixture.mjs";
-import {operationCatalog} from "./operation-fixture.mjs";
 
 const history = "Read revision history";
 const read = "Read saved article and fields";
