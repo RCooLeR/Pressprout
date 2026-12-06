@@ -1,0 +1,49 @@
+{
+  "id": "pressprout.starter",
+  "version": "1.3.0",
+  "theme_api": "^1.0.0",
+  "name": "Pressprout Starter",
+  "author": "Pressprout",
+  "description": "A calm single-column reading theme.\nCustomize its colours, reading width, fonts, text sizes and spacing under Appearance, Customize. Editors style blocks with the same colours, sizes and spacing in the Design tab.",
+  "entrypoints": ["single"],
+  "navigation": {"single.html": "primary"},
+  "navigation_locations": {"primary": "Main menu"},
+  "assets": {
+    "reading-css": "assets/reading.css"
+  },
+  "tokens": {
+    "surface": {"type": "color", "label": "Background", "value": "#fbfaf4"},
+    "text": {"type": "color", "label": "Text", "value": "#283027"},
+    "accent": {"type": "color", "label": "Accent", "value": "#556744"},
+    "link": {"type": "color", "label": "Links", "value": "#275738"},
+    "muted": {"type": "color", "label": "Secondary text", "value": "#4d5748"},
+    "surface-dark": {"type": "color", "label": "Background in dark mode", "value": "#293225"},
+    "text-dark": {"type": "color", "label": "Text in dark mode", "value": "#f1f3e8"},
+    "accent-dark": {"type": "color", "label": "Accent in dark mode", "value": "#afc49a"},
+    "link-dark": {"type": "color", "label": "Links in dark mode", "value": "#b4dcb5"},
+    "muted-dark": {"type": "color", "label": "Secondary text in dark mode", "value": "#c9d2bf"},
+    "measure": {"type": "length", "label": "Reading width", "value": "42rem"},
+    "wide": {"type": "length", "label": "Wide width", "value": "64rem"},
+    "body-font": {"type": "font", "label": "Body font", "value": "Georgia, serif"},
+    "heading-font": {"type": "font", "label": "Heading font", "value": "Georgia, serif"},
+    "title-align": {"type": "choice", "label": "Title alignment", "value": "start", "options": ["start", "center"]},
+    "font-s": {"type": "length", "label": "Small text", "value": "0.95rem"},
+    "font-m": {"type": "length", "label": "Body text", "value": "1.125rem"},
+    "font-l": {"type": "length", "label": "Large text", "value": "1.375rem"},
+    "font-xl": {"type": "length", "label": "Extra large text", "value": "1.75rem"},
+    "font-2xl": {"type": "length", "label": "Display text", "value": "2.25rem"},
+    "space-s": {"type": "length", "label": "Small spacing", "value": "0.75rem"},
+    "space-m": {"type": "length", "label": "Medium spacing", "value": "1.5rem"},
+    "space-l": {"type": "length", "label": "Large spacing", "value": "3rem"},
+    "space-xl": {"type": "length", "label": "Extra large spacing", "value": "5rem"}
+  },
+  "design": {
+    "breakpoint": "40rem",
+    "palette": ["surface", "text", "muted", "accent", "link"],
+    "font_sizes": {"s": "font-s", "m": "font-m", "l": "font-l", "xl": "font-xl", "2xl": "font-2xl"},
+    "font_weights": [400, 700],
+    "spacing": {"s": "space-s", "m": "space-m", "l": "space-l", "xl": "space-xl"},
+    "widths": {"content": "measure", "wide": "wide"},
+    "blocks": {"supports": ["background", "text", "padding", "margin", "align", "anchor"]}
+  }
+}
