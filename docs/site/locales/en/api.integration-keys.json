@@ -486,36 +486,6 @@
         }
       },
       {
-        "id": "05420c12-3711-463a-a22e-79a87c8b6b43",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Upgrade a site that already has keys"
-        }
-      },
-      {
-        "id": "e1a8f302-0b45-44cc-b1df-a04e793613c4",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "The upgrade that introduces capability-based keys refuses to run while a key is still active. Revoke active keys before upgrading, then issue new keys for each job. Retired keys keep their metadata but no capabilities."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
         "id": "e1bdcc42-b5bd-5149-a3a3-3bd8f0edf571",
         "type": "core.heading",
         "version": 1,
@@ -583,7 +553,7 @@
       }
     ]
   },
-  "facts_sha256": "523055638ee9baa14b31d122e761d51c511594b0bce18961310b1b8a8d8aecb1",
+  "facts_sha256": "bcffe142a1d17e5a3bffc113babd21455a78aea9bd655e5bfc69bbb5bbd9e114",
   "title": "Give a server integration a subset of your capabilities",
   "topic_id": "api.integration-keys"
 }
