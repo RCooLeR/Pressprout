@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -159,10 +160,14 @@ func TestRemoteMCPAdvertisedScopesContract(t *testing.T) {
 		if res.StatusCode != 200 || issued.AccessToken == "" {
 			t.Fatalf("%s: token HTTP %d", site.name, res.StatusCode)
 		}
-		client := mcp.NewClient(&mcp.Implementation{Name: "discovery-test", Version: "1"}, nil)
+		// Claude Code listens for tool list changes where a server offers them.
+		client := mcp.NewClient(&mcp.Implementation{Name: "discovery-test", Version: "1"}, &mcp.ClientOptions{ToolListChangedHandler: func(context.Context, *mcp.ToolListChangedRequest) {}})
 		connected, err := client.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: server.URL + "/mcp", DisableStandaloneSSE: true, MaxRetries: -1,
 			HTTPClient: &http.Client{Transport: remoteMCPRoundTripper{base: server.Client().Transport, token: issued.AccessToken}}}, nil)
 		must(err)
+		if offered := connected.InitializeResult().Capabilities.Tools; offered == nil || offered.ListChanged {
+			t.Fatalf("%s: tools capability %+v", site.name, offered)
+		}
 		tools, err := connected.ListTools(ctx, nil)
 		must(err)
 		if !slices.ContainsFunc(tools.Tools, func(tool *mcp.Tool) bool { return tool.Name == "get_article" }) {

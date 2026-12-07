@@ -191,6 +191,13 @@ type mediaPage struct {
 	Items []mediaItem `json:"items"`
 }
 
+// statelessCapabilities offers tools without list changes. Every request gets
+// its own server, so no change can ever be announced, and a client told
+// otherwise holds a subscriptions/listen stream open until its deadline.
+func statelessCapabilities() *mcp.ServerCapabilities {
+	return &mcp.ServerCapabilities{Logging: &mcp.LoggingCapabilities{}, Tools: &mcp.ToolCapabilities{}}
+}
+
 func (s *Server) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.allowRequest(w, r) {
@@ -270,7 +277,7 @@ func (s *Server) Handler() http.Handler {
 			}
 			defer release()
 		}
-		server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Instructions: "Use only the article and permissions selected by the editor."})
+		server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Instructions: "Use only the article and permissions selected by the editor.", Capabilities: statelessCapabilities()})
 		server.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 			return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
 				result, err := next(ctx, method, request)
