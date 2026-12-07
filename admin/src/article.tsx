@@ -191,6 +191,20 @@ function draftFromArticle(article: Article | null, preferredLocale: string) {
   };
 }
 
+/** A new translation starts with its source edition's slug. */
+function startingDraft(article: Article | null, preferredLocale: string, source: Article | null) {
+  const draft = draftFromArticle(article, preferredLocale);
+  return !article && source ? {...draft, slug: source.slug} : draft;
+}
+
+/** A new translation's address: what the type's permalink template suggests, else the slug under the
+ * language's prefix (none for the host's default language). */
+function translationPath(type: ContentType | undefined, locale: string, slug: string, session: Session) {
+  if (!locale || !slug) return "";
+  const main = session.site_languages?.default ?? "en";
+  return suggestedArticlePath(type, locale, slug, session.site_dates?.time_zone, undefined, main) || (locale === main ? `/${slug}` : `/${locale}/${slug}`);
+}
+
 export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDirty, translationSource, translationLocale, initialTypeKey, onTranslate, onOpen, redirectPath, onFinishRedirect, openReview, openQuality, onBrowse, onNew}: {
   initial: Article | null; session: Session; types: ContentType[]; onSaved: (article: Article) => void; onDirty: (dirty: boolean) => void;
   onTrashed: (article: Article, message: ArticleRemovalNotice, eventID?: string) => void;
@@ -207,11 +221,12 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const preferredLocale = session.locale || (translationSource ? translationLocale ?? "" : "en");
   const [article, setArticle] = useState(initial);
   const [newFormID] = useState(newID);
-  const [draft, setDraft] = useState(() => draftFromArticle(initial, preferredLocale));
+  const [draft, setDraft] = useState(() => startingDraft(initial, preferredLocale, translationSource));
   const [overrideEdits, setOverrideEdits] = useState<Record<string, string>>({});
   const defaultTypeID = (initialTypeKey ? types.find(type => type.key === initialTypeKey)?.type_id : undefined) ?? types[0]?.type_id ?? "";
   const [typeID, setTypeID] = useState(initial?.type_id ?? translationSource?.type_id ?? defaultTypeID);
-  const [path, setPath] = useState(initial?.path ?? "");
+  const [path, setPath] = useState(() => initial ? initial.path ?? "" : translationSource
+    ? translationPath(types.find(type => type.type_id === translationSource.type_id), preferredLocale, translationSource.slug, session) : "");
   const [visibility, setVisibility] = useState(initial?.visibility ?? "public");
   const [conflict, setConflict] = useState<Article | null>(null);
   const [overlaps, setOverlaps] = useState<RecoveryConflict[]>([]);
@@ -247,9 +262,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   // A new article starts with the editor defaults of its root fields, as its saved baseline.
   const [startingValues, setStartingValues] = useState<{scope: string; values: string}>();
   const baseline = useMemo(() => {
-    const saved = draftFromArticle(article, preferredLocale);
+    const saved = startingDraft(article, preferredLocale, translationSource);
     return !article && startingValues ? {...saved, values: startingValues.values} : saved;
-  }, [article, preferredLocale, startingValues]);
+  }, [article, preferredLocale, startingValues, translationSource]);
   const savedOpaque = useMemo(() => savedOpaqueBlocks(article?.body), [article?.body]);
   const selectedTypeID = typeID || defaultTypeID;
   const schemaScope = JSON.stringify([selectedTypeID, session.role, session.locale]);

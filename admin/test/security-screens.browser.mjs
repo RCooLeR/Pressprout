@@ -369,7 +369,7 @@ test("Security works without Gate, stays out of an editor's menu and fits a phon
       const {page, calls, errors} = await openDesk(browser, {gate:false});
       await page.goto(origin + "/admin/security");
       await page.getByRole("list", {name:"Security at a glance"}).getByText("Not enabled", {exact:true}).waitFor();
-      await page.getByText("Aegrail Gate is not enabled on this server.", {exact:false}).first().waitFor();
+      await page.getByText("Aegrail Gate is not filtering requests on this server", {exact:false}).first().waitFor();
       assert.equal(await menuEntry(page, "Aegrail Gate").count(), 0);
       assert.equal(calls.some(call => call.path === "/api/v1/security/aegrail-gate"), false);
       await page.goto(origin + "/admin/security/traffic");
