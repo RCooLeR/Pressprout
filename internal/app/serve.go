@@ -65,10 +65,12 @@ func serveCommand(output io.Writer) *cli.Command {
 
 			&cli.StringFlag{Name: "remote-mcp-config-file", Usage: "Validated remote MCP public client configuration file", Sources: cli.EnvVars("PRESSPROUT_REMOTE_MCP_CONFIG_FILE")},
 			&cli.BoolFlag{Name: "remote-mcp-allow-loopback-http", Usage: "Permit remote MCP loopback HTTP for development only", Sources: cli.EnvVars("PRESSPROUT_REMOTE_MCP_ALLOW_LOOPBACK_HTTP")},
-			&cli.StringFlag{Name: "ai-ollama-origin", Usage: "Loopback HTTP origin of the local Ollama server", Sources: cli.EnvVars("PRESSPROUT_AI_OLLAMA_ORIGIN")},
+			&cli.StringFlag{Name: "ai-ollama-origin", Usage: "Origin of the Ollama server for editorial AI (default http://127.0.0.1:11434): plain HTTP on loopback, a private network or a single-label container name such as ollama, else HTTPS", Sources: cli.EnvVars("PRESSPROUT_AI_OLLAMA_ORIGIN")},
+			&cli.StringFlag{Name: "ai-ollama-key-file", Usage: "Private file with a bearer key for ai-ollama-origin, such as an Llm gateway llmk_ key", Sources: cli.EnvVars("PRESSPROUT_AI_OLLAMA_KEY_FILE")},
 			&cli.StringFlag{Name: "ai-image-model-file", Usage: "JSON model recipe and component selections for the local image generator", Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_MODEL_FILE")},
 			&cli.StringFlag{Name: "ai-image-provider-id", Usage: "Stable UUID identifying the image daemon shared by this site's workers", Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_PROVIDER_ID")},
-			&cli.StringFlag{Name: "ai-image-origin", Usage: "Loopback HTTP origin of stable-diffusion.cpp (default http://127.0.0.1:1234)", Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_ORIGIN")},
+			&cli.StringFlag{Name: "ai-image-origin", Usage: "Origin of the stable-diffusion.cpp server (default http://127.0.0.1:1234): plain HTTP on loopback, a private network or a single-label container name such as ollama, else HTTPS", Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_ORIGIN")},
+			&cli.StringFlag{Name: "ai-image-key-file", Usage: "Private file with a bearer key for ai-image-origin", Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_KEY_FILE")},
 			&cli.IntFlag{Name: "ai-image-daily-limit", Usage: "Maximum new image requests per site per UTC day", Value: 10, Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_DAILY_LIMIT")},
 
 			&cli.StringFlag{Name: "wordpress-feed-source", Usage: "Serve the imported WordPress main RSS2 and Atom subscriptions for this source key", Sources: cli.EnvVars("PRESSPROUT_WORDPRESS_FEED_SOURCE")},
@@ -259,7 +261,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				aiModel:             c.String("ai-text-model"),
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),
-				aiOrigin: c.String("ai-ollama-origin"), imageGeneration: images, remoteMCPFile: c.String("remote-mcp-config-file"), remoteMCPLoopback: c.Bool("remote-mcp-allow-loopback-http"),
+				aiOrigin: c.String("ai-ollama-origin"), aiKeyFile: c.String("ai-ollama-key-file"), imageGeneration: images, remoteMCPFile: c.String("remote-mcp-config-file"), remoteMCPLoopback: c.Bool("remote-mcp-allow-loopback-http"),
 				authenticatorKeyFile: c.String("authenticator-key-file"), recoveryKey: recoveryKey, recoveryFrom: recoveryFrom, mailFrom: mailFrom, oidcFile: c.String("oidc-config-file")})
 			if err != nil {
 				return err

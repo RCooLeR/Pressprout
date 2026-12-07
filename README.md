@@ -437,7 +437,7 @@ The active theme displays approved featured, inline and gallery images when the 
 
 The publishing desk can ask an installed Ollama model to compose a new article from a brief or revise selected parts of a saved draft. Add `--ai-text-model granite4.1:8b` to the site's existing `serve` command and choose a locally installed model that supports tool calls. Accounts with the content capability can use it within their grant. Omitting all AI options leaves the assistant disabled.
 
-Pressprout connects to `http://127.0.0.1:11434` by default. Set `--ai-ollama-origin` for a different loopback HTTP port. The matching environment variables are `PRESSPROUT_AI_TEXT_MODEL` and `PRESSPROUT_AI_OLLAMA_ORIGIN`. Each editor-facing instance needs access to its local model. Pressprout checks the model's local weights metadata and tool support before sending editorial text. Ollama's `OLLAMA_NO_CLOUD=1` setting also disables cloud features for other clients of that daemon. [Ollama local configuration](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)
+Pressprout connects to `http://127.0.0.1:11434` by default. Set `--ai-ollama-origin` to reach Ollama elsewhere: plain HTTP reaches loopback, a private-network address (RFC 1918, such as `http://192.168.100.100:11434`, or an IPv6 unique local address) or a single-label container name such as `http://ollama:11434`; any other host needs HTTPS. A plain HTTP connection whose address resolves outside the private network is refused. Behind a gateway that wants a bearer key, such as an Llm gateway `llmk_` key, put the key in a private file and pass `--ai-ollama-key-file` (`PRESSPROUT_AI_OLLAMA_KEY_FILE`). The matching environment variables are `PRESSPROUT_AI_TEXT_MODEL` and `PRESSPROUT_AI_OLLAMA_ORIGIN`. Each editor-facing instance needs access to its local model. Pressprout checks the model's local weights metadata and tool support before sending editorial text. Ollama's `OLLAMA_NO_CLOUD=1` setting also disables cloud features for other clients of that daemon. [Ollama local configuration](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)
 
 On **New article**, choose the content type and language, open **Compose with AI** and enter a brief. The local model receives the brief and the language. It proposes a title and up to eight paragraphs or headings. Select the parts you want and choose **Add selected text to form**. Accepted blocks follow your own blocks in the proposed order. Review the result, enter a slug if needed and use **Create draft**. Accounts restricted to an existing article can request suggestions on that article where permitted.
 
@@ -533,6 +533,9 @@ Add these options to the site's existing `serve` command, alongside `--admin-ori
 --ai-image-provider-id "$IMAGE_PROVIDER_UUID" \
 --ai-image-daily-limit 10
 ```
+
+The image server can run on another machine. `--ai-image-origin` follows the same rules as the editorial assistant's
+Ollama origin, and `--ai-image-key-file` sends a bearer key from a private file.
 
 The daily limit defaults to 10 new requests per site and accepts values from 1 to 1,000. Configure the same limit on each instance serving that site. They share one database counter. Each reservation counts for its UTC day, including jobs that fail or are cancelled. Keep an instance with the original provider identity and model selection running while its jobs finish. A job awaiting submission retains its brief in the database. An acknowledged provider ID lets a restarted worker resume polling. A lost submission acknowledgment appears as **Outcome uncertain**. Review that state before abandoning it or requesting a new image. An explicitly abandoned request may still have consumed provider resources.
 
@@ -1376,6 +1379,8 @@ pressprout search index --locale en
 pressprout search index --locale uk
 ```
 
+Ollama can serve the embeddings from another host. Set `--search-ollama-origin` (`PRESSPROUT_SEARCH_OLLAMA_ORIGIN`) under the same origin rules as the editorial assistant, and `--search-ollama-key-file` for a bearer key. Pin the digest that host reports for the model.
+
 To use EmbeddingGemma, set `PRESSPROUT_SEARCH_MODEL=embeddinggemma:300m` and pin that installed model's digest. When `PRESSPROUT_SEARCH_DIMENSIONS` and `--search-dimensions` are absent, Pressprout selects 768 dimensions for Gemma. Explicit values of 128, 256, 512 or 768 are supported. Remove an inherited Qwen3 value of 1,024 before switching. Pressprout adds the model's retrieval instructions to queries and passages. These instructions, the digest and the dimension count identify a separate index profile; existing Qwen3 profiles remain unchanged. [EmbeddingGemma model card](https://gemma.ai/models/embeddinggemma/model-card-v1/)
 
 Build the new profile for each served language before switching the serving process. The existing threshold of 0.64 was calibrated with Qwen3; evaluate Gemma on the site's questions before choosing its threshold. Searches start in the requested language; readers explicitly choose whether to include other site languages. Provision models, credentials and the vector database through the operator flags or environment; the desk controls which provisioned profile readers may use.
@@ -1446,7 +1451,7 @@ PRESSPROUT_TEST_EMBEDDING_DIGEST="$MODEL_DIGEST" \
 go test ./internal/semantic -run '^TestLocalEmbeddingProfile$' -count=1 -timeout 11m -v
 ```
 
-The default encoder origin is `http://127.0.0.1:11434`; `PRESSPROUT_TEST_EMBEDDING_ORIGIN` may select another loopback origin. The test is skipped during ordinary offline checks. Its tiny corpus proves encoder compatibility and basic cross-language discrimination; it does not test the SQL index, publication filtering, public HTTP latency, all 30 languages, or site relevance. Use the judged `search evaluate` workflow for those acceptance decisions. The prompt and dimension contract follows the [EmbeddingGemma model card](https://huggingface.co/google/embeddinggemma-300m).
+The default encoder origin is `http://127.0.0.1:11434`; `PRESSPROUT_TEST_EMBEDDING_ORIGIN` may select another permitted origin. The test is skipped during ordinary offline checks. Its tiny corpus proves encoder compatibility and basic cross-language discrimination; it does not test the SQL index, publication filtering, public HTTP latency, all 30 languages, or site relevance. Use the judged `search evaluate` workflow for those acceptance decisions. The prompt and dimension contract follows the [EmbeddingGemma model card](https://huggingface.co/google/embeddinggemma-300m).
 
 A second opt-in contract, `TestLocalEmbeddingPublicSearch` in `internal/app`,
 joins the installed encoder to native publication, a disposable pgvector index,

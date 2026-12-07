@@ -13,14 +13,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
-	"net/url"
 	"regexp"
 	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"pressprout/internal/aiorigin"
 )
 
 // MaxImageBytes bounds a single encoded provider image before safe staging.
@@ -77,25 +77,16 @@ type Result struct {
 	Image []byte
 }
 
-// NewLocal accepts an HTTP loopback origin and a strict JSON native model selection.
+// NewLocal accepts an origin (plain HTTP on loopback, a private network or a single-label
+// container name, else HTTPS; see internal/aiorigin) and a strict JSON native model selection.
 // localhost is pinned to 127.0.0.1; proxies and redirects are disabled.
 // Selection permits only recipe and models, requires explicit model weights,
 // and is sent in every job. Catalog IDs are requested provenance, not verified
 // weight digests; the trusted local server resolves and executes the selection.
 func NewLocal(origin, model string) (*Local, error) {
-	u, err := url.Parse(origin)
-	if err != nil || u.Scheme != "http" || u.Host == "" || u.User != nil || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.Opaque != "" {
-		return nil, errors.New("image generation origin must be an HTTP loopback origin")
-	}
-	host := u.Hostname()
-	ip := net.ParseIP(host)
-	if host != "localhost" && (ip == nil || !ip.IsLoopback()) {
-		return nil, errors.New("image generation origin must use a loopback host")
-	}
-	if port := u.Port(); port != "" {
-		if _, err := net.LookupPort("tcp", port); err != nil {
-			return nil, errors.New("invalid image generation port")
-		}
+	u, err := aiorigin.Parse(origin, "image generation")
+	if err != nil {
+		return nil, err
 	}
 	selection, err := parseSelection(model)
 	if err != nil {
@@ -106,17 +97,12 @@ func NewLocal(origin, model string) (*Local, error) {
 		return nil, errors.New("invalid image generation selection")
 	}
 	fingerprint := sha256.Sum256(canonical)
-	if host == "localhost" {
-		port := u.Port()
-		if port == "" {
-			port = "80"
-		}
-		u.Host = net.JoinHostPort("127.0.0.1", port)
-	}
-	u.Path = ""
-	transport := &http.Transport{DialContext: (&net.Dialer{Timeout: 3 * time.Second}).DialContext, ResponseHeaderTimeout: 15 * time.Second, IdleConnTimeout: 30 * time.Second, MaxIdleConnsPerHost: 2}
+	transport := &http.Transport{DialContext: aiorigin.Dialer(u, 3*time.Second).DialContext, ResponseHeaderTimeout: 15 * time.Second, IdleConnTimeout: 30 * time.Second, MaxIdleConnsPerHost: 2}
 	return &Local{origin: u.String(), selection: canonical, recipe: selection.Recipe, selectionFingerprint: hex.EncodeToString(fingerprint[:]), client: &http.Client{Transport: transport, Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
+
+// Authorize sends key as a bearer token on every request to the image server.
+func (l *Local) Authorize(key string) { l.client.Transport = aiorigin.WithKey(l.client.Transport, key) }
 
 // Submit queues one 512x512 image and immediately returns the validated job ID.
 // Prompt must be nonempty UTF-8, at most 4096 bytes, without control characters

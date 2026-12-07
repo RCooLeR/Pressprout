@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
+	"pressprout/internal/aiorigin"
 	"pressprout/internal/semantic"
 	"pressprout/internal/storage"
 )
@@ -23,7 +24,8 @@ func searchFlags() []cli.Flag {
 		&cli.StringFlag{Name: "search-model", Value: "qwen3-embedding:0.6b", Usage: "Installed Qwen3 embedding size tag or embeddinggemma:300m", Sources: cli.EnvVars("PRESSPROUT_SEARCH_MODEL")},
 		&cli.StringFlag{Name: "search-model-digest", Usage: "Pinned SHA-256 digest reported by local Ollama", Sources: cli.EnvVars("PRESSPROUT_SEARCH_MODEL_DIGEST")},
 		&cli.IntFlag{Name: "search-dimensions", Value: 1024, Usage: "Embedding dimensions (default: Qwen3 1024, EmbeddingGemma 768)", Sources: cli.EnvVars("PRESSPROUT_SEARCH_DIMENSIONS")},
-		&cli.StringFlag{Name: "search-ollama-origin", Value: "http://127.0.0.1:11434", Usage: "Loopback origin of the embedding encoder", Sources: cli.EnvVars("PRESSPROUT_SEARCH_OLLAMA_ORIGIN")},
+		&cli.StringFlag{Name: "search-ollama-origin", Value: "http://127.0.0.1:11434", Usage: "Origin of the Ollama embedding encoder: plain HTTP on loopback, a private network or a single-label container name such as ollama, else HTTPS", Sources: cli.EnvVars("PRESSPROUT_SEARCH_OLLAMA_ORIGIN")},
+		&cli.StringFlag{Name: "search-ollama-key-file", Usage: "Private file with a bearer key for search-ollama-origin, such as an Llm gateway llmk_ key", Sources: cli.EnvVars("PRESSPROUT_SEARCH_OLLAMA_KEY_FILE")},
 		&cli.DurationFlag{Name: "search-timeout", Value: 2 * time.Second, Usage: "Maximum time spent on semantic retrieval per public request", Sources: cli.EnvVars("PRESSPROUT_SEARCH_TIMEOUT")},
 		&cli.Float64Flag{Name: "search-max-distance", Value: 0.64, Usage: "Largest cosine distance for semantic matches, from 0 to 2", Sources: cli.EnvVars("PRESSPROUT_SEARCH_MAX_DISTANCE")},
 	}
@@ -39,7 +41,7 @@ func searchDimensions(c *cli.Command) int {
 func configuredSearch(c *cli.Command, store *storage.Store, epoch uuid.UUID) (*semantic.Search, semantic.VectorIndex, error) {
 	path := c.String("search-vector-dsn-file")
 	if path == "" {
-		for _, name := range []string{"search-vector-engine", "search-vector-dsn-file", "search-model", "search-model-digest", "search-dimensions", "search-ollama-origin", "search-timeout", "search-max-distance"} {
+		for _, name := range []string{"search-vector-engine", "search-vector-dsn-file", "search-model", "search-model-digest", "search-dimensions", "search-ollama-origin", "search-ollama-key-file", "search-timeout", "search-max-distance"} {
 			if c.IsSet(name) {
 				return nil, nil, errors.New("semantic search requires a search-vector-dsn-file and search-model-digest")
 			}
@@ -51,6 +53,11 @@ func configuredSearch(c *cli.Command, store *storage.Store, epoch uuid.UUID) (*s
 	if err != nil {
 		return nil, nil, err
 	}
+	key, err := aiorigin.ReadKey(c.String("search-ollama-key-file"))
+	if err != nil {
+		return nil, nil, err
+	}
+	encoder.Authorize(key)
 	dsn, err := readBoundedTextFile(path, 16<<10)
 	if err != nil {
 		return nil, nil, errors.New("could not read secondary vector database credential file")

@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
+	"pressprout/internal/aiorigin"
 	"pressprout/internal/imagegen"
 	"pressprout/internal/storage"
 )
@@ -34,5 +35,10 @@ func configuredImageGeneration(c *cli.Command, store *storage.Store, site uuid.U
 	if err != nil {
 		return nil, fmt.Errorf("configure image generator: %w", err)
 	}
+	key, err := aiorigin.ReadKey(c.String("ai-image-key-file"))
+	if err != nil {
+		return nil, fmt.Errorf("configure image generator: %w", err)
+	}
+	provider.Authorize(key)
 	return imagegen.NewService(store, site, id, directory, c.Int("ai-image-daily-limit"), provider)
 }

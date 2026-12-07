@@ -10,15 +10,14 @@ import (
 	"fmt"
 	"io"
 	"maps"
-	"net"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
+	"pressprout/internal/aiorigin"
 	"pressprout/internal/content"
 	"pressprout/internal/diagnostics"
 )
@@ -55,39 +54,32 @@ type Ollama struct {
 	client   *http.Client
 }
 
-// NewOllama accepts an HTTP loopback base URL without credentials, path, query or fragment.
+// NewOllama accepts an origin without credentials, path, query or fragment: plain HTTP on
+// loopback, a private network or a single-label container name, else HTTPS (internal/aiorigin).
 // The adapter rejects cloud model references and checks the selected model
 // before dispatch. Ollama's OLLAMA_NO_CLOUD setting also applies daemon-wide.
 // Requests bypass proxies, refuse redirects and have a two-minute total timeout.
 func NewOllama(baseURL, model string) (*Ollama, error) {
-	u, err := url.Parse(baseURL)
-	if err != nil || u.Scheme != "http" || u.User != nil || u.Host == "" || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" || u.ForceQuery || u.Opaque != "" {
-		return nil, errors.New("ollama base URL must be an HTTP loopback origin")
-	}
-	host := u.Hostname()
-	ip := net.ParseIP(host)
-	if host != "localhost" && (ip == nil || !ip.IsLoopback()) {
-		return nil, errors.New("ollama base URL must use a loopback host")
+	u, err := aiorigin.Parse(baseURL, "ollama")
+	if err != nil {
+		return nil, err
 	}
 	if strings.TrimSpace(model) != model || model == "" || len(model) > 200 || !plainText(model) || strings.Contains(strings.ToLower(model), "cloud") {
 		return nil, errors.New("ollama model is invalid")
 	}
-	// Pin localhost to loopback instead of trusting resolver or hosts-file configuration.
-	if host == "localhost" {
-		port := u.Port()
-		if port == "" {
-			port = "80"
-		}
-		u.Host = net.JoinHostPort("127.0.0.1", port)
-	}
 	u.Path = "/api/chat"
 	transport := &http.Transport{
-		DialContext:           (&net.Dialer{Timeout: 5 * time.Second}).DialContext,
+		DialContext:           aiorigin.Dialer(u, 5*time.Second).DialContext,
 		ResponseHeaderTimeout: InferenceTimeout, IdleConnTimeout: 30 * time.Second, MaxIdleConnsPerHost: 2,
 	}
 	client := &http.Client{Transport: transport, Timeout: InferenceTimeout,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	return &Ollama{endpoint: u.String(), model: model, client: client}, nil
+}
+
+// Authorize sends key, such as an Llm gateway llmk_ key, as a bearer token on every request.
+func (o *Ollama) Authorize(key string) {
+	o.client.Transport = aiorigin.WithKey(o.client.Transport, key)
 }
 
 // Suggest asks the configured model for native tool calls proposing selected text changes.

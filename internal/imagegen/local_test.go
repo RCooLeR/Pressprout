@@ -91,7 +91,7 @@ func TestLocalNativeJobs(t *testing.T) {
 }
 
 func TestLocalConfiguration(t *testing.T) {
-	for _, origin := range []string{"https://127.0.0.1", "http://example.com", "http://127.0.0.1/private", "http://user:secret@localhost", "http://127.0.0.1?q=private", "http://127.0.0.1:99999"} {
+	for _, origin := range []string{"http://example.com", "http://8.8.8.8", "http://127.0.0.1/private", "http://user:secret@localhost", "http://127.0.0.1?q=private", "http://127.0.0.1:99999"} {
 		if _, err := NewLocal(origin, testSelection); err == nil {
 			t.Fatal("accepted unsafe origin")
 		}

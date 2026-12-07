@@ -5,7 +5,10 @@ bounded HTTP client. Their credentials, destinations and retry decisions remain
 under Pressprout's control. The client does not make an external service
 available or guarantee that a provider delivered a message.
 
-The encoder accepts only a loopback HTTP(S) origin. It checks the pinned model
+The encoder accepts plain HTTP only to loopback, a private-network address or a
+single-label container name, and any other host over HTTPS; a plain HTTP
+connection that resolves outside the private network is refused. An optional
+bearer key goes with every request. It checks the pinned model
 digest before and after inference. Each HTTP operation has a 30-second timeout;
 the complete embedding operation has a 45-second context deadline. The tags
 response is limited to 512 KiB and the embedding response to 2 MiB. The request
