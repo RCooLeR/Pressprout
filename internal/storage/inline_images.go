@@ -47,6 +47,14 @@ func prepareCanonicalRevisionBody(data json.RawMessage, retain func(uuid.UUID, j
 		}
 		body.images[block.ImageVersionID] = true
 	}
+	// Background images in the design settings are claimed like image
+	// blocks: the same reference checks, approval and delivery grants.
+	for _, version := range content.DesignImages(content.ReadDesign(data)) {
+		if body.images == nil {
+			body.images = make(map[uuid.UUID]bool)
+		}
+		body.images[version] = true
+	}
 	return body, nil
 }
 

@@ -1,8 +1,10 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"net/http"
+	"time"
 
 	"pressprout/internal/access"
 	"pressprout/internal/content"
@@ -64,4 +66,38 @@ func (a *API) allowLayout(w http.ResponseWriter, r *http.Request, key string, ex
 	}
 	problem(w, 422, "invalid-layout", "Choose an article layout offered by the active theme.")
 	return false
+}
+
+// layoutPreview serves the image the active theme ships for a flexible
+// layout, from the desk origin so the desk's img-src 'self' policy covers it.
+// The layout catalog links it with a version that changes with the bytes.
+func (a *API) layoutPreview(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Allows(access.ReadDraft, p.Locale) {
+		problem(w, 403, "forbidden", "Layout previews require editorial access.")
+		return
+	}
+	var preview rendering.LayoutPreview
+	found := false
+	if a.currentTheme != nil {
+		theme, err := a.currentTheme(r.Context())
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		if theme != nil {
+			preview, found = theme.LayoutPreview(r.PathValue("key"))
+		}
+	}
+	if !found {
+		problem(w, http.StatusNotFound, "layout-preview", "The active theme has no preview for this layout.")
+		return
+	}
+	w.Header().Set("Content-Type", preview.ContentType)
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("ETag", `"`+preview.Version+`"`)
+	// The version in the catalog's link changes with the bytes; private
+	// keeps shared caches out, as for every desk response.
+	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(preview.Data))
 }

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 
 	"github.com/google/uuid"
@@ -189,6 +191,13 @@ func ExpandSectionsRetaining(raw json.RawMessage, source, copySeed uuid.UUID, re
 		var ownDesign map[string]Design
 		if namespace != uuid.Nil {
 			ownDesign = readDesignTolerant(doc.Design)
+		}
+		// A section's background images are inherited like its image blocks.
+		if depth > 0 && image != nil {
+			images := DesignImages(readDesignTolerant(doc.Design))
+			for _, id := range slices.Sorted(maps.Keys(images)) {
+				image(SectionImageUse{VersionID: images[id], Path: parentPath + "design/" + id})
+			}
 		}
 		for _, rawBlock := range doc.Blocks {
 			var block blockEnvelope

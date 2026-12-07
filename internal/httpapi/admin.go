@@ -424,6 +424,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("DELETE /api/v1/content/{id}/schedule", api.auth(api.schedule))
 	api.mux.HandleFunc("GET /api/v1/types", api.auth(api.types))
 	api.mux.HandleFunc("GET /api/v1/layouts", api.auth(api.layouts))
+	api.mux.HandleFunc("GET /api/v1/layouts/{key}/preview", api.auth(api.layoutPreview))
 	api.mux.HandleFunc("GET /api/v1/options", api.auth(api.listOptionPages))
 	api.mux.HandleFunc("GET /api/v1/options/{key}/{locale}", api.auth(api.optionEdition))
 	api.mux.HandleFunc("PUT /api/v1/options/{key}/{locale}", api.auth(api.optionEdition))

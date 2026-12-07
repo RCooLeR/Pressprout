@@ -100,10 +100,14 @@ type ThemeOptions struct {
 	ArchivePages                map[string]ArchivePageBinding
 	// SectionLayouts are the layout families site sections can choose.
 	SectionLayouts map[string]SectionLayout
-	// Design is the theme's design scale and Palette its colours with their
-	// token labels and values; nil for a theme without a scale.
-	Design  *DesignScale
-	Palette []PaletteColor
+	// Design is the theme's design scale, Palette its colours and Gradients
+	// its gradients with their token labels and values; nil for a theme without
+	// a scale. LayoutPreviews are the images of its flexible layouts for the
+	// desk's module picker.
+	Design         *DesignScale
+	Palette        []PaletteColor
+	Gradients      []GradientChoice
+	LayoutPreviews map[string]LayoutPreview
 }
 
 // LoadLocalizedTheme compiles an immutable theme with its presentation metadata.
@@ -186,7 +190,7 @@ func LoadLocalizedTheme(entries, partialSources, assets map[string]string, defau
 	// public render gate. They contribute no untracked cache dependency.
 	r := &Renderer{
 		collections:    collections,
-		sectionLayouts: options.SectionLayouts, tokenSets: tokenStylesheets(assets), design: newDesignRules(options.Design, options.Palette),
+		sectionLayouts: options.SectionLayouts, tokenSets: tokenStylesheets(assets), design: newDesignRules(options.Design, options.Palette, options.Gradients, options.LayoutPreviews),
 		fallback: fallback, archiveFallback: archiveFallback, searchFallback: searchFallback, discussionFallback: discussionFallback, notFoundFallback: notFoundFallback, cacheable: true,
 		builtinBundle:     builtinBundle,
 		themeBundle:       bundle,

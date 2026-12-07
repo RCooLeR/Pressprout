@@ -126,6 +126,8 @@ func (s *Store) PlanReferenceChange(ctx context.Context, status ContentStatus, s
 			preview.RenditionKind = "featured"
 		} else if strings.HasPrefix(preview.Location, "blocks/") || preview.Section != nil {
 			preview.RenditionKind = "inline"
+		} else if strings.HasPrefix(preview.Location, "design/") {
+			preview.RenditionKind, preview.Decorative = "inline", true
 		} else if strings.HasPrefix(preview.Location, "fields/") {
 			fields, err := s.retainedSchema(ctx, s.db, snap.TypeID, snap.SchemaVersion)
 			if err != nil {
@@ -200,6 +202,13 @@ func planMediaReference(in SaveDraftInput, preview ReferenceChangePreview, snap 
 		var err error
 		in.Body, err = changeReferenceBlock(snap.Body, preview.Location, "core.image", "version_id", change.TargetID, change.ReplacementID, &preview)
 		return in, preview, err
+	case strings.HasPrefix(preview.Location, "design/"):
+		body, err := content.ReplaceDesignImage(snap.Body, strings.TrimPrefix(preview.Location, "design/"), change.TargetID, change.ReplacementID)
+		if err != nil {
+			return in, preview, fmt.Errorf("%w: %v", ErrConflict, err)
+		}
+		in.Body = body
+		return in, preview, nil
 	}
 	return in, preview, ErrConflict
 }

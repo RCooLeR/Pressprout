@@ -7,7 +7,8 @@ import {chromium} from "playwright";
 
 // The article editor's field form: inputs at once instead of "Add" buttons, an inline clear, groups
 // as panels, short repeaters as table lines named by their text, and the Design tab of flexible modules
-// and blocks from the theme's design catalog, saved in the body's design map.
+// and blocks from the theme's design catalog, saved in the body's design map: presets, gradients,
+// background images, copy and paste, the Design popover of table lines and the layout previews.
 const root = fileURLToPath(new URL("../", import.meta.url));
 const id = number => `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
 const origin = "http://layout.localhost";
@@ -62,6 +63,11 @@ function serve(context, state, session) {
     if (path === "/api/v1/session") return reply(session);
     if (path === "/api/v1/session/preferences/editor") return reply({version:1, preferences:{editors:[{content_id:state.article.content_id, editor:"block"}]}});
     if (path === "/api/v1/layouts") return reply({layouts:[], ...(state.design ? {design:state.design} : {})});
+    if (/^\/api\/v1\/layouts\/[^/]+\/preview$/.test(path)) {
+      state.previews.push(path + url.search);
+      return route.fulfill({contentType:"image/svg+xml", body:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60"><rect width="100" height="60" fill="#1f4d38"/></svg>'});
+    }
+    if (path === "/api/v1/media/selections" || path === "/api/v1/media/selections/summaries") return reply({items:state.media});
     if (path === "/api/v1/types") return reply({items:[page_]});
     if (path === `/api/v1/types/${page_.type_id}`) return reply(state.schema);
     if (path === `/api/v1/types/${page_.type_id}/settings`) return reply({type_id:page_.type_id, version:1, settings:page_.settings});
@@ -95,7 +101,7 @@ async function open(state, viewport = {width:1440, height:1000}) {
 }
 
 function fixture(design) {
-  return {writes:[], design, schema:{version:1, definition:{...page_, site_id:id(9), fields, groups}},
+  return {writes:[], previews:[], media:[], design, schema:{version:1, definition:{...page_, site_id:id(9), fields, groups}},
     article:{content_id:id(2), type_id:page_.type_id, type_key:"page", locale:"en", title:"Adopt a cat or a dog", slug:"adopt",
       version:1, draft_revision:1, generation:1, visibility:"public", schema_version:1, term_ids:[], featured_image_version_id:null,
       body:{format:"pressprout.blocks", version:1, blocks:[{id:id(301), type:"core.paragraph", version:1, attrs:{text:"How a visit works."}}]},
@@ -174,7 +180,7 @@ test("modules and blocks get a Design tab from the theme's design catalog", {tim
     await panel.getByRole("radio", {name:"Full width", exact:true}).check({force:true});
     await panel.getByLabel("Anchor", {exact:true}).fill("adopt");
     // On a phone only spacing, sizes and alignment change; a phone value follows the desktop until set.
-    await panel.locator(".ps-design-device").getByText("Phone", {exact:true}).click();
+    await panel.locator(".ps-design-tools").getByText("Phone", {exact:true}).click();
     assert.equal(await panel.getByRole("radiogroup", {name:"Colour", exact:true}).count(), 0);
     assert.equal(await top.locator("option").first().textContent(), "↳ L");
     assert.equal(await top.locator("option").first().getAttribute("title"), "As on desktop (L)");
@@ -213,6 +219,78 @@ test("modules and blocks get a Design tab from the theme's design catalog", {tim
     await button("Save draft").click();
     await again;
     assert.deepEqual(Object.keys(state.writes[1].body.design).sort(), [id(510), id(520)].sort());
+    await page.setViewportSize({width:390, height:844});
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+    assert.deepEqual(errors, []);
+  } finally {await browser.close();}
+});
+
+test("presets, gradients, background images, copy and paste, card designs and layout previews", {timeout:120_000}, async () => {
+  const preview = "/api/v1/layouts/banner/preview?v=0123456789abcdef";
+  const state = fixture({...designCatalog,
+    gradients:[{key:"sunrise", label:"Sunrise", value:"linear-gradient(135deg, #1f4d38, #9be3b5 80%)"}],
+    presets:{dark:{label:"Dark band", description:"Light text on forest.", design:{background:{color:"forest"}, padding:{top:"l", bottom:"l"}}}},
+    layouts:{banner:{supports:["background", "image", "elements", "padding", "anchor"], elements:[{key:"title", label:"Banner title"}],
+      presets:["dark"], description:"A wide band with a title.", preview}},
+  });
+  state.media = [{file_id:id(51), version_id:id(61), name:"hall.jpg", bytes:2048, detected_type:"image/jpeg", editorial:true,
+    featured_rendition:false, inline_rendition:true}];
+  await desk();
+  const {browser, page, errors} = await open(state);
+  try {
+    const button = (name, within = page) => within.getByRole("button", {name, exact:true});
+    const module = page.getByRole("group", {name:"Modules · Row 1", exact:true}).locator("xpath=ancestor::div[contains(@class,'rc-collapse')][1]");
+    await module.getByRole("tab", {name:"Design", exact:true}).click();
+    const panel = module.locator(".ps-design");
+    // A preset card applies the theme's set; its values show as "↳" where the editor has none.
+    await panel.getByRole("radiogroup", {name:"Style", exact:true}).getByText("Dark band", {exact:true}).click();
+    const top = panel.getByLabel("Padding top", {exact:true});
+    assert.equal(await top.locator("option").first().textContent(), "↳ L");
+    assert.equal(await top.locator("option").first().getAttribute("title"), "From the style (L)");
+    assert.equal(await panel.getByRole("radiogroup", {name:"Colour", exact:true}).locator(".ps-swatch.is-inherited").getAttribute("title"), "From the style (Forest)");
+    await panel.getByRole("radiogroup", {name:"Gradient", exact:true}).getByTitle("Sunrise", {exact:true}).click();
+    // The background image comes from the media library, then fits, takes a focus point and an overlay.
+    await button("Choose image", panel.getByRole("group", {name:"Background image", exact:true})).click();
+    const dialog = page.getByRole("dialog", {name:"Background image", exact:true});
+    await button("hall.jpg", dialog).click();
+    await button("Use this image", dialog).click();
+    await dialog.waitFor({state:"detached"});
+    await panel.locator("bdi", {hasText:"hall.jpg"}).waitFor();
+    await panel.getByRole("radio", {name:"Show the whole image", exact:true}).check({force:true});
+    await panel.getByRole("radiogroup", {name:"Focus", exact:true}).getByTitle("Top", {exact:true}).click();
+    await panel.getByRole("radiogroup", {name:"Overlay", exact:true}).getByTitle("Forest", {exact:true}).click();
+    const strength = panel.getByLabel("Overlay strength", {exact:true});
+    await strength.focus();
+    await page.keyboard.press("ArrowRight");
+    await panel.getByText("60%", {exact:true}).waitFor();
+    await page.getByText("Dark band · Sunrise · ▣", {exact:true}).waitFor();
+    // Copy and paste carry the design to a repeater row.
+    await button("Copy design", panel).click();
+    const section = page.locator(".rc-collapse", {has: page.locator(".rc-collapse-title", {hasText:"Look at the animals"})}).first();
+    await section.getByRole("tab", {name:"Design", exact:true}).click();
+    await button("Paste design", section.locator(".ps-design").first()).click();
+    // A table line (a paragraph card) opens its design in a popover at the end of the line.
+    await section.getByRole("tab", {name:"Content", exact:true}).click();
+    await button("Design of Remember the name you like.").click();
+    const popover = page.locator(".ps-design-popover");
+    await popover.getByLabel("Padding top", {exact:true}).selectOption("m");
+    await page.keyboard.press("Escape");
+    await popover.waitFor({state:"detached"});
+    assert.equal(await page.locator(".ps-row-design.is-set").count(), 1);
+    // The module picker shows the theme's preview image and description for its layouts.
+    await button("Add Modules module").click();
+    const picker = page.locator(".ps-module-picker");
+    await picker.getByText("A wide band with a title.", {exact:true}).waitFor();
+    assert.equal(await picker.locator("img.ps-layout-preview").getAttribute("src"), preview);
+    await picker.locator("img.ps-layout-preview").evaluate(image => image.decode());
+    await page.keyboard.press("Escape");
+
+    const saved = page.waitForResponse(response => response.url().endsWith(`/api/v1/content/${state.article.content_id}`) && response.request().method() === "PUT");
+    await button("Save draft").click();
+    await saved;
+    const moduleDesign = {preset:"dark", background:{gradient:"sunrise", image:{version_id:id(61), size:"contain", position:"top", overlay:"forest", opacity:60}}};
+    assert.deepEqual(state.writes[0].body.design, {[id(520)]:moduleDesign, [id(510)]:moduleDesign, [id(512)]:{padding:{top:"m"}}});
+    assert.deepEqual(state.previews, [preview]);
     await page.setViewportSize({width:390, height:844});
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
     assert.deepEqual(errors, []);

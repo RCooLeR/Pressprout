@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	jsonv2 "encoding/json/v2"
+	"maps"
 	"slices"
 	"strings"
 
@@ -89,6 +90,12 @@ func (s *Store) referenceOccurrences(snap *Snapshot, fields []FieldDefinition, i
 		if block.Section != nil {
 			uses = append(uses, referenceOccurrence{kind: "article", path: "blocks/" + block.ID,
 				target: block.Section.SectionID, revision: block.Section.Revision})
+		}
+	}
+	backgrounds := content.DesignImages(content.ReadDesign(snap.Body))
+	for _, id := range slices.Sorted(maps.Keys(backgrounds)) {
+		if inlineImages[backgrounds[id]] {
+			uses = append(uses, referenceOccurrence{kind: "media", path: "design/" + id, target: backgrounds[id]})
 		}
 	}
 	return uses

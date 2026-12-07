@@ -24,6 +24,7 @@ import {ClearButton, FieldHead, inlineRows, isTileField, summaryText} from "./fe
 import {designTarget} from "./features/editor/fields/design-model";
 import type {DesignControl} from "./features/editor/fields/design-model";
 import {DesignPanel} from "./features/editor/fields/design-panel";
+import {DesignPopover} from "./features/editor/fields/design-popover";
 import {DesignTabs} from "./features/editor/fields/design-tabs";
 const maxFieldValues = 10000;
 const maxOrdinal = (1n << 63n) - 1n;
@@ -767,7 +768,8 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
       const inlineLayout = !f.one_layout && inlineRows(f, subFields);
       const rowTarget = (chosen?: Field) => !publicField || !rowDesign ? undefined
         : f.one_layout ? chosen?.public ? designTarget(rowDesign.catalog, chosen.key) : undefined
-        : inlineLayout ? undefined : designTarget(rowDesign.catalog, f.key, "repeater");
+        : designTarget(rowDesign.catalog, f.key, "repeater");
+      const designMedia = rowDesign?.media ?? (session ? {session, scope: referenceScope, locale} : undefined);
       const rowContent = (v: Value) => {
         const chosen = rowLayouts.get(v.value_id);
         const hideChoice = chosen && !visible(chosen, {field: f.id, instance: v.value_id, outer: scope});
@@ -776,13 +778,18 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
           {hideChoice && <p className="ps-muted">{fillFieldMessage(t("{label} layout is hidden by field conditions."), {label:chosen.label || chosen.key})}</p>}
           {publicField && chosen?.public && v.row_id && renderRowPreview?.(v.row_id)}
         </div>;
-        // A public module whose layout the theme styles, or a public repeater's row (drawn as a block, not a
-        // table line) whose repeater it styles, has a Design tab beside its fields.
+        // A public module whose layout the theme styles, or a public repeater's row whose repeater it styles,
+        // has a Design tab beside its fields.
         const target = rowTarget(chosen);
         if (!target || !rowDesign || !v.row_id) return body;
         const rowID = v.row_id;
-        return <DesignTabs label={chosen ? chosen.label || chosen.key : rowSummary(f, v) ?? label} content={body} design={<DesignPanel catalog={rowDesign.catalog}
-          target={target} value={rowDesign.of(rowID)} disabled={rowDesign.disabled || fieldDisabled} url={rowDesign.url}
+        const name = chosen ? chosen.label || chosen.key : rowSummary(f, v) ?? label;
+        // A table line, such as a card, opens its design in a popover at the end of the line.
+        if (inlineLayout) return <div className="ps-row-line">{body}<DesignPopover name={name} catalog={rowDesign.catalog} target={target}
+          value={rowDesign.of(rowID)} disabled={rowDesign.disabled || fieldDisabled} url={rowDesign.url} media={designMedia}
+          onChange={next => rowDesign.change(rowID, next)}/></div>;
+        return <DesignTabs label={name} content={body} design={<DesignPanel catalog={rowDesign.catalog}
+          target={target} value={rowDesign.of(rowID)} disabled={rowDesign.disabled || fieldDisabled} url={rowDesign.url} media={designMedia}
           onChange={next => rowDesign.change(rowID, next)}/>}/>;
       };
       return <div className={`ps-custom-field ps-cf-rows-field${scope.instance ? " is-nested" : ""}`} key={f.id} role="group" aria-label={label} {...(helpID ? {"aria-describedby": helpID} : {})}>
@@ -794,7 +801,8 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
           summary={row => rowSummary(f, row, rowLayouts.get(row.value_id))} renderRow={rowContent}
           rowAnchor={row => focusAnchor && scope.field === root && f.one_layout && row.row_id
             ? `${focusAnchor}-${f.id.toLowerCase()}-${row.row_id.toLowerCase()}` : undefined}
-          design={publicField && !inlineLayout ? rowDesign : undefined}
+          design={publicField && !inlineLayout ? rowDesign : undefined} layoutCatalog={rowDesign?.catalog}
+          lineDesign={inlineLayout && !!rowTarget()}
           apply={next => applyRows(f, scope, siblings, rows, next)}
           newRow={() => startingValue(f, 0, scope.instance)}/>
         {f.one_layout ? <LayoutIssues field={f} options={layoutOptions} populated={populated} minimum={minimum}/>
