@@ -849,6 +849,7 @@ try {
                 Invoke-ManagedDatabaseContract storage.test TestRemoteMCPRestoreSource -RestoredTest TestRemoteMCPRestored -Required
                 Invoke-ManagedDatabaseContract app.test TestRemoteMCPConsentContract -Required
                 Invoke-ManagedDatabaseContract app.test TestRemoteMCPAdvertisedScopesContract -Required
+                Invoke-ManagedDatabaseContract app.test TestRemoteMCPStrictHTTP11Contract -Required
                 continue
             }
             if ($AdminExtensionOnly) {
