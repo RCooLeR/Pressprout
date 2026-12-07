@@ -565,6 +565,11 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 			return representation{}, err
 		}
 	}
+	// A chooser with only the current page offers nothing: a one-language site gets neither the
+	// choices nor the standalone chooser's address.
+	if len(translations) < 2 {
+		translations = nil
+	}
 	if len(alternates) > 1 {
 		// The default language's edition, served at the unprefixed address, is the fallback for
 		// readers whose language has none.
@@ -605,7 +610,38 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 			archiveTitle = articleArchiveTitle(page.Locale)
 		}
 		breadcrumbs = []seo.Breadcrumb{{Name: archiveTitle, URL: metadata.Collection.Archive}}
-		if _, typed := h.collections.(typedCollectionReader); typed && page.TypeLabel != "" && page.TypeNamespace != "" && page.TypeKey != "" {
+		// A trail built from the page tree or a site section starts at the language's homepage. Other
+		// articles keep the archive start, and their render needs no Reading settings read.
+		var homePath string
+		if page.PageTree != nil || page.SiteSection != nil {
+			var homeURL string
+			var err error
+			if homeURL, homePath, err = h.breadcrumbHome(ctx, page.Locale); err != nil {
+				return representation{}, err
+			}
+			if homeURL != "" {
+				breadcrumbs[0].URL = homeURL
+			}
+		}
+		structured := false
+		if page.PageTree != nil {
+			// A page placed in the page tree is found through its parents, not its type's archive.
+			structured = true
+			for _, ancestor := range page.PageTree.Ancestors {
+				if u, ok := seo.AbsoluteURL(h.origin, ancestor.URL); ok && ancestor.URL != homePath {
+					breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: ancestor.Title, URL: u.String()})
+				}
+			}
+		} else if section := page.SiteSection; section != nil && section.URL != "" && section.URL != page.Path {
+			// A site section that claims the article's type stands in for the type's archive.
+			if u, ok := seo.AbsoluteURL(h.origin, section.URL); ok {
+				structured = true
+				if section.URL != homePath {
+					breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: section.Title, URL: u.String()})
+				}
+			}
+		}
+		if _, typed := h.collections.(typedCollectionReader); typed && !structured && page.TypeLabel != "" && page.TypeNamespace != "" && page.TypeKey != "" {
 			typeURL := collectionURL(h.origin, page.Locale, "archive/"+page.TypeNamespace+"/"+page.TypeKey)
 			// A moved archive links to its slug; a type without an archive has no step.
 			if resolver, ok := h.collections.(typeArchiveResolver); ok {
@@ -647,7 +683,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		discussionURL = discussionPath(page.ContentID)
 	}
 	var languagesURL string
-	if h.articleLanguages != nil && !override.NoIndex {
+	if h.articleLanguages != nil && !override.NoIndex && translations != nil {
 		languagesURL = canonical + "?" + articleLanguageParam
 	}
 	dates, err := h.navigation.dates(ctx)
@@ -669,7 +705,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		Title: page.Title, Locale: page.Locale, CanonicalURL: canonical,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
 		PageTree: page.PageTree, SiteSection: page.SiteSection, Modules: page.Modules,
-		Head: head, Consent: h.consentSlot(consentOn), Measurement: h.measurementSlot(consentOn), TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, Design: content.ReadDesign(page.Body), PreparedBlocks: prepared, Fields: page.Fields, ModuleFields: page.ModuleFields,
+		Head: head, Consent: h.consentSlot(consentOn), Measurement: h.measurementSlot(consentOn), TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, Excerpt: content.ReadExcerpt(page.Body), Design: content.ReadDesign(page.Body), PreparedBlocks: prepared, Fields: page.Fields, ModuleFields: page.ModuleFields,
 	})
 	if err != nil {
 		return representation{}, err

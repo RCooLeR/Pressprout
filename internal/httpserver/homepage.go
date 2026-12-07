@@ -86,6 +86,29 @@ func (h *publicHandler) serveHomepage(w http.ResponseWriter, r *http.Request, pa
 	return true
 }
 
+// breadcrumbHome returns the language's home URL and its homepage article's path when Reading
+// settings choose a homepage for that language, so a breadcrumb trail starts there. Without one,
+// or without the reader, both are empty and the trail starts at the article archive.
+func (h *publicHandler) breadcrumbHome(ctx context.Context, locale string) (string, string, error) {
+	reader, ok := h.lookup.(homepageReader)
+	if !ok {
+		return "", "", nil
+	}
+	_, paths, err := reader.PublicHomepages(ctx, h.siteID, h.hostID)
+	if err != nil {
+		return "", "", err
+	}
+	target := paths[locale]
+	if target == "" {
+		return "", "", nil
+	}
+	layout, err := h.languages(ctx)
+	if err != nil {
+		return "", "", err
+	}
+	return languageURL(h.origin, layout, locale, "/"), target, nil
+}
+
 func (h *publicHandler) missingArticle(w http.ResponseWriter, r *http.Request, path string) {
 	if h.passwords != nil && h.passwords.serve(w, r, path, false) {
 		return

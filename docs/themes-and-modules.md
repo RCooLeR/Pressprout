@@ -368,6 +368,7 @@ Templates receive a versioned presentation model containing only values and revi
 | Surface | Contract |
 |---|---|
 | `Content.Title`, `Content.Fields` | Typed, schema-validated public values from the selected revision. Absent and null remain distinguishable where meaningful. |
+| `.Content.Excerpt` | The article's authored excerpt as plain text, the same summary archives, feeds and the public API show. Empty when the editor wrote none. |
 | `.Content.PublishedAt` | The first publication time of the article's edition in UTC. A private preview of an edition that was never published has the zero time, so test it with `{{if not .Content.PublishedAt.IsZero}}`. Format it for readers with `{{.Dates.Date .Content.PublishedAt}}` and keep the machine-readable attribute in UTC: `<time datetime="{{.Content.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">`. |
 | `.Content.FeaturedImageURL`, `.Content.FeaturedImageWidth`, `.Content.FeaturedImageHeight` | An approved cover JPEG and its intrinsic dimensions. Test the URL before rendering an image. On a public page it belongs to the current publication. On a private preview it belongs to the exact preview grant. |
 | `.Content.Blocks` image entries | Each approved occurrence has `.Type` equal to `image`, an `.Image.URL`, `.Image.Width` and `.Image.Height`, and plain-text `.Alt` and `.Caption`. A figure can render its caption with `{{if .Caption}}<figcaption>{{.Caption}}</figcaption>{{end}}`. The grant selects the URL for a public page or private preview. Unapproved image blocks are omitted from the template input. |
@@ -431,7 +432,7 @@ Single-article templates and their partials can read `.Content.Translations`. Ea
 {{end}}
 ```
 
-Published editions link directly to their canonical URLs. An optional content fallback adds the reader languages configured for the host. For a missing translation, `.Note` describes the fallback in the article's language, or explains that the translation is unavailable. An unavailable choice has an empty URL. Older themes that explicitly link to `.Content.LanguagePickerURL` can continue using the standalone chooser.
+Published editions link directly to their canonical URLs. An optional content fallback adds the reader languages configured for the host. For a missing translation, `.Note` describes the fallback in the article's language, or explains that the translation is unavailable. An unavailable choice has an empty URL. Older themes that explicitly link to `.Content.LanguagePickerURL` can continue using the standalone chooser. When a page has no other language to offer, as on a one-language site, both `.Content.Translations` and `.Content.LanguagePickerURL` are empty.
 
 ### Theme messages
 

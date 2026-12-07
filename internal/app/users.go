@@ -140,7 +140,13 @@ func runUserCommand(ctx context.Context, c *cli.Command, output io.Writer, withP
 		if err != nil {
 			return err
 		}
-		return json.NewEncoder(output).Encode(map[string]string{"site_id": siteID.String(), "user_id": id.String(), "username": normalized})
+		// Whether a confirmed recovery address exists, never the address itself.
+		recovery, err := store.RecoveryEmailStatus(ctx, siteID, id)
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(output).Encode(map[string]any{"site_id": siteID.String(), "user_id": id.String(), "username": normalized,
+			"recovery_address_enrolled": recovery.Email != ""})
 	case "erase":
 		receipt, err := store.EraseSiteAccount(ctx, siteID, subject)
 		if err != nil {

@@ -2,7 +2,7 @@
   "topic_id": "writing.articles",
   "locale": "en",
   "title": "Write, review, and publish an article",
-  "facts_sha256": "415c95d02c581f4e253089de3d49f899488f7785877e976531f26e776a3ad366",
+  "facts_sha256": "a6ceeae75f08f4ba345b8dc27d14ad8c2b6e0586fb5e6af6c3769c07972b459c",
   "status": "technically-checked",
   "body": {
     "format": "pressprout.blocks",
@@ -71,7 +71,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "A field may be editable, read-only, or hidden under your current permissions. The server enforces these rules, including when reading older revisions. Public in themes is a separate field setting: visibility in the editor alone does not decide what visitors can read."
+          "text": "Fields have no permissions of their own: when your role and language let you edit the article, you can edit every field, and the server enforces that. Public in themes is a separate field setting: visibility in the editor alone does not decide what visitors can read."
         }
       },
       {

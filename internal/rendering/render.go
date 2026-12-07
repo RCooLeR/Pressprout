@@ -90,6 +90,9 @@ type Page struct {
 	TypeKey                                 string
 	Revision                                int64
 	Body                                    json.RawMessage
+	// Excerpt is the body's authored excerpt. Callers that withhold Body pass it
+	// here; when empty the renderer reads it from Body.
+	Excerpt string
 	// Design is the body's design settings by block or row ID. Callers that
 	// withhold Body (prepared module blocks, public aggregates) pass it here;
 	// when nil the renderer reads it from Body.
@@ -290,7 +293,7 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 			FeaturedImageWidth: page.FeaturedImageWidth, FeaturedImageHeight: page.FeaturedImageHeight,
 			Title:        page.Title,
 			PublishedAt:  page.PublishedAt.UTC(),
-			Excerpt:      article.ReadExcerpt(page.Body),
+			Excerpt:      page.excerpt(),
 			TypeKey:      page.TypeKey,
 			Revision:     page.Revision,
 			Blocks:       blocks,
@@ -380,4 +383,12 @@ func (r *Renderer) DefaultConsentSlot() (bool, error) {
 	var out strings.Builder
 	err := r.Render(&out, Page{Locale: "en", Title: "Sample", Body: json.RawMessage("[]"), Consent: template.HTML(marker), Measurement: template.HTML(marker)})
 	return strings.Contains(out.String(), marker), err
+}
+
+// excerpt prefers the excerpt the caller passed, since prepared module blocks withhold Body.
+func (p Page) excerpt() string {
+	if p.Excerpt != "" {
+		return p.Excerpt
+	}
+	return article.ReadExcerpt(p.Body)
 }
