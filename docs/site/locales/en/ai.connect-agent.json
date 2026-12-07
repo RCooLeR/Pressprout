@@ -2,7 +2,7 @@
   "status": "technically-checked",
   "locale": "en",
   "title": "Connect your agent",
-  "facts_sha256": "d77fd38e2c8b2a5fbe519e4ab5805414518bc1612a01d408240be0082f21edb4",
+  "facts_sha256": "ffec512b389582a5ee2798b4bfa54d0930395ac91492720feb526b0bf7d2d10c",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -372,7 +372,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A connection lasts at most eight hours and ends sooner when you sign out of Desk or sign out everywhere. Open Connected agents in Desk to see your connections, their scopes and last use, and to revoke one. A user with the users capability sees every connection on the site."
+                    "text": "A connection lasts for the site's connection lifetime, eight hours unless an administrator sets up to 30 days in Agent settings, and ends sooner when you sign out everywhere. Signing out of Desk in one browser keeps it. Open Connected agents in Desk to see your connections, their scopes and last use, and to revoke one. A user with the users capability sees every connection on the site."
                   }
                 ]
               },

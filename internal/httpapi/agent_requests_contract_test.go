@@ -59,7 +59,7 @@ func TestAgentApprovalInboxHTTPContract(t *testing.T) {
 	must(json.Unmarshal(desk("POST", "/api/v1/content", session.Token, "", map[string]any{"type_id": typ.String(), "locale": "en", "title": "Waiting for a person", "slug": "waiting", "body": []any{}}, 201).Body.Bytes(), &article))
 
 	// The desk turns agents on; the agent gets content and publish without direct execution.
-	desk("PUT", "/api/v1/agents/settings", session.Token, "", map[string]any{"any_client": false, "client_domains": []string{}, "version": 0}, 200)
+	desk("PUT", "/api/v1/agents/settings", session.Token, "", map[string]any{"any_client": false, "client_domains": []string{}, "connection_lifetime_hours": 720, "version": 0}, 200)
 	browser := sha256.Sum256([]byte(uuid.NewString()))
 	verifier := strings.Repeat("A", 43)
 	challenge, err := oauthserver.PKCEChallenge(verifier)
@@ -163,8 +163,8 @@ func TestAgentApprovalInboxHTTPContract(t *testing.T) {
 		t.Fatalf("the agent does not see the decision: %s", result)
 	}
 
-	// Desk sign-out disconnects the agent.
-	desk("DELETE", "/api/v1/session", session.Token, "", nil, 204)
+	// Signing out everywhere disconnects the agent.
+	desk("DELETE", "/api/v1/session/sessions", session.Token, "", nil, 200)
 	body, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": map[string]any{}})
 	must(err)
 	r := httptest.NewRequest("POST", origin.String()+"/mcp", bytes.NewReader(body))
@@ -174,6 +174,6 @@ func TestAgentApprovalInboxHTTPContract(t *testing.T) {
 	w := httptest.NewRecorder()
 	remote.Handler().ServeHTTP(w, r)
 	if w.Code != 401 || !strings.Contains(w.Header().Get("WWW-Authenticate"), `scope="content seo publish`) {
-		t.Fatalf("connection survived sign-out: HTTP%d %q", w.Code, w.Header().Get("WWW-Authenticate"))
+		t.Fatalf("connection survived signing out everywhere: HTTP%d %q", w.Code, w.Header().Get("WWW-Authenticate"))
 	}
 }

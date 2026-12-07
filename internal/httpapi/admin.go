@@ -861,7 +861,7 @@ func (a *API) signIn(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) signOut(w http.ResponseWriter, r *http.Request, _ access.Principal) {
 	cookie, _ := r.Cookie(a.cookie)
-	if err := a.identity.SignOut(r.Context(), a.siteID, cookie.Value); err != nil {
+	if err := a.identity.Revoke(r.Context(), a.siteID, cookie.Value); err != nil {
 		failure(w, err)
 		return
 	}

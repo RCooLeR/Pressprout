@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
@@ -18,12 +19,16 @@ import (
 const MaxAgentClientDomains = 32
 
 // AgentSettings names the hosts whose client ID metadata documents may
-// register while the agents module is on. Clients configured in the remote
-// MCP file are the operator's own list and need no host entry.
+// register while the agents module is on, and how long a connection lives.
+// Clients configured in the remote MCP file are the operator's own list and
+// need no host entry.
 type AgentSettings struct {
 	AnyClient     bool     `json:"any_client"`
 	ClientDomains []string `json:"client_domains"`
-	Version       int64    `json:"version"`
+	// ConnectionLifetimeHours bounds a connection from approval, refreshes
+	// included: 1 to MaxAgentConnectionHours.
+	ConnectionLifetimeHours int   `json:"connection_lifetime_hours"`
+	Version                 int64 `json:"version"`
 }
 
 var ErrAgentsDisabled = errors.New("agent connections are turned off")
@@ -50,10 +55,10 @@ func CanonicalAgentDomain(value string) (string, bool) {
 }
 
 func normalizeAgentSettings(in AgentSettings) (AgentSettings, error) {
-	if len(in.ClientDomains) > MaxAgentClientDomains {
+	if len(in.ClientDomains) > MaxAgentClientDomains || in.ConnectionLifetimeHours < 1 || in.ConnectionLifetimeHours > MaxAgentConnectionHours {
 		return AgentSettings{}, ErrInvalid
 	}
-	out := AgentSettings{AnyClient: in.AnyClient, ClientDomains: []string{}}
+	out := AgentSettings{AnyClient: in.AnyClient, ClientDomains: []string{}, ConnectionLifetimeHours: in.ConnectionLifetimeHours}
 	for _, domain := range in.ClientDomains {
 		canonical, ok := CanonicalAgentDomain(domain)
 		if !ok || slices.Contains(out.ClientDomains, canonical) {
@@ -85,12 +90,18 @@ func (st AgentSettings) allowsClient(clientID string) bool {
 // document is fetched.
 func (st AgentSettings) AllowsClient(clientID string) bool { return st.allowsClient(clientID) }
 
+// ConnectionLifetime is how long a connection approved now may live.
+func (st AgentSettings) ConnectionLifetime() time.Duration {
+	return time.Duration(st.ConnectionLifetimeHours) * time.Hour
+}
+
 func (s *Store) agentSettings(ctx context.Context, q revisionReader, site uuid.UUID) (AgentSettings, error) {
 	var out AgentSettings
 	var domains string
-	err := q.QueryRowContext(ctx, s.bind("SELECT any_client,client_domains,settings_version FROM agent_settings WHERE site_id=?"), s.id(site)).Scan(&out.AnyClient, &domains, &out.Version)
+	err := q.QueryRowContext(ctx, s.bind("SELECT any_client,client_domains,connection_lifetime_hours,settings_version FROM agent_settings WHERE site_id=?"), s.id(site)).
+		Scan(&out.AnyClient, &domains, &out.ConnectionLifetimeHours, &out.Version)
 	if errors.Is(err, sql.ErrNoRows) {
-		return AgentSettings{ClientDomains: []string{}}, nil
+		return AgentSettings{ClientDomains: []string{}, ConnectionLifetimeHours: DefaultAgentConnectionHours}, nil
 	}
 	if err != nil {
 		return AgentSettings{}, err
@@ -108,7 +119,7 @@ func (s *Store) agentSettings(ctx context.Context, q revisionReader, site uuid.U
 }
 
 // AgentSettings reads the site's agent settings; a site that never saved
-// them allows only the clients of the remote MCP file.
+// them allows only the clients of the remote MCP file, for eight hours.
 func (s *Store) AgentSettings(ctx context.Context, site uuid.UUID) (AgentSettings, error) {
 	if site == uuid.Nil {
 		return AgentSettings{}, ErrInvalid
@@ -118,7 +129,8 @@ func (s *Store) AgentSettings(ctx context.Context, site uuid.UUID) (AgentSetting
 
 // SetAgentSettings saves the agent settings for a desk session holding the
 // settings capability site-wide. Removing a host ends the affected
-// connections on their next call. No agent credential can reach this write.
+// connections on their next call, and a shorter lifetime shortens live
+// connections too. No agent credential can reach this write.
 func (s *Store) SetAgentSettings(ctx context.Context, a EditorialAuthority, expected int64, in AgentSettings) (AgentSettings, error) {
 	if a.Kind != EditorialSession || !a.valid() || expected < 0 || expected >= 9007199254740991 {
 		return AgentSettings{}, ErrEditorialCredentials
@@ -148,13 +160,15 @@ func (s *Store) SetAgentSettings(ctx context.Context, a EditorialAuthority, expe
 		normalized.Version = expected + 1
 		domains := strings.Join(normalized.ClientDomains, " ")
 		if expected == 0 {
-			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO agent_settings(site_id,any_client,client_domains,settings_version) VALUES(?,?,?,1)"), s.id(a.SiteID), normalized.AnyClient, domains)
+			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO agent_settings(site_id,any_client,client_domains,connection_lifetime_hours,settings_version) VALUES(?,?,?,?,1)"),
+				s.id(a.SiteID), normalized.AnyClient, domains, normalized.ConnectionLifetimeHours)
 			if uniqueViolation(err) {
 				return ErrConflict
 			}
 		} else {
 			var result sql.Result
-			result, err = tx.ExecContext(ctx, s.bind("UPDATE agent_settings SET any_client=?,client_domains=?,settings_version=? WHERE site_id=? AND settings_version=?"), normalized.AnyClient, domains, normalized.Version, s.id(a.SiteID), expected)
+			result, err = tx.ExecContext(ctx, s.bind("UPDATE agent_settings SET any_client=?,client_domains=?,connection_lifetime_hours=?,settings_version=? WHERE site_id=? AND settings_version=?"),
+				normalized.AnyClient, domains, normalized.ConnectionLifetimeHours, normalized.Version, s.id(a.SiteID), expected)
 			if err == nil {
 				if n, rowsErr := result.RowsAffected(); rowsErr != nil || n != 1 {
 					err = errors.Join(ErrConflict, rowsErr)
@@ -166,6 +180,11 @@ func (s *Store) SetAgentSettings(ctx context.Context, a EditorialAuthority, expe
 		}
 		if err := s.revokeDisallowedAgents(ctx, tx, a.SiteID, normalized); err != nil {
 			return err
+		}
+		if normalized.ConnectionLifetimeHours < current.ConnectionLifetimeHours {
+			if err := s.shortenAgentConnections(ctx, tx, a.SiteID, normalized.ConnectionLifetime()); err != nil {
+				return err
+			}
 		}
 		if !s.now().Before(expiry) {
 			return ErrEditorialCredentials
@@ -205,6 +224,44 @@ func (s *Store) revokeDisallowedAgents(ctx context.Context, tx *sql.Tx, site uui
 	}
 	for _, id := range ended {
 		if err := s.revokeAgentConnections(ctx, tx, site, "connection_id=?", s.id(id), AgentRevokedSettings); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// shortenAgentConnections brings the live connections within a shorter
+// lifetime, so the listed end is the real one. A longer lifetime applies only
+// to connections approved afterwards.
+func (s *Store) shortenAgentConnections(ctx context.Context, tx *sql.Tx, site uuid.UUID, lifetime time.Duration) error {
+	now := s.now().UTC().Truncate(time.Microsecond)
+	rows, err := tx.QueryContext(ctx, s.bind("SELECT connection_id,approved_at,expires_at FROM agent_connections WHERE site_id=? AND revoked_at IS NULL AND expires_at>?"), s.id(site), now)
+	if err != nil {
+		return err
+	}
+	type change struct {
+		id     uuid.UUID
+		expiry time.Time
+	}
+	changes := []change{}
+	for rows.Next() {
+		var id uuid.UUID
+		var approved, expires time.Time
+		if err := rows.Scan(&id, &approved, &expires); err != nil {
+			rows.Close()
+			return err
+		}
+		if limit := approved.UTC().Add(lifetime); expires.UTC().After(limit) {
+			changes = append(changes, change{id, limit})
+		}
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	for _, c := range changes {
+		if _, err := tx.ExecContext(ctx, s.bind("UPDATE agent_connections SET expires_at=? WHERE site_id=? AND connection_id=? AND revoked_at IS NULL"), c.expiry, s.id(site), s.id(c.id)); err != nil {
 			return err
 		}
 	}

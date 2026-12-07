@@ -80,8 +80,9 @@ only `analytics` and leave the rest off.
 
 The connection is subject to your current role, language limit and the granted
 scopes on every call. An account limited to one language cannot give the
-`analytics` scope. A connection lasts at most eight hours and ends when you sign
-out of Desk. Review or revoke it on **Connected agents**.
+`analytics` scope. A connection lasts for the site's connection lifetime, eight
+hours unless an administrator sets up to 30 days, and ends sooner when you sign
+out everywhere. Review or revoke it on **Connected agents**.
 
 ## Call the connection's tools
 

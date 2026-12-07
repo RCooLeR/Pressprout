@@ -11,7 +11,7 @@ const callback = "http://127.0.0.1:43123/callback";
 const pending = {kind: "agent", pending_id: id(20), review_context: "agent-request", account: "operator", client_name: "Claude",
   client_id: "https://claude.ai/oauth/claude-code-client-metadata", metadata_document: true, native: true, redirect_uri: callback,
   redirect_host: "127.0.0.1", resource: "https://desk.example/mcp", requested_scopes: ["content", "publish", "users"],
-  eligible_scopes: ["content", "publish"], locale: "uk", can_connect: true, connections_enabled: true, lifetime_hours: 8,
+  eligible_scopes: ["content", "publish"], locale: "uk", can_connect: true, connections_enabled: true, lifetime_hours: 720,
   expires_at: "2030-01-01T10:15:00Z"};
 const changed = {status: 412, json: {title: "The request changed. Connect again."}};
 
@@ -38,7 +38,7 @@ test("agent consent starts empty, offers only eligible scopes and grants exactly
     await page.getByText("Your role cannot give this.", {exact: true}).waitFor();
     await page.getByText("This agent runs on your own computer: it receives the result on a local address.", {exact: true}).waitFor();
     await page.getByText("Your language limit (uk) also applies to the agent.", {exact: true}).waitFor();
-    await page.getByText(/ends after 8 hours at the latest/).waitFor();
+    await page.getByText(/^The connection ends no later than .+, or earlier if you sign out everywhere else or revoke it\./).waitFor();
     const connect = page.getByRole("button", {name: "Connect", exact: true});
     assert.equal(await connect.isDisabled(), true);
     await page.getByLabel("Edit content", {exact: true}).focus();
@@ -199,14 +199,14 @@ test("the approval inbox shows the exact arguments, approves and sends a rejecti
   } finally { await browser.close(); }
 });
 
-test("agent settings save the allowed hosts and the any-client opt-in", async () => {
+test("agent settings save the allowed hosts, the any-client opt-in and the connection lifetime", async () => {
   const {browser, page, errors} = await openDesk({session});
   const writes = [];
   let remote = true;
   try {
     await page.route(origin + "/api/v1/agents/settings", route => {
       if (route.request().method() === "GET") {
-        return route.fulfill({json: {settings: {any_client: false, client_domains: ["claude.ai"], version: 3}, remote_mcp: remote}});
+        return route.fulfill({json: {settings: {any_client: false, client_domains: ["claude.ai"], connection_lifetime_hours: 8, version: 3}, remote_mcp: remote}});
       }
       const body = route.request().postDataJSON();
       writes.push(body);
@@ -221,12 +221,19 @@ test("agent settings save the allowed hosts and the any-client opt-in", async ()
     await hosts.fill("claude.ai\n  vscode.dev \n");
     await page.getByRole("button", {name: "Save", exact: true}).click();
     await page.getByRole("status").filter({hasText: "Saved."}).waitFor();
-    assert.deepEqual(writes, [{any_client: false, client_domains: ["claude.ai", "vscode.dev"], version: 3}]);
+    assert.deepEqual(writes, [{any_client: false, client_domains: ["claude.ai", "vscode.dev"], connection_lifetime_hours: 8, version: 3}]);
     assert.equal(await hosts.inputValue(), "claude.ai\nvscode.dev");
     await page.getByLabel("Allow any agent with an https client ID metadata document").check();
+    const lifetime = page.getByLabel("Connection lifetime in hours");
+    assert.equal(await lifetime.inputValue(), "8");
+    await lifetime.fill("721");
+    await page.getByRole("button", {name: "Save", exact: true}).click();
+    assert.equal(writes.length, 1);
+    await lifetime.fill("720");
     await page.getByRole("button", {name: "Save", exact: true}).click();
     await page.getByRole("status").filter({hasText: "Saved."}).waitFor();
-    assert.deepEqual(writes[1], {any_client: true, client_domains: ["claude.ai", "vscode.dev"], version: 4});
+    assert.deepEqual(writes[1], {any_client: true, client_domains: ["claude.ai", "vscode.dev"], connection_lifetime_hours: 720, version: 4});
+    assert.equal(await lifetime.inputValue(), "720");
     remote = false;
     await page.goto(origin + "/admin/settings/agents");
     await page.getByText("Remote MCP is not configured for this site. Agents connect once an operator configures it.", {exact: true}).waitFor();

@@ -21,7 +21,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 337
+const coreSchemaVersion = 338
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -174,6 +174,10 @@ var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 	"-- require_analytics_module_on":        {"module_states READ, analytics_settings WRITE", "module_states WHERE module_id='analytics' AND NOT enabled", "turn the analytics module on before downgrading"},
 	"-- require_consent_module_off":         {"module_states READ, consent_settings WRITE", "module_states WHERE module_id='consent' AND enabled", "turn the consent module off before downgrading"},
 	"-- require_agents_module_off":          {"module_states READ, agent_settings WRITE", "module_states WHERE module_id='agents' AND enabled", "turn the agents module off before downgrading"},
+	// Older binaries assume an agent connection lasts eight hours at most.
+	"-- require_short_agent_connections": {"agent_connections READ, agent_settings WRITE",
+		"agent_connections WHERE revoked_at IS NULL AND expires_at > UTC_TIMESTAMP(6) AND expires_at > DATE_ADD(approved_at, INTERVAL 8 HOUR)",
+		"set the agent connection lifetime to eight hours before downgrading"},
 }
 
 func (d mysqlMigrationDriver) Run(reader io.Reader) error {

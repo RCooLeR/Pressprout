@@ -16,9 +16,11 @@ import (
 )
 
 const (
-	// AgentConnectionLifetime is the absolute life of an agent connection,
-	// refreshes included (owner decision D1).
-	AgentConnectionLifetime = 8 * time.Hour
+	// DefaultAgentConnectionHours is the absolute life of an agent connection,
+	// refreshes included, until an operator sets another in the agent settings.
+	DefaultAgentConnectionHours = 8
+	// MaxAgentConnectionHours caps that setting at 30 days.
+	MaxAgentConnectionHours = 720
 	// AgentAccessLifetime bounds one access token.
 	AgentAccessLifetime = 15 * time.Minute
 	// AgentUserConnectionLimit bounds the live connections of one user.
@@ -295,7 +297,7 @@ func (s *Store) ApproveAgentConnection(ctx context.Context, a AgentApproval) (uu
 			return err
 		}
 		codeExpiry := now.Add(agentCodeLifetime)
-		expiry := now.Add(AgentConnectionLifetime)
+		expiry := now.Add(settings.ConnectionLifetime())
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO agent_connections(site_id,connection_id,actor_id,credential_version,restore_epoch,config_digest,config_generation,
 			client_id,client_name,redirect_uri,resource_uri,challenge,capabilities,direct_publication,code_digest,code_expires_at,code_consumed,approved_at,expires_at)
 			VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,FALSE,?,?,FALSE,?,?)`), s.id(a.SiteID), s.id(id), s.id(a.ActorID), version, s.nullableID(recovery.epoch), a.Configuration[:], a.Generation,
@@ -334,15 +336,15 @@ type agentRow struct {
 	challenge                        string
 	scopes                           RoleCapabilities
 	direct, consumed                 bool
-	codeExpires, expires             time.Time
+	codeExpires, approved, expires   time.Time
 	accessExpires, revoked           sql.NullTime
 }
 
-const agentRowColumns = "connection_id,actor_id,credential_version,restore_epoch,config_digest,config_generation,client_id,client_name,redirect_uri,resource_uri,challenge,capabilities,direct_publication,code_consumed,code_expires_at,expires_at,access_expires_at,revoked_at"
+const agentRowColumns = "connection_id,actor_id,credential_version,restore_epoch,config_digest,config_generation,client_id,client_name,redirect_uri,resource_uri,challenge,capabilities,direct_publication,code_consumed,code_expires_at,approved_at,expires_at,access_expires_at,revoked_at"
 
 func scanAgentRow(row *sql.Row) (agentRow, error) {
 	var r agentRow
-	err := row.Scan(&r.id, &r.actor, &r.version, &r.epoch, &r.config, &r.generation, &r.client, &r.name, &r.redirect, &r.resource, &r.challenge, &r.scopes, &r.direct, &r.consumed, &r.codeExpires, &r.expires, &r.accessExpires, &r.revoked)
+	err := row.Scan(&r.id, &r.actor, &r.version, &r.epoch, &r.config, &r.generation, &r.client, &r.name, &r.redirect, &r.resource, &r.challenge, &r.scopes, &r.direct, &r.consumed, &r.codeExpires, &r.approved, &r.expires, &r.accessExpires, &r.revoked)
 	if errors.Is(err, sql.ErrNoRows) {
 		return r, ErrNotFound
 	}
@@ -352,13 +354,14 @@ func scanAgentRow(row *sql.Row) (agentRow, error) {
 	if r.scopes <= 0 || r.scopes&^areaCapabilities != 0 || len(r.config) != 32 || r.epoch.Valid && r.epoch.UUID == uuid.Nil {
 		return r, ErrInvalid
 	}
-	r.codeExpires, r.expires = r.codeExpires.UTC(), r.expires.UTC()
+	r.codeExpires, r.approved, r.expires = r.codeExpires.UTC(), r.approved.UTC(), r.expires.UTC()
 	return r, nil
 }
 
 // checkAgentRow applies every rule that ends a connection without a write:
 // revocation, the absolute deadline, configuration, restore epoch, the user's
-// credential version and agents capability, and the site's agent settings.
+// credential version and agents capability, and the site's agent settings,
+// including a lifetime shortened after the connection was approved.
 func (s *Store) checkAgentRow(ctx context.Context, tx *sql.Tx, site uuid.UUID, r agentRow, grant UserGrant, generation int64, configuration [32]byte, now time.Time) error {
 	version, err := s.credentialVersion(ctx, tx, site, r.actor)
 	if err != nil {
@@ -376,7 +379,7 @@ func (s *Store) checkAgentRow(ctx context.Context, tx *sql.Tx, site uuid.UUID, r
 	if err != nil {
 		return err
 	}
-	if r.revoked.Valid || !now.Before(r.expires) || r.generation != generation || !sameRemoteMCPDigest(r.config, configuration[:]) ||
+	if r.revoked.Valid || !now.Before(r.expires) || !now.Before(r.approved.Add(settings.ConnectionLifetime())) || r.generation != generation || !sameRemoteMCPDigest(r.config, configuration[:]) ||
 		r.epoch.UUID != recovery.epoch || r.version != version || grant.Held()&capAgents == 0 || !agentsOn || !settings.allowsClient(r.client) {
 		return ErrNotFound
 	}
@@ -861,8 +864,9 @@ func (s *Store) revokeAgentConnections(ctx context.Context, tx *sql.Tx, site uui
 	return err
 }
 
-// revokeUserAgentConnections ends every live connection of a user: desk
-// sign-out and sign-out everywhere call it (D1).
+// revokeUserAgentConnections ends every live connection of a user when they
+// sign out everywhere. A plain desk sign-out ends only that browser session:
+// connections may last up to 30 days, and each has its own revoke.
 func (s *Store) revokeUserAgentConnections(ctx context.Context, tx *sql.Tx, site, user uuid.UUID) error {
 	return s.revokeAgentConnections(ctx, tx, site, "actor_id=?", s.id(user), AgentRevokedSignOut)
 }

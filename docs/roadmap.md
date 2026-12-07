@@ -200,6 +200,7 @@ Each decision has a default, so a missing answer never blocks the work. Evidence
 | Module migration format | Start of stage 4 | One script per engine family |
 | Theme and extension API names | End of stage 4 | Implemented consumer contracts frozen at `1.0.0` with an [additive-change and major-version policy](themes-and-modules.md#consumer-api-compatibility) |
 | Downloadable executable modules, several sites per installation | After 1.0 | Not offered |
+| Agent connection lifetime over remote MCP | Decided | A per-site setting from one hour to 30 days, eight hours by default. Signing out of the desk keeps agent connections; signing out everywhere ends them |
 
 ## Risks
 

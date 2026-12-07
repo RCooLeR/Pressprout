@@ -253,23 +253,15 @@ func (s *Service) Authenticate(ctx context.Context, siteID uuid.UUID, token stri
 		Role: Role(user.Role), Locale: user.Locale, Capabilities: user.Capabilities}, nil
 }
 
-// Revoke invalidates a bearer session. Repeated requests are safe.
+// Revoke invalidates a bearer session, also for a desk sign-out. Agent
+// connections stay: they end on sign-out everywhere or their own revoke.
+// Repeated requests are safe.
 func (s *Service) Revoke(ctx context.Context, siteID uuid.UUID, token string) error {
 	digest, ok := tokenDigest(token)
 	if siteID == uuid.Nil || !ok {
 		return nil
 	}
 	return s.store.RevokeUserSession(ctx, siteID, digest)
-}
-
-// SignOut ends a session for a desk sign-out, which also disconnects the
-// account's agents.
-func (s *Service) SignOut(ctx context.Context, siteID uuid.UUID, token string) error {
-	digest, ok := tokenDigest(token)
-	if siteID == uuid.Nil || !ok {
-		return nil
-	}
-	return s.store.SignOutUserSession(ctx, siteID, digest)
 }
 
 func tokenDigest(token string) ([32]byte, bool) {

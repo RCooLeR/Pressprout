@@ -1061,7 +1061,7 @@
     },
     {
       "id": "agent-connection-lifetime",
-      "statement": "A connection lives at most eight hours from approval, refreshes included, and an access token at most 15 minutes. An authorization code lasts one minute. Each refresh rotates the refresh token, and presenting a refresh token that was already used revokes the whole connection. Desk sign-out and sign-out everywhere revoke the user's connections; credential changes, revocation by the user or a user manager, turning the agents module off, removing the agent's host, a configuration generation change and a backup restore also end them. Session expiry alone does not.",
+      "statement": "A connection lives for the site's connection lifetime from approval, refreshes included: eight hours unless an administrator sets from 1 to 720 hours (30 days) in Agent settings. A shorter lifetime also shortens live connections; a longer one applies to connections approved afterwards. An access token lasts at most 15 minutes and an authorization code one minute. Each refresh rotates the refresh token, and presenting a refresh token that was already used revokes the whole connection. Signing out everywhere revokes the user's connections, and signing out of the desk in one browser does not; credential changes, revocation by the user or a user manager, turning the agents module off, removing the agent's host, a configuration generation change and a backup restore also end them. Session expiry alone does not.",
       "evidence": [
         {
           "path": "internal/storage/agent_connections.go",
@@ -1069,7 +1069,7 @@
         },
         {
           "path": "internal/storage/agent_connections.go",
-          "locator": "revokeUserAgentConnections and lockAgentConnection"
+          "locator": "revokeUserAgentConnections, checkAgentRow, SetAgentSettings and shortenAgentConnections"
         },
         {
           "path": "internal/remotemcp/serve_caller.go",
