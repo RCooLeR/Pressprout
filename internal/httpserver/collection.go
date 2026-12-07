@@ -266,6 +266,7 @@ func (h *publicHandler) publicArchiveItems(rows []storage.PublishedItem) []rende
 		for i := range items {
 			items[i].FeaturedImageURL = ""
 			items[i].FeaturedImageWidth, items[i].FeaturedImageHeight = 0, 0
+			items[i].FeaturedImageAlt, items[i].FeaturedImageCaption = "", ""
 			items[i].Fields.SetGalleryDelivery(nil)
 		}
 	}
@@ -283,6 +284,7 @@ func archiveItems(origin url.URL, rows []storage.PublishedItem) []rendering.Arch
 			if row.PublishedCard != nil {
 				item.FeaturedImageURL = row.FeaturedImageURL
 				item.FeaturedImageWidth, item.FeaturedImageHeight = row.FeaturedImageWidth, row.FeaturedImageHeight
+				item.FeaturedImageAlt, item.FeaturedImageCaption = row.FeaturedImageAlt, row.FeaturedImageCaption
 				item.Fields = row.Fields
 			}
 			items = append(items, item)

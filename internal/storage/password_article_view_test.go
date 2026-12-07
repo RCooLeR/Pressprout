@@ -39,6 +39,10 @@ func TestPasswordArticlePresentationContract(t *testing.T) {
 	sectionImage, editorOnly, unapproved := register(), register(), register()
 	rendition := FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 32, Width: 8, Height: 4}
 	check(store.SetFeaturedRendition(ctx, contractSite, cover, &rendition))
+	_, err = store.SetMediaTexts(ctx, contractSite, cover, "en", 0, "Members at the door", "The first members' evening")
+	check(err)
+	tag, err := store.RegisterTaxonomyTerm(ctx, TaxonomyTermInput{SiteID: contractSite, Kind: "tag", Locale: "en", Label: "Members", Slug: "members"})
+	check(err)
 	for _, version := range []uuid.UUID{inline, galleryImage, draftImage, sectionImage, editorOnly} {
 		check(store.SetInlineRendition(ctx, contractSite, version, &rendition))
 	}
@@ -72,7 +76,7 @@ func TestPasswordArticlePresentationContract(t *testing.T) {
 	row := FieldValue{ID: uuid.New(), FieldID: rows.ID, State: "container", Kind: "container", Layout: &rows.Layout, RowID: new(uuid.New())}
 	draft, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: contractType,
 		OwnerID: actor, EditorID: actor, Locale: "en", Title: "Selected revision", Slug: "protected", ReferenceScope: &scope,
-		Body: body, FeaturedImageVersionID: &cover, Values: []FieldValue{row,
+		Body: body, FeaturedImageVersionID: &cover, TermIDs: []uuid.UUID{tag.ID}, Values: []FieldValue{row,
 			{ID: uuid.New(), FieldID: gallery.ID, ParentID: &row.ID, State: "scalar", Kind: "reference", Reference: &galleryImage},
 			{ID: uuid.New(), FieldID: hidden.ID, ParentID: &row.ID, Ordinal: 1, State: "scalar", Kind: "reference", Reference: &draftImage},
 		}})
@@ -105,6 +109,10 @@ func TestPasswordArticlePresentationContract(t *testing.T) {
 		!hasPasswordArticleGalleryImage(page.Fields, content.GalleryImagePath(draft.ContentID, galleryImage)) ||
 		hasPasswordArticleGalleryImage(page.Fields, content.GalleryImagePath(draft.ContentID, draftImage)) {
 		t.Fatalf("incorrect protected presentation: %+v", page)
+	}
+	if page.FeaturedImageAlt != "Members at the door" || page.FeaturedImageCaption != "The first members' evening" ||
+		len(page.Tags) != 1 || page.Tags[0] != (content.TermLink{Label: "Members", Slug: "members", URL: content.TaxonomyArchivePath("en", "tag", "members")}) {
+		t.Fatalf("protected cover texts %q, %q and tags %+v", page.FeaturedImageAlt, page.FeaturedImageCaption, page.Tags)
 	}
 	for _, tc := range []struct {
 		placement string

@@ -203,12 +203,23 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		return
 	}
 	var width, height int
-	var featuredURL string
+	var featuredURL, featuredAlt, featuredCaption string
 	var images map[uuid.UUID]content.BlockImage
 	if s.privateFilesDir != "" {
 		if page.FeaturedImage != nil {
 			featuredURL = assetPrefix + featuredSegment + "/" + page.FeaturedImage.VersionID.String() + ".jpg"
 			width, height = page.FeaturedImage.Rendition.Width, page.FeaturedImage.Rendition.Height
+			// The cover's library texts in the previewed article's language.
+			if reader, ok := s.store.(interface {
+				GetMediaTexts(context.Context, uuid.UUID, uuid.UUID, string) (storage.MediaTexts, error)
+			}); ok {
+				texts, err := reader.GetMediaTexts(ctx, s.siteID, page.FeaturedImage.VersionID, page.Locale)
+				if err != nil && !errors.Is(err, storage.ErrNotFound) {
+					http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
+					return
+				}
+				featuredAlt, featuredCaption = texts.Alt, texts.Caption
+			}
 		}
 		if len(page.InlineImages) != 0 {
 			images = make(map[uuid.UUID]content.BlockImage, len(page.InlineImages))
@@ -238,7 +249,7 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 	if err := renderer.Render(&body, rendering.Page{
 		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Dates: dates, PublishedAt: page.PublishedAt,
 		Title: page.Title, Locale: page.Locale, TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, Design: content.ReadDesign(page.Body), PreparedBlocks: blocks, Fields: page.Fields, ModuleFields: page.ModuleFields, Head: head,
-		Navigation: navigation, FeaturedImageURL: featuredURL, InlineImages: images,
+		Navigation: navigation, FeaturedImageURL: featuredURL, FeaturedImageAlt: featuredAlt, FeaturedImageCaption: featuredCaption, InlineImages: images,
 		FeaturedImageWidth: width, FeaturedImageHeight: height,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
 		PageTree: tree, SiteSection: section, Modules: modules, Categories: categories, Tags: tags,

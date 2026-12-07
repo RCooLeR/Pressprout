@@ -102,6 +102,7 @@ type ArchiveItem struct {
 	Excerpt                                 string
 	FeaturedImageURL                        string
 	FeaturedImageWidth, FeaturedImageHeight int
+	FeaturedImageAlt, FeaturedImageCaption  string
 	Fields                                  article.ThemeFields
 	PublishedAt, UpdatedAt                  time.Time
 	// Sticky is true when the current collection promotes this published Post.
