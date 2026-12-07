@@ -105,13 +105,17 @@ desk, where they sign in if needed and see the agent's name, how it identified i
 returns (with a note when that is a local address on the user's computer), the requested scopes and
 the lifetime. The request expires after five minutes and an authorization code after one minute.
 
-**Lifetime.** A connection lives at most eight hours from approval, refreshes included. An access
+**Lifetime.** A connection lives for the site's connection lifetime from approval, refreshes
+included: eight hours until an administrator sets another under **Connection lifetime in hours** in
+Agent settings, from 1 to 720 hours (30 days). A shorter lifetime also shortens live connections and
+holds at every call; a longer one applies to connections approved afterwards. An access
 token lasts at most 15 minutes. Each refresh rotates the refresh token; presenting a refresh token
 that was already used revokes the whole connection, since someone else holds a copy. A replayed authorization code revokes the connection it opened. A connection
-ends earlier when the user signs out of the desk or signs out everywhere, when the user's credentials
+ends earlier when the user signs out everywhere (**Sign out everywhere else**), when the user's credentials
 change (password, recovery, authenticator or role change), when the user or a user manager revokes
 it, when the `agents` module is turned off or the agent's host is removed, and when the configuration
-generation changes or a backup is restored. Session expiry alone does not end it.
+generation changes or a backup is restored. Session expiry alone does not end it, and neither does
+signing out of the desk in one browser: a connection may last up to 30 days and has its own revoke.
 
 **Connected agents.** The desk screen lists the user's connections with their scopes, status, start,
 end and last use, and revokes them. A user with the users capability sees every connection on the
@@ -165,7 +169,9 @@ logs never contain them. Restore revokes every agent connection, expires waiting
 the remote configuration until the operator configures it again. Schemas 321–330 add the agents
 capability bit, drop the per-operation site grants of schemas 299–302, widen pending client IDs for
 metadata document URLs, and add agent settings, connections, refresh tokens, approval requests and the
-revision agent name. Downgrades refuse while agent data remains.
+revision agent name. Downgrades refuse while agent data remains. Schema 338 adds the connection
+lifetime. Older binaries assume eight hours, so its downgrade refuses while a live connection lasts
+longer; setting the lifetime to eight hours shortens them first.
 
 A connection's tool results go to the model its client chose. Treat draft content, comments, imported
 files and client output as untrusted data. See the

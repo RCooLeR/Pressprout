@@ -288,26 +288,6 @@ func (s *Store) RevokeUserSession(ctx context.Context, siteID uuid.UUID, digest 
 	return err
 }
 
-// SignOutUserSession deletes one session for a desk sign-out and ends the
-// agent connections of its user: signing out disconnects the user's agents
-// (D1). Repeated calls are safe.
-func (s *Store) SignOutUserSession(ctx context.Context, siteID uuid.UUID, digest [32]byte) error {
-	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		var user uuid.UUID
-		err := tx.QueryRowContext(ctx, s.bind("SELECT user_id FROM user_sessions WHERE site_id=? AND token_digest=?"), s.id(siteID), digest[:]).Scan(&user)
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM user_sessions WHERE site_id=? AND token_digest=?"), s.id(siteID), digest[:]); err != nil {
-			return err
-		}
-		return s.revokeUserAgentConnections(ctx, tx, siteID, user)
-	})
-}
-
 // Lock the current user and issuing session until the operation commits. Session
 // deletion, credential rotation and grant changes then order with the operation.
 func (s *Store) lockSessionGrant(ctx context.Context, tx *sql.Tx, siteID, actorID uuid.UUID, digest [32]byte) (UserGrant, time.Time, error) {

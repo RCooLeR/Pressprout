@@ -67,11 +67,11 @@
     },
     {
       "id": "limits-per-call",
-      "statement": "On every call an agent may do only what both the user's current role and the granted scopes allow, inside the user's language limit, so a role change or removed capability applies to the next call. A connection lasts at most eight hours and an access token at most 15 minutes; refresh tokens rotate, and reusing one revokes the connection. Desk sign-out and sign-out everywhere revoke the user's connections.",
+      "statement": "On every call an agent may do only what both the user's current role and the granted scopes allow, inside the user's language limit, so a role change or removed capability applies to the next call. A connection lasts for the site's connection lifetime, eight hours unless an administrator sets from one hour to 30 days in Agent settings, and an access token at most 15 minutes; refresh tokens rotate, and reusing one revokes the connection. Signing out everywhere revokes the user's connections; signing out of the desk in one browser does not.",
       "evidence": [
         {
           "path": "internal/storage/agent_connections.go",
-          "locator": "RefreshAgentConnection, lockAgentConnection and revokeUserAgentConnections"
+          "locator": "RefreshAgentConnection, checkAgentRow and revokeUserAgentConnections"
         },
         {
           "path": "internal/storage/roles.go",

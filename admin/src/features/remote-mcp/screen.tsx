@@ -198,7 +198,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
           </div>)}
         </fieldset>
         {pending.locale && <p>{agentText("Your language limit ({locale}) also applies to the agent.", {locale: pending.locale})}</p>}
-        <p>{agentText("The connection ends after {hours} hours at the latest, when you sign out of the desk, or when you revoke it. Publishing, unpublishing, scheduling and trashing wait for approval in the approval inbox.", {hours: pending.lifetime_hours ?? 8})}</p>
+        <p>{agentText("The connection ends no later than {time}, or earlier if you sign out everywhere else or revoke it. Publishing, unpublishing, scheduling and trashing wait for approval in the approval inbox.", {time: new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"}).format(Date.now() + (pending.lifetime_hours ?? 8) * 3_600_000)})}</p>
       </> : <>
       <label htmlFor="remote-mcp-article">{t("Choose a saved article")}</label>
       <select id="remote-mcp-article" value={selected} disabled={busy} onChange={event => setSelected(event.target.value)}>

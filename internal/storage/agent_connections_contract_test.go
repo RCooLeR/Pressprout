@@ -73,8 +73,8 @@ func (f agentFixture) refresh(ctx context.Context, s *Store, client string, old 
 }
 
 // TestAgentConnectionContract covers who may connect, token exchange and
-// rotation, per-call intersection with the live role, revocation on sign-out,
-// the client host allowlist and the approval gate for publication.
+// rotation, per-call intersection with the live role, revocation on sign-out
+// everywhere, the client host allowlist and the approval gate for publication.
 func TestAgentConnectionContract(t *testing.T) {
 	ctx, s, _, _ := contractStore(t, false)
 	must := func(err error) {
@@ -96,12 +96,12 @@ func TestAgentConnectionContract(t *testing.T) {
 	if _, err := f.approve(ctx, s, admin, p, browser, "content"); !errors.Is(err, ErrAgentsDisabled) {
 		t.Fatalf("approval with agents off: %v", err)
 	}
-	if _, err := s.SetAgentSettings(ctx, editor, 0, AgentSettings{}); !errors.Is(err, ErrForbidden) {
+	if _, err := s.SetAgentSettings(ctx, editor, 0, AgentSettings{ConnectionLifetimeHours: DefaultAgentConnectionHours}); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("editor changed agent settings: %v", err)
 	}
 	_, err = s.SetModule(ctx, builtinmodules.Agents, true)
 	must(err)
-	settings, err := s.SetAgentSettings(ctx, admin, 0, AgentSettings{})
+	settings, err := s.SetAgentSettings(ctx, admin, 0, AgentSettings{ConnectionLifetimeHours: DefaultAgentConnectionHours})
 	must(err)
 	// The editor role lacks the agents capability; scopes outside the request or the role are refused.
 	ep, eb := f.pending(t, ctx, s, "content")
@@ -228,25 +228,33 @@ func TestAgentConnectionContract(t *testing.T) {
 	if _, err := cimd.approve(ctx, s, admin, p, browser, "content"); !errors.Is(err, ErrAgentClient) {
 		t.Fatalf("unlisted metadata host connected: %v", err)
 	}
-	settings, err = s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{ClientDomains: []string{"agent.example.test"}})
+	settings, err = s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{ClientDomains: []string{"agent.example.test"}, ConnectionLifetimeHours: DefaultAgentConnectionHours})
 	must(err)
-	if _, err := s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{ClientDomains: []string{"127.0.0.1"}}); !errors.Is(err, ErrInvalid) {
+	if _, err := s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{ClientDomains: []string{"127.0.0.1"}, ConnectionLifetimeHours: DefaultAgentConnectionHours}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("an IP address was accepted as an agent host: %v", err)
 	}
 	code, err = cimd.approve(ctx, s, admin, p, browser, "content")
 	must(err)
 	cimdToken, _, err := cimd.exchange(ctx, s, p, code)
 	must(err)
-	_, err = s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{})
+	_, err = s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{ConnectionLifetimeHours: DefaultAgentConnectionHours})
 	must(err)
 	if _, err := s.ReadAgentSession(ctx, cimdToken); err == nil {
 		t.Fatal("connection survived removal of its host")
 	}
 
-	// Desk sign-out ends every connection of the user.
-	must(s.SignOutUserSession(ctx, contractSite, admin.SessionDigest))
+	// A desk sign-out ends only that browser session; signing out everywhere
+	// ends every connection of the user.
+	other := sha256.Sum256([]byte("agent-session agent-admin elsewhere"))
+	must(s.CreateUserSession(ctx, contractSite, admin.ActorID, 1, other, s.now().Add(time.Hour)))
+	must(s.RevokeUserSession(ctx, contractSite, other))
+	if _, err := s.ReadAgentSession(ctx, token); err != nil {
+		t.Fatalf("a desk sign-out ended the connection: %v", err)
+	}
+	_, err = s.RevokeOtherUserSessions(ctx, contractSite, admin.ActorID, admin.SessionDigest)
+	must(err)
 	if _, err := s.ReadAgentSession(ctx, token); err == nil {
-		t.Fatal("connection survived desk sign-out")
+		t.Fatal("connection survived signing out everywhere")
 	}
 
 	// A role change applies at once: a custom role losing a capability ends the connection.
@@ -289,7 +297,7 @@ func TestAgentRequestContract(t *testing.T) {
 	editor := agentContractSession(t, s, "request-editor", UserGrant{Role: "editor"}, false)
 	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("agent request configuration")))
 	must(err)
-	_, err = s.SetAgentSettings(ctx, admin, 0, AgentSettings{})
+	_, err = s.SetAgentSettings(ctx, admin, 0, AgentSettings{ConnectionLifetimeHours: DefaultAgentConnectionHours})
 	must(err)
 	typ := uuid.New()
 	must(s.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: typ, Namespace: "agents", Key: "request", Label: "Agent request"}))
@@ -406,6 +414,159 @@ func TestPersonalKeyMCPSessionContract(t *testing.T) {
 	}
 }
 
+// TestAgentConnectionLifetimeContract covers the per-site lifetime: one hour
+// to 30 days, eight by default. Approval applies it, a shorter setting
+// shortens live connections and holds at every call, and a downgrade to
+// schema 337 waits until live connections fit the eight hours older binaries
+// assume.
+func TestAgentConnectionLifetimeContract(t *testing.T) {
+	ctx, s, engine, _ := contractStore(t, false)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	clock := time.Now().UTC().Truncate(time.Second)
+	s.now = func() time.Time { return clock }
+	admin := agentContractSession(t, s, "lifetime-admin", UserGrant{Role: "admin"}, true)
+	signIn := func() {
+		t.Helper()
+		admin.SessionDigest = sha256.Sum256([]byte(uuid.NewString()))
+		must(s.CreateUserSession(ctx, contractSite, admin.ActorID, 1, admin.SessionDigest, clock.Add(time.Hour)))
+	}
+	config, err := s.ConfigureRemoteMCP(ctx, contractSite, 0, true, sha256.Sum256([]byte("agent lifetime configuration")))
+	must(err)
+	f := agentFixture{config: config, client: "lifetime-agent"}
+	settings, err := s.AgentSettings(ctx, contractSite)
+	must(err)
+	if settings.ConnectionLifetimeHours != DefaultAgentConnectionHours {
+		t.Fatalf("default lifetime = %d hours", settings.ConnectionLifetimeHours)
+	}
+	for _, hours := range []int{0, -1, MaxAgentConnectionHours + 1} {
+		if _, err := s.SetAgentSettings(ctx, admin, 0, AgentSettings{ConnectionLifetimeHours: hours}); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("lifetime of %d hours: %v", hours, err)
+		}
+	}
+	settings, err = s.SetAgentSettings(ctx, admin, 0, AgentSettings{ConnectionLifetimeHours: MaxAgentConnectionHours})
+	must(err)
+	connect := func() (uuid.UUID, [32]byte) {
+		t.Helper()
+		before := map[uuid.UUID]bool{}
+		listed, _, err := s.ListAgentConnections(ctx, admin, false, uuid.Nil, 50)
+		must(err)
+		for _, item := range listed {
+			before[item.ID] = true
+		}
+		p, browser := f.pending(t, ctx, s, "content")
+		code, err := f.approve(ctx, s, admin, p, browser, "content")
+		must(err)
+		_, refresh, err := f.exchange(ctx, s, p, code)
+		must(err)
+		listed, _, err = s.ListAgentConnections(ctx, admin, false, uuid.Nil, 50)
+		must(err)
+		for _, item := range listed {
+			if !before[item.ID] {
+				return item.ID, refresh
+			}
+		}
+		t.Fatal("the new connection is not listed")
+		return uuid.Nil, refresh
+	}
+	lifetime := func(id uuid.UUID) (time.Duration, string) {
+		t.Helper()
+		listed, _, err := s.ListAgentConnections(ctx, admin, false, uuid.Nil, 50)
+		must(err)
+		for _, item := range listed {
+			if item.ID == id {
+				return item.ExpiresAt.Sub(item.ApprovedAt), item.Status
+			}
+		}
+		t.Fatalf("connection %s is not listed", id)
+		return 0, ""
+	}
+	monthID, refresh := connect()
+	if got, _ := lifetime(monthID); got != 720*time.Hour {
+		t.Fatalf("a 30-day connection lives %s", got)
+	}
+
+	// Two hours later the connection still refreshes; then the lifetime drops
+	// to one hour, which it has already passed.
+	clock = clock.Add(2 * time.Hour)
+	month, _, err := f.refresh(ctx, s, f.client, refresh)
+	must(err)
+	_, err = s.ReadAgentSession(ctx, month)
+	must(err)
+	signIn()
+	settings, err = s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{ConnectionLifetimeHours: 1})
+	must(err)
+	if got, status := lifetime(monthID); got != time.Hour || status != "expired" {
+		t.Fatalf("after shortening, the connection lives %s and is %s", got, status)
+	}
+	if _, err := s.ReadAgentSession(ctx, month); err == nil {
+		t.Fatal("a connection outlived a shorter lifetime")
+	}
+
+	// A connection whose stored end missed the shorter setting still stops at it.
+	hourID, refresh := connect()
+	if got, _ := lifetime(hourID); got != time.Hour {
+		t.Fatalf("a one-hour connection lives %s", got)
+	}
+	_, err = s.db.ExecContext(ctx, s.bind("UPDATE agent_connections SET expires_at=? WHERE site_id=? AND connection_id=?"), clock.Add(720*time.Hour), s.id(contractSite), s.id(hourID))
+	must(err)
+	clock = clock.Add(50 * time.Minute)
+	hour, _, err := f.refresh(ctx, s, f.client, refresh)
+	must(err)
+	_, err = s.ReadAgentSession(ctx, hour)
+	must(err)
+	clock = clock.Add(11 * time.Minute)
+	if _, err := s.ReadAgentSession(ctx, hour); err == nil {
+		t.Fatal("a connection outlived the lifetime set before its approval")
+	}
+
+	// A longer lifetime applies to new connections.
+	signIn()
+	settings, err = s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{ConnectionLifetimeHours: 48})
+	must(err)
+	twoDaysID, _ := connect()
+	if got, _ := lifetime(twoDaysID); got != 48*time.Hour {
+		t.Fatalf("a two-day connection lives %s", got)
+	}
+
+	// Schema 337 knows only eight hours.
+	source, err := newCoreMigrationSource(engine)
+	must(err)
+	defer source.Close()
+	run := func(version uint, read func(uint) (io.ReadCloser, string, error)) error {
+		t.Helper()
+		body, _, err := read(version)
+		must(err)
+		script, err := io.ReadAll(body)
+		body.Close()
+		must(err)
+		if engine != PostgreSQL && strings.HasPrefix(string(script), "-- require") {
+			return (mysqlMigrationDriver{db: s.db, ctx: ctx}).Run(strings.NewReader(string(script)))
+		}
+		_, err = s.db.ExecContext(ctx, string(script))
+		return err
+	}
+	if err := run(338, source.ReadDown); err == nil || !strings.Contains(err.Error(), "eight hours") {
+		t.Fatalf("downgraded while a two-day connection was live: %v", err)
+	}
+	_, err = s.SetAgentSettings(ctx, admin, settings.Version, AgentSettings{ConnectionLifetimeHours: DefaultAgentConnectionHours})
+	must(err)
+	if got, _ := lifetime(twoDaysID); got != 8*time.Hour {
+		t.Fatalf("eight hours left a connection of %s", got)
+	}
+	must(run(338, source.ReadDown))
+	must(run(338, source.ReadUp))
+	settings, err = s.AgentSettings(ctx, contractSite)
+	must(err)
+	if settings.ConnectionLifetimeHours != DefaultAgentConnectionHours {
+		t.Fatalf("after the upgrade the lifetime is %d hours", settings.ConnectionLifetimeHours)
+	}
+}
+
 // TestAgentMigrationsContract runs schemas 330 to 321 down and up again. A
 // downgrade refuses while agent data or an agents role remains.
 func TestAgentMigrationsContract(t *testing.T) {
@@ -441,7 +602,7 @@ func TestAgentMigrationsContract(t *testing.T) {
 	admin := agentContractSession(t, store, "migration-admin", UserGrant{Role: "admin"}, true)
 	_, err = store.SetSiteRole(ctx, contractSite, "custom:migration-agents", "Agents", []string{"content", "agents"}, 0)
 	must(err)
-	_, err = store.SetAgentSettings(ctx, admin, 0, AgentSettings{ClientDomains: []string{"agent.example.test"}})
+	_, err = store.SetAgentSettings(ctx, admin, 0, AgentSettings{ClientDomains: []string{"agent.example.test"}, ConnectionLifetimeHours: DefaultAgentConnectionHours})
 	must(err)
 	for version := uint(330); version >= 327; version-- {
 		must(run(version, source.ReadDown))

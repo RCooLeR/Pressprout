@@ -16,7 +16,7 @@ type AgentRequest = {
   decided_at?: string; decided_by?: string; outcome?: string; can_decide: boolean;
 };
 
-type AgentSettings = {any_client: boolean; client_domains: string[]; version: number};
+type AgentSettings = {any_client: boolean; client_domains: string[]; connection_lifetime_hours: number; version: number};
 
 function useDate() {
   const {locale} = useDeskLanguage();
@@ -159,12 +159,13 @@ export function AgentRequestsScreen() {
   </main>;
 }
 
-/** The site switch for agent connections and the hosts allowed to register. */
+/** The hosts allowed to register and how long an agent connection lives. */
 export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void}) {
   const {locale} = useDeskLanguage();
   const t = useMessages(agentMessages);
   const [settings, setSettings] = useState<AgentSettings>();
   const [domains, setDomains] = useState("");
+  const [hours, setHours] = useState("");
   const [remote, setRemote] = useState(true);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -175,6 +176,7 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
       if (controller.signal.aborted) return;
       setSettings(result.settings);
       setDomains(result.settings.client_domains.join("\n"));
+      setHours(String(result.settings.connection_lifetime_hours));
       setRemote(result.remote_mcp);
     }, error => { if (!controller.signal.aborted) setProblem(errorText(error)); });
     return () => controller.abort();
@@ -187,9 +189,11 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
     setProblem("");
     try {
       const client_domains = domains.split(/\s+/).map(value => value.trim()).filter(Boolean);
-      const result = await api<{settings: AgentSettings}>("/agents/settings", "PUT", {any_client: settings.any_client, client_domains, version: settings.version});
+      const result = await api<{settings: AgentSettings}>("/agents/settings", "PUT",
+        {any_client: settings.any_client, client_domains, connection_lifetime_hours: Number(hours), version: settings.version});
       setSettings(result.settings);
       setDomains(result.settings.client_domains.join("\n"));
+      setHours(String(result.settings.connection_lifetime_hours));
       setSaved(true);
       onDirty(false);
     } catch (error) {
@@ -212,6 +216,10 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
         <p>{t("One host name per line, such as claude.ai. An agent that identifies itself with a client ID metadata document is allowed only if the document's host is listed. Agents in the operator's remote MCP file need no entry.")}</p>
         <label><input type="checkbox" checked={settings.any_client} onChange={event => change({any_client: event.target.checked})}/> {t("Allow any agent with an https client ID metadata document")}</label>
         <p>{t("Not recommended: any website could then present itself as an agent to your users.")}</p>
+        <label htmlFor="ps-agent-lifetime">{t("Connection lifetime in hours")}</label>
+        <input id="ps-agent-lifetime" type="number" inputMode="numeric" min={1} max={720} step={1} required value={hours}
+          onChange={event => { setHours(event.target.value); setSaved(false); onDirty(true); }}/>
+        <p>{t("An agent connection ends this long after approval, refreshes included: 1 to 720 hours (30 days). A shorter lifetime also ends live connections sooner. Signing out of the desk keeps agent connections; signing out everywhere else ends them.")}</p>
         <button type="submit" className="rc-button">{t("Save")}</button>{saved && <span role="status"> {t("Saved.")}</span>}
       </fieldset>
     </form>}

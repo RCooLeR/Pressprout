@@ -294,7 +294,11 @@ func TestAnalyticsOperationsContract(t *testing.T) {
 	if err == nil {
 		t.Fatal("site token entered selected-article binding")
 	}
-	must(s.SignOutUserSession(ctx, contractSite, admin.SessionDigest))
+	connections, _, err := s.ListAgentConnections(ctx, admin, false, uuid.Nil, 50)
+	must(err)
+	for _, connection := range connections {
+		must(s.RevokeAgentConnection(ctx, admin, connection.ID))
+	}
 	_, err = s.RemoteMCPSitePermissions(ctx, unscoped.authority)
 	denied(err)
 	if !errors.Is(s.FenceOperationRelease(ctx, release), ErrEditorialCredentials) {
