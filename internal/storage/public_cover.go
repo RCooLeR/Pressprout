@@ -131,3 +131,17 @@ func (s *Store) PublishedFeaturedRendition(ctx context.Context, site, host, arti
 	}
 	return out, err
 }
+
+// revisionCoverPrepared reports whether a revision's cover, when it has one, has
+// the public rendition publication shows. Without it the article publishes with
+// no cover image.
+func (s *Store) revisionCoverPrepared(ctx context.Context, tx *sql.Tx, site, content uuid.UUID, revision int64) (bool, error) {
+	var missing bool
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT a.featured_image_version_id IS NOT NULL AND NOT EXISTS (
+		SELECT 1 FROM public_featured_media f WHERE f.site_id=? AND f.version_id=a.featured_image_version_id
+	) FROM article_revisions a WHERE a.content_id=? AND a.revision=?`), s.id(site), s.id(content), revision).Scan(&missing)
+	if errors.Is(err, sql.ErrNoRows) {
+		return true, nil
+	}
+	return !missing, err
+}

@@ -5894,6 +5894,7 @@
     "Second occurrence": "第二次事件",
     "Withdrawal scheduled.": "计划退出。",
     "Publication scheduled.": "出版计划。",
+    "The featured image is not prepared for the public site, so the article will be published without it. Prepare it in the media library before the publication time.": "特色图片尚未为公开网站准备好，文章将在没有该图片的情况下发布。请在发布时间之前到媒体库中准备好它。",
     "Scheduled withdrawal canceled.": "计划退出取消。",
     "Scheduled publication canceled.": "预定出版物取消。",
     "Could not refresh the schedule.": "无法更新日程表。",

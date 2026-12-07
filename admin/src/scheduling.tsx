@@ -14,6 +14,7 @@ interface Schedule {
   generation: number; state: string; revision: number; path: string;
   visibility: string; due_at: string; timezone: string; failure_reason?: string; publication_event_id?: string;
   action: ScheduleAction; end_at?: string; window_started_at?: string; window_publication_event_id?: string;
+  warnings?: string[];
 }
 
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -61,6 +62,7 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
   const [endOccurrence, setEndOccurrence] = useState<{instant: string; version: number}>();
   const [problem, setProblem] = useState<string | {refresh: string}>("");
   const [notice, setNotice] = useState<ScheduleMessage | "">("");
+  const [coverWarning, setCoverWarning] = useState(false);
   const [busy, setBusy] = useState(false);
   const endpoint = `/content/${article.content_id}/schedule`;
   const instants = useMemo(() => localScheduleInstants(due), [due]);
@@ -86,10 +88,11 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
   }, [endpoint, article.version]);
 
   const update = async (method: "PUT" | "DELETE", body: unknown) => {
-    setBusy(true); setProblem(""); setNotice("");
+    setBusy(true); setProblem(""); setNotice(""); setCoverWarning(false);
     try {
       const saved = await api<Schedule>(endpoint, method, body, article.version);
       setSchedule(saved);
+      setCoverWarning(method === "PUT" && (saved.warnings ?? []).includes("cover-not-prepared"));
       const withdrawal = saved.action === "withdraw";
       if (method === "PUT") setNotice(withdrawal ? "Withdrawal scheduled." : "Publication scheduled.");
       else setNotice(withdrawal ? "Scheduled withdrawal canceled." : "Scheduled publication canceled.");
@@ -137,6 +140,7 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
       ? <>{t("Could not refresh the schedule.")} <span lang="en">{problem.refresh}</span></>
       : isScheduleMessage(problem) ? t(problem) : <span lang="en">{problem}</span>}</p>}
     {notice && <p role="status">{t(notice)}</p>}
+    {coverWarning && <p role="alert">{t("The featured image is not prepared for the public site, so the article will be published without it. Prepare it in the media library before the publication time.")}</p>}
     {schedule === undefined && !problem && <p role="status">{t("Loading schedule…")}</p>}
     {schedule && <>
       <p><strong>{isScheduleMessage(schedule.state) ? t(schedule.state) : schedule.state}</strong> · {t(actionLabels[schedule.action] ?? "Publish")} · {t("Revision")} {String(schedule.revision)}</p>

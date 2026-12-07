@@ -5352,6 +5352,7 @@
     "Second occurrence": "Другий раз",
     "Withdrawal scheduled.": "Зняття з публікації заплановано.",
     "Publication scheduled.": "Публікацію заплановано.",
+    "The featured image is not prepared for the public site, so the article will be published without it. Prepare it in the media library before the publication time.": "Головне зображення не підготовлено для публічного сайту, тож статтю буде опубліковано без нього. Підготуйте його в медіатеці до часу публікації.",
     "Scheduled withdrawal canceled.": "Заплановане зняття з публікації скасовано.",
     "Scheduled publication canceled.": "Заплановану публікацію скасовано.",
     "Could not refresh the schedule.": "Не вдалося оновити розклад.",

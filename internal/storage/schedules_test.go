@@ -3,6 +3,7 @@ package storage
 import (
 	"encoding/json"
 	"errors"
+	"reflect"
 	"testing"
 	"time"
 
@@ -214,7 +215,7 @@ func TestScheduleContract(t *testing.T) {
 		t.Fatalf("revoked publisher changed publication: %+v, %v", item, err)
 	}
 	stored, err := second.PublicationSchedule(ctx, contractSite, contractContent)
-	if err != nil || stored != failed {
+	if err != nil || !reflect.DeepEqual(stored, failed) {
 		t.Fatalf("recorded failure %+v differs from worker outcome %+v, %v", stored, failed, err)
 	}
 	if _, err = second.PublicationSchedule(ctx, uuid.New(), contractContent); !errors.Is(err, ErrNotFound) {

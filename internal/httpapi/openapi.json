@@ -20463,6 +20463,7 @@
         "type": "object",
         "properties": {
           "action": {"type": "string", "enum": ["publish", "replace", "withdraw"]},
+          "warnings": {"type": "array", "readOnly": true, "items": {"type": "string", "enum": ["cover-not-prepared"]}, "description": "Problems found when the schedule was saved, not stored: cover-not-prepared means the revision's featured image has no prepared public rendition, so the article would publish without it."},
           "expected_public_revision": {"type": "integer", "format": "int64"},
           "expected_publication_generation": {"type": "integer", "format": "int64"},
           "end_at": {"type": "string", "format": "date-time", "description": "End of the planned publication window while its launch is pending."},
