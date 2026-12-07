@@ -176,6 +176,10 @@ need the serving process's one large-payload slot for every tool call and for an
 `Retry-After`. Initialization and tool listing do not use the slot, so a client may send them while a
 call runs.
 
+The server announces no tool list changes: every request stands alone, so a client reads the list
+again to see a role change. It offers tools without `listChanged` and answers a `subscriptions/listen`
+request at once instead of holding a stream open.
+
 The database stores digests of codes, browser flow credentials, access and refresh tokens;
 logs never contain them. Restore revokes every agent connection, expires waiting requests and disarms
 the remote configuration until the operator configures it again. Schemas 321–330 add the agents
