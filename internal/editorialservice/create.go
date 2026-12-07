@@ -18,7 +18,21 @@ type CreateDraft struct {
 	Locale string    `json:"locale"`
 }
 
+// EmptyBody is the body of a new draft created without one.
+var EmptyBody = json.RawMessage(`[]`)
+
+// creationBody gives a draft created without a body, or with a null one, an
+// empty document, as the desk does.
+func creationBody(body json.RawMessage) json.RawMessage {
+	trimmed := bytes.TrimSpace(body)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return EmptyBody
+	}
+	return body
+}
+
 func (s Service) Create(ctx context.Context, authority storage.OperationAuthority, in CreateDraft) (storage.DraftCreationResult, error) {
+	in.Body = creationBody(in.Body)
 	locale, err := storage.CanonicalLocale(in.Locale)
 	if err != nil {
 		return storage.DraftCreationResult{}, err

@@ -15,7 +15,7 @@ func draftCreationInputFields() (map[string]any, []string) {
 		"type_id": map[string]any{"type": "string", "format": "uuid"},
 		"locale":  map[string]any{"type": "string"},
 		"title":   map[string]any{"type": "string"}, "slug": map[string]any{"type": "string"},
-		"body":                      map[string]any{"description": "Native editor document."},
+		"body":                      map[string]any{"description": "Native editor document. Omit it, or send [], for an empty draft."},
 		"values":                    map[string]any{"type": []string{"array", "null"}, "items": map[string]any{"type": "object"}},
 		"term_ids":                  map[string]any{"type": []string{"array", "null"}, "items": map[string]any{"type": "string"}},
 		"layout_key":                map[string]any{"type": []string{"string", "null"}},
@@ -57,8 +57,17 @@ func draftCreationErrorMessage(err error) string {
 	if errors.Is(err, storage.ErrWriteOutcomeUnknown) {
 		return "Creation may have completed. Check the article list before creating again."
 	}
-	if errors.Is(err, editorialservice.ErrInvalidLayout) || errors.Is(err, storage.ErrInvalid) || errors.Is(err, storage.ErrForbidden) || errors.Is(err, storage.ErrNotFound) || errors.Is(err, storage.ErrArticleReferenceUnavailable) || errors.Is(err, storage.ErrMediaReferenceUnavailable) {
-		return "The draft creation input is invalid or unavailable."
+	switch {
+	case errors.Is(err, editorialservice.ErrInvalidLayout):
+		return "layout_key is not a layout the active theme offers; read listLayouts, or omit it."
+	case errors.Is(err, storage.ErrArticleReferenceUnavailable):
+		return "A referenced article is unavailable to you; check the article references in values and body."
+	case errors.Is(err, storage.ErrMediaReferenceUnavailable):
+		return "A referenced image is unavailable to you; check featured_image_version_id and the images in values and body (listMedia)."
+	case errors.Is(err, storage.ErrForbidden), errors.Is(err, storage.ErrNotFound):
+		return "You cannot create drafts of this type in this language: check type_id (listTypes) and locale against your role."
+	case errors.Is(err, storage.ErrInvalid):
+		return "The draft creation input is invalid: check type_id (listTypes), locale, title, slug (lowercase words joined by hyphens), body (a native editor document; omit it for an empty draft), values (typeSchema), term_ids (listTaxonomyTerms) and module_overrides."
 	}
 	return "Creation may have completed. Check the article list before creating again."
 }
