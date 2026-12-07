@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -42,7 +43,7 @@ func TestRemoteMCPAdvertisedScopesContract(t *testing.T) {
 	must(os.WriteFile(dsnFile, []byte(dsn), 0600))
 	must(os.WriteFile(passwordFile, []byte(password), 0600))
 	var out bytes.Buffer
-	must(Run(ctx, []string{"pressprout", "--engine", string(engine), "--dsn-file", dsnFile, "site", "init", "--username", "mcp-owner", "--password-file", passwordFile, "--modules", "api-keys,agents"}, &out))
+	must(Run(ctx, []string{"pressprout", "--engine", string(engine), "--dsn-file", dsnFile, "site", "init", "--username", "mcp-owner", "--password-file", passwordFile, "--modules", "api-keys,agents,consent"}, &out))
 	store, err := storage.Open(ctx, engine, dsn)
 	must(err)
 	defer store.Close()
@@ -170,8 +171,15 @@ func TestRemoteMCPAdvertisedScopesContract(t *testing.T) {
 		}
 		tools, err := connected.ListTools(ctx, nil)
 		must(err)
-		if !slices.ContainsFunc(tools.Tools, func(tool *mcp.Tool) bool { return tool.Name == "get_article" }) {
-			t.Fatalf("%s: connected agent lists no article tools", site.name)
+		if !slices.ContainsFunc(tools.Tools, func(tool *mcp.Tool) bool { return tool.Name == "get_article" }) ||
+			!slices.ContainsFunc(tools.Tools, func(tool *mcp.Tool) bool { return tool.Name == "setConsentSettings" }) {
+			t.Fatalf("%s: connected agent lists no article or consent tools", site.name)
+		}
+		// Claude clients drop a tool whose input schema a strict reader rejects.
+		for _, tool := range tools.Tools {
+			if problems := strictToolSchemaProblems(tool.InputSchema, tool.Name); len(problems) > 0 {
+				t.Errorf("%s: %v", site.name, problems)
+			}
 		}
 		// Claude Code sends several requests at once; none may be refused as busy.
 		var requests sync.WaitGroup
@@ -205,4 +213,50 @@ func TestRemoteMCPAdvertisedScopesContract(t *testing.T) {
 			t.Fatalf("%s: mixed request HTTP %d %s", site.name, res.StatusCode, body)
 		}
 	}
+}
+
+// strictToolSchemaProblems lists what a strict JSON Schema reader, such as the
+// Anthropic API behind Claude clients, rejects: required that is not an array of
+// strings, or properties that are not an object.
+func strictToolSchemaProblems(schema any, path string) []string {
+	raw, err := json.Marshal(schema)
+	if err != nil {
+		return []string{path + ": " + err.Error()}
+	}
+	var node any
+	if err := json.Unmarshal(raw, &node); err != nil {
+		return []string{path + ": " + err.Error()}
+	}
+	var walk func(any, string) []string
+	walk = func(value any, at string) []string {
+		var problems []string
+		switch node := value.(type) {
+		case map[string]any:
+			if required, ok := node["required"]; ok {
+				list, isList := required.([]any)
+				if !isList {
+					problems = append(problems, at+"/required is not an array")
+				}
+				for _, name := range list {
+					if _, isText := name.(string); !isText {
+						problems = append(problems, at+"/required holds a non-string")
+					}
+				}
+			}
+			if properties, ok := node["properties"]; ok {
+				if _, isObject := properties.(map[string]any); !isObject {
+					problems = append(problems, at+"/properties is not an object")
+				}
+			}
+			for key, child := range node {
+				problems = append(problems, walk(child, at+"/"+key)...)
+			}
+		case []any:
+			for i, child := range node {
+				problems = append(problems, walk(child, at+"/"+strconv.Itoa(i))...)
+			}
+		}
+		return problems
+	}
+	return walk(node, path)
 }
