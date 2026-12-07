@@ -48,7 +48,7 @@ func TestOllamaNativeTools(t *testing.T) {
 }
 
 func TestOllamaRejectsUnsafeConfiguration(t *testing.T) {
-	for _, baseURL := range []string{"https://127.0.0.1:11434", "http://example.com", "http://127.0.0.1/path", "http://user:secret@localhost", "http://localhost?secret=x", "http://[::ffff:192.0.2.1]"} {
+	for _, baseURL := range []string{"http://example.com", "http://8.8.8.8:11434", "http://127.0.0.1/path", "http://user:secret@localhost", "http://localhost?secret=x", "http://[::ffff:192.0.2.1]"} {
 		if _, err := NewOllama(baseURL, "model"); err == nil {
 			t.Errorf("accepted unsafe base URL")
 		}

@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -17,6 +16,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/RCooLeR/kit/httpclient"
+
+	"pressprout/internal/aiorigin"
 )
 
 const (
@@ -32,7 +33,8 @@ var (
 	modelDigest = regexp.MustCompile(`^[a-f0-9]{64}$`)
 )
 
-// Encoder uses a dedicated, digest-pinned embedding model served on loopback.
+// Encoder uses a dedicated, digest-pinned embedding model served on loopback, a private network
+// or over HTTPS (internal/aiorigin).
 type Encoder struct {
 	origin, model, digest, profile string
 	queryPrefix, passagePrefix     string
@@ -50,20 +52,9 @@ func DefaultDimensions(model string) int {
 }
 
 func NewEncoder(origin, model, digest string, dimensions int) (*Encoder, error) {
-	u, err := url.Parse(origin)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil ||
-		(u.Path != "" && u.Path != "/") || u.RawPath != "" || u.RawQuery != "" || u.ForceQuery || strings.Contains(origin, "#") {
-		return nil, errors.New("semantic encoder requires a loopback HTTP origin")
-	}
-	if u.Hostname() == "localhost" {
-		port := u.Port()
-		u.Host = "127.0.0.1"
-		if port != "" {
-			u.Host = net.JoinHostPort("127.0.0.1", port)
-		}
-	}
-	if !net.ParseIP(u.Hostname()).IsLoopback() {
-		return nil, errors.New("semantic encoder requires a loopback HTTP origin")
+	u, err := aiorigin.Parse(origin, "semantic encoder")
+	if err != nil {
+		return nil, err
 	}
 	digest = strings.TrimPrefix(digest, "sha256:")
 	gemma := model == "embeddinggemma:300m"
@@ -73,9 +64,8 @@ func NewEncoder(origin, model, digest string, dimensions int) (*Encoder, error) 
 	if gemma && dimensions != 128 && dimensions != 256 && dimensions != 512 && dimensions != 768 {
 		return nil, errors.New("EmbeddingGemma requires 128, 256, 512, or 768 dimensions")
 	}
-	u.Path = ""
 	transport := &http.Transport{
-		DialContext:         (&net.Dialer{Timeout: 3 * time.Second}).DialContext,
+		DialContext:         aiorigin.Dialer(u, 3*time.Second).DialContext,
 		TLSHandshakeTimeout: 3 * time.Second,
 		MaxIdleConnsPerHost: 2,
 		IdleConnTimeout:     30 * time.Second,
@@ -96,6 +86,9 @@ func NewEncoder(origin, model, digest string, dimensions int) (*Encoder, error) 
 }
 
 func (e *Encoder) Profile() string { return e.profile }
+
+// Authorize sends key, such as an Llm gateway llmk_ key, as a bearer token on every request.
+func (e *Encoder) Authorize(key string) { e.transport = aiorigin.WithKey(e.transport, key) }
 
 func (e *Encoder) Query(ctx context.Context, text string) ([]float32, error) {
 	text = strings.TrimSpace(text)

@@ -36,7 +36,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "You need an existing Pressprout site and publication host, published examples in each reader language, an operator for Desk settings and a loopback Ollama service. Keyword-only installations need no model. Keep the primary CMS database on its normal engine. Provision a separate rebuildable vector database using PostgreSQL with pgvector or MariaDB with native vectors. A MySQL primary can use either secondary."
+                    "text": "You need an existing Pressprout site and publication host, published examples in each reader language, an operator for Desk settings and an Ollama service on this host or the private network. Keyword-only installations need no model. Keep the primary CMS database on its normal engine. Provision a separate rebuildable vector database using PostgreSQL with pgvector or MariaDB with native vectors. A MySQL primary can use either secondary."
                   }
                 ]
               }
@@ -79,7 +79,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " at the encoder’s loopback origin. The default is "
+                    "text": " at the encoder’s origin. The default is "
                   },
                   {
                     "type": "text",
@@ -591,7 +591,7 @@
       }
     ]
   },
-  "facts_sha256": "312353fbaf121fea2cc7854cac710b0af0b0162e0e085ce2aa46f2494068879c",
+  "facts_sha256": "7c9be0f880a569f98848a3abc440b0d228c9fe46daf61d7d1f4e61fd3197e46a",
   "title": "Set up and evaluate local ranked reader search",
   "topic_id": "search.local"
 }

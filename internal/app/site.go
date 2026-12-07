@@ -17,6 +17,7 @@ import (
 
 	"pressprout/admin"
 	"pressprout/internal/access"
+	"pressprout/internal/aiorigin"
 	"pressprout/internal/analytics"
 	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
@@ -79,6 +80,7 @@ type siteConfig struct {
 	wordpressFeedSource, wordpressFeedBase                                string
 	wordpressEventFeedSource, wordpressEventFeedBase                      string
 	aiModel, aiOrigin                                                     string
+	aiKeyFile                                                             string
 	imageGeneration                                                       *imagegen.Service
 	recoveryKey                                                           *mail.RecoveryKey
 	recoveryFrom                                                          string
@@ -113,6 +115,11 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		if err != nil {
 			return nil, fmt.Errorf("configure editorial assistant: %w", err)
 		}
+		key, err := aiorigin.ReadKey(c.aiKeyFile)
+		if err != nil {
+			return nil, fmt.Errorf("configure editorial assistant: %w", err)
+		}
+		provider.Authorize(key)
 		assistant = provider
 	}
 	if err := store.UseModuleRegistry(registry); err != nil {
