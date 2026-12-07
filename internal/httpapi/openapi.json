@@ -3493,6 +3493,40 @@
         }
       }
     },
+    "/layouts/{key}/preview": {
+      "parameters": [
+        {"in":"path","name":"key","required":true,"schema":{"$ref":"#/components/schemas/LayoutKey"}},
+        {"in":"query","name":"v","required":false,"description":"The version the layout catalog links; it changes with the image.","schema":{"type":"string","pattern":"^[a-f0-9]{16}$"}}
+      ],
+      "get": {
+        "operationId": "getLayoutPreview",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "themes",
+          "credential": "cookie_session",
+          "scope": "editorial",
+          "interaction": "transfer",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Read the preview image of a flexible layout",
+        "description": "Requires draft read access. Serves the image asset the active theme's design scale names as a flexible layout's preview, from the desk origin, with a version ETag and a sandboxing content security policy. The layout catalog links it with a version that changes with the bytes, so only the browser may cache it: private, max-age=31536000, immutable.",
+        "responses": {
+          "200": {"description":"The preview image","content":{"image/png":{"schema":{"type":"string","format":"binary"}},"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/webp":{"schema":{"type":"string","format":"binary"}},"image/avif":{"schema":{"type":"string","format":"binary"}},"image/gif":{"schema":{"type":"string","format":"binary"}},"image/svg+xml":{"schema":{"type":"string","format":"binary"}}}},
+          "304": {"description":"The cached preview is current"},
+          "403": {"$ref":"#/components/responses/Problem"},
+          "404": {"description":"A layout-preview problem: the active theme ships no preview for this layout"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/content/{id}/translations": {
       "parameters": [
         {
@@ -6569,7 +6603,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Prepare or revoke an image version for inline article blocks",
-        "description": "Requires operator access. The approved JPEG can be served for an eligible article whose selected revision contains this version in a native image block. Cover approval and editorial sharing have separate controls.",
+        "description": "Requires operator access. The approved JPEG can be served for an eligible article whose selected revision contains this version in a native image block or as a background image in its design settings. Cover approval and editorial sharing have separate controls.",
         "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"}],
         "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["enabled"],"properties":{"enabled":{"type":"boolean"}}}}}},
         "responses": {
@@ -18162,17 +18196,19 @@
           },
           "design": {
             "type": "object",
-            "description": "The active theme's design scale: the palette with token labels and values, the offered font size, spacing and width steps, font weights, whether phone overrides exist, and which settings blocks, each flexible layout and each repeater support (\"*\" for the unlisted ones). Omitted when the theme declares no scale.",
+            "description": "The active theme's design scale: the palette and gradients with token labels and values, the offered font size, spacing and width steps, font weights, whether phone overrides exist, its presets, and which settings and presets blocks, each flexible layout and each repeater offer (\"*\" for the unlisted ones), with a layout's description and preview image address. Omitted when the theme declares no scale.",
             "properties": {
               "palette": {"type":"array","items":{"type":"object","required":["key","label","value"],"properties":{"key":{"type":"string"},"label":{"type":"string"},"value":{"type":"string"}}}},
+              "gradients": {"type":"array","description":"Gradient tokens editors may lay over a background colour; values have colour references resolved.","items":{"type":"object","required":["key","label","value"],"properties":{"key":{"type":"string"},"label":{"type":"string"},"value":{"type":"string"}}}},
+              "presets": {"type":"object","description":"Named design settings by key. A target offers the keys it lists; the editor's own settings apply on top.","additionalProperties":{"type":"object","required":["label","design"],"properties":{"label":{"type":"string"},"description":{"type":"string"},"design":{"type":"object","description":"Design settings as the body's design map stores them, without an image, an anchor or a preset."}}}},
               "font_sizes": {"type":"array","items":{"type":"string","enum":["xs","s","m","l","xl","2xl","3xl"]}},
               "font_weights": {"type":"array","items":{"type":"integer","minimum":100,"maximum":900}},
               "spacing": {"type":"array","items":{"type":"string","enum":["none","s","m","l","xl"]}},
               "widths": {"type":"array","items":{"type":"string","enum":["content","wide","full"]}},
               "responsive": {"type":"boolean"},
-              "blocks": {"type":"object","required":["supports"],"properties":{"supports":{"type":"array","items":{"type":"string","enum":["background","text","elements","padding","margin","width","align","anchor"]}},"elements":{"type":"array","items":{"type":"object","required":["key","label"],"properties":{"key":{"type":"string"},"label":{"type":"string"}}}}}},
-              "layouts": {"type":"object","additionalProperties":{"type":"object","required":["supports"],"properties":{"supports":{"type":"array","items":{"type":"string","enum":["background","text","elements","padding","margin","width","align","anchor"]}},"elements":{"type":"array","items":{"type":"object","required":["key","label"],"properties":{"key":{"type":"string"},"label":{"type":"string"}}}}}}},
-              "repeaters": {"type":"object","additionalProperties":{"type":"object","required":["supports"],"properties":{"supports":{"type":"array","items":{"type":"string","enum":["background","text","elements","padding","margin","width","align","anchor"]}},"elements":{"type":"array","items":{"type":"object","required":["key","label"],"properties":{"key":{"type":"string"},"label":{"type":"string"}}}}}}}
+              "blocks": {"type":"object","required":["supports"],"properties":{"supports":{"type":"array","items":{"type":"string","enum":["background","image","text","elements","padding","margin","width","align","anchor"]}},"elements":{"type":"array","items":{"type":"object","required":["key","label"],"properties":{"key":{"type":"string"},"label":{"type":"string"}}}},"presets":{"type":"array","description":"Keys of the scale's presets this target offers.","items":{"type":"string"}}}},
+              "layouts": {"type":"object","additionalProperties":{"type":"object","required":["supports"],"properties":{"supports":{"type":"array","items":{"type":"string","enum":["background","image","text","elements","padding","margin","width","align","anchor"]}},"elements":{"type":"array","items":{"type":"object","required":["key","label"],"properties":{"key":{"type":"string"},"label":{"type":"string"}}}},"presets":{"type":"array","description":"Keys of the scale's presets this target offers.","items":{"type":"string"}},"description":{"type":"string","maxLength":200,"description":"One sentence the module picker shows for the layout."},"preview":{"type":"string","description":"The desk address of the layout's preview image (getLayoutPreview), when the theme ships one."}}}},
+              "repeaters": {"type":"object","additionalProperties":{"type":"object","required":["supports"],"properties":{"supports":{"type":"array","items":{"type":"string","enum":["background","image","text","elements","padding","margin","width","align","anchor"]}},"elements":{"type":"array","items":{"type":"object","required":["key","label"],"properties":{"key":{"type":"string"},"label":{"type":"string"}}}},"presets":{"type":"array","description":"Keys of the scale's presets this target offers.","items":{"type":"string"}}}}}
             }
           }
         },

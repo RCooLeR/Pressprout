@@ -73,6 +73,20 @@ func (s *Store) PreviewSelectedMedia(ctx context.Context, scope EditorialScope, 
 		if gallery {
 			impact.RenditionKind = "gallery"
 		}
+	case strings.HasPrefix(impact.Location, "design/"):
+		// A background image uses the inline rendition and has no text of its own.
+		var body []byte
+		if err := tx.QueryRowContext(ctx, s.bind("SELECT body FROM article_revisions WHERE content_id=? AND type_id=? AND revision=?"),
+			s.id(article), s.id(typeID), in.Revision).Scan(&body); err != nil {
+			return ReferenceImpact{}, err
+		}
+		if content.DesignImages(content.ReadDesign(body))[strings.TrimPrefix(impact.Location, "design/")] != in.TargetID {
+			return ReferenceImpact{}, ErrNotFound
+		}
+		if !strings.HasPrefix(mediaType, "image/") {
+			return ReferenceImpact{}, ErrMediaReferenceUnavailable
+		}
+		impact.RenditionKind, impact.Decorative = "inline", true
 	default:
 		// The visible article can pin an older approved section. Read the
 		// indexed pin rather than following that section's current draft.

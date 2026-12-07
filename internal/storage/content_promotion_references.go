@@ -186,6 +186,13 @@ func (refs *promotionReferences) rewrite(doc ContentPromotionDocument, pickers m
 		envelope["blocks"] = rawPromotionValue(rawBlocks)
 		doc.Body = rawPromotionValue(envelope)
 	}
+	// Background images in the design settings move with the same image mappings.
+	mapped, changed, err := content.MapDesignImages(doc.Body, func(version uuid.UUID) uuid.UUID { return refs.resolve("image", version) })
+	if err != nil {
+		refs.item.Conflicts = append(refs.item.Conflicts, "destination_dependency:invalid_body")
+	} else if changed {
+		doc.Body = mapped
+	}
 	return doc
 }
 

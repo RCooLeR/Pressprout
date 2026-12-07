@@ -8,7 +8,7 @@ import {build} from "esbuild";
 // tiles, how a row is named, and which values a new article starts with.
 const {outputFiles} = await build({bundle:true, format:"esm", platform:"browser", write:false, jsx:"automatic",
   define:{"process.env.NODE_ENV":'"production"'}, stdin:{
-    contents:`export {readCatalog, designTarget, readDesign, writeDesign, pruneDesign, cleanDesign, designSummary} from './features/editor/fields/design-model';
+    contents:`export {readCatalog, designTarget, targetPresets, mergeDesign, readDesign, writeDesign, pruneDesign, cleanDesign, designSummary} from './features/editor/fields/design-model';
       export {inlineRows, isTileField, summaryText} from './features/editor/fields/field-parts';
       export {initialFieldValues} from './fields';`,
     resolveDir:fileURLToPath(new URL("../src/", import.meta.url)), loader:"ts"}});
@@ -63,6 +63,32 @@ test("a closed module summarises its background, vertical padding and anchor", (
   assert.equal(m.designSummary({background:{color:"forest"}, padding:{top:"xl", bottom:"none"}, anchor:"adopt"}, catalog), "Forest · ↑XL ↓0 · #adopt");
   assert.equal(m.designSummary({padding:{bottom:"m"}}, catalog), "↓M");
   assert.equal(m.designSummary(undefined, catalog), "");
+  const themed = m.readCatalog({...catalog, gradients:[{key:"sunrise", label:"Sunrise", value:"linear-gradient(90deg, #000000, #ffffff)"}],
+    presets:{dark:{label:"Dark band", design:{background:{color:"forest"}}}}});
+  assert.equal(m.designSummary({preset:"dark", background:{gradient:"sunrise", image:{version_id:"019ac000-0000-7000-8000-000000000078"}}}, themed),
+    "Dark band · Sunrise · ▣");
+});
+
+test("presets, gradients and layout presentation come from the catalog, and a preset applies under the editor's settings", () => {
+  const read = m.readCatalog({...catalog,
+    gradients:[{key:"sunrise", label:"Sunrise", value:"linear-gradient(90deg, #000000, #ffffff)"}, {label:"No key"}],
+    presets:{dark:{label:"Dark band", description:"Light on ink.", design:{background:{color:"ink"}, padding:{top:"l", bottom:"l"},
+      elements:{title:{color:"mint", weight:700}}, mobile:{padding:{top:"m"}}}}, broken:{design:{}}},
+    layouts:{banner:{supports:["background", "image", "elements"], elements:[{key:"title", label:"Title"}], presets:["dark", "missing"],
+      description:"A wide band.", preview:"/api/v1/layouts/banner/preview?v=0123456789abcdef"}}});
+  assert.deepEqual(read.gradients.map(gradient => gradient.key), ["sunrise"]);
+  assert.deepEqual(Object.keys(read.presets), ["dark"]);
+  const banner = m.designTarget(read, "banner");
+  assert.deepEqual(banner.supports, ["background", "image", "elements"]);
+  assert.equal(banner.description, "A wide band.");
+  assert.equal(banner.preview, "/api/v1/layouts/banner/preview?v=0123456789abcdef");
+  assert.deepEqual(m.targetPresets(read, banner).map(([key]) => key), ["dark"]);
+  const image = {version_id:"019ac000-0000-7000-8000-000000000078"};
+  const merged = m.mergeDesign(read.presets.dark.design, {preset:"dark", background:{image}, padding:{top:"xl"},
+    elements:{title:{size:"2xl"}}, anchor:"adopt", mobile:{padding:{bottom:"none"}}});
+  assert.deepEqual(m.cleanDesign(merged), {preset:"dark", background:{color:"ink", image}, padding:{top:"xl", bottom:"l"},
+    elements:{title:{color:"mint", size:"2xl", weight:700}}, anchor:"adopt", mobile:{padding:{top:"m", bottom:"none"}}});
+  assert.deepEqual(m.cleanDesign(m.mergeDesign(undefined, {width:"wide"})), {width:"wide"});
 });
 
 test("a repeater of up to three simple fields is drawn as table lines unless its author chose a layout", () => {

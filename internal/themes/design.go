@@ -3,8 +3,11 @@ package themes
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"path"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	article "pressprout/internal/content"
@@ -15,9 +18,16 @@ import (
 var ErrInvalidDesign = errors.New("invalid theme design scale")
 
 const (
-	maxDesignLayouts  = 128
-	maxDesignElements = 32
-	maxPaletteColors  = 48
+	maxDesignLayouts     = 128
+	maxDesignElements    = 32
+	maxPaletteColors     = 48
+	maxDesignGradients   = 24
+	maxDesignPresets     = 32
+	maxTargetPresets     = 16
+	maxDesignDescription = 200
+	// maxLayoutPreviewBytes bounds one layout preview image: the renderer
+	// keeps every preview in memory to serve the desk.
+	maxLayoutPreviewBytes = 256 << 10
 )
 
 var (
@@ -41,12 +51,17 @@ func validStepTokens(name string, scale map[string]string, steps []string, allow
 	return nil
 }
 
-func validDesignTarget(name string, target rendering.DesignTarget, block bool) error {
-	if len(target.Supports) == 0 {
+// validDesignTarget checks one target. kind is "blocks", "layout" or
+// "repeater": blocks take no elements and no image, and only a layout has a
+// description and a preview, which may stand without any supported setting.
+func validDesignTarget(name string, target rendering.DesignTarget, kind string, presets map[string]rendering.DesignPreset) error {
+	presented := target.Description != "" || target.Preview != ""
+	if len(target.Supports) == 0 && !(kind == "layout" && presented) {
 		return designErr("%s supports nothing", name)
 	}
 	for i, support := range target.Supports {
-		if !slices.Contains(rendering.DesignSupports, support) || slices.Contains(target.Supports[:i], support) || (block && support == "elements") {
+		if !slices.Contains(rendering.DesignSupports, support) || slices.Contains(target.Supports[:i], support) ||
+			(kind == "blocks" && (support == "elements" || support == "image")) {
 			return designErr("%s lists an unknown, repeated or unsupported setting %q", name, support)
 		}
 	}
@@ -61,6 +76,23 @@ func validDesignTarget(name string, target rendering.DesignTarget, block bool) e
 	}
 	if (len(target.Elements) > 0) != slices.Contains(target.Supports, "elements") {
 		return designErr("%s names elements exactly when it supports elements", name)
+	}
+	if len(target.Presets) > maxTargetPresets {
+		return designErr("%s offers more than %d presets", name, maxTargetPresets)
+	}
+	for i, key := range target.Presets {
+		if _, ok := presets[key]; !ok || slices.Contains(target.Presets[:i], key) {
+			return designErr("%s offers an undeclared or repeated preset %q", name, key)
+		}
+	}
+	if presented && kind != "layout" {
+		return designErr("%s: only a layout has a description and a preview", name)
+	}
+	if target.Description != "" && !plainText(target.Description, maxDesignDescription) {
+		return designErr("%s has an invalid description", name)
+	}
+	if target.Preview != "" && !portableName(target.Preview) {
+		return designErr("%s names an invalid preview asset", name)
 	}
 	return nil
 }
@@ -81,6 +113,14 @@ func validOwnDesign(design *rendering.DesignScale) error {
 			return designErr("palette entry %q is invalid or repeated", key)
 		}
 	}
+	if len(design.Gradients) > maxDesignGradients {
+		return designErr("a scale offers at most %d gradients", maxDesignGradients)
+	}
+	for i, key := range design.Gradients {
+		if !validTokenKey(key) || slices.Contains(design.Gradients[:i], key) {
+			return designErr("gradient entry %q is invalid or repeated", key)
+		}
+	}
 	if err := validStepTokens("font size", design.FontSizes, article.FontSizeSteps, false); err != nil {
 		return err
 	}
@@ -97,11 +137,24 @@ func validOwnDesign(design *rendering.DesignScale) error {
 			return designErr("font weights are distinct hundreds from 100 to 900")
 		}
 	}
+	if len(design.Presets) > maxDesignPresets {
+		return designErr("a scale declares at most %d presets", maxDesignPresets)
+	}
+	for _, key := range slices.Sorted(maps.Keys(design.Presets)) {
+		preset := design.Presets[key]
+		if !validTokenKey(key) || !plainText(preset.Label, maxThemeNameLength) ||
+			(preset.Description != "" && !plainText(preset.Description, maxDesignDescription)) {
+			return designErr("preset %q needs a valid key, a label and at most a short description", key)
+		}
+		if err := article.ValidatePreset(preset.Design); err != nil {
+			return designErr("preset %q: %v", key, err)
+		}
+	}
 	if design.Blocks == nil && len(design.Layouts) == 0 && len(design.Repeaters) == 0 {
 		return designErr("the scale applies to blocks, layouts, repeaters or a mix")
 	}
 	if design.Blocks != nil {
-		if err := validDesignTarget("blocks", *design.Blocks, true); err != nil {
+		if err := validDesignTarget("blocks", *design.Blocks, "blocks", design.Presets); err != nil {
 			return err
 		}
 	}
@@ -112,16 +165,94 @@ func validOwnDesign(design *rendering.DesignScale) error {
 		if len(group.targets) > maxDesignLayouts {
 			return designErr("at most %d %ss", maxDesignLayouts, group.name)
 		}
-		for key, target := range group.targets {
+		for _, key := range slices.Sorted(maps.Keys(group.targets)) {
 			if !layoutKeyPattern.MatchString(key) {
 				return designErr("invalid %s key %q", group.name, key)
 			}
-			if err := validDesignTarget(group.name+" "+key, target, false); err != nil {
+			if err := validDesignTarget(group.name+" "+key, group.targets[key], group.name, design.Presets); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
+}
+
+// presetFits checks that a preset uses only what its scale offers.
+func presetFits(design *rendering.DesignScale, key string, preset article.Design) error {
+	palette, gradients := set(design.Palette), set(design.Gradients)
+	misfit := func(what, value string) error {
+		return designErr("preset %q uses %s %q, which the scale does not offer", key, what, value)
+	}
+	color := func(value string) error {
+		if value != "" && !palette[value] {
+			return misfit("colour", value)
+		}
+		return nil
+	}
+	text := func(style *article.TextStyle) error {
+		if style == nil {
+			return nil
+		}
+		if _, ok := design.FontSizes[style.Size]; style.Size != "" && !ok {
+			return misfit("font size", style.Size)
+		}
+		if style.Weight != 0 && !slices.Contains(design.FontWeights, style.Weight) {
+			return misfit("font weight", fmt.Sprint(style.Weight))
+		}
+		return color(style.Color)
+	}
+	sides := func(s *article.Sides) error {
+		if s == nil {
+			return nil
+		}
+		for _, step := range []string{s.Top, s.Right, s.Bottom, s.Left} {
+			if _, ok := design.Spacing[step]; step != "" && step != "none" && !ok {
+				return misfit("spacing step", step)
+			}
+		}
+		return nil
+	}
+	if background := preset.Background; background != nil {
+		if err := color(background.Color); err != nil {
+			return err
+		}
+		if background.Gradient != "" && !gradients[background.Gradient] {
+			return misfit("gradient", background.Gradient)
+		}
+	}
+	if _, ok := design.Widths[preset.Width]; preset.Width != "" && !ok {
+		return misfit("width", preset.Width)
+	}
+	var overrides article.DesignOverrides
+	if preset.Mobile != nil {
+		overrides = *preset.Mobile
+	}
+	for _, style := range []*article.TextStyle{preset.Text, overrides.Text} {
+		if err := text(style); err != nil {
+			return err
+		}
+	}
+	for _, elements := range []map[string]article.TextStyle{preset.Elements, overrides.Elements} {
+		for _, style := range elements {
+			if err := text(&style); err != nil {
+				return err
+			}
+		}
+	}
+	for _, spacing := range []*article.Sides{preset.Padding, preset.Margin, overrides.Padding, overrides.Margin} {
+		if err := sides(spacing); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func set(values []string) map[string]bool {
+	result := make(map[string]bool, len(values))
+	for _, value := range values {
+		result[value] = true
+	}
+	return result
 }
 
 // mergeDesign returns a release's scale: its own, else its parent's. Each
@@ -146,6 +277,11 @@ func mergeDesign(inherited, own *rendering.DesignScale, tokens map[string]Token)
 			return nil, err
 		}
 	}
+	for _, key := range design.Gradients {
+		if err := tokenOf("gradients", key, TokenGradient); err != nil {
+			return nil, err
+		}
+	}
 	for _, scale := range []map[string]string{design.FontSizes, design.Spacing, design.Widths} {
 		for _, key := range scale {
 			if key == "" {
@@ -156,7 +292,72 @@ func mergeDesign(inherited, own *rendering.DesignScale, tokens map[string]Token)
 			}
 		}
 	}
+	for _, key := range slices.Sorted(maps.Keys(design.Presets)) {
+		if err := presetFits(design, key, design.Presets[key].Design); err != nil {
+			return nil, err
+		}
+	}
 	return design, nil
+}
+
+// layoutPreviews reads the preview image of each layout a manifest's own
+// scale presents: an image asset the manifest declares.
+func layoutPreviews(design *rendering.DesignScale, assets map[string]string, files map[string][]byte) (map[string]rendering.LayoutPreview, error) {
+	if design == nil {
+		return nil, nil
+	}
+	var previews map[string]rendering.LayoutPreview
+	for _, key := range slices.Sorted(maps.Keys(design.Layouts)) {
+		name := design.Layouts[key].Preview
+		if name == "" {
+			continue
+		}
+		file, declared := assets[name]
+		contentType := assetTypes[strings.ToLower(path.Ext(file))]
+		if !declared || !strings.HasPrefix(contentType, "image/") || contentType == "image/x-icon" {
+			return nil, designErr("layout %s names preview %q, which is not an image asset of this release", key, name)
+		}
+		if len(files[file]) > maxLayoutPreviewBytes {
+			return nil, designErr("layout %s preview %q is larger than %d KiB", key, name, maxLayoutPreviewBytes>>10)
+		}
+		if previews == nil {
+			previews = make(map[string]rendering.LayoutPreview)
+		}
+		previews[key] = rendering.LayoutPreview{Data: files[file], ContentType: contentType}
+	}
+	return previews, nil
+}
+
+// designGradients lists the scale's gradients with their labels and values,
+// colour references resolved for the desk.
+func designGradients(design *rendering.DesignScale, tokens map[string]Token) []rendering.GradientChoice {
+	if design == nil {
+		return nil
+	}
+	gradients := make([]rendering.GradientChoice, 0, len(design.Gradients))
+	for _, key := range design.Gradients {
+		gradients = append(gradients, rendering.GradientChoice{Key: key, Label: tokens[key].Label, Value: resolveGradient(tokens[key].Value, tokens)})
+	}
+	return gradients
+}
+
+// backgroundPositions are the CSS object positions of the background
+// image anchors; the centre is the default.
+var backgroundPositions = map[string]string{
+	"top-left": "left top", "top": "center top", "top-right": "right top", "left": "left center", "right": "right center",
+	"bottom-left": "left bottom", "bottom": "center bottom", "bottom-right": "right bottom",
+}
+
+// supportsImage reports whether any layout or repeater offers background images.
+func supportsImage(design *rendering.DesignScale) bool {
+	for _, targets := range []map[string]rendering.DesignTarget{design.Layouts, design.Repeaters} {
+		for _, target := range targets {
+			if slices.Contains(target.Supports, "image") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // designPalette lists the palette with the labels and values of its tokens.
@@ -182,6 +383,29 @@ func designCSS(css *strings.Builder, design *rendering.DesignScale) {
 	for _, key := range design.Palette {
 		fmt.Fprintf(css, ".pp-bg-%s { background-color: var(--theme-%s) !important; }\n", key, key)
 		fmt.Fprintf(css, ".pp-color-%s { color: var(--theme-%s) !important; }\n", key, key)
+	}
+	for _, key := range design.Gradients {
+		fmt.Fprintf(css, ".pp-gradient-%s { background-image: var(--theme-%s) !important; }\n", key, key)
+	}
+	if supportsImage(design) {
+		// The image and its overlay fill the section behind its content, which
+		// stays in the section's own stacking context.
+		css.WriteString(".pp-has-bg { position: relative !important; isolation: isolate !important; }\n")
+		css.WriteString(".pp-bg-image { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; " +
+			"max-width: none !important; margin: 0 !important; object-fit: cover !important; object-position: center !important; z-index: -2 !important; pointer-events: none !important; }\n")
+		css.WriteString(".pp-fit-contain { object-fit: contain !important; }\n")
+		for _, position := range article.BackgroundPositions {
+			if value, ok := backgroundPositions[position]; ok {
+				fmt.Fprintf(css, ".pp-pos-%s { object-position: %s !important; }\n", position, value)
+			}
+		}
+		css.WriteString(".pp-bg-overlay { position: absolute !important; inset: 0 !important; z-index: -1 !important; pointer-events: none !important; }\n")
+		for _, key := range design.Palette {
+			fmt.Fprintf(css, ".pp-overlay-%s { background-color: var(--theme-%s) !important; }\n", key, key)
+		}
+		for _, opacity := range article.OverlayOpacities {
+			fmt.Fprintf(css, ".pp-opacity-%d { opacity: %s !important; }\n", opacity, strconv.FormatFloat(float64(opacity)/100, 'f', -1, 64))
+		}
 	}
 	sizes := func(prefix string) {
 		for _, step := range article.FontSizeSteps {

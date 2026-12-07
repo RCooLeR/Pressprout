@@ -2,8 +2,9 @@
 // close, sort by dragging a handle or with Alt+Arrow keys, copy, and remove, with "Expand all" and
 // "Collapse all". A repeater of a few simple fields draws its rows as table lines instead. A row is
 // named by what it holds (its first text), not by its number. Flexible content adds modules from a
-// picker of its layouts, between rows or at the end, and can give each module space above and
-// below. The rows edit the editor's flat value tree through the parent, which owns it.
+// picker of its layouts, between rows or at the end: each layout shows the theme's preview image and
+// description when the theme ships them, else the drawing and description its field sets. The rows
+// edit the editor's flat value tree through the parent, which owns it.
 import {useRef, useState} from "react";
 import type {ReactNode} from "react";
 import {CardPicker, Popover, Repeater, useDisclosureSet} from "@rcooler/react-admin";
@@ -14,7 +15,7 @@ import {fieldMessages, fillFieldMessage} from "./custom-field-messages";
 import type {FieldValue as Value} from "./field-values";
 import {LayoutDrawing} from "./features/types/builder/field-icons";
 import {designSummary} from "./features/editor/fields/design-model";
-import type {DesignControl} from "./features/editor/fields/design-model";
+import type {DesignCatalog, DesignControl} from "./features/editor/fields/design-model";
 
 /** A row the parent has not made yet: a copy of another row, or a module of a layout. */
 export type RowDraft = Value & {copyOf?: string; layoutID?: string};
@@ -42,13 +43,17 @@ export interface ContainerRowsProps {
   rowAnchor?: (row: Value) => string | undefined;
   /** Design settings of each module, when the theme offers a design scale: their summary shows in the header. */
   design?: DesignControl;
+  /** The theme's design catalog: its layout previews and descriptions fill the module picker. */
+  layoutCatalog?: DesignCatalog;
+  /** Table lines that end in a Design button, which their column titles leave room for. */
+  lineDesign?: boolean;
   /** Called with the rows in their new order, including drafts for new rows. */
   apply: (rows: RowDraft[]) => void;
   /** A new empty repeater row. */
   newRow: () => RowDraft;
 }
 
-export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf, summary, renderRow, inline, header, rowAnchor, design, apply, newRow}: ContainerRowsProps) {
+export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf, summary, renderRow, inline, header, rowAnchor, design, layoutCatalog, lineDesign, apply, newRow}: ContainerRowsProps) {
   const t = useMessages(fieldMessages);
   const label = field.label || field.key;
   const flexible = !!layouts;
@@ -59,7 +64,7 @@ export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf
   const disclosure = useDisclosureSet(keys, {defaultOpen: rows.length <= 3});
   const nameOf = (_row: Value, index: number) => fillFieldMessage(t("{label} · Row {number}"), {label, number: String(index + 1)});
   const addLabel = presentation.button_label || fillFieldMessage(t(flexible ? "Add {label} module" : "Add {label} row"), {label});
-  return <div className={`ps-rows${flexible ? " is-modules" : ""}${inline ? " is-lines" : ""}`}>
+  return <div className={`ps-rows${flexible ? " is-modules" : ""}${inline ? " is-lines" : ""}${inline && lineDesign ? " has-line-design" : ""}`}>
     <Repeater label={label} rows={rows} rowKey={row => row.value_id} rowName={nameOf} disabled={disabled} disclosure={disclosure}
       layout={inline ? "inline" : "block"} header={header} min={minimum} max={field.max_rows || undefined}
       rowTitle={(row, index) => {
@@ -70,12 +75,12 @@ export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf
       rowSummary={flexible ? row => summary(row) : undefined}
       rowMeta={design ? (row => {
         const text = row.row_id ? designSummary(design.of(row.row_id), design.catalog) : "";
-        return text ? <span className="ps-design-chip">{text}</span> : undefined;
+        return text ? <span className="ps-design-chip" title={text}>{text}</span> : undefined;
       }) : undefined}
       onChange={next => apply(next as RowDraft[])}
       duplicateRow={row => ({...row, value_id: newID(), copyOf: row.value_id} as RowDraft)}
       createRow={flexible ? undefined : newRow}
-      renderAdd={flexible ? (insert, position) => <AddModule layouts={layouts!} label={label} compact={position < rows.length}
+      renderAdd={flexible ? (insert, position) => <AddModule layouts={layouts!} catalog={layoutCatalog} label={label} compact={position < rows.length}
         position={position} disabled={disabled} buttonLabel={addLabel}
         onPick={layout => insert({...newRow(), layoutID: layout.id} as RowDraft)}/> : undefined}
       insertBetween={!inline}
@@ -95,21 +100,26 @@ export function ContainerRows({field, rows, disabled, minimum, layouts, layoutOf
 }
 
 /** "Add module": a picker of the flexible content's layouts with their drawings. */
-function AddModule({layouts, label, compact, position, disabled, buttonLabel, onPick}: {
-  layouts: readonly LayoutOption[]; label: string; compact: boolean; position: number; disabled: boolean; buttonLabel: string;
+function AddModule({layouts, catalog, label, compact, position, disabled, buttonLabel, onPick}: {
+  layouts: readonly LayoutOption[]; catalog?: DesignCatalog; label: string; compact: boolean; position: number; disabled: boolean; buttonLabel: string;
   onPick: (layout: Field) => void;
 }) {
   const t = useMessages(fieldMessages);
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
   const available = layouts.filter(option => option.visible);
-  const options = available.map(option => ({
-    value: option.field.id, label: option.field.label || option.field.key,
-    description: atLayoutMaximum(option)
-      ? fillFieldMessage(t("Limit reached ({count} of {maximum})"), {count: String(option.count), maximum: String(option.field.layout_max_rows)})
-      : option.field.presentation?.description,
-    preview: <LayoutDrawing thumbnail={option.field.presentation?.thumbnail}/>, disabled: atLayoutMaximum(option),
-  }));
+  const options = available.map(option => {
+    const theme = catalog?.layouts?.[option.field.key];
+    return {
+      value: option.field.id, label: option.field.label || option.field.key,
+      description: atLayoutMaximum(option)
+        ? fillFieldMessage(t("Limit reached ({count} of {maximum})"), {count: String(option.count), maximum: String(option.field.layout_max_rows)})
+        : option.field.presentation?.description || theme?.description,
+      preview: theme?.preview ? <img className="ps-layout-preview" src={theme.preview} alt="" loading="lazy" decoding="async"/>
+        : <LayoutDrawing thumbnail={option.field.presentation?.thumbnail}/>,
+      disabled: atLayoutMaximum(option),
+    };
+  });
   const name = compact ? fillFieldMessage(t("Add a module at position {position}"), {position: String(position + 1)}) : buttonLabel;
   return <>
     <button type="button" ref={anchor} className={compact ? "rc-repeater-insert-button" : "ps-primary-outline btn btn-outline-primary btn-sm"}

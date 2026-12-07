@@ -259,7 +259,7 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 		if settings == nil {
 			settings = article.ReadDesign(page.Body)
 		}
-		page.Fields = page.Fields.WithDesign(settings, r.resolveDesign)
+		page.Fields = page.Fields.WithDesign(settings, r.designResolver(page.InlineImages))
 	}
 	blocks, err := r.pageBlocks(page)
 	if err != nil {
@@ -315,7 +315,7 @@ func (r *Renderer) pageBlocks(page Page) ([]block, error) {
 	output := pageWriter{remaining: maxPageBytes}
 	for _, b := range blocks {
 		presentation := block{Block: b, PublicAggregate: publicAggregatePresentation(b.PublicAggregate, page.Locale)}
-		presentation.Design = r.resolveDesign(b.Settings, "", "")
+		presentation.Design = r.resolveDesign(b.Settings, "", "", nil)
 		if b.Type == "image" {
 			image, ok := page.InlineImages[b.ImageVersionID]
 			if !ok {

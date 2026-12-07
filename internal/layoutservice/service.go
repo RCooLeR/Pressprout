@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/google/uuid"
+	"maps"
+	"net/url"
 	"pressprout/internal/rendering"
 	"pressprout/internal/storage"
 )
@@ -25,6 +27,29 @@ type Result struct {
 	provider Provider
 }
 
+// LayoutPreviewPath is the desk address of a flexible layout's preview image.
+func LayoutPreviewPath(key, version string) string {
+	return "/api/v1/layouts/" + url.PathEscape(key) + "/preview?v=" + version
+}
+
+// withPreviewLinks returns the theme's design catalog with each layout's
+// preview asset name replaced by the desk address of its image.
+func withPreviewLinks(theme *rendering.Renderer) *rendering.DesignCatalog {
+	catalog := theme.DesignCatalog()
+	if catalog == nil {
+		return nil
+	}
+	catalog.Layouts = maps.Clone(catalog.Layouts)
+	for key, target := range catalog.Layouts {
+		target.Preview = ""
+		if preview, ok := theme.LayoutPreview(key); ok {
+			target.Preview = LayoutPreviewPath(key, preview.Version)
+		}
+		catalog.Layouts[key] = target
+	}
+	return catalog
+}
+
 func resolve(ctx context.Context, provider Provider) (*rendering.Renderer, error) {
 	if provider == nil {
 		return nil, nil
@@ -41,7 +66,7 @@ func Read(ctx context.Context, store *storage.Store, a storage.OperationAuthorit
 		result.theme, err = resolve(ctx, provider)
 		if err == nil && result.theme != nil {
 			result.Data.Layouts = result.theme.Layouts()
-			result.Data.Design = result.theme.DesignCatalog()
+			result.Data.Design = withPreviewLinks(result.theme)
 		}
 	}
 	if err != nil {

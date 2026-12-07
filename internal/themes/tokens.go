@@ -6,6 +6,7 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -19,6 +20,9 @@ const (
 	TokenLength = "length"
 	TokenFont   = "font"
 	TokenChoice = "choice"
+	// TokenGradient is a linear or radial gradient whose stops are colours,
+	// written as #rrggbb, transparent or var(--theme-<colour token>).
+	TokenGradient = "gradient"
 )
 
 // TokensAsset is the reserved asset name of the stylesheet the host generates
@@ -52,6 +56,10 @@ var (
 	tokenLengthPattern = regexp.MustCompile(`^(0|([0-9]{1,4}(\.[0-9]{1,3})?|\.[0-9]{1,3})(px|rem|em|ch|ex|vw|vh|%))$`)
 	tokenOptionPattern = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 	unquotedFamily     = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]*( [A-Za-z][A-Za-z0-9-]*)*$`)
+	gradientAngle      = regexp.MustCompile(`^(0|[1-9][0-9]{0,2})deg$`)
+	gradientStop       = regexp.MustCompile(`^(0|[1-9][0-9]?|100)%$`)
+	colorReference     = regexp.MustCompile(`^var\(--theme-[a-z][a-z0-9]*(-[a-z0-9]+)*\)$`)
+	colorReferences    = regexp.MustCompile(`var\(--theme-([a-z][a-z0-9]*(?:-[a-z0-9]+)*)\)`)
 )
 
 // genericFamilies are the CSS generic font families a font token may name.
@@ -81,8 +89,67 @@ func validTokenValue(token Token, value string) bool {
 		return validFontStack(value)
 	case TokenChoice:
 		return slices.Contains(token.Options, value)
+	case TokenGradient:
+		return validGradient(value)
 	}
 	return false
+}
+
+// validGradient accepts the canonical form of a gradient:
+// linear-gradient(<0-360>deg, <stop>, <stop>...) or
+// radial-gradient(circle|ellipse, <stop>, <stop>...) with two to eight stops,
+// each a colour optionally followed by a whole percentage. Only ", " and the
+// space before a percentage separate the parts, so no value can leave the
+// declaration it is written into.
+func validGradient(value string) bool {
+	kind, inner, ok := strings.Cut(value, "(")
+	if !ok || !strings.HasSuffix(inner, ")") {
+		return false
+	}
+	first, stops, ok := strings.Cut(strings.TrimSuffix(inner, ")"), ", ")
+	switch {
+	case !ok:
+		return false
+	case kind == "linear-gradient":
+		if degrees, err := strconv.Atoi(strings.TrimSuffix(first, "deg")); err != nil || !gradientAngle.MatchString(first) || degrees > 360 {
+			return false
+		}
+	case kind == "radial-gradient":
+		if first != "circle" && first != "ellipse" {
+			return false
+		}
+	default:
+		return false
+	}
+	parts := strings.Split(stops, ", ")
+	if len(parts) < 2 || len(parts) > 8 {
+		return false
+	}
+	for _, part := range parts {
+		color, position, positioned := strings.Cut(part, " ")
+		if !visualColor.MatchString(color) && color != "transparent" && !colorReference.MatchString(color) ||
+			positioned && !gradientStop.MatchString(position) {
+			return false
+		}
+	}
+	return true
+}
+
+// gradientColors lists the colour tokens a valid gradient value refers to.
+func gradientColors(value string) []string {
+	var keys []string
+	for _, match := range colorReferences.FindAllStringSubmatch(value, -1) {
+		keys = append(keys, match[1])
+	}
+	return keys
+}
+
+// resolveGradient replaces a gradient's colour token references with their
+// values, for the desk, which does not load the theme's stylesheet.
+func resolveGradient(value string, tokens map[string]Token) string {
+	return colorReferences.ReplaceAllStringFunc(value, func(reference string) string {
+		return tokens[colorReferences.FindStringSubmatch(reference)[1]].Value
+	})
 }
 
 // validFontStack accepts a comma-separated list of family names written as
@@ -174,7 +241,7 @@ func mergeTokens(inherited, own map[string]Token) (map[string]Token, error) {
 				return nil, fmt.Errorf("%w: token %q needs a type, a label and a value", ErrInvalidTokens, key)
 			}
 			switch token.Type {
-			case TokenColor, TokenLength, TokenFont:
+			case TokenColor, TokenLength, TokenFont, TokenGradient:
 				if token.Options != nil {
 					return nil, fmt.Errorf("%w: only a choice token lists options", ErrInvalidTokens)
 				}
@@ -198,6 +265,16 @@ func mergeTokens(inherited, own map[string]Token) (map[string]Token, error) {
 	}
 	if len(merged) > maxTokens {
 		return nil, fmt.Errorf("%w: a theme chain declares at most %d tokens", ErrInvalidTokens, maxTokens)
+	}
+	for _, key := range slices.Sorted(maps.Keys(merged)) {
+		if merged[key].Type != TokenGradient {
+			continue
+		}
+		for _, color := range gradientColors(merged[key].Value) {
+			if merged[color].Type != TokenColor {
+				return nil, fmt.Errorf("%w: gradient token %q refers to %q, which is not a colour token", ErrInvalidTokens, key, color)
+			}
+		}
 	}
 	if len(merged) == 0 {
 		return nil, nil

@@ -36,6 +36,8 @@ type snapshot struct {
 	// generated holds the token set stylesheets, derived from the manifest
 	// chain the digest covers and never part of the package.
 	generated map[string][]byte
+	// layoutPreviews are the images of the scale's flexible layouts.
+	layoutPreviews map[string]rendering.LayoutPreview
 }
 
 // Open selects a trusted operator-managed package directory.
@@ -116,6 +118,7 @@ func (s snapshot) compile() (*rendering.Renderer, error) {
 		Owners: s.owners, Layouts: s.release.Layouts, ArchivePages: s.release.ArchivePages, Collections: s.release.Collections, Navigation: s.release.Navigation,
 		PartialOwners: s.partialOwners, Packages: s.packages,
 		SectionLayouts: s.release.SectionLayouts, Design: s.release.Design, Palette: designPalette(s.release.Design, s.release.Tokens),
+		Gradients: designGradients(s.release.Design, s.release.Tokens), LayoutPreviews: s.layoutPreviews,
 	})
 }
 
@@ -213,6 +216,7 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 	var parentDigest string
 	var inheritedTokens map[string]Token
 	var inheritedDesign *rendering.DesignScale
+	var inheritedPreviews map[string]rendering.LayoutPreview
 	var inheritedLayouts map[string]SectionLayout
 	var inheritedSets map[string]TokenSet
 	if m.Parent != nil {
@@ -236,6 +240,7 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 		maps.Copy(s.release.NavigationLocations, parent.release.NavigationLocations)
 		inheritedTokens = parent.release.Tokens
 		inheritedDesign = parent.release.Design
+		inheritedPreviews = parent.layoutPreviews
 		inheritedLayouts, inheritedSets = parent.release.SectionLayouts, parent.release.TokenSets
 		s.catalogs = parent.catalogs
 		if s.release.DefaultLocale == "" {
@@ -272,6 +277,14 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 	s.release.Tokens = tokens
 	if s.release.Design, err = mergeDesign(inheritedDesign, m.Design, tokens); err != nil {
 		return snapshot{}, err
+	}
+	// Layout previews come with the scale: its own manifest's assets, or the
+	// parent's when the release inherits the scale.
+	s.layoutPreviews = inheritedPreviews
+	if m.Design != nil {
+		if s.layoutPreviews, err = layoutPreviews(m.Design, m.Assets, files); err != nil {
+			return snapshot{}, err
+		}
 	}
 	if len(m.Tokens) != 0 || m.Design != nil {
 		// A release that declares or overrides tokens, or declares a design

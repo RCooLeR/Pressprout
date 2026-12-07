@@ -78,6 +78,11 @@ func (s *Store) ReadPasswordArticle(ctx context.Context, authorized ArticlePassw
 				page.InlineImages[block.ImageVersionID] = rendition
 			}
 		}
+		for _, version := range content.DesignImages(content.ReadDesign(page.Body)) {
+			if rendition, ok := inline[version]; ok {
+				page.InlineImages[version] = rendition
+			}
+		}
 	}
 	if menu != nil {
 		gate.NavigationKey, err = menu(ctx, gate)
