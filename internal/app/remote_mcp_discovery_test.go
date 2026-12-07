@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -163,10 +165,30 @@ func TestRemoteMCPAdvertisedScopesContract(t *testing.T) {
 		must(err)
 		tools, err := connected.ListTools(ctx, nil)
 		must(err)
-		must(connected.Close())
 		if !slices.ContainsFunc(tools.Tools, func(tool *mcp.Tool) bool { return tool.Name == "get_article" }) {
 			t.Fatalf("%s: connected agent lists no article tools", site.name)
 		}
+		// Claude Code sends several requests at once; none may be refused as busy.
+		var requests sync.WaitGroup
+		for i := range 12 {
+			requests.Go(func() {
+				var err error
+				if i%2 == 0 {
+					_, err = connected.ListTools(ctx, nil)
+				} else {
+					var result *mcp.CallToolResult
+					result, err = connected.CallTool(ctx, &mcp.CallToolParams{Name: "listArticles", Arguments: map[string]any{}})
+					if err == nil && result.IsError {
+						err = errors.New("tool error")
+					}
+				}
+				if err != nil {
+					t.Errorf("%s: concurrent request %d: %v", site.name, i, err)
+				}
+			})
+		}
+		requests.Wait()
+		must(connected.Close())
 
 		// The shared-article scopes stay accepted by name, and only on their own.
 		res, body = authorize(site.article)

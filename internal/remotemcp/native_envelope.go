@@ -2,14 +2,69 @@ package remotemcp
 
 import (
 	"bytes"
+	"context"
 	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"io"
 	"net/http"
+	"time"
 )
 
-// Native requests are already admitted to a single slot. Inspect their bounded
-// envelope before SDK dispatch so reflected JSON-RPC fields remain bounded.
+// smallRequest bounds a body that is read before the large-payload slot is
+// taken. Only a tool call can be bigger.
+const smallRequest = 64 << 10
+
+// admitNative bounds the memory of requests that may carry or return a whole
+// article: tool calls and large bodies take turns on one slot. Initialization
+// and listing are small both ways and pass without it. Clients send several
+// requests at once, so a call that finds the slot taken waits for its turn. On
+// success the body has been checked and the caller runs release.
+func (s *Server) admitNative(w http.ResponseWriter, r *http.Request, limit int64) (release func(), ok bool) {
+	small := r.ContentLength >= 0 && r.ContentLength <= smallRequest
+	if small {
+		if !prepareNativeRequest(w, r, limit) {
+			return nil, false
+		}
+		if !callsTool(r) {
+			return func() {}, true
+		}
+	}
+	// Shorter than the request's deadline, so an admitted call has time to run.
+	waiting, stop := context.WithTimeout(r.Context(), s.slotWait)
+	defer stop()
+	select {
+	case s.nativeSlots <- struct{}{}:
+	case <-waiting.Done():
+		w.Header().Set("Retry-After", "1")
+		http.Error(w, "busy", http.StatusServiceUnavailable)
+		return nil, false
+	}
+	release = func() { <-s.nativeSlots }
+	if !small {
+		// The wait does not count against the time allowed to send the body.
+		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(s.bodyTimeout))
+		if !prepareNativeRequest(w, r, limit) {
+			release()
+			return nil, false
+		}
+	}
+	return release, true
+}
+
+// callsTool reports whether a prepared small request calls a tool, leaving its
+// body to be read again. Anything unreadable counts as a call.
+func callsTool(r *http.Request) bool {
+	raw, err := io.ReadAll(r.Body)
+	r.Body = io.NopCloser(bytes.NewReader(raw))
+	var envelope struct {
+		Method string `json:"method"`
+	}
+	return err != nil || jsonv2.Unmarshal(raw, &envelope) != nil || envelope.Method == "tools/call"
+}
+
+// Inspect a native request's bounded envelope before SDK dispatch so reflected
+// JSON-RPC fields remain bounded.
 func prepareNativeRequest(w http.ResponseWriter, r *http.Request, limit int64) bool {
 	if r.ContentLength > limit {
 		_ = r.Body.Close()

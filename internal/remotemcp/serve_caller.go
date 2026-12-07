@@ -66,16 +66,11 @@ func (s *Server) serveCaller(w http.ResponseWriter, r *http.Request, c caller, a
 		limit = max(limit, int64(3<<20))
 	}
 	if operations.Has("createDraft") || operations.Has("createTranslation") || operations.Has("saveNavigationMenu") || media {
-		select {
-		case s.nativeSlots <- struct{}{}:
-			defer func() { <-s.nativeSlots }()
-		default:
-			http.Error(w, "busy", http.StatusServiceUnavailable)
+		release, ok := s.admitNative(w, r, limit)
+		if !ok {
 			return
 		}
-		if !prepareNativeRequest(w, r, limit) {
-			return
-		}
+		defer release()
 	}
 	s.serveAnalytics(w, r, c, operations, direct, instructions, media, limit)
 }
