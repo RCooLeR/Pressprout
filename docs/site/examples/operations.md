@@ -240,7 +240,7 @@ pressprout remote-mcp configure --site-id "$PRESSPROUT_SITE_ID" \
   --expected-generation "$GENERATION" --config-file "$CONFIG"
 ```
 
-The response should show `enabled: true` and an advanced generation. Restart every serving instance with its normal deployment options and `--remote-mcp-config-file "$CONFIG"`. In the registered client, request `article:full-read` plus `article:history` for comparison, or add `article:save` for editing. Complete the authorization flow and select the saved article in Desk.
+The response should show `enabled: true` and an advanced generation. Restart every serving instance with its normal deployment options and `--remote-mcp-config-file "$CONFIG"`. In the registered client, set the requested scopes to `article:full-read` plus `article:history` for comparison, or add `article:save` for editing; discovery lists only the agent scopes, which cannot be combined with these. Complete the authorization flow and select the saved article in Desk.
 
 This file configures selected-article sharing. Agent connections need no entry in it: the `clients` list may be empty. An administrator turns on the `agents` built-in module in **Settings › Modules** and adds the agents' hosts in Agent settings, and each user connects their own agent as described in [Connect your agent](../locales/en/ai.connect-agent.json). To register an installed command-line client yourself, add `"native": true` and its loopback redirects to its entry. Remove a leftover `shared_site_operations` option before configuring: the file rejects it.
 

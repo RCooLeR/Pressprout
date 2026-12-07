@@ -52,8 +52,11 @@ Every configuration offers the agent scopes, refresh tokens and client ID metada
 `agents` [built-in module](../README.md#turn-built-in-modules-on-and-off) decides whether any agent may connect; while it is off, `/mcp`, `/oauth/*` and the OAuth well-known documents answer 404 `module_disabled`. The authorization server metadata
 advertises `refresh_token` and `client_id_metadata_document_supported`, and an unauthenticated
 `/mcp` request answers 401 with `resource_metadata` and the agent `scope` list in
-`WWW-Authenticate`. The protocol rejects requests from cross-origin browser JavaScript; a browser may
-navigate across origins to the authorization landing and the client's callback.
+`WWW-Authenticate`. The protected resource metadata names the same list in `scopes_supported`, so a
+client may request everything either one offers. The shared-article scopes are accepted but not
+advertised; see [Shared-article grants](#shared-article-grants). The protocol rejects requests from
+cross-origin browser JavaScript; a browser may navigate across origins to the authorization landing
+and the client's callback.
 
 Initialize or change the active configuration with the current generation, then restart each serving
 process with the same file. For example:
@@ -187,6 +190,13 @@ approval and never outlives its approving desk session. Logging out, account rec
 changes, an external saved revision change, explicit revocation or expiration stop it earlier. Only
 clients in the configuration file can use it. The desk's Connected clients screen lists these
 connections. The site retains at most 1,000 of them; expired ones are reclaimed in bounded batches.
+
+Discovery does not list this flow's scopes, so set them in the client: `article:text`, `article:seo`
+and `article:media`, plus `article:full-read`, `article:save` and `article:history` where the
+configuration enables them. `article:save` and `article:history` need `article:full-read`. One request
+names one kind of scope. The authorization endpoint refuses a request that mixes these with agent
+scopes, or that asks for them as an agent named by a client ID metadata document, and its page says
+which rule the request broke.
 
 ## Native saved-article tools
 

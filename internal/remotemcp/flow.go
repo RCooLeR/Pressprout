@@ -8,6 +8,7 @@ import (
 	"html"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -59,6 +60,49 @@ func refuseAgent(w http.ResponseWriter, message, client string) {
 	_, _ = fmt.Fprint(w, `<!doctype html><html lang="en"><meta charset="utf-8"><title>Agent not connected</title><h1>Agent not connected</h1><p>`+html.EscapeString(message)+`</p>`+detail+`</html>`)
 }
 
+// refuseRequest answers an authorization request that cannot start. The page is
+// plain text and never repeats what the request sent.
+func refuseRequest(w http.ResponseWriter, reason string) {
+	http.Error(w, "invalid request: "+reason+".", http.StatusBadRequest)
+}
+
+// refusedBecause says what was wrong with a request the protocol package
+// refused without a reason.
+func (s *Server) refusedBecause(query url.Values) string {
+	_, accepted := s.Protocol.Metadata()
+	seen := map[string]bool{}
+	for _, scope := range strings.Split(query.Get("scope"), " ") {
+		if seen[scope] || !slices.Contains(accepted.ScopesSupported, scope) {
+			return "scope must list, once each, scopes this site accepts: " + strings.Join(accepted.ScopesSupported, " ")
+		}
+		seen[scope] = true
+	}
+	return "check client_id, redirect_uri, response_type=code, resource=" + accepted.Resource + ", state and the S256 code_challenge, and send no other parameter"
+}
+
+// scopeConflict says why this client cannot request these accepted scopes
+// together, or returns "". Names with a colon share one saved article; the
+// others are the capabilities of an agent connection.
+func scopeConflict(client string, scopes []string) string {
+	article := 0
+	for _, scope := range scopes {
+		if strings.Contains(scope, ":") {
+			article++
+		}
+	}
+	switch {
+	case article == 0:
+		return ""
+	case article < len(scopes):
+		return "article:* scopes share one saved article and cannot be requested with agent scopes; request one kind"
+	case oauthserver.IsClientIDMetadataURL(client):
+		return "article:* scopes are only for clients registered in the site's configuration; request agent scopes: " + strings.Join(storage.AgentScopeNames(), " ")
+	case !slices.Contains(scopes, "article:full-read") && (slices.Contains(scopes, "article:save") || slices.Contains(scopes, "article:history")):
+		return "article:save and article:history need article:full-read"
+	}
+	return ""
+}
+
 func (s *Server) AuthorizationHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.allowRequest(w, r) {
@@ -98,21 +142,22 @@ func (s *Server) AuthorizationHandler() http.Handler {
 			refuseAgent(w, "This agent is not on the site's list of allowed agents. An administrator can allow its host under Settings, Agents.", r.URL.Query().Get("client_id"))
 			return
 		}
+		if errors.Is(err, oauthserver.ErrInvalid) {
+			refuseRequest(w, s.refusedBecause(r.URL.Query()))
+			return
+		}
 		if err != nil {
-			http.Error(w, "invalid request", http.StatusBadRequest)
+			http.Error(w, "temporarily unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		requested := strings.Join(request.Scopes, " ")
-		agent := !strings.Contains(requested, ":")
-		if !agent && (oauthserver.IsClientIDMetadataURL(request.ClientID) || strings.Count(requested, ":") != len(request.Scopes)) {
-			http.Error(w, "invalid request", http.StatusBadRequest)
+		if reason := scopeConflict(request.ClientID, request.Scopes); reason != "" {
+			refuseRequest(w, reason)
 			return
 		}
-		if agent {
-			if !s.Store.ModuleOn(ctx, builtinmodules.Agents) {
-				refuseAgent(w, "Agent connections are turned off on this site. An administrator can turn on the agents module under Settings, Modules.", "")
-				return
-			}
+		// One kind of scope by now, so the first names it.
+		if !strings.Contains(request.Scopes[0], ":") && !s.Store.ModuleOn(ctx, builtinmodules.Agents) {
+			refuseAgent(w, "Agent connections are turned off on this site. An administrator can turn on the agents module under Settings, Modules.", "")
+			return
 		}
 		secret, digest, err := oauthserver.NewSecret(nil)
 		if err != nil {
