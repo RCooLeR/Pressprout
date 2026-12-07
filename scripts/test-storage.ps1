@@ -837,6 +837,7 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestAnalyticsOperationsMCPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestRemoteMCPReadOnlyConsentHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPConsentContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestRemoteMCPAdvertisedScopesContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPNativeProtocolContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPHistoryProtocolContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestPersonalKeyHTTPContract -Required
@@ -847,6 +848,7 @@ try {
                 Invoke-ManagedDatabaseContract storage.test TestRemoteMCPAuthorityContract -Required
                 Invoke-ManagedDatabaseContract storage.test TestRemoteMCPRestoreSource -RestoredTest TestRemoteMCPRestored -Required
                 Invoke-ManagedDatabaseContract app.test TestRemoteMCPConsentContract -Required
+                Invoke-ManagedDatabaseContract app.test TestRemoteMCPAdvertisedScopesContract -Required
                 continue
             }
             if ($AdminExtensionOnly) {
@@ -1102,6 +1104,7 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestRemoteMCPReadOnlyConsentHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPNativeProtocolContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPConsentContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestRemoteMCPAdvertisedScopesContract -Required
 
                     # Agent connections: who may connect, lifetime, sign-out everywhere, the approval inbox and downgrades.
                     Invoke-ManagedDatabaseContract storage.test TestAgentConnectionContract -Required

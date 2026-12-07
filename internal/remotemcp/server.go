@@ -387,6 +387,10 @@ func (s *Server) ResourceMetadataHandler() http.Handler {
 			return
 		}
 		_, metadata := s.Protocol.Metadata()
+		// A client may ask for every scope listed here, so this names what the
+		// 401 challenge names. The article scopes cannot be requested with the
+		// agent scopes; a registered client of that flow names its own.
+		metadata.ScopesSupported = storage.AgentScopeNames()
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(metadata)
