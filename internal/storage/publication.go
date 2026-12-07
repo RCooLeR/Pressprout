@@ -51,6 +51,10 @@ type PublishedCard struct {
 	FeaturedImageWidth  int                 `json:",omitempty"`
 	FeaturedImageHeight int                 `json:",omitempty"`
 	Fields              content.ThemeFields `json:",omitempty"`
+	// FeaturedImageAlt and FeaturedImageCaption are the cover's media library
+	// texts in the item's language.
+	FeaturedImageAlt     string `json:",omitempty"`
+	FeaturedImageCaption string `json:",omitempty"`
 }
 
 type transition struct {

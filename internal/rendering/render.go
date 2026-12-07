@@ -116,6 +116,9 @@ type Page struct {
 	// Categories and Tags are the article's terms in its language, by label,
 	// each with its archive URL.
 	Categories, Tags []article.TermLink
+	// FeaturedImageAlt and FeaturedImageCaption are the cover's media library
+	// texts in the article's language, plain text.
+	FeaturedImageAlt, FeaturedImageCaption string
 }
 
 // ModuleBlocks prepares theme-safe text and public links. A shared-cache
@@ -165,6 +168,7 @@ type content struct {
 	Fields                                  article.ThemeFields
 	ModuleFields                            map[string]int64
 	Categories, Tags                        []article.TermLink
+	FeaturedImageAlt, FeaturedImageCaption  string
 }
 
 type block struct {
@@ -295,6 +299,7 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 			TranslationsLabel:  page.TranslationsLabel,
 			Translations:       page.Translations,
 			FeaturedImageWidth: page.FeaturedImageWidth, FeaturedImageHeight: page.FeaturedImageHeight,
+			FeaturedImageAlt: page.FeaturedImageAlt, FeaturedImageCaption: page.FeaturedImageCaption,
 			Title:        page.Title,
 			PublishedAt:  page.PublishedAt.UTC(),
 			Excerpt:      page.excerpt(),

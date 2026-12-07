@@ -41,6 +41,9 @@ type PublicPage struct {
 	Modules builtinmodules.Set
 	// Categories and Tags are the revision's terms in its language, by label.
 	Categories, Tags []content.TermLink
+	// FeaturedImageAlt and FeaturedImageCaption are the cover's media library
+	// texts in the article's language, empty when unset.
+	FeaturedImageAlt, FeaturedImageCaption string
 }
 
 // LookupPublicPage reads the selected revision and its eligible language

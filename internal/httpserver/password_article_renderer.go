@@ -127,6 +127,7 @@ func renderPasswordArticle(ctx context.Context, theme *rendering.Renderer, modul
 		if page.FeaturedImageVersionID != nil {
 			model.FeaturedImageURL = assetURL("featured", page.FeaturedImageVersionID.String())
 			model.FeaturedImageWidth, model.FeaturedImageHeight = page.FeaturedImageWidth, page.FeaturedImageHeight
+			model.FeaturedImageAlt, model.FeaturedImageCaption = page.FeaturedImageAlt, page.FeaturedImageCaption
 		}
 		model.InlineImages = make(map[uuid.UUID]content.BlockImage, len(page.InlineImages))
 		for version, image := range page.InlineImages {

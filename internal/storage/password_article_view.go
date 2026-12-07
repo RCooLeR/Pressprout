@@ -25,12 +25,13 @@ func (s *Store) ReadPasswordArticle(ctx context.Context, authorized ArticlePassw
 	}
 	const query = `SELECT p.type_id,p.title,p.published_at,COALESCE(p.updated_at,p.published_at),
 		t.api_key,t.namespace,t.label,a.schema_version,t.active_schema_version,COALESCE(a.layout_key,''),
-		cover.version_id,COALESCE(cover.width,0),COALESCE(cover.height,0),
+		cover.version_id,COALESCE(cover.width,0),COALESCE(cover.height,0),COALESCE(cover_text.alt,''),COALESCE(cover_text.caption,''),
 		COALESCE(theme.theme_id,''),COALESCE(theme.theme_version,''),COALESCE(theme.release_digest,''),
 		COALESCE(sp.site_title,''),COALESCE(sp.tagline,'')
 		FROM published_items p` + canonicalPublicationJoins + `
 		LEFT JOIN reading_site_profiles sp ON sp.site_id=p.site_id AND sp.host_id=p.host_id AND sp.locale=p.locale
 		LEFT JOIN public_featured_media cover ON cover.site_id=p.site_id AND cover.version_id=a.featured_image_version_id
+		LEFT JOIN media_texts cover_text ON cover_text.site_id=cover.site_id AND cover_text.version_id=cover.version_id AND cover_text.locale=p.locale
 		LEFT JOIN theme_activations theme ON theme.site_id=p.site_id AND theme.generation=(
 			SELECT MAX(current_theme.generation) FROM theme_activations current_theme WHERE current_theme.site_id=p.site_id
 		)
@@ -44,7 +45,7 @@ func (s *Store) ReadPasswordArticle(ctx context.Context, authorized ArticlePassw
 	err = tx.QueryRowContext(ctx, s.bind(query), s.id(p.SiteID), s.id(p.ContentID)).Scan(
 		&p.TypeID, &p.Title, &p.PublishedAt, &p.UpdatedAt, &gate.TypeKey, &gate.TypeNamespace, &gate.TypeLabel,
 		&gate.SchemaVersion, &gate.FieldPolicyVersion, &gate.LayoutKey, &cover,
-		&gate.FeaturedImageWidth, &gate.FeaturedImageHeight, &gate.Theme.ID, &gate.Theme.Version, &gate.Theme.Digest,
+		&gate.FeaturedImageWidth, &gate.FeaturedImageHeight, &gate.FeaturedImageAlt, &gate.FeaturedImageCaption, &gate.Theme.ID, &gate.Theme.Version, &gate.Theme.Digest,
 		&gate.SiteTitle, &gate.Tagline,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -58,12 +59,17 @@ func (s *Store) ReadPasswordArticle(ctx context.Context, authorized ArticlePassw
 	if cover.Valid {
 		page.FeaturedImageVersionID = &gate.FeaturedImageVersionID
 		page.FeaturedImageWidth, page.FeaturedImageHeight = gate.FeaturedImageWidth, gate.FeaturedImageHeight
+		page.FeaturedImageAlt, page.FeaturedImageCaption = gate.FeaturedImageAlt, gate.FeaturedImageCaption
 	}
 	page.Body, err = s.passwordArticleBody(ctx, tx, authorized)
 	if err != nil {
 		return PublicRenderGate{}, PublicPage{}, err
 	}
 	page.Fields, err = s.loadThemeFields(ctx, tx, gate)
+	if err != nil {
+		return PublicRenderGate{}, PublicPage{}, err
+	}
+	page.Categories, page.Tags, err = s.articleTerms(ctx, tx, p.SiteID, p.ContentID, p.Revision, p.Locale)
 	if err != nil {
 		return PublicRenderGate{}, PublicPage{}, err
 	}

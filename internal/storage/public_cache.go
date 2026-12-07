@@ -50,6 +50,9 @@ type PublicRenderGate struct {
 	// TermsGeneration is nonzero when the revision has categories or tags. It
 	// changes when a term label or slug in the article's language does.
 	TermsGeneration int64
+	// FeaturedImageAlt and FeaturedImageCaption are the cover's media library
+	// texts in the article's language, so editing them renders the page anew.
+	FeaturedImageAlt, FeaturedImageCaption string
 }
 
 const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.locale,p.title,p.canonical_path,
@@ -80,7 +83,8 @@ const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.local
 		SELECT 1 FROM term_assignments ta WHERE ta.content_id=p.content_id AND ta.revision=p.revision
 	) THEN 1+COALESCE((
 		SELECT g.generation FROM dependency_generations g WHERE g.site_id=p.site_id AND g.scope='terms' AND g.scope_key=p.locale
-	),0) ELSE 0 END
+	),0) ELSE 0 END,
+	COALESCE(cover_text.alt,''),COALESCE(cover_text.caption,'')
 	FROM routes r
 	JOIN published_items p ON p.content_id=r.content_id AND p.site_id=r.site_id AND p.host_id=r.host_id
 	JOIN routes c ON c.site_id=p.site_id AND c.host_id=p.host_id AND c.normalized_path=p.canonical_path
@@ -90,6 +94,7 @@ const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.local
 	JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id
 	LEFT JOIN reading_site_profiles sp ON r.kind='canonical' AND sp.site_id=p.site_id AND sp.host_id=p.host_id AND sp.locale=p.locale
 	LEFT JOIN public_featured_media cover ON r.kind='canonical' AND cover.site_id=p.site_id AND cover.version_id=a.featured_image_version_id
+	LEFT JOIN media_texts cover_text ON cover_text.site_id=cover.site_id AND cover_text.version_id=cover.version_id AND cover_text.locale=p.locale
 	LEFT JOIN page_tree pt ON r.kind='canonical' AND pt.site_id=p.site_id AND pt.translation_group_id=i.translation_group_id
 	LEFT JOIN site_section_types sst ON r.kind='canonical' AND sst.site_id=p.site_id AND sst.type_id=p.type_id
 	LEFT JOIN theme_activations theme ON theme.site_id=p.site_id AND theme.generation=(
@@ -178,7 +183,8 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, siteID, hostID u
 			&p.Generation, &p.PublishedAt, &p.UpdatedAt, &gate.TypeKey, &gate.TypeNamespace, &gate.TypeLabel, &kind, &gate.SchemaVersion, &gate.FieldPolicyVersion, &gate.NoIndex, &gate.TranslationGroupID,
 			&gate.ThemeGeneration, &gate.Theme.ID, &gate.Theme.Version, &gate.Theme.Digest, &gate.LayoutKey, &featuredImage,
 			&gate.FeaturedImageWidth, &gate.FeaturedImageHeight, &gate.InlineImagesGeneration, &gate.RedirectStatus, &gate.ArticleLinksGeneration, &gate.HasDiscussion, &gate.GalleryImagesGeneration, &gate.IsPostsPage,
-			&gate.SiteTitle, &gate.Tagline, &gate.Section.Ancestry, &claimed, &gate.TermsGeneration)
+			&gate.SiteTitle, &gate.Tagline, &gate.Section.Ancestry, &claimed, &gate.TermsGeneration,
+			&gate.FeaturedImageAlt, &gate.FeaturedImageCaption)
 	diagnostics.SQL(ctx, "public_route_gate", publicGateSQL, started)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PublicRenderGate{}, ErrNotFound
@@ -290,6 +296,7 @@ func (s *Store) loadPublicRender(ctx context.Context, tx *sql.Tx, gate PublicRen
 	if gate.FeaturedImageVersionID != uuid.Nil {
 		page.FeaturedImageVersionID = &gate.FeaturedImageVersionID
 		page.FeaturedImageWidth, page.FeaturedImageHeight = gate.FeaturedImageWidth, gate.FeaturedImageHeight
+		page.FeaturedImageAlt, page.FeaturedImageCaption = gate.FeaturedImageAlt, gate.FeaturedImageCaption
 	}
 	p := gate.Item
 	if gate.InlineImagesGeneration != 0 {
