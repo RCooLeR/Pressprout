@@ -290,6 +290,9 @@ func (s *Service) SignInWithRecoveryCode(ctx context.Context, site uuid.UUID, us
 	if errors.Is(err, storage.ErrNotFound) {
 		return Session{}, ErrCredentials
 	}
+	if err == nil {
+		s.settleSignIn(ctx, site, username, client...)
+	}
 	return session, err
 }
 
@@ -302,9 +305,13 @@ func (s *Service) SignInWithAuthenticator(ctx context.Context, site uuid.UUID, u
 	}
 	sealed, err := s.store.UserTOTP(ctx, site, account.UserID)
 	if errors.Is(err, storage.ErrNotFound) {
-		return s.issueSession(func(digest [32]byte, expires time.Time) error {
+		session, err := s.issueSession(func(digest [32]byte, expires time.Time) error {
 			return s.store.CreateUserSession(ctx, site, account.UserID, account.Version, digest, expires)
 		})
+		if err == nil {
+			s.settleSignIn(ctx, site, username, client...)
+		}
+		return session, err
 	}
 	if err != nil {
 		return Session{}, err
@@ -323,7 +330,11 @@ func (s *Service) SignInWithAuthenticator(ctx context.Context, site uuid.UUID, u
 	if !ok {
 		return Session{}, ErrCredentials
 	}
-	return s.issueSession(func(digest [32]byte, expires time.Time) error {
+	session, err := s.issueSession(func(digest [32]byte, expires time.Time) error {
 		return s.store.CreateUserSessionWithTOTP(ctx, site, account.UserID, account.Version, digest, expires, counter)
 	})
+	if err == nil {
+		s.settleSignIn(ctx, site, username, client...)
+	}
+	return session, err
 }

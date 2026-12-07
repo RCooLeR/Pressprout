@@ -120,6 +120,25 @@ func (s *Store) reserveSignInBucket(ctx context.Context, tx *sql.Tx, siteID uuid
 	return 0, err
 }
 
+// RefundSignIn returns one attempt to each bucket after the attempt succeeded,
+// within the bucket's current window and never below zero, so only failures use
+// up the quota. Callers pass the buckets in the order they reserved them.
+func (s *Store) RefundSignIn(ctx context.Context, siteID uuid.UUID, now time.Time, buckets ...SignInBucket) error {
+	if siteID == uuid.Nil {
+		return ErrInvalid
+	}
+	now = now.UTC().Truncate(time.Microsecond)
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		for _, bucket := range buckets {
+			if _, err := tx.ExecContext(ctx, s.bind("UPDATE sign_in_limits SET attempts=attempts-1 WHERE site_id=? AND bucket=? AND attempts>0 AND expires_at>?"),
+				s.id(siteID), bucket.Digest[:], now); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 // PruneSignInLimits removes one oldest-first batch of dormant rate-limit
 // buckets for a site. A full batch signals that more work may remain.
 func (s *Store) PruneSignInLimits(ctx context.Context, siteID uuid.UUID) (bool, error) {
