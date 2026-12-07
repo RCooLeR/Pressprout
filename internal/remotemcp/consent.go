@@ -35,8 +35,14 @@ func consentInputFields(op string) (map[string]any, []string) {
 	}
 	fields["if_match"] = map[string]any{"type": "string"}
 	text := func(limit int) map[string]any { return map[string]any{"type": "string", "maxLength": limit} }
+	// JSON Schema wants required as an array; an object without required members
+	// omits it, since strict clients such as Claude drop a tool whose schema says null.
 	object := func(properties map[string]any, required ...string) map[string]any {
-		return map[string]any{"type": "object", "properties": properties, "required": required, "additionalProperties": false}
+		schema := map[string]any{"type": "object", "properties": properties, "additionalProperties": false}
+		if len(required) > 0 {
+			schema["required"] = required
+		}
+		return schema
 	}
 	notice := object(map[string]any{"title": text(120), "description": text(4000), "privacy_url": text(2048)}, "title", "description", "privacy_url")
 	decl := object(map[string]any{"name": text(128), "type": map[string]any{"type": "string", "enum": []string{"cookie", "localStorage"}}, "domain": text(253), "path": text(512)}, "name", "type")
