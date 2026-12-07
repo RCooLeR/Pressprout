@@ -15,6 +15,8 @@ import (
 // Article and Draft preserve the native editorial API representation.
 type Article struct {
 	storage.ContentStatus
+	// TranslationGroupID places any article, not only a Page, in the page tree.
+	TranslationGroupID     uuid.UUID                    `json:"translation_group_id,omitzero"`
 	PublicationEventID     uuid.UUID                    `json:"publication_event_id,omitzero"`
 	WordPressAttribution   storage.WordPressAttribution `json:"wordpress_attribution,omitzero"`
 	Title                  string                       `json:"title"`
@@ -44,7 +46,7 @@ type Draft struct {
 }
 
 func View(status storage.ContentStatus, snap storage.Snapshot) Article {
-	result := Article{ContentStatus: status, Title: snap.Title, Slug: snap.Slug, Body: snap.Body,
+	result := Article{ContentStatus: status, TranslationGroupID: snap.TranslationGroupID, Title: snap.Title, Slug: snap.Slug, Body: snap.Body,
 		Values: snap.Values, SchemaVersion: snap.SchemaVersion, TermIDs: snap.TermIDs, LayoutKey: snap.LayoutKey,
 		FeaturedImageVersionID: snap.FeaturedImageVersionID, WordPressAttribution: snap.Attribution, ModuleOverrides: snap.ModuleOverrides, DroppedTermIDs: snap.DroppedTermIDs}
 	if snap.SharedEditionID != uuid.Nil {

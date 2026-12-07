@@ -18622,6 +18622,7 @@
       "Article": {
         "type": "object",
         "properties": {
+          "translation_group_id": {"type": "string", "format": "uuid", "readOnly": true, "description": "Translation group of the article; the page tree places a group under a page, for any content type."},
           "publication_event_id": {"type": "string", "format": "uuid", "readOnly": true, "description": "Receipt returned by the mutation that committed a publication or withdrawal event, including withdrawal through Trash."},
           "module_overrides": {
             "$ref": "#/components/schemas/ModuleOverrides"

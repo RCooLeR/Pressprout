@@ -153,7 +153,7 @@ func (a *ContentAPI) agentIndex(ctx context.Context, paths []string) ([]byte, er
 	if err := write("\n## Browse by language\n\nJSON listings are paginated. Follow next_cursor with the same language and selectors; there is no implicit latest documentation release.\n\n"); err != nil {
 		return nil, err
 	}
-	_, documentation := a.reader.(publicDocumentationReader)
+	documentation, _ := a.reader.(publicDocumentationReader)
 	seen := make(map[string]bool, len(layout.Locales))
 	for _, locale := range layout.Locales {
 		canonical, err := storage.CanonicalLocale(locale)
@@ -165,9 +165,17 @@ func (a *ContentAPI) agentIndex(ctx context.Context, paths []string) ([]byte, er
 		if err := link(locale+" publications", ContentAPIPath+"/content?"+query, "Public JSON list with canonical HTML and Markdown links."); err != nil {
 			return nil, err
 		}
-		if documentation {
-			if err := link(locale+" documentation releases", ContentAPIPath+"/documentation/releases?"+query, "Published release identities; next denotes development."); err != nil {
+		// Only bound release documentation is listed; a site whose documentation came from content
+		// packages has no releases, and agents are not sent to an empty list.
+		if documentation != nil {
+			releases, err := documentation.ListPublicDocumentationReleases(ctx, storage.PublicContentQuery{SiteID: a.site, HostID: a.host, Locale: locale, Limit: 1}, "")
+			if err != nil {
 				return nil, err
+			}
+			if len(releases) != 0 {
+				if err := link(locale+" documentation releases", ContentAPIPath+"/documentation/releases?"+query, "Published release identities; next denotes development."); err != nil {
+					return nil, err
+				}
 			}
 		}
 	}

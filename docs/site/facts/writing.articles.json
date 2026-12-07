@@ -41,23 +41,19 @@
     },
     {
       "id": "schema-driven-fields-and-access",
-      "statement": "The editor builds custom field controls from the selected content type's active schema. A saved revision retains the schema version it used. Field read and edit authorization is checked separately from whether a field is visible in the editor; current field-role rules also apply when viewing older revisions, and the separate Public in themes setting controls public rendering. Explain access limits as server-enforced permissions, not as a client-side hiding convention.",
+      "statement": "The editor builds custom field controls from the selected content type's active schema. A saved revision retains the schema version it used. Fields have no permissions of their own: an account that may edit the article in its language edits every field, and the server enforces that. The separate Public in themes setting controls public rendering. Explain access limits as server-enforced permissions, not as a client-side hiding convention.",
       "evidence": [
         {
           "path": "docs/publishing.md",
-          "locator": "Schema-driven fields and editing; Authorization and private preview, Field and editor access"
+          "locator": "Schema-driven fields and editing; Authorization and private preview"
         },
         {
           "path": "admin/src/article.tsx",
           "locator": "Schema load and FieldsEditor construction for the selected type"
         },
         {
-          "path": "internal/storage/editorial_field_visibility.go",
-          "locator": "ProjectEditorialSchema and current editorial field visibility"
-        },
-        {
           "path": "internal/httpapi/content.go",
-          "locator": "Editorial schema and field access projection"
+          "locator": "Editorial schema projection"
         }
       ]
     },
