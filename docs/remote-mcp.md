@@ -391,7 +391,7 @@ MCP menu audits attribute the native save to the real locked consenting account.
 
 ## Explicit draft creation tool
 
-An agent connection whose user and scopes hold content can run `createDraft`. Existing selected-article grants and `save_draft` never gain creation. The tool accepts the same typed `CreateDraft` object as `POST /api/v1/content`, including explicit `type_id` and `locale`, and returns one JSON text representation of the native, field-projected Article receipt. It does not publish, translate, grant access to other articles or add a caller-selected identity/actor/site.
+An agent connection whose user and scopes hold content can run `createDraft`. Existing selected-article grants and `save_draft` never gain creation. The tool accepts the same typed `CreateDraft` object as `POST /api/v1/content`, including explicit `type_id` and `locale` (an omitted or null `body` starts an empty draft; a refused call names the fields to check), and returns one JSON text representation of the native, field-projected Article receipt. It does not publish, translate, grant access to other articles or add a caller-selected identity/actor/site.
 
 The owner's current capabilities, actual site type/schema, locale, reference scope and active-theme layout rules govern creation. New private-media selection is not inherited from an operator owner. Credential/grant/session expiry, revocation and restore are checked while the new identity is committed, then again against its real target and current schema before the receipt is released.
 

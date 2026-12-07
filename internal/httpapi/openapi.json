@@ -18382,7 +18382,8 @@
             "type": "string"
           },
           "body": {
-            "$ref": "#/components/schemas/Draft/properties/body"
+            "allOf": [{"$ref": "#/components/schemas/Draft/properties/body"}],
+            "description": "Omit it, or send null, for an empty draft."
           },
           "values": {
             "type": [
@@ -18409,8 +18410,7 @@
           "type_id",
           "locale",
           "title",
-          "slug",
-          "body"
+          "slug"
         ]
       },
       "Item": {

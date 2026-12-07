@@ -40,3 +40,19 @@ func TestDraftCreationMixedRequestLimit(t *testing.T) {
 		t.Fatal("mixed grant lost native draft size")
 	}
 }
+
+// Each refusal names what to check, so an agent can correct its call.
+func TestDraftCreationErrorsNameTheField(t *testing.T) {
+	for err, want := range map[error]string{
+		editorialservice.ErrInvalidLayout:      "layout_key",
+		storage.ErrArticleReferenceUnavailable: "article",
+		storage.ErrMediaReferenceUnavailable:   "featured_image_version_id",
+		storage.ErrForbidden:                   "type_id",
+		storage.ErrNotFound:                    "type_id",
+		storage.ErrInvalid:                     "body",
+	} {
+		if got := draftCreationErrorMessage(err); !strings.Contains(got, want) {
+			t.Errorf("%v: %q names no %s", err, got, want)
+		}
+	}
+}
