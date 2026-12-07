@@ -113,6 +113,9 @@ type Page struct {
 	// Modules are the built-in modules that are on; templates read
 	// .Modules.<id>, such as .Modules.sections.
 	Modules builtinmodules.Set
+	// Categories and Tags are the article's terms in its language, by label,
+	// each with its archive URL.
+	Categories, Tags []article.TermLink
 }
 
 // ModuleBlocks prepares theme-safe text and public links. A shared-cache
@@ -161,6 +164,7 @@ type content struct {
 	Blocks                                  []block
 	Fields                                  article.ThemeFields
 	ModuleFields                            map[string]int64
+	Categories, Tags                        []article.TermLink
 }
 
 type block struct {
@@ -299,6 +303,8 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 			Blocks:       blocks,
 			Fields:       page.Fields,
 			ModuleFields: page.ModuleFields,
+			Categories:   page.Categories,
+			Tags:         page.Tags,
 		},
 	})
 }

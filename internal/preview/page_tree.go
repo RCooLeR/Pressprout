@@ -30,6 +30,16 @@ func previewPageTree(origin url.URL, view *content.PageTreeView) *content.PageTr
 		Children: previewTreeLinks(origin, view.Children)}
 }
 
+// previewTerms points term archive links at the public origin, never at the preview origin.
+func previewTerms(origin url.URL, links []content.TermLink) []content.TermLink {
+	for i, link := range links {
+		if public, ok := seo.AbsoluteURL(origin, link.URL); ok {
+			links[i].URL = public.String()
+		}
+	}
+	return links
+}
+
 func previewSection(origin url.URL, view *content.SiteSectionView) *content.SiteSectionView {
 	if view == nil {
 		return nil

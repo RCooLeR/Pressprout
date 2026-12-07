@@ -39,6 +39,8 @@ type PublicPage struct {
 	Section SiteSectionPlacement
 	// Modules are the built-in modules that are on (the gate's).
 	Modules builtinmodules.Set
+	// Categories and Tags are the revision's terms in its language, by label.
+	Categories, Tags []content.TermLink
 }
 
 // LookupPublicPage reads the selected revision and its eligible language

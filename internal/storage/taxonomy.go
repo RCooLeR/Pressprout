@@ -329,6 +329,10 @@ func (s *Store) writeTermLocalization(ctx context.Context, tx *sql.Tx, siteID uu
 	if uniqueViolation(err) {
 		return "", ErrConflict
 	}
+	if err == nil && (prior.Label != term.Label || prior.Slug != term.Slug) {
+		// Article pages in this language show the term's label and archive link.
+		err = s.advanceDependency(ctx, tx, siteID, articleTermsScope, term.Locale)
+	}
 	return stored, err
 }
 
