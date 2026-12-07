@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 	"time"
 
@@ -89,7 +90,7 @@ func TestTrashContract(t *testing.T) {
 	if _, err := other.PreviewPage(ctx, contractSite, contractHost, preview.TokenDigest, now); err != nil {
 		t.Fatalf("failed trash revoked the preview: %v", err)
 	}
-	if p, err := other.PublicationSchedule(ctx, contractSite, draft.ContentID); err != nil || p != schedule {
+	if p, err := other.PublicationSchedule(ctx, contractSite, draft.ContentID); err != nil || !reflect.DeepEqual(p, schedule) {
 		t.Fatalf("failed trash changed the schedule: %+v %v", p, err)
 	}
 

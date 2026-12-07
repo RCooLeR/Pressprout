@@ -5872,6 +5872,7 @@
     "Second occurrence": "Anden begivenhed",
     "Withdrawal scheduled.": "Planlagt tilbagetrækning",
     "Publication scheduled.": "Udgivelse af planlagt.",
+    "The featured image is not prepared for the public site, so the article will be published without it. Prepare it in the media library before the publication time.": "Det udvalgte billede er ikke forberedt til det offentlige websted, så artiklen bliver udgivet uden det. Forbered det i mediebiblioteket før udgivelsestidspunktet.",
     "Scheduled withdrawal canceled.": "Planlagt tilbagetrækning aflyst.",
     "Scheduled publication canceled.": "Planlagt udgivelse aflyst.",
     "Could not refresh the schedule.": "Jeg kunne ikke få opdateret tidsplanen.",

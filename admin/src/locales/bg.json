@@ -5872,6 +5872,7 @@
     "Second occurrence": "Второ събитие",
     "Withdrawal scheduled.": "Планирано е изтегляне.",
     "Publication scheduled.": "Публикация по график.",
+    "The featured image is not prepared for the public site, so the article will be published without it. Prepare it in the media library before the publication time.": "Основното изображение не е подготвено за публичния сайт, затова статията ще бъде публикувана без него. Подгответе го в медийната библиотека преди часа на публикуване.",
     "Scheduled withdrawal canceled.": "Планираното оттегляне е отменено.",
     "Scheduled publication canceled.": "Планираното издание е отменено.",
     "Could not refresh the schedule.": "Не може да се освежи графикът.",

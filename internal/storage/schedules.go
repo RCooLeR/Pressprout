@@ -53,6 +53,9 @@ type PublicationSchedule struct {
 	WindowStartedAt               *time.Time `json:"window_started_at,omitempty"`
 	WindowPublicationEventID      *uuid.UUID `json:"window_publication_event_id,omitempty"`
 	campaignLaunch                bool
+	// Warnings name problems found when the schedule was saved, such as
+	// ScheduleCoverNotPrepared. They are not stored.
+	Warnings []string `json:"warnings,omitempty"`
 }
 
 const scheduleColumns = `schedule_id,site_id,content_id,actor_id,host_id,locale,revision,normalized_path,
@@ -160,6 +163,10 @@ func (s *Store) PublicationScheduleGeneration(ctx context.Context, site, item uu
 	return generation, err
 }
 
+// ScheduleCoverNotPrepared warns that the scheduled revision's cover has no
+// prepared public rendition, so the article would publish without it.
+const ScheduleCoverNotPrepared = "cover-not-prepared"
+
 // SchedulePublication registers or replaces the exact revision and parameters.
 // It checks the requester's current durable grant inside the write transaction.
 func (s *Store) SchedulePublication(ctx context.Context, in ScheduleInput) (PublicationSchedule, error) {
@@ -253,6 +260,13 @@ func (s *Store) schedulePublication(ctx context.Context, tx *sql.Tx, in Schedule
 	if in.Action != "withdraw" {
 		if err := s.checkScheduleRevision(ctx, tx, t, in.Revision); err != nil {
 			return PublicationSchedule{}, err
+		}
+		prepared, err := s.revisionCoverPrepared(ctx, tx, in.SiteID, in.ContentID, in.Revision)
+		if err != nil {
+			return PublicationSchedule{}, err
+		}
+		if !prepared {
+			scheduled.Warnings = []string{ScheduleCoverNotPrepared}
 		}
 	}
 	if err := s.writeSchedule(ctx, tx, &scheduled); err != nil {

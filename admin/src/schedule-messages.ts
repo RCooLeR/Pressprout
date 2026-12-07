@@ -13,6 +13,7 @@ export const scheduleMessages = defineMessages("schedule-messages", [
   "Second occurrence",
   "Withdrawal scheduled.",
   "Publication scheduled.",
+  "The featured image is not prepared for the public site, so the article will be published without it. Prepare it in the media library before the publication time.",
   "Scheduled withdrawal canceled.",
   "Scheduled publication canceled.",
   "Could not refresh the schedule.",
