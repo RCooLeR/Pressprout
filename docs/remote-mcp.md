@@ -167,7 +167,16 @@ administrator can add it.
 The authorization endpoint admits at most one request per second per serving process, and the site
 retains at most 1,000 pending requests. A user may hold 25 live agent connections and a site 1,000;
 ended connections stay listed for a week. A connection may have 50 waiting approval requests and a site
-1,000. The database stores digests of codes, browser flow credentials, access and refresh tokens;
+1,000.
+
+Requests that may carry or return a whole article take turns, to bound memory. A connection or
+personal key that may create drafts, save menus or upload media, and a native shared-article grant,
+need the serving process's one large-payload slot for every tool call and for any request body over
+64 KiB. A call that finds the slot taken waits up to ten seconds, then gets 503 `busy` with
+`Retry-After`. Initialization and tool listing do not use the slot, so a client may send them while a
+call runs.
+
+The database stores digests of codes, browser flow credentials, access and refresh tokens;
 logs never contain them. Restore revokes every agent connection, expires waiting requests and disarms
 the remote configuration until the operator configures it again. Schemas 321–330 add the agents
 capability bit, drop the per-operation site grants of schemas 299–302, widen pending client IDs for
@@ -242,8 +251,9 @@ proposed edit. API keys are never accepted at /mcp, and the native OAuth bearer 
 admin credential. These two tools cover native article read/save; history and site analytics
 have their own operations described in this guide.
 
-Native grants use a separate single active large-request slot, with busy calls refused; legacy-only
-grants retain their 128 KiB input limit and existing bounded admission. Native input is bounded by the
+Native grants share the single large-payload slot described under
+[Limits and storage](#limits-and-storage); legacy-only grants retain their 128 KiB input limit and
+existing bounded admission. Native input is bounded by the
 native draft envelope (about 60.8 MiB plus 64 KiB JSON-RPC framing), and native article output by its
 existing roughly 70.8 MiB bound before SDK escaping. The tools return one JSON text representation,
 without duplicating the article in structuredContent. JSON escaping and several live input/output

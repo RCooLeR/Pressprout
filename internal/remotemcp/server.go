@@ -54,6 +54,8 @@ type Server struct {
 	admissionMu     sync.Mutex
 	nextAdmission   time.Time
 	bodyTimeout     time.Duration
+	// slotWait bounds how long a call waits for the large-payload slot.
+	slotWait time.Duration
 }
 
 func New(store *storage.Store, site uuid.UUID, protocol *oauthserver.Server, generation int64, origin string, hostIDs ...uuid.UUID) (*Server, error) {
@@ -81,7 +83,7 @@ func New(store *storage.Store, site uuid.UUID, protocol *oauthserver.Server, gen
 	if u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "localhost" || ip != nil && ip.IsLoopback())) {
 		return nil, errors.New("invalid remote MCP configuration")
 	}
-	return &Server{Store: store, Site: site, HostID: hostID, Protocol: protocol, Generation: generation, Origin: origin, host: u.Host, slots: make(chan struct{}, 16), nativeSlots: make(chan struct{}, 1), bodyTimeout: 15 * time.Second, outbound: publicClient(45 * time.Second)}, nil
+	return &Server{Store: store, Site: site, HostID: hostID, Protocol: protocol, Generation: generation, Origin: origin, host: u.Host, slots: make(chan struct{}, 16), nativeSlots: make(chan struct{}, 1), bodyTimeout: 15 * time.Second, slotWait: 10 * time.Second, outbound: publicClient(45 * time.Second)}, nil
 }
 
 // allowRequest never consults Forwarded or X-Forwarded-Host.
@@ -259,19 +261,14 @@ func (s *Server) Handler() http.Handler {
 		}
 		requestLimit := int64(128 << 10)
 		if scopes.ShareFullRead || scopes.ShareSave {
-			select {
-			case s.nativeSlots <- struct{}{}:
-				defer func() { <-s.nativeSlots }()
-			default:
-				http.Error(w, "busy", http.StatusServiceUnavailable)
-				return
-			}
-			// Native JSON plus a bounded JSON-RPC envelope. The slot is chosen
+			// Native JSON plus a bounded JSON-RPC envelope. The limit is chosen
 			// only from the authenticated grant, before the SDK reads the body.
 			requestLimit = int64(storage.MaxFieldsDocumentBytes + storage.MaxJSONBytes + (1 << 20) + (64 << 10))
-			if !prepareNativeRequest(w, r, requestLimit) {
+			release, ok := s.admitNative(w, r, requestLimit)
+			if !ok {
 				return
 			}
+			defer release()
 		}
 		server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Instructions: "Use only the article and permissions selected by the editor."})
 		server.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
