@@ -704,7 +704,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Navigation: page.Navigation, PublishedAt: page.PublishedAt,
 		Title: page.Title, Locale: page.Locale, CanonicalURL: canonical,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
-		PageTree: page.PageTree, SiteSection: page.SiteSection, Modules: page.Modules,
+		PageTree: page.PageTree, SiteSection: page.SiteSection, Modules: page.Modules, Categories: page.Categories, Tags: page.Tags,
 		Head: head, Consent: h.consentSlot(consentOn), Measurement: h.measurementSlot(consentOn), TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, Excerpt: content.ReadExcerpt(page.Body), Design: content.ReadDesign(page.Body), PreparedBlocks: prepared, Fields: page.Fields, ModuleFields: page.ModuleFields,
 	})
 	if err != nil {

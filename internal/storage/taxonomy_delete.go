@@ -246,6 +246,9 @@ func (s *Store) deleteTaxonomyLocalizationTx(ctx context.Context, tx *sql.Tx, si
 			return err
 		}
 	}
+	if err := s.advanceDependency(ctx, tx, site, articleTermsScope, locale); err != nil {
+		return err
+	}
 	var remaining bool
 	if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM taxonomy_localizations WHERE site_id=? AND term_id=?)`),
 		s.id(site), s.id(termID)).Scan(&remaining); err != nil || remaining {

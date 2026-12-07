@@ -47,6 +47,9 @@ type PublicRenderGate struct {
 	Section SiteSectionPlacement
 	// Modules are the built-in modules that are on; a change renders anew.
 	Modules builtinmodules.Set
+	// TermsGeneration is nonzero when the revision has categories or tags. It
+	// changes when a term label or slug in the article's language does.
+	TermsGeneration int64
 }
 
 const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.locale,p.title,p.canonical_path,
@@ -72,7 +75,12 @@ const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.local
 		SELECT 1 FROM reading_posts_pages pp WHERE pp.site_id=p.site_id AND pp.host_id=p.host_id
 			AND pp.locale=p.locale AND pp.content_id=p.content_id
 	)),COALESCE(sp.site_title,''),COALESCE(sp.tagline,''),
-	COALESCE(pt.ancestry,''),COALESCE(sst.section_key,'')
+	COALESCE(pt.ancestry,''),COALESCE(sst.section_key,''),
+	CASE WHEN r.kind='canonical' AND EXISTS (
+		SELECT 1 FROM term_assignments ta WHERE ta.content_id=p.content_id AND ta.revision=p.revision
+	) THEN 1+COALESCE((
+		SELECT g.generation FROM dependency_generations g WHERE g.site_id=p.site_id AND g.scope='terms' AND g.scope_key=p.locale
+	),0) ELSE 0 END
 	FROM routes r
 	JOIN published_items p ON p.content_id=r.content_id AND p.site_id=r.site_id AND p.host_id=r.host_id
 	JOIN routes c ON c.site_id=p.site_id AND c.host_id=p.host_id AND c.normalized_path=p.canonical_path
@@ -170,7 +178,7 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, siteID, hostID u
 			&p.Generation, &p.PublishedAt, &p.UpdatedAt, &gate.TypeKey, &gate.TypeNamespace, &gate.TypeLabel, &kind, &gate.SchemaVersion, &gate.FieldPolicyVersion, &gate.NoIndex, &gate.TranslationGroupID,
 			&gate.ThemeGeneration, &gate.Theme.ID, &gate.Theme.Version, &gate.Theme.Digest, &gate.LayoutKey, &featuredImage,
 			&gate.FeaturedImageWidth, &gate.FeaturedImageHeight, &gate.InlineImagesGeneration, &gate.RedirectStatus, &gate.ArticleLinksGeneration, &gate.HasDiscussion, &gate.GalleryImagesGeneration, &gate.IsPostsPage,
-			&gate.SiteTitle, &gate.Tagline, &gate.Section.Ancestry, &claimed)
+			&gate.SiteTitle, &gate.Tagline, &gate.Section.Ancestry, &claimed, &gate.TermsGeneration)
 	diagnostics.SQL(ctx, "public_route_gate", publicGateSQL, started)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PublicRenderGate{}, ErrNotFound
@@ -328,6 +336,12 @@ func (s *Store) loadPublicRender(ctx context.Context, tx *sql.Tx, gate PublicRen
 	page.Fields, err = s.loadThemeFields(ctx, tx, gate)
 	if err != nil {
 		return PublicPage{}, err
+	}
+	if gate.TermsGeneration != 0 {
+		page.Categories, page.Tags, err = s.articleTerms(ctx, tx, p.SiteID, p.ContentID, p.Revision, p.Locale)
+		if err != nil {
+			return PublicPage{}, err
+		}
 	}
 	if !page.NoIndex {
 		page.Alternates, err = s.languageAlternates(ctx, tx, p.SiteID, p.HostID, gate.TranslationGroupID)

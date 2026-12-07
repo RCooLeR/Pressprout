@@ -175,6 +175,17 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		}
 		navigation = previewNavigation(s.publicOrigin, menu)
 	}
+	var categories, tags []content.TermLink
+	if reader, ok := s.store.(interface {
+		ArticleTerms(context.Context, uuid.UUID, uuid.UUID, int64, string) ([]content.TermLink, []content.TermLink, error)
+	}); ok {
+		var err error
+		if categories, tags, err = reader.ArticleTerms(ctx, s.siteID, page.ContentID, page.Revision, page.Locale); err != nil {
+			http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
+			return
+		}
+		categories, tags = previewTerms(s.publicOrigin, categories), previewTerms(s.publicOrigin, tags)
+	}
 	var dates content.SiteDates
 	if reader, ok := s.store.(interface {
 		SiteDates(context.Context, uuid.UUID) (content.SiteDates, error)
@@ -230,7 +241,7 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		Navigation: navigation, FeaturedImageURL: featuredURL, InlineImages: images,
 		FeaturedImageWidth: width, FeaturedImageHeight: height,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
-		PageTree: tree, SiteSection: section, Modules: modules,
+		PageTree: tree, SiteSection: section, Modules: modules, Categories: categories, Tags: tags,
 	}); err != nil {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
