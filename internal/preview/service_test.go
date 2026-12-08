@@ -28,6 +28,9 @@ type previewFixture struct {
 	menu      func(uuid.UUID, uuid.UUID, string, string) ([]content.NavigationLink, error)
 	featured  *storage.PreviewFeaturedImage
 	pageReads int
+	// agentEnds is when the agent connection ends; agent is its authority.
+	agentEnds time.Time
+	agent     storage.RemoteMCPAuthority
 }
 
 func (f *previewFixture) PreviewGalleryRendition(context.Context, uuid.UUID, [32]byte, uuid.UUID, time.Time) (storage.PreviewFeaturedAsset, error) {
@@ -48,6 +51,17 @@ func (f *previewFixture) PreviewTarget(_ context.Context, siteID uuid.UUID, _ [3
 func (f *previewFixture) CreatePreview(_ context.Context, grant storage.PreviewGrant, _ time.Time) error {
 	f.grant = grant
 	return nil
+}
+
+func (f *previewFixture) CreateAgentPreview(_ context.Context, a storage.RemoteMCPAuthority, grant storage.PreviewGrant, _ time.Time) (time.Time, error) {
+	if a.SiteID != grant.SiteID || a.TokenDigest != f.agent.TokenDigest {
+		return time.Time{}, storage.ErrNotFound
+	}
+	if f.agentEnds.Before(grant.ExpiresAt) {
+		grant.ExpiresAt = f.agentEnds
+	}
+	f.grant = grant
+	return grant.ExpiresAt, nil
 }
 
 func (f *previewFixture) PreviewPage(_ context.Context, siteID, _ uuid.UUID, digest [32]byte, now time.Time) (storage.PreviewPage, error) {
@@ -279,5 +293,47 @@ func TestPreviewUsesSelectedMenuOnPublicOrigin(t *testing.T) {
 		!strings.Contains(res.Body.String(), `href="#details"`) ||
 		!strings.Contains(res.Body.String(), `href="https://elsewhere.example/guide"`) {
 		t.Fatalf("built-in nested navigation was unavailable: %d (calls %d)", res.Code, calls)
+	}
+}
+
+// An agent connection gets the same private link as the desk, held by the
+// connection and ending with it.
+func TestAgentPreviewLink(t *testing.T) {
+	service, fixture := fixtureService(t)
+	ctx := context.Background()
+	now := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
+	service.now = func() time.Time { return now }
+	fixture.agent = storage.RemoteMCPAuthority{SiteID: service.siteID, TokenDigest: [32]byte{7}}
+	fixture.agentEnds = now.Add(time.Hour)
+	contentID := uuid.New()
+	link, err := service.IssueForAgent(ctx, fixture.agent, Request{ContentID: contentID, Revision: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	address, err := url.Parse(link.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest, ok := tokenDigest(strings.TrimPrefix(address.Path, PathPrefix))
+	if !ok || address.Host != service.origin.Host || digest != fixture.grant.TokenDigest || fixture.grant.SessionDigest != [32]byte{} ||
+		fixture.grant.Revision != 4 || fixture.grant.HostID != service.hostID || !link.ExpiresAt.Equal(now.Add(linkLifetime)) {
+		t.Fatalf("unexpected agent grant and link: %+v %+v", link, fixture.grant)
+	}
+	res := httptest.NewRecorder()
+	service.Handler().ServeHTTP(res, httptest.NewRequest(http.MethodGet, link.URL, nil))
+	if res.Code != http.StatusOK || !strings.Contains(res.Body.String(), "Private text") {
+		t.Fatalf("agent preview returned %d", res.Code)
+	}
+	// A connection that ends sooner shortens the link.
+	fixture.agentEnds = now.Add(3 * time.Minute)
+	link, err = service.IssueForAgent(ctx, fixture.agent, Request{ContentID: contentID, Revision: 4})
+	if err != nil || !link.ExpiresAt.Equal(fixture.agentEnds) {
+		t.Fatalf("link outlived its connection: %v %v", link.ExpiresAt, err)
+	}
+	if _, err := service.IssueForAgent(ctx, storage.RemoteMCPAuthority{SiteID: service.siteID}, Request{ContentID: contentID, Revision: 4}); !errors.Is(err, storage.ErrNotFound) {
+		t.Fatalf("another credential got a link: %v", err)
+	}
+	if _, err := service.IssueForAgent(ctx, fixture.agent, Request{ContentID: contentID}); !errors.Is(err, storage.ErrInvalid) {
+		t.Fatalf("a link without a revision: %v", err)
 	}
 }
