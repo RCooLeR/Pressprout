@@ -19,8 +19,8 @@ import (
 
 	"github.com/RCooLeR/kit/imagevariant"
 	"github.com/google/uuid"
-	"pressprout/internal/content"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func variantHTTPSource(t *testing.T) (string, storage.FeaturedRendition) {

@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // MaxNavigationLocations bounds one assignment request and one locale's

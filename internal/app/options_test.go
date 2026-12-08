@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestOptionPageInput(t *testing.T) {

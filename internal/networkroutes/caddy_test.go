@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 var existing = storage.NetworkSite{

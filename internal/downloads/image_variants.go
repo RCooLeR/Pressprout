@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/RCooLeR/kit/imagevariant"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const (

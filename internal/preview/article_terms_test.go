@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"testing"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 func TestPreviewTermLinksOpenThePublicArchive(t *testing.T) {

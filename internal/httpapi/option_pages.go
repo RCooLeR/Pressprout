@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func canManageFieldGroups(w http.ResponseWriter, p access.Principal) bool {

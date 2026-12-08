@@ -4,8 +4,8 @@ import (
 	"errors"
 	"net/http"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // siteRedirects lists every exact article redirect on this host for the

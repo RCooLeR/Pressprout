@@ -13,10 +13,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/analytics"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/analytics"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // TestAnalyticsHTTPContract covers the desk's Analytics endpoints end to end:

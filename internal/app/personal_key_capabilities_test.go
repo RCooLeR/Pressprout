@@ -3,8 +3,8 @@ package app
 import (
 	"slices"
 
-	"pressprout/internal/machineops"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // keyCapabilities names the capabilities a personal key needs to run

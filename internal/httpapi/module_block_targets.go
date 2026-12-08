@@ -6,8 +6,8 @@ import (
 	"net/url"
 
 	"github.com/google/uuid"
-	"pressprout/internal/access"
-	"pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/modules"
 )
 
 func (a *API) moduleBlockTargets(w http.ResponseWriter, r *http.Request, p access.Principal) {

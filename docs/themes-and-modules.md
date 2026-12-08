@@ -589,7 +589,7 @@ The compiled registry binds one release per registered module ID. It validates e
 
 Names such as `library.reading-time` belong to the registered `library` namespace. Reserve `core` and enforce each package owner's namespace. Labels can change without changing durable identity. Ownership transfer and published-name changes require an explicit migration, not a new display label. Admin bundles, permissions, routes, translation keys, jobs and event consumers all have namespaced identities.
 
-A trusted Go module imports `pressprout/pkg/extension`. The site executable imports `pressprout/pkg/host` and passes each registration function to `host.Run`. The author-facing package provides the manifest and hook specs, `Builder` and `Handlers` for registration, and the `Action`, `Consumer` and `BlockRenderer` handler types with their prepared inputs and outputs. Use keyed struct literals so optional fields can be added without requiring edits to a module. The compiled host calls the module's explicit registration function before building its registry. A module embeds `module.json` and its migrations and binds one Go handler per declared ID. A renderer can support several versions of its block. The registry passes the selected version in `BlockInput.Version` and rejects a second package claiming the same block ID. [Go extension package](../pkg/extension) · [Resource Tools manifest](../internal/modules/resourcetools/module.json) · [Resource Tools registration](../internal/modules/resourcetools/register.go)
+A trusted Go module imports `github.com/RCooLeR/Pressprout/pkg/extension`. The site executable imports `github.com/RCooLeR/Pressprout/pkg/host` and passes each registration function to `host.Run`. The author-facing package provides the manifest and hook specs, `Builder` and `Handlers` for registration, and the `Action`, `Consumer` and `BlockRenderer` handler types with their prepared inputs and outputs. Use keyed struct literals so optional fields can be added without requiring edits to a module. The compiled host calls the module's explicit registration function before building its registry. A module embeds `module.json` and its migrations and binds one Go handler per declared ID. A renderer can support several versions of its block. The registry passes the selected version in `BlockInput.Version` and rejects a second package claiming the same block ID. [Go extension package](../pkg/extension) · [Resource Tools manifest](../internal/modules/resourcetools/module.json) · [Resource Tools registration](../internal/modules/resourcetools/register.go)
 
 ```go
 //go:embed module.json migrations
@@ -612,7 +612,7 @@ A site can keep its Go modules and executable in its own repository. For a local
 
 ```sh
 go mod init example.org/library-site
-go mod edit -require=pressprout@v0.0.0 -replace=pressprout=../Pressprout
+go mod edit -require=github.com/RCooLeR/Pressprout@v0.0.0 -replace=github.com/RCooLeR/Pressprout=../Pressprout
 ```
 
 Create `module.json` in `library-site`. This example registers an action, run by accounts with the site-wide `settings` capability, that counts the Unicode code points in a published article's prepared text.
@@ -644,8 +644,8 @@ import (
     "syscall"
     "unicode/utf8"
 
-    "pressprout/pkg/extension"
-    "pressprout/pkg/host"
+    "github.com/RCooLeR/Pressprout/pkg/extension"
+    "github.com/RCooLeR/Pressprout/pkg/host"
 )
 
 //go:embed module.json

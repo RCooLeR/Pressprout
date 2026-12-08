@@ -17,8 +17,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/modules"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // strictHTTP11 sends one request over a fresh connection and checks the

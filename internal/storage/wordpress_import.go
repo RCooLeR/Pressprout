@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // ErrImportEdited signals that a previous import's target has changed locally.

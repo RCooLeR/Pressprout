@@ -19,7 +19,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/access"
 )
 
 // totpAt computes an authenticator code the way an authenticator app does (RFC 6238, SHA-1, 30 s, 6 digits).

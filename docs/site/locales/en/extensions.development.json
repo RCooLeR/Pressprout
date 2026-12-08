@@ -39,7 +39,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "The executable imports pressprout/pkg/host; its module imports pressprout/pkg/extension. Internal packages are implementation details. Pass registration functions explicitly to the host, rather than creating registration side effects when a package is imported. Trusted Go code runs with the host process privileges."
+                    "text": "The executable imports github.com/RCooLeR/Pressprout/pkg/host; its module imports github.com/RCooLeR/Pressprout/pkg/extension. Internal packages are implementation details. Pass registration functions explicitly to the host, rather than creating registration side effects when a package is imported. Trusted Go code runs with the host process privileges."
                   }
                 ]
               }

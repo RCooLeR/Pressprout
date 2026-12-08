@@ -14,7 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/mail/templates"
+	"github.com/RCooLeR/Pressprout/internal/mail/templates"
 )
 
 // Notifications are queued in the same transaction as the change they

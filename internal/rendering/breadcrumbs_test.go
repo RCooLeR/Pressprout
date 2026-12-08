@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/seo"
 )
 
 func TestBreadcrumbsBuiltInAndPreview(t *testing.T) {

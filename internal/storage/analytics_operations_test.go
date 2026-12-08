@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 func analyticsOperationSession(t *testing.T, s *Store, site uuid.UUID, name string, grant UserGrant, bootstrap bool) EditorialAuthority {

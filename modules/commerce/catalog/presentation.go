@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"strconv"
 
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 // ProductBlock is a native publication reference to a stable product identity.

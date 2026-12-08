@@ -5,7 +5,7 @@ import (
 	"math"
 	"strings"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func mariaLanguageScope(scope Scope, locales []string, prefix string) (string, []any) {

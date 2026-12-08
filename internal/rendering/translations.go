@@ -6,7 +6,7 @@ import (
 	"io/fs"
 	"text/template/parse"
 
-	"pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
 )
 
 // The built-in pages' catalogs, one per BCP 47 tag; adding a language means adding its file.

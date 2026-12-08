@@ -9,9 +9,9 @@ import (
 	"github.com/RCooLeR/kit/webauth"
 	"github.com/google/uuid"
 
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/machineops"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type personalKeyRequestContext struct{}

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"syscall"
 
-	"pressprout/internal/downloads"
-	"pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/importer"
 )
 
 // openWordPressUpload resolves a slash-separated WordPress path against the

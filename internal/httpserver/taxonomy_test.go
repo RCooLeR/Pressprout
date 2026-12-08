@@ -13,7 +13,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/net/html"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type taxonomyFixture func(context.Context, storage.ArchiveQuery, string, string) (storage.TaxonomyTerm, []storage.PublishedItem, error)

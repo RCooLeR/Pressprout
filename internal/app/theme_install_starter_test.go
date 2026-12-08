@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 func TestThemeInstallStarterCommand(t *testing.T) {

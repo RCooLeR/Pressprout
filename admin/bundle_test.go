@@ -10,8 +10,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"pressprout/modules/commerce/catalog"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/modules/commerce/catalog"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func bundleFixture(t *testing.T) (fstest.MapFS, BundleManifest, *extension.Registry) {

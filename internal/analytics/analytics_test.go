@@ -13,8 +13,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const browserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36"

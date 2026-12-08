@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // A site section gives a page tree subtree its own theme layout family, design

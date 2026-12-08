@@ -3,7 +3,7 @@ package roleservice
 import (
 	"context"
 	"encoding/json"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"strconv"
 )
 

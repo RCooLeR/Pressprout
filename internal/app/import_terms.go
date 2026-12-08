@@ -8,7 +8,7 @@ import (
 	"os"
 
 	"github.com/urfave/cli/v3"
-	"pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/importer"
 )
 
 // term-map prepares the vocabulary separately from article publication. A

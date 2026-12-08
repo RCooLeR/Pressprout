@@ -7,8 +7,8 @@ import (
 	"encoding/json"
 	"strconv"
 
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const BodyLimit = 1024

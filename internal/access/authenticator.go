@@ -16,7 +16,7 @@ import (
 	"github.com/RCooLeR/kit/webauth"
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 var (
@@ -51,14 +51,14 @@ func ParseAuthenticatorKey(text string) (*AuthenticatorKey, error) {
 	}
 	key := &AuthenticatorKey{aead: a}
 	mac := hmac.New(sha256.New, raw)
-	mac.Write([]byte("pressprout/recovery-codes/v1"))
+	mac.Write([]byte("github.com/RCooLeR/Pressprout/recovery-codes/v1"))
 	copy(key.codesKey[:], mac.Sum(nil))
 	return key, nil
 }
 
 // Bind ciphertext to both identities so a copied factor cannot authenticate a different account.
 func authenticatorBinding(site, user uuid.UUID) []byte {
-	return append(append([]byte("pressprout/totp/v1:"), site[:]...), user[:]...)
+	return append(append([]byte("github.com/RCooLeR/Pressprout/totp/v1:"), site[:]...), user[:]...)
 }
 
 // AuthenticatorStatus reports this member's enrollment and whether the server has its installation key.

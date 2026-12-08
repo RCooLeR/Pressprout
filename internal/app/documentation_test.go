@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/docbundle"
+	"github.com/RCooLeR/Pressprout/internal/docbundle"
 )
 
 func documentationFixture(t *testing.T, complete bool) string {

@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // SelectedMediaReplacement identifies the precise usage seen in the report.

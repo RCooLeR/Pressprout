@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 func (a *API) themeReleases(w http.ResponseWriter, r *http.Request, p access.Principal) {

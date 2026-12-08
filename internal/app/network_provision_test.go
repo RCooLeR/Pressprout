@@ -19,10 +19,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pressprout/internal/access"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/modules"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestNetworkProvisionCLIContract(t *testing.T) {

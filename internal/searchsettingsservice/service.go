@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/semantic"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/semantic"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const BodyLimit = 1024

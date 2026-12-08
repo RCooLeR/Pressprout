@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/downloads"
-	"pressprout/internal/password"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/password"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // prepareSecondaryEpochBackup puts a separate site's live data into the actual

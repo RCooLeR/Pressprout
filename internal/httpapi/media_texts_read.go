@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/access"
-	"pressprout/internal/mediaservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/mediaservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func mediaTextsReadTarget(w http.ResponseWriter, r *http.Request, strict bool) (uuid.UUID, string, bool) {

@@ -35,7 +35,7 @@ func TestExternalConsumer(t *testing.T) {
 			}
 			for _, item := range file.Imports {
 				path, err := strconv.Unquote(item.Path.Value)
-				if err != nil || strings.HasPrefix(path, "pressprout/internal/") {
+				if err != nil || strings.HasPrefix(path, "github.com/RCooLeR/Pressprout/internal/") {
 					t.Fatalf("invalid or private import %s", item.Path.Value)
 				}
 			}
@@ -56,7 +56,7 @@ func TestExternalConsumer(t *testing.T) {
 		return output
 	}
 	run("go", "mod", "init", "example.org/site")
-	run("go", "mod", "edit", "-require=pressprout@v0.0.0", "-replace=pressprout="+root)
+	run("go", "mod", "edit", "-require=github.com/RCooLeR/Pressprout@v0.0.0", "-replace=github.com/RCooLeR/Pressprout="+root)
 	run("go", "test", "-work", "-mod=mod", "./...")
 	binary := filepath.Join(dir, "site")
 	if runtime.GOOS == "windows" {

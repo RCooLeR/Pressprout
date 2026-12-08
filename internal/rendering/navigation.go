@@ -8,7 +8,7 @@ import (
 	"maps"
 	"slices"
 
-	article "pressprout/internal/content"
+	article "github.com/RCooLeR/Pressprout/internal/content"
 )
 
 const (

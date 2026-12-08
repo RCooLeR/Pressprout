@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/seowriteservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/seowriteservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) sessionSEOWrite(w http.ResponseWriter, r *http.Request, p access.Principal, op string) {

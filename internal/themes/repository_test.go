@@ -11,9 +11,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/content"
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 func TestManifestRejectsAmbiguousRelease(t *testing.T) {

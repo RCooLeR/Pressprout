@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/seo"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type atomLink struct {

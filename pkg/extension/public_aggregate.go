@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"golang.org/x/text/language"
-	"pressprout/pkg/extension/publicview"
+	"github.com/RCooLeR/Pressprout/pkg/extension/publicview"
 )
 
 const (

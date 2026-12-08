@@ -15,9 +15,9 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/net/html"
 
-	"pressprout/internal/content"
-	"pressprout/internal/importer"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Follow an existing WXR checkpoint through conversion, an unsupported edit,

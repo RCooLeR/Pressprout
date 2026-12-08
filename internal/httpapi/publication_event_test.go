@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
 func TestPublicationReceiptIsIndependentOfRequestSampling(t *testing.T) {

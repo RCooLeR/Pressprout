@@ -7,8 +7,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"pressprout/internal/backup"
-	"pressprout/internal/backupjob"
+	"github.com/RCooLeR/Pressprout/internal/backup"
+	"github.com/RCooLeR/Pressprout/internal/backupjob"
 )
 
 func (s *Server) registerBackupTools(server *mcp.Server, c caller) {

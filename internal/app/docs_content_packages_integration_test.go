@@ -11,10 +11,10 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/access"
-	"pressprout/internal/docbundle"
-	"pressprout/internal/docpackages"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/docbundle"
+	"github.com/RCooLeR/Pressprout/internal/docpackages"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // TestDocsContentPackagesNative exercises actual schema and package commands on

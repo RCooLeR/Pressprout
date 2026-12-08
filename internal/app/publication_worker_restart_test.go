@@ -18,8 +18,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/modules/resourcetools"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type publicationWorkerRestart struct {

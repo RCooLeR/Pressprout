@@ -13,8 +13,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
-	"pressprout/internal/downloads"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func privateFilesDirFlag() *cli.StringFlag {

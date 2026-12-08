@@ -9,7 +9,7 @@ import (
 	"github.com/RCooLeR/kit/webauth"
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Account holders change how they sign in from the desk. Every change rechecks

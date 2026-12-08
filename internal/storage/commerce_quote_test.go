@@ -14,9 +14,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/modules/resourcetools"
-	"pressprout/modules/commerce/catalog"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
+	"github.com/RCooLeR/Pressprout/modules/commerce/catalog"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 var quoteProductID = uuid.MustParse("10000000-0000-4000-8000-000000000101")

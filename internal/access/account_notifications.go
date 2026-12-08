@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // SaveNotifications stores the holder's notification choices. A new

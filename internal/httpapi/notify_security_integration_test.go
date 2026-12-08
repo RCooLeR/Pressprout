@@ -14,9 +14,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/mail/templates"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/mail/templates"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type recordedEvent struct{ kind, address, scope string }

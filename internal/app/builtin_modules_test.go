@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // turnOnModules turns built-in modules on for a test installation.

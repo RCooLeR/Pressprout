@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"pressprout/internal/formservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/formservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"time"
 )
 

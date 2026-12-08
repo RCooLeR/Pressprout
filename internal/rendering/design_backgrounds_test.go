@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	article "pressprout/internal/content"
+	article "github.com/RCooLeR/Pressprout/internal/content"
 )
 
 var backgroundScale = &DesignScale{

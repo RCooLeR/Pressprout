@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strconv"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func dynamicACFChoices(source ACFField) bool {

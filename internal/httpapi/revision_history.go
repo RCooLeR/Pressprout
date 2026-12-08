@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strconv"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func revisionNumber(value string) (int64, bool) {

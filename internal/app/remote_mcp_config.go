@@ -10,7 +10,7 @@ import (
 
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/urfave/cli/v3"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type remoteMCPFile struct {

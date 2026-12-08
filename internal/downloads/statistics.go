@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // StatisticsWindow uses the same half-open UTC interval for the desk and CLI.

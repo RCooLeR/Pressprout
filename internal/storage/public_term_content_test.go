@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/password"
+	"github.com/RCooLeR/Pressprout/internal/password"
 )
 
 func TestPublicTermContentFilterContract(t *testing.T) {

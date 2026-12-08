@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"pressprout/internal/contentservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/contentservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func taxonomyInspectionFields(operation string) (map[string]any, []string) {

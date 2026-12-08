@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/contentservice"
+	"github.com/RCooLeR/Pressprout/internal/contentservice"
 )
 
 func TestContentCollectionToolArguments(t *testing.T) {

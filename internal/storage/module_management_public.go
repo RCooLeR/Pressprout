@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 type managementPublicDependency struct {

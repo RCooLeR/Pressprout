@@ -18,7 +18,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestMailRoutingCLIContract(t *testing.T) {

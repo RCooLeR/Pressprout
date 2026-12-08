@@ -18,10 +18,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/access"
-	"pressprout/internal/i18n"
-	"pressprout/internal/seo"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const articleReaderLifetime = 24 * time.Hour

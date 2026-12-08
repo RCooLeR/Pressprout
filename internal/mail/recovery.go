@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // RecoveryAction marks password reset intents whose bodies are encrypted.

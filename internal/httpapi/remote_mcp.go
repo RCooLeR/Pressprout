@@ -13,9 +13,9 @@ import (
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/remotemcp"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/remotemcp"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) registerRemoteMCP() {
@@ -75,7 +75,7 @@ func (a *API) remoteMCPPending(w http.ResponseWriter, r *http.Request, principal
 }
 func remoteMCPReviewContext(session [32]byte, pending uuid.UUID) string {
 	mac := hmac.New(sha256.New, session[:])
-	mac.Write([]byte("pressprout/remote-mcp/review/v1\x00"))
+	mac.Write([]byte("github.com/RCooLeR/Pressprout/remote-mcp/review/v1\x00"))
 	mac.Write(pending[:])
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 }

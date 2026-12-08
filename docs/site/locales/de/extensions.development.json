@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Ein Modul ergänzt vertrauenswürdigen Code im ausführbaren Programm, das der Website gehört. Prüfen Sie zuerst, ob ein üblicher Inhaltstyp die benötigten Felder, Übersetzungen und Veröffentlichungsabläufe bereits abdeckt. Eine Dokumentationsbibliothek kann normale Inhalte und bei Bedarf ein Importwerkzeug verwenden. Öffentliche Einstiegspunkte sind pressprout/pkg/host und pressprout/pkg/extension; internal/ enthält Implementierungsdetails. Nativer Go-Code läuft mit den Rechten des Host-Prozesses. Die Erklärung zusätzlicher Fähigkeiten schränkt diese Rechte nicht ein."
+                    "text": "Ein Modul ergänzt vertrauenswürdigen Code im ausführbaren Programm, das der Website gehört. Prüfen Sie zuerst, ob ein üblicher Inhaltstyp die benötigten Felder, Übersetzungen und Veröffentlichungsabläufe bereits abdeckt. Eine Dokumentationsbibliothek kann normale Inhalte und bei Bedarf ein Importwerkzeug verwenden. Öffentliche Einstiegspunkte sind github.com/RCooLeR/Pressprout/pkg/host und github.com/RCooLeR/Pressprout/pkg/extension; internal/ enthält Implementierungsdetails. Nativer Go-Code läuft mit den Rechten des Host-Prozesses. Die Erklärung zusätzlicher Fähigkeiten schränkt diese Rechte nicht ein."
                   }
                 ]
               }

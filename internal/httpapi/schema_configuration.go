@@ -3,9 +3,9 @@ package httpapi
 import (
 	"context"
 	"net/http"
-	"pressprout/internal/access"
-	"pressprout/internal/schemaservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/schemaservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"time"
 )
 

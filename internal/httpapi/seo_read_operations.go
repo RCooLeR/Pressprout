@@ -8,9 +8,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/seoreadservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/seoreadservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) sessionSEORead(w http.ResponseWriter, r *http.Request, p access.Principal, op string) {

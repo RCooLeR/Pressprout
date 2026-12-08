@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (out *ACFCompilation) compileEditorMetadata(groups []ACFGroup, renderedTabs map[string]bool) {

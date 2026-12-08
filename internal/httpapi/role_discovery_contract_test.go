@@ -17,10 +17,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pressprout/internal/access"
-	"pressprout/internal/remotemcp"
-	"pressprout/internal/roleservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/remotemcp"
+	"github.com/RCooLeR/Pressprout/internal/roleservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {

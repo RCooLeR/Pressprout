@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // exportAccount uses the session cookie as the sole subject selector. The

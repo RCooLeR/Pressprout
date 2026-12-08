@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/reviewservice"
+	"github.com/RCooLeR/Pressprout/internal/reviewservice"
 )
 
 func TestEditorialReviewToolArguments(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"testing"
 
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 // The storage scale fixture provides one localized identity per synthetic

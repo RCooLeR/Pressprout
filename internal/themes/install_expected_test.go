@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 const installExpectedManifest = `{"id":"studio.reviewed","version":"1.0.0","theme_api":"^1.0.0","entrypoints":["single"],"assets":{"site":"assets/site.css"},"tokens":{"accent":{"type":"color","label":"Accent","value":"#123456"}}}`

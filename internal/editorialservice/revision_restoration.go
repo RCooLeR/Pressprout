@@ -7,7 +7,7 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (s Service) RestoreRevision(ctx context.Context, a storage.OperationAuthority, prepared storage.RevisionRestorationResult, id uuid.UUID, revision, expected int64) (storage.RevisionRestorationResult, error) {

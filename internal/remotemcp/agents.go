@@ -26,11 +26,11 @@ import (
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/downloads"
-	"pressprout/internal/editorialservice"
-	"pressprout/internal/machineops"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/editorialservice"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // caller is the credential behind one MCP request: an agent connection's

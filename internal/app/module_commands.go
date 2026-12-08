@@ -9,9 +9,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
-	"pressprout/internal/modules"
-	"pressprout/internal/storage"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func moduleCommand(output io.Writer) *cli.Command {

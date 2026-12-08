@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // SearchLanguages ranks configured reader languages with one inference. Partial

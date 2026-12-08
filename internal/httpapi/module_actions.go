@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"net/url"
 
-	"pressprout/internal/access"
-	"pressprout/internal/modules"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) moduleOperator(w http.ResponseWriter, r *http.Request, principal access.Principal) (string, bool) {

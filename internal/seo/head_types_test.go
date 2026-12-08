@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func headGraph(t *testing.T, fragment string) graph {

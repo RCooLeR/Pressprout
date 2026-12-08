@@ -5,9 +5,9 @@ import (
 	"github.com/google/uuid"
 	"net/http/httptest"
 	"net/url"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/httpserver"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"testing"
 )
 

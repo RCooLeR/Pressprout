@@ -14,10 +14,10 @@ import (
 	consentapi "github.com/RCooLeR/consent/httpapi"
 	"github.com/google/uuid"
 
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/rendering"
-	"pressprout/internal/seo"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const consentPrefix = "/_pressprout/consent/"

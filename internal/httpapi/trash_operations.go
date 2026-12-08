@@ -8,9 +8,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/diagnostics"
-	"pressprout/internal/editorialservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/editorialservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) authorityLifecycle(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority, id uuid.UUID, op string) {

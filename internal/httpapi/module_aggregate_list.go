@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"strconv"
 
-	"pressprout/internal/access"
-	"pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/modules"
 )
 
 func (a *API) moduleAggregateList(w http.ResponseWriter, r *http.Request, p access.Principal) {

@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
-	"pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
 // Both the retained and current schema must allow this field and its

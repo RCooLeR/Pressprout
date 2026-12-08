@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/editorialservice"
-	"pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/editorialservice"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
 )
 
 func TestTranslationCreationToolArguments(t *testing.T) {

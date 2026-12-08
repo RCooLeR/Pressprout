@@ -13,14 +13,14 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/content"
-	"pressprout/internal/diagnostics"
-	"pressprout/internal/downloads"
-	"pressprout/internal/httpserver"
-	"pressprout/internal/modules/resourcetools"
-	"pressprout/internal/storage"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func TestPublicAggregateViewsHTTPContract(t *testing.T) {

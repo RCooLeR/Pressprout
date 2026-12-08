@@ -22,8 +22,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/mail/templates"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/mail/templates"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func oneLine(value string, limit int) bool {

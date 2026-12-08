@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // The disposable harness runs this after verifying a restore. Repeating the

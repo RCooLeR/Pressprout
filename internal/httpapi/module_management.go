@@ -10,10 +10,10 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"pressprout/internal/access"
-	"pressprout/internal/modules"
-	"pressprout/internal/storage"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func (a *API) registerModuleManagement() {

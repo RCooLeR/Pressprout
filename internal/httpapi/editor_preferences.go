@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // editorPreferences reads or replaces the signed-in user's own edit screen layout and editor

@@ -13,8 +13,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/blockrender"
-	"pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/blockrender"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
 const exampleBlock = "library.summary"

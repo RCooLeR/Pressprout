@@ -1,9 +1,9 @@
-module pressprout
+module github.com/RCooLeR/Pressprout
 
 go 1.27.4
 
 require (
-	github.com/RCooLeR/AegrailGate v0.0.0-20261208130515-696d13c27c8c
+	github.com/RCooLeR/AegrailGate v0.0.0-20261208173827-3820b07fc059
 	github.com/RCooLeR/consent v0.0.0-20261207183117-906338707596
 	github.com/RCooLeR/kit v0.0.0-20261205193016-e2b5f16c42d5
 	github.com/aws/aws-sdk-go-v2 v1.49.0

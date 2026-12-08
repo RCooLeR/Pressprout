@@ -21,8 +21,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/mail"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/mail"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // An operator invites a teammate, the invitation crosses a real loopback SMTP

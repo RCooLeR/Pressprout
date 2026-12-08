@@ -15,7 +15,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/text/language"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // Snapshot is immutable persisted content. Version is useful only on the result

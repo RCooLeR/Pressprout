@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // TestSEONoIndexTypesContract keeps the articles of a type marked noindex in

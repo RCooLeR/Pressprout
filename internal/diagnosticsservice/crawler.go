@@ -3,8 +3,8 @@ package diagnosticsservice
 
 import (
 	"net/url"
-	"pressprout/internal/httpserver"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // CrawlerReadinessConfig reports this process's public reading configuration.

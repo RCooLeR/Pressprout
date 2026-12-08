@@ -14,10 +14,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/builtinmodules"
-	article "pressprout/internal/content"
-	"pressprout/internal/i18n"
-	"pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	article "github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/seo"
 )
 
 // Leave room for HTML escaping a full 2 MiB body and the surrounding markup.

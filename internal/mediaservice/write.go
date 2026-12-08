@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"strconv"
 )
 

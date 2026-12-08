@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"pressprout/internal/builtinmodules"
-	article "pressprout/internal/content"
-	"pressprout/internal/i18n"
-	"pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	article "github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/seo"
 )
 
 const (

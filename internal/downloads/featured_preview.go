@@ -5,7 +5,7 @@ import (
 	"os"
 	"time"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // ServePrivateFeaturedRendition serves an approved JPEG after the caller has

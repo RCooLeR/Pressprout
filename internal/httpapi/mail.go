@@ -3,8 +3,8 @@ package httpapi
 import (
 	"net/http"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // mailLog exposes delivery outcomes to site operators. The underlying reads

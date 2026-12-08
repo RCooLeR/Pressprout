@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // SEOOverviewLimit bounds the drafts one overview reads. A larger scope

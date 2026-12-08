@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 const tokenParentManifest = `{"id":"studio.tokens","version":"1.0.0","theme_api":"^1.0.0","entrypoints":["single"],

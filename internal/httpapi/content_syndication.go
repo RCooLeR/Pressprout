@@ -3,8 +3,8 @@ package httpapi
 import (
 	"net/http"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) syndicationIdentity(w http.ResponseWriter, r *http.Request, principal access.Principal) {

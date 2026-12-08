@@ -17,8 +17,8 @@ import (
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"pressprout/internal/modules"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // TestRemoteMCPNativeProtocolContract uses a real host and native-format

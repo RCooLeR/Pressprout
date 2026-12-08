@@ -2,7 +2,7 @@ package roleservice
 
 import (
 	"errors"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"testing"
 )
 

@@ -8,9 +8,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"pressprout/internal/searchsettingsservice"
-	"pressprout/internal/semantic"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/searchsettingsservice"
+	"github.com/RCooLeR/Pressprout/internal/semantic"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type searchSettingsInput struct {

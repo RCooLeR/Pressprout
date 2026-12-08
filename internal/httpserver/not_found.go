@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
 // Reserved endpoints can fall through when their handler is disabled.

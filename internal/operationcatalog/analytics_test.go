@@ -1,7 +1,7 @@
 package operationcatalog_test
 
 import (
-	"pressprout/internal/operationcatalog"
+	"github.com/RCooLeR/Pressprout/internal/operationcatalog"
 	"testing"
 )
 

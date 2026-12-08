@@ -6,9 +6,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/formservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/formservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const formSubmissionsPath = "/api/v1/form-submissions"

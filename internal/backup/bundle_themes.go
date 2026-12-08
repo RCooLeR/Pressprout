@@ -9,8 +9,8 @@ import (
 	"regexp"
 	"strings"
 
-	"pressprout/internal/rendering"
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 const (

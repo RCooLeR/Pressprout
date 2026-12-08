@@ -9,8 +9,8 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"pressprout/internal/themes"
-	bundledthemes "pressprout/themes"
+	"github.com/RCooLeR/Pressprout/internal/themes"
+	bundledthemes "github.com/RCooLeR/Pressprout/themes"
 )
 
 func scaffoldThemeCommand(output io.Writer) *cli.Command {

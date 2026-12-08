@@ -4,10 +4,10 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"pressprout/internal/mediaservice"
+	"github.com/RCooLeR/Pressprout/internal/mediaservice"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // mediaLibraryQuery reads the library filters of GET /media/files:

@@ -11,9 +11,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/modules/resourcetools"
-	"pressprout/internal/storage"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 type fixtureActions struct {

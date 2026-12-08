@@ -13,7 +13,7 @@ import (
 
 	nethtml "golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
-	article "pressprout/internal/content"
+	article "github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // renderField is available to both public and pinned preview templates. The

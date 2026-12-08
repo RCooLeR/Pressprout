@@ -6,7 +6,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type Service struct{ Store *storage.Store }

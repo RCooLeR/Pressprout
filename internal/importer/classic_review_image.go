@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/net/html"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 type classicImageAttrs struct {

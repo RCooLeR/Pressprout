@@ -10,7 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/google/uuid"
-	"pressprout/internal/apiversion"
+	"github.com/RCooLeR/Pressprout/internal/apiversion"
 )
 
 func TestRegistryDependencyTiersAndVersions(t *testing.T) {

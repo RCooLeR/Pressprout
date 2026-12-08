@@ -13,10 +13,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/httpserver"
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 const backupNewsPublicationName = "Recovery News & Journal"

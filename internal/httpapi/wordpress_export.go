@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/exporter"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/exporter"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const wordpressExportRoute = "GET /api/v1/export/wordpress"

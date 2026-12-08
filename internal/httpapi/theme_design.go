@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"net/url"
 
-	"pressprout/internal/access"
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 type visualDesignResponse struct {

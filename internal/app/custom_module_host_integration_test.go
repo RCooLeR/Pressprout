@@ -15,9 +15,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/app"
-	"pressprout/pkg/extension"
-	"pressprout/pkg/host"
+	"github.com/RCooLeR/Pressprout/internal/app"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/host"
 )
 
 type serverNotice chan string

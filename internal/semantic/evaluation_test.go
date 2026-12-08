@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestReadSearchJudgments(t *testing.T) {

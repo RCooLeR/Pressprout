@@ -224,7 +224,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "go mod edit -require=pressprout@v0.0.0 \"-replace=pressprout=$CORE\"",
+                    "text": "go mod edit -require=github.com/RCooLeR/Pressprout@v0.0.0 \"-replace=github.com/RCooLeR/Pressprout=$CORE\"",
                     "marks": [
                       {
                         "type": "code"
@@ -366,7 +366,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "pressprout/pkg/extension",
+                    "text": "github.com/RCooLeR/Pressprout/pkg/extension",
                     "marks": [
                       {
                         "type": "code"

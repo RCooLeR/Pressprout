@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/content"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestSettingsOutputBoundCoversNativeLimits(t *testing.T) {

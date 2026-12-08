@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"time"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Small feeds stay in memory. Large full-text feeds go to a private temporary

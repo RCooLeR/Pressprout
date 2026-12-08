@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/password"
+	"github.com/RCooLeR/Pressprout/internal/password"
 )
 
 func TestPublicHeadlessNavigationFiltering(t *testing.T) {

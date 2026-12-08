@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 func agentContractSession(t *testing.T, s *Store, name string, grant UserGrant, bootstrap bool) EditorialAuthority {

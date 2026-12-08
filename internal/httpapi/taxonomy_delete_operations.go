@@ -4,8 +4,8 @@ import (
 	"errors"
 	"github.com/google/uuid"
 	"net/http"
-	"pressprout/internal/contentservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/contentservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) authorityDeleteTaxonomy(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority) {

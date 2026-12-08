@@ -1,6 +1,6 @@
 package rendering
 
-import article "pressprout/internal/content"
+import article "github.com/RCooLeR/Pressprout/internal/content"
 
 // Featured candidates are computed from the same approved placement metadata
 // already supplied to the template. Private preview URLs remain unchanged.

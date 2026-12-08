@@ -32,20 +32,20 @@ test("packed commerce desk runs in an independent embedded Go host", { timeout: 
   await mkdir(join(dir, "cmd/manifest"), { recursive: true });
   await writeFile(
     join(dir, "go.mod"),
-    "module independent-commerce-desk.example\n\ngo 1.27.4\n\nrequire pressprout v0.0.0\n\nreplace pressprout => /src\n",
+    "module independent-commerce-desk.example\n\ngo 1.27.4\n\nrequire github.com/RCooLeR/Pressprout v0.0.0\n\nreplace github.com/RCooLeR/Pressprout => /src\n",
   );
   await writeFile(join(dir, "go.sum"), await readFile(join(repository, "go.sum")));
   await writeFile(
     join(dir, "cmd/manifest/main.go"),
     `package main
-import("encoding/json";"os";"pressprout/pkg/host";"pressprout/modules/commerce/catalog")
+import("encoding/json";"os";"github.com/RCooLeR/Pressprout/pkg/host";"github.com/RCooLeR/Pressprout/modules/commerce/catalog")
 func main(){manifest,err:=host.DescribeAdminModules(catalog.Register);if err!=nil{panic(err)};if err=json.NewEncoder(os.Stdout).Encode(manifest);err!=nil{panic(err)}}
 `,
   );
   await writeFile(
     join(dir, "main.go"),
     `package main
-import("context";"embed";"io/fs";"os";"pressprout/pkg/host";"pressprout/pkg/extension";"pressprout/modules/commerce/catalog")
+import("context";"embed";"io/fs";"os";"github.com/RCooLeR/Pressprout/pkg/host";"github.com/RCooLeR/Pressprout/pkg/extension";"github.com/RCooLeR/Pressprout/modules/commerce/catalog")
 //go:embed web
 var files embed.FS
 func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=host.LoadAdminBundle(assets);if err!=nil{panic(err)};if err=host.RunWithOptions(context.Background(),os.Args,os.Stdout,host.Options{Modules:[]func(*extension.Builder)error{catalog.Register},Admin:bundle});err!=nil{panic(err)}}

@@ -12,9 +12,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/access"
-	"pressprout/internal/importer"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestWordPressClassicReviewContract(t *testing.T) {

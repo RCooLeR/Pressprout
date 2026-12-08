@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
 )
 
 func (a *API) authenticatorStatus(w http.ResponseWriter, r *http.Request, p access.Principal) {

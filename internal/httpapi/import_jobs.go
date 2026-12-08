@@ -14,10 +14,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/importer"
-	"pressprout/internal/importjob"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/importjob"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const importJobsRoute = "POST /api/v1/import/jobs"

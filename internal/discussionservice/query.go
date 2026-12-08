@@ -6,7 +6,7 @@ import (
 	"encoding/base64"
 	"github.com/google/uuid"
 	"net/url"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"strconv"
 	"strings"
 	"time"

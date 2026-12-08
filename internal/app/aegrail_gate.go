@@ -8,7 +8,7 @@ import (
 
 	gate "github.com/RCooLeR/AegrailGate"
 
-	"pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
 )
 
 // siteGate is the part of Aegrail Gate a site handler uses.

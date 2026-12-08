@@ -8,10 +8,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/httpapi"
-	"pressprout/internal/httpserver"
-	"pressprout/internal/ipaccess"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/httpapi"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/ipaccess"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // siteIPAccess loads the site's own IP allow and block lists from the store.

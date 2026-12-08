@@ -7,8 +7,8 @@ import (
 	"maps"
 	"slices"
 
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Article collections depend on other publications and their current media approvals.

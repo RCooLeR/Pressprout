@@ -15,9 +15,9 @@ import (
 	"unicode"
 
 	"github.com/urfave/cli/v3"
-	"pressprout/internal/storage"
-	"pressprout/internal/themes"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 type binaryVersion struct {
@@ -95,7 +95,7 @@ func versionFromBuildInfo(info *debug.BuildInfo) binaryVersion {
 				report.Modified = &modified
 			}
 		}
-		report.CoreModule = findModule(info, "pressprout")
+		report.CoreModule = findModule(info, "github.com/RCooLeR/Pressprout")
 		report.KitModule = findModule(info, "github.com/RCooLeR/kit")
 	}
 	return report

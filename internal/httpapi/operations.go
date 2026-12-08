@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"sync"
 
-	"pressprout/internal/operationcatalog"
+	"github.com/RCooLeR/Pressprout/internal/operationcatalog"
 )
 
 // OperationCatalog describes the complete configured-registration superset.

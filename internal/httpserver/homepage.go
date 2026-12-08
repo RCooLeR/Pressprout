@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/diagnostics"
-	"pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/seo"
 )
 
 type homepageReader interface {

@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
 )
 
 // ContentCollection is server-prepared collection scope, never request input.

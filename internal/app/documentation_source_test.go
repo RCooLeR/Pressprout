@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/docbundle"
+	"github.com/RCooLeR/Pressprout/internal/docbundle"
 )
 
 func documentationSourceFixture(t *testing.T) (string, string) {

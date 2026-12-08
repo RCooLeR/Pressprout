@@ -10,9 +10,9 @@ import (
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Agent connections, their settings and the approval inbox are desk-only:

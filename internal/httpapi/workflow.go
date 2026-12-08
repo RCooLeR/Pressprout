@@ -5,9 +5,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/preview"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/preview"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) issuePreview(w http.ResponseWriter, r *http.Request, p access.Principal) {

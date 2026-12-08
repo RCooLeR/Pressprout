@@ -10,8 +10,8 @@ import (
 
 	"github.com/RCooLeR/consent"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"pressprout/internal/consentservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/consentservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type consentInput struct {

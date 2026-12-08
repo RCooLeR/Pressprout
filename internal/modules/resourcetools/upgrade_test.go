@@ -13,8 +13,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func upgradeRegistries(t *testing.T, version string) (previous, current, collision *extension.Registry) {

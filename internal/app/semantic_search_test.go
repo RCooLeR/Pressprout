@@ -16,8 +16,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
-	"pressprout/internal/semantic"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/semantic"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Serving opens the optional index lazily. A syntactically valid offline

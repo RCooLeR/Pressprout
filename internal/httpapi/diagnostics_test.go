@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/access"
-	"pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
 func TestDiagnosticsReturnsRepeatedSQLToSiteOperator(t *testing.T) {

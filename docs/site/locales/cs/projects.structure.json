@@ -34,7 +34,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "pressprout/pkg/host",
+                    "text": "github.com/RCooLeR/Pressprout/pkg/host",
                     "marks": [
                       {
                         "type": "code"
@@ -182,7 +182,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Vlastní hostitel vytvořte jako samostatný modul Go: go mod init example.org/my-site. V kořeni držte go.mod a go.sum. Malý spustitelný soubor v cmd/site/ importuje pressprout/pkg/host a explicitně registruje důvěryhodné moduly. Výsledný binární soubor stále poskytuje běžné CLI, server i worker; jádro Pressprout upravovat nemusíte."
+                    "text": "Vlastní hostitel vytvořte jako samostatný modul Go: go mod init example.org/my-site. V kořeni držte go.mod a go.sum. Malý spustitelný soubor v cmd/site/ importuje github.com/RCooLeR/Pressprout/pkg/host a explicitně registruje důvěryhodné moduly. Výsledný binární soubor stále poskytuje běžné CLI, server i worker; jádro Pressprout upravovat nemusíte."
                   }
                 ]
               },
@@ -225,7 +225,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "pressprout/pkg/extension",
+                    "text": "github.com/RCooLeR/Pressprout/pkg/extension",
                     "marks": [
                       {
                         "type": "code"
@@ -269,7 +269,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Moduly webu importují veřejný balíček pressprout/pkg/extension, přibalují module.json a handlery registrují výslovně přes builder. Nezávislý web nemá importovat pressprout/internal. Go kód modulů běží s oprávněními procesu hostitele; deklarace capabilities nativní kód nesandboxuje."
+                    "text": "Moduly webu importují veřejný balíček github.com/RCooLeR/Pressprout/pkg/extension, přibalují module.json a handlery registrují výslovně přes builder. Nezávislý web nemá importovat pressprout/internal. Go kód modulů běží s oprávněními procesu hostitele; deklarace capabilities nativní kód nesandboxuje."
                   }
                 ]
               },
@@ -325,7 +325,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout",
+                    "text": "go mod edit -require=github.com/RCooLeR/Pressprout@v0.0.0 -replace=github.com/RCooLeR/Pressprout=/path/to/Pressprout",
                     "marks": [
                       {
                         "type": "code"
@@ -369,7 +369,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Pro lokální vývoj použijte go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout a nahraďte cestu skutečným checkoutem. v0.0.0 je pouze lokální zástupná verze; samotný modulový název pressprout neukazuje na veřejně dostupnou distribuci."
+                    "text": "Pro lokální vývoj použijte go mod edit -require=github.com/RCooLeR/Pressprout@v0.0.0 -replace=github.com/RCooLeR/Pressprout=/path/to/Pressprout a nahraďte cestu skutečným checkoutem. v0.0.0 je pouze lokální zástupná verze; samotný modulový název pressprout neukazuje na veřejně dostupnou distribuci."
                   }
                 ]
               },

@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/importer"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestWordPressRedirectCSVContract(t *testing.T) {

@@ -6,9 +6,9 @@ import (
 	"github.com/google/uuid"
 	"io"
 	"net/http"
-	"pressprout/internal/access"
-	"pressprout/internal/analyticsservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/analyticsservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"strconv"
 	"time"
 )

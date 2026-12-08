@@ -6,7 +6,7 @@ import (
 	"iter"
 
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // ExportAccount reports the authenticated account on this site. Subject

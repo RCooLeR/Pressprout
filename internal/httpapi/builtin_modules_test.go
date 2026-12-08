@@ -13,10 +13,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/machineops"
-	"pressprout/internal/operationcatalog"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/operationcatalog"
 )
 
 type moduleSwitches map[string]bool

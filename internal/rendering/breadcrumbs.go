@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"pressprout/internal/i18n"
-	"pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/seo"
 )
 
 const breadcrumbHelper = "renderBreadcrumbs"

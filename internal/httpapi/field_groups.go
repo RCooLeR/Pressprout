@@ -5,9 +5,9 @@ import (
 	"errors"
 	"net/http"
 
-	"pressprout/internal/access"
-	"pressprout/internal/schemaservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/schemaservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // A field group outside a content type lives in one location: an options page, the terms of

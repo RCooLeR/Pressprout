@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
 // PublishedArticle carries the public projection and its immutable article body.

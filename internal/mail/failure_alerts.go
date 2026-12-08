@@ -15,7 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // FailureAlerts delivers safe failure records to one site's fixed operator sink.

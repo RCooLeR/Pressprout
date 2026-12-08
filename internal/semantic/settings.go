@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // ProfileInfo is the operator-visible identity of a deployment-provisioned

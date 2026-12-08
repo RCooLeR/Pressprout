@@ -7,11 +7,11 @@ import (
 	"net/http"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/content"
-	"pressprout/internal/diagnostics"
-	"pressprout/internal/editorialai"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/editorialai"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const (

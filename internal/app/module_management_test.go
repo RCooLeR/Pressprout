@@ -14,10 +14,10 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/access"
-	"pressprout/internal/modules"
-	"pressprout/internal/storage"
-	"pressprout/modules/commerce/catalog"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/modules/commerce/catalog"
 )
 
 func TestModuleManagementCLIHTTPContract(t *testing.T) {

@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/RCooLeR/kit/webauth/oauthserver"
-	"pressprout/internal/machineops"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // keyOperations narrows a personal key's operations to reads and draft-only

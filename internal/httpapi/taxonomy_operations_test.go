@@ -14,10 +14,10 @@ import (
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/contentservice"
-	"pressprout/internal/remotemcp"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/contentservice"
+	"github.com/RCooLeR/Pressprout/internal/remotemcp"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestTaxonomyTermsHTTPMCPContract(t *testing.T) {

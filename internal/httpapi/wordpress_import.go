@@ -13,8 +13,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/importer"
 )
 
 const (

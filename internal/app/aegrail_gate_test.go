@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
 )
 
 type gatePeerProbe struct{ inspected []string }

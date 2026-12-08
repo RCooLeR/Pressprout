@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // The shared fixtures describe a host with English at / and Ukrainian and Polish below their codes.

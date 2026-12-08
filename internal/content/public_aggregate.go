@@ -2,7 +2,7 @@ package content
 
 import (
 	"github.com/google/uuid"
-	"pressprout/pkg/extension/publicview"
+	"github.com/RCooLeR/Pressprout/pkg/extension/publicview"
 )
 
 // PublicAggregatePresentation contains only a closed approved public view.

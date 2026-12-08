@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/backup"
-	"pressprout/internal/backupjob"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/backup"
+	"github.com/RCooLeR/Pressprout/internal/backupjob"
 )
 
 const (

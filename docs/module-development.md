@@ -2,8 +2,8 @@
 
 A Pressprout module adds trusted server behavior to a site-owned executable.
 Start with a small registered handler, then add persistence or a Desk view when
-the feature needs it. The public entry points are `pressprout/pkg/extension` and
-`pressprout/pkg/host`. Packages under `internal/` are implementation details.
+the feature needs it. The public entry points are `github.com/RCooLeR/Pressprout/pkg/extension` and
+`github.com/RCooLeR/Pressprout/pkg/host`. Packages under `internal/` are implementation details.
 
 Use a normal content type for editorial data that already fits articles,
 fields, translations and publication. A documentation library, for example,
@@ -70,7 +70,7 @@ func register(builder *extension.Builder) error {
 }
 ```
 
-This excerpt needs the `embed` and `pressprout/pkg/extension` imports. The
+This excerpt needs the `embed` and `github.com/RCooLeR/Pressprout/pkg/extension` imports. The
 [complete source](../examples/site/cmd/site/register.go) also contains the
 renderer: it checks cancellation, decodes the `text` attribute, rejects empty
 text, and returns `extension.BlockOutput{Text: text}`. The host escapes the

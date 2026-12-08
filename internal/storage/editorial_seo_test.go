@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 func TestEditorialSEODraftContract(t *testing.T) {

@@ -1,6 +1,6 @@
 package storage
 
-import "pressprout/internal/machineops"
+import "github.com/RCooLeR/Pressprout/internal/machineops"
 
 // keyCapabilities names the capabilities a personal key needs to run
 // operations: each operation's capability, with content for draft reading.

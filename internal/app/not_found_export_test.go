@@ -14,9 +14,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/httpapi"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/httpapi"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestNotFoundCSVExportContract(t *testing.T) {

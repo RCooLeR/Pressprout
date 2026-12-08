@@ -19,14 +19,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"pressprout/internal/backupjob"
-	"pressprout/internal/diagnosticsservice"
-	"pressprout/internal/editorialmcp"
-	"pressprout/internal/imagegen"
-	"pressprout/internal/rendering"
-	"pressprout/internal/semantic"
-	"pressprout/internal/storage"
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/backupjob"
+	"github.com/RCooLeR/Pressprout/internal/diagnosticsservice"
+	"github.com/RCooLeR/Pressprout/internal/editorialmcp"
+	"github.com/RCooLeR/Pressprout/internal/imagegen"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/semantic"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 type Server struct {

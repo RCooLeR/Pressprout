@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 func TestRichTextChanges(t *testing.T) {

@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"pressprout/internal/roleservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/roleservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func managedAccountFields(op string) (map[string]any, []string) {

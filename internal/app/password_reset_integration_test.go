@@ -21,8 +21,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/mail"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/mail"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Exercise operator enrollment, the signed-out desk API and a real loopback

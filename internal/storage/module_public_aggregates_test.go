@@ -10,9 +10,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/modules/resourcetools"
-	"pressprout/pkg/extension"
-	publicaggregate "pressprout/pkg/extension/testdata/public-aggregate"
+	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
+	publicaggregate "github.com/RCooLeR/Pressprout/pkg/extension/testdata/public-aggregate"
 )
 
 func TestPublicAggregateSourceQueryIsPublicOnly(t *testing.T) {

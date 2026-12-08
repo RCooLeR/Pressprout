@@ -10,8 +10,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
-	"pressprout/internal/ipaccess"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/ipaccess"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // securityCommand is the break-glass for an operator who blocked their own

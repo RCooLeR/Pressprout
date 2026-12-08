@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/blockrender"
+	"github.com/RCooLeR/Pressprout/internal/blockrender"
 )
 
 const (

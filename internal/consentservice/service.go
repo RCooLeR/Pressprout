@@ -7,8 +7,8 @@ import (
 	"encoding/json"
 
 	"github.com/RCooLeR/consent"
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const ResponseLimit = 8 << 20

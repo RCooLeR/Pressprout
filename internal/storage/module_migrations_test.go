@@ -6,8 +6,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"pressprout/internal/modules/resourcetools"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func TestCompiledSampleModuleMigrations(t *testing.T) {

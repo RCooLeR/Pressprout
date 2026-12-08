@@ -6,8 +6,8 @@ import (
 	"maps"
 	"strings"
 
-	article "pressprout/internal/content"
-	"pressprout/internal/rendering"
+	article "github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 // A theme declares the layout families and token sets a site section can

@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/access"
-	"pressprout/internal/contentservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/contentservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) nativeTaxonomyInspection(w http.ResponseWriter, r *http.Request, principal access.Principal, operation string, id uuid.UUID) {

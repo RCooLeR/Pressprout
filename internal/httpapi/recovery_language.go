@@ -1,8 +1,8 @@
 package httpapi
 
 import (
-	"pressprout/internal/i18n"
-	"pressprout/internal/mail/templates"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/mail/templates"
 )
 
 // The locale is negotiated for each mail at the point where the reader

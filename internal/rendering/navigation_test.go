@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	articlecontent "pressprout/internal/content"
+	articlecontent "github.com/RCooLeR/Pressprout/internal/content"
 )
 
 func TestBuiltinNavigationEscapesNestedLinks(t *testing.T) {

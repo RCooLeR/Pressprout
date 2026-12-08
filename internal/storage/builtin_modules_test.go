@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 // Built-in modules share module_states with compiled modules: their state is

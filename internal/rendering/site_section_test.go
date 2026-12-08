@@ -7,9 +7,9 @@ import (
 
 	"github.com/google/uuid"
 
-	article "pressprout/internal/content"
+	article "github.com/RCooLeR/Pressprout/internal/content"
 
-	"pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 func TestSiteSectionEntryNames(t *testing.T) {

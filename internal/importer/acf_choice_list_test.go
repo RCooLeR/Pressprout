@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestACFChoiceListUsesWordPressStringTokens(t *testing.T) {

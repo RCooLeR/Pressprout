@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/editorialservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/editorialservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // This small buffer holds only bounded validation problems, never draft output.

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	article "pressprout/internal/content"
+	article "github.com/RCooLeR/Pressprout/internal/content"
 )
 
 func TestRenderBlocksEnforcesPageLimit(t *testing.T) {

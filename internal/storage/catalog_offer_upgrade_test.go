@@ -10,9 +10,9 @@ import (
 	"testing/fstest"
 
 	"github.com/google/uuid"
-	"pressprout/internal/modules/resourcetools"
-	"pressprout/modules/commerce/catalog"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
+	"github.com/RCooLeR/Pressprout/modules/commerce/catalog"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 // Exact historical 0.1 descriptor from 84b8bf0, not the 0.2 manifest relabelled.

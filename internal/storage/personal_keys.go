@@ -11,7 +11,7 @@ import (
 
 	"github.com/RCooLeR/kit/webauth"
 	"github.com/google/uuid"
-	"pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
 )
 
 const (

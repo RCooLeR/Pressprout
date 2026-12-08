@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/operationcatalog"
+	"github.com/RCooLeR/Pressprout/internal/operationcatalog"
 )
 
 // The same mutation accepts either a Desk session with Origin or a key without

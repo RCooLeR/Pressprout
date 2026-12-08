@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/i18n"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type termsMessages struct {

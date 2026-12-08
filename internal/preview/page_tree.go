@@ -3,8 +3,8 @@ package preview
 import (
 	"net/url"
 
-	"pressprout/internal/content"
-	"pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/seo"
 )
 
 // A preview lives on its own origin, so its page tree and site section links

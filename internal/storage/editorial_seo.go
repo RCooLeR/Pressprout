@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // EditorialSEODraft describes the current draft and its editable SEO overrides.

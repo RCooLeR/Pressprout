@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
-	"pressprout/internal/navigationservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/navigationservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) authorityNavigation(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority, op string) {

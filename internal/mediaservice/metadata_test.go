@@ -2,7 +2,7 @@ package mediaservice
 
 import (
 	"encoding/json"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"strings"
 	"testing"
 )

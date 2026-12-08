@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type notFoundWriterFunc func(context.Context, uuid.UUID, uuid.UUID, []storage.NotFoundHit) error

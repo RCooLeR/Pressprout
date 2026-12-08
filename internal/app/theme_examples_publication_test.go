@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 	"golang.org/x/net/html"
-	"pressprout/internal/storage"
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 // Use actual publications and independent pools, rather than supplying a

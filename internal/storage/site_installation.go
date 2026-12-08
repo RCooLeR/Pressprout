@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 // InstalledSite is the immutable identity assigned by the first-site installer.

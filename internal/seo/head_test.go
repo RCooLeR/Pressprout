@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 func TestHeadEscapesMetadataAndConnectsJSONLD(t *testing.T) {

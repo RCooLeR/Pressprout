@@ -17,7 +17,7 @@ import (
 
 	"github.com/RCooLeR/kit/directmail"
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type directFixtureResolver struct{}

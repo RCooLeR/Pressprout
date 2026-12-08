@@ -1,8 +1,8 @@
 package operationcatalog_test
 
 import (
-	"pressprout/internal/machineops"
-	"pressprout/internal/operationcatalog"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/operationcatalog"
 	"strings"
 	"testing"
 )

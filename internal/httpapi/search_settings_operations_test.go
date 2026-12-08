@@ -15,12 +15,12 @@ import (
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/machineops"
-	"pressprout/internal/remotemcp"
-	"pressprout/internal/searchsettingsservice"
-	"pressprout/internal/semantic"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/remotemcp"
+	"github.com/RCooLeR/Pressprout/internal/searchsettingsservice"
+	"github.com/RCooLeR/Pressprout/internal/semantic"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestSearchSettingsOperationsHTTPMCPContract(t *testing.T) {

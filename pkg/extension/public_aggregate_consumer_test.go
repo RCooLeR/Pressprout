@@ -22,7 +22,7 @@ func TestPublicAggregateIndependentConsumer(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "go.sum"), sums, 0600); err != nil {
 		t.Fatal(err)
 	}
-	module := "module example.invalid/public-view-consumer\n\ngo 1.27.4\n\nrequire pressprout v0.0.0\nreplace pressprout => " + strconv.Quote(root) + "\n"
+	module := "module example.invalid/public-view-consumer\n\ngo 1.27.4\n\nrequire github.com/RCooLeR/Pressprout v0.0.0\nreplace github.com/RCooLeR/Pressprout => " + strconv.Quote(root) + "\n"
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(module), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +35,7 @@ import (
  "testing"
 
  "github.com/google/uuid"
- "pressprout/pkg/extension"
+ "github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func TestConsumer(t *testing.T){

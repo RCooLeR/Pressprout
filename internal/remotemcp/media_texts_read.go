@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"pressprout/internal/mediaservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/mediaservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func mediaTextsReadFields() (map[string]any, []string) {

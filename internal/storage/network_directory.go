@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/origin"
+	"github.com/RCooLeR/Pressprout/internal/origin"
 )
 
 // NetworkSite identifies an independently installed site in the primary directory.

@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"pressprout/internal/operationcatalog"
+	"github.com/RCooLeR/Pressprout/internal/operationcatalog"
 )
 
 func TestMeasurementOperationCatalogContracts(t *testing.T) {

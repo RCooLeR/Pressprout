@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/mail"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/mail"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestPostmarkWebhookStorageContract(t *testing.T) {

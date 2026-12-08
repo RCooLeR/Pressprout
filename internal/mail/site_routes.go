@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // SiteRoutes reloads the site's stored routes. Before routes have ever been

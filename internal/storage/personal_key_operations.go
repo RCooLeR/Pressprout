@@ -3,8 +3,8 @@ package storage
 import (
 	"context"
 	"database/sql"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
 )
 
 type PersonalKeyOperationChoice struct {

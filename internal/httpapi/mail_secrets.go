@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/mail"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/mail"
 )
 
 const maxManagedSecretBytes = 1024

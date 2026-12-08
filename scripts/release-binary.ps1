@@ -5,7 +5,7 @@ function Get-ReleaseBinary([string]$Path) {
     $file = Get-Item -LiteralPath $Path -ErrorAction Stop
     if ($file -isnot [IO.FileInfo]) { throw 'The supplied release binary must be a local file.' }
     $metadata = (go version -m $file.FullName) -join "`n"
-    if ($LASTEXITCODE -ne 0 -or $metadata -notmatch '(?m)^\s+path\s+pressprout/cmd/pressprout\s*$' -or
+    if ($LASTEXITCODE -ne 0 -or $metadata -notmatch '(?m)^\s+path\s+github.com/RCooLeR/Pressprout/cmd/pressprout\s*$' -or
         $metadata -notmatch '(?m)^\s+build\s+GOOS=linux\s*$') {
         throw 'The supplied binary must be a Linux Pressprout CLI with Go build metadata.'
     }

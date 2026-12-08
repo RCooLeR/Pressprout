@@ -34,7 +34,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "pressprout/pkg/host",
+                    "text": "github.com/RCooLeR/Pressprout/pkg/host",
                     "marks": [
                       {
                         "type": "code"
@@ -65,7 +65,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Utwórz osobny moduł Go dla witryny, na przykład go mod init example.org/my-site, i trzymaj go.mod oraz go.sum w jego katalogu głównym. Własny plik wykonywalny w cmd/site/ może importować pressprout/pkg/host i jawnie rejestrować zaufane moduły. Nadal uruchamia zwykłe polecenia CLI, serwer i worker; nie trzeba modyfikować rdzenia Pressprout."
+                    "text": "Utwórz osobny moduł Go dla witryny, na przykład go mod init example.org/my-site, i trzymaj go.mod oraz go.sum w jego katalogu głównym. Własny plik wykonywalny w cmd/site/ może importować github.com/RCooLeR/Pressprout/pkg/host i jawnie rejestrować zaufane moduły. Nadal uruchamia zwykłe polecenia CLI, serwer i worker; nie trzeba modyfikować rdzenia Pressprout."
                   }
                 ]
               },
@@ -242,7 +242,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "pressprout/pkg/extension",
+                    "text": "github.com/RCooLeR/Pressprout/pkg/extension",
                     "marks": [
                       {
                         "type": "code"
@@ -286,7 +286,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Moduł witryny powinien importować publiczny pakiet pressprout/pkg/extension, osadzać module.json i jawnie rejestrować handlery przez builder. Nie importuj pressprout/internal: te ścieżki nie są publicznym API. Moduły Go działają z uprawnieniami procesu hosta; deklaracje możliwości nie izolują natywnego kodu."
+                    "text": "Moduł witryny powinien importować publiczny pakiet github.com/RCooLeR/Pressprout/pkg/extension, osadzać module.json i jawnie rejestrować handlery przez builder. Nie importuj pressprout/internal: te ścieżki nie są publicznym API. Moduły Go działają z uprawnieniami procesu hosta; deklaracje możliwości nie izolują natywnego kodu."
                   }
                 ]
               },
@@ -342,7 +342,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout",
+                    "text": "go mod edit -require=github.com/RCooLeR/Pressprout@v0.0.0 -replace=github.com/RCooLeR/Pressprout=/path/to/Pressprout",
                     "marks": [
                       {
                         "type": "code"
@@ -386,7 +386,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Podczas lokalnej pracy wskaż rzeczywistą kopię rdzenia przez replace: go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout. Zastąp przykładową ścieżkę lokalizacją swojego checkoutu. v0.0.0 to lokalny symbol zastępczy; ścieżka modułu pressprout nie wskazuje pobieralnego publicznego wydania. Samo usunięcie replace nie zmienia przepisu w instrukcję pobrania."
+                    "text": "Podczas lokalnej pracy wskaż rzeczywistą kopię rdzenia przez replace: go mod edit -require=github.com/RCooLeR/Pressprout@v0.0.0 -replace=github.com/RCooLeR/Pressprout=/path/to/Pressprout. Zastąp przykładową ścieżkę lokalizacją swojego checkoutu. v0.0.0 to lokalny symbol zastępczy; ścieżka modułu pressprout nie wskazuje pobieralnego publicznego wydania. Samo usunięcie replace nie zmienia przepisu w instrukcję pobrania."
                   }
                 ]
               },

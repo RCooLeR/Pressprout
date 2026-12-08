@@ -11,8 +11,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"pressprout/internal/seoreadservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/seoreadservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type seoReadInput struct {

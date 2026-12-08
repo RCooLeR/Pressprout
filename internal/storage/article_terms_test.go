@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // Article pages carry the revision's categories and tags in its language, and

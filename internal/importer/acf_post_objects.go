@@ -9,7 +9,7 @@ import (
 	json "encoding/json/v2"
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type postObjectResolver func(field acfField, raw string) (uuid.UUID, error)

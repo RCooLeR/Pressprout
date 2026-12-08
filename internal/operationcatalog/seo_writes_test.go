@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/machineops"
-	"pressprout/internal/operationcatalog"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/operationcatalog"
 )
 
 func TestSEOWriteCatalogExactBindings(t *testing.T) {

@@ -3,7 +3,7 @@ package httpapi
 import (
 	"net/http"
 
-	"pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/access"
 )
 
 // A complete settings object with 256 content types at their text limits,

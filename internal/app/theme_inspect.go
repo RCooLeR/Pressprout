@@ -6,7 +6,7 @@ import (
 	"io"
 
 	"github.com/urfave/cli/v3"
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 func themeCapabilitiesCommand(output io.Writer) *cli.Command {

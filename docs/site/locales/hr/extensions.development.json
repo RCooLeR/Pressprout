@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Modul dodaje pouzdan kod u izvršni program koji pripada web-mjestu. Najprije provjerite nudi li obična vrsta sadržaja već potrebna polja, prijevode i tijek objave. Biblioteka dokumentacije može se osloniti na uobičajeni sadržaj i neobavezni uvoz. Javne ulazne točke su pressprout/pkg/host i pressprout/pkg/extension; internal/ sadrži pojedinosti implementacije. Izvorni Go kod radi s ovlastima host procesa; mehanizmi ovlasti ih ne ograničavaju."
+                    "text": "Modul dodaje pouzdan kod u izvršni program koji pripada web-mjestu. Najprije provjerite nudi li obična vrsta sadržaja već potrebna polja, prijevode i tijek objave. Biblioteka dokumentacije može se osloniti na uobičajeni sadržaj i neobavezni uvoz. Javne ulazne točke su github.com/RCooLeR/Pressprout/pkg/host i github.com/RCooLeR/Pressprout/pkg/extension; internal/ sadrži pojedinosti implementacije. Izvorni Go kod radi s ovlastima host procesa; mehanizmi ovlasti ih ne ograničavaju."
                   }
                 ]
               }

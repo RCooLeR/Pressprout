@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 // Capability identifies a supported, additive theme contract. Requirements

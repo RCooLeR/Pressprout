@@ -12,8 +12,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	"pressprout/internal/docbundle"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/docbundle"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Options describe one topic and one phase of an offline package conversion.

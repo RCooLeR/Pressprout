@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // WordPressDiscussionArticle contains discussion data for one source article.

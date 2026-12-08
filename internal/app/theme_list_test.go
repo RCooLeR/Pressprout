@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 func TestThemeListCommand(t *testing.T) {

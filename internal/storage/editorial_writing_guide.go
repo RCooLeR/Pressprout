@@ -7,7 +7,7 @@ import (
 	"math"
 
 	"github.com/google/uuid"
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // EditorialWritingGuide contains the instructions for one exact site locale.

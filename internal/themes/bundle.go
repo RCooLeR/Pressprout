@@ -3,7 +3,7 @@ package themes
 import (
 	"io/fs"
 
-	bundledthemes "pressprout/themes"
+	bundledthemes "github.com/RCooLeR/Pressprout/themes"
 )
 
 // InstallStarter installs the starter release included with this executable.

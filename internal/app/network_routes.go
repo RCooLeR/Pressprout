@@ -7,7 +7,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"pressprout/internal/networkroutes"
+	"github.com/RCooLeR/Pressprout/internal/networkroutes"
 )
 
 // Produce a complete Caddyfile before writing anything to stdout. The host

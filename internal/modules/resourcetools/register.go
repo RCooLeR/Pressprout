@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"unicode"
 
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 //go:embed module.json migrations

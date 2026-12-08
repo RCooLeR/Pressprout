@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/content"
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 func TestArticleTemplateReadsCategoriesAndTags(t *testing.T) {

@@ -11,7 +11,7 @@ import (
 
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // A refused authorization request says what was wrong without repeating it.

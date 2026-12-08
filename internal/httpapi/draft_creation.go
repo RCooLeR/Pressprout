@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
-	"pressprout/internal/editorialservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/editorialservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) authorityCreateDraft(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority) {

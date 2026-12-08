@@ -12,7 +12,7 @@ import (
 	"unicode"
 
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // These errors let an offline loader report a per-attachment failure while

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func TestModuleCLIUsesCompiledRegistry(t *testing.T) {

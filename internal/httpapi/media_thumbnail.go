@@ -3,8 +3,8 @@ package httpapi
 import (
 	"net/http"
 
-	"pressprout/internal/access"
-	"pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
 )
 
 // mediaThumbnail serves the approved JPEG rendition (public featured, else inline) of a

@@ -14,9 +14,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
-	"pressprout/internal/httpserver"
-	"pressprout/internal/quality"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/quality"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type qualityCursor struct {

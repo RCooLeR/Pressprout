@@ -15,8 +15,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/forms"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/forms"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestFormNotificationCLIAndHTTPContract(t *testing.T) {

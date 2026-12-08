@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Moduuli lisää luotettua koodia sivuston omistamaan suoritettavaan ohjelmaan. Tarkista ensin, tarjoaako tavallinen sisältötyyppi jo tarvittavat kentät, käännökset ja julkaisuprosessin. Dokumentaatiokirjasto voi käyttää tavallista sisältöä ja valinnaista tuontityökalua. Julkiset sisääntulot ovat pressprout/pkg/host ja pressprout/pkg/extension; internal/ sisältää toteutuksen yksityiskohtia. Natiivi Go-koodi käyttää isäntäprosessin oikeuksia; käyttöoikeusmekanismit eivät rajaa niitä."
+                    "text": "Moduuli lisää luotettua koodia sivuston omistamaan suoritettavaan ohjelmaan. Tarkista ensin, tarjoaako tavallinen sisältötyyppi jo tarvittavat kentät, käännökset ja julkaisuprosessin. Dokumentaatiokirjasto voi käyttää tavallista sisältöä ja valinnaista tuontityökalua. Julkiset sisääntulot ovat github.com/RCooLeR/Pressprout/pkg/host ja github.com/RCooLeR/Pressprout/pkg/extension; internal/ sisältää toteutuksen yksityiskohtia. Natiivi Go-koodi käyttää isäntäprosessin oikeuksia; käyttöoikeusmekanismit eivät rajaa niitä."
                   }
                 ]
               }

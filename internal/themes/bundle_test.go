@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	bundledthemes "pressprout/themes"
+	bundledthemes "github.com/RCooLeR/Pressprout/themes"
 )
 
 func TestInstallStarterMatchesSource(t *testing.T) {

@@ -20,7 +20,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"pressprout/internal/aiorigin"
+	"github.com/RCooLeR/Pressprout/internal/aiorigin"
 )
 
 // MaxImageBytes bounds a single encoded provider image before safe staging.

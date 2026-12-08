@@ -3,7 +3,7 @@ package mediaservice
 import (
 	"context"
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const TextWriteLimit = 16 << 10

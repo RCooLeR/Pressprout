@@ -12,7 +12,7 @@ func TestVersionModuleProvenance(t *testing.T) {
 	info := &debug.BuildInfo{
 		Main: debug.Module{Path: "example.org/site", Version: "v1.0.0"},
 		Deps: []*debug.Module{
-			{Path: "pressprout", Version: "v0.0.0", Replace: &debug.Module{Path: `C:\private\core`}},
+			{Path: "github.com/RCooLeR/Pressprout", Version: "v0.0.0", Replace: &debug.Module{Path: `C:\private\core`}},
 			{Path: "github.com/RCooLeR/kit", Version: "v1.2.0", Sum: sum,
 				Replace: &debug.Module{Path: "example.org/fork/kit", Version: "v1.3.0", Sum: sum}},
 		},
@@ -44,10 +44,10 @@ func TestVersionModuleProvenanceUnavailable(t *testing.T) {
 		wantCore bool
 	}{
 		{name: "no metadata"},
-		{name: "core is main", info: &debug.BuildInfo{Main: debug.Module{Path: "pressprout", Version: "(devel)"}}, wantCore: true},
-		{name: "core dependency", info: &debug.BuildInfo{Deps: []*debug.Module{{Path: "pressprout", Version: "v0.1.0"}}}, wantCore: true},
+		{name: "core is main", info: &debug.BuildInfo{Main: debug.Module{Path: "github.com/RCooLeR/Pressprout", Version: "(devel)"}}, wantCore: true},
+		{name: "core dependency", info: &debug.BuildInfo{Deps: []*debug.Module{{Path: "github.com/RCooLeR/Pressprout", Version: "v0.1.0"}}}, wantCore: true},
 		{name: "missing dependency", info: &debug.BuildInfo{Main: debug.Module{Path: "example.org/site"}}},
-		{name: "ambiguous", info: &debug.BuildInfo{Main: debug.Module{Path: "pressprout"}, Deps: []*debug.Module{{Path: "pressprout"}}}},
+		{name: "ambiguous", info: &debug.BuildInfo{Main: debug.Module{Path: "github.com/RCooLeR/Pressprout"}, Deps: []*debug.Module{{Path: "github.com/RCooLeR/Pressprout"}}}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -64,7 +64,7 @@ func TestVersionModuleProvenanceUnavailable(t *testing.T) {
 }
 
 func TestVersionModuleProvenanceRejectsPaths(t *testing.T) {
-	info := &debug.BuildInfo{Deps: []*debug.Module{{Path: "pressprout", Version: "/private/version", Sum: "/private/sum",
+	info := &debug.BuildInfo{Deps: []*debug.Module{{Path: "github.com/RCooLeR/Pressprout", Version: "/private/version", Sum: "/private/sum",
 		Replace: &debug.Module{Path: "/private/replacement", Version: "v1.0.0", Sum: "/private/sum"}}}}
 	raw, err := json.Marshal(versionFromBuildInfo(info))
 	if err != nil || strings.Contains(string(raw), "private") || !strings.Contains(string(raw), `"status":"unverifiable"`) {
@@ -74,7 +74,7 @@ func TestVersionModuleProvenanceRejectsPaths(t *testing.T) {
 
 func TestVersionModuleProvenanceRejectsWrongDigestWidth(t *testing.T) {
 	// This is valid base64 of 33 bytes, but an h1 module sum must encode 32.
-	info := &debug.BuildInfo{Deps: []*debug.Module{{Path: "pressprout", Version: "v0.1.0",
+	info := &debug.BuildInfo{Deps: []*debug.Module{{Path: "github.com/RCooLeR/Pressprout", Version: "v0.1.0",
 		Sum: "h1:" + strings.Repeat("A", 44)}}}
 	if got := versionFromBuildInfo(info).CoreModule; got == nil || got.ModuleSum != "" {
 		t.Fatalf("invalid module checksum was presented as provenance: %+v", got)

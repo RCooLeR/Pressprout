@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 // CoreUpgradePlan is an observation, not a reservation or permission to migrate.

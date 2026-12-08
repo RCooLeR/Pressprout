@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/federationidentity"
+	"github.com/RCooLeR/Pressprout/internal/federationidentity"
 )
 
 func federatedIdentityDigest(siteID uuid.UUID, issuer, subject string) ([sha256.Size]byte, error) {

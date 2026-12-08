@@ -9,8 +9,8 @@ import (
 	"strconv"
 
 	"github.com/google/uuid"
-	"pressprout/internal/docbundle"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/docbundle"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type publicDocumentationReader interface {

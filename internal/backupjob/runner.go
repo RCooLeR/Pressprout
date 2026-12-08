@@ -21,8 +21,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/backup"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/backup"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 var (

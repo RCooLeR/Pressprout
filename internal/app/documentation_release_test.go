@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/docbundle"
+	"github.com/RCooLeR/Pressprout/internal/docbundle"
 )
 
 func documentationRepository(t *testing.T) (string, string) {

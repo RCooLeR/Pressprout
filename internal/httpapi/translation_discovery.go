@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
-	"pressprout/internal/translationservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/translationservice"
 )
 
 func (a *API) authorityTranslations(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority, source uuid.UUID) {

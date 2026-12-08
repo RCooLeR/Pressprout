@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 const developmentSnapshots = 4

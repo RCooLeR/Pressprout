@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pressprout/internal/themes"
-	bundledthemes "pressprout/themes"
+	"github.com/RCooLeR/Pressprout/internal/themes"
+	bundledthemes "github.com/RCooLeR/Pressprout/themes"
 )
 
 func TestThemeScaffoldCreatesEditableInstallablePackage(t *testing.T) {

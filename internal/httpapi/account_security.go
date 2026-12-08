@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/httpserver"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // The holder's own sign-in settings on the profile screen: password, the

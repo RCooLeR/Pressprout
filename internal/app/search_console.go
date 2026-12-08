@@ -13,9 +13,9 @@ import (
 	"github.com/RCooLeR/kit/searchconsole"
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
-	"pressprout/internal/origin"
-	"pressprout/internal/seo"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/origin"
+	"github.com/RCooLeR/Pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type searchConsoleRow struct {

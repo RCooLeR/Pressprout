@@ -13,7 +13,7 @@ import (
 	"sort"
 	"strings"
 
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 const (

@@ -16,9 +16,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/modules/resourcetools"
-	"pressprout/internal/preview"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
+	"github.com/RCooLeR/Pressprout/internal/preview"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestModuleFieldsCLIContract(t *testing.T) {

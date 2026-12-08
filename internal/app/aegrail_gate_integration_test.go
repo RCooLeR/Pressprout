@@ -17,8 +17,8 @@ import (
 
 	gate "github.com/RCooLeR/AegrailGate"
 	"github.com/google/uuid"
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // TestAegrailGateHTTPStack uses only a dedicated disposable loopback database.

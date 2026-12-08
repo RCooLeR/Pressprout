@@ -8,8 +8,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"net/url"
-	"pressprout/internal/discussionservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/discussionservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"strconv"
 )
 

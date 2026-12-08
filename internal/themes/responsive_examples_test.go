@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 	"golang.org/x/net/html"
-	"pressprout/internal/content"
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 func TestExampleResponsiveCovers(t *testing.T) {

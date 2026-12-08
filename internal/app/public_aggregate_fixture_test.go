@@ -10,10 +10,10 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/modules/resourcetools"
-	"pressprout/internal/storage"
-	"pressprout/pkg/extension"
-	publicaggregate "pressprout/pkg/extension/testdata/public-aggregate"
+	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
+	publicaggregate "github.com/RCooLeR/Pressprout/pkg/extension/testdata/public-aggregate"
 )
 
 const aggregateFixtureOwner = "example.public-view"

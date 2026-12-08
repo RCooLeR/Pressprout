@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Un modul adaugă cod de încredere executabilului controlat de site. Verifică mai întâi dacă un tip obișnuit de conținut oferă deja câmpurile, traducerile și publicarea necesare. O bibliotecă de documentație poate folosi conținut normal și un instrument opțional de import. Punctele publice de intrare sunt pressprout/pkg/host și pressprout/pkg/extension; internal/ conține detalii de implementare. Codul Go nativ rulează cu drepturile procesului gazdă; mecanisme de autorizare nu le limitează."
+                    "text": "Un modul adaugă cod de încredere executabilului controlat de site. Verifică mai întâi dacă un tip obișnuit de conținut oferă deja câmpurile, traducerile și publicarea necesare. O bibliotecă de documentație poate folosi conținut normal și un instrument opțional de import. Punctele publice de intrare sunt github.com/RCooLeR/Pressprout/pkg/host și github.com/RCooLeR/Pressprout/pkg/extension; internal/ conține detalii de implementare. Codul Go nativ rulează cu drepturile procesului gazdă; mecanisme de autorizare nu le limitează."
                   }
                 ]
               }

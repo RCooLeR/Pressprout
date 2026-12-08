@@ -9,8 +9,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"pressprout/internal/generalsettingsservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/generalsettingsservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type generalSettingsInput struct {

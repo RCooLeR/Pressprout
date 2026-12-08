@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"io"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const atomNamespace = "http://www.w3.org/2005/Atom"

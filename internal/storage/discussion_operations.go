@@ -6,7 +6,7 @@ import (
 	"errors"
 	"github.com/google/uuid"
 	"math"
-	"pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
 	"time"
 )
 

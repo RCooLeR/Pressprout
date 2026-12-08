@@ -2,7 +2,7 @@ package navigationservice
 
 import (
 	"errors"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"strings"
 	"testing"
 )

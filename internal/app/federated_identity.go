@@ -8,7 +8,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"pressprout/internal/federationidentity"
+	"github.com/RCooLeR/Pressprout/internal/federationidentity"
 )
 
 func federationCommand(output io.Writer) *cli.Command {

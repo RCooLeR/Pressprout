@@ -7,7 +7,7 @@ import (
 
 	"github.com/RCooLeR/kit/directmail"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // directTransport supplies the site's existing queue, recovery envelope and MIME

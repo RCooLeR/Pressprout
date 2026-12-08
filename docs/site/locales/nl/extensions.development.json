@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Een module voegt vertrouwde code toe aan het uitvoerbare programma dat de site beheert. Controleer eerst of een gewoon contenttype al de benodigde velden, vertalingen en publicatiestappen biedt. Een documentatiebibliotheek kan gewone inhoud en een optioneel importhulpmiddel gebruiken. De openbare ingangen zijn pressprout/pkg/host en pressprout/pkg/extension; internal/ bevat uitvoeringsdetails. Native Go-code draait met de rechten van het hostproces; deze mogelijkheden vormen geen afscherming."
+                    "text": "Een module voegt vertrouwde code toe aan het uitvoerbare programma dat de site beheert. Controleer eerst of een gewoon contenttype al de benodigde velden, vertalingen en publicatiestappen biedt. Een documentatiebibliotheek kan gewone inhoud en een optioneel importhulpmiddel gebruiken. De openbare ingangen zijn github.com/RCooLeR/Pressprout/pkg/host en github.com/RCooLeR/Pressprout/pkg/extension; internal/ bevat uitvoeringsdetails. Native Go-code draait met de rechten van het hostproces; deze mogelijkheden vormen geen afscherming."
                   }
                 ]
               }

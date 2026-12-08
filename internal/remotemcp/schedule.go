@@ -10,8 +10,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"pressprout/internal/scheduleservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/scheduleservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type scheduleArguments struct {

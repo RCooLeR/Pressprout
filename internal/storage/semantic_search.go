@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
 const placedSearchDocumentJoin = ` LEFT JOIN content_search_documents d ON d.content_id=p.content_id AND d.scope='public'

@@ -16,8 +16,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/httpserver"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // PathPrefix is the mount reserved for bearer-authorized downloads.

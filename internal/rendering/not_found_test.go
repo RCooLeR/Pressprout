@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 func TestNotFoundTemplateSelection(t *testing.T) {

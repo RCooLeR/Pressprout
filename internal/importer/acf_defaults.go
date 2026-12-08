@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (out *ACFCompilation) compileEditorDefault(source ACFField, target *storage.FieldDefinition, reason string) {

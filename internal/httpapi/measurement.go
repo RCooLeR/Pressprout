@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/measurementservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/measurementservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) registerMeasurement() {

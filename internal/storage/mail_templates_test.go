@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/mail/templates"
+	"github.com/RCooLeR/Pressprout/internal/mail/templates"
 )
 
 // TestMailTemplateContract covers saved notification templates, their use by

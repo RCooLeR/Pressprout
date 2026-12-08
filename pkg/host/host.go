@@ -7,10 +7,10 @@ import (
 	"io"
 	"io/fs"
 
-	"pressprout/admin"
-	"pressprout/internal/app"
-	"pressprout/internal/modules"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/admin"
+	"github.com/RCooLeR/Pressprout/internal/app"
+	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 // Run executes one command. Pass os.Args, including the executable name, and

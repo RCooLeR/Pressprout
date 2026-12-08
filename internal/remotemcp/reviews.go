@@ -12,8 +12,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"pressprout/internal/reviewservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/reviewservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type reviewInput struct {

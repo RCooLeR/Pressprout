@@ -16,11 +16,11 @@ import (
 	"github.com/google/uuid"
 
 	"context"
-	"pressprout/internal/access"
-	"pressprout/internal/layoutservice"
-	"pressprout/internal/remotemcp"
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/layoutservice"
+	"github.com/RCooLeR/Pressprout/internal/remotemcp"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestLayoutDiscoveryHTTPMCPContract(t *testing.T) {

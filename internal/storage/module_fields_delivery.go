@@ -14,8 +14,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/diagnostics"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 // EditorialModuleField describes an editable integer override in the current

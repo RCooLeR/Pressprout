@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func renderSummary(ctx context.Context, input extension.BlockInput) (extension.BlockOutput, error) {

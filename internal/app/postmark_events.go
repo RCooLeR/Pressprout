@@ -7,8 +7,8 @@ import (
 	"io"
 
 	"github.com/urfave/cli/v3"
-	"pressprout/internal/mail"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/mail"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func postmarkEventKeyFlag() cli.Flag {

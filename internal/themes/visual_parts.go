@@ -11,8 +11,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"pressprout/internal/content"
-	"pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
 )
 
 // VisualParts customizes the shared page header and footer. Empty settings

@@ -6,9 +6,9 @@ import (
 	"net/url"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/mediaservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/mediaservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) nativeMediaMetadata(w http.ResponseWriter, r *http.Request, p access.Principal, operation string) {

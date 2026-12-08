@@ -6,7 +6,7 @@ import (
 	"errors"
 	"math"
 
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func existingRecord(in extension.ManagementInput) (Record, error) {

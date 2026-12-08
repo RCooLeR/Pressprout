@@ -34,7 +34,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "pressprout/pkg/host",
+                    "text": "github.com/RCooLeR/Pressprout/pkg/host",
                     "marks": [
                       {
                         "type": "code"
@@ -178,7 +178,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Створіть окремий Go-модуль для сайту, наприклад go mod init example.org/my-site, і розмістіть у його корені go.mod та go.sum. Виконуваний файл сайту з cmd/site/ може імпортувати pressprout/pkg/host і явно зареєструвати довірені модулі. Це звичайна команда CLI та вебсервер; редагувати код ядра не потрібно."
+                    "text": "Створіть окремий Go-модуль для сайту, наприклад go mod init example.org/my-site, і розмістіть у його корені go.mod та go.sum. Виконуваний файл сайту з cmd/site/ може імпортувати github.com/RCooLeR/Pressprout/pkg/host і явно зареєструвати довірені модулі. Це звичайна команда CLI та вебсервер; редагувати код ядра не потрібно."
                   }
                 ]
               },
@@ -221,7 +221,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "pressprout/pkg/extension",
+                    "text": "github.com/RCooLeR/Pressprout/pkg/extension",
                     "marks": [
                       {
                         "type": "code"
@@ -265,7 +265,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Модуль сайту має імпортувати публічний пакет pressprout/pkg/extension, вбудовувати module.json та реєструвати обробники явно через builder. Не імпортуйте pressprout/internal: ці шляхи не є зовнішнім API. Модулі Go виконуються з правами процесу хоста; декларація можливостей не створює пісочницю для нативного коду."
+                    "text": "Модуль сайту має імпортувати публічний пакет github.com/RCooLeR/Pressprout/pkg/extension, вбудовувати module.json та реєструвати обробники явно через builder. Не імпортуйте pressprout/internal: ці шляхи не є зовнішнім API. Модулі Go виконуються з правами процесу хоста; декларація можливостей не створює пісочницю для нативного коду."
                   }
                 ]
               },
@@ -321,7 +321,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout",
+                    "text": "go mod edit -require=github.com/RCooLeR/Pressprout@v0.0.0 -replace=github.com/RCooLeR/Pressprout=/path/to/Pressprout",
                     "marks": [
                       {
                         "type": "code"
@@ -365,7 +365,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Для локальної розробки вкажіть шлях до справжнього checkout ядра через replace: go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout. Замініть приклад шляху на розташування вашої копії. v0.0.0 — лише локальне заповнювачне значення; модульний шлях pressprout сам по собі не вказує на доступний публічний дистрибутив. Без replace інструкція не стає завантажуваною."
+                    "text": "Для локальної розробки вкажіть шлях до справжнього checkout ядра через replace: go mod edit -require=github.com/RCooLeR/Pressprout@v0.0.0 -replace=github.com/RCooLeR/Pressprout=/path/to/Pressprout. Замініть приклад шляху на розташування вашої копії. v0.0.0 — лише локальне заповнювачне значення; модульний шлях pressprout сам по собі не вказує на доступний публічний дистрибутив. Без replace інструкція не стає завантажуваною."
                   }
                 ]
               },

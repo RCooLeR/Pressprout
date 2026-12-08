@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/reviewservice"
+	"github.com/RCooLeR/Pressprout/internal/reviewservice"
 )
 
 func TestReviewQueueCommentToolArguments(t *testing.T) {

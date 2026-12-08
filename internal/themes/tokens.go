@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unicode"
 
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 // Token types a theme can declare. Each one validates its value before the

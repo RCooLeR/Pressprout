@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 func TestInstalledLocalizedThemeExample(t *testing.T) {

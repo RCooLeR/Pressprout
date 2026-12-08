@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 func TestArticleAndArchiveExcerptEscaping(t *testing.T) {

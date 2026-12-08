@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/readingservice"
+	"github.com/RCooLeR/Pressprout/internal/readingservice"
 )
 
 func TestReadingToolArguments(t *testing.T) {

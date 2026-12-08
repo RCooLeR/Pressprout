@@ -18,10 +18,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/downloads"
-	"pressprout/internal/modules"
-	"pressprout/internal/storage"
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 const restoredPrivateText = "Private immutable restore fixture"

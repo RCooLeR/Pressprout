@@ -8,7 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"pressprout/internal/origin"
+	"github.com/RCooLeR/Pressprout/internal/origin"
 )
 
 // ValidIssuer accepts an HTTPS issuer URL or a loopback HTTP development

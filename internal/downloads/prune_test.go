@@ -20,7 +20,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // fakeS3 is a path-style bucket with ListObjectsV2 paging, conditional PUT,

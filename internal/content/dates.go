@@ -8,7 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
 )
 
 // Default general settings. A site that never saved its General settings

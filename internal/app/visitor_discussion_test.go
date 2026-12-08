@@ -18,8 +18,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/httpserver"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestVisitorDiscussionContract(t *testing.T) {

@@ -5,8 +5,8 @@ import (
 	"net/url"
 	"strconv"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Summary endpoints for the desk's overview (dashboard). Each one serves a

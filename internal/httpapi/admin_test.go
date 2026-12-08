@@ -10,8 +10,8 @@ import (
 
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
-	"pressprout/internal/remotemcp"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/remotemcp"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestEditorialJSON(t *testing.T) {

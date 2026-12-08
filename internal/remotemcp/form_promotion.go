@@ -7,8 +7,8 @@ import (
 	jsonv2 "encoding/json/v2"
 	"errors"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"pressprout/internal/formservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/formservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func formPromotionFields() (map[string]any, []string) {

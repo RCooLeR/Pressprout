@@ -7,12 +7,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/blockrender"
-	"pressprout/internal/content"
-	"pressprout/internal/diagnostics"
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/blockrender"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 type publicBlockStore interface {

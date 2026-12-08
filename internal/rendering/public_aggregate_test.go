@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	article "pressprout/internal/content"
-	"pressprout/pkg/extension/publicview"
+	article "github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/pkg/extension/publicview"
 )
 
 func TestPublicAggregateBaselineAndRenderBlocksEscapeTypedRows(t *testing.T) {

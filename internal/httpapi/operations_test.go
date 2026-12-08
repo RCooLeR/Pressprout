@@ -11,10 +11,10 @@ import (
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
 
-	"pressprout/internal/machineops"
-	"pressprout/internal/operationcatalog"
-	"pressprout/internal/remotemcp"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/operationcatalog"
+	"github.com/RCooLeR/Pressprout/internal/remotemcp"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestOperationCatalogCurrentContracts(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 func (s *Store) validateFlexiblePreviewRow(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64, rowID uuid.UUID) error {

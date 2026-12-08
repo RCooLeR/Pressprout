@@ -4,7 +4,7 @@ import (
 	"html/template"
 	"strings"
 
-	article "pressprout/internal/content"
+	article "github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // Shared theme partials deliberately cannot recurse. This host helper renders

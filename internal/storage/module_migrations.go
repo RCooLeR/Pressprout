@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"strings"
 
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 type moduleMigrationState struct {

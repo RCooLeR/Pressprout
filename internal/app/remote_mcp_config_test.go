@@ -3,7 +3,7 @@ package app
 import (
 	"os"
 	"path/filepath"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"slices"
 	"strings"
 	"testing"

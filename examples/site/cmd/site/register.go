@@ -7,7 +7,7 @@ import (
 	"errors"
 	"strings"
 
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 //go:embed module.json

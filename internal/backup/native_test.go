@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestNativePostgreSQLConnectionSettings(t *testing.T) {

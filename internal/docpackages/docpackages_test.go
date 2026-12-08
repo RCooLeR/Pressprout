@@ -11,8 +11,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/docbundle"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/docbundle"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func fixture() Options {
