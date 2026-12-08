@@ -391,7 +391,7 @@ MCP menu audits attribute the native save to the real locked consenting account.
 
 ## Explicit draft creation tool
 
-An agent connection whose user and scopes hold content can run `createDraft`. Existing selected-article grants and `save_draft` never gain creation. The tool accepts the same typed `CreateDraft` object as `POST /api/v1/content`, including explicit `type_id` and `locale`, and returns one JSON text representation of the native, field-projected Article receipt. It does not publish, translate, grant access to other articles or add a caller-selected identity/actor/site.
+An agent connection whose user and scopes hold content can run `createDraft`. Existing selected-article grants and `save_draft` never gain creation. The tool accepts the same typed `CreateDraft` object as `POST /api/v1/content`, including explicit `type_id` and `locale` (an omitted or null `body` starts an empty draft; a refused call names the fields to check), and returns one JSON text representation of the native, field-projected Article receipt. It does not publish, translate, grant access to other articles or add a caller-selected identity/actor/site.
 
 The owner's current capabilities, actual site type/schema, locale, reference scope and active-theme layout rules govern creation. New private-media selection is not inherited from an operator owner. Credential/grant/session expiry, revocation and restore are checked while the new identity is committed, then again against its real target and current schema before the receipt is released.
 
@@ -427,7 +427,7 @@ All three permissions require the owner's current menus capability without a lan
 
 ## Publication schedules
 
-`getSchedule`, `schedule` and `cancelSchedule` work on a target article and need the publish scope; from an agent connection without direct execution `schedule` and `cancelSchedule` become approval requests. The owner must currently be able to read and publish it, and the owner's language restriction applies. Read returns the current native schedule. Scheduling requires a strong article version and the expected schedule generation; cancellation uses only the expected schedule generation. The native revision approval, edition, time zone, action and publication-window rules apply. Existing credentials do not gain these permissions automatically.
+`getSchedule`, `schedule` and `cancelSchedule` work on a target article and need the publish scope (a saved schedule whose cover has no prepared public rendition returns `"warnings":["cover-not-prepared"]`); from an agent connection without direct execution `schedule` and `cancelSchedule` become approval requests. The owner must currently be able to read and publish it, and the owner's language restriction applies. Read returns the current native schedule. Scheduling requires a strong article version and the expected schedule generation; cancellation uses only the expected schedule generation. The native revision approval, edition, time zone, action and publication-window rules apply. Existing credentials do not gain these permissions automatically.
 
 A committed schedule retains the real owner's identity. At its due time the worker rechecks that owner's publication grant; later expiry or revocation of the key or delegated connection does not itself cancel the schedule. A lost commit acknowledgement or withheld write receipt means the schedule may have changed; read it before retrying.
 

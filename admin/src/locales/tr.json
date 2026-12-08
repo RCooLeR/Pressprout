@@ -5909,6 +5909,7 @@
     "Second occurrence": "İkinci olay",
     "Withdrawal scheduled.": "Planlanan çekilme süreci.",
     "Publication scheduled.": "Yayınlanan programlar",
+    "The featured image is not prepared for the public site, so the article will be published without it. Prepare it in the media library before the publication time.": "Öne çıkan görsel herkese açık site için hazırlanmadı, bu yüzden yazı görsel olmadan yayımlanacak. Yayın saatinden önce medya kitaplığında hazırlayın.",
     "Scheduled withdrawal canceled.": "Planlanan çekilme iptal edildi.",
     "Scheduled publication canceled.": "Yayınlanan program iptal edildi.",
     "Could not refresh the schedule.": "Programı yenilemek mümkün değil.",
