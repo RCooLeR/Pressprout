@@ -191,8 +191,19 @@ func (a *API) accountFederation(w http.ResponseWriter, r *http.Request, p access
 	status := struct {
 		Enabled         bool     `json:"enabled"`
 		Linked          bool     `json:"linked"`
+		DirectProvider  string   `json:"direct_provider,omitempty"`
 		SocialProviders []string `json:"social_providers,omitempty"`
-	}{Enabled: a.federation != nil, Linked: linked}
+		CallbackURL     string   `json:"callback_url,omitempty"`
+	}{
+		Enabled: a.federation != nil,
+		Linked:  linked,
+	}
+	if a.origin != nil {
+		status.CallbackURL = a.origin.JoinPath(FederationCallbackPath).String()
+	}
+	if direct, ok := a.federation.(directSocialFederation); ok {
+		status.DirectProvider = direct.DirectProvider()
+	}
 	if social, ok := a.federation.(socialFederation); ok {
 		status.SocialProviders = social.SocialProviders()
 	}

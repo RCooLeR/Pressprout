@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/geoip"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/ipaccess"
 	"pressprout/internal/storage"
@@ -188,6 +189,11 @@ func (a *API) ipRules(w http.ResponseWriter, r *http.Request, p access.Principal
 	if client := httpserver.ClientIP(r); client.IsValid() {
 		body["client_address"] = client.String()
 	}
+	if peer := httpserver.TransportPeer(r); peer.IsValid() {
+		body["transport_peer"] = peer.String()
+	}
+	body["trusted_proxies_configured"] = len(a.trustedProxies) > 0
+	body["forwarding_headers_ignored"] = a.trustedProxies.ForwardingHeadersIgnored(r)
 	writeJSON(w, http.StatusOK, body)
 }
 
@@ -315,8 +321,13 @@ func limitEventKind(scope string) string {
 	return storage.SecurityEventRateLimited
 }
 
+type securityEventView struct {
+	storage.SecurityEvent
+	Geo *geoip.Location `json:"geo,omitempty"`
+}
+
 // listSecurityEvents lists persisted refusals (block list, rate limits, lockouts)
-// with full client addresses, newest first, within the short retention.
+// with full client addresses, request samples and optional local GeoIP metadata.
 func (a *API) listSecurityEvents(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !securityOperator(w, p) {
 		return
@@ -351,13 +362,26 @@ func (a *API) listSecurityEvents(w http.ResponseWriter, r *http.Request, p acces
 		failure(w, err)
 		return
 	}
-	body := map[string]any{"retention_days": int(storage.SecurityEventRetention / (24 * time.Hour)), "recording": a.securityEvents != nil}
+	body := map[string]any{
+		"retention_days":   int(storage.SecurityEventRetention / (24 * time.Hour)),
+		"recording":        a.securityEvents != nil,
+		"geoip_configured": a.geoIP != nil,
+	}
 	if len(events) > limit {
 		last := events[limit-1]
 		body["next"] = last.LastAt.Format(time.RFC3339Nano) + "_" + last.ID.String()
 		events = events[:limit]
 	}
-	body["events"] = events
+	locale := query.Get("locale")
+	views := make([]securityEventView, 0, len(events))
+	for _, event := range events {
+		view := securityEventView{SecurityEvent: event}
+		if loc := a.geoIP.LookupString(event.Address, locale); !loc.Empty() {
+			view.Geo = &loc
+		}
+		views = append(views, view)
+	}
+	body["events"] = views
 	if totals, err := a.store.SecurityEventTotals(r.Context(), a.siteID, time.Now().Add(-24*time.Hour)); err == nil {
 		body["last_24h"] = totals
 	} else {

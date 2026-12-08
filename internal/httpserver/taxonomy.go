@@ -116,6 +116,19 @@ func (h *taxonomyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	term, items := archive.Term, archive.Items
+	bases := readPermalinkBases(ctx, h.reader, h.site)
+	if (term.Kind == "category" && bases.CategoryBase != "") || (term.Kind == "tag" && bases.TagBase != "") {
+		layout := englishOnly
+		if langReader, ok := h.reader.(languageLayoutReader); ok {
+			if l, err := langReader.LanguageLayout(ctx, h.site, h.host); err == nil {
+				layout = l
+			}
+		}
+		if target := cleanTermURL(*h.base, layout, bases, term.Locale, term.Kind, term.Slug); target != "" {
+			redirectToArchive(w, r, target)
+			return
+		}
+	}
 	canonical, ok := seo.AbsoluteURL(*h.base, content.TaxonomyArchivePath(term.Locale, term.Kind, term.Slug))
 	if !ok {
 		publicError(w, r, http.StatusServiceUnavailable)

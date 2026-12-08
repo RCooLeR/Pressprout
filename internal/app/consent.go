@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"net/http"
 	"net/url"
@@ -20,6 +21,9 @@ import (
 )
 
 const consentPrefix = "/_pressprout/consent/"
+
+//go:embed consent_styles.css
+var consentStylesCSS []byte
 
 type consentRequestKey struct{}
 
@@ -104,6 +108,17 @@ func consentHandler(site, host uuid.UUID, origin *url.URL, store *storage.Store,
 		if path == consentPrefix+"consent.js" || path == consentPrefix+"consent.css" {
 			if r.URL.RawQuery != "" || r.URL.ForceQuery {
 				http.NotFound(w, r)
+				return
+			}
+			if path == consentPrefix+"consent.css" {
+				w.Header().Set("Content-Type", "text/css; charset=utf-8")
+				w.Header().Set("Cache-Control", "public, max-age=3600")
+				w.Header().Set("X-Content-Type-Options", "nosniff")
+				if r.Method == http.MethodHead {
+					w.WriteHeader(http.StatusOK)
+					return
+				}
+				_, _ = w.Write(consentStylesCSS)
 				return
 			}
 			assets.ServeHTTP(w, r)

@@ -180,4 +180,67 @@
 
   // Traffic › Refused requests: persisted events with full addresses.
   .ps-security-events { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
+
+  // IP + GeoIP location badge, request method/path, and User-Agent cells.
+  .ps-security-ip-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .15rem;
+    min-width: 0;
+    code { font-size: .8125rem; overflow-wrap: anywhere; }
+  }
+  .ps-security-geo {
+    display: inline-block;
+    font-size: .75rem;
+    color: var(--ps-muted);
+    line-height: 1.3;
+  }
+  .ps-security-req-cell {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .35rem;
+    min-width: 0;
+    code { font-size: .8125rem; overflow-wrap: anywhere; }
+  }
+  .ps-security-ua {
+    display: inline-block;
+    max-inline-size: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .8125rem;
+    color: var(--ps-ink);
+  }
+
+  // Native Aegrail Gate management panel helpers.
+  .ps-security-checks {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+  }
+  .ps-security-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+    margin: .65rem 0;
+  }
+  .ps-security-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .2rem .6rem;
+    border: 1px solid var(--ps-border);
+    border-radius: 999px;
+    background: var(--ps-rail);
+    font-size: .8125rem;
+  }
+  .ps-security-inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .75rem;
+  }
 }

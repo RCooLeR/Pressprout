@@ -24,15 +24,22 @@ export interface IPRule {
 export type BlockDuration = "" | "1h" | "24h" | "7d";
 export const blockDurations: readonly BlockDuration[] = ["", "1h", "24h", "7d"];
 
+export interface GeoLocation {
+  country_code?: string; country_name?: string; subdivision?: string; city?: string; network?: string;
+}
+
 /** A persisted run of refused requests from one full address (SecurityEvent in openapi.json). */
 export type SecurityEventKind = "ip_blocked" | "rate_limited" | "locked_out";
 export const securityEventKinds: readonly SecurityEventKind[] = ["ip_blocked", "rate_limited", "locked_out"];
-export interface SecurityEvent {id: string; kind: SecurityEventKind; address: string; scope: string; attempts: number; first_at: string; last_at: string;}
+export interface SecurityEvent {
+  id: string; kind: SecurityEventKind; address: string; scope: string; attempts: number; first_at: string; last_at: string;
+  sample_method?: string; sample_path?: string; sample_user_agent?: string; geo?: GeoLocation;
+}
 export interface SecurityEventPage {
-  events: SecurityEvent[]; next?: string; retention_days: number; recording: boolean;
+  events: SecurityEvent[]; next?: string; retention_days: number; recording: boolean; geoip_configured?: boolean;
   last_24h: Partial<Record<SecurityEventKind, number>>;
 }
-export interface SecurityEventFilter {kind?: SecurityEventKind | ""; address?: string; before?: string;}
+export interface SecurityEventFilter {kind?: SecurityEventKind | ""; address?: string; before?: string; locale?: string;}
 export function securityEvents(filter: SecurityEventFilter, signal?: AbortSignal) {
   const params = new URLSearchParams({limit: "50"});
   for (const [name, value] of Object.entries(filter)) if (value) params.set(name, value);
@@ -41,6 +48,7 @@ export function securityEvents(filter: SecurityEventFilter, signal?: AbortSignal
 export interface IPLists {
   rules: IPRule[]; enforced: boolean; limit_per_list: number; refresh_seconds: number;
   counting_since?: string; client_address?: string;
+  transport_peer?: string; trusted_proxies_configured?: boolean; forwarding_headers_ignored?: boolean;
 }
 
 export const signInLimits = (signal?: AbortSignal) => api<SignInLimits>("/security/sign-in-limits", "GET", undefined, undefined, signal);
@@ -82,11 +90,19 @@ export interface GateEvent {time: string; site_id: string; route: string; rule_i
 export interface GateHit {
   time: string; site_id: string; route: string; method: string; ip?: string; class: string;
   action: string; status: number; rule_id?: number; request_id: string;
+  target?: string; user_agent?: string; rule_ids?: number[]; geo?: GeoLocation;
 }
 /** An address Gate refuses until a time, after too many requests, missing pages or failures. */
 export interface GateBlock {ip: string; until: string; reason: string;}
+export interface GateRuleInfo {id: number; category: string; description: string; status: string; source: string; toggleable: boolean;}
+export interface GateDeployment {adapter?: string; public_host?: string; upstream?: string; public_listener?: string; admin_listener?: string; trusted_proxies?: string[];}
+export interface GateSetting {name: string; value: string;}
 /** A Gate build that exposes live traffic in its JSON state always sends both arrays. */
-export interface GateSite {id: string; active: GateRevision; history: GateRevision[]; events: GateEvent[]; traffic?: GateHit[]; blocks?: GateBlock[];}
+export interface GateSite {
+  id: string; active: GateRevision; history: GateRevision[]; events: GateEvent[];
+  traffic?: GateHit[]; blocks?: GateBlock[]; geoip_configured?: boolean;
+  catalog?: GateRuleInfo[]; deployment?: GateDeployment; versions?: GateSetting[];
+}
 
 /** A refusal from the Gate panel: its answers are plain text, not problem details. */
 export class GateError extends Error {

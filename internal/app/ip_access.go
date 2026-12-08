@@ -41,13 +41,14 @@ func securityEventRecorder(store *storage.Store, siteID uuid.UUID, guard *ipacce
 		batch := make([]storage.SecurityEvent, 0, len(events))
 		for _, e := range events {
 			batch = append(batch, storage.SecurityEvent{ID: e.ID, Kind: e.Kind, Address: e.Address.String(), Scope: e.Scope,
-				Attempts: e.Attempts, FirstAt: e.First, LastAt: e.Last})
+				Attempts: e.Attempts, FirstAt: e.First, LastAt: e.Last,
+				SampleMethod: e.SampleMethod, SamplePath: e.SamplePath, SampleUserAgent: e.SampleUserAgent})
 		}
 		return store.RecordSecurityEvents(ctx, siteID, batch)
 	})
 	if guard != nil {
-		guard.OnBlock(func(addr netip.Addr, rule ipaccess.Rule) {
-			recorder.Record(storage.SecurityEventBlocked, addr, rule.Prefix.String())
+		guard.OnBlockRequest(func(addr netip.Addr, rule ipaccess.Rule, r *http.Request) {
+			recorder.RecordRequest(storage.SecurityEventBlocked, addr, rule.Prefix.String(), r)
 		})
 	}
 	return recorder

@@ -119,6 +119,9 @@ func (h *publicHandler) missingArticle(w http.ResponseWriter, r *http.Request, p
 	if h.serveSlugArchive(w, r, path) {
 		return
 	}
+	if h.serveCleanPermalink(w, r, path) {
+		return
+	}
 	if h.servePatternRedirect(w, r, path) {
 		return
 	}

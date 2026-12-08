@@ -22,8 +22,10 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/backupjob"
 	"pressprout/internal/builtinmodules"
 	"pressprout/internal/diagnostics"
+	"pressprout/internal/geoip"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/imagegen"
 	"pressprout/internal/importjob"
@@ -74,6 +76,7 @@ type API struct {
 	downloadGrantKey     []byte
 	importRunning        atomic.Bool
 	backupDir            string
+	backupJobs           *backupjob.Runner
 	importJobs           *importjob.Runner
 	modules              *modules.Service
 	privateFilesDir      string
@@ -92,8 +95,11 @@ type API struct {
 	recoveryKey          *mail.RecoveryKey
 	recoveryFrom         string
 	mailFrom             string
+	mailSecretsDir       string
 	federation           FederatedProvider
 	securityEvents       SecurityEventSink
+	trustedProxies       httpserver.TrustedProxies
+	geoIP                *geoip.Database
 	mux                  editorialMux
 }
 
@@ -126,11 +132,19 @@ type Config struct {
 	Federation       FederatedProvider
 	// BackupDir is the local folder whose backup bundles the desk lists.
 	BackupDir string
+	// BackupJobs runs async backups and bundle management inside BackupDir.
+	BackupJobs *backupjob.Runner
 	// IPAccess enforces the site's own IP lists; the security endpoints edit them
 	// and allow-listed clients skip per-address sign-in limits. Nil disables both.
 	IPAccess *ipaccess.Guard
+	// TrustedProxies reports the server's configured proxy prefixes for security diagnostics.
+	TrustedProxies httpserver.TrustedProxies
+	// GeoIP resolves local MaxMind City geolocation for security events and Gate traffic.
+	GeoIP *geoip.Database
 	// MailFrom is the sender of desk test messages; empty disables them.
 	MailFrom string
+	// MailSecretsDir is an optional private directory where operators can write mail credential files from the desk.
+	MailSecretsDir string
 	// SecurityEvents records refused sign-in and recovery attempts; nil records none.
 	SecurityEvents SecurityEventSink
 	// ImportJobs is the background WordPress import worker; nil disables desk import jobs.
@@ -168,16 +182,17 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	media, _ := c.TextAssistant.(mediaRecommender)
 	api := &API{siteID: siteID, hostID: hostID, store: store, identity: access.NewWithAuthenticator(store, c.AuthenticatorKey), origin: origin.Clone(), publicOrigin: publicOrigin.Clone(),
 		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
-		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, backupDir: c.BackupDir, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
+		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, backupDir: c.BackupDir, backupJobs: c.BackupJobs, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
 	var err error
 	api.crawlerReadinessInfo, err = prepareCrawlerReadiness(c.CrawlerReadiness, publicOrigin)
 	if err != nil {
 		return nil, err
 	}
-	api.securityAdmin, api.ipAccess = c.SecurityAdmin, c.IPAccess
+	api.securityAdmin, api.ipAccess, api.trustedProxies, api.geoIP = c.SecurityAdmin, c.IPAccess, c.TrustedProxies, c.GeoIP
 	api.search = c.Search
 	api.observeSecurityEvents(c.SecurityEvents)
 	api.registerSecurity()
+	api.registerPermalinkSettings()
 	api.importJobs = c.ImportJobs
 	if len(c.DownloadGrantKey) > 0 {
 		if len(c.DownloadGrantKey) < 32 || len(c.DownloadGrantKey) > 256 {
@@ -235,6 +250,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 		return nil, errors.New("the desk test message sender must be a bare mailbox")
 	}
 	api.mailFrom = c.MailFrom
+	api.mailSecretsDir = c.MailSecretsDir
 	api.registerExternalEditorial()
 	if origin.Scheme == "http" {
 		api.cookie = "pressprout_dev"
@@ -484,6 +500,10 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("PUT /api/v1/redirects/patterns", api.auth(api.patternRedirects))
 	api.mux.HandleFunc("DELETE /api/v1/redirects/patterns", api.auth(api.patternRedirects))
 	api.mux.HandleFunc("GET /api/v1/backups", api.auth(api.backups))
+	api.mux.HandleFunc("POST /api/v1/backups", api.auth(api.startBackup))
+	api.mux.HandleFunc("GET /api/v1/backups/jobs/{id}", api.auth(api.backupJobStatus))
+	api.mux.HandleFunc("DELETE /api/v1/backups/bundles/{name}", api.auth(api.deleteBackup))
+	api.mux.HandleFunc("GET /api/v1/backups/bundles/{name}/archive", api.auth(api.downloadBackupArchive))
 	api.mux.HandleFunc(wordpressInventoryRoute, api.auth(api.wordpressInventory))
 	api.mux.HandleFunc(wordpressApplyRoute, api.auth(api.wordpressApply))
 	api.mux.HandleFunc(wordpressExportRoute, api.auth(api.wordpressExport))

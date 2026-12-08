@@ -30,6 +30,9 @@ func (a *API) registerNotifications() {
 	a.mux.HandleFunc("GET /api/v1/mail/routes", a.auth(a.mailRoutes))
 	a.mux.HandleFunc("PUT /api/v1/mail/routes", a.auth(a.saveMailRoutes))
 	a.mux.HandleFunc("POST /api/v1/mail/routes/reload", a.auth(a.reloadMailRoutes))
+	a.mux.HandleFunc("POST /api/v1/mail/routes/test-connection", a.auth(a.testMailConnection))
+	a.mux.HandleFunc("PUT /api/v1/mail/secrets/{key}", a.auth(a.saveMailSecret))
+	a.mux.HandleFunc("DELETE /api/v1/mail/secrets/{key}", a.auth(a.deleteMailSecret))
 	a.mux.HandleFunc("POST /api/v1/mail/search", a.auth(a.searchMail))
 	a.mux.HandleFunc("POST /api/v1/mail/{id}/resend", a.auth(a.resendMail))
 	a.mux.HandleFunc("GET /api/v1/session/notifications", a.auth(a.accountNotifications))
@@ -163,7 +166,20 @@ func (a *API) mailRoutes(w http.ResponseWriter, r *http.Request, p access.Princi
 		failure(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, routes)
+	view := struct {
+		storage.MailRoutes
+		ManagedSecrets bool     `json:"managed_secrets"`
+		SecretsDir     string   `json:"secrets_dir,omitempty"`
+		SecretKeys     []string `json:"secret_keys,omitempty"`
+	}{
+		MailRoutes:     routes,
+		ManagedSecrets: a.mailSecretsEnabled(),
+		SecretKeys:     a.mailSecretKeys(),
+	}
+	if a.mailSecretsEnabled() {
+		view.SecretsDir = a.mailSecretsDir
+	}
+	writeJSON(w, http.StatusOK, view)
 }
 
 // saveMailRoutes stores the site's routes document. Credentials are file

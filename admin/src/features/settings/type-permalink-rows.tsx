@@ -36,12 +36,18 @@ export function TypePermalinkRows({type, draft, onChange, disabled, languages}: 
       </label>}
     </FormTableRow>
     <FormTableRow label={t("Archive slug")}
-      description={t("Leave empty for the fixed address under /_pressprout/. A changed slug redirects the old address (308).")}
+      description={slug
+        ? t("Leave empty for the fixed address under /_pressprout/. A changed slug redirects the old address (308).")
+        : <>Currently using legacy <code>/_pressprout/…</code> address. Set an archive slug such as <code>{type.key === "post" ? "posts" : type.key}</code> for clean public URLs (old links redirect with 308).</>}
       error={slugValid ? undefined : <span role="status">{t("Use a path such as books or library/books, without slashes at either end.")}</span>}>
       {control => <div className="ps-settings-prefixed">
         <span className="ps-settings-prefix" aria-hidden="true">/</span>
         <input {...control} className="form-control ps-settings-slug" value={slug} disabled={disabled || !enabled} spellCheck={false}
-          placeholder={type.key} onChange={event => onChange({archive_slug: event.target.value.trim() || undefined})}/>
+          placeholder={type.key === "post" ? "posts" : type.key} onChange={event => onChange({archive_slug: event.target.value.trim() || undefined})}/>
+        {enabled && !slug && <button type="button" className="rc-button" disabled={disabled}
+          onClick={() => onChange({archive_slug: type.key === "post" ? "posts" : type.key})}>
+          Use /{type.key === "post" ? "posts" : type.key}
+        </button>}
       </div>}
     </FormTableRow>
     <FormTableRow label={t("Permalink template")}

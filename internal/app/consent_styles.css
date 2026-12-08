@@ -1,0 +1,372 @@
+/* Pressprout public consent & privacy preferences stylesheet.
+ * Adapts to host theme CSS custom properties with light/dark defaults,
+ * renders a refined banner/dialog, styles native footer nav links
+ * ([data-consent-open], [data-consent-opt-out]), and turns fallback
+ * shortcuts into a slim static bottom privacy bar that never overlaps footer text.
+ */
+.consent-root {
+  --consent-background: var(--surface, var(--ps-surface, var(--bg, #ffffff)));
+  --consent-surface-subtle: var(--surface-alt, var(--ps-surface-alt, #f6f7f5));
+  --consent-foreground: var(--ink, var(--ps-ink, var(--text, #172027)));
+  --consent-muted: var(--muted, var(--ps-muted, #54616c));
+  --consent-border: var(--border, var(--ps-border, rgba(23, 32, 39, 0.14)));
+  --consent-accent: var(--accent, var(--primary, var(--ps-accent, #1f6f54)));
+  --consent-accent-hover: color-mix(in srgb, var(--consent-accent) 88%, #000000);
+  --consent-accent-contrast: #ffffff;
+  --consent-shadow: 0 14px 40px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
+  --consent-radius: 0.9rem;
+  color: var(--consent-foreground);
+  font: 0.9375rem/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  .consent-root {
+    --consent-background: var(--surface, var(--ps-surface, var(--bg, #181c1a)));
+    --consent-surface-subtle: var(--surface-alt, var(--ps-surface-alt, #202623));
+    --consent-foreground: var(--ink, var(--ps-ink, var(--text, #eef2ee)));
+    --consent-muted: var(--muted, var(--ps-muted, #a7b3ab));
+    --consent-border: var(--border, var(--ps-border, rgba(238, 242, 238, 0.16)));
+    --consent-accent: var(--accent, var(--primary, var(--ps-accent, #3ba37c)));
+    --consent-accent-hover: color-mix(in srgb, var(--consent-accent) 88%, #ffffff);
+    --consent-accent-contrast: #0c1712;
+    --consent-shadow: 0 18px 48px rgba(0, 0, 0, 0.48), 0 2px 10px rgba(0, 0, 0, 0.28);
+  }
+}
+
+.consent-root *,
+.consent-root *::before,
+.consent-root *::after {
+  box-sizing: border-box;
+}
+
+.consent-root [hidden] {
+  display: none !important;
+}
+
+/* Main banner & preferences dialog */
+.consent-banner,
+.consent-dialog {
+  background: var(--consent-background);
+  color: var(--consent-foreground);
+  border: 1px solid var(--consent-border);
+  border-radius: var(--consent-radius);
+  padding: 1.35rem 1.5rem;
+  box-shadow: var(--consent-shadow);
+}
+
+.consent-banner {
+  position: fixed;
+  inset-inline: 1rem;
+  inset-block-end: 1.25rem;
+  z-index: 2147483645;
+  max-inline-size: 38rem;
+  max-block-size: calc(100dvh - 2.5rem);
+  margin-inline: auto;
+  overflow: auto;
+  animation: ps-consent-enter 180ms ease-out;
+}
+
+@keyframes ps-consent-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.consent-root h2 {
+  font-size: 1.075rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin-block: 0 0.4rem;
+  line-height: 1.3;
+}
+
+.consent-root p {
+  margin-block: 0.35rem 0.85rem;
+  color: var(--consent-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.consent-root a {
+  color: var(--consent-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 500;
+}
+
+.consent-root a:hover {
+  color: var(--consent-accent-hover);
+}
+
+/* Action buttons with clear visual hierarchy */
+.consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-block-start: 1rem;
+}
+
+.consent-action,
+.consent-preferences {
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  background: var(--consent-surface-subtle);
+  color: var(--consent-foreground);
+  border: 1px solid var(--consent-border);
+  border-radius: 0.55rem;
+  padding: 0.55rem 1rem;
+  min-block-size: 40px;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 80ms ease;
+}
+
+.consent-action:hover:not(:disabled),
+.consent-preferences:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--consent-foreground) 32%, transparent);
+  background: color-mix(in srgb, var(--consent-surface-subtle) 84%, var(--consent-foreground) 6%);
+}
+
+/* Primary button (Accept all / Save) */
+.consent-actions > .consent-action:first-child {
+  background: var(--consent-accent);
+  border-color: var(--consent-accent);
+  color: var(--consent-accent-contrast);
+}
+
+.consent-actions > .consent-action:first-child:hover:not(:disabled) {
+  background: var(--consent-accent-hover);
+  border-color: var(--consent-accent-hover);
+}
+
+/* Tertiary customize button (3rd button in banner) */
+.consent-banner .consent-actions > .consent-action:nth-child(n+3) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--consent-muted);
+  padding-inline: 0.75rem;
+}
+
+.consent-banner .consent-actions > .consent-action:nth-child(n+3):hover:not(:disabled) {
+  color: var(--consent-foreground);
+  background: var(--consent-surface-subtle);
+}
+
+.consent-action:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.consent-root :focus-visible,
+[data-consent-open]:focus-visible,
+[data-consent-opt-out]:focus-visible {
+  outline: 2px solid var(--consent-accent);
+  outline-offset: 2px;
+}
+
+/* Slim static bottom privacy bar fallback (never fixed/overlapping footer text) */
+.consent-shortcuts {
+  position: static;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  padding: 0.55rem 1rem;
+  margin-block-start: 1.5rem;
+  border-block-start: 1px solid var(--consent-border);
+  background: var(--consent-surface-subtle);
+}
+
+.consent-root:has(.consent-banner:not([hidden])) .consent-shortcuts {
+  display: none;
+}
+
+.consent-shortcuts .consent-action,
+.consent-shortcuts .consent-preferences {
+  background: transparent;
+  border: 0;
+  border-radius: 0.35rem;
+  padding: 0.25rem 0.5rem;
+  min-block-size: 32px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--consent-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.consent-shortcuts .consent-action:hover:not(:disabled),
+.consent-shortcuts .consent-preferences:hover:not(:disabled) {
+  background: transparent;
+  border: 0;
+  color: var(--consent-foreground);
+}
+
+.consent-no-shortcuts .consent-banner {
+  inset-block-end: 1.25rem;
+  max-block-size: calc(100dvh - 2.5rem);
+}
+
+/* Native footer navigation trigger links */
+[data-consent-open],
+[data-consent-opt-out] {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+[data-consent-open]:hover,
+[data-consent-opt-out]:hover {
+  opacity: 0.82;
+}
+
+[data-consent-open][hidden],
+[data-consent-opt-out][hidden] {
+  display: none !important;
+}
+
+li:has(> [data-consent-open][hidden]:only-child),
+li:has(> [data-consent-opt-out][hidden]:only-child) {
+  display: none !important;
+}
+
+/* Dialog, rights, status & inventory */
+.consent-rights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.15rem;
+  font-size: 0.8125rem;
+}
+
+.consent-signal {
+  font-weight: 600;
+  color: var(--consent-foreground);
+}
+
+.consent-root .consent-failure:empty {
+  margin: 0;
+}
+
+.consent-status:empty {
+  display: none;
+}
+
+.consent-status {
+  position: fixed;
+  inset-inline: 1rem;
+  inset-block-start: 1rem;
+  z-index: 2147483647;
+  max-inline-size: 28rem;
+  margin-inline: auto;
+  padding: 0.65rem 1rem;
+  border-radius: 0.65rem;
+  background: var(--consent-background);
+  border: 1px solid var(--consent-border);
+  box-shadow: var(--consent-shadow);
+  font-size: 0.875rem;
+}
+
+.consent-dialog {
+  max-inline-size: min(38rem, calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+.consent-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.consent-categories {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+
+.consent-categories label {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-block-size: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--consent-border);
+  border-radius: 0.6rem;
+  background: var(--consent-surface-subtle);
+  color: var(--consent-foreground);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.consent-categories input {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  accent-color: var(--consent-accent);
+  cursor: pointer;
+}
+
+.consent-inventory section {
+  border-block-start: 1px solid var(--consent-border);
+  padding-block: 0.75rem;
+}
+
+.consent-inventory h4 {
+  margin-block: 0 0.25rem;
+  font-size: 0.9rem;
+}
+
+.consent-preview .consent-banner,
+.consent-preview .consent-shortcuts,
+.consent-preview .consent-status {
+  position: static;
+  margin-block: 0.75rem;
+  animation: none;
+}
+
+.consent-placeholder {
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--consent-border);
+  border-radius: 0.75rem;
+  background: var(--consent-surface-subtle);
+}
+
+.consent-placeholder button {
+  min-block-size: 40px;
+  margin-inline-end: 0.5rem;
+  margin-block-end: 0.35rem;
+}
+
+@media (max-width: 36rem) {
+  .consent-banner {
+    inset-inline: 0.65rem;
+    inset-block-end: 0.65rem;
+    padding: 1.1rem 1.15rem;
+  }
+  .consent-actions > button {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .consent-root *,
+  .consent-root *::before,
+  .consent-root *::after,
+  .consent-banner {
+    scroll-behavior: auto;
+    transition: none;
+    animation: none;
+  }
+}
