@@ -127,11 +127,7 @@ from `site show`. Use the schema-management DSN only for migration. Manually
 configured installations also need `--site-id` on `backup`. Choose a new backup
 directory whose parent exists and which is outside both asset roots.
 
-Ordinary startup does not run a release deployment, import release docs, seed
-content or activate a theme. The separate `site init` command initializes a new
-installation. Developer `--theme-source`/`--watch-theme` previews are not a
-production update mechanism. Rebuild and restart a custom Go host when its
-trusted executable modules change.
+Ordinary startup (`site init`, `serve`, `worker`) applies pending core and compiled module migrations automatically by default (`--auto-migrate=true`, serialized on the database migration lock; dirty journals, pre-baseline databases and schemas ahead of the binary are still refused). For deployments that enforce a separate schema-management DSN or manual migration gate, set `--auto-migrate=false` (`PRESSPROUT_AUTO_MIGRATE=false`) and run `pressprout migrate` explicitly. Ordinary startup does not run a release deployment, import release docs, seed content or activate a theme. The separate `site init` command initializes a new installation. Developer `--theme-source`/`--watch-theme` previews are not a production update mechanism. Rebuild and restart a custom Go host when its trusted executable modules change.
 
 ## Readiness and recovery
 

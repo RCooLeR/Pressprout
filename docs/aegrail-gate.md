@@ -35,14 +35,7 @@ site from the Security section"). With a Gate checkout whose JSON state carries
 live traffic and temporary blocks, Traffic shows the live requests (refreshed
 every five seconds while the screen is open, with a block action) and Login
 security lists the temporary blocks with a release action; an older Gate keeps
-both in its panel and the desk links there. **Security > Aegrail Gate** embeds Gate's own
-panel; a desk address such as `/admin/security/aegrail-gate?tab=traffic` opens
-one of its tabs. The shared server-rendered dashboard has Overview, Rules, Access, Rate limiting,
-Brute force, Live traffic, Rule events and History sections. Rules show the real
-installed catalog, effective status, paranoia level and source. Search by rule
-ID or description, filter by category or status, and page through the results.
-Eligible detectors can be enabled or disabled individually. Setup and hard safety
-controls remain managed by their dedicated settings.
+both in its panel and the desk links there. **Security › Aegrail Gate** renders a native Desk UI (**Overview**, **Rules**, **Exceptions**, and **History**) over Gate's versioned JSON state — including sanitized `user_agent` on live traffic hits, offline MaxMind GeoIP location badges when configured, and the full searchable OWASP CRS rule catalog with paranoia levels (`PL1`–`PL4`) and one-click rule toggles. An optional **Raw Gate HTML panel** toggle remains available on the same screen for Gate's built-in server-rendered dashboard. Eligible detectors can be enabled or disabled individually. Setup and hard safety controls remain managed by their dedicated settings.
 
 Overview supports validation, mode changes and one-click recommended protection.
 Access manages explicit IP/CIDR lists, temporary lockouts and exact route/method

@@ -2,11 +2,16 @@ package app
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
@@ -119,5 +124,186 @@ func TestSearchModelDimensions(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
+	}
+}
+
+func TestHostIndexLocales(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		layout storage.LanguageLayout
+		want   []string
+	}{
+		{name: "configured locales", layout: storage.LanguageLayout{Default: "uk", Locales: []string{"uk", "en", "de"}}, want: []string{"uk", "en", "de"}},
+		{name: "fallback to default", layout: storage.LanguageLayout{Default: "en"}, want: []string{"en"}},
+		{name: "empty layout", layout: storage.LanguageLayout{}, want: nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := hostIndexLocales(tc.layout); !slices.Equal(got, tc.want) {
+				t.Fatalf("hostIndexLocales = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestWorkerSearchFlagValidation(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{name: "negative interval", args: []string{"pressprout", "worker", "--search-index-interval", "-1m"}, want: "search-index-interval"},
+		{name: "sub-minute interval", args: []string{"pressprout", "worker", "--search-index-interval", "30s"}, want: "search-index-interval"},
+		{name: "host without site", args: []string{"pressprout", "worker", "--host-id", uuid.NewString()}, want: "supply both --site-id and --host-id"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := Run(t.Context(), tc.args, io.Discard)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("worker error = %v, want substring %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestSearchIndexOptionalLocaleValidation(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{name: "invalid explicit locale", args: []string{"pressprout", "search", "index", "--locale", "not_a_locale"}, want: "canonical locale"},
+		{name: "empty explicit locale", args: []string{"pressprout", "search", "index", "--locale", ""}, want: "canonical locale"},
+		{name: "sub-minute interval", args: []string{"pressprout", "search", "index", "--every", "30s"}, want: "at least one minute"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := Run(t.Context(), tc.args, io.Discard)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("search index error = %v, want substring %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestWorkerSearchIndexerMultiLocaleAndWake(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	var enabled atomic.Bool
+	var prepareAttempts atomic.Int32
+	var mu sync.Mutex
+	locales := []string{"uk", "en"}
+	embedded := map[string]int{"uk": 2, "en": 1}
+	var rebuilt []string
+	var emitted []semantic.IndexReceipt
+	sweepDone := make(chan int, 16)
+	var sweeps atomic.Int32
+
+	wake := make(chan struct{}, 1)
+	indexer := &workerSearchIndexer{
+		moduleEnabled: func(context.Context) (bool, error) {
+			return enabled.Load(), nil
+		},
+		prepare: func(context.Context) error {
+			if prepareAttempts.Add(1) == 1 {
+				return errors.New("temporary vector db error")
+			}
+			return nil
+		},
+		locales: func(context.Context) ([]string, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			return append([]string(nil), locales...), nil
+		},
+		rebuild: func(_ context.Context, locale string) (semantic.IndexReceipt, error) {
+			mu.Lock()
+			rebuilt = append(rebuilt, locale)
+			count := embedded[locale]
+			embedded[locale] = 0
+			lastLocale := locales[len(locales)-1]
+			mu.Unlock()
+			receipt := semantic.IndexReceipt{Locale: locale, Profile: "test", EmbeddedArticles: count, ReusedArticles: 5}
+			if locale == lastLocale {
+				sweepDone <- int(sweeps.Add(1))
+			}
+			return receipt, nil
+		},
+		emit: func(v any) error {
+			mu.Lock()
+			defer mu.Unlock()
+			emitted = append(emitted, v.(semantic.IndexReceipt))
+			return nil
+		},
+		interval: time.Hour,
+		debounce: 5 * time.Millisecond,
+		wake:     wake,
+	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		indexer.run(ctx)
+	}()
+
+	// Initial sweep ran while module was disabled: no prepare or rebuild yet.
+	// Enable module and wake -> first prepare fails transiently.
+	enabled.Store(true)
+	wake <- struct{}{}
+	deadline := time.After(2 * time.Second)
+	for prepareAttempts.Load() < 1 {
+		select {
+		case <-deadline:
+			t.Fatal("timed out waiting for first prepare attempt")
+		case <-time.After(5 * time.Millisecond):
+		}
+	}
+
+	// Second wake -> prepare succeeds and sweeps uk, then en sequentially.
+	wake <- struct{}{}
+	select {
+	case <-sweepDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for first sweep")
+	}
+
+	// Add a third language dynamically and wake -> sweeps uk, en, de; emits only changed/new receipts.
+	mu.Lock()
+	locales = []string{"uk", "en", "de"}
+	embedded["de"] = 3
+	mu.Unlock()
+	wake <- struct{}{}
+	select {
+	case <-sweepDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for second sweep")
+	}
+
+	// Another wake with zero changes -> rebuild runs, but no duplicate receipts emitted.
+	wake <- struct{}{}
+	select {
+	case <-sweepDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for third sweep")
+	}
+
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("worker search indexer did not stop after cancel")
+	}
+
+	if got := prepareAttempts.Load(); got != 2 {
+		t.Fatalf("prepare attempts = %d, want 2 (one transient failure + one success)", got)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	wantRebuilt := []string{"uk", "en", "uk", "en", "de", "uk", "en", "de"}
+	if !slices.Equal(rebuilt, wantRebuilt) {
+		t.Fatalf("rebuilt order = %v, want %v", rebuilt, wantRebuilt)
+	}
+	// Sweep 1 emitted uk(2) and en(1).
+	// Sweep 2 emitted uk(0), en(0) (changed from 2/1 -> 0), and de(3) (new locale).
+	// Sweep 3 emitted de(0) (changed from 3 -> 0), while uk(0) and en(0) were unchanged and quiet.
+	if len(emitted) != 6 {
+		t.Fatalf("emitted receipts = %d (%+v), want 6", len(emitted), emitted)
 	}
 }

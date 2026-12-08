@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,24 +16,47 @@ import (
 	"pressprout/internal/jobs"
 	"pressprout/internal/mail"
 	"pressprout/internal/modules"
+	"pressprout/internal/semantic"
 	"pressprout/internal/storage"
 	"pressprout/pkg/extension"
 )
 
+type workerSearchConfig struct {
+	search   *semantic.Search
+	index    semantic.VectorIndex
+	hostID   uuid.UUID
+	interval time.Duration
+}
+
 func workerCommand(output io.Writer) *cli.Command {
+	flags := append([]cli.Flag{
+		installedSiteFlag(),
+		publicationHostFlag(),
+		mailAlertsConfigFlag(),
+		autoMigrateFlag(),
+		workerSearchIndexFlag(),
+		&cli.BoolFlag{Name: "once", Usage: "Process available work and exit"},
+		// Retained for existing deployments; direct delivery no longer needs an opt-in.
+		&cli.BoolFlag{Name: "mail-local-fallback", Hidden: true, Sources: cli.EnvVars("PRESSPROUT_MAIL_LOCAL_FALLBACK")},
+	}, smtpFlags()...)
+	flags = append(flags, searchFlags()...)
 	return &cli.Command{
-		Name: "worker", Usage: "Run scheduled publications, outbox deliveries and automatic direct or configured mail", Flags: append([]cli.Flag{
-			installedSiteFlag(),
-			mailAlertsConfigFlag(),
-			autoMigrateFlag(),
-			&cli.BoolFlag{Name: "once", Usage: "Process available work and exit"},
-			// Retained for existing deployments; direct delivery no longer needs an opt-in.
-			&cli.BoolFlag{Name: "mail-local-fallback", Hidden: true, Sources: cli.EnvVars("PRESSPROUT_MAIL_LOCAL_FALLBACK")},
-		}, smtpFlags()...),
+		Name: "worker", Usage: "Run scheduled publications, outbox deliveries, automatic direct or configured mail, and semantic search indexing", Flags: flags,
 		Action: func(ctx context.Context, c *cli.Command) error {
+			searchInterval := c.Duration("search-index-interval")
+			if searchInterval < 0 || (searchInterval > 0 && searchInterval < time.Minute) {
+				return errors.New("search-index-interval must be zero or at least one minute")
+			}
 			siteID, err := optionalUUID(c, "site-id")
 			if err != nil {
 				return err
+			}
+			hostID, err := optionalUUID(c, "host-id")
+			if err != nil {
+				return err
+			}
+			if hostID != uuid.Nil && siteID == uuid.Nil {
+				return errors.New("supply both --site-id and --host-id to select a publication host")
 			}
 			var transport mail.Delivery
 			explicitMail := false
@@ -67,7 +91,29 @@ func workerCommand(output io.Writer) *cli.Command {
 				if err != nil {
 					return err
 				}
-				siteID = site.SiteID
+				siteID, hostID = site.SiteID, site.HostID
+			}
+			var searchCfg workerSearchConfig
+			if searchInterval > 0 {
+				epoch, err := store.RuntimeEpoch(ctx)
+				if err != nil {
+					return err
+				}
+				search, index, err := configuredSearch(c, store, epoch)
+				if err != nil {
+					return err
+				}
+				if index != nil {
+					defer index.Close()
+					if hostID == uuid.Nil {
+						if installed, err := store.InstalledSite(ctx); err == nil && installed.SiteID == siteID {
+							hostID = installed.HostID
+						} else {
+							return errors.New("supply both --site-id and --host-id to run semantic search indexing for an explicit site")
+						}
+					}
+					searchCfg = workerSearchConfig{search: search, index: index, hostID: hostID, interval: searchInterval}
+				}
 			}
 			alerts, err := configuredMailAlerts(c, siteID)
 			if err != nil {
@@ -76,15 +122,21 @@ func workerCommand(output io.Writer) *cli.Command {
 			if transport == nil {
 				transport = mail.NewSiteRoutes(store, siteID, recoveryKey)
 			}
-			return runWorker(ctx, store, commandRegistry(c), siteID, c.Bool("once"), output, transport, alerts)
+			return runWorker(ctx, store, commandRegistry(c), siteID, c.Bool("once"), output, transport, alerts, searchCfg)
 		},
 	}
 }
 
-func runWorker(ctx context.Context, store *storage.Store, registry *extension.Registry, siteID uuid.UUID, once bool, output io.Writer, transport mail.Delivery, alerts *mail.FailureAlerts) error {
+func runWorker(ctx context.Context, store *storage.Store, registry *extension.Registry, siteID uuid.UUID, once bool, output io.Writer, transport mail.Delivery, alerts *mail.FailureAlerts, searchCfg workerSearchConfig) error {
 	const pollInterval = 2 * time.Second
 	const workTimeout = 30 * time.Second
+	var outMu sync.Mutex // Guards JSON line encoding to output across worker and search indexer goroutines.
 	encoder := json.NewEncoder(output)
+	emit := func(v any) error {
+		outMu.Lock()
+		defer outMu.Unlock()
+		return encoder.Encode(v)
+	}
 	workerID, startedAt := uuid.New(), time.Now()
 	// A worker on the site's routes reloads them when their version changes.
 	siteRoutes, _ := transport.(*mail.SiteRoutes)
@@ -117,6 +169,25 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 	if err := checkActiveModules(ctx, store, registry); err != nil {
 		return err
 	}
+	var searchWake chan struct{}
+	if !once && searchCfg.search != nil && searchCfg.index != nil && searchCfg.interval > 0 {
+		searchWake = make(chan struct{}, 1)
+		searchCtx, cancelSearch := context.WithCancel(ctx)
+		var searchWG sync.WaitGroup
+		defer searchWG.Wait()
+		defer cancelSearch()
+		indexer := newWorkerSearchIndexer(store, siteID, searchCfg.hostID, searchCfg.search, searchCfg.index, searchCfg.interval, searchWake, emit)
+		searchWG.Go(func() { indexer.run(searchCtx) })
+	}
+	notifySearch := func() {
+		if searchWake == nil {
+			return
+		}
+		select {
+		case searchWake <- struct{}{}:
+		default:
+		}
+	}
 	consumers := append([]jobs.Consumer{jobs.PublicationJournal(store)}, modules.JobConsumers(registry, store)...)
 	var nextPrune time.Time
 	for ctx.Err() == nil {
@@ -141,7 +212,8 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 		progress := err == nil
 		switch {
 		case err == nil:
-			if err = encoder.Encode(schedule); err != nil {
+			notifySearch()
+			if err = emit(schedule); err != nil {
 				return err
 			}
 		case !errors.Is(err, storage.ErrNotFound):
@@ -157,7 +229,10 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 			switch {
 			case err == nil:
 				progress = true
-				if err = encoder.Encode(delivery); err != nil {
+				if consumer.Name == storage.PublicationJournalConsumer {
+					notifySearch()
+				}
+				if err = emit(delivery); err != nil {
 					return err
 				}
 			case !errors.Is(err, storage.ErrNotFound):
@@ -169,7 +244,7 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 			switch {
 			case err == nil:
 				progress = true
-				if err = encoder.Encode(status); err != nil {
+				if err = emit(status); err != nil {
 					return err
 				}
 			case !errors.Is(err, storage.ErrNotFound):
@@ -193,7 +268,7 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 			switch {
 			case err == nil:
 				progress = true
-				if err = encoder.Encode(status); err != nil {
+				if err = emit(status); err != nil {
 					return err
 				}
 			case !errors.Is(err, storage.ErrNotFound):
