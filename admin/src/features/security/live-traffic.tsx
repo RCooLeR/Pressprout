@@ -10,6 +10,7 @@ import {securityMessages} from "./security-messages";
 import {filterHits, withProtection} from "./security-model";
 import {ConfirmButton, RelativeTime, StatusPill, useNow, useRefreshEvery} from "./ui/parts";
 import type {StatusTone} from "./ui/parts";
+import {IPWithGeo, UserAgentCell} from "./ui/geo-badge";
 
 const hitActions: Record<string, {label: SecurityMessage; tone: StatusTone}> = {
   allowed: {label: "Allowed", tone: "neutral"},
@@ -65,8 +66,12 @@ export function LiveTraffic({gate}: {gate: Gate}) {
       </div>}
       columns={[
         {key: "time", header: t("Time"), primary: true, render: hit => <RelativeTime value={hit.time} now={now} locale={locale}/>},
-        {key: "address", header: t("Address"), render: hit => hit.ip ? <code lang="en">{hit.ip}</code> : "—"},
-        {key: "request", header: t("Request"), render: hit => <span lang="en">{hit.method} {hit.route}</span>},
+        {key: "address", header: t("Address"), render: hit => <IPWithGeo ip={hit.ip} geo={hit.geo}/>},
+        {key: "request", header: t("Request"), render: hit => <div className="ps-security-req-cell">
+          <code lang="en">{hit.method}</code>{" "}
+          <span lang="en" title={hit.target || hit.route}>{hit.target || hit.route}</span>
+        </div>},
+        {key: "client", header: <span lang="en">User-Agent</span>, render: hit => <UserAgentCell ua={hit.user_agent} fallback={hit.class === "crawler" ? t("Crawler") : "—"}/>},
         {key: "status", header: t("HTTP status"), render: hit => <code lang="en">{hit.status}</code>},
         {key: "action", header: t("Gate action"), render: hit => <>
           <StatusPill tone={hitActions[hit.action]?.tone ?? "neutral"}>{hitActions[hit.action] ? t(hitActions[hit.action].label) : hit.action}</StatusPill>
@@ -82,6 +87,7 @@ export function LiveTraffic({gate}: {gate: Gate}) {
             : null},
       ]}/>
     <p className="ps-security-note">{live ? t("Refreshes every five seconds while this screen is open.") : t("Paused. Resume to see new requests.")}{" "}
-      {t("Gate keeps up to 512 requests for 24 hours in this server process; a restart clears them.")}</p>
+      {t("Gate keeps up to 512 requests for 24 hours in this server process; a restart clears them.")}
+      {site && !site.geoip_configured && <>{" "}<span lang="en">Set <code>--geoip-city-db</code> (<code>PRESSPROUT_GEOIP_CITY_DB</code>) with a local MaxMind GeoLite2-City.mmdb file to display country and city geolocation.</span></>}</p>
   </section>;
 }

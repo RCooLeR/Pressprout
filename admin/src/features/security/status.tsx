@@ -57,6 +57,9 @@ export function SecurityStatus({session}: {session: Session}) {
         {t("{count} site operators have no authenticator.", {count: number(adoption.data.operators_without_total)})}{" "}
         <a href={deskHref("security/login")}>{t("Review login security")}</a>
       </Notice>}
+      {lists.data?.forwarding_headers_ignored && <Notice tone="warning">
+        <span lang="en">Reverse proxy detected ({lists.data.transport_peer ?? lists.data.client_address}), but forwarding headers are ignored. Start the server with <code>--trusted-proxy private</code> (or <code>PRESSPROUT_TRUSTED_PROXIES</code>) so real client IP addresses are detected.</span>
+      </Notice>}
       {gate.error !== undefined && <LoadProblem message={t("Could not read the firewall state.")} error={gate.error} retry={gate.reload}/>}
     </>}>
     <StatTiles label={t("Security at a glance")} tiles={tiles}/>
@@ -89,7 +92,7 @@ export function SecurityStatus({session}: {session: Session}) {
           </>}
         </PostBox>
         {site && <h2 className="ps-security-heading">{t("Newest firewall events")}</h2>}
-        {site && <ListTable<GateEvent> label={t("Newest firewall events")} rows={site.events.slice(0, 8)} rowKey={event => event.request_id + event.rule_id}
+        {site && <ListTable<GateEvent> label={t("Newest firewall events")} rows={site.events.slice(0, 8)} rowKey={event => event.request_id + event.rule_id + event.time}
           labels={labels.listTable} empty={t("No rule events in the last 24 hours.")}
           columns={[
             {key: "time", header: t("Time"), primary: true, render: event => <RelativeTime value={event.time} now={now} locale={locale}/>},

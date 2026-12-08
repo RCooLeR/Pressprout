@@ -19,12 +19,14 @@ import (
 	"pressprout/internal/access"
 	"pressprout/internal/aiorigin"
 	"pressprout/internal/analytics"
+	"pressprout/internal/backupjob"
 	"pressprout/internal/builtinmodules"
 	"pressprout/internal/content"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/downloads"
 	"pressprout/internal/editorialai"
 	"pressprout/internal/forms"
+	"pressprout/internal/geoip"
 	"pressprout/internal/httpapi"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/imagegen"
@@ -60,6 +62,8 @@ type siteConfig struct {
 	// securityEvents records refused requests; nil records none.
 	securityEvents                                                        *ipaccess.Recorder
 	clientAddr                                                            func(*http.Request) netip.Addr
+	trustedProxies                                                        httpserver.TrustedProxies
+	geoIP                                                                 *geoip.Database
 	consentRegionResolver                                                 func(*http.Request) (consent.Location, error)
 	hybridSearch                                                          *semantic.Search
 	searchFallbackLocale                                                  string
@@ -76,6 +80,9 @@ type siteConfig struct {
 	analytics                                                             *analytics.Recorder
 	downloadGrantKey                                                      []byte
 	backupDir                                                             string
+	backupAllowDownload                                                   bool
+	dbEngine                                                              storage.Engine
+	dbDSN                                                                 string
 	importDir                                                             string
 	wordpressFeedSource, wordpressFeedBase                                string
 	wordpressEventFeedSource, wordpressEventFeedBase                      string
@@ -85,6 +92,7 @@ type siteConfig struct {
 	recoveryKey                                                           *mail.RecoveryKey
 	recoveryFrom                                                          string
 	mailFrom                                                              string
+	mailSecretsDir                                                        string
 	authenticatorKeyFile                                                  string
 	oidcFile                                                              string
 }
@@ -494,12 +502,29 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			return theme.Layouts(), nil
 		}
 	}
+	var backupJobs *backupjob.Runner
+	if c.backupDir != "" {
+		inventory, _, _ := backupModules(registry)
+		backupJobs = backupjob.New(backupjob.Config{
+			SiteID:          siteID,
+			Engine:          c.dbEngine,
+			DSN:             c.dbDSN,
+			BackupDir:       c.backupDir,
+			PrivateFilesDir: c.privateFiles,
+			ThemesDir:       c.themesDir,
+			Modules:         inventory,
+			AllowDownload:   c.backupAllowDownload,
+		})
+	}
+	if remote != nil {
+		remote.BackupJobs = backupJobs
+	}
 	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{SelectedPaths: c.llmsPaths}, ModuleConfigured: c.moduleConfig.configured, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, TraceEvery: c.traceEvery, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
-		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, PublicHandler: qualityPublic,
+		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, BackupJobs: backupJobs, PublicHandler: qualityPublic,
 		TextAssistant: assistant, ImageGeneration: c.imageGeneration, RemoteMCP: remote, Search: c.hybridSearch,
-		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String()),
-		IPAccess: c.ipAccess, ImportJobs: imports, SecurityEvents: c.securityEventSink()})
+		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, MailSecretsDir: c.mailSecretsDir, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String()),
+		IPAccess: c.ipAccess, TrustedProxies: c.trustedProxies, GeoIP: c.geoIP, ImportJobs: imports, SecurityEvents: c.securityEventSink()})
 	if err != nil {
 		return nil, err
 	}

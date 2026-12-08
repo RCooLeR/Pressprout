@@ -50,16 +50,23 @@ type Guard struct {
 	generation atomic.Uint64
 	current    atomic.Pointer[snapshot]
 
-	mu         sync.Mutex
-	refreshing bool
-	hits       map[uuid.UUID]*Hit
-	onBlock    func(addr netip.Addr, rule Rule)
+	mu             sync.Mutex
+	refreshing     bool
+	hits           map[uuid.UUID]*Hit
+	onBlock        func(addr netip.Addr, rule Rule)
+	onBlockRequest func(addr netip.Addr, rule Rule, r *http.Request)
 }
 
 // OnBlock sets a function told about every request a block entry refuses,
 // with the client's address and the entry. Call it before serving; it runs on
 // the request's goroutine and must not block.
 func (g *Guard) OnBlock(observe func(addr netip.Addr, rule Rule)) { g.onBlock = observe }
+
+// OnBlockRequest sets a function told about every refused request with the HTTP
+// request context (for method, path, and user-agent logging).
+func (g *Guard) OnBlockRequest(observe func(addr netip.Addr, rule Rule, r *http.Request)) {
+	g.onBlockRequest = observe
+}
 
 // RefreshInterval is how long a process keeps a snapshot before it reloads
 // the lists in the background. Changes saved by another process take effect
@@ -220,7 +227,9 @@ func (g *Guard) Middleware(next http.Handler, client func(*http.Request) netip.A
 			return
 		}
 		g.record(rule.ID)
-		if g.onBlock != nil {
+		if g.onBlockRequest != nil {
+			g.onBlockRequest(addr.Unmap(), rule, r)
+		} else if g.onBlock != nil {
 			g.onBlock(addr.Unmap(), rule)
 		}
 		w.Header().Set("Cache-Control", "no-store")

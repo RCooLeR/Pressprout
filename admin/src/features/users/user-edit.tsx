@@ -193,7 +193,10 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
       </section>}
       <UserFields userID={user.user_id} username={user.username} disabled={saving}
         onDirty={setFieldsDirty} onBusy={setFieldsBusy} onDenied={deny}/>
-      {moduleOn(session, "api-keys") && <a href={deskHref(self ? "integration-keys" : `user-integration-keys/${user.user_id}`)}>{keys("Integration keys")}</a>}
+      {moduleOn(session, "api-keys") && <section className="ps-users-section" aria-labelledby="ps-user-keys">
+        <h2 id="ps-user-keys">{keys("Integration keys")}</h2>
+        <p><a className="rc-button" href={deskHref(self ? "integration-keys" : `user-integration-keys/${user.user_id}`)}>{keys("Integration keys")}</a></p>
+      </section>}
       <GrantHistory key={user.user_id} user={user} roleLabel={roleLabel} deny={deny}/>
       <AccountActivity key={"activity-" + user.user_id} title={ti("Account activity")} filter={{user: user.user_id}} revision={activityRevision} deny={deny}/>
     </>}

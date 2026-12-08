@@ -16,7 +16,7 @@ import {useResource} from "./ui/parts";
 
 // Security › Rate limits: the built-in attempt limits of sign-in, password recovery, linked sign-in
 // and protected articles and downloads, and Aegrail Gate's request rates.
-export function SecurityRateLimits({session}: {session: Session; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void}) {
+export function SecurityRateLimits({session, onDirty, onBusy}: {session: Session; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void}) {
   const t = useMessages(securityMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
@@ -35,7 +35,7 @@ export function SecurityRateLimits({session}: {session: Session; onDirty: (dirty
       ]}/>}
     <p className="ps-security-note">{t("Fixed limits are built into Pressprout. Visitor comment limits are in")} <a href={deskHref("settings/discussion")}>{t("Discussion settings")}</a>.</p>
     <PostBox title={t("Aegrail Gate request rates")}>
-      {session.aegrail_gate ? <GateRates gate={gate}/> : <GateUnavailable/>}
+      {session.aegrail_gate ? <GateRates gate={gate} onDirty={onDirty} onBusy={onBusy}/> : <GateUnavailable/>}
     </PostBox>
   </SecurityScreen>;
 }
@@ -49,7 +49,7 @@ const rateText: Record<RateKey, SecurityMessage> = {
 };
 
 // Gate's per-address request rates, part of its versioned policy.
-function GateRates({gate}: {gate: Gate}) {
+function GateRates({gate, onDirty, onBusy}: {gate: Gate; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void}) {
   const t = useMessages(securityMessages);
   const {locale} = useDeskLanguage();
   const protection = gate.data?.active.policy.protection;
@@ -58,6 +58,14 @@ function GateRates({gate}: {gate: Gate}) {
     if (protection) setDraft({enabled: protection.rate_enabled, ignore: protection.ignore_404.join("\n"),
       values: Object.fromEntries(gateRateFields.map(field => [field.key, String(protection[field.key])])) as Record<RateKey, string>});
   }, [protection]);
+  const dirty = Boolean(protection && draft && (
+    draft.enabled !== protection.rate_enabled ||
+    draft.ignore !== protection.ignore_404.join("\n") ||
+    gateRateFields.some(field => draft.values[field.key] !== String(protection[field.key]))
+  ));
+  useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
+  useEffect(() => { onBusy(gate.pending); }, [gate.pending, onBusy]);
+  useEffect(() => () => { onDirty(false); onBusy(false); }, [onDirty, onBusy]);
   if (gate.error !== undefined) return <LoadProblem message={t("Could not read the firewall state.")} error={gate.error} retry={gate.reload}/>;
   if (!gate.data) return <p role="status">{t("Reading the firewall state…")}</p>;
   if (!protection || !draft) return <p className="ps-security-note">{t("This firewall policy predates traffic controls. Open the firewall panel to upgrade it.")}</p>;

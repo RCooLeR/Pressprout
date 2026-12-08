@@ -19,6 +19,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"pressprout/internal/backupjob"
 	"pressprout/internal/diagnosticsservice"
 	"pressprout/internal/editorialmcp"
 	"pressprout/internal/imagegen"
@@ -50,6 +51,8 @@ type Server struct {
 	// PrivateFilesDir and ImageGeneration enable the agent media tools.
 	PrivateFilesDir string
 	ImageGeneration *imagegen.Service
+	// BackupJobs enables operator backup tools over remote MCP when configured.
+	BackupJobs *backupjob.Runner
 	outbound        *http.Client
 	admissionMu     sync.Mutex
 	nextAdmission   time.Time

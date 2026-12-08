@@ -45,3 +45,61 @@ func TestTrustedProxyClientIP(t *testing.T) {
 		}
 	}
 }
+
+func TestTrustedProxyAllMethodsAndHeaders(t *testing.T) {
+	proxies, err := ParseTrustedProxies([]string{"docker"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// GET, PUT and DELETE must all resolve the client IP, not only POST.
+	for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete} {
+		req := httptest.NewRequest(method, "http://site.test/api/v1/security/ip-rules", nil)
+		req.RemoteAddr = "172.18.0.2:41234"
+		req.Header.Set("X-Forwarded-For", "198.51.100.42:55123")
+		proxies.Handler(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			if got := ClientIP(r).String(); got != "198.51.100.42" {
+				t.Fatalf("%s resolved %s, want 198.51.100.42", method, got)
+			}
+			if peer := TransportPeer(r).String(); peer != "172.18.0.2" {
+				t.Fatalf("transport peer %s, want 172.18.0.2", peer)
+			}
+		})).ServeHTTP(httptest.NewRecorder(), req)
+	}
+	// Configured single-IP header (CF-Connecting-IP / X-Real-IP) works only from a trusted peer.
+	header, err := ParseClientIPHeader("cf-connecting-ip")
+	if err != nil || header != "CF-Connecting-IP" {
+		t.Fatalf("ParseClientIPHeader: %q, %v", header, err)
+	}
+	req := httptest.NewRequest(http.MethodGet, "http://site.test/", nil)
+	req.RemoteAddr = "172.18.0.2:41234"
+	req.Header.Set("CF-Connecting-IP", "203.0.113.99")
+	req.Header.Set("X-Forwarded-For", "104.16.0.1")
+	proxies.HandlerWithHeader(header, http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		if got := ClientIP(r).String(); got != "203.0.113.99" {
+			t.Fatalf("CF-Connecting-IP resolved %s, want 203.0.113.99", got)
+		}
+	})).ServeHTTP(httptest.NewRecorder(), req)
+
+	// Untrusted peer cannot spoof CF-Connecting-IP.
+	untrusted := httptest.NewRequest(http.MethodGet, "http://site.test/", nil)
+	untrusted.RemoteAddr = "198.51.100.10:1234"
+	untrusted.Header.Set("CF-Connecting-IP", "203.0.113.99")
+	if got := proxies.ResolveClientIPWithHeader(untrusted, header).String(); got != "198.51.100.10" {
+		t.Fatalf("untrusted spoof resolved %s, want 198.51.100.10", got)
+	}
+
+	// ForwardingHeadersIgnored flags Docker proxies sending XFF without --trusted-proxy.
+	var empty TrustedProxies
+	dockerReq := httptest.NewRequest(http.MethodGet, "http://site.test/", nil)
+	dockerReq.RemoteAddr = "172.18.0.2:41234"
+	dockerReq.Header.Set("X-Forwarded-For", "198.51.100.42")
+	if !empty.ForwardingHeadersIgnored(dockerReq) {
+		t.Fatal("expected ForwardingHeadersIgnored when trusted proxies are empty")
+	}
+	if proxies.ForwardingHeadersIgnored(dockerReq) {
+		t.Fatal("expected ForwardingHeadersIgnored=false when docker proxy is trusted")
+	}
+	if _, err := ParseClientIPHeader("X-Custom-Header"); err == nil {
+		t.Fatal("expected unsupported client-ip-header to fail")
+	}
+}

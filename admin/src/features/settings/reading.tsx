@@ -259,9 +259,9 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
                 <legend>{t("Posts page for {language}",{language:row.locale})}</legend>
                 <Picker kind="posts-page" language={row.locale} selected={row.posts_page_id}
                   choose={target=>editLocale(row.locale,{posts_page_id:target.content_id})}/>
-                {row.posts_page_id && <button type="button" onClick={()=>editLocale(row.locale,{posts_page_id:undefined})}>{t("Clear Posts page")}</button>}
+                {row.posts_page_id && <button type="button" className="rc-button" onClick={()=>editLocale(row.locale,{posts_page_id:undefined})}>{t("Clear Posts page")}</button>}
               </fieldset>
-              <button type="button" disabled={pending || draft.locales.length <= 1} onClick={()=>remove(row.locale)}>{t("Remove {language}",{language:row.locale})}</button>
+              <div><button type="button" className="rc-button" disabled={pending || draft.locales.length <= 1} onClick={()=>remove(row.locale)}>{t("Remove {language}",{language:row.locale})}</button></div>
             </div>)}
           </div>}
         </FormTableRow>
@@ -272,13 +272,13 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
             <input {...control} className="form-control" value={tag} disabled={pending || draft.locales.length >= localeLimit} maxLength={35}
               onChange={event=>{setTag(event.target.value);setTagProblem(undefined);}}
               onKeyDown={event=>{if(event.key === "Enter"){event.preventDefault();add();}}}/>
-            <button type="button" disabled={pending || !tag.trim() || draft.locales.length >= localeLimit} onClick={add}>{t("Add language")}</button>
+            <button type="button" className="rc-button" disabled={pending || !tag.trim() || draft.locales.length >= localeLimit} onClick={add}>{t("Add language")}</button>
           </div>}
         </FormTableRow>
       </FormTable>
       <FormActions>
         <button type="submit" className="ps-primary btn btn-primary" disabled={pending || !dirty || !complete || !pageSizeValid || !feedSizeValid || conflict}>{t("Save reading settings")}</button>
-        <button type="button" disabled={pending || fingerprint(defaults) === fingerprint(draft)}
+        <button type="button" className="rc-button" disabled={pending || fingerprint(defaults) === fingerprint(draft)}
           onClick={()=>setDraft(defaults)}>{t("Reset to defaults")}</button>
       </FormActions>
     </form>}
@@ -295,8 +295,8 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
         <SavedTarget kind="posts-page" language={row.locale} selected={row.posts_page_id}/>
       </li>)}</ul>
       <div className="ps-actions">
-        <button type="button" onClick={()=>reconcile(false)}>{t("Keep my changes")}</button>
-        <button type="button" onClick={()=>reconcile(true)}>{t("Use saved settings")}</button>
+        <button type="button" className="ps-primary btn btn-primary" onClick={()=>reconcile(false)}>{t("Keep my changes")}</button>
+        <button type="button" className="rc-button" onClick={()=>reconcile(true)}>{t("Use saved settings")}</button>
       </div>
     </PostBox>}
   </main>;
@@ -367,18 +367,20 @@ function Picker({kind,language,selected,choose}: {kind:PickerKind;language:strin
       if (expanded && !results && !pending && !failed) void load("");
     }}>
       <summary>{t(kind === "homepage" ? "Find a published article or page" : "Find a published page")}</summary>
-      <label>{t("Search published titles")}<input className="form-control" value={term} lang={language} maxLength={256} onChange={event=>setTerm(event.target.value)}
-        onKeyDown={event=>{if(event.key === "Enter"){event.preventDefault();void load(term.trim());}}}/></label>
-      <button type="button" disabled={pending} onClick={()=>void load(term.trim())}>{t("Search")}</button>
+      <div style={{display: "flex", gap: "0.5rem", alignItems: "flex-end", flexWrap: "wrap", marginTop: "0.5rem"}}>
+        <label style={{flex: "1 1 12rem"}}>{t("Search published titles")}<input className="form-control" value={term} lang={language} maxLength={256} onChange={event=>setTerm(event.target.value)}
+          onKeyDown={event=>{if(event.key === "Enter"){event.preventDefault();void load(term.trim());}}}/></label>
+        <button type="button" className="rc-button" disabled={pending} onClick={()=>void load(term.trim())}>{t("Search")}</button>
+      </div>
       {pending && <p role="status">{t("Loading published titles…")}</p>}
       {failed && <p role="alert">{t("Could not load published titles.")}</p>}
-      {results && (results.items.length ? <ul>{results.items.map(target=><li key={target.content_id}>
-        <span lang={language}>{target.title}</span> <bdi>{target.path}</bdi>{" "}
-        <button type="button" disabled={selected === target.content_id}
+      {results && (results.items.length ? <ul className="ps-reading-results">{results.items.map(target=><li key={target.content_id}>
+        <span lang={language}>{target.title}</span> <bdi className="ps-muted">{target.path}</bdi>{" "}
+        <button type="button" className="rc-button" disabled={selected === target.content_id}
           aria-label={t("Choose {title}",{title:target.title})}
           onClick={()=>{choose(target);setOpen(false);}}>{t("Choose {title}",{title:target.title})}</button>
       </li>)}</ul> : <p role="status">{t(kind === "homepage" ? "No matching published articles or pages." : "No matching published pages.")}</p>)}
-      {results?.next && <button type="button" disabled={pending} onClick={()=>void load(applied,results.next)}>{t("Show more titles")}</button>}
+      {results?.next && <button type="button" className="rc-button" disabled={pending} onClick={()=>void load(applied,results.next)}>{t("Show more titles")}</button>}
     </details>
   </>;
 }

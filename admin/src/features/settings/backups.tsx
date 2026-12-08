@@ -1,6 +1,6 @@
 import {useEffect, useState} from "react";
 import {ListTable, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
-import {api} from "../../api";
+import {api, errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {toolsMessages} from "./tools-messages";
@@ -10,39 +10,120 @@ interface BackupEntry {
   name: string; state: "complete" | "incomplete" | "invalid"; created_at?: string; modified_at: string;
   engine?: string; this_site: boolean; modules: number; inventory_bytes?: number;
 }
-interface BackupStatus {configured: boolean; directory?: string; available: boolean; items: BackupEntry[]; omitted: number; truncated: boolean}
+interface BackupJob {
+  id: string; bundle: string; state: "running" | "complete" | "failed";
+  started_at: string; finished_at?: string; error?: string; inventory_bytes?: number;
+}
+interface BackupStatus {
+  configured: boolean; directory?: string; available: boolean;
+  can_create?: boolean; can_download?: boolean; preflight_error?: string;
+  active_job?: BackupJob; recent_jobs?: BackupJob[];
+  items: BackupEntry[]; omitted: number; truncated: boolean;
+}
 
 const engines: Record<string, string> = {postgres: "PostgreSQL", mysql: "MySQL", mariadb: "MariaDB"};
 
-// Tools › Backups: the bundles in the server's local backups folder (--backup-dir), read from
-// their manifests. Backups are taken and restored with the command line.
+// Tools › Backups: list, create, delete, and optionally download site backup bundles
+// in --backup-dir, backed by single-flight async backup jobs shared with Remote MCP.
 export function BackupsScreen() {
   const t = useMessages(toolsMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{attempt: number; status?: BackupStatus; failed?: boolean}>();
+  const [label, setLabel] = useState("");
+  const [starting, setStarting] = useState(false);
+  const [deleting, setDeleting] = useState<string>("");
+  const [confirmDelete, setConfirmDelete] = useState<string>("");
+  const [feedback, setFeedback] = useState<{tone: "success" | "error" | "info"; text: string}>();
+  const [activeJob, setActiveJob] = useState<BackupJob>();
   const current = result?.attempt === attempt ? result : undefined;
   const status = current?.status;
 
   useEffect(() => {
     const controller = new AbortController();
     api<BackupStatus>("/backups", "GET", undefined, undefined, controller.signal).then(
-      value => { if (!controller.signal.aborted) setResult({attempt, status: value}); },
+      value => {
+        if (controller.signal.aborted) return;
+        setResult({attempt, status: value});
+        if (value.active_job) setActiveJob(value.active_job);
+      },
       () => { if (!controller.signal.aborted) setResult({attempt, failed: true}); });
     return () => controller.abort();
   }, [attempt]);
+
+  // Poll an in-flight backup job every 2 seconds until it finishes.
+  useEffect(() => {
+    if (!activeJob || activeJob.state !== "running") return;
+    const timer = window.setInterval(() => {
+      void api<BackupJob>(`/backups/jobs/${encodeURIComponent(activeJob.id)}`, "GET").then(job => {
+        setActiveJob(job);
+        if (job.state === "complete") {
+          setFeedback({tone: "success", text: `Backup ${job.bundle} completed.`});
+          setAttempt(v => v + 1);
+        } else if (job.state === "failed") {
+          setFeedback({tone: "error", text: `Backup ${job.bundle} failed: ${job.error || "unknown error"}`});
+          setAttempt(v => v + 1);
+        }
+      }, () => {});
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [activeJob]);
+
+  const startBackup = async () => {
+    if (starting || activeJob?.state === "running") return;
+    setStarting(true);
+    setFeedback(undefined);
+    try {
+      const job = await api<BackupJob>("/backups", "POST", label.trim() ? {label: label.trim()} : {});
+      setActiveJob(job);
+      setLabel("");
+      setFeedback({tone: "info", text: `Backup ${job.bundle} started…`});
+    } catch (error) {
+      setFeedback({tone: "error", text: errorText(error)});
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const removeBundle = async (name: string) => {
+    if (deleting) return;
+    setDeleting(name);
+    setConfirmDelete("");
+    setFeedback(undefined);
+    try {
+      await api<null>(`/backups/bundles/${encodeURIComponent(name)}`, "DELETE");
+      setFeedback({tone: "success", text: `Deleted backup bundle ${name}.`});
+      setAttempt(v => v + 1);
+    } catch (error) {
+      setFeedback({tone: "error", text: errorText(error)});
+    } finally {
+      setDeleting("");
+    }
+  };
 
   const date = (value: string) => new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"}).format(new Date(value));
   const latest = status?.items.find(item => item.state === "complete" && item.this_site && item.created_at);
   const folder = status?.directory ?? "";
   const stateLabel = (item: BackupEntry) => item.state === "incomplete" ? t("No manifest") : item.state === "invalid" ? t("Unreadable manifest") :
     item.this_site ? t("Complete") : t("Another site");
+  const running = activeJob?.state === "running";
+
   return <main id="main" className="ps-main ps-tools-screen ps-backups" lang={locale}>
-    <ScreenHeader title={t("Backups")} actions={<button type="button" className="rc-button" disabled={!current} onClick={() => setAttempt(value => value + 1)}>{t("Refresh")}</button>}>
+    <ScreenHeader title={t("Backups")} actions={<>
+      {status?.can_create && <button type="button" className="ps-primary btn btn-primary" disabled={starting || running} onClick={() => void startBackup()}>
+        {running ? "Backup running…" : starting ? "Starting…" : "Create backup now"}
+      </button>}
+      <button type="button" className="rc-button" disabled={!current} onClick={() => setAttempt(value => value + 1)}>{t("Refresh")}</button>
+    </>}>
+      {feedback && <Notice tone={feedback.tone} dismissLabel={labels.dismiss} onDismiss={() => setFeedback(undefined)}>{feedback.text}</Notice>}
+      {running && activeJob && <Notice tone="info">Backup <code>{activeJob.bundle}</code> is in progress (started {date(activeJob.started_at)}). This page updates automatically when finished.</Notice>}
       {current?.failed && <Notice tone="error">{t("Could not load the backup status.")}</Notice>}
       {status && !status.configured && <Notice tone="info">{t("Backups are taken with the command line. To list them here, start the server with --backup-dir (or PRESSPROUT_BACKUP_DIR) set to the folder that holds the bundles.")}</Notice>}
       {status?.configured && !status.available && <Notice tone="error">{t("The backups folder could not be read.")} <code>{folder}</code></Notice>}
+      {status?.configured && status.available && !status.can_create && status.preflight_error && <Notice tone="warning">
+        Live desk/MCP backups are not ready on this server: <span lang="en">{status.preflight_error}</span>
+      </Notice>}
       {status?.available && (latest?.created_at
         ? <Notice tone="success">{t("Latest complete backup of this site: {date} ({relative}).", {date: date(latest.created_at), relative: formatRelative(new Date(latest.created_at), new Date(), locale)})}</Notice>
         : <Notice tone="warning">{t("No complete backup of this site is in the backups folder.")}</Notice>)}
@@ -60,15 +141,36 @@ export function BackupsScreen() {
             {key: "modules", header: t("Modules"), render: item => item.state === "complete" ? new Intl.NumberFormat(locale).format(item.modules) : "—"},
             {key: "inventory", header: t("Inventory"), render: item => item.inventory_bytes ? formatBytes(item.inventory_bytes, locale) : "—"},
             {key: "state", header: t("State"), render: item => <span className={item.state === "complete" && item.this_site ? "ps-badge" : "ps-badge is-pending"}>{stateLabel(item)}</span>},
+            {key: "actions", header: "Actions", render: item => <div style={{display: "flex", gap: "0.4rem", flexWrap: "wrap"}}>
+              {status.can_download && item.state === "complete" && <a className="rc-button" href={`/api/v1/backups/bundles/${encodeURIComponent(item.name)}/archive`}>Download</a>}
+              {confirmDelete === item.name
+                ? <>
+                  <button type="button" className="rc-button" disabled={deleting === item.name} onClick={() => void removeBundle(item.name)}>Confirm delete</button>
+                  <button type="button" className="rc-button" onClick={() => setConfirmDelete("")}>Cancel</button>
+                </>
+                : <button type="button" className="rc-button" disabled={Boolean(deleting) || (running && activeJob?.bundle === item.name)} onClick={() => setConfirmDelete(item.name)}>Delete</button>}
+            </div>},
           ]}/>}
         {status.available && <p className="ps-settings-note">{t("A bundle without a manifest did not finish or is still being written.")}</p>}
         {status.omitted > 0 && <p className="ps-settings-note">{t("{count} older bundles are not listed.", {count: new Intl.NumberFormat(locale).format(status.omitted)})}</p>}
         {status.truncated && <p className="ps-settings-note">{t("The folder holds more than 500 entries; only the first 500 were read.")}</p>}
       </div>
       <aside className="ps-tools-aside">
+        {status.can_create && <PostBox title="Create a new backup">
+          <p className="ps-settings-note">Creates a full verified bundle (database dump, private files, and installed themes) inside the server backup folder. Also available over Remote MCP (<code>create_backup</code>).</p>
+          <form onSubmit={e => { e.preventDefault(); void startBackup(); }} style={{display: "flex", flexDirection: "column", gap: "0.55rem", marginTop: "0.5rem"}}>
+            <label htmlFor="ps-backup-label" className="ps-settings-note">Optional label (letters, digits, hyphens)</label>
+            <input id="ps-backup-label" className="form-control" lang="en" maxLength={48} placeholder="before-upgrade" value={label} disabled={starting || running} onChange={e => setLabel(e.target.value)}/>
+            <div>
+              <button type="submit" className="ps-primary btn btn-primary" disabled={starting || running}>
+                {running ? "Backup running…" : starting ? "Starting…" : "Create backup"}
+              </button>
+            </div>
+          </form>
+        </PostBox>}
         <PostBox title={t("Where backups are read")}>
           <dl className="ps-facts"><dt>{t("Folder")}</dt><dd><code>{folder}</code></dd></dl>
-          <p className="ps-settings-note">{t("The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.")}</p>
+          <p className="ps-settings-note">{status.can_download ? "Archive downloads (.tar.gz) are enabled via --backup-allow-download." : "Archive downloads are disabled by default; start with --backup-allow-download to enable .tar.gz downloads."}</p>
         </PostBox>
         <PostBox title={t("Take a backup")}>
           <p className="ps-settings-note">{t("Run on the server, with a new bundle folder inside the backups folder:")}</p>

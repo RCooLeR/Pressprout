@@ -1,11 +1,13 @@
 package httpapi
 
 import (
+	"errors"
 	"net/http"
 	"time"
 
 	"pressprout/internal/access"
 	"pressprout/internal/backup"
+	"pressprout/internal/backupjob"
 )
 
 const (
@@ -27,17 +29,22 @@ type backupStatusEntry struct {
 }
 
 type backupStatus struct {
-	Configured bool                `json:"configured"`
-	Directory  string              `json:"directory,omitempty"`
-	Available  bool                `json:"available"`
-	Items      []backupStatusEntry `json:"items"`
-	Omitted    int                 `json:"omitted"`
-	Truncated  bool                `json:"truncated"`
+	Configured     bool                `json:"configured"`
+	Directory      string              `json:"directory,omitempty"`
+	Available      bool                `json:"available"`
+	CanCreate      bool                `json:"can_create"`
+	CanDownload    bool                `json:"can_download"`
+	PreflightError string              `json:"preflight_error,omitempty"`
+	ActiveJob      *backupjob.Job      `json:"active_job,omitempty"`
+	RecentJobs     []backupjob.Job     `json:"recent_jobs,omitempty"`
+	Items          []backupStatusEntry `json:"items"`
+	Omitted        int                 `json:"omitted"`
+	Truncated      bool                `json:"truncated"`
 }
 
 // backups reports the bundles in the server's local backups folder (the
-// --backup-dir flag) from their manifest headers. It reads nothing else and
-// cannot start, download or restore a backup.
+// --backup-dir flag) from their manifest headers, plus live backup runner
+// readiness and active/recent job status when configured.
 func (a *API) backups(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !p.Allows(access.Settings, "") {
 		problem(w, http.StatusForbidden, "forbidden", "Backup status requires a site-wide operator grant.")
@@ -49,6 +56,14 @@ func (a *API) backups(w http.ResponseWriter, r *http.Request, p access.Principal
 	}
 	status := backupStatus{Items: []backupStatusEntry{}}
 	w.Header().Set("Cache-Control", "private, no-store")
+	if a.backupJobs != nil {
+		preflight := a.backupJobs.Preflight()
+		status.CanCreate = preflight.Ready
+		status.PreflightError = preflight.Detail
+		status.CanDownload = a.backupJobs.AllowDownload()
+		status.ActiveJob = a.backupJobs.Active()
+		status.RecentJobs = a.backupJobs.Recent()
+	}
 	if a.backupDir == "" {
 		writeJSON(w, http.StatusOK, status)
 		return
@@ -84,4 +99,107 @@ func (a *API) backups(w http.ResponseWriter, r *http.Request, p access.Principal
 		status.Items = append(status.Items, entry)
 	}
 	writeJSON(w, http.StatusOK, status)
+}
+
+func (a *API) startBackup(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Allows(access.Settings, "") {
+		problem(w, http.StatusForbidden, "forbidden", "Starting a backup requires a site-wide operator grant.")
+		return
+	}
+	if a.backupJobs == nil {
+		problem(w, http.StatusConflict, "backups-disabled", "Start Pressprout with --backup-dir to create backups from the desk.")
+		return
+	}
+	var in struct {
+		Label string `json:"label"`
+	}
+	if r.ContentLength != 0 {
+		if !decode(w, r, &in, 2<<10) {
+			return
+		}
+	}
+	job, err := a.backupJobs.Start(r.Context(), in.Label)
+	switch {
+	case errors.Is(err, backupjob.ErrBusy):
+		problem(w, http.StatusConflict, "backup-running", "Another backup is already running.")
+	case errors.Is(err, backupjob.ErrInvalid):
+		problem(w, http.StatusUnprocessableEntity, "invalid-label", err.Error())
+	case errors.Is(err, backupjob.ErrPreflight):
+		problem(w, http.StatusUnprocessableEntity, "preflight-failed", err.Error())
+	case errors.Is(err, backupjob.ErrDisabled):
+		problem(w, http.StatusConflict, "backups-disabled", err.Error())
+	case err != nil:
+		failure(w, err)
+	default:
+		w.Header().Set("Cache-Control", "private, no-store")
+		writeJSON(w, http.StatusAccepted, job)
+	}
+}
+
+func (a *API) backupJobStatus(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Allows(access.Settings, "") {
+		problem(w, http.StatusForbidden, "forbidden", "Backup status requires a site-wide operator grant.")
+		return
+	}
+	if a.backupJobs == nil {
+		problem(w, http.StatusNotFound, "not-found", "Backup job not found.")
+		return
+	}
+	job, ok := a.backupJobs.Get(r.PathValue("id"))
+	if !ok {
+		problem(w, http.StatusNotFound, "not-found", "Backup job not found.")
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	writeJSON(w, http.StatusOK, job)
+}
+
+func (a *API) deleteBackup(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Allows(access.Settings, "") {
+		problem(w, http.StatusForbidden, "forbidden", "Deleting a backup requires a site-wide operator grant.")
+		return
+	}
+	if a.backupJobs == nil {
+		problem(w, http.StatusConflict, "backups-disabled", "Start Pressprout with --backup-dir to manage backups.")
+		return
+	}
+	name := r.PathValue("name")
+	err := a.backupJobs.DeleteBundle(name)
+	switch {
+	case errors.Is(err, backupjob.ErrInvalid):
+		problem(w, http.StatusUnprocessableEntity, "invalid-bundle", "Invalid backup bundle name.")
+	case errors.Is(err, backupjob.ErrNotFound):
+		problem(w, http.StatusNotFound, "not-found", "Backup bundle not found.")
+	case errors.Is(err, backupjob.ErrBusy):
+		problem(w, http.StatusConflict, "backup-running", "Cannot delete a backup bundle while it is being written.")
+	case err != nil:
+		failure(w, err)
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (a *API) downloadBackupArchive(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Allows(access.Settings, "") {
+		problem(w, http.StatusForbidden, "forbidden", "Downloading a backup requires a site-wide operator grant.")
+		return
+	}
+	if a.backupJobs == nil || !a.backupJobs.AllowDownload() {
+		problem(w, http.StatusForbidden, "download-disabled", "Backup downloads are disabled. Start Pressprout with --backup-allow-download to enable them.")
+		return
+	}
+	name := r.PathValue("name")
+	if !backupjob.ValidBundleName(name) {
+		problem(w, http.StatusUnprocessableEntity, "invalid-bundle", "Invalid backup bundle name.")
+		return
+	}
+	w.Header().Set("Content-Type", "application/gzip")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`.tar.gz"`)
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if err := a.backupJobs.StreamArchive(w, name); err != nil {
+		if errors.Is(err, backupjob.ErrNotFound) {
+			problem(w, http.StatusNotFound, "not-found", "Backup bundle not found.")
+		}
+	}
 }

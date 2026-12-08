@@ -8620,6 +8620,97 @@
         }
       }
     },
+    "/mail/routes/test-connection": {
+      "post": {
+        "operationId": "testMailConnection",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "mail",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Test SMTP or provider credentials before saving routes",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "responses": {
+          "200": {"description":"Probe result","content":{"application/json":{"schema":{"type":"object","required":["ok","stage","detail"],"properties":{"ok":{"type":"boolean"},"stage":{"type":"string"},"detail":{"type":"string"}}}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/mail/secrets/{key}": {
+      "put": {
+        "operationId": "saveMailSecret",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "mail",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Write a mail credential secret file in the configured mail secrets directory",
+        "parameters": [
+          {"$ref":"#/components/parameters/origin"},
+          {"name":"key","in":"path","required":true,"schema":{"type":"string"}}
+        ],
+        "responses": {
+          "200": {"description":"Saved secret file metadata (never returns the secret value)"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "deleteMailSecret",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "mail",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Delete a managed mail credential secret file",
+        "parameters": [
+          {"$ref":"#/components/parameters/origin"},
+          {"name":"key","in":"path","required":true,"schema":{"type":"string"}}
+        ],
+        "responses": {
+          "200": {"description":"Deleted secret file metadata"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/mail/health": {
       "get": {
         "operationId": "getMailHealth",
@@ -9709,7 +9800,10 @@
                 "limit_per_list": {"type": "integer"},
                 "refresh_seconds": {"type": "integer"},
                 "counting_since": {"type": "string", "format": "date-time"},
-                "client_address": {"type": "string"}
+                "client_address": {"type": "string"},
+                "transport_peer": {"type": "string"},
+                "trusted_proxies_configured": {"type": "boolean"},
+                "forwarding_headers_ignored": {"type": "boolean"}
               }
             }}}
           },
@@ -9815,7 +9909,8 @@
           {"name":"kind","in":"query","schema":{"type":"string","enum":["ip_blocked","rate_limited","locked_out"]}},
           {"name":"address","in":"query","description":"One IP address.","schema":{"type":"string","maxLength":64}},
           {"name":"before","in":"query","description":"Cursor from next.","schema":{"type":"string"}},
-          {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":200,"default":50}}
+          {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":200,"default":50}},
+          {"name":"locale","in":"query","description":"Preferred language tag for GeoIP city/country names.","schema":{"type":"string","maxLength":32}}
         ],
         "responses": {
           "200": {"description":"Events, newest first","content":{"application/json":{"schema":{
@@ -9824,6 +9919,7 @@
               "events":{"type":"array","items":{"$ref":"#/components/schemas/SecurityEvent"}},
               "next":{"type":"string"},"retention_days":{"type":"integer"},
               "recording":{"type":"boolean","description":"Whether this server records events."},
+              "geoip_configured":{"type":"boolean","description":"Whether an offline MaxMind GeoIP City database is loaded."},
               "last_24h":{"type":"object","additionalProperties":{"type":"integer","minimum":0}}
             }
           }}}},
@@ -10240,6 +10336,123 @@
           "400": {"$ref": "#/components/responses/Problem"},
           "default": {"$ref": "#/components/responses/Problem"}
         }
+      },
+      "post": {
+        "operationId": "startBackup",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "backups",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Start an asynchronous backup bundle in --backup-dir",
+        "parameters": [{"$ref": "#/components/parameters/origin"}],
+        "responses": {
+          "202": {"description": "Backup job started"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/backups/jobs/{id}": {
+      "get": {
+        "operationId": "getBackupJobStatus",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "backups",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Poll the state of a running or finished backup job",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {"description": "Backup job status"},
+          "404": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/backups/bundles/{name}": {
+      "delete": {
+        "operationId": "deleteBackupBundle",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "backups",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Delete a backup bundle inside --backup-dir",
+        "parameters": [
+          {"$ref": "#/components/parameters/origin"},
+          {"name": "name", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "204": {"description": "Bundle deleted"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/backups/bundles/{name}/archive": {
+      "get": {
+        "operationId": "downloadBackupArchive",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "backups",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Stream a backup bundle as a .tar.gz archive when --backup-allow-download is enabled",
+        "parameters": [{"name": "name", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {"description": "Compressed backup archive"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
       }
     },
     "/import/wordpress/inventory": {
@@ -10508,6 +10721,61 @@
             "personalIntegrationBearer": []
           }
         ]
+      }
+    },
+    "/settings/permalinks": {
+      "get": {
+        "operationId": "getPermalinkBases",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Read clean URL bases for categories, tags, search, and feeds",
+        "responses": {
+          "200": {"description":"Permalink bases"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "savePermalinkBases",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "body_version"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Save clean URL bases for categories, tags, search, and feeds",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "responses": {
+          "200": {"description":"Saved permalink bases"},
+          "409": {"description":"Permalink bases changed elsewhere"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
       }
     },
     "/site/general": {
@@ -17496,12 +17764,24 @@
           "notifications":{"type":"array","items":{"type":"object","required":["key","enabled"],"properties":{"key":{"type":"string"},"enabled":{"type":"boolean"}}}}
         }
       },
+      "GeoLocation": {
+        "type":"object",
+        "properties":{
+          "country_code":{"type":"string"},
+          "country_name":{"type":"string"},
+          "subdivision":{"type":"string"},
+          "city":{"type":"string"},
+          "network":{"type":"string","enum":["public","private","loopback"]}
+        }
+      },
       "SecurityEvent": {
         "type":"object","required":["id","kind","address","scope","attempts","first_at","last_at"],
         "properties":{
           "id":{"type":"string","format":"uuid"},"kind":{"type":"string","enum":["ip_blocked","rate_limited","locked_out"]},
           "address":{"type":"string","description":"The full client address."},"scope":{"type":"string"},
-          "attempts":{"type":"integer","minimum":1},"first_at":{"type":"string","format":"date-time"},"last_at":{"type":"string","format":"date-time"}
+          "attempts":{"type":"integer","minimum":1},"first_at":{"type":"string","format":"date-time"},"last_at":{"type":"string","format":"date-time"},
+          "sample_method":{"type":"string"},"sample_path":{"type":"string"},"sample_user_agent":{"type":"string"},
+          "geo":{"$ref":"#/components/schemas/GeoLocation"}
         }
       },
       "MailTemplateVariable": {

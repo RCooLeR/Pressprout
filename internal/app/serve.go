@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"pressprout/internal/analytics"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/forms"
+	"pressprout/internal/geoip"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/mail"
 	"pressprout/internal/storage"
@@ -33,7 +35,9 @@ func serveCommand(output io.Writer) *cli.Command {
 		Name: "serve", Usage: "Serve published pages and a separate operations endpoint",
 		Flags: append([]cli.Flag{
 			installedSiteFlag(), publicationHostFlag(),
-			&cli.StringFlag{Name: "aegrail-gate-state", Usage: "Aegrail Gate's private state file; without it the firewall lets every request through"},
+			&cli.StringFlag{Name: "aegrail-gate-state", Usage: "Aegrail Gate's private state file; without it the firewall lets every request through", Sources: cli.EnvVars("PRESSPROUT_AEGRAIL_GATE_STATE")},
+			&cli.StringFlag{Name: "aegrail-gate-history-dir", Usage: "Private directory for Aegrail Gate request history and sanitized paths (defaults to sibling history/ dir)", Sources: cli.EnvVars("PRESSPROUT_AEGRAIL_GATE_HISTORY_DIR")},
+			&cli.StringFlag{Name: "geoip-city-db", Usage: "Local MaxMind GeoLite2-City / GeoIP2-City / DB-IP City MMDB file for offline geolocation", Sources: cli.EnvVars("PRESSPROUT_GEOIP_CITY_DB")},
 			&cli.StringFlag{Name: "public-origin", Usage: "Public origin used for host matching and canonical URLs", Value: "http://localhost:8080", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_ORIGIN")},
 			&cli.StringSliceFlag{Name: "public-content-api-origin", Usage: "Allow anonymous public API browser reads from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS")},
 			&cli.StringSliceFlag{Name: "public-form-origin", Usage: "Allow credential-free URL-encoded public form submissions with JSON responses from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_FORM_ORIGINS")},
@@ -46,7 +50,8 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "listen", Usage: "Public HTTP listen address", Value: "127.0.0.1:8080", Sources: cli.EnvVars("PRESSPROUT_LISTEN")},
 			&cli.StringFlag{Name: "ops-listen", Usage: "Operations HTTP listen address", Value: "127.0.0.1:8081", Sources: cli.EnvVars("PRESSPROUT_OPS_LISTEN")},
 			&cli.StringSliceFlag{Name: "consent-region-proxy", Usage: "Immediate proxy address or CIDR trusted to overwrite consent country/subdivision headers; disabled by default", Sources: cli.EnvVars("PRESSPROUT_CONSENT_REGION_PROXIES")},
-			&cli.StringSliceFlag{Name: "trusted-proxy", Usage: "Proxy address or CIDR trusted to append X-Forwarded-For, repeat for each proxy network", Sources: cli.EnvVars("PRESSPROUT_TRUSTED_PROXIES")},
+			&cli.StringSliceFlag{Name: "trusted-proxy", Usage: "Proxy address, CIDR, or private/docker trusted to append forwarding headers; repeat for each proxy network", Sources: cli.EnvVars("PRESSPROUT_TRUSTED_PROXIES")},
+			&cli.StringFlag{Name: "client-ip-header", Usage: "Optional single-IP header from a trusted proxy: x-forwarded-for (default), x-real-ip, or cf-connecting-ip", Sources: cli.EnvVars("PRESSPROUT_CLIENT_IP_HEADER")},
 			&cli.BoolFlag{Name: "watch-theme", Usage: "Reload a selected local theme or prepared source on requests during development"},
 			&cli.StringFlag{Name: "theme-dir", Usage: "Directory containing a trusted local theme", Sources: cli.EnvVars("PRESSPROUT_THEME_DIR")},
 			&cli.StringFlag{Name: "theme-source", Usage: "Preview a prepared theme package and assets without installing (development)"},
@@ -59,7 +64,8 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.DurationFlag{Name: "trace-retention", Value: diagnostics.DefaultRetention, Usage: "How long a sampled request can be retrieved", Sources: cli.EnvVars("PRESSPROUT_TRACE_RETENTION")},
 			&cli.StringFlag{Name: "download-grant-key-file", Usage: "File with 32 to 256 bytes of private key material for issuing download grants from the desk (the download grant key)",
 				Sources: cli.EnvVars("PRESSPROUT_DOWNLOAD_GRANT_KEY_FILE")},
-			&cli.StringFlag{Name: "backup-dir", Usage: "Local folder of backup bundles whose manifests the desk lists as backup status", Sources: cli.EnvVars("PRESSPROUT_BACKUP_DIR")},
+			&cli.StringFlag{Name: "backup-dir", Usage: "Local folder of backup bundles whose manifests the desk lists and where desk/MCP backups are created", Sources: cli.EnvVars("PRESSPROUT_BACKUP_DIR")},
+			&cli.BoolFlag{Name: "backup-allow-download", Usage: "Allow site operators to download backup bundles as .tar.gz archives from the desk", Sources: cli.EnvVars("PRESSPROUT_BACKUP_ALLOW_DOWNLOAD")},
 			&cli.StringFlag{Name: "import-dir", Usage: "Private folder for the uploads of desk import jobs until they finish (default: a folder in the system temp directory)", Sources: cli.EnvVars("PRESSPROUT_IMPORT_DIR")},
 			&cli.StringFlag{Name: "ai-text-model", Usage: "Locally installed Ollama model for editorial suggestions", Sources: cli.EnvVars("PRESSPROUT_AI_TEXT_MODEL")},
 
@@ -83,6 +89,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "authenticator-key-file", Usage: "File containing a base64 AES-256 key for local authenticator enrollment", Sources: cli.EnvVars("PRESSPROUT_AUTHENTICATOR_KEY_FILE")},
 			&cli.StringFlag{Name: "account-recovery-from", Usage: "Sender mailbox for password reset emails", Sources: cli.EnvVars("PRESSPROUT_ACCOUNT_RECOVERY_FROM")},
 			&cli.StringFlag{Name: "mail-from", Usage: "Sender mailbox for test messages from the desk (defaults to account-recovery-from)", Sources: cli.EnvVars("PRESSPROUT_MAIL_FROM")},
+			&cli.StringFlag{Name: "mail-secrets-dir", Usage: "Absolute private directory for write-only mail credential files managed from the desk", Sources: cli.EnvVars("PRESSPROUT_MAIL_SECRETS_DIR")},
 			&cli.StringFlag{Name: "preview-origin", Usage: "Enable private /preview/ links on the given origin or 'public' for the public site (requires the desk)", Sources: cli.EnvVars("PRESSPROUT_PREVIEW_ORIGIN")},
 		}, searchFlags()...),
 		Action: func(ctx context.Context, c *cli.Command) error {
@@ -115,7 +122,18 @@ func serveCommand(output io.Writer) *cli.Command {
 			if err != nil {
 				return err
 			}
-			consentRegions, err := newConsentRegionResolver(c.StringSlice("consent-region-proxy"))
+			clientIPHeader, err := httpserver.ParseClientIPHeader(c.String("client-ip-header"))
+			if err != nil {
+				return err
+			}
+			resolveClientIP := func(r *http.Request) netip.Addr {
+				return proxies.ResolveClientIPWithHeader(r, clientIPHeader)
+			}
+			geoDB, err := geoip.Open(c.String("geoip-city-db"))
+			if err != nil {
+				return fmt.Errorf("geoip-city-db: %w", err)
+			}
+			consentRegions, err := newConsentRegionResolverWithGeoIP(c.StringSlice("consent-region-proxy"), geoDB)
 			if err != nil {
 				return err
 			}
@@ -132,6 +150,10 @@ func serveCommand(output io.Writer) *cli.Command {
 				return errors.New("mail-from must be a bare mailbox")
 			}
 			recoveryKey, err := accountRecoveryKey(c)
+			if err != nil {
+				return err
+			}
+			dbEngine, dbDSN, err := databaseConfig(c)
 			if err != nil {
 				return err
 			}
@@ -220,10 +242,11 @@ func serveCommand(output io.Writer) *cli.Command {
 			if c.String("aegrail-gate-state") != "" && c.String("admin-origin") == "" {
 				return errors.New("Aegrail Gate requires admin-origin for policy management")
 			}
-			securityGate, err := configuredGate(c.String("aegrail-gate-state"), siteID.String())
+			securityGate, err := configuredGate(c.String("aegrail-gate-state"), c.String("aegrail-gate-history-dir"), siteID.String())
 			if err != nil {
 				return err
 			}
+			defer closeGate(securityGate)
 			publicOrigin := c.String("public-origin")
 			featureOrigin := func(flag string) string {
 				if value := c.String(flag); value != "public" {
@@ -241,8 +264,8 @@ func serveCommand(output io.Writer) *cli.Command {
 			go securityEvents.Run(ctx, func(err error) {
 				slog.WarnContext(ctx, "could not record security events", "error", err)
 			})
-			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return proxies.ResolveClientIP(r).String() },
-				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: proxies.ResolveClientIP, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
+			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return resolveClientIP(r).String() },
+				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, geoIP: geoDB, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:    c.String("search-fallback-locale"),
 				publicContentAPIOrigins: c.StringSlice("public-content-api-origin"),
 				publicFormOrigins:       c.StringSlice("public-form-origin"),
@@ -257,16 +280,16 @@ func serveCommand(output io.Writer) *cli.Command {
 				contentFallbackLocale: c.String("content-fallback-locale"),
 				newsPublicationName:   c.String("news-publication-name"),
 				preview:               featureOrigin("preview-origin"), themeDir: c.String("theme-dir"), themeSource: c.String("theme-source"), watchTheme: c.Bool("watch-theme"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
-				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: c.Uint64("trace-every"), traceCapacity: capacity, traceRetention: retention, notFoundRecorder: recorder, analytics: statistics, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), importDir: c.String("import-dir"),
+				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: c.Uint64("trace-every"), traceCapacity: capacity, traceRetention: retention, notFoundRecorder: recorder, analytics: statistics, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), backupAllowDownload: c.Bool("backup-allow-download"), dbEngine: dbEngine, dbDSN: dbDSN, importDir: c.String("import-dir"),
 				aiModel:             c.String("ai-text-model"),
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),
 				aiOrigin: c.String("ai-ollama-origin"), aiKeyFile: c.String("ai-ollama-key-file"), imageGeneration: images, remoteMCPFile: c.String("remote-mcp-config-file"), remoteMCPLoopback: c.Bool("remote-mcp-allow-loopback-http"),
-				authenticatorKeyFile: c.String("authenticator-key-file"), recoveryKey: recoveryKey, recoveryFrom: recoveryFrom, mailFrom: mailFrom, oidcFile: c.String("oidc-config-file")})
+				authenticatorKeyFile: c.String("authenticator-key-file"), recoveryKey: recoveryKey, recoveryFrom: recoveryFrom, mailFrom: mailFrom, mailSecretsDir: c.String("mail-secrets-dir"), oidcFile: c.String("oidc-config-file")})
 			if err != nil {
 				return err
 			}
-			public = proxies.Handler(public)
+			public = proxies.HandlerWithHeader(clientIPHeader, public)
 			var config net.ListenConfig
 			pub, err := config.Listen(ctx, "tcp", c.String("listen"))
 			if err != nil {

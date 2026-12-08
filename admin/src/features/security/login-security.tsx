@@ -1,6 +1,6 @@
 import {useEffect, useState} from "react";
 import {FormActions, FormTable, FormTableRow, ListTable, Notice, PostBox} from "@rcooler/react-admin";
-import {errorText} from "../../api";
+import {api, errorText} from "../../api";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
@@ -13,7 +13,16 @@ import {authenticatorAdoption, clearLockout, lockouts} from "./security-api";
 import type {AccountRef, GateBlock, GateProtection, LockedAccount, RoleAdoption} from "./security-api";
 import {securityMessages} from "./security-messages";
 import {addressLockouts, adoptionTotals, gateLoginFields, lines, percent, whole, withProtection} from "./security-model";
-import {ConfirmButton, RelativeTime, StatTiles, useNow, useResource} from "./ui/parts";
+import {ConfirmButton, RelativeTime, StatTiles, StatusPill, useNow, useResource} from "./ui/parts";
+
+interface FederationInfo {
+  enabled: boolean;
+  direct_provider?: string;
+  social_providers?: string[];
+  callback_url?: string;
+}
+
+const readFederationInfo = (signal?: AbortSignal) => api<FederationInfo>("/federation", "GET", undefined, undefined, signal);
 
 const blockReasons: Record<string, SecurityMessage> = {
   "rate-limit": "Too many requests",
@@ -34,6 +43,7 @@ export function SecurityLogin({session, onBusy}: {session: Session; onBusy: (bus
   const roleLabel = useRoleLabel();
   const locks = useResource(lockouts);
   const adoption = useResource(authenticatorAdoption);
+  const federation = useResource(readFederationInfo);
   const gate = useGate(Boolean(session.aegrail_gate), session.site_id);
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<{cleared?: string; problem?: string}>();
@@ -132,6 +142,9 @@ export function SecurityLogin({session, onBusy}: {session: Session; onBusy: (bus
         <p className="ps-security-note">{t("Each person sets up an authenticator from their own profile. Linked provider sign-in may use the provider's own second factor.")}</p>
       </div>
       <aside className="ps-security-aside">
+        <PostBox title="Google & OpenID Connect sign-in">
+          <SignInProvidersCard info={federation.data}/>
+        </PostBox>
         <PostBox title={t("Attempt limits")}>
           <p className="ps-security-note">{t("Sign-in and password recovery limits decide when accounts and addresses are locked out.")}</p>
           <a className="rc-button" href={deskHref("security/rate-limits")}>{t("Rate limits")}</a>
@@ -201,7 +214,53 @@ function GateBruteForce({gate}: {gate: Gate}) {
     <FormActions>
       <button type="submit" className="ps-primary btn btn-primary" disabled={gate.pending || !valid}>{t("Save brute-force settings")}</button>
     </FormActions>
-    {!gate.data.blocks && <p className="ps-security-note">{t("Addresses Gate has locked out right now are in the firewall panel, where you can release them.")}{" "}
+      {!gate.data.blocks && <p className="ps-security-note">{t("Addresses Gate has locked out right now are in the firewall panel, where you can release them.")}{" "}
       <a href={gatePanelHref("brute")}>{t("Open brute-force protection")}</a></p>}
   </form>;
+}
+
+function SignInProvidersCard({info}: {info?: FederationInfo}) {
+  const [copied, setCopied] = useState(false);
+  const callbackURL = info?.callback_url || `${window.location.origin}/api/v1/federation/callback`;
+  const providers = info?.social_providers ?? [];
+  const label = !info?.enabled ? "Not configured"
+    : info.direct_provider === "google" ? "Google sign-in active"
+      : providers.length ? `OIDC + ${providers.join(", ")}`
+        : "OpenID Connect active";
+
+  const copyCallback = () => {
+    void navigator.clipboard?.writeText(callbackURL).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  return <div className="ps-security-screen">
+    <p><StatusPill tone={info?.enabled ? "ok" : "neutral"}>{label}</StatusPill></p>
+    <p className="ps-security-note">
+      {info?.enabled
+        ? "Users can link their Google or organization account from their own Edit Profile page."
+        : "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile."}
+    </p>
+    <dl className="ps-security-facts">
+      <div className="ps-security-fact">
+        <dt>Redirect URI</dt>
+        <dd><code lang="en">{callbackURL}</code></dd>
+      </div>
+    </dl>
+    <div className="ps-security-actions">
+      <button type="button" className="rc-button" onClick={copyCallback}>{copied ? "Copied!" : "Copy Redirect URI"}</button>
+      <a className="rc-button" href={deskHref("profile")}>Link your account in Edit Profile</a>
+    </div>
+    {!info?.enabled && <details>
+      <summary className="ps-security-note">Google OAuth2 setup snippet</summary>
+      <p className="ps-security-note">1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.<br/>
+        2. Save your client secret to a <code>0600</code> file and pass <code>--oidc-config-file=/path/to/oidc.json</code> (or <code>PRESSPROUT_OIDC_CONFIG_FILE</code>):</p>
+      <pre className="ps-mail-command">{JSON.stringify({
+        issuer: "https://accounts.google.com",
+        client_id: "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com",
+        client_secret_file: "/run/secrets/google-oidc-secret",
+      }, null, 2)}</pre>
+    </details>}
+  </div>;
 }

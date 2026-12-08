@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"net/http"
+	"path/filepath"
 	"strings"
 
 	gate "github.com/RCooLeR/AegrailGate"
@@ -19,7 +20,7 @@ type siteGate interface {
 // configuredGate opens Aegrail Gate for the site. Without a state file there is no gate: the site
 // runs unfiltered (fail open) and the aegrail-gate module reports that it needs server
 // configuration.
-func configuredGate(path, site string) (siteGate, error) {
+func configuredGate(path, historyDir, site string) (siteGate, error) {
 	if path == "" {
 		return nil, nil
 	}
@@ -27,7 +28,23 @@ func configuredGate(path, site string) (siteGate, error) {
 	if err != nil {
 		return nil, err
 	}
+	if historyDir == "" {
+		if abs, err := filepath.Abs(filepath.Join(filepath.Dir(path), "history")); err == nil {
+			historyDir = abs
+		}
+	}
+	if historyDir != "" {
+		// Best effort: enables sanitized request targets (full path + safe query
+		// keys) in Live Traffic. If the directory is unwritable, Gate still runs.
+		_ = store.EnableRequestHistory(site, historyDir)
+	}
 	return store, nil
+}
+
+func closeGate(g siteGate) {
+	if store, ok := g.(*gate.Store); ok {
+		_ = store.CloseRequestHistory()
+	}
 }
 
 func setGateDeployment(g siteGate, site, public, listener, admin string, proxies []string) {

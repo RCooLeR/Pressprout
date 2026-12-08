@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -265,13 +266,32 @@ func (a *API) previewMailTemplate(w http.ResponseWriter, r *http.Request, p acce
 		"problems": append([]templates.Problem{}, problems...)})
 }
 
+// effectiveTestSender resolves the sender mailbox for desk test messages:
+// CLI --mail-from / --account-recovery-from takes precedence, falling back to
+// the site's saved notification sender in Tools › Mail › Notifications.
+func (a *API) effectiveTestSender(ctx context.Context, siteID uuid.UUID) (string, error) {
+	if a.mailFrom != "" {
+		return a.mailFrom, nil
+	}
+	settings, err := a.store.MailSettings(ctx, siteID)
+	if err != nil {
+		return "", err
+	}
+	return settings.NotificationSender, nil
+}
+
 // testRecipient finds the operator's own address and the desk's test sender.
 func (a *API) testRecipient(w http.ResponseWriter, r *http.Request, p access.Principal) (from, to string, ok bool) {
-	if a.mailFrom == "" {
-		problem(w, http.StatusConflict, "mail-sender", "Set a sender mailbox for desk test messages with serve --mail-from (PRESSPROUT_MAIL_FROM).")
+	from, err := a.effectiveTestSender(r.Context(), p.SiteID)
+	if err != nil {
+		failure(w, err)
 		return "", "", false
 	}
-	to, err := a.store.OperatorMailbox(r.Context(), p.SiteID, p.UserID)
+	if from == "" {
+		problem(w, http.StatusConflict, "mail-sender", "Set a notification sender in Tools > Mail > Notifications, or start the server with --mail-from (PRESSPROUT_MAIL_FROM).")
+		return "", "", false
+	}
+	to, err = a.store.OperatorMailbox(r.Context(), p.SiteID, p.UserID)
 	if errors.Is(err, storage.ErrNotFound) {
 		problem(w, http.StatusConflict, "operator-mailbox", "Your account has no recovery email address to receive test messages.")
 		return "", "", false
@@ -280,7 +300,7 @@ func (a *API) testRecipient(w http.ResponseWriter, r *http.Request, p access.Pri
 		failure(w, err)
 		return "", "", false
 	}
-	return a.mailFrom, to, true
+	return from, to, true
 }
 
 func (a *API) enqueueTest(w http.ResponseWriter, r *http.Request, intent storage.MailIntent) {
@@ -367,7 +387,12 @@ func (a *API) mailHealth(w http.ResponseWriter, r *http.Request, p access.Princi
 		}
 		workers = append(workers, view)
 	}
+	sender, err := a.effectiveTestSender(r.Context(), p.SiteID)
+	if err != nil {
+		failure(w, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"checked_at": health.CheckedAt, "since": health.Since, "counts": health.Counts,
 		"oldest_due_at": health.OldestDueAt, "connections": health.Connections, "workers": workers, "address_search": health.AddressSearch,
-		"test_sender": a.mailFrom != ""})
+		"test_sender": sender != ""})
 }
