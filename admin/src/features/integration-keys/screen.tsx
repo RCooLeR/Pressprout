@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from "react";
-import {FormActions, FormTable, FormTableRow, Notice, ScreenHeader} from "@rcooler/react-admin";
+import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, can} from "../../api";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
@@ -118,28 +118,26 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
     {blocked && <Notice tone="warning">{t(blocked === "conflict" ? "This key changed. Reload the keys and review its current permissions before trying again." : "The request may have completed. Reload keys before acting again. If a secret was lost, revoke or rotate its key.")}</Notice>}
     {refused && <Notice tone="error">{t("The request was refused. Review the permissions, expiry and available key limits.")}</Notice>}
     {saved && <Notice tone="success">{t("Key updated.")}</Notice>}
-    {issued && <section className="ps-panel ps-users-section ps-key-secret" aria-labelledby="ps-key-secret-heading">
-      <h2 id="ps-key-secret-heading">{t("Save this secret now. It will not be shown again.")}</h2>
-      <p><bdi>{issued.key.name}</bdi></p>
+    {issued && <PostBox title={t("Save this secret now. It will not be shown again.")} className="ps-key-secret">
+      <p><strong id="ps-key-secret-heading"><bdi>{issued.key.name}</bdi></strong></p>
       <label htmlFor="ps-key-secret">{t("Key secret")}</label>
-      <textarea id="ps-key-secret" ref={secret} rows={3} readOnly value={issued.credential} dir="ltr" autoComplete="off" spellCheck={false}/>
-      <div className="ps-users-actions">
-        <button type="button" className="rc-button" onClick={async () => {
+      <textarea id="ps-key-secret" className="form-control" ref={secret} rows={3} readOnly value={issued.credential} dir="ltr" autoComplete="off" spellCheck={false}/>
+      <div className="ps-users-actions" style={{marginTop: "0.75rem"}}>
+        <button type="button" className="ps-primary btn btn-primary" onClick={async () => {
           try { await navigator.clipboard.writeText(issued.credential); setCopy("copied"); }
           catch { secret.current?.focus(); secret.current?.select(); setCopy("failed"); }
         }}>{t("Copy secret")}</button>
         <button type="button" className="rc-button" onClick={() => { setIssued(undefined); setCopy(""); heading.current?.focus(); }}>{t("I have saved the secret")}</button>
       </div>
       {copy && <p role="status">{t(copy === "copied" ? "Copied" : "Select and copy the secret manually.")}</p>}
-    </section>}
+    </PostBox>}
     {permitted && <div className="ps-users-actions">
       <button type="button" className="rc-button" disabled={pending || loading || !!issued} onClick={reload}>{t(form || action ? "Reload keys and discard edits" : "Reload keys")}</button>
       {own && page && <button type="button" className="ps-primary btn btn-primary" disabled={locked || !!form || !!action || !page.available || !canCreate}
         onClick={() => { setForm(editKey()); setRefused(false); setSaved(false); }}>{t("Create key")}</button>}
     </div>}
-    {form && page && <section className="ps-panel ps-users-section">
-      <h2>{form.original ? t("Reduce access") : t("Create key")}</h2>
-      {form.original && <p>{t("Permissions can only be reduced. Create a separate key if more access is needed.")}</p>}
+    {form && page && <PostBox title={form.original ? t("Reduce access") : t("Create key")}>
+      {form.original && <p className="ps-muted">{t("Permissions can only be reduced. Create a separate key if more access is needed.")}</p>}
       <form onSubmit={event => {event.preventDefault(); void mutate(form.original ? "reduce" : "create", form.original);}}>
         <FormTable>
           <FormTableRow label={t("Key name")}>{control => <input {...control} className="form-control" required maxLength={160} autoComplete="off" readOnly={!!form.original} disabled={locked} value={form.name} onChange={event => setForm({...form, name: event.target.value})}/>}</FormTableRow>
@@ -147,7 +145,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
             {() => <div className="ps-key-permissions">
               {customCapabilities.map(capability => {
                 const allowed = form.original ? form.original.policy.capabilities.includes(capability) : ownCapabilities.includes(capability);
-                return <label key={capability}><input type="checkbox" checked={form.capabilities.includes(capability)}
+                return <label key={capability} style={{display: "inline-flex", alignItems: "center", gap: "0.45rem"}}><input type="checkbox" className="form-check-input" checked={form.capabilities.includes(capability)}
                   disabled={locked || !allowed || !keyCapabilityAllowed(capability, form.locale.trim())}
                   onChange={event => setForm({...form, capabilities: event.target.checked ? [...form.capabilities, capability] : form.capabilities.filter(selected => selected !== capability)})}/>{" "}{capabilityLabel(capability)}</label>;
               })}
@@ -163,13 +161,12 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
         <FormActions><button type="submit" className="ps-primary btn btn-primary" disabled={locked || !canSubmit}>{t(form.original ? "Save reduced access" : "Create key")}</button>
           <button type="button" className="rc-button" disabled={pending} onClick={() => setForm(undefined)}>{t("Cancel")}</button></FormActions>
       </form>
-    </section>}
-    {action && <section className="ps-panel ps-users-section" aria-labelledby="ps-key-action">
-      <h2 id="ps-key-action">{t(action.kind === "rotate" ? "Rotate secret" : "Revoke key")} · <bdi>{action.key.name}</bdi></h2>
-      <p>{t(action.kind === "rotate" ? "Rotating immediately replaces the secret. The old secret stops working; permissions and expiry stay the same." : "Revoking ends this key’s access. This cannot be undone.")}</p>
-      <div className="ps-users-actions"><button type="button" className="rc-button" disabled={locked} onClick={() => void mutate(action.kind, action.key)}>{t(action.kind === "rotate" ? "Confirm rotation" : "Confirm revocation")}</button>
+    </PostBox>}
+    {action && <PostBox title={`${t(action.kind === "rotate" ? "Rotate secret" : "Revoke key")} · ${action.key.name}`}>
+      <p id="ps-key-action" className="ps-muted">{t(action.kind === "rotate" ? "Rotating immediately replaces the secret. The old secret stops working; permissions and expiry stay the same." : "Revoking ends this key’s access. This cannot be undone.")}</p>
+      <div className="ps-users-actions"><button type="button" className={action.kind === "revoke" ? "btn btn-outline-danger" : "ps-primary btn btn-primary"} disabled={locked} onClick={() => void mutate(action.kind, action.key)}>{t(action.kind === "rotate" ? "Confirm rotation" : "Confirm revocation")}</button>
         <button type="button" className="rc-button" disabled={pending} onClick={() => setAction(undefined)}>{t("Cancel")}</button></div>
-    </section>}
+    </PostBox>}
     {page && <section className="ps-users-section" aria-labelledby="ps-key-list">
       <h2 id="ps-key-list" tabIndex={-1} ref={heading}>{t("Integration keys")}</h2>
       {!page.items.length && <p>{t("No keys on this page.")}</p>}
