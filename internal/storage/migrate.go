@@ -21,7 +21,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 342
+const coreSchemaVersion = 343
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -182,6 +182,15 @@ var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 		"set the agent connection lifetime to eight hours before downgrading"},
 }
 
+// mysqlDowngradeCleanup deletes, under the same lock as its DDL, rows only the newer schema can
+// hold and nobody needs kept, such as short-lived bearer grants.
+type mysqlDowngradeCleanup struct{ locks, statement string }
+
+var mysqlDowngradeCleanups = map[string]mysqlDowngradeCleanup{
+	// Agent preview links last ten minutes at most; downgrading ends them.
+	"-- forget_agent_previews": {"preview_grants WRITE", "DELETE FROM preview_grants WHERE agent_connection_id IS NOT NULL"},
+}
+
 func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 	raw, err := io.ReadAll(reader)
 	if err != nil {
@@ -191,6 +200,12 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 	marker, ddl, _ := strings.Cut(script, "\n")
 	if guard, ok := mysqlDowngradeGuards[strings.TrimSpace(marker)]; ok {
 		return d.runGuardedDDL(guard, strings.TrimSpace(ddl))
+	}
+	if cleanup, ok := mysqlDowngradeCleanups[strings.TrimSpace(marker)]; ok {
+		return d.runLockedDDL(cleanup.locks, strings.TrimSpace(ddl), func(conn *sql.Conn) error {
+			_, err := conn.ExecContext(d.ctx, cleanup.statement)
+			return err
+		})
 	}
 	for _, statement := range splitMigrationStatements(script) {
 		if err := d.Driver.Run(strings.NewReader(statement)); err != nil {
@@ -203,21 +218,31 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 // runGuardedDDL keeps the check and the DDL on one locked connection, so no writer can add a
 // row between them.
 func (d mysqlMigrationDriver) runGuardedDDL(guard mysqlDowngradeGuard, ddl string) error {
+	return d.runLockedDDL(guard.locks, ddl, func(conn *sql.Conn) error {
+		var used bool
+		if err := conn.QueryRowContext(d.ctx, "SELECT EXISTS (SELECT 1 FROM "+guard.selection+")").Scan(&used); err != nil {
+			return err
+		}
+		if used {
+			return errors.New(guard.message)
+		}
+		return nil
+	})
+}
+
+// runLockedDDL runs before, then the DDL, on one connection holding the table locks.
+func (d mysqlMigrationDriver) runLockedDDL(locks, ddl string, before func(*sql.Conn) error) error {
 	conn, err := d.db.Conn(d.ctx)
 	if err != nil {
 		return err
 	}
 	defer conn.Close()
-	if _, err = conn.ExecContext(d.ctx, "LOCK TABLES "+guard.locks); err != nil {
+	if _, err = conn.ExecContext(d.ctx, "LOCK TABLES "+locks); err != nil {
 		return err
 	}
 	defer conn.ExecContext(context.WithoutCancel(d.ctx), "UNLOCK TABLES")
-	var used bool
-	if err = conn.QueryRowContext(d.ctx, "SELECT EXISTS (SELECT 1 FROM "+guard.selection+")").Scan(&used); err != nil {
+	if err = before(conn); err != nil {
 		return err
-	}
-	if used {
-		return errors.New(guard.message)
 	}
 	_, err = conn.ExecContext(d.ctx, ddl)
 	return err
