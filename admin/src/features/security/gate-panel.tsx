@@ -226,6 +226,7 @@ function GateRulesTab({gate, policy, catalog, labels}: {
       </div>}
       columns={[
         {key: "id", header: "Rule ID", primary: true, render: r => <code lang="en">{r.id}</code>},
+        {key: "level", header: "Level", render: r => r.level ? <span lang="en">PL{r.level}</span> : "—"},
         {key: "category", header: "Category", render: r => r.category},
         {key: "description", header: "Description", render: r => r.description},
         {key: "status", header: "Status", render: r => <StatusPill tone={disabledSet.has(r.id) ? "neutral" : r.status === "enabled" ? "ok" : "warn"}>{disabledSet.has(r.id) ? "Disabled" : r.status}</StatusPill>},

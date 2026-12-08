@@ -121,7 +121,7 @@ export interface GateHit {
 }
 /** An address Gate refuses until a time, after too many requests, missing pages or failures. */
 export interface GateBlock {ip: string; until: string; reason: string;}
-export interface GateRuleInfo {id: number; category: string; description: string; status: string; source: string; toggleable: boolean;}
+export interface GateRuleInfo {id: number; level?: number; category: string; description: string; status: string; source: string; toggleable: boolean;}
 export interface GateDeployment {adapter?: string; public_host?: string; upstream?: string; public_listener?: string; admin_listener?: string; trusted_proxies?: string[];}
 export interface GateSetting {name: string; value: string;}
 /** A Gate build that exposes live traffic in its JSON state always sends both arrays. */
