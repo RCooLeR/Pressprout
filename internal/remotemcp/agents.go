@@ -401,6 +401,9 @@ func (s *Server) registerAgentTools(server *mcp.Server, c caller, operations mac
 			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf(`{"etag":%s,"article":%s}`, strconv.Quote(strongDraftTag(saved.Status.Version)), body)}}}, nil
 		})
 	}
+	if operations.Has("listArticles") && !c.personalKey() && s.Previews != nil {
+		s.registerPreviewLinkTool(server, c, service, write)
+	}
 	if mediaAllowed && s.PrivateFilesDir != "" {
 		uploadSchema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"name", "data_base64"}, "properties": map[string]any{
 			"name": map[string]any{"type": "string", "maxLength": 255}, "data_base64": map[string]any{"type": "string", "contentEncoding": "base64", "maxLength": base64.StdEncoding.EncodedLen(maxUploadBytes)}}}

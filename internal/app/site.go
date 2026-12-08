@@ -503,6 +503,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			return nil, err
 		}
 		remote.Clients, remote.PrivateFilesDir, remote.ImageGeneration = resolver, c.privateFiles, c.imageGeneration
+		if previews != nil {
+			remote.Previews = previews
+		}
 		remote.Layouts = func(ctx context.Context) ([]rendering.Layout, error) {
 			theme, err := currentTheme(ctx)
 			if err != nil {

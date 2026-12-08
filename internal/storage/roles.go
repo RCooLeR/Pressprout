@@ -86,6 +86,10 @@ func roleHoldsSQL(required RoleCapabilities) (string, []any) {
 // that is true when the user may read drafts: every built-in role can.
 const readsDraftsSQL = "(u.role IS NOT NULL OR (COALESCE(cr.capabilities,0) & 7)<>0)"
 
+// agentReadsDraftsSQL is a predicate over agent_connections c that is true
+// when the connection holds a scope that reads drafts (draftReaders).
+const agentReadsDraftsSQL = "(c.capabilities & 7)<>0"
+
 var customRoleID = regexp.MustCompile(`^custom:[a-z][a-z0-9-]{0,39}$`)
 
 func IsCustomRole(role string) bool { return customRoleID.MatchString(role) }

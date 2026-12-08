@@ -70,30 +70,54 @@ type PreviewFeaturedAsset struct {
 // Previews come with content, SEO or publishing, like reading drafts.
 const previewCapabilityGate = ` AND ` + readsDraftsSQL
 
-const previewTargetFrom = `FROM user_sessions s
-	JOIN site_users u ON u.site_id=s.site_id AND u.user_id=s.user_id
-		AND u.credential_version=s.credential_version` + siteRoleJoin + `
-	JOIN content_items i ON i.site_id=s.site_id
+// A preview is held by a desk session s or an agent connection c. Either way
+// it acts as the site user u, under the same role, language and draft rules.
+const previewTargetJoins = siteRoleJoin + `
+	JOIN content_items i ON i.site_id=u.site_id
 	JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id
 		AND t.provisioning_state='active'
 	JOIN article_revisions a ON a.content_id=i.content_id AND a.type_id=i.type_id`
 
-const previewTargetScope = ` WHERE s.site_id=? AND s.token_digest=? AND s.expires_at>?
-		AND i.content_id=? AND a.revision=? AND i.trashed=FALSE
+const previewTargetItem = ` AND i.content_id=? AND a.revision=? AND i.trashed=FALSE
 		AND (u.locale='' OR u.locale=i.locale)` + previewCapabilityGate
+
+const previewTargetFrom = `FROM user_sessions s
+	JOIN site_users u ON u.site_id=s.site_id AND u.user_id=s.user_id
+		AND u.credential_version=s.credential_version` + previewTargetJoins
+
+const previewTargetScope = ` WHERE s.site_id=? AND s.token_digest=? AND s.expires_at>?` + previewTargetItem
 
 const previewTargetQuery = previewTargetFrom + previewTargetScope
 
-const previewGrantFrom = `FROM preview_grants p
-	JOIN user_sessions s ON s.site_id=p.site_id AND s.token_digest=p.session_digest
-	JOIN site_users u ON u.site_id=s.site_id AND u.user_id=s.user_id AND u.credential_version=s.credential_version` + siteRoleJoin + `
+// The agent form sees the target through a connection that is neither revoked
+// nor expired and holds a scope that reads drafts.
+const previewAgentTargetFrom = `FROM agent_connections c
+	JOIN site_users u ON u.site_id=c.site_id AND u.user_id=c.actor_id
+		AND u.credential_version=c.credential_version` + previewTargetJoins
+
+const previewAgentTargetScope = ` WHERE c.site_id=? AND c.connection_id=? AND c.revoked_at IS NULL AND c.expires_at>?
+		AND ` + agentReadsDraftsSQL + previewTargetItem
+
+// previewHolder joins a grant's holder and the user it acts as.
+const previewHolder = `
+	LEFT JOIN user_sessions s ON s.site_id=p.site_id AND s.token_digest=p.session_digest
+	LEFT JOIN agent_connections c ON c.site_id=p.site_id AND c.connection_id=p.agent_connection_id
+	JOIN site_users u ON u.site_id=p.site_id AND u.user_id=COALESCE(s.user_id,c.actor_id)
+		AND u.credential_version=COALESCE(s.credential_version,c.credential_version)`
+
+// previewHolderLive keeps a session that has not expired, or a connection that
+// has not expired, is not revoked and still reads drafts. It takes the time.
+const previewHolderLive = ` AND COALESCE(s.expires_at,c.expires_at)>?
+	AND (s.token_digest IS NOT NULL OR (c.revoked_at IS NULL AND ` + agentReadsDraftsSQL + `))`
+
+const previewGrantFrom = `FROM preview_grants p` + previewHolder + siteRoleJoin + `
 	JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id AND i.locale=p.locale
 	JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id AND t.provisioning_state='active'
 	JOIN article_revisions a ON a.content_id=i.content_id AND a.type_id=i.type_id AND a.revision=p.revision`
 
 const previewFeaturedJoin = ` LEFT JOIN public_featured_media f ON f.site_id=i.site_id AND f.version_id=a.featured_image_version_id`
 
-const previewGrantScope = `WHERE p.site_id=? AND p.token_digest=? AND p.expires_at>? AND s.expires_at>?
+const previewGrantScope = `WHERE p.site_id=? AND p.token_digest=? AND p.expires_at>?` + previewHolderLive + `
 	AND i.trashed=FALSE
 	AND (u.locale='' OR u.locale=i.locale)` + previewCapabilityGate
 
@@ -109,73 +133,159 @@ func (s *Store) PreviewTarget(ctx context.Context, siteID uuid.UUID, session [32
 	return result, err
 }
 
-// CreatePreview inserts a grant only while the session and its scope remain valid.
-func (s *Store) CreatePreview(ctx context.Context, grant PreviewGrant, now time.Time) error {
+// AgentPreviewLimit bounds the unexpired preview links of one agent connection.
+const AgentPreviewLimit = 20
+
+// previewHolding describes who holds a new grant: its holder columns
+// (session_digest, agent_connection_id) as selected from the target, the
+// target query, the scope arguments before the item's, and the grant column
+// and value naming the holder.
+type previewHolding struct {
+	columns, from, scope string
+	scopeArgs            []any
+	column               string
+	value                any
+	limit                int
+}
+
+func checkPreviewGrant(grant PreviewGrant, now time.Time) (ThemeReference, error) {
 	if grant.ID == uuid.Nil || grant.SiteID == uuid.Nil || grant.ContentID == uuid.Nil ||
 		grant.Revision < 1 || grant.ThemeGeneration < 0 || !grant.ExpiresAt.After(now) ||
 		(grant.FlexibleRowID != nil && *grant.FlexibleRowID == uuid.Nil) {
-		return ErrInvalid
+		return ThemeReference{}, ErrInvalid
 	}
 	var theme ThemeReference
 	if grant.Theme != nil {
 		theme = *grant.Theme
 		if theme.ID == "" || theme.Version == "" || len(theme.Digest) != 64 {
-			return ErrInvalid
+			return ThemeReference{}, ErrInvalid
 		}
 	}
+	return theme, nil
+}
+
+// CreatePreview inserts a grant only while the session and its scope remain valid.
+func (s *Store) CreatePreview(ctx context.Context, grant PreviewGrant, now time.Time) error {
+	theme, err := checkPreviewGrant(grant, now)
+	if err != nil {
+		return err
+	}
+	holding := previewHolding{columns: "s.token_digest,NULL", from: previewTargetFrom, scope: previewTargetScope,
+		scopeArgs: []any{s.id(grant.SiteID), grant.SessionDigest[:], now.UTC()}, column: "session_digest", value: grant.SessionDigest[:]}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		// Take the same item lock as trash before touching any grants. A
-		// grant issued before trash is deleted by it; one arriving later
-		// cannot be inserted for the trashed item.
-		var present int
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT 1 FROM content_items
-			WHERE site_id=? AND content_id=? AND trashed=FALSE FOR UPDATE`),
-			s.id(grant.SiteID), s.id(grant.ContentID)).Scan(&present)
+		return s.insertPreview(ctx, tx, grant, theme, holding, now)
+	})
+}
+
+// CreateAgentPreview issues a grant held by an agent connection, as
+// CreatePreview does for a desk session: the connection must be live and hold
+// a scope that reads drafts, and its user must be able to preview the
+// revision. The grant ends no later than the connection; revoking it, or
+// signing its user out everywhere, ends the grant too. It returns the expiry.
+func (s *Store) CreateAgentPreview(ctx context.Context, a RemoteMCPAuthority, grant PreviewGrant, now time.Time) (time.Time, error) {
+	now = now.UTC()
+	theme, err := checkPreviewGrant(grant, now)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if grant.SiteID != a.SiteID {
+		return time.Time{}, ErrInvalid
+	}
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		held, _, connection, err := s.lockAgentConnection(ctx, tx, a)
+		if err != nil {
+			return err
+		}
+		if held.Held()&draftReaders == 0 {
+			return ErrForbidden
+		}
+		var expires, approved time.Time
+		if err := tx.QueryRowContext(ctx, s.bind("SELECT expires_at,approved_at FROM agent_connections WHERE site_id=? AND connection_id=?"),
+			s.id(a.SiteID), s.id(connection.id)).Scan(&expires, &approved); err != nil {
+			return err
+		}
+		settings, err := s.agentSettings(ctx, tx, a.SiteID)
+		if err != nil {
+			return err
+		}
+		ends := minRemoteDeadline(expires.UTC(), approved.UTC().Add(settings.ConnectionLifetime()))
+		grant.ExpiresAt = minRemoteDeadline(grant.ExpiresAt.UTC(), ends).Truncate(time.Microsecond)
+		if !grant.ExpiresAt.After(now) {
+			return ErrForbidden
+		}
+		holding := previewHolding{columns: "NULL,c.connection_id", from: previewAgentTargetFrom, scope: previewAgentTargetScope,
+			scopeArgs: []any{s.id(a.SiteID), s.id(connection.id), now}, column: "agent_connection_id", value: s.id(connection.id), limit: AgentPreviewLimit}
+		return s.insertPreview(ctx, tx, grant, theme, holding, now)
+	})
+	if err != nil {
+		return time.Time{}, err
+	}
+	return grant.ExpiresAt, nil
+}
+
+func (s *Store) insertPreview(ctx context.Context, tx *sql.Tx, grant PreviewGrant, theme ThemeReference, holding previewHolding, now time.Time) error {
+	// Take the same item lock as trash before touching any grants. A
+	// grant issued before trash is deleted by it; one arriving later
+	// cannot be inserted for the trashed item.
+	var present int
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT 1 FROM content_items
+		WHERE site_id=? AND content_id=? AND trashed=FALSE FOR UPDATE`),
+		s.id(grant.SiteID), s.id(grant.ContentID)).Scan(&present)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM preview_grants
+		WHERE site_id=? AND `+holding.column+`=? AND expires_at<=?`),
+		s.id(grant.SiteID), holding.value, now.UTC()); err != nil {
+		return err
+	}
+	if holding.limit > 0 {
+		var live int
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM preview_grants WHERE site_id=? AND `+holding.column+`=?`),
+			s.id(grant.SiteID), holding.value).Scan(&live); err != nil {
+			return err
+		}
+		if live >= holding.limit {
+			return ErrConflict
+		}
+	}
+	item := []any{s.id(grant.ContentID), grant.Revision}
+	// Recheck the live holder and target in the insert after template validation.
+	args := append([]any{grant.TokenDigest[:], s.id(grant.ID), grant.ThemeGeneration, theme.ID, theme.Version, theme.Digest,
+		grant.ExpiresAt.UTC(), s.nullID(grant.FlexibleRowID), s.id(grant.HostID)}, holding.scopeArgs...)
+	res, err := tx.ExecContext(ctx, s.bind(`INSERT INTO preview_grants
+		(site_id,session_digest,agent_connection_id,token_digest,preview_id,content_id,revision,locale,
+		theme_generation,theme_id,theme_version,theme_digest,expires_at,flexible_row_id,site_title,tagline)
+		SELECT u.site_id,`+holding.columns+`,?,?,i.content_id,a.revision,i.locale,?,?,?,?,?,?,
+		COALESCE(sp.site_title,''),COALESCE(sp.tagline,'') `+holding.from+`
+		LEFT JOIN reading_site_profiles sp ON sp.site_id=i.site_id AND sp.host_id=? AND sp.locale=i.locale`+holding.scope),
+		append(args, item...)...)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err == nil && n != 1 {
+		return ErrNotFound
+	}
+	if err != nil || grant.FlexibleRowID == nil {
+		return err
+	}
+	// The authorized insert is still uncommitted. Reject a missing or
+	// undisclosed occurrence before issuing any usable credential.
+	published := PublishedItem{SiteID: grant.SiteID, ContentID: grant.ContentID, Revision: grant.Revision}
+	var retained, active int64
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT i.type_id,i.locale,a.schema_version,t.active_schema_version `+holding.from+holding.scope),
+		append(append([]any{}, holding.scopeArgs...), item...)...).
+		Scan(&published.TypeID, &published.Locale, &retained, &active); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
-		if err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM preview_grants
-			WHERE site_id=? AND session_digest=? AND expires_at<=?`),
-			s.id(grant.SiteID), grant.SessionDigest[:], now.UTC()); err != nil {
-			return err
-		}
-		// Recheck the live session and target in the insert after template validation.
-		res, err := tx.ExecContext(ctx, s.bind(`INSERT INTO preview_grants
-			(site_id,session_digest,token_digest,preview_id,content_id,revision,locale,
-			theme_generation,theme_id,theme_version,theme_digest,expires_at,flexible_row_id,site_title,tagline)
-			SELECT s.site_id,s.token_digest,?,?,i.content_id,a.revision,i.locale,?,?,?,?,?,?,
-			COALESCE(sp.site_title,''),COALESCE(sp.tagline,'') `+previewTargetFrom+`
-			LEFT JOIN reading_site_profiles sp ON sp.site_id=i.site_id AND sp.host_id=? AND sp.locale=i.locale`+previewTargetScope),
-			grant.TokenDigest[:], s.id(grant.ID), grant.ThemeGeneration, theme.ID, theme.Version, theme.Digest,
-			grant.ExpiresAt.UTC(), s.nullID(grant.FlexibleRowID), s.id(grant.HostID), s.id(grant.SiteID),
-			grant.SessionDigest[:], now.UTC(), s.id(grant.ContentID), grant.Revision)
-		if err != nil {
-			return err
-		}
-		n, err := res.RowsAffected()
-		if err == nil && n != 1 {
-			return ErrNotFound
-		}
-		if err != nil || grant.FlexibleRowID == nil {
-			return err
-		}
-		// The authorized insert is still uncommitted. Reject a missing or
-		// undisclosed occurrence before issuing any usable credential.
-		item := PublishedItem{SiteID: grant.SiteID, ContentID: grant.ContentID, Revision: grant.Revision}
-		var retained, active int64
-		if err := tx.QueryRowContext(ctx, s.bind(`SELECT i.type_id,i.locale,a.schema_version,t.active_schema_version `+previewTargetQuery),
-			s.id(grant.SiteID), grant.SessionDigest[:], now.UTC(), s.id(grant.ContentID), grant.Revision).
-			Scan(&item.TypeID, &item.Locale, &retained, &active); err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
-				return ErrNotFound
-			}
-			return err
-		}
-		return s.validateFlexiblePreviewRow(ctx, tx, item, retained, active, *grant.FlexibleRowID)
-	})
+		return err
+	}
+	return s.validateFlexiblePreviewRow(ctx, tx, published, retained, active, *grant.FlexibleRowID)
 }
 
 // PreviewPage gates the pinned revision on current user, session and grant state.
