@@ -9704,7 +9704,8 @@
           {"name":"kind","in":"query","schema":{"type":"string","enum":["ip_blocked","rate_limited","locked_out"]}},
           {"name":"address","in":"query","description":"One IP address.","schema":{"type":"string","maxLength":64}},
           {"name":"before","in":"query","description":"Cursor from next.","schema":{"type":"string"}},
-          {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":200,"default":50}}
+          {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":200,"default":50}},
+          {"name":"locale","in":"query","description":"Preferred language tag for GeoIP city/country names.","schema":{"type":"string","maxLength":32}}
         ],
         "responses": {
           "200": {"description":"Events, newest first","content":{"application/json":{"schema":{
@@ -9713,6 +9714,7 @@
               "events":{"type":"array","items":{"$ref":"#/components/schemas/SecurityEvent"}},
               "next":{"type":"string"},"retention_days":{"type":"integer"},
               "recording":{"type":"boolean","description":"Whether this server records events."},
+              "geoip_configured":{"type":"boolean","description":"Whether an offline MaxMind GeoIP City database is loaded."},
               "last_24h":{"type":"object","additionalProperties":{"type":"integer","minimum":0}}
             }
           }}}},
@@ -17228,12 +17230,24 @@
           "notifications":{"type":"array","items":{"type":"object","required":["key","enabled"],"properties":{"key":{"type":"string"},"enabled":{"type":"boolean"}}}}
         }
       },
+      "GeoLocation": {
+        "type":"object",
+        "properties":{
+          "country_code":{"type":"string"},
+          "country_name":{"type":"string"},
+          "subdivision":{"type":"string"},
+          "city":{"type":"string"},
+          "network":{"type":"string","enum":["public","private","loopback"]}
+        }
+      },
       "SecurityEvent": {
         "type":"object","required":["id","kind","address","scope","attempts","first_at","last_at"],
         "properties":{
           "id":{"type":"string","format":"uuid"},"kind":{"type":"string","enum":["ip_blocked","rate_limited","locked_out"]},
           "address":{"type":"string","description":"The full client address."},"scope":{"type":"string"},
-          "attempts":{"type":"integer","minimum":1},"first_at":{"type":"string","format":"date-time"},"last_at":{"type":"string","format":"date-time"}
+          "attempts":{"type":"integer","minimum":1},"first_at":{"type":"string","format":"date-time"},"last_at":{"type":"string","format":"date-time"},
+          "sample_method":{"type":"string"},"sample_path":{"type":"string"},"sample_user_agent":{"type":"string"},
+          "geo":{"$ref":"#/components/schemas/GeoLocation"}
         }
       },
       "MailTemplateVariable": {

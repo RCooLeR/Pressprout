@@ -23,6 +23,7 @@ import (
 
 	"pressprout/internal/access"
 	"pressprout/internal/diagnostics"
+	"pressprout/internal/geoip"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/imagegen"
 	"pressprout/internal/importjob"
@@ -92,6 +93,7 @@ type API struct {
 	federation           FederatedProvider
 	securityEvents       SecurityEventSink
 	trustedProxies       httpserver.TrustedProxies
+	geoIP                *geoip.Database
 	mux                  editorialMux
 }
 
@@ -127,6 +129,8 @@ type Config struct {
 	IPAccess *ipaccess.Guard
 	// TrustedProxies reports the server's configured proxy prefixes for security diagnostics.
 	TrustedProxies httpserver.TrustedProxies
+	// GeoIP resolves local MaxMind City geolocation for security events and Gate traffic.
+	GeoIP *geoip.Database
 	// MailFrom is the sender of desk test messages; empty disables them.
 	MailFrom string
 	// SecurityEvents records refused sign-in and recovery attempts; nil records none.
@@ -170,7 +174,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	if err != nil {
 		return nil, err
 	}
-	api.securityAdmin, api.ipAccess, api.trustedProxies = c.SecurityAdmin, c.IPAccess, c.TrustedProxies
+	api.securityAdmin, api.ipAccess, api.trustedProxies, api.geoIP = c.SecurityAdmin, c.IPAccess, c.TrustedProxies, c.GeoIP
 	api.search = c.Search
 	api.observeSecurityEvents(c.SecurityEvents)
 	api.registerSecurity()

@@ -23,6 +23,7 @@ import (
 	"pressprout/internal/downloads"
 	"pressprout/internal/editorialai"
 	"pressprout/internal/forms"
+	"pressprout/internal/geoip"
 	"pressprout/internal/httpapi"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/imagegen"
@@ -58,6 +59,7 @@ type siteConfig struct {
 	securityEvents                                                        *ipaccess.Recorder
 	clientAddr                                                            func(*http.Request) netip.Addr
 	trustedProxies                                                        httpserver.TrustedProxies
+	geoIP                                                                 *geoip.Database
 	consentRegionResolver                                                 func(*http.Request) (consent.Location, error)
 	hybridSearch                                                          *semantic.Search
 	searchFallbackLocale                                                  string
@@ -470,7 +472,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, PublicHandler: qualityPublic,
 		TextAssistant: assistant, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial, RemoteMCP: remote, Search: c.hybridSearch,
 		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String()),
-		IPAccess: c.ipAccess, TrustedProxies: c.trustedProxies, ImportJobs: imports, SecurityEvents: c.securityEventSink()})
+		IPAccess: c.ipAccess, TrustedProxies: c.trustedProxies, GeoIP: c.geoIP, ImportJobs: imports, SecurityEvents: c.securityEventSink()})
 	if err != nil {
 		return nil, err
 	}
