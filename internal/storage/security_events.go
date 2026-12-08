@@ -31,13 +31,16 @@ const SecurityEventRetention = 14 * 24 * time.Hour
 // the request: the block entry's network, or the limit's scope ("source",
 // "account", "reset-source", ...).
 type SecurityEvent struct {
-	ID       uuid.UUID `json:"id"`
-	Kind     string    `json:"kind"`
-	Address  string    `json:"address"`
-	Scope    string    `json:"scope"`
-	Attempts int       `json:"attempts"`
-	FirstAt  time.Time `json:"first_at"`
-	LastAt   time.Time `json:"last_at"`
+	ID              uuid.UUID `json:"id"`
+	Kind            string    `json:"kind"`
+	Address         string    `json:"address"`
+	Scope           string    `json:"scope"`
+	Attempts        int       `json:"attempts"`
+	FirstAt         time.Time `json:"first_at"`
+	LastAt          time.Time `json:"last_at"`
+	SampleMethod    string    `json:"sample_method,omitempty"`
+	SamplePath      string    `json:"sample_path,omitempty"`
+	SampleUserAgent string    `json:"sample_user_agent,omitempty"`
 }
 
 var securityScope = regexp.MustCompile(`^[0-9A-Za-z:./_-]{0,64}$`)
@@ -46,7 +49,8 @@ func validSecurityEvent(e SecurityEvent) bool {
 	address, err := netip.ParseAddr(e.Address)
 	return e.ID != uuid.Nil && (e.Kind == SecurityEventBlocked || e.Kind == SecurityEventRateLimited || e.Kind == SecurityEventLockedOut) &&
 		err == nil && address.Zone() == "" && address.String() == e.Address && securityScope.MatchString(e.Scope) &&
-		e.Attempts > 0 && !e.FirstAt.IsZero() && !e.LastAt.Before(e.FirstAt)
+		e.Attempts > 0 && !e.FirstAt.IsZero() && !e.LastAt.Before(e.FirstAt) &&
+		len(e.SampleMethod) <= 16 && len(e.SamplePath) <= 256 && len(e.SampleUserAgent) <= 256
 }
 
 // RecordSecurityEvents adds a batch of refusals: an event whose ID is already
@@ -67,8 +71,16 @@ func (s *Store) RecordSecurityEvents(ctx context.Context, siteID uuid.UUID, even
 		site := s.id(siteID)
 		for _, e := range events {
 			first, last := e.FirstAt.UTC().Truncate(time.Microsecond), e.LastAt.UTC().Truncate(time.Microsecond)
-			result, err := tx.ExecContext(ctx, s.bind(`UPDATE security_events SET attempts=attempts+?,last_at=?
-				WHERE site_id=? AND event_id=? AND kind=? AND address=?`), e.Attempts, last, site, s.id(e.ID), e.Kind, e.Address)
+			result, err := tx.ExecContext(ctx, s.bind(`UPDATE security_events SET attempts=attempts+?,last_at=?,
+				sample_method=CASE WHEN ?<>'' THEN ? ELSE sample_method END,
+				sample_path=CASE WHEN ?<>'' THEN ? ELSE sample_path END,
+				sample_user_agent=CASE WHEN ?<>'' THEN ? ELSE sample_user_agent END
+				WHERE site_id=? AND event_id=? AND kind=? AND address=?`),
+				e.Attempts, last,
+				e.SampleMethod, e.SampleMethod,
+				e.SamplePath, e.SamplePath,
+				e.SampleUserAgent, e.SampleUserAgent,
+				site, s.id(e.ID), e.Kind, e.Address)
 			if err != nil {
 				return err
 			}
@@ -77,8 +89,8 @@ func (s *Store) RecordSecurityEvents(ctx context.Context, siteID uuid.UUID, even
 			} else if count > 0 {
 				continue
 			}
-			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO security_events(site_id,event_id,kind,address,scope,attempts,first_at,last_at)
-				VALUES (?,?,?,?,?,?,?,?)`), site, s.id(e.ID), e.Kind, e.Address, e.Scope, e.Attempts, first, last)
+			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO security_events(site_id,event_id,kind,address,scope,attempts,first_at,last_at,sample_method,sample_path,sample_user_agent)
+				VALUES (?,?,?,?,?,?,?,?,?,?,?)`), site, s.id(e.ID), e.Kind, e.Address, e.Scope, e.Attempts, first, last, e.SampleMethod, e.SamplePath, e.SampleUserAgent)
 			if uniqueViolation(err) {
 				// Another kind or address reused the ID: drop the batch entry.
 				continue
@@ -132,7 +144,7 @@ func (s *Store) SecurityEvents(ctx context.Context, siteID uuid.UUID, q Security
 		at := q.Before.LastAt.UTC()
 		args = append(args, at, at, s.id(q.Before.ID))
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT event_id,kind,address,scope,attempts,first_at,last_at FROM security_events `+query+
+	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT event_id,kind,address,scope,attempts,first_at,last_at,sample_method,sample_path,sample_user_agent FROM security_events `+query+
 		` ORDER BY last_at DESC,event_id DESC LIMIT ?`), append(args, q.Limit)...)
 	if err != nil {
 		return nil, err
@@ -141,7 +153,7 @@ func (s *Store) SecurityEvents(ctx context.Context, siteID uuid.UUID, q Security
 	events := []SecurityEvent{}
 	for rows.Next() {
 		var e SecurityEvent
-		if err := rows.Scan(&e.ID, &e.Kind, &e.Address, &e.Scope, &e.Attempts, &e.FirstAt, &e.LastAt); err != nil {
+		if err := rows.Scan(&e.ID, &e.Kind, &e.Address, &e.Scope, &e.Attempts, &e.FirstAt, &e.LastAt, &e.SampleMethod, &e.SamplePath, &e.SampleUserAgent); err != nil {
 			return nil, err
 		}
 		e.FirstAt, e.LastAt = e.FirstAt.UTC(), e.LastAt.UTC()

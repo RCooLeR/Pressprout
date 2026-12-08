@@ -19,6 +19,7 @@ import (
 	"pressprout/internal/analytics"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/forms"
+	"pressprout/internal/geoip"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/mail"
 	"pressprout/internal/storage"
@@ -34,7 +35,9 @@ func serveCommand(output io.Writer) *cli.Command {
 		Name: "serve", Usage: "Serve published pages and a separate operations endpoint",
 		Flags: append([]cli.Flag{
 			installedSiteFlag(), publicationHostFlag(),
-			&cli.StringFlag{Name: "aegrail-gate-state", Usage: "Enable Aegrail Gate using this private state file (requires aegrailgate build tag)"},
+			&cli.StringFlag{Name: "aegrail-gate-state", Usage: "Enable Aegrail Gate using this private state file (requires aegrailgate build tag)", Sources: cli.EnvVars("PRESSPROUT_AEGRAIL_GATE_STATE")},
+			&cli.StringFlag{Name: "aegrail-gate-history-dir", Usage: "Private directory for Aegrail Gate request history and sanitized paths (defaults to sibling history/ dir)", Sources: cli.EnvVars("PRESSPROUT_AEGRAIL_GATE_HISTORY_DIR")},
+			&cli.StringFlag{Name: "geoip-city-db", Usage: "Local MaxMind GeoLite2-City / GeoIP2-City / DB-IP City MMDB file for offline geolocation", Sources: cli.EnvVars("PRESSPROUT_GEOIP_CITY_DB")},
 			&cli.StringFlag{Name: "public-origin", Usage: "Public origin used for host matching and canonical URLs", Value: "http://localhost:8080", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_ORIGIN")},
 			&cli.BoolFlag{Name: "public-content-api", Usage: "Enable the anonymous public content API under /_pressprout/api/v1", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_CONTENT_API")},
 			&cli.StringSliceFlag{Name: "public-content-api-origin", Usage: "Allow anonymous public API browser reads from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS")},
@@ -125,7 +128,11 @@ func serveCommand(output io.Writer) *cli.Command {
 			resolveClientIP := func(r *http.Request) netip.Addr {
 				return proxies.ResolveClientIPWithHeader(r, clientIPHeader)
 			}
-			consentRegions, err := newConsentRegionResolver(c.StringSlice("consent-region-proxy"))
+			geoDB, err := geoip.Open(c.String("geoip-city-db"))
+			if err != nil {
+				return fmt.Errorf("geoip-city-db: %w", err)
+			}
+			consentRegions, err := newConsentRegionResolverWithGeoIP(c.StringSlice("consent-region-proxy"), geoDB)
 			if err != nil {
 				return err
 			}
@@ -230,10 +237,11 @@ func serveCommand(output io.Writer) *cli.Command {
 			if c.String("aegrail-gate-state") != "" && c.String("admin-origin") == "" {
 				return errors.New("Aegrail Gate requires admin-origin for policy management")
 			}
-			securityGate, err := configuredGate(c.String("aegrail-gate-state"), siteID.String())
+			securityGate, err := configuredGate(c.String("aegrail-gate-state"), c.String("aegrail-gate-history-dir"), siteID.String())
 			if err != nil {
 				return err
 			}
+			defer closeGate(securityGate)
 			publicOrigin := c.String("public-origin")
 			featureOrigin := func(flag string) string {
 				if value := c.String(flag); value != "public" {
@@ -252,7 +260,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				slog.WarnContext(ctx, "could not record security events", "error", err)
 			})
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return resolveClientIP(r).String() },
-				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
+				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, geoIP: geoDB, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:    c.String("search-fallback-locale"),
 				publicContentAPI:        c.Bool("public-content-api"),
 				publicContentAPIOrigins: c.StringSlice("public-content-api-origin"),

@@ -2,13 +2,37 @@
 
 package app
 
-import gate "github.com/RCooLeR/AegrailGate"
+import (
+	"path/filepath"
 
-func configuredGate(path, site string) (siteGate, error) {
+	gate "github.com/RCooLeR/AegrailGate"
+)
+
+func configuredGate(path, historyDir, site string) (siteGate, error) {
 	if path == "" {
 		return nil, nil
 	}
-	return gate.Open(path, []string{site})
+	store, err := gate.Open(path, []string{site})
+	if err != nil {
+		return nil, err
+	}
+	if historyDir == "" {
+		if abs, err := filepath.Abs(filepath.Join(filepath.Dir(path), "history")); err == nil {
+			historyDir = abs
+		}
+	}
+	if historyDir != "" {
+		// Best effort: enables sanitized request targets (full path + safe query
+		// keys) in Live Traffic. If the directory is unwritable, Gate still runs.
+		_ = store.EnableRequestHistory(site, historyDir)
+	}
+	return store, nil
+}
+
+func closeGate(g siteGate) {
+	if store, ok := g.(*gate.Store); ok {
+		_ = store.CloseRequestHistory()
+	}
 }
 
 func setGateDeployment(g siteGate, site, public, listener, admin string, proxies []string) {

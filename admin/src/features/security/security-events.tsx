@@ -9,6 +9,7 @@ import {addIPRule, securityEventKinds, securityEvents} from "./security-api";
 import type {SecurityEvent, SecurityEventKind, SecurityEventPage} from "./security-api";
 import {RelativeTime, StatusPill, useNow} from "./ui/parts";
 import type {StatusTone} from "./ui/parts";
+import {IPWithGeo, UserAgentCell} from "./ui/geo-badge";
 
 type Message = Extract<keyof typeof eventsMessages, string>;
 
@@ -57,7 +58,7 @@ export function SecurityEvents({query}: {query: URLSearchParams}) {
   useEffect(() => { setCursors([""]); setSearch(address); }, [kind, address]);
   useEffect(() => {
     const controller = new AbortController();
-    securityEvents({kind, address, before}, controller.signal).then(
+    securityEvents({kind, address, before, locale}, controller.signal).then(
       value => { if (!controller.signal.aborted) setLoaded({key, page: value}); },
       error => { if (!controller.signal.aborted) setLoaded({key, failed: errorText(error)}); });
     return () => controller.abort();
@@ -101,8 +102,12 @@ export function SecurityEvents({query}: {query: URLSearchParams}) {
         {key: "block", label: t("Block for 24 hours"), ariaLabel: t("Block {address} for 24 hours", {address: event.address}), disabled: pending, onSelect: () => void block(event)},
       ]}
       columns={[
-        {key: "address", header: t("Address"), primary: true, render: event => <code lang="en">{event.address}</code>},
+        {key: "address", header: t("Address"), primary: true, render: event => <IPWithGeo ip={event.address} geo={event.geo}/>},
         {key: "kind", header: t("Kind"), render: event => <StatusPill tone={eventKindTones[event.kind]}>{t(eventKindLabels[event.kind])}</StatusPill>},
+        {key: "request", header: <span lang="en">Path</span>, render: event => event.sample_path || event.sample_method
+          ? <span lang="en" title={event.sample_path}>{event.sample_method && <code>{event.sample_method}</code>}{" "}{event.sample_path}</span>
+          : <span className="ps-muted">—</span>},
+        {key: "ua", header: <span lang="en">User-Agent</span>, render: event => <UserAgentCell ua={event.sample_user_agent}/>},
         {key: "last", header: t("Last refusal"), render: event => <RelativeTime value={event.last_at} now={now} locale={locale}/>},
         {key: "scope", header: t("Refused by"), render: event => { const scope = eventScope(event); return t(scope.message, scope.values); }},
         {key: "attempts", header: t("Attempts"), render: event => number(event.attempts)},
@@ -110,6 +115,7 @@ export function SecurityEvents({query}: {query: URLSearchParams}) {
       ]}/>
     {totals && <p className="ps-security-note">{t("{blocked} by the block list, {limited} by rate limits, {locked} by lockouts in the last 24 hours.",
       {blocked: number(totals.ip_blocked ?? 0), limited: number(totals.rate_limited ?? 0), locked: number(totals.locked_out ?? 0)})}</p>}
-    <p className="ps-security-note">{t("Each server process collects repeated refusals from one address into one row for ten minutes and writes them every few seconds.")}</p>
+    <p className="ps-security-note">{t("Each server process collects repeated refusals from one address into one row for ten minutes and writes them every few seconds.")}
+      {page && !page.geoip_configured && <>{" "}<span lang="en">Set <code>--geoip-city-db</code> (<code>PRESSPROUT_GEOIP_CITY_DB</code>) with a local MaxMind GeoLite2-City.mmdb file to display country and city geolocation.</span></>}</p>
   </section>;
 }

@@ -2,9 +2,12 @@ package ipaccess
 
 import (
 	"context"
+	"net/http"
 	"net/netip"
+	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/google/uuid"
 )
@@ -12,13 +15,49 @@ import (
 // Event is a run of refused requests of one kind from one address. Scope
 // names what refused them, such as a block entry's network or a limit.
 type Event struct {
-	ID       uuid.UUID
-	Kind     string
-	Address  netip.Addr
-	Scope    string
-	Attempts int
-	First    time.Time
-	Last     time.Time
+	ID              uuid.UUID
+	Kind            string
+	Address         netip.Addr
+	Scope           string
+	Attempts        int
+	First           time.Time
+	Last            time.Time
+	SampleMethod    string
+	SamplePath      string
+	SampleUserAgent string
+}
+
+// sanitizeSample strips control characters and bounds text to maxBytes UTF-8 bytes.
+func sanitizeSample(raw string, maxBytes int) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	var b strings.Builder
+	b.Grow(min(len(raw), maxBytes))
+	for _, r := range raw {
+		if unicode.IsControl(r) {
+			continue
+		}
+		if b.Len()+len(string(r)) > maxBytes {
+			break
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+func requestSamples(r *http.Request) (method, path, ua string) {
+	if r == nil {
+		return "", "", ""
+	}
+	method = sanitizeSample(r.Method, 16)
+	if r.URL != nil {
+		// Record path without query string so credentials or tokens in query params are never stored.
+		path = sanitizeSample(r.URL.Path, 256)
+	}
+	ua = sanitizeSample(r.UserAgent(), 256)
+	return method, path, ua
 }
 
 type eventKey struct {
@@ -63,10 +102,17 @@ func NewRecorder(flush func(context.Context, []Event) error) *Recorder {
 
 // Record counts one refused request. It never blocks on storage.
 func (r *Recorder) Record(kind string, addr netip.Addr, scope string) {
+	r.RecordRequest(kind, addr, scope, nil)
+}
+
+// RecordRequest counts one refused request and captures bounded method, path,
+// and user-agent context from req. It never blocks on storage.
+func (r *Recorder) RecordRequest(kind string, addr netip.Addr, scope string, req *http.Request) {
 	if r == nil || !addr.IsValid() {
 		return
 	}
 	addr = addr.Unmap().WithZone("")
+	method, path, ua := requestSamples(req)
 	now := r.now().UTC()
 	key := eventKey{kind: kind, scope: scope, addr: addr}
 	r.mu.Lock()
@@ -74,6 +120,15 @@ func (r *Recorder) Record(kind string, addr netip.Addr, scope string) {
 	if event := r.pending[key]; event != nil {
 		event.Attempts++
 		event.Last = now
+		if method != "" {
+			event.SampleMethod = method
+		}
+		if path != "" {
+			event.SamplePath = path
+		}
+		if ua != "" {
+			event.SampleUserAgent = ua
+		}
 		return
 	}
 	if len(r.pending) >= MaxPending {
@@ -90,7 +145,8 @@ func (r *Recorder) Record(kind string, addr netip.Addr, scope string) {
 		run = eventRun{id: id, opened: now}
 		r.runs[key] = run
 	}
-	r.pending[key] = &Event{ID: run.id, Kind: kind, Address: addr, Scope: scope, Attempts: 1, First: now, Last: now}
+	r.pending[key] = &Event{ID: run.id, Kind: kind, Address: addr, Scope: scope, Attempts: 1, First: now, Last: now,
+		SampleMethod: method, SamplePath: path, SampleUserAgent: ua}
 }
 
 // Dropped reports how many refusals were not recorded because too many

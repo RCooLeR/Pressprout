@@ -97,3 +97,27 @@ func TestGuardSkipsExpiredBlocksAndReportsRefusals(t *testing.T) {
 		t.Fatalf("an expired block still refused: %d %v", recorder.Code, reported)
 	}
 }
+
+func TestRecorderCapturesSanitizedRequestSample(t *testing.T) {
+	var flushed [][]Event
+	recorder := NewRecorder(func(_ context.Context, events []Event) error {
+		flushed = append(flushed, events)
+		return nil
+	})
+	req := httptest.NewRequest(http.MethodPost, "/wp-login.php?secret=123", nil)
+	req.Header.Set("User-Agent", "Mozilla/5.0\r\nInjected")
+	recorder.RecordRequest("ip_blocked", netip.MustParseAddr("203.0.113.42"), "203.0.113.0/24", req)
+	if err := recorder.Flush(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(flushed) != 1 || len(flushed[0]) != 1 {
+		t.Fatalf("unexpected flush: %+v", flushed)
+	}
+	got := flushed[0][0]
+	if got.SampleMethod != "POST" || got.SamplePath != "/wp-login.php" {
+		t.Fatalf("unexpected method/path: %+v", got)
+	}
+	if got.SampleUserAgent != "Mozilla/5.0Injected" {
+		t.Fatalf("unexpected sanitized user-agent: %q", got.SampleUserAgent)
+	}
+}
