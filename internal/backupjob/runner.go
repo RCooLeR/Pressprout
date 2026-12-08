@@ -16,6 +16,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -76,6 +77,8 @@ type PreflightResult struct {
 type Runner struct {
 	cfg Config
 
+	allowDownload atomic.Bool
+
 	mu          sync.Mutex
 	activeJobID string
 	jobs        map[string]*Job
@@ -84,15 +87,22 @@ type Runner struct {
 
 // New constructs a backup job runner for the given server configuration.
 func New(cfg Config) *Runner {
-	return &Runner{
+	r := &Runner{
 		cfg:  cfg,
 		jobs: make(map[string]*Job),
 	}
+	r.allowDownload.Store(cfg.AllowDownload)
+	return r
 }
 
-func (r *Runner) BackupDir() string   { return r.cfg.BackupDir }
-func (r *Runner) SiteID() uuid.UUID   { return r.cfg.SiteID }
-func (r *Runner) AllowDownload() bool { return r.cfg.AllowDownload }
+func (r *Runner) BackupDir() string          { return r.cfg.BackupDir }
+func (r *Runner) SiteID() uuid.UUID          { return r.cfg.SiteID }
+func (r *Runner) AllowDownload() bool        { return r != nil && r.allowDownload.Load() }
+func (r *Runner) SetAllowDownload(allow bool) {
+	if r != nil {
+		r.allowDownload.Store(allow)
+	}
+}
 
 // Preflight verifies that backup-dir and native database dump tools are ready.
 func (r *Runner) Preflight() PreflightResult {

@@ -43,6 +43,7 @@ type Discovery struct {
 	ImageReader    ImageSitemapReader
 	NewsReader     NewsSitemapReader
 	NewsName       string
+	NewsNameFunc   func() string
 	// Settings supplies the site's own robots.txt rules; without it, or
 	// without rules, robots.txt allows every crawler.
 	Settings SiteSEOReader
@@ -68,7 +69,7 @@ func (d Discovery) robots(ctx context.Context) ([]byte, error) {
 	for _, index := range []struct {
 		enabled bool
 		path    string
-	}{{d.Reader != nil, indexPath}, {d.ImageReader != nil, imageIndexPath}, {d.NewsReader != nil, newsIndexPath}} {
+	}{{d.Reader != nil, indexPath}, {d.ImageReader != nil, imageIndexPath}, {d.newsEnabled(), newsIndexPath}} {
 		if link, ok := AbsoluteURL(d.Origin, index.path); index.enabled && ok {
 			sitemaps = append(sitemaps, "Sitemap: "+link.String()+"\n")
 		}
@@ -120,7 +121,7 @@ func (d Discovery) Route(ctx context.Context, w http.ResponseWriter, r *http.Req
 		}
 		d.imageIndex(ctx, w, r)
 	case newsIndexPath:
-		if d.NewsReader == nil {
+		if !d.newsEnabled() {
 			discoveryNotFound(w, r)
 			return true
 		}
@@ -128,7 +129,7 @@ func (d Discovery) Route(ctx context.Context, w http.ResponseWriter, r *http.Req
 	default:
 		if strings.HasPrefix(p, newsShardPrefix) {
 			start, end, ok := parseShardPath(p, newsShardPrefix)
-			if d.NewsReader == nil || !ok {
+			if !d.newsEnabled() || !ok {
 				discoveryNotFound(w, r)
 				return true
 			}

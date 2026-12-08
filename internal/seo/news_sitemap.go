@@ -64,6 +64,17 @@ type newsURLs struct {
 	Entries []newsURL `xml:"url"`
 }
 
+func (d Discovery) newsName() string {
+	if d.NewsNameFunc != nil {
+		return d.NewsNameFunc()
+	}
+	return d.NewsName
+}
+
+func (d Discovery) newsEnabled() bool {
+	return d.NewsReader != nil && d.newsName() != ""
+}
+
 func (d Discovery) newsIndex(ctx context.Context, w http.ResponseWriter, r *http.Request) {
 	anchors, err := d.NewsReader.NewsSitemapAnchors(ctx, d.SiteID, d.HostID)
 	if err != nil || len(anchors) > storage.MaxSitemapShards {
@@ -93,7 +104,7 @@ func (d Discovery) newsShard(ctx context.Context, w http.ResponseWriter, r *http
 			continue
 		}
 		doc.Entries = append(doc.Entries, newsURL{link.String(), newsArticle{
-			Publication: newsPublication{d.NewsName, lang}, PublishedAt: row.PublishedAt.UTC().Format(time.RFC3339), Title: row.Title,
+			Publication: newsPublication{d.newsName(), lang}, PublishedAt: row.PublishedAt.UTC().Format(time.RFC3339), Title: row.Title,
 		}})
 	}
 	writeXML(w, r, doc)

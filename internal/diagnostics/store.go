@@ -52,6 +52,16 @@ func NewStore(maxTraces int, retention time.Duration) *Store {
 	}
 }
 
+// SetRetention updates the trace retention window live without restarting the server.
+func (s *Store) SetRetention(retention time.Duration) {
+	if s == nil || retention <= 0 {
+		return
+	}
+	s.mu.Lock()
+	s.retention = retention
+	s.mu.Unlock()
+}
+
 func (s *Store) add(trace Trace) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

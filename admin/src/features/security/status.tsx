@@ -4,6 +4,7 @@ import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import type {Session} from "../../api";
 import {GateNotices, GateUnavailable, gatePanelHref, LoadProblem, SecurityScreen} from "./common";
+import {GeoIPPanel} from "./geoip-panel";
 import {useGate} from "./gate";
 import {eventsMessages} from "./events-messages";
 import {authenticatorAdoption, ipLists, lockouts, securityEvents} from "./security-api";
@@ -58,7 +59,7 @@ export function SecurityStatus({session}: {session: Session}) {
         <a href={deskHref("security/login")}>{t("Review login security")}</a>
       </Notice>}
       {lists.data?.forwarding_headers_ignored && <Notice tone="warning">
-        <span lang="en">Reverse proxy detected ({lists.data.transport_peer ?? lists.data.client_address}), but forwarding headers are ignored. Start the server with <code>--trusted-proxy private</code> (or <code>PRESSPROUT_TRUSTED_PROXIES</code>) so real client IP addresses are detected.</span>
+        <span lang="en">Reverse proxy detected ({lists.data.transport_peer ?? lists.data.client_address}), but forwarding headers are ignored. Configure trusted proxies in <a href={deskHref("settings/operations")}>Settings › Operations</a> so real client IP addresses are detected.</span>
       </Notice>}
       {gate.error !== undefined && <LoadProblem message={t("Could not read the firewall state.")} error={gate.error} retry={gate.reload}/>}
     </>}>
@@ -123,6 +124,7 @@ export function SecurityStatus({session}: {session: Session}) {
         </PostBox>
       </aside>
     </div>
+    <GeoIPPanel/>
   </SecurityScreen>;
 }
 

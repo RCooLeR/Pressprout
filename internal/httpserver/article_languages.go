@@ -93,7 +93,7 @@ func (h *publicHandler) articleTranslations(ctx context.Context, page storage.Pu
 	if paths[page.Locale] != canonical {
 		return nil, nil
 	}
-	return articleLanguageChoices(page.Locale, page.Locale, h.contentFallbackLocale, canonical+"?"+articleLanguageParam, locales, paths), nil
+	return articleLanguageChoices(page.Locale, page.Locale, h.activeContentFallback(), canonical+"?"+articleLanguageParam, locales, paths), nil
 }
 
 var languagePickerHead = template.Must(template.New("language chooser head").Parse(`<title>{{.}}</title><meta name="robots" content="noindex, follow">`))
@@ -142,7 +142,7 @@ func (h *publicHandler) serveArticleLanguage(ctx context.Context, w http.Respons
 			paths[edition.Locale] = canonical.String()
 		}
 	}
-	fallback := h.contentFallbackLocale
+	fallback := h.activeContentFallback()
 	if requested != "" {
 		if !slices.Contains(result.Locales, requested) {
 			publicError(w, r, http.StatusNotFound)
