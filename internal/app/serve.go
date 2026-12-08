@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"time"
 
@@ -49,7 +50,8 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "listen", Usage: "Public HTTP listen address", Value: "127.0.0.1:8080", Sources: cli.EnvVars("PRESSPROUT_LISTEN")},
 			&cli.StringFlag{Name: "ops-listen", Usage: "Operations HTTP listen address", Value: "127.0.0.1:8081", Sources: cli.EnvVars("PRESSPROUT_OPS_LISTEN")},
 			&cli.StringSliceFlag{Name: "consent-region-proxy", Usage: "Immediate proxy address or CIDR trusted to overwrite consent country/subdivision headers; disabled by default", Sources: cli.EnvVars("PRESSPROUT_CONSENT_REGION_PROXIES")},
-			&cli.StringSliceFlag{Name: "trusted-proxy", Usage: "Proxy address or CIDR trusted to append X-Forwarded-For, repeat for each proxy network", Sources: cli.EnvVars("PRESSPROUT_TRUSTED_PROXIES")},
+			&cli.StringSliceFlag{Name: "trusted-proxy", Usage: "Proxy address, CIDR, or private/docker trusted to append forwarding headers; repeat for each proxy network", Sources: cli.EnvVars("PRESSPROUT_TRUSTED_PROXIES")},
+			&cli.StringFlag{Name: "client-ip-header", Usage: "Optional single-IP header from a trusted proxy: x-forwarded-for (default), x-real-ip, or cf-connecting-ip", Sources: cli.EnvVars("PRESSPROUT_CLIENT_IP_HEADER")},
 			&cli.BoolFlag{Name: "watch-theme", Usage: "Reload a selected local theme or prepared source on requests during development"},
 			&cli.StringFlag{Name: "theme-dir", Usage: "Directory containing a trusted local theme", Sources: cli.EnvVars("PRESSPROUT_THEME_DIR")},
 			&cli.StringFlag{Name: "theme-source", Usage: "Preview a prepared theme package and assets without installing (development)"},
@@ -115,6 +117,13 @@ func serveCommand(output io.Writer) *cli.Command {
 			proxies, err := httpserver.ParseTrustedProxies(c.StringSlice("trusted-proxy"))
 			if err != nil {
 				return err
+			}
+			clientIPHeader, err := httpserver.ParseClientIPHeader(c.String("client-ip-header"))
+			if err != nil {
+				return err
+			}
+			resolveClientIP := func(r *http.Request) netip.Addr {
+				return proxies.ResolveClientIPWithHeader(r, clientIPHeader)
 			}
 			consentRegions, err := newConsentRegionResolver(c.StringSlice("consent-region-proxy"))
 			if err != nil {
@@ -242,8 +251,8 @@ func serveCommand(output io.Writer) *cli.Command {
 			go securityEvents.Run(ctx, func(err error) {
 				slog.WarnContext(ctx, "could not record security events", "error", err)
 			})
-			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return proxies.ResolveClientIP(r).String() },
-				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: proxies.ResolveClientIP, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
+			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return resolveClientIP(r).String() },
+				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:    c.String("search-fallback-locale"),
 				publicContentAPI:        c.Bool("public-content-api"),
 				publicContentAPIOrigins: c.StringSlice("public-content-api-origin"),
@@ -262,7 +271,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			if err != nil {
 				return err
 			}
-			public = proxies.Handler(public)
+			public = proxies.HandlerWithHeader(clientIPHeader, public)
 			var config net.ListenConfig
 			pub, err := config.Listen(ctx, "tcp", c.String("listen"))
 			if err != nil {

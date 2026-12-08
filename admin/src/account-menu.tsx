@@ -3,10 +3,12 @@ import type {ReactNode} from "react";
 import {DeskIcon} from "./desk-icons";
 import {useMessages} from "./desk-language";
 import {deskHref} from "./desk/router";
+import {integrationKeyMessages} from "./features/integration-keys/messages";
 import {usersMessages} from "./features/users/users-messages";
 
 export function AccountMenu({username, children}: {username: string; children: ReactNode}) {
   const t = useMessages(usersMessages);
+  const keys = useMessages(integrationKeyMessages);
   const menu = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
 
@@ -36,6 +38,7 @@ export function AccountMenu({username, children}: {username: string; children: R
     <div className="ps-account-panel">
       {/* The profile screen; the menu closes as the desk opens it. */}
       <a href={deskHref("profile")} onClick={() => { if (menu.current) menu.current.open = false; }}>{t("Edit profile")}</a>
+      <a href={deskHref("integration-keys")} onClick={() => { if (menu.current) menu.current.open = false; }}>{keys("Integration keys")}</a>
       {children}
     </div>
   </details>;

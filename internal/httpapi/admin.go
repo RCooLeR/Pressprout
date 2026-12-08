@@ -91,6 +91,7 @@ type API struct {
 	mailFrom             string
 	federation           FederatedProvider
 	securityEvents       SecurityEventSink
+	trustedProxies       httpserver.TrustedProxies
 	mux                  editorialMux
 }
 
@@ -124,6 +125,8 @@ type Config struct {
 	// IPAccess enforces the site's own IP lists; the security endpoints edit them
 	// and allow-listed clients skip per-address sign-in limits. Nil disables both.
 	IPAccess *ipaccess.Guard
+	// TrustedProxies reports the server's configured proxy prefixes for security diagnostics.
+	TrustedProxies httpserver.TrustedProxies
 	// MailFrom is the sender of desk test messages; empty disables them.
 	MailFrom string
 	// SecurityEvents records refused sign-in and recovery attempts; nil records none.
@@ -167,7 +170,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	if err != nil {
 		return nil, err
 	}
-	api.securityAdmin, api.ipAccess = c.SecurityAdmin, c.IPAccess
+	api.securityAdmin, api.ipAccess, api.trustedProxies = c.SecurityAdmin, c.IPAccess, c.TrustedProxies
 	api.search = c.Search
 	api.observeSecurityEvents(c.SecurityEvents)
 	api.registerSecurity()

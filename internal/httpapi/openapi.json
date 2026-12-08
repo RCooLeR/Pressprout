@@ -9595,7 +9595,10 @@
                 "limit_per_list": {"type": "integer"},
                 "refresh_seconds": {"type": "integer"},
                 "counting_since": {"type": "string", "format": "date-time"},
-                "client_address": {"type": "string"}
+                "client_address": {"type": "string"},
+                "transport_peer": {"type": "string"},
+                "trusted_proxies_configured": {"type": "boolean"},
+                "forwarding_headers_ignored": {"type": "boolean"}
               }
             }}}
           },

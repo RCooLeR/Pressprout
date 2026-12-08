@@ -41,6 +41,7 @@ export function securityEvents(filter: SecurityEventFilter, signal?: AbortSignal
 export interface IPLists {
   rules: IPRule[]; enforced: boolean; limit_per_list: number; refresh_seconds: number;
   counting_since?: string; client_address?: string;
+  transport_peer?: string; trusted_proxies_configured?: boolean; forwarding_headers_ignored?: boolean;
 }
 
 export const signInLimits = (signal?: AbortSignal) => api<SignInLimits>("/security/sign-in-limits", "GET", undefined, undefined, signal);

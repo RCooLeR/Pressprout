@@ -8,7 +8,7 @@ import {build} from "esbuild";
 // catalogs' Polish texts.
 async function load() {
   const {outputFiles} = await build({bundle:true, format:"esm", platform:"browser", write:false, stdin:{
-    contents:`export {draftFromDocument, documentFromDraft, draftProblems, emptyConnection, absoluteReference, credentialSet} from './features/mail/routes-model';
+    contents:`export {draftFromDocument, documentFromDraft, draftProblems, connectionProblems, withFallback, withoutConnection, emptyConnection, absoluteReference, credentialSet} from './features/mail/routes-model';
       export {mailView} from './features/mail/mail-screen';
       export {mailMessages} from './features/mail/mail-messages';
       export {needsPassword, switchTexts} from './features/users/profile-notifications';
@@ -130,4 +130,20 @@ test("SendGrid routes preserve the region and worker credential reference", asyn
   assert.deepEqual(documentFromDraft(draft), document);
   draft.connections[0].region = "au";
   assert.deepEqual(draftProblems(draft).map(problem => problem.code), ["sendgrid"]);
+});
+
+test("clearing or removing a fallback clears orphaned useFallback flags so single-SMTP routes save cleanly", async () => {
+  const {withFallback, withoutConnection, draftProblems, emptyConnection} = await load();
+  const primary = {...emptyConnection("primary"), address:"smtp.example.org:587", useFallback:true};
+  const backup = {...emptyConnection("backup"), address:"backup.example.org:587"};
+  const two = {connections:[primary, backup], defaultKey:"primary", fallback:"backup", senders:[]};
+  assert.deepEqual(draftProblems(two), []);
+  const cleared = withFallback(two, "");
+  assert.equal(cleared.connections[0].useFallback, false);
+  assert.deepEqual(draftProblems(cleared), []);
+  const single = withoutConnection(two, 1);
+  assert.equal(single.connections.length, 1);
+  assert.equal(single.fallback, "");
+  assert.equal(single.connections[0].useFallback, false);
+  assert.deepEqual(draftProblems(single), []);
 });
