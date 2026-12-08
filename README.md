@@ -123,9 +123,10 @@ One process can serve the public site, the desk and private previews on a single
 | `PRESSPROUT_PUBLIC_ORIGIN` | The address readers use, such as `https://example.org` |
 | `PRESSPROUT_ADMIN_ORIGIN`, `PRESSPROUT_PREVIEW_ORIGIN` | `public`, so the desk and previews share that origin |
 | `PRESSPROUT_PRIVATE_FILES_DIR`, `PRESSPROUT_THEMES_DIR` | Directories on a persistent volume for private files and installed theme releases |
-| `PRESSPROUT_TRUSTED_PROXIES` | The address or network of the reverse proxy, so sign-in limits see the reader's address |
+| `PRESSPROUT_TRUSTED_PROXIES` | Optional initial reverse-proxy network (e.g. `private`); can also be managed live in **Settings › Operations** |
+| `PRESSPROUT_MAXMIND_LICENSE_KEY_FILE` | Optional private file with a MaxMind license key for 6-hour automatic GeoIP updates (non-secret GeoIP settings live in **Security › Status**) |
 
-Run three commands in the container's entrypoint. `site init` migrates the database and creates the owner on the first start; on later starts it changes nothing, so it is safe to repeat. The worker publishes scheduled articles and sends mail, including password reset links.
+Run three commands in the container's entrypoint. `site init`, `worker` and `serve` automatically apply pending core and module migrations on startup (`--auto-migrate`, default `true`; set `PRESSPROUT_AUTO_MIGRATE=false` to require a separate `pressprout migrate`), serialized on the database migration lock. `site init` creates the owner on the first start; on later starts it upgrades the schema if needed and preserves existing data. The worker publishes scheduled articles, indexes semantic search and sends mail, including password reset links.
 
 ```sh
 #!/bin/sh
@@ -1964,7 +1965,16 @@ Fields on options pages, terms and profiles stay private: no references, public 
 - **Archive** turns the type's public archive page on or off. Without an archive its addresses answer "page not found", and articles keep their paths.
 - **Archive slug** moves the archive from `/_pressprout/{locale}/archive/{namespace}/{key}` to `/{slug}` in the default language and `/{locale}/{slug}` in the others, for example `/books` and `/uk/books`. The fixed address and every former slug redirect (308) to the current one. A slug cannot take an address an article uses in any language, and an article cannot be published at an archive's address.
 
-Turning an archive off or changing its slug refreshes cached pages and listings at once. Category and tag archives, search and feeds keep their fixed addresses under `/_pressprout/`. The settings are part of `PUT /api/v1/types/{id}/settings` (`path_template`, `archive_disabled`, `archive_slug`).
+Turning an archive off or changing its slug refreshes cached pages and listings at once. **Settings › Permalinks** also lets you set clean URL bases for category archives (`/{category_base}/{slug}`), tag archives (`/{tag_base}/{slug}`), site search (`/{search_base}`), and RSS/Atom feeds (`/{feed_base}.rss` / `.atom`), with 308 redirects from the legacy `/_pressprout/...` paths (`GET/PUT /api/v1/settings/permalinks`). Type archive settings remain part of `PUT /api/v1/types/{id}/settings` (`path_template`, `archive_disabled`, `archive_slug`).
+
+### Manage runtime operations, GeoIP, and consent services in the desk
+
+Non-secret runtime settings live in the publishing desk rather than container environment variables:
+
+- **Settings › Operations** (`GET/PUT /api/v1/settings/operations`) configures trusted reverse-proxy networks (`private`, `docker`, or CIDRs), client IP header (`X-Forwarded-For`, `X-Real-IP`, `CF-Connecting-IP`), Google News publication name, search/content fallback languages, request trace sampling/retention, and `.tar.gz` backup downloads — all applied live without restarting the server.
+- **Security › Status** includes **MaxMind GeoIP geolocation** (`GET/PUT /api/v1/security/geoip`), which checks MaxMind every 6 hours via `HEAD` (`Last-Modified`), verifies SHA-256 checksums, and hot-reloads the local MMDB file. The MaxMind license key is stored only in a private `0600` file (`PRESSPROUT_MAXMIND_LICENSE_KEY_FILE` or a write-only file under `PRESSPROUT_PRIVATE_FILES_DIR/geoip/`).
+- **Analytics › Consent** provides a visual **Services** catalog wizard for Google Analytics 4, Google Tag Manager (with a GA4-through-GTM vs direct selector), Microsoft Clarity, Google Ads, Microsoft UET, Meta Pixel, TikTok Pixel, LinkedIn Insight, YouTube, and Google Maps, alongside live light/dark/phone banner preview and consent receipt logs.
+- **Tools › Backups** triggers, lists, downloads (when enabled), and deletes verified site backup bundles from the desk or over Remote MCP (`list_backups`, `create_backup`, `get_backup_job`).
 
 ### Update a content type
 
