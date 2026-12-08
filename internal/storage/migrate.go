@@ -7,11 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
+	"os"
 	"strings"
 	"time"
 
 	"github.com/go-sql-driver/mysql"
-	"github.com/golang-migrate/migrate/v4"
 	"github.com/golang-migrate/migrate/v4/database"
 	migratemysql "github.com/golang-migrate/migrate/v4/database/mysql"
 	migratepgx "github.com/golang-migrate/migrate/v4/database/pgx/v5"
@@ -47,10 +48,7 @@ func MigrateWithStatementTimeout(ctx context.Context, engine Engine, dsn string,
 	if statementTimeout <= 0 {
 		return fmt.Errorf("%w: migration statement timeout must be positive", ErrInvalid)
 	}
-	family := "mysql"
-	if engine == PostgreSQL {
-		family = "postgres"
-	} else if engine != MySQL && engine != MariaDB {
+	if engine != PostgreSQL && engine != MySQL && engine != MariaDB {
 		return errors.New("unsupported migration engine")
 	}
 	db, err := openPool(engine, dsn, true)
@@ -64,10 +62,9 @@ func MigrateWithStatementTimeout(ctx context.Context, engine Engine, dsn string,
 	if _, err := serverVersion(ctx, db, engine); err != nil {
 		return err
 	}
-	// Check before constructing the driver: its initialization can create the
-	// journal. A database from a newer binary must receive no schema writes.
-	// Defer dirty-state rejection to runner.Up() under the advisory lock so a
-	// concurrent startup migration does not look dirty to a sibling process.
+	// Check before taking writes: a database from a newer binary or before the
+	// baseline must receive no schema writes. Dirty-state recovery happens under
+	// the migration lock below.
 	version, _, count, err := readCoreJournal(ctx, db)
 	if err != nil {
 		if !missingMigrationJournal(err) {
@@ -80,42 +77,14 @@ func MigrateWithStatementTimeout(ctx context.Context, engine Engine, dsn string,
 			return err
 		}
 	}
-	driver, err := newCoreMigrationDriver(ctx, db, engine, statementTimeout)
-	if err != nil {
-		return errors.New("initialize migration lock and journal failed")
-	}
-	source, err := newCoreMigrationSource(engine)
-	if err != nil {
-		driver.Close()
-		return errors.New("open embedded migrations failed")
-	}
-	runner, err := migrate.NewWithInstance("iofs", source, family, guardedMigrationDriver{driver})
-	if err != nil {
-		source.Close()
-		driver.Close()
-		return errors.New("initialize core migrations failed")
-	}
-	defer runner.Close()
-	runner.LockTimeout = 30 * time.Second
-	done := make(chan struct{})
-	defer close(done)
-	go func() {
-		select {
-		case <-ctx.Done():
-			runner.GracefulStop <- true
-		case <-done:
+	if engine == PostgreSQL {
+		if err := migratePostgresAtomic(ctx, db, statementTimeout); err != nil {
+			return err
 		}
-	}()
-	if err := runner.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
-		var dirty migrate.ErrDirty
-		if errors.As(err, &dirty) {
-			return fmt.Errorf("core migration version %d is dirty; repair explicitly before retrying", dirty.Version)
+	} else {
+		if err := migrateMySQLFamily(ctx, db, engine, statementTimeout); err != nil {
+			return err
 		}
-		var ahead migrationAheadError
-		if errors.As(err, &ahead) {
-			return ahead
-		}
-		return errors.New("core migration failed; inspect schema migration version and dirty state")
 	}
 	if err := ctx.Err(); err != nil {
 		return err
@@ -131,6 +100,217 @@ func MigrateWithStatementTimeout(ctx context.Context, engine Engine, dsn string,
 		return err
 	}
 	return store.backfillNewsPublicationDates(ctx)
+}
+
+type coreUpMigration struct {
+	version uint
+	sql     string
+}
+
+func loadCoreUpMigrations(engine Engine) ([]coreUpMigration, error) {
+	source, err := newCoreMigrationSource(engine)
+	if err != nil {
+		return nil, err
+	}
+	defer source.Close()
+	var list []coreUpMigration
+	v, err := source.First()
+	for err == nil {
+		body, _, readErr := source.ReadUp(v)
+		if readErr != nil {
+			return nil, fmt.Errorf("read core migration %d: %w", v, readErr)
+		}
+		raw, ioErr := io.ReadAll(body)
+		body.Close()
+		if ioErr != nil {
+			return nil, fmt.Errorf("read core migration %d: %w", v, ioErr)
+		}
+		list = append(list, coreUpMigration{version: v, sql: string(raw)})
+		v, err = source.Next(v)
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	return list, nil
+}
+
+// migratePostgresAtomic runs each PostgreSQL migration and its schema_migrations
+// version update inside the same transaction while holding the PostgreSQL
+// advisory lock. Because PostgreSQL DDL is transactional, a failed or
+// interrupted migration rolls back completely and never leaves the journal dirty.
+// If an earlier binary left a dirty version in [coreBaselineVersion, coreSchemaVersion],
+// retrying that version inside an atomic transaction heals it cleanly.
+func migratePostgresAtomic(ctx context.Context, db *sql.DB, statementTimeout time.Duration) error {
+	migrations, err := loadCoreUpMigrations(PostgreSQL)
+	if err != nil {
+		return errors.New("open embedded migrations failed")
+	}
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return errors.New("open migration connection failed")
+	}
+	defer conn.Close()
+
+	var currentSchema sql.NullString
+	_ = conn.QueryRowContext(ctx, "SELECT CURRENT_SCHEMA()").Scan(&currentSchema)
+	schemaName := currentSchema.String
+	if schemaName == "" {
+		schemaName = "public"
+	}
+	lockID, err := database.GenerateAdvisoryLockId("schema_migrations", schemaName)
+	if err != nil {
+		return errors.New("generate migration lock id failed")
+	}
+	if _, err := conn.ExecContext(ctx, "SELECT pg_advisory_lock($1)", lockID); err != nil {
+		return fmt.Errorf("acquire migration lock failed: %s", sanitizeMigrationError(err))
+	}
+	defer func() {
+		_, _ = conn.ExecContext(context.WithoutCancel(ctx), "SELECT pg_advisory_unlock($1)", lockID)
+	}()
+
+	if _, err := conn.ExecContext(ctx, "CREATE TABLE IF NOT EXISTS schema_migrations (version bigint NOT NULL PRIMARY KEY, dirty boolean NOT NULL)"); err != nil {
+		return fmt.Errorf("ensure migration journal failed: %s", sanitizeMigrationError(err))
+	}
+	version, dirty, count, err := readCoreJournal(ctx, conn)
+	if err != nil {
+		return fmt.Errorf("read core migration journal failed: %s", sanitizeMigrationError(err))
+	}
+	if count > 1 {
+		return errors.New("core migration journal contains multiple versions; repair explicitly")
+	}
+	if count == 1 {
+		if err := migrationVersionAllowed(version, false); err != nil {
+			return err
+		}
+	}
+
+	var startAfter int64
+	if count == 0 {
+		startAfter = 0
+	} else if dirty {
+		slog.WarnContext(ctx, "recovering dirty PostgreSQL core migration atomically", "version", version)
+		startAfter = version - 1
+	} else {
+		startAfter = version
+	}
+
+	timeoutSQL := fmt.Sprintf("SET LOCAL statement_timeout = '%dms'", statementTimeout.Milliseconds())
+	for _, m := range migrations {
+		if int64(m.version) <= startAfter {
+			continue
+		}
+		if int64(m.version) > coreSchemaVersion {
+			break
+		}
+		tx, err := conn.BeginTx(ctx, nil)
+		if err != nil {
+			return fmt.Errorf("core migration %d begin failed: %s", m.version, sanitizeMigrationError(err))
+		}
+		if _, err := tx.ExecContext(ctx, timeoutSQL); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("core migration %d timeout setup failed: %s", m.version, sanitizeMigrationError(err))
+		}
+		if _, err := tx.ExecContext(ctx, m.sql); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("core migration %d failed: %s", m.version, sanitizeMigrationError(err))
+		}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM schema_migrations"); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("core migration %d journal update failed: %s", m.version, sanitizeMigrationError(err))
+		}
+		if _, err := tx.ExecContext(ctx, "INSERT INTO schema_migrations (version, dirty) VALUES ($1, FALSE)", int64(m.version)); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("core migration %d journal update failed: %s", m.version, sanitizeMigrationError(err))
+		}
+		if err := tx.Commit(); err != nil {
+			return fmt.Errorf("core migration %d commit failed: %s", m.version, sanitizeMigrationError(err))
+		}
+	}
+	return nil
+}
+
+// migrateMySQLFamily runs MySQL/MariaDB migrations under the driver lock.
+// Every post-baseline migration is a single atomic DDL statement (enforced by
+// TestMySQLMigrationsHaveOneStatement), so on failure we leave the journal at
+// the previous clean version instead of stranding it in a dirty state, and an
+// already-dirty post-baseline version is cleanly retried.
+func migrateMySQLFamily(ctx context.Context, db *sql.DB, engine Engine, statementTimeout time.Duration) error {
+	migrations, err := loadCoreUpMigrations(engine)
+	if err != nil {
+		return errors.New("open embedded migrations failed")
+	}
+	driver, err := newCoreMigrationDriver(ctx, db, engine, statementTimeout)
+	if err != nil {
+		return errors.New("initialize migration lock and journal failed")
+	}
+	defer driver.Close()
+	if err := driver.Lock(); err != nil {
+		return fmt.Errorf("acquire migration lock failed: %s", sanitizeMigrationError(err))
+	}
+	defer func() { _ = driver.Unlock() }()
+
+	ver, dirty, err := driver.Version()
+	if err != nil {
+		return fmt.Errorf("read core migration version failed: %s", sanitizeMigrationError(err))
+	}
+	if ver > 0 {
+		if err := migrationVersionAllowed(int64(ver), false); err != nil {
+			return err
+		}
+	}
+	var startAfter int64
+	if ver < 0 {
+		startAfter = 0
+	} else if dirty {
+		if int64(ver) <= coreBaselineVersion {
+			return fmt.Errorf("core migration version %d is dirty; repair explicitly before retrying", ver)
+		}
+		slog.WarnContext(ctx, "recovering dirty single-statement core migration", "version", ver)
+		if err := driver.SetVersion(ver-1, false); err != nil {
+			return fmt.Errorf("reset dirty core migration %d failed: %s", ver, sanitizeMigrationError(err))
+		}
+		startAfter = int64(ver - 1)
+	} else {
+		startAfter = int64(ver)
+	}
+
+	for _, m := range migrations {
+		if int64(m.version) <= startAfter {
+			continue
+		}
+		if int64(m.version) > coreSchemaVersion {
+			break
+		}
+		if err := driver.Run(strings.NewReader(m.sql)); err != nil {
+			return fmt.Errorf("core migration %d failed: %s", m.version, sanitizeMigrationError(err))
+		}
+		if err := driver.SetVersion(int(m.version), false); err != nil {
+			return fmt.Errorf("core migration %d journal update failed: %s", m.version, sanitizeMigrationError(err))
+		}
+	}
+	return nil
+}
+
+func sanitizeMigrationError(err error) string {
+	if err == nil {
+		return ""
+	}
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) {
+		if pg.Detail != "" {
+			return fmt.Sprintf("postgres %s: %s (%s)", pg.Code, pg.Message, pg.Detail)
+		}
+		return fmt.Sprintf("postgres %s: %s", pg.Code, pg.Message)
+	}
+	var my *mysql.MySQLError
+	if errors.As(err, &my) {
+		return fmt.Sprintf("mysql %d: %s", my.Number, my.Message)
+	}
+	msg := err.Error()
+	if len(msg) > 240 {
+		msg = msg[:240]
+	}
+	return msg
 }
 
 func newCoreMigrationDriver(ctx context.Context, db *sql.DB, engine Engine, statementTimeout time.Duration) (database.Driver, error) {
