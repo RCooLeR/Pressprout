@@ -20,12 +20,12 @@ func TestInstallStarterMatchesSource(t *testing.T) {
 	}
 	// Existing installations and pinned previews refer to the exact release
 	// bytes. A template or asset edit must ship under a new theme version.
-	const starter120Digest = "c7cc8eb8f461f28ad80623d01e5bbfdb53767e5d3e0da373bd2034261d131fd1"
-	if bundled.ID != "pressprout.starter" || bundled.Version != "1.2.0" || bundled.Digest != starter120Digest {
+	const starter130Digest = "a1571541f5fd964d266166dbce75e359db3a42abac5b81fcb99c417acfa45ff8"
+	if bundled.ID != "pressprout.starter" || bundled.Version != "1.3.0" || bundled.Digest != starter130Digest {
 		t.Fatalf("unexpected starter identity: %+v", bundled.Reference)
 	}
 
-	source := filepath.Join("..", "..", "themes", "starter-1.2.0")
+	source := filepath.Join("..", "..", "themes", "starter-1.3.0")
 	fromDisk, err := repo.Install(source)
 	if err != nil || fromDisk.Reference != bundled.Reference {
 		t.Fatalf("source install = %+v, %v; want %+v", fromDisk.Reference, err, bundled.Reference)
@@ -33,6 +33,14 @@ func TestInstallStarterMatchesSource(t *testing.T) {
 	repeated, err := repo.InstallStarter()
 	if err != nil || repeated.Reference != bundled.Reference {
 		t.Fatalf("second starter install = %+v, %v; want %+v", repeated.Reference, err, bundled.Reference)
+	}
+
+	// The previous release stays installable from source, byte for byte,
+	// beside the bundled one.
+	const starter120Digest = "c7cc8eb8f461f28ad80623d01e5bbfdb53767e5d3e0da373bd2034261d131fd1"
+	previous, err := repo.Install(filepath.Join("..", "..", "themes", "starter-1.2.0"))
+	if err != nil || previous.ID != "pressprout.starter" || previous.Version != "1.2.0" || previous.Digest != starter120Digest {
+		t.Fatalf("starter 1.2.0 install = %+v, %v", previous.Reference, err)
 	}
 }
 
