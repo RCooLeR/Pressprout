@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from "react";
-import {ScreenHeader} from "@rcooler/react-admin";
+import {Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, errorText} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {PublicationEventLink, PublicationEvents} from "./publication-events";
@@ -308,9 +308,9 @@ export function ArticleDiagnostic({id}: {id: string}) {
   }
 
   return <div className="ps-trace">
-    <button type="button" onClick={() => void traceArticle()} disabled={detail.status === "loading"}>{t("Trace live page")}</button>
+    <button type="button" className="rc-button" onClick={() => void traceArticle()} disabled={detail.status === "loading"}>{t("Trace live page")}</button>
     {detail.status === "loading" && <p role="status">{t("Tracing live page…")}</p>}
-    {detail.status === "error" && <p role="alert" className="ps-notice">{detail.message}</p>}
+    {detail.status === "error" && <Notice tone="error" inline>{detail.message}</Notice>}
     {detail.status === "ready" && <>
       <p role="status">{t("Live page trace captured.")}</p>
       <details open>
@@ -358,10 +358,10 @@ function TracePanel({sample, onAccessError}: {sample: TraceSummary; onAccessErro
     <summary>{new Date(sample.started_at).toLocaleTimeString(locale)} · {assistant?.action ?? module?.action ?? sample.method} · {assistant?.outcome ?? module?.outcome ?? (sample.cache || sample.outcome)} · {duration(sample.duration_us)}</summary>
     {detail.status === "loading" && <p role="status">{t("Loading trace…")}</p>}
     {detail.status === "unavailable" && <p role="status">{t("This trace is no longer available on this instance. Refresh to see current samples.")}</p>}
-    {detail.status === "error" && <>
-      <p role="alert" className="ps-notice">{detail.message}</p>
-      <button type="button" onClick={() => void load()}>{t("Retry trace")}</button>
-    </>}
+    {detail.status === "error" && <Notice tone="error" inline>
+      <p>{detail.message}</p>
+      <button type="button" className="rc-button" onClick={() => void load()}>{t("Retry trace")}</button>
+    </Notice>}
     {detail.status === "ready" && <TraceDetails trace={detail.trace}/>}
   </details>;
 }
@@ -384,10 +384,10 @@ function TraceSamples() {
     setError(message);
   }
 
-  if (error) return <p role="alert" className="ps-notice">{error}</p>;
+  if (error) return <Notice tone="error">{error}</Notice>;
   if (!samples) return <p role="status">{t("Loading request traces…")}</p>;
-  if (!samples.enabled) return <p>{t("Sampling is disabled. Set {variable} when starting the server.", {variable: "PRESSPROUT_TRACE_EVERY"})}</p>;
-  if (samples.items.length === 0) return <p>{t("No sampled requests on this instance yet.")}</p>;
+  if (!samples.enabled) return <Notice tone="info">{t("Sampling is disabled. Set {variable} when starting the server.", {variable: "PRESSPROUT_TRACE_EVERY"})}</Notice>;
+  if (samples.items.length === 0) return <p className="ps-muted">{t("No sampled requests on this instance yet.")}</p>;
   return samples.items.map(sample => <TracePanel key={sample.id} sample={sample} onAccessError={loseAccess}/>);
 }
 
@@ -395,15 +395,12 @@ export function Diagnostics() {
   const t = useMessages(screenMessages);
   const [refresh, setRefresh] = useState(0);
   return <main id="main" className="ps-main ps-tools-screen ps-diagnostics">
-    <ScreenHeader title={t("Request diagnostics")}>
+    <ScreenHeader title={t("Request diagnostics")} actions={<button type="button" className="rc-button" onClick={() => setRefresh(n => n + 1)}>{t("Refresh")}</button>}>
       <p className="ps-screen-lead">{t("Publication events from the site's database, and request traces sampled by this server instance.")}</p>
     </ScreenHeader>
     <PublicationEvents/>
-    <section className="ps-panel" aria-labelledby="request-traces-heading">
-      <div className="ps-context-heading"><h2 id="request-traces-heading">{t("Request traces")}</h2>
-        <button type="button" onClick={() => setRefresh(n => n+1)}>{t("Refresh")}</button>
-      </div>
+    <PostBox title={t("Request traces")}>
       <TraceSamples key={refresh}/>
-    </section>
+    </PostBox>
   </main>;
 }

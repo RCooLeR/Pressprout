@@ -1,5 +1,5 @@
 import {useEffect, useId, useMemo, useRef, useState} from "react";
-import {ScreenHeader} from "@rcooler/react-admin";
+import {FormActions, Notice as AdminNotice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, canonicalJSON, writeJSON} from "./api";
 import type {Field, JSONInteger} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
@@ -300,59 +300,68 @@ function FieldEditions({onDirty,onBusy,scope,disabled}: EditionProps & {scope?:F
     setNotice(undefined);
   }
 
-  return <>
-    <section aria-labelledby={catalogHeading}>
-      {scope?.locale ? <h4 id={catalogHeading}>{t("Options pages")}</h4> :
-        scope ? <h3 id={catalogHeading}>{t("Options pages")}</h3> : <h2 id={catalogHeading}>{t("Options pages")}</h2>}
-      {catalogPending && <p role="status">{t("Loading options pages…")}</p>}
-      {catalogProblem && <>
-        <p role="alert">{t("Could not load options pages.")}</p>
-        <button type="button" onClick={()=>setCatalogRequest({...catalogRequest})}>{t("Retry")}</button>
-      </>}
-      {!catalogProblem && !catalogPending && catalog?.items.length === 0 && <p>{t("No options pages are configured.")}</p>}
-      {!!catalog?.items.length && <ul>{catalog.items.map(item=><li key={item.key}>
-        <button type="button" aria-current={selection?.key === item.key ? "page" : undefined}
+  return <div style={{display: "flex", flexDirection: "column", gap: "1rem"}}>
+    <PostBox title={t("Options pages")}>
+      <section aria-labelledby={catalogHeading}>
+        {scope?.locale ? <h4 id={catalogHeading} className="visually-hidden">{t("Options pages")}</h4> :
+          scope ? <h3 id={catalogHeading} className="visually-hidden">{t("Options pages")}</h3> : <h2 id={catalogHeading} className="visually-hidden">{t("Options pages")}</h2>}
+        {catalogPending && <p role="status">{t("Loading options pages…")}</p>}
+        {catalogProblem && <AdminNotice tone="error">
+          <p>{t("Could not load options pages.")}</p>
+          <button type="button" className="rc-button" onClick={()=>setCatalogRequest({...catalogRequest})}>{t("Retry")}</button>
+        </AdminNotice>}
+        {!catalogProblem && !catalogPending && catalog?.items.length === 0 && <p className="ps-muted">{t("No options pages are configured.")}</p>}
+        {!!catalog?.items.length && <div style={{display: "flex", flexWrap: "wrap", gap: "0.5rem"}}>{catalog.items.map(item=><button key={item.key} type="button"
+          className={selection?.key === item.key ? "ps-primary btn btn-primary" : "rc-button"} aria-current={selection?.key === item.key ? "page" : undefined}
           disabled={locked || (!scope && !languageTag)} onClick={()=>open(item.key,languageTag)}>
           {t("Open options page {title}",{title:item.title})}
-        </button>
-      </li>)}</ul>}
-      {catalog?.next && !catalogProblem && <button type="button" disabled={catalogPending || locked}
-        onClick={()=>setCatalogRequest({after:catalog.next!})}>{t("More options pages")}</button>}
-    </section>
-    {!scope && (!!catalog?.items.length || selection) && <form className="ps-lookup-form" onSubmit={event=>{event.preventDefault();if (selection && languageTag) open(selection.key,languageTag);}}>
-      <label className="ps-locale-field">{t("Edition locale")}
-        <input value={language} disabled={saving} aria-invalid={!languageTag} aria-describedby={!languageTag ? langHint : undefined}
-          onChange={event=>setLanguage(event.target.value)}/>
-      </label>
-      <button type="submit" disabled={!selection || !languageTag || languageTag === selection.locale || saving}>{t("Load locale")}</button>
-      {!languageTag && <p className="ps-control-note" id={langHint}>{t("Enter a language tag such as en or uk.")}</p>}
-    </form>}
-    {notice && <p role={notice === "Options saved." ? "status" : "alert"}>{t(notice)}</p>}
+        </button>)}</div>}
+        {catalog?.next && !catalogProblem && <p style={{marginTop: "0.75rem"}}><button type="button" className="rc-button" disabled={catalogPending || locked}
+          onClick={()=>setCatalogRequest({after:catalog.next!})}>{t("More options pages")}</button></p>}
+      </section>
+      {!scope && (!!catalog?.items.length || selection) && <form className="ps-lookup-form" style={{marginTop: "0.9rem", display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "0.5rem"}} onSubmit={event=>{event.preventDefault();if (selection && languageTag) open(selection.key,languageTag);}}>
+        <label className="ps-locale-field" style={{display: "flex", flexDirection: "column", gap: "0.25rem"}}>{t("Edition locale")}
+          <input className="form-control" style={{maxWidth: "10rem"}} value={language} disabled={saving} aria-invalid={!languageTag} aria-describedby={!languageTag ? langHint : undefined}
+            onChange={event=>setLanguage(event.target.value)}/>
+        </label>
+        <button type="submit" className="rc-button" disabled={!selection || !languageTag || languageTag === selection.locale || saving}>{t("Load locale")}</button>
+        {!languageTag && <p className="ps-control-note" id={langHint}>{t("Enter a language tag such as en or uk.")}</p>}
+      </form>}
+    </PostBox>
+    {notice && <AdminNotice tone={notice === "Options saved." ? "success" : "error"}>{t(notice)}</AdminNotice>}
     {selection && !receipt && !notice && <p role="status">{t("Loading option values…")}</p>}
     {selection && !receipt && !!notice &&
-      <button type="button" onClick={()=>{setNotice(undefined);setAttempt(n=>n+1);}}>{t("Retry")}</button>}
-    {receipt && <section aria-label={receipt.page.title}>
-      {scope?.locale ? <h4>{receipt.page.title}</h4> : scope ? <h3>{receipt.page.title}</h3> : <h2>{receipt.page.title}</h2>}
-      {receipt.locale && <p>{t("Options for {locale}",{locale:receipt.locale})}</p>}
-      <form onSubmit={event=>{event.preventDefault();void save();}}>
-        <FieldsEditor key={String(receipt.page.version)+":"+receipt.page.key+":"+receipt.locale} fields={receipt.page.fields}
-          referenceScope={receipt.page.key+":"+receipt.locale}
-          document={document} locale={receipt.locale} disabled={locked} update={setDocument}/>
-        <button type="submit" className="ps-primary" disabled={!dirty || locked || conflict}>{t("Save options")}</button>
-      </form>
-      {conflict && <section aria-label={t("Latest saved options")}>
-        <p role="alert">{t("These options changed elsewhere. Your edits are still here.")}</p>
-        {!latest ? <button type="button" disabled={checking || locked} onClick={()=>void review()}>{t("Review latest saved options")}</button> : <>
-          {scope?.locale ? <h5>{t("Latest saved options")}</h5> : scope ? <h4>{t("Latest saved options")}</h4> : <h3>{t("Latest saved options")}</h3>}
-          <p>{t(sameSchema ? "Saving your edits replaces the latest value set for this locale." :
-            "The page fields changed. Use the saved options to continue with the new fields.")}</p>
-          <FieldsEditor fields={latest.page.fields}
-            referenceScope={"latest:"+latest.page.key+":"+latest.locale} document={writeJSON(latest.values)}
-            locale={latest.locale} disabled update={()=>{}}/>
-          {sameSchema && <button type="button" disabled={locked} onClick={()=>useLatest(true)}>{t("Keep my edits")}</button>}
-          <button type="button" disabled={locked} onClick={()=>useLatest(false)}>{t("Use saved options")}</button>
-        </>}
-      </section>}
-    </section>}
-  </>;
+      <div><button type="button" className="rc-button" onClick={()=>{setNotice(undefined);setAttempt(n=>n+1);}}>{t("Retry")}</button></div>}
+    {receipt && <PostBox title={receipt.locale ? `${receipt.page.title} (${receipt.locale})` : receipt.page.title}>
+      <section aria-label={receipt.page.title}>
+        {receipt.locale && <p className="ps-muted">{t("Options for {locale}",{locale:receipt.locale})}</p>}
+        <form onSubmit={event=>{event.preventDefault();void save();}}>
+          <FieldsEditor key={String(receipt.page.version)+":"+receipt.page.key+":"+receipt.locale} fields={receipt.page.fields}
+            referenceScope={receipt.page.key+":"+receipt.locale}
+            document={document} locale={receipt.locale} disabled={locked} update={setDocument}/>
+          <FormActions>
+            <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || locked || conflict}>{t("Save options")}</button>
+          </FormActions>
+        </form>
+        {conflict && <section aria-label={t("Latest saved options")} style={{marginTop: "1rem"}}>
+          <AdminNotice tone="warning">
+            <p>{t("These options changed elsewhere. Your edits are still here.")}</p>
+            {!latest && <button type="button" className="rc-button" disabled={checking || locked} onClick={()=>void review()}>{t("Review latest saved options")}</button>}
+          </AdminNotice>
+          {latest && <>
+            {scope?.locale ? <h5>{t("Latest saved options")}</h5> : scope ? <h4>{t("Latest saved options")}</h4> : <h3>{t("Latest saved options")}</h3>}
+            <p className="ps-muted">{t(sameSchema ? "Saving your edits replaces the latest value set for this locale." :
+              "The page fields changed. Use the saved options to continue with the new fields.")}</p>
+            <FieldsEditor fields={latest.page.fields}
+              referenceScope={"latest:"+latest.page.key+":"+latest.locale} document={writeJSON(latest.values)}
+              locale={latest.locale} disabled update={()=>{}}/>
+            <FormActions>
+              {sameSchema && <button type="button" className="ps-primary btn btn-primary" disabled={locked} onClick={()=>useLatest(true)}>{t("Keep my edits")}</button>}
+              <button type="button" className="rc-button" disabled={locked} onClick={()=>useLatest(false)}>{t("Use saved options")}</button>
+            </FormActions>
+          </>}
+        </section>}
+      </section>
+    </PostBox>}
+  </div>;
 }

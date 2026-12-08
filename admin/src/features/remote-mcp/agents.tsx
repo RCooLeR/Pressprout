@@ -1,7 +1,9 @@
 import {useEffect, useState} from "react";
+import {FormActions, FormTable, FormTableRow, ListTable, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, can, errorText} from "../../api";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {useCapabilityLabel} from "../users/use-roles";
 import {agentMessages} from "./agent-messages";
 
@@ -20,13 +22,14 @@ type AgentSettings = {connections_enabled: boolean; any_client: boolean; client_
 
 function useDate() {
   const {locale} = useDeskLanguage();
-  return (value?: string) => value ? new Date(value).toLocaleString(locale) : "";
+  return (value?: string) => value ? new Date(value).toLocaleString(locale) : "—";
 }
 
 /** The connections of the signed-in user and, for a user manager, every connection on the site. */
 export function AgentsScreen({session}: {session: Session}) {
   const {locale} = useDeskLanguage();
   const t = useMessages(agentMessages);
+  const labels = useAdminPatternLabels();
   const capability = useCapabilityLabel();
   const date = useDate();
   const manager = can(session, "users");
@@ -37,6 +40,7 @@ export function AgentsScreen({session}: {session: Session}) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [reload, setReload] = useState(0);
+
   useEffect(() => {
     const controller = new AbortController();
     const query = new URLSearchParams({limit: "50"});
@@ -47,6 +51,7 @@ export function AgentsScreen({session}: {session: Session}) {
       error => { if (!controller.signal.aborted) setProblem(errorText(error)); });
     return () => controller.abort();
   }, [all, before, reload]);
+
   const act = async (path: string, method: string, body: unknown) => {
     if (busy) return;
     setBusy(true);
@@ -60,33 +65,39 @@ export function AgentsScreen({session}: {session: Session}) {
       setBusy(false);
     }
   };
-  const status = (item: AgentConnection) => ({active: t("Active"), pending: t("Waiting for the agent"), expired: t("Expired"), revoked: t("Revoked")})[item.status];
+
+  const statusLabel = (item: AgentConnection) => ({active: t("Active"), pending: t("Waiting for the agent"), expired: t("Expired"), revoked: t("Revoked")})[item.status];
   return <main id="main" className="ps-main ps-users ps-agents" lang={locale}>
-    <h1>{t("Connected agents")}</h1>
-    {problem && <p role="alert">{problem}</p>}
-    {manager && <p><label><input type="checkbox" checked={all} disabled={busy} onChange={event => { setAll(event.target.checked); setBefore(undefined); }}/> {t("All connections on this site")}</label></p>}
-    <h2>{all ? t("All connections on this site") : t("Your connections")}</h2>
-    {items.length === 0 ? <p>{t("No agent is connected.")}</p> : <table className="ps-table">
-      <thead><tr>
-        <th>{t("Agent")}</th>{all && <th>{t("Account")}</th>}<th>{t("Access")}</th><th>{t("Status")}</th><th>{t("Connected")}</th><th>{t("Ends")}</th><th>{t("Last used")}</th><th/>
-      </tr></thead>
-      <tbody>{items.map(item => <tr key={item.id}>
-        <td><bdi>{item.client_name}</bdi><br/><small><bdi>{item.client_id}</bdi></small>{item.direct_publication && <><br/><strong>{t("Publishes without approval")}</strong></>}</td>
-        {all && <td><bdi>{item.account}</bdi></td>}
-        <td>{item.scopes.map(capability).join(", ")}</td>
-        <td>{status(item)}</td>
-        <td>{date(item.approved_at)}</td>
-        <td>{date(item.expires_at)}</td>
-        <td>{date(item.last_used_at)}</td>
-        <td>{(item.status === "active" || item.status === "pending") && <>
+    <ScreenHeader title={t("Connected agents")}>
+      {problem && <Notice tone="error" dismissLabel={labels.dismiss} onDismiss={() => setProblem("")}>{problem}</Notice>}
+    </ScreenHeader>
+    <ListTable<AgentConnection> label={all ? t("All connections on this site") : t("Your connections")} rows={items} rowKey={item => item.id}
+      labels={labels.listTable} empty={t("No agent is connected.")}
+      filters={manager ? <label style={{display: "inline-flex", alignItems: "center", gap: "0.45rem"}}>
+        <input type="checkbox" className="form-check-input" checked={all} disabled={busy} onChange={event => { setAll(event.target.checked); setBefore(undefined); }}/>
+        <span>{t("All connections on this site")}</span>
+      </label> : undefined}
+      columns={[
+        {key: "agent", header: t("Agent"), primary: true, render: item => <>
+          <strong><bdi>{item.client_name}</bdi></strong>
+          <div className="ps-muted"><small><bdi>{item.client_id}</bdi></small></div>
+          {item.direct_publication && <span className="ps-badge">{t("Publishes without approval")}</span>}
+        </>},
+        ...(all ? [{key: "account", header: t("Account"), render: (item: AgentConnection) => <bdi>{item.account || "—"}</bdi>}] : []),
+        {key: "access", header: t("Access"), render: item => item.scopes.map(capability).join(", ") || "—"},
+        {key: "status", header: t("Status"), render: item => <span className={item.status === "active" ? "ps-badge" : "ps-badge is-pending"}>{statusLabel(item)}</span>},
+        {key: "connected", header: t("Connected"), render: item => date(item.approved_at)},
+        {key: "ends", header: t("Ends"), render: item => date(item.expires_at)},
+        {key: "last", header: t("Last used"), render: item => date(item.last_used_at)},
+        {key: "actions", header: "Actions", render: item => (item.status === "active" || item.status === "pending") ? <div className="ps-users-actions">
           <button type="button" className="rc-button" disabled={busy} onClick={() => void act(`/agents/connections/${encodeURIComponent(item.id)}/revoke`, "POST", {})}>{t("Revoke")}</button>
           {manager && item.status === "active" && <button type="button" className="rc-button" disabled={busy}
             onClick={() => void act(`/agents/connections/${encodeURIComponent(item.id)}/direct-publication`, "PUT", {direct: !item.direct_publication})}>
-            {item.direct_publication ? t("Require approval for publishing") : t("Allow publishing without approval")}</button>}
-        </>}</td>
-      </tr>)}</tbody>
-    </table>}
-    {next && <button type="button" className="rc-button" disabled={busy} onClick={() => setBefore(next)}>{t("Next page")}</button>}
+            {item.direct_publication ? t("Require approval for publishing") : t("Allow publishing without approval")}
+          </button>}
+        </div> : "—"},
+      ]}/>
+    {next && <FormActions><button type="button" className="rc-button" disabled={busy} onClick={() => setBefore(next)}>{t("Next page")}</button></FormActions>}
   </main>;
 }
 
@@ -94,6 +105,7 @@ export function AgentsScreen({session}: {session: Session}) {
 export function AgentRequestsScreen() {
   const {locale} = useDeskLanguage();
   const t = useMessages(agentMessages);
+  const labels = useAdminPatternLabels();
   const date = useDate();
   const [pendingOnly, setPendingOnly] = useState(true);
   const [items, setItems] = useState<AgentRequest[]>([]);
@@ -103,6 +115,7 @@ export function AgentRequestsScreen() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [reload, setReload] = useState(0);
+
   useEffect(() => {
     const controller = new AbortController();
     const query = new URLSearchParams({limit: "50"});
@@ -113,6 +126,7 @@ export function AgentRequestsScreen() {
       error => { if (!controller.signal.aborted) setProblem(errorText(error)); });
     return () => controller.abort();
   }, [pendingOnly, before, reload]);
+
   const decide = async (item: AgentRequest, approve: boolean) => {
     if (busy) return;
     setBusy(true);
@@ -128,34 +142,39 @@ export function AgentRequestsScreen() {
       setBusy(false);
     }
   };
+
   const operation = (id: string) => ({publish: t("Publish"), unpublish: t("Unpublish"), schedule: t("Schedule"), cancelSchedule: t("Cancel schedule"), trashArticle: t("Move to trash")})[id] ?? id;
-  const status = (id: AgentRequest["status"]) => ({pending: t("Pending"), approved: t("Approved"), rejected: t("Rejected"), failed: t("Failed"), expired: t("Expired")})[id];
+  const statusLabel = (id: AgentRequest["status"]) => ({pending: t("Pending"), approved: t("Approved"), rejected: t("Rejected"), failed: t("Failed"), expired: t("Expired")})[id];
+
   return <main id="main" className="ps-main ps-users ps-agent-requests" lang={locale}>
-    <h1>{t("Approval inbox")}</h1>
-    {problem && <p role="alert">{problem}</p>}
-    <p>{t("Approving runs the operation with your own account, with these exact arguments. If the article changed since the request, the approval fails and the agent must ask again.")}</p>
-    <p><label><input type="checkbox" checked={pendingOnly} disabled={busy} onChange={event => { setPendingOnly(event.target.checked); setBefore(undefined); }}/> {t("Show waiting requests only")}</label></p>
-    {items.length === 0 ? <p>{t("No request is waiting.")}</p> : <ul className="ps-agent-request-list">{items.map(item => <li key={item.id} className="ps-panel">
-      <h2>{operation(item.operation)}: <bdi>{item.title || item.content_id}</bdi></h2>
-      <dl>
-        <dt>{t("Requested by")}</dt><dd>{t("{agent}, on behalf of {account}", {agent: item.client_name, account: item.account})}</dd>
-        <dt>{t("Language")}</dt><dd>{item.locale}</dd>
-        <dt>{t("Requested")}</dt><dd>{date(item.created_at)}</dd>
-        <dt>{t("Status")}</dt><dd>{status(item.status)}</dd>
-        {item.decided_by && <><dt>{t("Decided by")}</dt><dd><bdi>{item.decided_by}</bdi> · {date(item.decided_at)}</dd></>}
-        {item.outcome && <><dt>{t("Outcome")}</dt><dd><code>{item.outcome}</code></dd></>}
-      </dl>
-      <h3>{t("Operation")}</h3>
-      <dl className="ps-agent-request-arguments">{Object.entries(item.arguments && typeof item.arguments === "object" ? item.arguments as Record<string, unknown> : {})
-        .filter(([key]) => key !== "content_id").map(([key, value]) => <div key={key}><dt><code>{key}</code></dt><dd><code>{typeof value === "string" ? value : JSON.stringify(value)}</code></dd></div>)}</dl>
-      {item.can_decide && <div className="ps-users-actions">
-        <button type="button" className="rc-button" disabled={busy} onClick={() => void decide(item, true)}>{t("Approve")}</button>
-        <label>{t("Reason for rejecting (optional)")} <input type="text" maxLength={500} value={reasons[item.id] ?? ""} disabled={busy}
-          onChange={event => setReasons(current => ({...current, [item.id]: event.target.value}))}/></label>
-        <button type="button" className="rc-button" disabled={busy} onClick={() => void decide(item, false)}>{t("Reject")}</button>
-      </div>}
-    </li>)}</ul>}
-    {next && <button type="button" className="rc-button" disabled={busy} onClick={() => setBefore(next)}>{t("Next page")}</button>}
+    <ScreenHeader title={t("Approval inbox")}>
+      {problem && <Notice tone="error" dismissLabel={labels.dismiss} onDismiss={() => setProblem("")}>{problem}</Notice>}
+    </ScreenHeader>
+    <p className="ps-muted">{t("Approving runs the operation with your own account, with these exact arguments. If the article changed since the request, the approval fails and the agent must ask again.")}</p>
+    <p><label style={{display: "inline-flex", alignItems: "center", gap: "0.45rem"}}>
+      <input type="checkbox" className="form-check-input" checked={pendingOnly} disabled={busy} onChange={event => { setPendingOnly(event.target.checked); setBefore(undefined); }}/>
+      <span>{t("Show waiting requests only")}</span>
+    </label></p>
+    {items.length === 0 ? <PostBox title={t("Approval inbox")}><p className="ps-muted">{t("No request is waiting.")}</p></PostBox>
+      : <div style={{display: "flex", flexDirection: "column", gap: "1rem"}}>{items.map(item => <PostBox key={item.id} title={`${operation(item.operation)}: ${item.title || item.content_id}`}>
+        <dl className="ps-facts">
+          <dt>{t("Requested by")}</dt><dd>{t("{agent}, on behalf of {account}", {agent: item.client_name, account: item.account})}</dd>
+          <dt>{t("Language")}</dt><dd>{item.locale}</dd>
+          <dt>{t("Requested")}</dt><dd>{date(item.created_at)}</dd>
+          <dt>{t("Status")}</dt><dd><span className={item.status === "approved" ? "ps-badge" : "ps-badge is-pending"}>{statusLabel(item.status)}</span></dd>
+          {item.decided_by && <><dt>{t("Decided by")}</dt><dd><bdi>{item.decided_by}</bdi> · {date(item.decided_at)}</dd></>}
+          {item.outcome && <><dt>{t("Outcome")}</dt><dd><code>{item.outcome}</code></dd></>}
+        </dl>
+        <dl className="ps-agent-request-arguments">{Object.entries(item.arguments && typeof item.arguments === "object" ? item.arguments as Record<string, unknown> : {})
+          .filter(([key]) => key !== "content_id").map(([key, value]) => <div key={key}><dt><code>{key}</code></dt><dd><code>{typeof value === "string" ? value : JSON.stringify(value)}</code></dd></div>)}</dl>
+        {item.can_decide && <FormActions>
+          <button type="button" className="ps-primary btn btn-primary" disabled={busy} onClick={() => void decide(item, true)}>{t("Approve")}</button>
+          <input className="form-control" style={{maxWidth: "20rem"}} type="text" maxLength={500} placeholder={t("Reason for rejecting (optional)")} value={reasons[item.id] ?? ""} disabled={busy}
+            onChange={event => setReasons(current => ({...current, [item.id]: event.target.value}))}/>
+          <button type="button" className="rc-button" disabled={busy} onClick={() => void decide(item, false)}>{t("Reject")}</button>
+        </FormActions>}
+      </PostBox>)}</div>}
+    {next && <FormActions><button type="button" className="rc-button" disabled={busy} onClick={() => setBefore(next)}>{t("Next page")}</button></FormActions>}
   </main>;
 }
 
@@ -163,12 +182,14 @@ export function AgentRequestsScreen() {
 export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void}) {
   const {locale} = useDeskLanguage();
   const t = useMessages(agentMessages);
+  const labels = useAdminPatternLabels();
   const [settings, setSettings] = useState<AgentSettings>();
   const [domains, setDomains] = useState("");
   const [remote, setRemote] = useState(true);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [saved, setSaved] = useState(false);
+
   useEffect(() => {
     const controller = new AbortController();
     api<{settings: AgentSettings; remote_mcp: boolean}>("/agents/settings", "GET", undefined, undefined, controller.signal).then(result => {
@@ -179,6 +200,7 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
     }, error => { if (!controller.signal.aborted) setProblem(errorText(error)); });
     return () => controller.abort();
   }, []);
+
   const change = (value: Partial<AgentSettings>) => { setSettings(current => current && {...current, ...value}); setSaved(false); onDirty(true); };
   const save = async () => {
     if (!settings || busy) return;
@@ -199,22 +221,38 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
       onBusy(false);
     }
   };
+
   return <main id="main" className="ps-main ps-agent-settings" lang={locale}>
-    <h1>{t("Agent settings")}</h1>
-    {problem && <p role="alert">{problem}</p>}
-    {!remote && <p className="ps-notice">{t("Remote MCP is not configured for this site. Agents connect once an operator configures it.")}</p>}
-    {remote && <p>{t("Agents connect over remote MCP at {address}. See the guide Connect your agent.", {address: `${window.location.origin}/mcp`})}</p>}
-    {settings && <form onSubmit={event => { event.preventDefault(); void save(); }}>
-      <fieldset disabled={busy}>
-        <label><input type="checkbox" checked={settings.connections_enabled} onChange={event => change({connections_enabled: event.target.checked})}/> {t("Let agents connect")}</label>
-        <p>{t("Off by default. When off, no agent can connect and every connection stops working.")}</p>
-        <label htmlFor="ps-agent-domains">{t("Allowed agent hosts")}</label>
-        <textarea id="ps-agent-domains" rows={6} value={domains} spellCheck={false} onChange={event => { setDomains(event.target.value); setSaved(false); onDirty(true); }}/>
-        <p>{t("One host name per line, such as claude.ai. An agent that identifies itself with a client ID metadata document is allowed only if the document's host is listed. Agents in the operator's remote MCP file need no entry.")}</p>
-        <label><input type="checkbox" checked={settings.any_client} onChange={event => change({any_client: event.target.checked})}/> {t("Allow any agent with an https client ID metadata document")}</label>
-        <p>{t("Not recommended: any website could then present itself as an agent to your users.")}</p>
-        <button type="submit" className="rc-button">{t("Save")}</button>{saved && <span role="status"> {t("Saved.")}</span>}
-      </fieldset>
-    </form>}
+    <ScreenHeader title={t("Agent settings")}>
+      {problem && <Notice tone="error" dismissLabel={labels.dismiss} onDismiss={() => setProblem("")}>{problem}</Notice>}
+      {saved && <Notice tone="success" dismissLabel={labels.dismiss} onDismiss={() => setSaved(false)}>{t("Saved.")}</Notice>}
+      {!remote && <Notice tone="warning">{t("Remote MCP is not configured for this site. Agents connect once an operator configures it.")}</Notice>}
+    </ScreenHeader>
+    {remote && <Notice tone="info">{t("Agents connect over remote MCP at {address}. See the guide Connect your agent.", {address: `${window.location.origin}/mcp`})}</Notice>}
+    {settings && <PostBox title={t("Agent settings")}>
+      <form onSubmit={event => { event.preventDefault(); void save(); }}>
+        <FormTable>
+          <FormTableRow label={t("Let agents connect")} description={t("Off by default. When off, no agent can connect and every connection stops working.")} group>
+            {() => <label style={{display: "inline-flex", alignItems: "center", gap: "0.5rem"}}>
+              <input type="checkbox" className="form-check-input" checked={settings.connections_enabled} disabled={busy} onChange={event => change({connections_enabled: event.target.checked})}/>
+              <span>{t("Let agents connect")}</span>
+            </label>}
+          </FormTableRow>
+          <FormTableRow label={t("Allowed agent hosts")} description={t("One host name per line, such as claude.ai. An agent that identifies itself with a client ID metadata document is allowed only if the document's host is listed. Agents in the operator's remote MCP file need no entry.")}>
+            {control => <textarea {...control} id="ps-agent-domains" className="form-control" rows={6} value={domains} spellCheck={false} disabled={busy}
+              onChange={event => { setDomains(event.target.value); setSaved(false); onDirty(true); }}/>}
+          </FormTableRow>
+          <FormTableRow label="Open registration" description={t("Not recommended: any website could then present itself as an agent to your users.")} group>
+            {() => <label style={{display: "inline-flex", alignItems: "center", gap: "0.5rem"}}>
+              <input type="checkbox" className="form-check-input" checked={settings.any_client} disabled={busy} onChange={event => change({any_client: event.target.checked})}/>
+              <span>{t("Allow any agent with an https client ID metadata document")}</span>
+            </label>}
+          </FormTableRow>
+        </FormTable>
+        <FormActions>
+          <button type="submit" className="ps-primary btn btn-primary" disabled={busy}>{t("Save")}</button>
+        </FormActions>
+      </form>
+    </PostBox>}
   </main>;
 }
