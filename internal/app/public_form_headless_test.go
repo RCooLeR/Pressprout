@@ -14,10 +14,10 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/forms"
-	"pressprout/internal/httpserver"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/forms"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestPublicFormOriginFlagsFailBeforeDatabase(t *testing.T) {

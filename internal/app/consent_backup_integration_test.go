@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // This isolated native contract verifies the consent tables through both an

@@ -17,9 +17,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/importjob"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/importjob"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // TestRoutingHTTPContract covers General settings, a type's archive move, the WXR export and a

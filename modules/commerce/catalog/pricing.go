@@ -7,7 +7,7 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 // approvedPricing is calculated only from host-prepared public offer envelopes.

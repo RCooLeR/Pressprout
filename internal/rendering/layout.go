@@ -11,7 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	article "pressprout/internal/content"
+	article "github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // Layout is an article template advertised to editors by the active theme.

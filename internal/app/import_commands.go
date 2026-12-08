@@ -12,9 +12,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
-	"pressprout/internal/downloads"
-	"pressprout/internal/importer"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func importCommand(output io.Writer) *cli.Command {

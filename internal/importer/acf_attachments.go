@@ -9,7 +9,7 @@ import (
 	"strconv"
 
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // A gallery uses the image picker with list cardinality. WXR stores attachment

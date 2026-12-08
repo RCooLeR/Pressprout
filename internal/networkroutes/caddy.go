@@ -13,8 +13,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/origin"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/origin"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type deployment struct {

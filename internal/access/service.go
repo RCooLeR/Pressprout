@@ -15,8 +15,8 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/text/language"
 
-	"pressprout/internal/federationidentity"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/federationidentity"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 var (

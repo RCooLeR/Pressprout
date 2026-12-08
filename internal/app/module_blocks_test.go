@@ -15,10 +15,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/diagnostics"
-	"pressprout/internal/modules/resourcetools"
-	"pressprout/internal/preview"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
+	"github.com/RCooLeR/Pressprout/internal/preview"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestModuleBlocksCLIContract(t *testing.T) {

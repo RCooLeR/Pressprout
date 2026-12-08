@@ -15,7 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // BlockPattern is a run of native blocks someone saved for reuse in articles (the desk's

@@ -6,8 +6,8 @@ import (
 
 	"github.com/RCooLeR/consent"
 	consentapi "github.com/RCooLeR/consent/httpapi"
-	"pressprout/internal/geoip"
-	"pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/geoip"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
 )
 
 type consentLocationKey struct{}

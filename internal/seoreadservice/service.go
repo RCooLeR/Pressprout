@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Bounds include whole encoded output, with room for escaped native metadata:

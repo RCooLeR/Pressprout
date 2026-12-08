@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A modul megbízható kódot ad a webhely tulajdonában lévő futtatható programhoz. Előbb ellenőrizze, hogy egy szokásos tartalomtípus biztosítja-e a szükséges mezőket, fordításokat és közzétételi folyamatot. Egy dokumentációs könyvtár használhat hagyományos tartalmat és opcionális importálást. A nyilvános belépési pontok: pressprout/pkg/host és pressprout/pkg/extension; az internal/ implementációs részlet. A natív Go-kód a host folyamat jogosultságaival fut; a hozzáférési lehetőségek ezeket nem korlátozzák."
+                    "text": "A modul megbízható kódot ad a webhely tulajdonában lévő futtatható programhoz. Előbb ellenőrizze, hogy egy szokásos tartalomtípus biztosítja-e a szükséges mezőket, fordításokat és közzétételi folyamatot. Egy dokumentációs könyvtár használhat hagyományos tartalmat és opcionális importálást. A nyilvános belépési pontok: github.com/RCooLeR/Pressprout/pkg/host és github.com/RCooLeR/Pressprout/pkg/extension; az internal/ implementációs részlet. A natív Go-kód a host folyamat jogosultságaival fut; a hozzáférési lehetőségek ezeket nem korlátozzák."
                   }
                 ]
               }

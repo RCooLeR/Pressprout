@@ -6,8 +6,8 @@ import (
 
 	kitsendgrid "github.com/RCooLeR/kit/sendgrid"
 
-	"pressprout/internal/mail/templates"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/mail/templates"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type sendgridTransport struct {

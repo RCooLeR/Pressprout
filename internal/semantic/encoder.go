@@ -17,7 +17,7 @@ import (
 
 	"github.com/RCooLeR/kit/httpclient"
 
-	"pressprout/internal/aiorigin"
+	"github.com/RCooLeR/Pressprout/internal/aiorigin"
 )
 
 const (

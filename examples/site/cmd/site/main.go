@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"pressprout/pkg/host"
+	"github.com/RCooLeR/Pressprout/pkg/host"
 )
 
 func main() {

@@ -17,8 +17,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Real Desk consent and personal keys must reach the same native reports and

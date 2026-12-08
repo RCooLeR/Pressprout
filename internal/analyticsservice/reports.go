@@ -3,8 +3,8 @@ package analyticsservice
 import (
 	"context"
 	"github.com/google/uuid"
-	"pressprout/internal/analytics"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/analytics"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type SummaryDay struct {

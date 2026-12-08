@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
-	"pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
 // articleTermsScope versions the term labels and slugs article pages show, per language.

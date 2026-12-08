@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"pressprout/internal/diagnostics"
-	"pressprout/internal/storage"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 // ManagementService binds computation to native scoped aggregate transactions.

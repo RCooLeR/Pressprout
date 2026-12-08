@@ -8,7 +8,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
 )
 
 func mediaCommand(output io.Writer) *cli.Command {

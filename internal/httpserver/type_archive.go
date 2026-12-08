@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/seo"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // typeArchiveResolver reads where a content type's archive lives: the default address under

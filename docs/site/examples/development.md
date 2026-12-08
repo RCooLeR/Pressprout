@@ -11,7 +11,7 @@ CORE=/absolute/path/to/Pressprout
 mkdir -p cmd/site
 cp "$CORE"/examples/site/cmd/site/*.go "$CORE"/examples/site/cmd/site/module.json cmd/site/
 go mod init example.org/my-site
-go mod edit -require=pressprout@v0.0.0 "-replace=pressprout=$CORE"
+go mod edit -require=github.com/RCooLeR/Pressprout@v0.0.0 "-replace=github.com/RCooLeR/Pressprout=$CORE"
 GOWORK=off go test -mod=mod ./cmd/site
 GOWORK=off go build -mod=mod -o site ./cmd/site
 ```

@@ -14,9 +14,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/imagegen"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/imagegen"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestImageGenerationHTTPContract(t *testing.T) {

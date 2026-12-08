@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestListBundlesReadsManifestHeaders(t *testing.T) {

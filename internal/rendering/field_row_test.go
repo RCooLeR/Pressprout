@@ -7,9 +7,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
-	"pressprout/internal/rendering"
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 func TestFieldRowBlocksInPackagedStarter(t *testing.T) {

@@ -8,8 +8,8 @@ import (
 	"maps"
 	"slices"
 
-	"pressprout/internal/storage"
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 const PrimaryLocation = "primary"

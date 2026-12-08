@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/access"
 )
 
 // The overview's summary endpoints check the grant and the query before they

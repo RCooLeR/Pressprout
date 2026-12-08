@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestTypeFieldRequestsCheckAccessFirst(t *testing.T) {

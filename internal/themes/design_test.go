@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 const designParentManifest = `{"id":"studio.design","version":"1.0.0","theme_api":"^1.0.0","entrypoints":["single"],

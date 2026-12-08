@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *ContentAPI) fenceTermContentError(ctx context.Context, w http.ResponseWriter, r *http.Request, epoch uuid.UUID, original error, recheck func() error) {

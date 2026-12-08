@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/urfave/cli/v3"
-	"pressprout/internal/storage"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 type upgradeReport struct {

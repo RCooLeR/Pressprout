@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"strconv"
 
-	"pressprout/internal/content"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const InputLimit = 2 << 20

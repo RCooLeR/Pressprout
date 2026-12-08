@@ -17,8 +17,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"pressprout/internal/apiversion"
-	"pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/apiversion"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
 )
 
 const (

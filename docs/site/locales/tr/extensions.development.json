@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Modül, sitenin sahip olduğu çalıştırılabilir programa güvenilir kod ekler. Önce sıradan bir içerik türünün gerekli alanları, çevirileri ve yayımlama adımlarını zaten sağlayıp sağlamadığını kontrol edin. Dokümantasyon kitaplığı normal içerik ve isteğe bağlı içe aktarma aracı kullanabilir. Genel giriş noktaları pressprout/pkg/host ve pressprout/pkg/extension; internal/ uygulama ayrıntılarını içerir. Yerel Go kodu host sürecinin yetkileriyle çalışır; yetkilendirme mekanizmaları bu yetkileri sınırlamaz."
+                    "text": "Modül, sitenin sahip olduğu çalıştırılabilir programa güvenilir kod ekler. Önce sıradan bir içerik türünün gerekli alanları, çevirileri ve yayımlama adımlarını zaten sağlayıp sağlamadığını kontrol edin. Dokümantasyon kitaplığı normal içerik ve isteğe bağlı içe aktarma aracı kullanabilir. Genel giriş noktaları github.com/RCooLeR/Pressprout/pkg/host ve github.com/RCooLeR/Pressprout/pkg/extension; internal/ uygulama ayrıntılarını içerir. Yerel Go kodu host sürecinin yetkileriyle çalışır; yetkilendirme mekanizmaları bu yetkileri sınırlamaz."
                   }
                 ]
               }

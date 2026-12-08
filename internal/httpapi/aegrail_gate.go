@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/access"
 )
 
 type gateCaptureWriter struct {

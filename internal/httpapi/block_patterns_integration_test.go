@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/access"
 )
 
 // TestBlockPatternsHTTPContract covers the saved pattern endpoints: who lists, saves, renames and

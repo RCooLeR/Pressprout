@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Modul pridáva dôveryhodný kód do spustiteľného programu, ktorý patrí webu. Najprv zistite, či bežný typ obsahu už poskytuje potrebné polia, preklady a publikovanie. Dokumentačná knižnica môže používať obyčajný obsah a voliteľný import. Verejné vstupy sú pressprout/pkg/host a pressprout/pkg/extension; internal/ obsahuje podrobnosti implementácie. Natívny Go kód beží s oprávneniami hostiteľského procesu; mechanizmy oprávnení ich neobmedzujú."
+                    "text": "Modul pridáva dôveryhodný kód do spustiteľného programu, ktorý patrí webu. Najprv zistite, či bežný typ obsahu už poskytuje potrebné polia, preklady a publikovanie. Dokumentačná knižnica môže používať obyčajný obsah a voliteľný import. Verejné vstupy sú github.com/RCooLeR/Pressprout/pkg/host a github.com/RCooLeR/Pressprout/pkg/extension; internal/ obsahuje podrobnosti implementácie. Natívny Go kód beží s oprávneniami hostiteľského procesu; mechanizmy oprávnení ich neobmedzujú."
                   }
                 ]
               }

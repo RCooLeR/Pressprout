@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 func TestThemeRequiredCapabilities(t *testing.T) {

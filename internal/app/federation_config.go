@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"pressprout/internal/federation"
-	"pressprout/internal/httpapi"
+	"github.com/RCooLeR/Pressprout/internal/federation"
+	"github.com/RCooLeR/Pressprout/internal/httpapi"
 )
 
 func configuredFederatedLogin(path string, admin *url.URL) (httpapi.FederatedProvider, error) {

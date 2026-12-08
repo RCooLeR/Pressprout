@@ -6,8 +6,8 @@ import (
 
 	kitmailgun "github.com/RCooLeR/kit/mailgun"
 
-	"pressprout/internal/mail/templates"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/mail/templates"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type mailgunTransport struct {

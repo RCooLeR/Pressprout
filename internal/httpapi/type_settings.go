@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // typeSettings reads and replaces a type's desk presentation: plural and menu labels, the

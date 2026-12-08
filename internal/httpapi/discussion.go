@@ -4,9 +4,9 @@ import (
 	"context"
 	"github.com/google/uuid"
 	"net/http"
-	"pressprout/internal/access"
-	"pressprout/internal/discussionservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/discussionservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"time"
 )
 

@@ -8,8 +8,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"pressprout/modules/commerce/catalog"
-	"pressprout/pkg/host"
+	"github.com/RCooLeR/Pressprout/modules/commerce/catalog"
+	"github.com/RCooLeR/Pressprout/pkg/host"
 )
 
 func main() {

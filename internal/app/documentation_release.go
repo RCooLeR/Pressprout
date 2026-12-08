@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/urfave/cli/v3"
-	"pressprout/internal/docbundle"
+	"github.com/RCooLeR/Pressprout/internal/docbundle"
 )
 
 func documentationReleaseCommand(output io.Writer) *cli.Command {

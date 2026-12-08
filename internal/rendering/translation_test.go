@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
 )
 
 func TestLocalizedTemplatesCheckCallsAndEscapeText(t *testing.T) {

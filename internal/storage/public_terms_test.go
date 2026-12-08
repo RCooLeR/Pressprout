@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/password"
+	"github.com/RCooLeR/Pressprout/internal/password"
 )
 
 func TestPublicTermDiscoveryContract(t *testing.T) {

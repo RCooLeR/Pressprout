@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/importer"
 )
 
 func writeZip(t *testing.T, root *os.Root, entries map[string]string, symlink string) {

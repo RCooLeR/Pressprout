@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func quoteFixture(t *testing.T) (*extension.Registry, extension.ManagementInput, PublicOffer) {

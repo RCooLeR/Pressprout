@@ -4,7 +4,7 @@ import (
 	"context"
 	jsonv2 "encoding/json/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"pressprout/internal/layoutservice"
+	"github.com/RCooLeR/Pressprout/internal/layoutservice"
 )
 
 func (s *Server) layoutsTool(ctx context.Context, remote caller, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {

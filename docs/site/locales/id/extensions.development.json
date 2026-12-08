@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Modul menambahkan kode tepercaya ke program yang dimiliki situs. Periksa terlebih dahulu apakah jenis konten biasa sudah menyediakan kolom, terjemahan, dan proses penerbitan yang diperlukan. Pustaka dokumentasi dapat memakai konten umum serta alat impor opsional. Titik masuk publik adalah pressprout/pkg/host dan pressprout/pkg/extension; internal/ berisi rincian penerapan. Kode Go bawaan berjalan dengan hak proses host; mekanisme pembatasan hak tidak mengisolasinya."
+                    "text": "Modul menambahkan kode tepercaya ke program yang dimiliki situs. Periksa terlebih dahulu apakah jenis konten biasa sudah menyediakan kolom, terjemahan, dan proses penerbitan yang diperlukan. Pustaka dokumentasi dapat memakai konten umum serta alat impor opsional. Titik masuk publik adalah github.com/RCooLeR/Pressprout/pkg/host dan github.com/RCooLeR/Pressprout/pkg/extension; internal/ berisi rincian penerapan. Kode Go bawaan berjalan dengan hak proses host; mekanisme pembatasan hak tidak mengisolasinya."
                   }
                 ]
               }

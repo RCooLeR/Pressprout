@@ -15,10 +15,10 @@ import (
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/remotemcp"
-	"pressprout/internal/storage"
-	"pressprout/internal/translationservice"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/remotemcp"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/translationservice"
 )
 
 func TestTranslationDiscoveryHTTPMCPContract(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
 )
 
 // EditorialCredentialKind identifies a concrete implemented credential path.

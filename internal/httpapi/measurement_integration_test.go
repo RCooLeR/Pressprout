@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/access"
 )
 
 func TestMeasurementHTTPContract(t *testing.T) {

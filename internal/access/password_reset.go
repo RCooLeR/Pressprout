@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // ErrResetLink covers every unusable link, including a concurrent redemption.

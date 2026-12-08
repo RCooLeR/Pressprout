@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/schemaservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/schemaservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) authoritySchemaDiscovery(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority, op string) {

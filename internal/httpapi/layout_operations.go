@@ -3,8 +3,8 @@ package httpapi
 import (
 	"context"
 	"net/http"
-	"pressprout/internal/layoutservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/layoutservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"time"
 )
 

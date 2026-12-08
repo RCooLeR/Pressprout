@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func documentationImportCommands(output io.Writer) []*cli.Command {

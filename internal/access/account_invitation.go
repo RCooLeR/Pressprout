@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // InviteManagedUser adds an account whose holder chooses the first password

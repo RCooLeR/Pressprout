@@ -6,9 +6,9 @@ import (
 	"slices"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/downloads"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Package labels and issuance totals cover the whole site. A grant limited to

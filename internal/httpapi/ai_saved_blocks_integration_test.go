@@ -12,9 +12,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/editorialai"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/editorialai"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Each contract owns a disposable database. Running them independently catches

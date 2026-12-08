@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
 )
 
 // LookupRemoteMCPEditorial resolves only a candidate identity and trusted epoch.

@@ -6,9 +6,9 @@ import (
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
 
-	"pressprout/internal/content"
-	"pressprout/internal/seoreadservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/seoreadservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const PatchBodyLimit = 8 << 10

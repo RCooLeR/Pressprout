@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"strings"
 
-	"pressprout/internal/access"
-	"pressprout/internal/httpserver"
-	"pressprout/internal/seo"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) registerOperationalSettings() {

@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
 // SiteProfile is optional public branding for one host and locale.

@@ -2,7 +2,7 @@ package httpapi
 
 import (
 	"net/http"
-	"pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/access"
 )
 
 func (a *API) moduleAdmin(w http.ResponseWriter, r *http.Request, p access.Principal) {

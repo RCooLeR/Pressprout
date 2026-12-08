@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func prepareTaxonomyFieldsBackup(t *testing.T, ctx context.Context, source *storage.Store, site, operator uuid.UUID) func(*storage.Store) {

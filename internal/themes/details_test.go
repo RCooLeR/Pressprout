@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 // A minimal PNG signature with an empty body is enough: the host serves the

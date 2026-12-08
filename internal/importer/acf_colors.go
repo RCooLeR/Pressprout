@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"errors"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func acfColorUnsupported(field ACFField) string {

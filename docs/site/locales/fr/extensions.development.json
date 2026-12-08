@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Un module ajoute du code de confiance à l’exécutable dont le site a la maîtrise. Vérifiez d’abord si un type de contenu courant fournit déjà les champs, traductions et étapes de publication nécessaires. Une bibliothèque documentaire peut reposer sur le contenu ordinaire, avec un outil d’import facultatif. Les points d’entrée publics sont pressprout/pkg/host et pressprout/pkg/extension ; internal/ contient des détails d’implémentation. Le code Go natif dispose des droits du processus hôte : les mécanismes d’autorisation ne les restreignent pas."
+                    "text": "Un module ajoute du code de confiance à l’exécutable dont le site a la maîtrise. Vérifiez d’abord si un type de contenu courant fournit déjà les champs, traductions et étapes de publication nécessaires. Une bibliothèque documentaire peut reposer sur le contenu ordinaire, avec un outil d’import facultatif. Les points d’entrée publics sont github.com/RCooLeR/Pressprout/pkg/host et github.com/RCooLeR/Pressprout/pkg/extension ; internal/ contient des détails d’implémentation. Le code Go natif dispose des droits du processus hôte : les mécanismes d’autorisation ne les restreignent pas."
                   }
                 ]
               }

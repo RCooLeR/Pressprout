@@ -13,9 +13,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/access"
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type editorialReadFunc func([]byte) (int, error)

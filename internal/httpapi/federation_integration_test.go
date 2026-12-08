@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/federation"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/federation"
 )
 
 // Provider signature and claim verification have their own signed-token

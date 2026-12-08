@@ -5,10 +5,10 @@ import (
 	"errors"
 	"net/http"
 
-	"pressprout/internal/access"
-	"pressprout/internal/navigationservice"
-	"pressprout/internal/storage"
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/navigationservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 // builtInNavigationLocation is the menu key the built-in article, archive,

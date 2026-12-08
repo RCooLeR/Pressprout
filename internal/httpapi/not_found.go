@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) notFoundReport(w http.ResponseWriter, r *http.Request, p access.Principal) {

@@ -11,7 +11,7 @@ import (
 	"testing/fstest"
 	"time"
 
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func TestModuleStateContract(t *testing.T) {

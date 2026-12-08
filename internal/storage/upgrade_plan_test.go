@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/modules/resourcetools"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func upgradePlanRegistry(t *testing.T) *extension.Registry {

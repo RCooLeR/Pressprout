@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/content"
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestBenchNotesSvelteExample(t *testing.T) {

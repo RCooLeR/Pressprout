@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/RCooLeR/kit/webauth"
-	"pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
 )
 
 // PersonalKeyMCPMaxLifetime bounds a personal key used by an MCP client that

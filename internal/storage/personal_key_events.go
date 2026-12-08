@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
 )
 
 // PersonalKeyEvent is closed redacted metadata. There is intentionally no raw

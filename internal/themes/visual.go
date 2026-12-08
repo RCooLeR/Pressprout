@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 // VisualDesign is the editable, declarative portion of a generated release.

@@ -13,14 +13,14 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/content"
-	"pressprout/internal/downloads"
-	"pressprout/internal/httpserver"
-	"pressprout/internal/rendering"
-	"pressprout/internal/seo"
-	"pressprout/internal/storage"
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 // Templates can style the preview with installed assets. Scripts, form

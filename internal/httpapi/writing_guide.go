@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"strconv"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type writingGuideResponse struct {

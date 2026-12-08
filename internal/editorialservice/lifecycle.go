@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (s Service) EncodeLifecycleAndFence(ctx context.Context, result storage.LifecycleOperationResult) ([]byte, error) {

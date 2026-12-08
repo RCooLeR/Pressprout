@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/mail/templates"
+	"github.com/RCooLeR/Pressprout/internal/mail/templates"
 )
 
 // PasswordResetMinutes is how long a password reset link stays valid, for mail texts.

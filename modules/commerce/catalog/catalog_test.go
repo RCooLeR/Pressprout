@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/modules/commerce/catalog"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/modules/commerce/catalog"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func registry(t *testing.T) *extension.Registry {

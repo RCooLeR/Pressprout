@@ -12,10 +12,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/modules/resourcetools"
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 var ErrForbidden = errors.New("module action requires an active operator session")

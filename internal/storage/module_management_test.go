@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/modules/resourcetools"
-	"pressprout/modules/commerce/catalog"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
+	"github.com/RCooLeR/Pressprout/modules/commerce/catalog"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 var catalogProductID = uuid.MustParse("019ab080-0000-7000-8000-000000000081")

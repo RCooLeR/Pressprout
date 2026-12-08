@@ -16,7 +16,7 @@ import (
 	"strings"
 	"unicode"
 
-	"pressprout/internal/apiversion"
+	"github.com/RCooLeR/Pressprout/internal/apiversion"
 )
 
 const (

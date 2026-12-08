@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"pressprout/internal/origin"
+	"github.com/RCooLeR/Pressprout/internal/origin"
 )
 
 const maxContentAPIOrigins = 32

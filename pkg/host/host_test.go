@@ -10,8 +10,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"pressprout/pkg/extension"
-	"pressprout/pkg/host"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/host"
 )
 
 const customModuleID = "example.custom"

@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // BodyLimit permits all 32 locale profiles at their native limits even when

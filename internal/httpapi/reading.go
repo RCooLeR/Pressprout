@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/readingservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/readingservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const readingSettingsBodyLimit = readingservice.BodyLimit

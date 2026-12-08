@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 const compositionToolName = "propose_draft"

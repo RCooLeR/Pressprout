@@ -13,7 +13,7 @@ import (
 	"github.com/RCooLeR/kit/awsses"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type sesCredentials struct{}

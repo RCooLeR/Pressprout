@@ -9,11 +9,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/analytics"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/diagnostics"
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/analytics"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type statisticsStore struct {

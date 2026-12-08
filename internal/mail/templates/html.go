@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
 )
 
 var (

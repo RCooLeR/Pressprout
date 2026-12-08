@@ -5,7 +5,7 @@ import (
 	"errors"
 	"os"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const privatePreviewMaxEdge = 480

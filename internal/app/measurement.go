@@ -11,9 +11,9 @@ import (
 	consentbrowser "github.com/RCooLeR/consent/browser"
 	"github.com/google/uuid"
 
-	"pressprout/internal/i18n"
-	"pressprout/internal/seo"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const measurementPrefix = "/_pressprout/measurement/"

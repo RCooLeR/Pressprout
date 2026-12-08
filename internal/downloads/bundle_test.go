@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestBundleFilenames(t *testing.T) {

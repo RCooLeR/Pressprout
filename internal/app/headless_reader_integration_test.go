@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // TestHeadlessReaderNative runs only in an explicitly provisioned private browser fixture.

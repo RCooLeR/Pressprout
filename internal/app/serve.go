@@ -17,13 +17,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
-	"pressprout/internal/analytics"
-	"pressprout/internal/diagnostics"
-	"pressprout/internal/forms"
-	"pressprout/internal/geoip"
-	"pressprout/internal/httpserver"
-	"pressprout/internal/mail"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/analytics"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/forms"
+	"github.com/RCooLeR/Pressprout/internal/geoip"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/mail"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func newsPublicationFlag() *cli.StringFlag {

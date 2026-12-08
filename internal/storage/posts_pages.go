@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
-	"pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
 const exactCorePageSQL = "t.namespace='core' AND OCTET_LENGTH(t.namespace)=4 AND t.api_key='page' AND OCTET_LENGTH(t.api_key)=4"

@@ -12,10 +12,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/downloads"
-	"pressprout/internal/editorialmcp"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/editorialmcp"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const (

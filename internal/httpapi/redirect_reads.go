@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"pressprout/internal/access"
-	"pressprout/internal/redirectservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/redirectservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"time"
 )
 

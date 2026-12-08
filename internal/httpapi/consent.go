@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/RCooLeR/consent"
-	"pressprout/internal/access"
-	"pressprout/internal/consentservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/consentservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) registerConsent() {

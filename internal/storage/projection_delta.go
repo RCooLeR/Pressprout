@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 const projectionValueColumns = "value_id,field_id,parent_value_id,row_id,ordinal,state,kind,layout,text_value,integer_value,decimal_value,boolean_value,date_value,instant_value,reference_value,json_value,currency"

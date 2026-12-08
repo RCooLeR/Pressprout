@@ -3,8 +3,8 @@ package diagnosticsservice
 import (
 	"context"
 	"encoding/json"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const ResponseLimit = 1 << 20

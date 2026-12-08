@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/docbundle"
+	"github.com/RCooLeR/Pressprout/internal/docbundle"
 )
 
 func TestPublicDocumentationContract(t *testing.T) {

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/geoip"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/geoip"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) registerGeoIP() {

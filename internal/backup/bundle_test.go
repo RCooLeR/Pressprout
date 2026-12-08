@@ -15,8 +15,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 func TestBundleStagesPrivateBlobsAndThemeDependencies(t *testing.T) {

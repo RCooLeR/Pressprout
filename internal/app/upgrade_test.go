@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/storage"
-	"pressprout/modules/commerce/catalog"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/modules/commerce/catalog"
 )
 
 func TestUpgradePlanArguments(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 func TestManagedNavigationInheritanceAndDisable(t *testing.T) {

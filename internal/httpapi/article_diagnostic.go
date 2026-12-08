@@ -5,9 +5,9 @@ import (
 	"net/url"
 
 	"github.com/google/uuid"
-	"pressprout/internal/access"
-	"pressprout/internal/diagnostics"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) articleDiagnostic(w http.ResponseWriter, r *http.Request, p access.Principal) {

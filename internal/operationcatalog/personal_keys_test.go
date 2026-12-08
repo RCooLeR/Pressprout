@@ -3,7 +3,7 @@ package operationcatalog_test
 import (
 	"testing"
 
-	"pressprout/internal/operationcatalog"
+	"github.com/RCooLeR/Pressprout/internal/operationcatalog"
 )
 
 func personalKeyFixture() map[string]any {

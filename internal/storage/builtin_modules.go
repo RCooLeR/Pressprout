@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
 )
 
 // Built-in modules share module_states with compiled modules. A built-in ID is

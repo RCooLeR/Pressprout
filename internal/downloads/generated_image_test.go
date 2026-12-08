@@ -16,7 +16,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestStageGeneratedImageStripsProviderMetadata(t *testing.T) {

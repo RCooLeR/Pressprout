@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
-	article "pressprout/internal/content"
+	article "github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // Design settings a target can support, in the order the desk shows them.

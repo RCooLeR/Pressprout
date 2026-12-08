@@ -10,11 +10,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/geoip"
-	"pressprout/internal/httpserver"
-	"pressprout/internal/ipaccess"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/geoip"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/ipaccess"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // The Security section's own controls, for site-wide operators: the sign-in

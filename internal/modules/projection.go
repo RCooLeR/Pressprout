@@ -6,10 +6,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/jobs"
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/jobs"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 // JobConsumers binds registry declarations to the host's outbox lifecycle.

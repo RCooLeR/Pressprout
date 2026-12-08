@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func prepareCampaignBackup(t *testing.T, source *storage.Store, engine storage.Engine, site, host, kind, editor uuid.UUID) func(*storage.Store, string) {

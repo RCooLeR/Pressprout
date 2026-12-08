@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // An outstanding connection in each native snapshot must be removed at restore

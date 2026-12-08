@@ -11,8 +11,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/importer"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Exercise the exact files an operator moves from term-map to apply. A child

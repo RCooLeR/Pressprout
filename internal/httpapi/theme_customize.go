@@ -4,8 +4,8 @@ import (
 	"errors"
 	"net/http"
 
-	"pressprout/internal/access"
-	"pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
 type themeCustomizationRequest struct {

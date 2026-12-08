@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/mediaservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/mediaservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) authorityMedia(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority, operation string) {

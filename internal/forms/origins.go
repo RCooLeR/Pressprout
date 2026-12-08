@@ -3,7 +3,7 @@ package forms
 import (
 	"net/http"
 
-	"pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
 )
 
 // ValidateOrigins validates only the independent public form command policy.

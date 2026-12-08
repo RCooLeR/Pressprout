@@ -13,13 +13,13 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"pressprout/internal/analyticsservice"
-	"pressprout/internal/editorialservice"
-	"pressprout/internal/machineops"
-	"pressprout/internal/navigationservice"
-	"pressprout/internal/readingservice"
-	"pressprout/internal/seowriteservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/analyticsservice"
+	"github.com/RCooLeR/Pressprout/internal/editorialservice"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/navigationservice"
+	"github.com/RCooLeR/Pressprout/internal/readingservice"
+	"github.com/RCooLeR/Pressprout/internal/seowriteservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type analyticsInput struct {

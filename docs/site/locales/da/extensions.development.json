@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Et modul føjer betroet kode til det program, som sitet ejer. Undersøg først, om en almindelig indholdstype allerede giver de nødvendige felter, oversættelser og publiceringsforløb. Et dokumentationsbibliotek kan bruge almindeligt indhold og et valgfrit importværktøj. De offentlige indgange er pressprout/pkg/host og pressprout/pkg/extension; internal/ indeholder implementeringsdetaljer. Indbygget Go-kode kører med værtens rettigheder; adgangsmuligheder begrænser ikke disse rettigheder."
+                    "text": "Et modul føjer betroet kode til det program, som sitet ejer. Undersøg først, om en almindelig indholdstype allerede giver de nødvendige felter, oversættelser og publiceringsforløb. Et dokumentationsbibliotek kan bruge almindeligt indhold og et valgfrit importværktøj. De offentlige indgange er github.com/RCooLeR/Pressprout/pkg/host og github.com/RCooLeR/Pressprout/pkg/extension; internal/ indeholder implementeringsdetaljer. Indbygget Go-kode kører med værtens rettigheder; adgangsmuligheder begrænser ikke disse rettigheder."
                   }
                 ]
               }

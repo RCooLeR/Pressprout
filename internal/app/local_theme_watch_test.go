@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 func TestLocalThemeWatchRetainsValidHTTPPresentation(t *testing.T) {

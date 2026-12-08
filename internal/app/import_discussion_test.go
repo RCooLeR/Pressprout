@@ -15,8 +15,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/importer"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Exercise ordinary CLI entry points. In particular, a valid first article

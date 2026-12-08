@@ -5,8 +5,8 @@ import (
 	"errors"
 	"net/http"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // purgeContent deletes a trashed article permanently. Only a site-wide

@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/password"
+	"github.com/RCooLeR/Pressprout/internal/password"
 )
 
 // TestDownloadEditContract covers what the desk changes on a download beyond

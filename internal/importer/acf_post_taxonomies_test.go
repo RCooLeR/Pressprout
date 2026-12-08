@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const taxonomySelectorFilter = `{"2":"category:gardens","5":"category:forests","9":"topic:café"}`

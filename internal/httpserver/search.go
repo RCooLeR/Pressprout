@@ -13,10 +13,10 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
 
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/i18n"
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const maxSearchPageSize = 50

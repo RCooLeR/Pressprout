@@ -8,9 +8,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/reviewservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/reviewservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) sessionReviewOperation(w http.ResponseWriter, r *http.Request, p access.Principal, op string) {

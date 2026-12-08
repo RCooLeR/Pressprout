@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/quality"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/quality"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type qualityWorkReceipt struct {

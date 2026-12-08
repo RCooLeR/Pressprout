@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/editorialservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/editorialservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) authorityRestoreRevision(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority, id uuid.UUID) {

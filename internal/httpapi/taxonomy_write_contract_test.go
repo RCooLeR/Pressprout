@@ -3,9 +3,9 @@ package httpapi
 import (
 	"errors"
 	"github.com/google/uuid"
-	"pressprout/internal/access"
-	"pressprout/internal/contentservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/contentservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"testing"
 	"time"
 )

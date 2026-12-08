@@ -16,7 +16,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // WordPressTermStore provides localized term lookup and optional registration.

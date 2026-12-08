@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Moduł dodaje zaufany kod do programu należącego do witryny. Najpierw sprawdź, czy zwykły typ treści zapewnia już potrzebne pola, tłumaczenia i publikację. Biblioteka dokumentacji może korzystać ze standardowej treści oraz opcjonalnego importu. Publiczne punkty wejścia to pressprout/pkg/host i pressprout/pkg/extension; internal/ zawiera szczegóły implementacji. Natywny kod Go działa z uprawnieniami procesu hosta; mechanizmy uprawnień ich nie ograniczają."
+                    "text": "Moduł dodaje zaufany kod do programu należącego do witryny. Najpierw sprawdź, czy zwykły typ treści zapewnia już potrzebne pola, tłumaczenia i publikację. Biblioteka dokumentacji może korzystać ze standardowej treści oraz opcjonalnego importu. Publiczne punkty wejścia to github.com/RCooLeR/Pressprout/pkg/host i github.com/RCooLeR/Pressprout/pkg/extension; internal/ zawiera szczegóły implementacji. Natywny kod Go działa z uprawnieniami procesu hosta; mechanizmy uprawnień ich nie ograniczają."
                   }
                 ]
               }

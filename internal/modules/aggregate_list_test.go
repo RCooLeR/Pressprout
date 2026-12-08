@@ -2,12 +2,12 @@ package modules
 
 import (
 	"errors"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func TestAggregateCursorScopeAndIntegrity(t *testing.T) {

@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/httpserver"
-	"pressprout/internal/ipaccess"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/ipaccess"
 )
 
 func TestSiteIPListsScope(t *testing.T) {

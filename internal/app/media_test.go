@@ -12,10 +12,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/downloads"
-	"pressprout/internal/httpapi"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/httpapi"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestMediaContract(t *testing.T) {

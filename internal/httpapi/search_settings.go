@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/searchsettingsservice"
-	"pressprout/internal/semantic"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/searchsettingsservice"
+	"github.com/RCooLeR/Pressprout/internal/semantic"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) searchSettings(w http.ResponseWriter, r *http.Request, p access.Principal) {

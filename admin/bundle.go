@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 const BundleAPI = "pressprout.admin"

@@ -17,7 +17,7 @@ path for your machine. Use the Go version declared by that checkout.
 
 ```sh
 go mod init example.org/my-site
-go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout
+go mod edit -require=github.com/RCooLeR/Pressprout@v0.0.0 -replace=github.com/RCooLeR/Pressprout=/path/to/Pressprout
 GOWORK=off go test -mod=mod ./...
 GOWORK=off go build -o site .
 GOWORK=off go list -m github.com/RCooLeR/consent

@@ -10,7 +10,7 @@ import (
 	"github.com/RCooLeR/kit/webauth"
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Account identity changes made from the desk: a holder links a provider

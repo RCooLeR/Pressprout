@@ -9,8 +9,8 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 var ErrAggregateCursor = errors.New("invalid aggregate cursor")
@@ -38,7 +38,7 @@ type AggregateListResult struct {
 
 func cursorMAC(session *[32]byte, data []byte) []byte {
 	derive := hmac.New(sha256.New, session[:])
-	derive.Write([]byte("pressprout/operator-aggregate-cursor/key/v1"))
+	derive.Write([]byte("github.com/RCooLeR/Pressprout/operator-aggregate-cursor/key/v1"))
 	mac := hmac.New(sha256.New, derive.Sum(nil))
 	mac.Write(data)
 	return mac.Sum(nil)

@@ -7,7 +7,7 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
-	"pressprout/internal/docbundle"
+	"github.com/RCooLeR/Pressprout/internal/docbundle"
 )
 
 // PublicDocumentationIdentity identifies the bound software/topic only. Mutable

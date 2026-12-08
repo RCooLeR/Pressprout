@@ -1,8 +1,8 @@
 package rendering
 
 import (
-	article "pressprout/internal/content"
-	"pressprout/internal/i18n"
+	article "github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
 	"strings"
 )
 

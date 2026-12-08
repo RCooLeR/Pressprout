@@ -13,8 +13,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sesv2"
 	"github.com/aws/aws-sdk-go-v2/service/sesv2/types"
 
-	"pressprout/internal/mail/templates"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/mail/templates"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 var sesRegion = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)+$`)

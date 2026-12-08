@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/reviewservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/reviewservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) authorityReviewQueue(w http.ResponseWriter, r *http.Request, authority storage.OperationAuthority) {

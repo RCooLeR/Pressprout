@@ -11,8 +11,8 @@ import (
 	"slices"
 	"strings"
 
-	"pressprout/internal/i18n"
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 const maxInheritance = 4

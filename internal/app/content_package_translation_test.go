@@ -14,9 +14,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/httpapi"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/httpapi"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Use the actual existing CLI registration and authenticated HTTP adapter. The

@@ -1751,7 +1751,7 @@ A site that existed before built-in modules keeps its behaviour: every module is
 
 ### Use compiled modules
 
-`pressprout/pkg/host` lets a site build its own Pressprout executable in a separate Go project. Pass each module's registration function to `host.Run`. The resulting CLI, HTTP server and worker share the same module inventory. [Build an executable with your own module](docs/themes-and-modules.md#build-a-custom-executable)
+`github.com/RCooLeR/Pressprout/pkg/host` lets a site build its own Pressprout executable in a separate Go project. Pass each module's registration function to `host.Run`. The resulting CLI, HTTP server and worker share the same module inventory. [Build an executable with your own module](docs/themes-and-modules.md#build-a-custom-executable)
 
 `module list` shows the compiled manifests in dependency order. `module check` validates their APIs, dependency ranges, migration files and handler bindings offline. `module status` reads the database and shows the [built-in modules](#turn-built-in-modules-on-and-off) and the compiled ones, with the installed and compiled versions, whether their fingerprints match, the activation generation and the enabled state. Activation applies to the whole installation.
 

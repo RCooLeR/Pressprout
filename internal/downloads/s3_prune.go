@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // maxMirrorListBytes bounds one ListObjectsV2 page (1,000 keys by default).

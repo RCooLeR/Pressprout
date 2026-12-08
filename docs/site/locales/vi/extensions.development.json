@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Mô-đun bổ sung mã đáng tin cậy vào chương trình thực thi do trang web sở hữu. Trước hết hãy kiểm tra xem loại nội dung thông thường đã có trường, bản dịch và quy trình xuất bản cần thiết chưa. Thư viện tài liệu có thể dùng nội dung chung và công cụ nhập tùy chọn. Điểm vào công khai là pressprout/pkg/host và pressprout/pkg/extension; internal/ chứa chi tiết triển khai. Mã Go gốc chạy với quyền của tiến trình host; cơ chế phân quyền không giới hạn các quyền đó."
+                    "text": "Mô-đun bổ sung mã đáng tin cậy vào chương trình thực thi do trang web sở hữu. Trước hết hãy kiểm tra xem loại nội dung thông thường đã có trường, bản dịch và quy trình xuất bản cần thiết chưa. Thư viện tài liệu có thể dùng nội dung chung và công cụ nhập tùy chọn. Điểm vào công khai là github.com/RCooLeR/Pressprout/pkg/host và github.com/RCooLeR/Pressprout/pkg/extension; internal/ chứa chi tiết triển khai. Mã Go gốc chạy với quyền của tiến trình host; cơ chế phân quyền không giới hạn các quyền đó."
                   }
                 ]
               }

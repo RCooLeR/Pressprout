@@ -17,12 +17,12 @@ import (
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/content"
-	"pressprout/internal/machineops"
-	"pressprout/internal/remotemcp"
-	"pressprout/internal/seoreadservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/remotemcp"
+	"github.com/RCooLeR/Pressprout/internal/seoreadservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestSEOReadsHTTPMCPContract(t *testing.T) {

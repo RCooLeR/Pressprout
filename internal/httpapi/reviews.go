@@ -6,9 +6,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/reviewservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/reviewservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const reviewRequestBytes = 6*storage.MaxEditorialReviewNoteBytes + 1024

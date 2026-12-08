@@ -7,7 +7,7 @@ import (
 	jsonv2 "encoding/json/v2"
 	"strings"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const maxWordPressFocusMetadataBytes = 64 << 10

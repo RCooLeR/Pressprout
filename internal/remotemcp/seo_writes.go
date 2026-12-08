@@ -12,9 +12,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"pressprout/internal/content"
-	"pressprout/internal/seowriteservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/seowriteservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type seoWriteArguments struct {

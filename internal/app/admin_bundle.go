@@ -2,7 +2,7 @@ package app
 
 import (
 	"github.com/urfave/cli/v3"
-	"pressprout/admin"
+	"github.com/RCooLeR/Pressprout/admin"
 )
 
 const adminBundleKey = "pressprout.admin-bundle"

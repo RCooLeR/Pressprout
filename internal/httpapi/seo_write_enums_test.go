@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
 )
 
 func TestSEOWriteOpenAPIExactEnums(t *testing.T) {

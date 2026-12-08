@@ -1,7 +1,7 @@
 package remotemcp
 
 import (
-	"pressprout/internal/navigationservice"
+	"github.com/RCooLeR/Pressprout/internal/navigationservice"
 	"strings"
 	"testing"
 )

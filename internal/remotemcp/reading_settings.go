@@ -8,8 +8,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"pressprout/internal/readingservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/readingservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type readingInput struct {

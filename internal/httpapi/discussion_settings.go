@@ -2,7 +2,7 @@ package httpapi
 
 import (
 	"net/http"
-	"pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/access"
 )
 
 // Visitor limits retain the existing operator-only native CAS contract.

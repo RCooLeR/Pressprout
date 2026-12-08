@@ -10,9 +10,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
-	"pressprout/internal/rendering"
-	"pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/seo"
 )
 
 func TestStarterReleaseRendersArticles(t *testing.T) {

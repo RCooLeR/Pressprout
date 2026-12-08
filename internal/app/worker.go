@@ -13,12 +13,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
-	"pressprout/internal/jobs"
-	"pressprout/internal/mail"
-	"pressprout/internal/modules"
-	"pressprout/internal/semantic"
-	"pressprout/internal/storage"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/jobs"
+	"github.com/RCooLeR/Pressprout/internal/mail"
+	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/semantic"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 type workerSearchConfig struct {

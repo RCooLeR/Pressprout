@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"pressprout/internal/diagnosticsservice"
+	"github.com/RCooLeR/Pressprout/internal/diagnosticsservice"
 )
 
 func validDiagnosticArguments(raw []byte) bool {

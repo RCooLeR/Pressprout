@@ -10,10 +10,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/presence"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/presence"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // The live editing channel: who has an article open, where they are, the places they hold, and

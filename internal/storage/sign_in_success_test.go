@@ -8,9 +8,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/access"
-	"pressprout/internal/password"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/password"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Successful desk sign-ins do not use up the attempt limit; failed ones still

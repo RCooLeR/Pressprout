@@ -3,7 +3,7 @@ package rendering
 import (
 	"strings"
 
-	article "pressprout/internal/content"
+	article "github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // SectionLayout is a layout family a site section can choose: a desk label and

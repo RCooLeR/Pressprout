@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/password"
+	"github.com/RCooLeR/Pressprout/internal/password"
 )
 
 // TestSharedRestoreEpochContract simulates the persisted singleton state at

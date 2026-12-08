@@ -19,11 +19,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/access"
-	"pressprout/internal/content"
-	"pressprout/internal/downloads"
-	"pressprout/internal/importer"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Only neutral filenames and synthetic WXR metadata enter the disposable

@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
 func TestFeedBodyByteBatches(t *testing.T) {

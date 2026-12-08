@@ -3,7 +3,7 @@ package editorialmcp
 import (
 	"encoding/json"
 	"github.com/google/uuid"
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 	"strings"
 	"unicode/utf8"
 )

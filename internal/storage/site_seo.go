@@ -10,7 +10,7 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // SiteSEOSettings identifies the current site defaults. Version zero means

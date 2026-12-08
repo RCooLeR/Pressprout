@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/modules/resourcetools"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func TestManagementPublicLockOrderContract(t *testing.T) {

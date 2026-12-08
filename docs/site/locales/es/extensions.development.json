@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Un módulo añade código de confianza al ejecutable que controla el sitio. Comprueba primero si un tipo de contenido normal ya ofrece los campos, las traducciones y el proceso de publicación que necesitas. Una biblioteca documental puede usar contenido ordinario y, si hace falta, herramientas de importación. Las entradas públicas son pressprout/pkg/host y pressprout/pkg/extension; internal/ contiene detalles de implementación. El código Go nativo se ejecuta con los permisos del proceso anfitrión; las mecanismos de autorización no lo aíslan."
+                    "text": "Un módulo añade código de confianza al ejecutable que controla el sitio. Comprueba primero si un tipo de contenido normal ya ofrece los campos, las traducciones y el proceso de publicación que necesitas. Una biblioteca documental puede usar contenido ordinario y, si hace falta, herramientas de importación. Las entradas públicas son github.com/RCooLeR/Pressprout/pkg/host y github.com/RCooLeR/Pressprout/pkg/extension; internal/ contiene detalles de implementación. El código Go nativo se ejecuta con los permisos del proceso anfitrión; las mecanismos de autorización no lo aíslan."
                   }
                 ]
               }

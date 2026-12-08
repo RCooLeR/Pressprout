@@ -8,7 +8,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/urfave/cli/v3"
 
-	"pressprout/internal/editorialmcp"
+	"github.com/RCooLeR/Pressprout/internal/editorialmcp"
 )
 
 // The external client starts this subprocess. Only the MCP protocol uses stdout.

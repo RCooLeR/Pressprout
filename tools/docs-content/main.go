@@ -12,9 +12,9 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"pressprout/internal/docbundle"
-	"pressprout/internal/docpackages"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/docbundle"
+	"github.com/RCooLeR/Pressprout/internal/docpackages"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func main() {

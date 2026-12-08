@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/operationcatalog"
+	"github.com/RCooLeR/Pressprout/internal/operationcatalog"
 )
 
 func classification(effect string) map[string]any {

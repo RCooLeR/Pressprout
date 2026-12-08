@@ -15,7 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestDescribeReportsTransportWithoutSecrets(t *testing.T) {

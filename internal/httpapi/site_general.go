@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/generalsettingsservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/generalsettingsservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // siteGeneral reads and edits the General settings: the site time zone, the

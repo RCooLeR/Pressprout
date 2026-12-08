@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
-	"pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/importer"
 )
 
 func contentACFBodyCommand(output io.Writer) *cli.Command {

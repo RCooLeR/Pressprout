@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 const scriptParagraph = `<p>H<sub>2</sub>O and x<sup><a href="/formula" target="_blank" rel="noreferrer"><em>n</em></a></sup> &amp; y.</p>`

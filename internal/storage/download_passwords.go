@@ -14,7 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/password"
+	"github.com/RCooLeR/Pressprout/internal/password"
 )
 
 var ErrDownloadPasswordRequired = errors.New("download package password proof required")

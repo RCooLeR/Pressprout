@@ -15,8 +15,8 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/net/html"
 
-	"pressprout/internal/content"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type ACFBodySelection struct {

@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
 // ErrTaxonomyTranslationExists identifies an already-localized logical term.

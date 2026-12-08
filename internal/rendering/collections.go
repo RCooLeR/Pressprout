@@ -8,7 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	article "pressprout/internal/content"
+	article "github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // CollectionQuery is a bounded public type query prepared for an article template.

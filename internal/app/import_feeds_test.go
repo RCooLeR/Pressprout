@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/importer"
 )
 
 func TestWordPressFeedsCLIPreview(t *testing.T) {

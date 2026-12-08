@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"net/url"
 
-	"pressprout/internal/access"
-	"pressprout/internal/contentservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/contentservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) taxonomyTranslations(w http.ResponseWriter, r *http.Request, p access.Principal) {

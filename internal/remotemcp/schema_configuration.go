@@ -6,8 +6,8 @@ import (
 	jsonv2 "encoding/json/v2"
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"pressprout/internal/schemaservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/schemaservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"strconv"
 )
 

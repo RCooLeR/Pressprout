@@ -14,7 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func prepareOptionsBackup(t *testing.T, ctx context.Context, source *storage.Store, engine storage.Engine, sourceFile string, site uuid.UUID,

@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/diagnostics"
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 // Record the compiled entry and its reachable shared templates in the private

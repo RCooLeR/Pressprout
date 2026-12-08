@@ -1,6 +1,6 @@
 package extension
 
-import "pressprout/internal/apiversion"
+import "github.com/RCooLeR/Pressprout/internal/apiversion"
 
 const (
 	HostVersion        = "1.3.0"

@@ -3,7 +3,7 @@ package httpapi
 import (
 	"net/http"
 
-	"pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/access"
 )
 
 func (a *API) editorialSEODrafts(w http.ResponseWriter, r *http.Request, p access.Principal) {

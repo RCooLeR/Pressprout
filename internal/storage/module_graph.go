@@ -9,7 +9,7 @@ import (
 	"maps"
 	"slices"
 
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 type moduleDependencyGraph map[string][]string

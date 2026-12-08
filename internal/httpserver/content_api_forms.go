@@ -9,8 +9,8 @@ import (
 	"regexp"
 
 	"github.com/google/uuid"
-	"pressprout/internal/formservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/formservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 var publicFormKey = regexp.MustCompile(`^[a-z][a-z0-9-]{0,62}$`)

@@ -11,10 +11,10 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/storage"
-	"pressprout/internal/themes"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 // An installation can retain data for disabled packages that no longer ship

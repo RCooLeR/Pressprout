@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/RCooLeR/consent"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestConsentHistoryBoundedEncoding(t *testing.T) {

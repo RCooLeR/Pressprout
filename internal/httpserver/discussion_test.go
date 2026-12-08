@@ -14,8 +14,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type publicDiscussionFixture func(uuid.UUID, uuid.UUID, uuid.UUID, *storage.DiscussionCursor, int) (storage.PublicDiscussionPage, error)

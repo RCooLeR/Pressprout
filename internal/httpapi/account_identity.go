@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"time"
 
-	"pressprout/internal/access"
-	"pressprout/internal/httpserver"
-	"pressprout/internal/mail"
-	"pressprout/internal/mail/templates"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/mail"
+	"github.com/RCooLeR/Pressprout/internal/mail/templates"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // The holder's recovery mailbox on the profile screen, and an operator's

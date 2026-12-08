@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/importer"
 )
 
 func TestWordPressInventoryReportsDuplicateIDsBeforeFailing(t *testing.T) {

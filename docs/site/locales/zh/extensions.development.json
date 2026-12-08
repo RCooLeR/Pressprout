@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "模块会为站点拥有的可执行程序添加受信任代码。先确认普通内容类型是否已经提供所需字段、翻译和发布流程。文档库可以基于常规内容，并按需增加导入工具。公开入口为 pressprout/pkg/host 和 pressprout/pkg/extension；internal/ 是实现细节。原生 Go 代码拥有宿主进程的权限，权限控制机制 不会限制这些权限。"
+                    "text": "模块会为站点拥有的可执行程序添加受信任代码。先确认普通内容类型是否已经提供所需字段、翻译和发布流程。文档库可以基于常规内容，并按需增加导入工具。公开入口为 github.com/RCooLeR/Pressprout/pkg/host 和 github.com/RCooLeR/Pressprout/pkg/extension；internal/ 是实现细节。原生 Go 代码拥有宿主进程的权限，权限控制机制 不会限制这些权限。"
                   }
                 ]
               }

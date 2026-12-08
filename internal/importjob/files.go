@@ -17,8 +17,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/downloads"
-	"pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/importer"
 )
 
 // The files of one job, below <import dir>/<site>/<job>.

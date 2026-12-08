@@ -1,7 +1,7 @@
 package storage
 
 import (
-	"pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
 )
 
 // mediaSelectionOperations serve choosing images while writing: the media

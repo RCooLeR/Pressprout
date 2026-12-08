@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/RCooLeR/kit/imagevariant"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 var variantTestSource = storage.FeaturedRendition{Checksum: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Size: 16, Width: 1280, Height: 720}

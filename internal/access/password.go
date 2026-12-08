@@ -3,7 +3,7 @@ package access
 import (
 	"unicode/utf8"
 
-	"pressprout/internal/password"
+	"github.com/RCooLeR/Pressprout/internal/password"
 )
 
 const maxPasswordBytes = password.MaxBytes

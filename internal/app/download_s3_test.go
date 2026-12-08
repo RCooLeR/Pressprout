@@ -19,9 +19,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 	"github.com/google/uuid"
 
-	"pressprout/internal/backup"
-	"pressprout/internal/downloads"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/backup"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestDownloadS3MirrorContract(t *testing.T) {

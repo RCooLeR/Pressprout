@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/mail/templates"
+	"github.com/RCooLeR/Pressprout/internal/mail/templates"
 )
 
 type queuedNotice struct {

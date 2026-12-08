@@ -9,7 +9,7 @@ import (
 	"path"
 
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // These fixed public fixture identities keep repeated demo runs on the same site.

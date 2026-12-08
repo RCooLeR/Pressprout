@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 type referenceOccurrence struct {

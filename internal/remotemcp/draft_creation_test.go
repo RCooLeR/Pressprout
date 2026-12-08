@@ -2,9 +2,9 @@ package remotemcp
 
 import (
 	"errors"
-	"pressprout/internal/editorialservice"
-	"pressprout/internal/machineops"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/editorialservice"
+	"github.com/RCooLeR/Pressprout/internal/machineops"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"strings"
 	"testing"
 )

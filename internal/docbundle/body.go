@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // The first portable format intentionally excludes live media, section pins,

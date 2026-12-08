@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	article "pressprout/internal/content"
-	"pressprout/internal/rendering"
+	article "github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 // ErrInvalidDesign reports a design scale the host refuses.

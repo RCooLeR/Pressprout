@@ -12,7 +12,7 @@ import (
 
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestConfiguredHostAndOriginGuard(t *testing.T) {

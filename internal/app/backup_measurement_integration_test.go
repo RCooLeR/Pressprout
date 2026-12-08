@@ -12,8 +12,8 @@ import (
 	"github.com/RCooLeR/consent"
 
 	"github.com/google/uuid"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func prepareMeasurementBackup(t *testing.T, ctx context.Context, source *storage.Store, site, host, kind, actor uuid.UUID, themes string) func(*storage.Store, string) {

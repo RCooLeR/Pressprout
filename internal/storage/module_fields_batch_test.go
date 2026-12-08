@@ -8,8 +8,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"pressprout/internal/diagnostics"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 func TestModuleFieldBatchContract(t *testing.T) {

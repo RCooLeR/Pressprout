@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func runDocumentationImportTest(t *testing.T, engine, dsnFile string, args ...string) ([]byte, error) {

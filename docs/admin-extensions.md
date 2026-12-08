@@ -29,8 +29,8 @@ import (
     "encoding/json"
     "os"
 
-    "pressprout/modules/commerce/catalog"
-    "pressprout/pkg/host"
+    "github.com/RCooLeR/Pressprout/modules/commerce/catalog"
+    "github.com/RCooLeR/Pressprout/pkg/host"
 )
 
 func main() {
@@ -101,9 +101,9 @@ import (
     "io/fs"
     "os"
 
-    "pressprout/modules/commerce/catalog"
-    "pressprout/pkg/extension"
-    "pressprout/pkg/host"
+    "github.com/RCooLeR/Pressprout/modules/commerce/catalog"
+    "github.com/RCooLeR/Pressprout/pkg/extension"
+    "github.com/RCooLeR/Pressprout/pkg/host"
 )
 
 //go:embed web

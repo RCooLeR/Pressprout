@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "En modul lägger till betrodd kod i det körbara program som webbplatsen äger. Kontrollera först om en vanlig innehållstyp redan ger de fält, översättningar och publiceringssteg som behövs. Ett dokumentationsbibliotek kan använda vanligt innehåll och ett valfritt importverktyg. De offentliga ingångarna är pressprout/pkg/host och pressprout/pkg/extension; internal/ innehåller implementeringsdetaljer. Inbyggd Go-kod körs med värdprocessens rättigheter; behörighetsmekanismer begränsar dem inte."
+                    "text": "En modul lägger till betrodd kod i det körbara program som webbplatsen äger. Kontrollera först om en vanlig innehållstyp redan ger de fält, översättningar och publiceringssteg som behövs. Ett dokumentationsbibliotek kan använda vanligt innehåll och ett valfritt importverktyg. De offentliga ingångarna är github.com/RCooLeR/Pressprout/pkg/host och github.com/RCooLeR/Pressprout/pkg/extension; internal/ innehåller implementeringsdetaljer. Inbyggd Go-kod körs med värdprocessens rättigheter; behörighetsmekanismer begränsar dem inte."
                   }
                 ]
               }

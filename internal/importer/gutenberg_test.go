@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"pressprout/internal/content"
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 func TestGutenbergFixtureImportAndResave(t *testing.T) {

@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func prepareFieldRowBlockBackup(t *testing.T, ctx context.Context, source *storage.Store, site, host, operator uuid.UUID) func(*storage.Store) {

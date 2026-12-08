@@ -12,7 +12,7 @@ import (
 
 	"golang.org/x/net/html"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // ACF presentation settings map onto storage.FieldPresentation: how the desk

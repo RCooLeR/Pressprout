@@ -3,8 +3,8 @@ package httpapi
 import (
 	"net/http"
 	"net/url"
-	"pressprout/internal/access"
-	"pressprout/internal/diagnosticsservice"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/diagnosticsservice"
 )
 
 // CrawlerReadinessConfig preserves the native host configuration contract.

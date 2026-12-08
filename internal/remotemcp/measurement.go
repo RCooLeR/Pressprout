@@ -9,8 +9,8 @@ import (
 	"strconv"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"pressprout/internal/measurementservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/measurementservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type measurementInput struct {

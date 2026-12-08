@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
 // Version one is a compact typed wire document, separate from public Go JSON.

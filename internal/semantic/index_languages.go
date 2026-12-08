@@ -6,7 +6,7 @@ import (
 	"math"
 	"strings"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // LanguageVectorIndex is optional so existing single-language implementations

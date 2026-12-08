@@ -5,7 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // LoadMailSearchKey reads the key of recipient digests: 32 random bytes

@@ -18,8 +18,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/downloads"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestDownloadBundleContract(t *testing.T) {

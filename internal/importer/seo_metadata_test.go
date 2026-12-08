@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 func seoSourceMeta(prefix string, pairs ...string) []metaEntry {

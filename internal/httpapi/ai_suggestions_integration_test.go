@@ -18,9 +18,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pressprout/internal/access"
-	"pressprout/internal/editorialai"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/editorialai"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestEditorialAIHTTPContract(t *testing.T) {

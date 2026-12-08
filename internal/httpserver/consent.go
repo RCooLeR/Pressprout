@@ -3,8 +3,8 @@ package httpserver
 import (
 	"html/template"
 	"net/http"
-	"pressprout/internal/builtinmodules"
-	"pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
 
 // The consent control is global. It never broadens service eligibility; the

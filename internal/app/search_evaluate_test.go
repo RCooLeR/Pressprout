@@ -15,8 +15,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/semantic"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/semantic"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestSearchEvaluationPairsOnlyQueriesWithLiveVectors(t *testing.T) {

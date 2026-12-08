@@ -6,9 +6,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/analytics"
-	"pressprout/internal/diagnostics"
-	"pressprout/internal/quality"
+	"github.com/RCooLeR/Pressprout/internal/analytics"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/quality"
 )
 
 // writeArticle writes an article page (200 or 304) and counts the view for the

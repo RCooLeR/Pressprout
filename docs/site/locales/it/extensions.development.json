@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Un modulo aggiunge codice attendibile all’eseguibile controllato dal sito. Prima verifica se un normale tipo di contenuto offre già i campi, le traduzioni e il flusso di pubblicazione necessari. Una biblioteca documentale può usare contenuti ordinari e strumenti d’importazione facoltativi. Gli entry point pubblici sono pressprout/pkg/host e pressprout/pkg/extension; internal/ contiene dettagli di implementazione. Il codice Go nativo ha i privilegi del processo host: le meccanismi di autorizzazione non li limitano."
+                    "text": "Un modulo aggiunge codice attendibile all’eseguibile controllato dal sito. Prima verifica se un normale tipo di contenuto offre già i campi, le traduzioni e il flusso di pubblicazione necessari. Una biblioteca documentale può usare contenuti ordinari e strumenti d’importazione facoltativi. Gli entry point pubblici sono github.com/RCooLeR/Pressprout/pkg/host e github.com/RCooLeR/Pressprout/pkg/extension; internal/ contiene dettagli di implementazione. Il codice Go nativo ha i privilegi del processo host: le meccanismi di autorizzazione non li limitano."
                   }
                 ]
               }

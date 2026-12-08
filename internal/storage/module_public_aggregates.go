@@ -9,14 +9,14 @@ import (
 	jsonv2 "encoding/json/v2"
 	"errors"
 	"maps"
-	"pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/content"
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 const (

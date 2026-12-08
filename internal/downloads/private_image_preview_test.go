@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func previewSource(t *testing.T, data []byte) (string, storage.PrivateFileVersion) {

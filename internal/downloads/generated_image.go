@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"os"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // MaxGeneratedImageBytes bounds encoded provider output before decoding.

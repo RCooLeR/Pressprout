@@ -6,8 +6,8 @@ import (
 	"strconv"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"pressprout/internal/navigationservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/navigationservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (s *Server) navigationLocationsTool(ctx context.Context, a storage.OperationAuthority, op string, input navigationInput) (*mcp.CallToolResult, error) {

@@ -7,8 +7,8 @@ import (
 	jsonv2 "encoding/json/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"net/url"
-	"pressprout/internal/roleservice"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/roleservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"strconv"
 )
 

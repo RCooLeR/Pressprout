@@ -7,8 +7,8 @@ import (
 	"github.com/google/uuid"
 	"maps"
 	"net/url"
-	"pressprout/internal/rendering"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const ResponseLimit = 128 << 10

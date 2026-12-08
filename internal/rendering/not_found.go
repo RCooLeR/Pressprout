@@ -5,9 +5,9 @@ import (
 	"html/template"
 	"io"
 
-	"pressprout/internal/builtinmodules"
-	article "pressprout/internal/content"
-	"pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	article "github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/i18n"
 )
 
 //go:embed default-404.html

@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 type ModulePackage = extension.ModulePackage

@@ -4,8 +4,8 @@ github.com/Azure/go-ansiterm v0.0.0-20250102033503-faa5f7b0171c h1:udKWzYgxTojEK
 github.com/Azure/go-ansiterm v0.0.0-20250102033503-faa5f7b0171c/go.mod h1:xomTg63KZ2rFqZQzSB4Vz2SUXa1BpHTVz9L5PTmPC4E=
 github.com/Microsoft/go-winio v0.6.2 h1:F2VQgta7ecxGYO8k3ZZz3RS8fVIXVxONVUPlNERoyfY=
 github.com/Microsoft/go-winio v0.6.2/go.mod h1:yd8OoFMLzJbo9gZq8j5qaps8bJ9aShtEA8Ipt1oGCvU=
-github.com/RCooLeR/AegrailGate v0.0.0-20261208130515-696d13c27c8c h1:QrCDCMs8T3ahPtD3uqdq3eXXw5QTLMDwCWvyOf1lTEs=
-github.com/RCooLeR/AegrailGate v0.0.0-20261208130515-696d13c27c8c/go.mod h1:3e8w+H309e12If1e5xsZ8jL/l+HguWy1kQQ9v9d3Kwo=
+github.com/RCooLeR/AegrailGate v0.0.0-20261208173827-3820b07fc059 h1:eV83cHfhYx4HJMOK6Pxn92+93d5Q78gmx9pFL36CmkY=
+github.com/RCooLeR/AegrailGate v0.0.0-20261208173827-3820b07fc059/go.mod h1:1OXTTSHfQ2vPnPvz6sxuZXjFjGc0VCG+tpO9yACOXIs=
 github.com/RCooLeR/consent v0.0.0-20261207183117-906338707596 h1:7gUpaIqYNLv9Xc7Az4NbSMHV35uNYQ4VZ8ke/zy3cSA=
 github.com/RCooLeR/consent v0.0.0-20261207183117-906338707596/go.mod h1:TPGQN2RkV+CXaWD2wVH9bwsrCgLX325mmsNgax1Eu0I=
 github.com/RCooLeR/kit v0.0.0-20261205193016-e2b5f16c42d5 h1:C05mQ8AN2ZFGNaHajQpeJR8EzmemcUORyjS4Cu6BDY4=

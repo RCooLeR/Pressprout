@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/content"
-	"pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
 const renderFieldsSQL = `SELECT fields FROM article_revisions WHERE content_id=? AND revision=? AND type_id=?`

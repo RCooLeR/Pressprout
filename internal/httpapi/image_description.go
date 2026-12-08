@@ -2,7 +2,7 @@ package httpapi
 
 import (
 	"net/http"
-	"pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/access"
 )
 
 // imageDescription keeps independent shared read and write authorities.

@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pressprout/internal/mail/templates"
+	"github.com/RCooLeR/Pressprout/internal/mail/templates"
 )
 
 // SignInDevice describes the browser of a sign-in. Digest is the SHA-256 of

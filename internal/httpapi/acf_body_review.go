@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"pressprout/internal/access"
-	"pressprout/internal/importer"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/importer"
 )
 
 // Source metadata may include fields that were never published by WordPress.

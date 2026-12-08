@@ -9,7 +9,7 @@ import (
 	"os"
 
 	"github.com/urfave/cli/v3"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func contentPackageCommand(output io.Writer) *cli.Command {

@@ -5,7 +5,7 @@
   "facts": [
     {
       "id": "public-packages",
-      "statement": "The public entry points are pressprout/pkg/host and pressprout/pkg/extension. Explicit registration functions are passed to host.Run or host.RunWithOptions. Native modules share host privileges; capabilities do not sandbox them. Ordinary editorial data can use native content types and optional content-package imports.",
+      "statement": "The public entry points are github.com/RCooLeR/Pressprout/pkg/host and github.com/RCooLeR/Pressprout/pkg/extension. Explicit registration functions are passed to host.Run or host.RunWithOptions. Native modules share host privileges; capabilities do not sandbox them. Ordinary editorial data can use native content types and optional content-package imports.",
       "evidence": [
         {
           "path": "pkg/host/host.go",

@@ -30,7 +30,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "En modul legger til klarert kode i programmet som nettstedet eier. Undersøk først om en vanlig innholdstype allerede gir feltene, oversettelsene og publiseringsløpet du trenger. Et dokumentasjonsbibliotek kan bruke vanlig innhold og et valgfritt importverktøy. De offentlige inngangene er pressprout/pkg/host og pressprout/pkg/extension; internal/ inneholder implementasjonsdetaljer. Innebygd Go-kode kjører med vertens rettigheter; tilgangsmekanismer begrenser dem ikke."
+                    "text": "En modul legger til klarert kode i programmet som nettstedet eier. Undersøk først om en vanlig innholdstype allerede gir feltene, oversettelsene og publiseringsløpet du trenger. Et dokumentasjonsbibliotek kan bruke vanlig innhold og et valgfritt importverktøy. De offentlige inngangene er github.com/RCooLeR/Pressprout/pkg/host og github.com/RCooLeR/Pressprout/pkg/extension; internal/ inneholder implementasjonsdetaljer. Innebygd Go-kode kjører med vertens rettigheter; tilgangsmekanismer begrenser dem ikke."
                   }
                 ]
               }

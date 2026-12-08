@@ -6,8 +6,8 @@ import (
 	"net/url"
 	"strconv"
 
-	"pressprout/internal/access"
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Receipts count acceptances for a whole package. As with delivery reports,

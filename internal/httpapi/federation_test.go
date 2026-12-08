@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"pressprout/internal/federation"
+	"github.com/RCooLeR/Pressprout/internal/federation"
 )
 
 func TestFederationSocialProviderSelection(t *testing.T) {

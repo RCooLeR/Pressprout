@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Rebuild visits a complete scope. The writer stages changes outside the

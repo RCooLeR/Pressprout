@@ -5,9 +5,9 @@ import (
 	"log/slog"
 	"net/http"
 
-	"pressprout/internal/access"
-	"pressprout/internal/diagnostics"
-	"pressprout/internal/editorialai"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/editorialai"
 )
 
 const insertionsRoute = "POST /api/v1/content/{id}/ai-insertions"
