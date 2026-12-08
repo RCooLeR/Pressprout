@@ -5872,6 +5872,7 @@
     "Second occurrence": "Toinen tapahtuma",
     "Withdrawal scheduled.": "Suunniteltu vetäytyminen",
     "Publication scheduled.": "Julkaisu on suunniteltu.",
+    "The featured image is not prepared for the public site, so the article will be published without it. Prepare it in the media library before the publication time.": "Artikkelikuvaa ei ole valmisteltu julkista sivustoa varten, joten artikkeli julkaistaan ilman sitä. Valmistele se mediakirjastossa ennen julkaisuaikaa.",
     "Scheduled withdrawal canceled.": "Suunniteltu vetäytyminen peruutettiin.",
     "Scheduled publication canceled.": "Suunniteltu julkaisu peruutettu.",
     "Could not refresh the schedule.": "Aikataulua ei voitu päivittää.",

@@ -5894,6 +5894,7 @@
     "Second occurrence": "第2回 事件",
     "Withdrawal scheduled.": "予定通り撤退。",
     "Publication scheduled.": "予定されている出版物",
+    "The featured image is not prepared for the public site, so the article will be published without it. Prepare it in the media library before the publication time.": "アイキャッチ画像が公開サイト用に準備されていないため、記事は画像なしで公開されます。公開時刻までにメディアライブラリで準備してください。",
     "Scheduled withdrawal canceled.": "予定された撤退はキャンセル。",
     "Scheduled publication canceled.": "予定されている出版物はキャンセル。",
     "Could not refresh the schedule.": "スケジュールを更新できませんでした。",

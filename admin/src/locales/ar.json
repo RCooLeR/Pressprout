@@ -5969,6 +5969,7 @@
     "Second occurrence": "تحدث ثانى",
     "Withdrawal scheduled.": "إخراج مستمر",
     "Publication scheduled.": "نشر في المقرر",
+    "The featured image is not prepared for the public site, so the article will be published without it. Prepare it in the media library before the publication time.": "الصورة البارزة غير مُعدّة للموقع العام، لذا سيُنشر المقال من دونها. أعدّها في مكتبة الوسائط قبل موعد النشر.",
     "Scheduled withdrawal canceled.": "إلغاء الإفراج المقرر",
     "Scheduled publication canceled.": "نشر المقرر إلغاءه",
     "Could not refresh the schedule.": "لم يتمكن من إعادة تشغيل جدول",

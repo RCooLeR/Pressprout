@@ -5894,6 +5894,7 @@
     "Second occurrence": "ประการที่สอง",
     "Withdrawal scheduled.": "การถอนตัวที่กําหนดไว้",
     "Publication scheduled.": "การตีพิมพ์ที่กําหนด",
+    "The featured image is not prepared for the public site, so the article will be published without it. Prepare it in the media library before the publication time.": "ภาพประจำบทความยังไม่ได้เตรียมสำหรับเว็บไซต์สาธารณะ บทความจึงจะเผยแพร่โดยไม่มีภาพนี้ โปรดเตรียมภาพในคลังสื่อก่อนเวลาเผยแพร่",
     "Scheduled withdrawal canceled.": "การถอนการวางแผนที่ยกเลิก",
     "Scheduled publication canceled.": "การตีพิมพ์ที่กําหนดเองถูกลบออก",
     "Could not refresh the schedule.": "ไม่สามารถปรับปรุงตารางเวลาได้",

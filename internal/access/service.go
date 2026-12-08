@@ -154,14 +154,7 @@ func (s *Service) verifyLocalPassword(ctx context.Context, siteID uuid.UUID, use
 	}
 	username = strings.ToLower(username)
 	policy := storage.SignInLimits
-	var buckets []storage.SignInBucket
-	if len(clientKey) == 1 {
-		// Reserve the source bucket first so one address cannot create unlimited
-		// account buckets by rotating attempted usernames.
-		source := clientAddress(clientKey[0])
-		buckets = append(buckets, storage.NewSignInBucket(siteID, "source", source, policy.SourceAttempts))
-	}
-	buckets = append(buckets, storage.NewSignInBucket(siteID, "account", username, policy.AccountAttempts))
+	buckets := signInBuckets(siteID, username, clientKey...)
 	client := ""
 	if len(clientKey) == 1 {
 		client = clientKey[0]
@@ -188,6 +181,27 @@ func (s *Service) verifyLocalPassword(ctx context.Context, siteID uuid.UUID, use
 		return storage.UserCredential{}, ErrCredentials
 	}
 	return account, nil
+}
+
+// signInBuckets are the buckets a local password check reserves: the source
+// first, so one address cannot create unlimited account buckets by rotating
+// attempted usernames, then the account name.
+func signInBuckets(siteID uuid.UUID, username string, clientKey ...string) []storage.SignInBucket {
+	policy := storage.SignInLimits
+	var buckets []storage.SignInBucket
+	if len(clientKey) == 1 {
+		buckets = append(buckets, storage.NewSignInBucket(siteID, "source", clientAddress(clientKey[0]), policy.SourceAttempts))
+	}
+	return append(buckets, storage.NewSignInBucket(siteID, "account", strings.ToLower(username), policy.AccountAttempts))
+}
+
+// settleSignIn returns the attempt a sign-in reserved once it has issued a
+// session. Only failures count toward the limits, as in Aegrail Gate's
+// brute-force guard; refunding earlier, after the password alone, would let a
+// holder of a stolen password guess authenticator codes without limit. A failed
+// refund only leaves the success counted.
+func (s *Service) settleSignIn(ctx context.Context, siteID uuid.UUID, username string, clientKey ...string) {
+	_ = s.store.RefundSignIn(ctx, siteID, s.now().UTC(), signInBuckets(siteID, username, clientKey...)...)
 }
 
 // SignInFederated issues a site session for a verified provider identity. The
