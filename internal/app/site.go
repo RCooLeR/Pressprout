@@ -18,6 +18,7 @@ import (
 	"pressprout/admin"
 	"pressprout/internal/access"
 	"pressprout/internal/analytics"
+	"pressprout/internal/backupjob"
 	"pressprout/internal/content"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/downloads"
@@ -78,6 +79,9 @@ type siteConfig struct {
 	analytics                                                             *analytics.Recorder
 	downloadGrantKey                                                      []byte
 	backupDir                                                             string
+	backupAllowDownload                                                   bool
+	dbEngine                                                              storage.Engine
+	dbDSN                                                                 string
 	importDir                                                             string
 	wordpressCommentFeeds                                                 bool
 	wordpressFeedSource, wordpressFeedBase                                string
@@ -468,9 +472,26 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			return theme.Layouts(), nil
 		}
 	}
+	var backupJobs *backupjob.Runner
+	if c.backupDir != "" {
+		inventory, _, _ := backupModules(registry)
+		backupJobs = backupjob.New(backupjob.Config{
+			SiteID:          siteID,
+			Engine:          c.dbEngine,
+			DSN:             c.dbDSN,
+			BackupDir:       c.backupDir,
+			PrivateFilesDir: c.privateFiles,
+			ThemesDir:       c.themesDir,
+			Modules:         inventory,
+			AllowDownload:   c.backupAllowDownload,
+		})
+	}
+	if remote != nil {
+		remote.BackupJobs = backupJobs
+	}
 	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{PublicContentAPI: c.publicContentAPI, LLMSTXT: c.llmsTXT, SelectedPaths: c.llmsPaths}, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, TraceEvery: c.traceEvery, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
-		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, PublicHandler: qualityPublic,
+		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, BackupJobs: backupJobs, PublicHandler: qualityPublic,
 		TextAssistant: assistant, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial, RemoteMCP: remote, Search: c.hybridSearch,
 		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, MailSecretsDir: c.mailSecretsDir, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String()),
 		IPAccess: c.ipAccess, TrustedProxies: c.trustedProxies, GeoIP: c.geoIP, ImportJobs: imports, SecurityEvents: c.securityEventSink()})

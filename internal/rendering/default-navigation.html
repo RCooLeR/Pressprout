@@ -7,6 +7,6 @@
 {{end}}
 {{define "navigation-list"}}
   <ul>{{range .}}
-    <li{{with .Class}} class="{{.}}"{{end}}>{{if .Group}}<span>{{.Label}}</span>{{else}}<a href="{{.URL}}"{{if .NewTab}} target="_blank"{{end}}{{with .LinkRel}} rel="{{.}}"{{end}}{{with .Title}} title="{{.}}"{{end}}>{{.Label}}</a>{{end}}{{with .Children}}{{template "navigation-list" .}}{{end}}</li>
+    <li{{with .Class}} class="{{.}}"{{end}}>{{if .Group}}<span>{{.Label}}</span>{{else if or (eq .URL "#privacy-preferences") (eq .URL "#consent-preferences")}}<button type="button" class="ps-nav-consent" data-consent-open hidden>{{.Label}}</button>{{else if or (eq .URL "#do-not-sell") (eq .URL "#consent-opt-out")}}<button type="button" class="ps-nav-consent" data-consent-opt-out hidden>{{.Label}}</button>{{else}}<a href="{{.URL}}"{{if .NewTab}} target="_blank"{{end}}{{with .LinkRel}} rel="{{.}}"{{end}}{{with .Title}} title="{{.}}"{{end}}>{{.Label}}</a>{{end}}{{with .Children}}{{template "navigation-list" .}}{{end}}</li>
   {{end}}</ul>
 {{end}}

@@ -524,6 +524,7 @@ func (s *Server) registerAgentTools(server *mcp.Server, c caller, operations mac
 				"created_at": request.CreatedAt, "expires_at": request.ExpiresAt, "decided_at": request.DecidedAt, "outcome": request.Outcome})
 		})
 	}
+	s.registerBackupTools(server, c)
 }
 
 // mediaActor checks now that the caller may use the media library site-wide

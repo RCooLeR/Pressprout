@@ -67,7 +67,8 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.DurationFlag{Name: "trace-retention", Value: diagnostics.DefaultRetention, Usage: "How long a sampled request can be retrieved", Sources: cli.EnvVars("PRESSPROUT_TRACE_RETENTION")},
 			&cli.StringFlag{Name: "download-grant-key-file", Usage: "File with 32 to 256 bytes of private key material for issuing download grants from the desk (the download grant key)",
 				Sources: cli.EnvVars("PRESSPROUT_DOWNLOAD_GRANT_KEY_FILE")},
-			&cli.StringFlag{Name: "backup-dir", Usage: "Local folder of backup bundles whose manifests the desk lists as backup status", Sources: cli.EnvVars("PRESSPROUT_BACKUP_DIR")},
+			&cli.StringFlag{Name: "backup-dir", Usage: "Local folder of backup bundles whose manifests the desk lists and where desk/MCP backups are created", Sources: cli.EnvVars("PRESSPROUT_BACKUP_DIR")},
+			&cli.BoolFlag{Name: "backup-allow-download", Usage: "Allow site operators to download backup bundles as .tar.gz archives from the desk", Sources: cli.EnvVars("PRESSPROUT_BACKUP_ALLOW_DOWNLOAD")},
 			&cli.StringFlag{Name: "import-dir", Usage: "Private folder for the uploads of desk import jobs until they finish (default: a folder in the system temp directory)", Sources: cli.EnvVars("PRESSPROUT_IMPORT_DIR")},
 			&cli.StringFlag{Name: "ai-text-model", Usage: "Locally installed Ollama model for editorial suggestions", Sources: cli.EnvVars("PRESSPROUT_AI_TEXT_MODEL")},
 			&cli.BoolFlag{Name: "editorial-mcp", Usage: "Allow editors to connect an external MCP client to a saved article", Sources: cli.EnvVars("PRESSPROUT_EDITORIAL_MCP")},
@@ -150,6 +151,10 @@ func serveCommand(output io.Writer) *cli.Command {
 				return errors.New("mail-from must be a bare mailbox")
 			}
 			recoveryKey, err := accountRecoveryKey(c)
+			if err != nil {
+				return err
+			}
+			dbEngine, dbDSN, err := databaseConfig(c)
 			if err != nil {
 				return err
 			}
@@ -271,7 +276,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				contentFallbackLocale: c.String("content-fallback-locale"),
 				newsPublicationName:   c.String("news-publication-name"),
 				preview:               featureOrigin("preview-origin"), themeDir: c.String("theme-dir"), themeSource: c.String("theme-source"), watchTheme: c.Bool("watch-theme"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
-				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: c.Uint64("trace-every"), traceCapacity: capacity, traceRetention: retention, notFoundRecorder: recorder, analytics: statistics, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), importDir: c.String("import-dir"),
+				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: c.Uint64("trace-every"), traceCapacity: capacity, traceRetention: retention, notFoundRecorder: recorder, analytics: statistics, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), backupAllowDownload: c.Bool("backup-allow-download"), dbEngine: dbEngine, dbDSN: dbDSN, importDir: c.String("import-dir"),
 				wordpressCommentFeeds: c.Bool("wordpress-comment-feeds"), aiModel: c.String("ai-text-model"),
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),

@@ -22,6 +22,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/backupjob"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/geoip"
 	"pressprout/internal/httpserver"
@@ -72,6 +73,7 @@ type API struct {
 	downloadGrantKey     []byte
 	importRunning        atomic.Bool
 	backupDir            string
+	backupJobs           *backupjob.Runner
 	importJobs           *importjob.Runner
 	modules              *modules.Service
 	privateFilesDir      string
@@ -125,6 +127,8 @@ type Config struct {
 	Federation                FederatedProvider
 	// BackupDir is the local folder whose backup bundles the desk lists.
 	BackupDir string
+	// BackupJobs runs async backups and bundle management inside BackupDir.
+	BackupJobs *backupjob.Runner
 	// IPAccess enforces the site's own IP lists; the security endpoints edit them
 	// and allow-listed clients skip per-address sign-in limits. Nil disables both.
 	IPAccess *ipaccess.Guard
@@ -171,7 +175,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	media, _ := c.TextAssistant.(mediaRecommender)
 	api := &API{siteID: siteID, hostID: hostID, store: store, identity: access.NewWithAuthenticator(store, c.AuthenticatorKey), origin: origin.Clone(), publicOrigin: publicOrigin.Clone(),
 		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
-		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, backupDir: c.BackupDir, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
+		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, backupDir: c.BackupDir, backupJobs: c.BackupJobs, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
 	var err error
 	api.crawlerReadinessInfo, err = prepareCrawlerReadiness(c.CrawlerReadiness, publicOrigin)
 	if err != nil {
@@ -488,6 +492,10 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("PUT /api/v1/redirects/patterns", api.auth(api.patternRedirects))
 	api.mux.HandleFunc("DELETE /api/v1/redirects/patterns", api.auth(api.patternRedirects))
 	api.mux.HandleFunc("GET /api/v1/backups", api.auth(api.backups))
+	api.mux.HandleFunc("POST /api/v1/backups", api.auth(api.startBackup))
+	api.mux.HandleFunc("GET /api/v1/backups/jobs/{id}", api.auth(api.backupJobStatus))
+	api.mux.HandleFunc("DELETE /api/v1/backups/bundles/{name}", api.auth(api.deleteBackup))
+	api.mux.HandleFunc("GET /api/v1/backups/bundles/{name}/archive", api.auth(api.downloadBackupArchive))
 	api.mux.HandleFunc(wordpressInventoryRoute, api.auth(api.wordpressInventory))
 	api.mux.HandleFunc(wordpressApplyRoute, api.auth(api.wordpressApply))
 	api.mux.HandleFunc(wordpressExportRoute, api.auth(api.wordpressExport))
