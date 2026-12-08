@@ -1,4 +1,4 @@
-CREATE TABLE site_geoip_settings (
+CREATE TABLE IF NOT EXISTS site_geoip_settings (
     site_id BINARY(16) NOT NULL,
     auto_update BOOLEAN NOT NULL DEFAULT FALSE,
     account_id VARCHAR(32) NOT NULL DEFAULT '',

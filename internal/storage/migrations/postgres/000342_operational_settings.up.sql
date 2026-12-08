@@ -1,4 +1,4 @@
-CREATE TABLE site_operational_settings (
+CREATE TABLE IF NOT EXISTS site_operational_settings (
     site_id UUID PRIMARY KEY,
     trusted_proxies TEXT NOT NULL DEFAULT '',
     client_ip_header TEXT NOT NULL DEFAULT '',
