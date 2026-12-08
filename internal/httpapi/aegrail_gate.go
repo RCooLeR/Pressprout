@@ -72,7 +72,8 @@ func (a *API) enrichGateJSON(raw []byte, locale string) ([]byte, bool) {
 	if err := json.Unmarshal(raw, &payload); err != nil {
 		return nil, false
 	}
-	payload["geoip_configured"] = a.geoIP != nil
+	loaded := a.geoIP.Info().Loaded
+	payload["geoip_configured"] = loaded
 	sites, ok := payload["sites"].([]any)
 	if !ok {
 		return nil, false
@@ -82,7 +83,7 @@ func (a *API) enrichGateJSON(raw []byte, locale string) ([]byte, bool) {
 		if !ok {
 			continue
 		}
-		siteMap["geoip_configured"] = a.geoIP != nil
+		siteMap["geoip_configured"] = loaded
 		traffic, ok := siteMap["traffic"].([]any)
 		if !ok {
 			continue

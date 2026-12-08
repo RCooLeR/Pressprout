@@ -24,6 +24,7 @@ func workerCommand(output io.Writer) *cli.Command {
 		Name: "worker", Usage: "Run scheduled publications, outbox deliveries and automatic direct or configured mail", Flags: append([]cli.Flag{
 			installedSiteFlag(),
 			mailAlertsConfigFlag(),
+			autoMigrateFlag(),
 			&cli.BoolFlag{Name: "once", Usage: "Process available work and exit"},
 			// Retained for existing deployments; direct delivery no longer needs an opt-in.
 			&cli.BoolFlag{Name: "mail-local-fallback", Hidden: true, Sources: cli.EnvVars("PRESSPROUT_MAIL_LOCAL_FALLBACK")},
@@ -48,6 +49,9 @@ func workerCommand(output io.Writer) *cli.Command {
 			// the site's routes document, or its automatic built-in sender.
 			recoveryKey, err := accountRecoveryKey(c)
 			if err != nil {
+				return err
+			}
+			if err := applyPendingMigrations(ctx, c, commandRegistry(c)); err != nil {
 				return err
 			}
 			store, err := openCommandStore(ctx, c)

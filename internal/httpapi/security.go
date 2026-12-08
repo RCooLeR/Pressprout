@@ -365,7 +365,7 @@ func (a *API) listSecurityEvents(w http.ResponseWriter, r *http.Request, p acces
 	body := map[string]any{
 		"retention_days":   int(storage.SecurityEventRetention / (24 * time.Hour)),
 		"recording":        a.securityEvents != nil,
-		"geoip_configured": a.geoIP != nil,
+		"geoip_configured": a.geoIP.Info().Loaded,
 	}
 	if len(events) > limit {
 		last := events[limit-1]
