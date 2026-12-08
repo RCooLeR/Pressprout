@@ -151,6 +151,19 @@ func (h *publicHandler) serveSearch(ctx context.Context, w http.ResponseWriter, 
 	if !public || !ok || kind != "search" {
 		return false
 	}
+	if canonical, err := storage.CanonicalLocale(locale); err == nil && canonical == locale {
+		bases := readPermalinkBases(ctx, h.lookup, h.siteID)
+		if bases.SearchBase != "" {
+			if layout, err := h.languages(ctx); err == nil {
+				redirectToArchive(w, r, cleanSearchURL(h.origin, layout, bases, locale))
+				return true
+			}
+		}
+	}
+	return h.serveSearchWithAction(ctx, w, r, locale, collectionURL(h.origin, locale, kind))
+}
+
+func (h *publicHandler) serveSearchWithAction(ctx context.Context, w http.ResponseWriter, r *http.Request, locale, actionURL string) bool {
 	w.Header().Set("X-Robots-Tag", "noindex")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
@@ -167,7 +180,7 @@ func (h *publicHandler) serveSearch(ctx context.Context, w http.ResponseWriter, 
 		}
 		page.SiteTitle, page.Tagline = profile.SiteTitle, profile.Tagline
 	}
-	page.Action, page.Archive = collectionURL(h.origin, locale, kind), collectionURL(h.origin, locale, "archive")
+	page.Action, page.Archive = actionURL, collectionURL(h.origin, locale, "archive")
 	page.HybridAvailable = h.hybridSearch != nil
 	if policy, ok := h.hybridSearch.(interface {
 		HybridEnabled(context.Context, uuid.UUID, uuid.UUID) (bool, error)
@@ -267,7 +280,14 @@ func (h *publicHandler) serveSearch(ctx context.Context, w http.ResponseWriter, 
 		if fallback := h.searchFallbackLocale; r.Method == http.MethodGet && query.after == nil && len(items) == 0 &&
 			fallback != "" && fallback != locale {
 			page.AlternateLocale = fallback
-			page.AlternateURL = searchResultsURL(collectionURL(h.origin, fallback, kind), query.text, query.limit, "", query.hybrid)
+			altAction := collectionURL(h.origin, fallback, "search")
+			bases := readPermalinkBases(ctx, h.lookup, h.siteID)
+			if bases.SearchBase != "" {
+				if layout, err := h.languages(ctx); err == nil {
+					altAction = cleanSearchURL(h.origin, layout, bases, fallback)
+				}
+			}
+			page.AlternateURL = searchResultsURL(altAction, query.text, query.limit, "", query.hybrid)
 			page.AlternateLabel = alternateSearchLabel(locale, fallback)
 		}
 	}

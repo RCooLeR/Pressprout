@@ -55,7 +55,16 @@ export const saveMailSettings = (expectedVersion: number, sender: string, locale
   api<MailSettings>("/mail/settings", "PUT", {expected_version: expectedVersion, notification_sender: sender, locale});
 
 /** The site's routes document: version 0 without one. */
-export interface MailRoutes {version: number; document?: RoutesDocument; updated_at?: string; updated_by?: string;}
+export interface MailRoutes {
+  version: number; document?: RoutesDocument; updated_at?: string; updated_by?: string;
+  managed_secrets?: boolean; secrets_dir?: string; secret_keys?: string[];
+}
+export interface MailSecretMeta {key: string; path: string; exists: boolean; updated_at?: string;}
+export interface MailProbeRequest {
+  transport: string; address?: string; mode?: string; username?: string; password_file?: string;
+  allow_local_plaintext?: boolean; token_file?: string; region?: string; domain?: string;
+}
+export interface MailProbeResult {ok: boolean; stage: string; detail: string;}
 export interface RoutesConnection {
   transport?: "smtp" | "postmark" | "ses" | "mailgun" | "sendgrid"; address?: string; mode?: "starttls" | "implicit" | "plain"; username?: string; password_file?: string;
   allow_local_plaintext?: boolean; from_address?: string; match_return_path?: boolean; use_fallback?: boolean;
@@ -69,6 +78,12 @@ export const saveMailRoutes = (expectedVersion: number, document: RoutesDocument
   api<MailRoutes | null>("/mail/routes", "PUT", {expected_version: expectedVersion, document});
 export const reloadMailCredentials = (expectedVersion: number) =>
   api<MailRoutes>("/mail/routes/reload", "POST", {expected_version: expectedVersion});
+export const saveMailSecret = (key: string, value: string) =>
+  api<MailSecretMeta>(`/mail/secrets/${encodeURIComponent(key)}`, "PUT", {value});
+export const deleteMailSecret = (key: string) =>
+  api<MailSecretMeta>(`/mail/secrets/${encodeURIComponent(key)}`, "DELETE");
+export const testMailConnection = (request: MailProbeRequest) =>
+  api<MailProbeResult>("/mail/routes/test-connection", "POST", request);
 
 export interface TemplateVariable {name: string; required?: boolean; body_only?: boolean; sample: string;}
 export interface TemplateText {subject: string; body: string;}

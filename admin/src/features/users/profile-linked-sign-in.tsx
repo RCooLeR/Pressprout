@@ -2,6 +2,7 @@ import {useEffect, useId, useState} from "react";
 import type {FormEvent} from "react";
 import {FormTable, FormTableRow, Notice} from "@rcooler/react-admin";
 import {APIError, errorText} from "../../api";
+import {deskHref} from "../../desk/router";
 import {useMessages} from "../../desk-language";
 import {openAuthorizationURL} from "../../passive-sign-in";
 import {accessLost, problemType, readFederation, startFederationLink, unlinkFederation} from "./api";
@@ -91,7 +92,8 @@ export function ProfileLinkedSignIn({outcome, onDirty, onBusy, close}: {
   };
 
   const social = status?.social_providers ?? [];
-  const providers = status ? [...(status.enabled ? [t("organization")] : []), ...social.map(name => providerNames[name] ?? name)] : [];
+  const direct = status?.direct_provider;
+  const providers = status ? [...(status.enabled && !direct ? [t("organization")] : []), ...social.map(name => providerNames[name] ?? name)] : [];
   const problems = <>
     {problem === "check" && <Notice tone="error" inline><p>{t("Check your current password and try again.")}</p></Notice>}
     {problem === "missing" && <Notice tone="warning" inline><p>{t("Your account is not linked any more. Reload the page.")}</p></Notice>}
@@ -108,7 +110,10 @@ export function ProfileLinkedSignIn({outcome, onDirty, onBusy, close}: {
         {() => <div className="ps-users-stack">
           {!status && !readProblem && <p role="status">{t("Checking linked sign-in…")}</p>}
           {readProblem && <p>{t("Could not check linked sign-in.")}</p>}
-          {status && !status.enabled && !status.linked && <p>{t("Organization and social sign-in are not set up on this site.")}</p>}
+          {status && !status.enabled && !status.linked && <>
+            <p>{t("Organization and social sign-in are not set up on this site.")}</p>
+            <p className="ps-muted">Site administrators can configure Google or OpenID Connect sign-in using the guide in <a href={deskHref("security/login")}>Security › Login security</a>.</p>
+          </>}
           {status && (status.enabled || status.linked) && <>
             <p><StatusBadge on={status.linked}>{status.linked ? t("Linked") : t("Not linked")}</StatusBadge>{" "}
               {status.linked ? t("You can sign in with your organization or a social account.") : t("You sign in with your username and password.")}</p>
@@ -117,9 +122,9 @@ export function ProfileLinkedSignIn({outcome, onDirty, onBusy, close}: {
           {status?.enabled && !status.linked && <div className="ps-users-link-zone">
             {!linkingOpen && !problem && !failure ? (
               <div className="ps-users-actions">
-                <button type="button" className="ps-primary btn btn-primary" disabled={saving}
-                  onClick={() => { setSelectedProvider(null); setLinkingOpen(true); }}>{ti("Link your organization account")}</button>
-                {social.map(provider => <button key={provider} type="button" className="rc-button" data-provider={provider} disabled={saving}
+                {!direct && <button type="button" className="ps-primary btn btn-primary" disabled={saving}
+                  onClick={() => { setSelectedProvider(null); setLinkingOpen(true); }}>{ti("Link your organization account")}</button>}
+                {social.map(provider => <button key={provider} type="button" className={direct === provider ? "ps-primary btn btn-primary" : "rc-button"} data-provider={provider} disabled={saving}
                   onClick={() => { setSelectedProvider(provider); setLinkingOpen(true); }}>{ti("Link a {provider} account", {provider: providerNames[provider] ?? provider})}</button>)}
               </div>
             ) : (

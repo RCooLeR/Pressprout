@@ -338,4 +338,85 @@
     background: var(--ps-rail);
     h3 { margin: 0 0 .5rem; font-size: 1rem; }
   }
+
+  .ps-mail-wizard {
+    margin: .75rem 0;
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--ps-border);
+    border-radius: 8px;
+    background: var(--ps-rail);
+    display: flex;
+    flex-direction: column;
+    gap: .85rem;
+    h3 { margin: 0 0 .2rem; font-size: 1.05rem; }
+  }
+  .ps-mail-wizard-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem;
+  }
+  .ps-mail-provider-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr));
+    gap: .65rem;
+  }
+  .ps-mail-provider-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .2rem;
+    padding: .75rem .9rem;
+    border: 1px solid var(--ps-border);
+    border-radius: 8px;
+    background: var(--ps-paper);
+    color: var(--ps-ink);
+    text-align: start;
+    cursor: pointer;
+    transition: border-color .12s ease, box-shadow .12s ease;
+    &:hover, &:focus-visible {
+      border-color: var(--ps-green-strong);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--ps-green-strong) 18%, transparent);
+    }
+    strong { font-size: .9rem; font-weight: 650; }
+    span { font-size: .78rem; color: var(--ps-muted); }
+  }
+  .ps-mail-secret-box {
+    display: flex;
+    flex-direction: column;
+    gap: .45rem;
+    min-width: 0;
+  }
+  .ps-mail-secret-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    input { flex: 1 1 16rem; min-inline-size: 0; }
+  }
+  .ps-mail-secret-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    font-size: .8125rem;
+    code { font-size: .78rem; overflow-wrap: anywhere; }
+  }
+  .ps-mail-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ps-green-strong);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .ps-mail-probe {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .5rem;
+    margin: .5rem 0;
+  }
 }
