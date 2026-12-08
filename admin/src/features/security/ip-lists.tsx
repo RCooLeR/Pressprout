@@ -39,13 +39,14 @@ export function SecurityIPLists({session, onDirty, onBusy}: {session: Session; o
   const te = useMessages(eventsMessages);
   const durationLabels = {"": te("Permanent"), "1h": te("1 hour"), "24h": te("24 hours"), "7d": te("7 days")} as const;
   const [pending, setPending] = useState(false);
+  const [gateDirty, setGateDirty] = useState(false);
   const [problem, setProblem] = useState<{code: string; message: string}>();
   const [ownNetwork, setOwnNetwork] = useState(false);
   const [saved, setSaved] = useState<string>();
   const number = (value: number) => new Intl.NumberFormat(locale).format(value);
-  const dirty = network.trim() !== "" || note.trim() !== "";
+  const dirty = network.trim() !== "" || note.trim() !== "" || gateDirty;
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
-  useEffect(() => onBusy(pending), [pending, onBusy]);
+  useEffect(() => onBusy(pending || gate.pending), [pending, gate.pending, onBusy]);
 
   const add = async (confirmOwnNetwork = false) => {
     setPending(true);
@@ -102,6 +103,9 @@ export function SecurityIPLists({session, onDirty, onBusy}: {session: Session; o
       {saved && <Notice tone="success" dismissLabel={labels.dismiss} onDismiss={() => setSaved(undefined)}>{t("{network} was added.", {network: saved})}</Notice>}
       {problem && <Notice tone="error">{addProblems[problem.code] ? t(addProblems[problem.code]) : <>{t("The change was not saved.")} <span lang="en">{problem.message}</span></>}</Notice>}
       {lists.data && !lists.data.enforced && <Notice tone="warning">{t("This server does not apply the lists.")}</Notice>}
+      {lists.data?.forwarding_headers_ignored && <Notice tone="warning">
+        <span lang="en">Reverse proxy detected ({lists.data.transport_peer ?? lists.data.client_address}), but forwarding headers are ignored. Start the server with <code>--trusted-proxy private</code> (or <code>PRESSPROUT_TRUSTED_PROXIES</code>) so real client IP addresses are detected.</span>
+      </Notice>}
     </>}>
     {lists.error !== undefined && <LoadProblem message={t("Could not load the IP lists.")} error={lists.error} retry={lists.reload}/>}
     <div className="ps-security-columns">
@@ -112,7 +116,7 @@ export function SecurityIPLists({session, onDirty, onBusy}: {session: Session; o
         <h2 className="ps-security-heading">{t("Allowed networks")}</h2>
         <ListTable<IPRule> label={t("Allowed networks")} rows={rules.filter(rule => rule.action === "allow")} rowKey={rule => rule.id}
           labels={labels.listTable} loading={lists.loading && !lists.data} empty={t("No network is allowed.")} columns={columns(false)}/>
-        {session.aegrail_gate && <GateLists gate={gate}/>}
+        {session.aegrail_gate && <GateLists gate={gate} onDirty={setGateDirty}/>}
       </div>
       <aside className="ps-security-aside">
         <PostBox title={t("Add a network")}>
@@ -164,7 +168,7 @@ export function SecurityIPLists({session, onDirty, onBusy}: {session: Session; o
 }
 
 // Aegrail Gate's own allow and block lists, part of its versioned policy.
-function GateLists({gate}: {gate: Gate}) {
+function GateLists({gate, onDirty}: {gate: Gate; onDirty: (dirty: boolean) => void}) {
   const t = useMessages(securityMessages);
   const protection = gate.data?.active.policy.protection;
   const version = gate.data?.active.version;
@@ -175,6 +179,9 @@ function GateLists({gate}: {gate: Gate}) {
     setAllow(protection.allow_ips.join("\n"));
     setBlock(protection.block_ips.join("\n"));
   }, [version, protection]);
+  const dirty = Boolean(protection && (allow !== protection.allow_ips.join("\n") || block !== protection.block_ips.join("\n")));
+  useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
+  useEffect(() => () => onDirty(false), [onDirty]);
   return <PostBox title={t("Aegrail Gate lists")}>
     <p className="ps-security-note">{t("Gate checks its own lists before Pressprout. An allowed address still passes the firewall rules; up to 128 entries per list.")}</p>
     {gate.error !== undefined && <LoadProblem message={t("Could not read the firewall state.")} error={gate.error} retry={gate.reload}/>}

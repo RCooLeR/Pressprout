@@ -133,7 +133,7 @@ func buildRoutes(data []byte, src routeSource, recoveryKey *RecoveryKey) (*Route
 		return nil, errors.New("default mail connection does not name a configured connection")
 	}
 	var fallbackKey string
-	if settings.Fallback != nil {
+	if settings.Fallback != nil && *settings.Fallback != "" {
 		fallbackKey = *settings.Fallback
 		if fallbackKey == settings.Default || !routeReference(connections, fallbackKey) {
 			return nil, errors.New("mail fallback must name a configured connection distinct from the default")

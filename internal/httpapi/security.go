@@ -188,6 +188,11 @@ func (a *API) ipRules(w http.ResponseWriter, r *http.Request, p access.Principal
 	if client := httpserver.ClientIP(r); client.IsValid() {
 		body["client_address"] = client.String()
 	}
+	if peer := httpserver.TransportPeer(r); peer.IsValid() {
+		body["transport_peer"] = peer.String()
+	}
+	body["trusted_proxies_configured"] = len(a.trustedProxies) > 0
+	body["forwarding_headers_ignored"] = a.trustedProxies.ForwardingHeadersIgnored(r)
 	writeJSON(w, http.StatusOK, body)
 }
 

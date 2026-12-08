@@ -92,6 +92,56 @@ export function absoluteReference(path: string): boolean {
 const hostAndPort = /^(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9.-]+):([1-9][0-9]{0,4})$/;
 const mailbox = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+$/;
 
+/** Validates one connection in isolation (used inline in ConnectionForm before keeping it). */
+export function connectionProblems(c: ConnectionDraft, takenKeys: readonly string[], fallback: string): RoutesProblem[] {
+  const problems: RoutesProblem[] = [];
+  const key = c.key.trim();
+  if (!connectionKey.test(key)) problems.push({code: "key", key});
+  else if (takenKeys.includes(key)) problems.push({code: "duplicate-key", key});
+  if (c.transport === "sendgrid") {
+    if (!["us", "eu"].includes(c.region.trim()) || !c.tokenFile.trim()) problems.push({code: "sendgrid", key});
+    else if (!absoluteReference(c.tokenFile.trim())) problems.push({code: "absolute", key});
+  } else if (c.transport === "mailgun") {
+    if (!["us", "eu", "au"].includes(c.region.trim()) ||
+        !/^(?=.{1,253}$)[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?)*$/.test(c.domain.trim()) ||
+        !c.tokenFile.trim()) problems.push({code: "mailgun", key});
+    else if (!absoluteReference(c.tokenFile.trim())) problems.push({code: "absolute", key});
+  } else if (c.transport === "ses") {
+    if (c.region.trim().length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(c.region.trim())) problems.push({code: "region", key});
+    if (c.configurationSet.trim() && !/^[a-zA-Z0-9_-]{1,64}$/.test(c.configurationSet.trim())) problems.push({code: "configuration-set", key});
+  } else if (c.transport === "postmark") {
+    if (c.eventServerID.trim() && (!/^[1-9][0-9]*$/.test(c.eventServerID.trim()) || !Number.isSafeInteger(Number(c.eventServerID.trim())))) problems.push({code: "event-server", key});
+    if (!c.tokenFile.trim()) problems.push({code: "token", key});
+    else if (!absoluteReference(c.tokenFile.trim())) problems.push({code: "absolute", key});
+  } else {
+    if (!hostAndPort.test(c.address.trim())) problems.push({code: "address", key});
+    if (Boolean(c.username.trim()) !== Boolean(c.passwordFile.trim())) problems.push({code: "credentials", key});
+    else if (c.passwordFile.trim() && !absoluteReference(c.passwordFile.trim())) problems.push({code: "absolute", key});
+    if (c.mode === "plain" && (!c.allowLocalPlaintext || c.username.trim())) problems.push({code: "plain", key});
+  }
+  if (c.useFallback && (!fallback || fallback === key)) problems.push({code: "use-fallback", key});
+  return problems;
+}
+
+/** Updates fallback and clears orphaned useFallback flags on connections that can no longer use it. */
+export function withFallback(draft: RoutesDraft, fallback: string): RoutesDraft {
+  return {
+    ...draft,
+    fallback,
+    connections: draft.connections.map(c =>
+      c.useFallback && (!fallback || c.key === fallback) ? {...c, useFallback: false} : c),
+  };
+}
+
+/** Removes a connection and cleans up defaultKey, fallback, and orphaned useFallback flags. */
+export function withoutConnection(draft: RoutesDraft, index: number): RoutesDraft {
+  const key = draft.connections[index]?.key;
+  const remaining = draft.connections.filter((_, i) => i !== index);
+  const nextDefault = draft.defaultKey === key ? (remaining.length === 1 ? remaining[0].key : "") : draft.defaultKey;
+  const nextFallback = draft.fallback === key || draft.fallback === nextDefault ? "" : draft.fallback;
+  return withFallback({...draft, connections: remaining, defaultKey: nextDefault}, nextFallback);
+}
+
 /** What the server would refuse, found before saving; the server checks everything again. */
 export function draftProblems(draft: RoutesDraft): RoutesProblem[] {
   const problems: RoutesProblem[] = [];
@@ -99,31 +149,8 @@ export function draftProblems(draft: RoutesDraft): RoutesProblem[] {
   const keys = new Set<string>();
   for (const c of draft.connections) {
     const key = c.key.trim();
-    if (!connectionKey.test(key)) problems.push({code: "key", key});
-    else if (keys.has(key)) problems.push({code: "duplicate-key", key});
+    problems.push(...connectionProblems(c, [...keys], draft.fallback));
     keys.add(key);
-    if (c.transport === "sendgrid") {
-      if (!["us", "eu"].includes(c.region.trim()) || !c.tokenFile.trim()) problems.push({code: "sendgrid", key});
-      else if (!absoluteReference(c.tokenFile.trim())) problems.push({code: "absolute", key});
-    } else if (c.transport === "mailgun") {
-      if (!["us", "eu", "au"].includes(c.region.trim()) ||
-          !/^(?=.{1,253}$)[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?)*$/.test(c.domain.trim()) ||
-          !c.tokenFile.trim()) problems.push({code: "mailgun", key});
-      else if (!absoluteReference(c.tokenFile.trim())) problems.push({code: "absolute", key});
-    } else if (c.transport === "ses") {
-      if (c.region.trim().length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(c.region.trim())) problems.push({code: "region", key});
-      if (c.configurationSet.trim() && !/^[a-zA-Z0-9_-]{1,64}$/.test(c.configurationSet.trim())) problems.push({code: "configuration-set", key});
-    } else if (c.transport === "postmark") {
-      if (c.eventServerID.trim() && (!/^[1-9][0-9]*$/.test(c.eventServerID.trim()) || !Number.isSafeInteger(Number(c.eventServerID.trim())))) problems.push({code: "event-server", key});
-      if (!c.tokenFile.trim()) problems.push({code: "token", key});
-      else if (!absoluteReference(c.tokenFile.trim())) problems.push({code: "absolute", key});
-    } else {
-      if (!hostAndPort.test(c.address.trim())) problems.push({code: "address", key});
-      if (Boolean(c.username.trim()) !== Boolean(c.passwordFile.trim())) problems.push({code: "credentials", key});
-      else if (c.passwordFile.trim() && !absoluteReference(c.passwordFile.trim())) problems.push({code: "absolute", key});
-      if (c.mode === "plain" && (!c.allowLocalPlaintext || c.username.trim())) problems.push({code: "plain", key});
-    }
-    if (c.useFallback && (!draft.fallback || draft.fallback === key)) problems.push({code: "use-fallback", key});
   }
   if (!keys.has(draft.defaultKey)) problems.push({code: "default"});
   if (draft.fallback && (draft.fallback === draft.defaultKey || !keys.has(draft.fallback))) problems.push({code: "fallback"});

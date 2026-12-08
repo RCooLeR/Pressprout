@@ -69,7 +69,10 @@ export function Profile({session, linkOutcome, onDirty, onBusy, close}: {
     <ProfilePassword onDirty={dirtyFor.password} onBusy={busyFor.password} close={close}/>
     <ProfileAuthenticator mayLeave={mayLeave} onDirty={dirtyFor.authenticator} onBusy={busyFor.authenticator} close={close}/>
     <ProfileSessions onBusy={busyFor.sessions} onNotice={setNotice} close={close}/>
-    <a href={deskHref("integration-keys")}>{keys("Integration keys")}</a>
+    <section className="ps-users-section" aria-labelledby="ps-profile-keys">
+      <h2 id="ps-profile-keys">{keys("Integration keys")}</h2>
+      <p><a className="rc-button" href={deskHref("integration-keys")}>{keys("Integration keys")}</a></p>
+    </section>
     <ProfileLinkedSignIn outcome={linkOutcome} onDirty={dirtyFor.linked} onBusy={busyFor.linked} close={close}/>
     <ProfileRecoveryEmail onDirty={dirtyFor.recovery} onBusy={busyFor.recovery} close={close}/>
     <ProfileNotifications onDirty={dirtyFor.notifications} onBusy={busyFor.notifications} close={close}/>
