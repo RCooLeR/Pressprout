@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useState} from "react";
-import {FormActions, FormTable, FormTableRow, ListTable, NavTabs, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
+import {FormActions, ListTable, NavTabs, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {ConsentPreview, ConsentSettingsEditor, validSettings, type ConsentSettingsValue} from "@rcooler/consent-react";
 import type {Policy, RegionSelection, PrivacyRestrictions, PrivacySignals} from "@rcooler/consent";
 import {api, APIError, errorText} from "../../api";
@@ -7,6 +7,8 @@ import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import {consentMessages} from "./consent-messages";
+import {ConsentServiceCatalog} from "./consent-service-wizard";
+import {consentWizardMessages} from "./consent-wizard-messages";
 
 type Settings = Omit<ConsentSettingsValue, "enabled"> & {version: number; policy: Policy; default_article_slot: "present" | "missing" | "unknown"};
 type MeasurementSetting = {enabled: boolean; measurement_id: string; version: number; default_article_slot: "present" | "missing" | "unknown"};
@@ -26,6 +28,7 @@ const editable = (setting: Settings): ConsentSettingsValue => ({
 export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void;
   refreshSession: () => Promise<void>}) {
   const t = useMessages(consentMessages);
+  const tw = useMessages(consentWizardMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
   const [tab, setTab] = useState<TabID>("setup");
@@ -105,7 +108,7 @@ export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (di
     try {
       const next = await api<MeasurementSetting>("/measurement/settings", "PUT", {enabled: gaEnabled, measurement_id: gaID.trim()}, gaSaved.version);
       setGASaved(next); setGAEnabled(next.enabled); setGAID(next.measurement_id);
-      setGANotice({tone: "success", text: "Google Analytics settings saved."});
+      setGANotice({tone: "success", text: tw("Google Analytics settings saved.")});
       setAttempt(v => v + 1);
     } catch (problem) {
       setGANotice({tone: "error", text: errorText(problem)});
@@ -116,7 +119,10 @@ export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (di
   const formatDate = (value: string) => new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"}).format(new Date(value));
 
   return <main id="main" className="ps-main ps-consent" lang={locale}>
-    <ScreenHeader title={t("Consent")} actions={<a className="rc-button" href={deskHref("menus")}>Footer menus</a>}>
+    <ScreenHeader title={t("Consent")} actions={<>
+      {saved && draft && <button type="button" className="ps-primary btn btn-primary" disabled={!dirty || !valid || pending || conflict} onClick={() => void save()}>{t("Save changes")}</button>}
+      <a className="rc-button" href={deskHref("menus")}>Footer menus</a>
+    </>}>
       {success && <Notice tone="success" dismissLabel={labels.dismiss} onDismiss={() => setSuccess(false)}>{t("Settings saved.")}</Notice>}
       {conflict && <Notice tone="warning"><p>{t("These settings changed elsewhere. Your edits are still here.")}</p>
         <button type="button" className="rc-button" disabled={pending} onClick={() => { setAttempt(value => value + 1); setSuccess(false); }}>{t("Reload settings")}</button></Notice>}
@@ -159,36 +165,34 @@ export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (di
             : saved.default_article_slot === "missing" ? "The sample article has no consent slot. Add .Consent to your theme."
             : "Could not check the default article template.")}</Notice>
 
-          {gaSaved && <PostBox title="Google Analytics (GA4)">
-            <p className="ps-muted">Enable first-party gated Google Analytics 4. Visitors choose whether to allow analytics; advertising stays denied unless explicitly enabled.</p>
-            {gaNotice && <Notice tone={gaNotice.tone} inline dismissLabel={labels.dismiss} onDismiss={() => setGANotice(undefined)}>{gaNotice.text}</Notice>}
-            <form onSubmit={event => { event.preventDefault(); void saveGA(); }}>
-              <FormTable>
-                <FormTableRow label="Google Analytics 4">
-                  {control => <label className="ps-an-switch">
-                    <input {...control} type="checkbox" className="form-check-input" checked={gaEnabled} disabled={gaPending} onChange={e => setGAEnabled(e.target.checked)}/>
-                    <span>Enable Google Analytics on eligible public pages</span>
-                  </label>}
-                </FormTableRow>
-                <FormTableRow label="Measurement ID" description="Format: G-XXXXXXXXXX. Leave empty when disabled.">
-                  {control => <input {...control} className="form-control" lang="en" autoComplete="off" spellCheck={false} maxLength={34} placeholder="G-XXXXXXXXXX"
-                    value={gaID} disabled={gaPending} onChange={e => setGAID(e.target.value)}/>}
-                </FormTableRow>
-              </FormTable>
-              <FormActions>
-                <button type="submit" className="rc-button" disabled={!gaDirty || !gaValid || gaPending}>Save Google Analytics</button>
-                <a className="rc-button" href={deskHref("analytics/measurement")}>Open full GA4 screen</a>
-              </FormActions>
-            </form>
-          </PostBox>}
+          <PostBox title={tw("Services")}>
+            <ConsentServiceCatalog
+              draft={draft}
+              onChange={value => { setDraft(value); setSuccess(false); }}
+              disabled={pending}
+              gaEnabled={gaSaved ? gaEnabled : undefined}
+              gaID={gaSaved ? gaID : undefined}
+              gaDirty={gaDirty}
+              gaValid={gaValid}
+              gaPending={gaPending}
+              gaNotice={gaNotice}
+              onGAChange={gaSaved ? (enabled, id) => { setGAEnabled(enabled); setGAID(id); } : undefined}
+              onGASave={gaSaved ? () => void saveGA() : undefined}
+              onDismissGANotice={() => setGANotice(undefined)}
+              dismissLabel={labels.dismiss}
+            />
+          </PostBox>
 
-          <PostBox title="Consent policy, services & notices">
-            <form onSubmit={event => { event.preventDefault(); if (dirty) void save(); }}>
-              <ConsentSettingsEditor value={draft} onChange={value => { setDraft(value); setSuccess(false); }} locale={locale} disabled={pending} managedServices={managed}/>
-              <FormActions>
-                <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || !valid || pending || conflict}>{t("Save changes")}</button>
-              </FormActions>
-            </form>
+          <PostBox title={tw("Banner texts, regions & advanced policy")}>
+            <details className="ps-consent-advanced">
+              <summary>{tw("Edit banner copy per language, privacy policy link, regional rules, or custom services.")}</summary>
+              <form onSubmit={event => { event.preventDefault(); if (dirty) void save(); }}>
+                <ConsentSettingsEditor value={draft} onChange={value => { setDraft(value); setSuccess(false); }} locale={locale} disabled={pending} managedServices={managed}/>
+                <FormActions>
+                  <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || !valid || pending || conflict}>{t("Save changes")}</button>
+                </FormActions>
+              </form>
+            </details>
           </PostBox>
         </div>
 
