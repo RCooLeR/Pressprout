@@ -6,6 +6,8 @@ github.com/Microsoft/go-winio v0.6.2 h1:F2VQgta7ecxGYO8k3ZZz3RS8fVIXVxONVUPlNERo
 github.com/Microsoft/go-winio v0.6.2/go.mod h1:yd8OoFMLzJbo9gZq8j5qaps8bJ9aShtEA8Ipt1oGCvU=
 github.com/RCooLeR/AegrailGate v0.0.0-20261206211258-98027cfd0978 h1:PdINizI/Tf0gVy1OjavumweV+h3oLibBsesTZ7ttiXw=
 github.com/RCooLeR/AegrailGate v0.0.0-20261206211258-98027cfd0978/go.mod h1:3e8w+H309e12If1e5xsZ8jL/l+HguWy1kQQ9v9d3Kwo=
+github.com/RCooLeR/AegrailGate v0.0.0-20261208130515-696d13c27c8c h1:QrCDCMs8T3ahPtD3uqdq3eXXw5QTLMDwCWvyOf1lTEs=
+github.com/RCooLeR/AegrailGate v0.0.0-20261208130515-696d13c27c8c/go.mod h1:3e8w+H309e12If1e5xsZ8jL/l+HguWy1kQQ9v9d3Kwo=
 github.com/RCooLeR/consent v0.0.0-20261205083203-c9aeda6421d2 h1:8bJXqqEO1Jnj1WavqgMxKhhd8enlCUxrRO3hU1V53Z0=
 github.com/RCooLeR/consent v0.0.0-20261205083203-c9aeda6421d2/go.mod h1:TPGQN2RkV+CXaWD2wVH9bwsrCgLX325mmsNgax1Eu0I=
 github.com/RCooLeR/kit v0.0.0-20261205193016-e2b5f16c42d5 h1:C05mQ8AN2ZFGNaHajQpeJR8EzmemcUORyjS4Cu6BDY4=
