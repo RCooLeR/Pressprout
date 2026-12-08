@@ -10841,6 +10841,54 @@
         ]
       }
     },
+    "/settings/operations": {
+      "get": {
+        "operationId": "getOperationalSettings",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["read"],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Read site operational settings (proxy, fallbacks, diagnostics, backup downloads)",
+        "responses": {
+          "200": {"description": "Current operational settings and env defaults"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "saveOperationalSettings",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["state_write"],
+          "preconditions": ["admin_origin", "body_version"],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Save site operational settings and apply them live",
+        "responses": {
+          "200": {"description": "Saved operational settings"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
     "/settings/permalinks": {
       "get": {
         "operationId": "getPermalinkBases",

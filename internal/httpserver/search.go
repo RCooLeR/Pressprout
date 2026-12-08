@@ -279,7 +279,7 @@ func (h *publicHandler) serveSearchWithAction(ctx context.Context, w http.Respon
 		if query.after == nil {
 			h.countSearch(r, locale, query.text, len(items) == 0)
 		}
-		if fallback := h.searchFallbackLocale; r.Method == http.MethodGet && query.after == nil && len(items) == 0 &&
+		if fallback := h.activeSearchFallback(); r.Method == http.MethodGet && query.after == nil && len(items) == 0 &&
 			fallback != "" && fallback != locale {
 			page.AlternateLocale = fallback
 			altAction := collectionURL(h.origin, fallback, "search")

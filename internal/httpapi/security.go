@@ -192,8 +192,13 @@ func (a *API) ipRules(w http.ResponseWriter, r *http.Request, p access.Principal
 	if peer := httpserver.TransportPeer(r); peer.IsValid() {
 		body["transport_peer"] = peer.String()
 	}
-	body["trusted_proxies_configured"] = len(a.trustedProxies) > 0
-	body["forwarding_headers_ignored"] = a.trustedProxies.ForwardingHeadersIgnored(r)
+	if a.proxyConfig != nil {
+		body["trusted_proxies_configured"] = a.proxyConfig.Configured()
+		body["forwarding_headers_ignored"] = a.proxyConfig.ForwardingHeadersIgnored(r)
+	} else {
+		body["trusted_proxies_configured"] = len(a.trustedProxies) > 0
+		body["forwarding_headers_ignored"] = a.trustedProxies.ForwardingHeadersIgnored(r)
+	}
 	writeJSON(w, http.StatusOK, body)
 }
 

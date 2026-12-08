@@ -98,8 +98,11 @@ type API struct {
 	mailSecretsDir       string
 	federation           FederatedProvider
 	securityEvents       SecurityEventSink
-	trustedProxies       httpserver.TrustedProxies
-	geoIP                   *geoip.Database
+	trustedProxies               httpserver.TrustedProxies
+	proxyConfig                  *httpserver.DynamicProxyConfig
+	operationalEnvDefaults       storage.OperationalSettings
+	onOperationalSettingsChanged func(storage.OperationalSettings)
+	geoIP                        *geoip.Database
 	geoIPUpdater            *geoip.Updater
 	geoIPLicenseKeyFile     string
 	geoIPLicenseKeyWritable bool
@@ -142,6 +145,12 @@ type Config struct {
 	IPAccess *ipaccess.Guard
 	// TrustedProxies reports the server's configured proxy prefixes for security diagnostics.
 	TrustedProxies httpserver.TrustedProxies
+	// ProxyConfig, when non-nil, supplies live trusted proxy settings for diagnostics.
+	ProxyConfig *httpserver.DynamicProxyConfig
+	// OperationalEnvDefaults supplies initial env/CLI values shown before the first desk save.
+	OperationalEnvDefaults storage.OperationalSettings
+	// OnOperationalSettingsChanged applies saved operational settings live without restart.
+	OnOperationalSettingsChanged func(storage.OperationalSettings)
 	// GeoIP resolves local MaxMind City geolocation for security events and Gate traffic.
 	GeoIP *geoip.Database
 	// GeoIPUpdater refreshes the local MaxMind City database on schedule when configured.
@@ -197,12 +206,14 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	if err != nil {
 		return nil, err
 	}
-	api.securityAdmin, api.ipAccess, api.trustedProxies, api.geoIP = c.SecurityAdmin, c.IPAccess, c.TrustedProxies, c.GeoIP
+	api.securityAdmin, api.ipAccess, api.trustedProxies, api.proxyConfig, api.geoIP = c.SecurityAdmin, c.IPAccess, c.TrustedProxies, c.ProxyConfig, c.GeoIP
+	api.operationalEnvDefaults, api.onOperationalSettingsChanged = c.OperationalEnvDefaults, c.OnOperationalSettingsChanged
 	api.geoIPUpdater, api.geoIPLicenseKeyFile, api.geoIPLicenseKeyWritable = c.GeoIPUpdater, c.GeoIPLicenseKeyFile, c.GeoIPLicenseKeyWritable
 	api.search = c.Search
 	api.observeSecurityEvents(c.SecurityEvents)
 	api.registerSecurity()
 	api.registerGeoIP()
+	api.registerOperationalSettings()
 	api.registerPermalinkSettings()
 	api.importJobs = c.ImportJobs
 	if len(c.DownloadGrantKey) > 0 {

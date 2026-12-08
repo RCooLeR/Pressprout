@@ -9,9 +9,9 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -129,9 +129,8 @@ func serveCommand(output io.Writer) *cli.Command {
 			if err != nil {
 				return err
 			}
-			resolveClientIP := func(r *http.Request) netip.Addr {
-				return proxies.ResolveClientIPWithHeader(r, clientIPHeader)
-			}
+			proxyConfig := httpserver.NewDynamicProxyConfig(proxies, clientIPHeader)
+			resolveClientIP := proxyConfig.Resolve
 			geoDBPath := c.String("geoip-city-db")
 			privateFilesDir := c.String("private-files-dir")
 			maxMindKeyFile := c.String("maxmind-license-key-file")
@@ -317,9 +316,36 @@ func serveCommand(output io.Writer) *cli.Command {
 					go geoUpdater.Run(ctx)
 				}
 			}
+			envOpDefaults := storage.OperationalSettings{
+				TrustedProxies:        strings.Join(c.StringSlice("trusted-proxy"), "\n"),
+				ClientIPHeader:        strings.ToLower(strings.TrimSpace(c.String("client-ip-header"))),
+				NewsPublicationName:   c.String("news-publication-name"),
+				SearchFallbackLocale:  c.String("search-fallback-locale"),
+				ContentFallbackLocale: c.String("content-fallback-locale"),
+				TraceEvery:            int(c.Uint64("trace-every")),
+				TraceRetentionMinutes: max(1, int(retention/time.Minute)),
+				BackupAllowDownload:   c.Bool("backup-allow-download"),
+			}
+			activeOp := envOpDefaults
+			if savedOp, opErr := store.ReadOperationalSettings(ctx, siteID); opErr != nil {
+				slog.WarnContext(ctx, "could not read operational settings; using server defaults", "error", opErr)
+			} else if savedOp.Version > 0 {
+				activeOp = savedOp
+				var savedProxyLines []string
+				for line := range strings.FieldsFuncSeq(savedOp.TrustedProxies, func(r rune) bool { return r == '\n' || r == '\r' || r == ',' }) {
+					if v := strings.TrimSpace(line); v != "" {
+						savedProxyLines = append(savedProxyLines, v)
+					}
+				}
+				if p, err := httpserver.ParseTrustedProxies(savedProxyLines); err == nil {
+					if h, err := httpserver.ParseClientIPHeader(savedOp.ClientIPHeader); err == nil {
+						proxyConfig.Update(p, h)
+					}
+				}
+			}
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return resolveClientIP(r).String() },
-				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, geoIP: geoDB, geoIPUpdater: geoUpdater, geoIPLicenseKeyFile: maxMindKeyFile, geoIPLicenseKeyWritable: geoKeyWritable, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
-				searchFallbackLocale:    c.String("search-fallback-locale"),
+				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, proxyConfig: proxyConfig, operationalEnvDefaults: envOpDefaults, geoIP: geoDB, geoIPUpdater: geoUpdater, geoIPLicenseKeyFile: maxMindKeyFile, geoIPLicenseKeyWritable: geoKeyWritable, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
+				searchFallbackLocale:    activeOp.SearchFallbackLocale,
 				publicContentAPIOrigins: c.StringSlice("public-content-api-origin"),
 				publicFormOrigins:       c.StringSlice("public-form-origin"),
 				publicDiscussionOrigins: c.StringSlice("public-discussion-origin"),
@@ -330,10 +356,10 @@ func serveCommand(output io.Writer) *cli.Command {
 					"ai-image-model-file": images != nil, "search-vector-dsn-file": search != nil, "oidc-config-file": c.String("oidc-config-file") != "",
 					"aegrail-gate-state": securityGate != nil,
 				},
-				contentFallbackLocale: c.String("content-fallback-locale"),
-				newsPublicationName:   c.String("news-publication-name"),
+				contentFallbackLocale: activeOp.ContentFallbackLocale,
+				newsPublicationName:   activeOp.NewsPublicationName,
 				preview:               featureOrigin("preview-origin"), themeDir: c.String("theme-dir"), themeSource: c.String("theme-source"), watchTheme: c.Bool("watch-theme"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
-				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: c.Uint64("trace-every"), traceCapacity: capacity, traceRetention: retention, notFoundRecorder: recorder, analytics: statistics, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), backupAllowDownload: c.Bool("backup-allow-download"), dbEngine: dbEngine, dbDSN: dbDSN, importDir: c.String("import-dir"),
+				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: uint64(max(0, activeOp.TraceEvery)), traceCapacity: capacity, traceRetention: time.Duration(max(1, activeOp.TraceRetentionMinutes)) * time.Minute, notFoundRecorder: recorder, analytics: statistics, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), backupAllowDownload: activeOp.BackupAllowDownload, dbEngine: dbEngine, dbDSN: dbDSN, importDir: c.String("import-dir"),
 				aiModel:             c.String("ai-text-model"),
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),
@@ -342,7 +368,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			if err != nil {
 				return err
 			}
-			public = proxies.HandlerWithHeader(clientIPHeader, public)
+			public = proxyConfig.Handler(public)
 			var config net.ListenConfig
 			pub, err := config.Listen(ctx, "tcp", c.String("listen"))
 			if err != nil {

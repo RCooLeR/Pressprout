@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/netip"
 	"strings"
+	"sync/atomic"
 )
 
 type clientIPKey struct{}
@@ -222,4 +223,84 @@ func (proxies TrustedProxies) ForwardingHeadersIgnored(r *http.Request) bool {
 		return false
 	}
 	return r.Header.Get("X-Forwarded-For") != "" || r.Header.Get("X-Real-IP") != "" || r.Header.Get("CF-Connecting-IP") != ""
+}
+
+type proxySnapshot struct {
+	proxies TrustedProxies
+	header  string
+}
+
+// DynamicProxyConfig holds hot-reconfigurable trusted proxy networks and an
+// optional single-IP header so Settings › Operations can update them live.
+type DynamicProxyConfig struct {
+	current atomic.Pointer[proxySnapshot]
+}
+
+// NewDynamicProxyConfig constructs a thread-safe proxy resolver with initial values.
+func NewDynamicProxyConfig(proxies TrustedProxies, header string) *DynamicProxyConfig {
+	d := &DynamicProxyConfig{}
+	d.Update(proxies, header)
+	return d
+}
+
+// Update atomically swaps the trusted proxy prefixes and single-IP header.
+func (d *DynamicProxyConfig) Update(proxies TrustedProxies, header string) {
+	if d == nil {
+		return
+	}
+	copied := make(TrustedProxies, len(proxies))
+	copy(copied, proxies)
+	d.current.Store(&proxySnapshot{proxies: copied, header: header})
+}
+
+// Current returns the active trusted proxy list and single-IP header.
+func (d *DynamicProxyConfig) Current() (TrustedProxies, string) {
+	if d == nil {
+		return nil, ""
+	}
+	if snap := d.current.Load(); snap != nil {
+		return snap.proxies, snap.header
+	}
+	return nil, ""
+}
+
+// Resolve resolves the verified client IP for r using the live proxy settings.
+func (d *DynamicProxyConfig) Resolve(r *http.Request) netip.Addr {
+	proxies, header := d.Current()
+	return proxies.ResolveClientIPWithHeader(r, header)
+}
+
+// Handler wraps next to attach the live-resolved client IP on every request.
+func (d *DynamicProxyConfig) Handler(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		proxies, header := d.Current()
+		if len(proxies) == 0 {
+			next.ServeHTTP(w, r)
+			return
+		}
+		peer := TransportPeer(r)
+		if !proxies.contains(peer) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		resolved := proxies.resolve(peer, r, header)
+		if !resolved.IsValid() || resolved == peer {
+			next.ServeHTTP(w, r)
+			return
+		}
+		ctx := context.WithValue(r.Context(), clientIPKey{}, resolved)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+// ForwardingHeadersIgnored reports whether r has ignored forwarding headers under live settings.
+func (d *DynamicProxyConfig) ForwardingHeadersIgnored(r *http.Request) bool {
+	proxies, _ := d.Current()
+	return proxies.ForwardingHeadersIgnored(r)
+}
+
+// Configured reports whether at least one trusted proxy prefix is active.
+func (d *DynamicProxyConfig) Configured() bool {
+	proxies, _ := d.Current()
+	return len(proxies) > 0
 }
