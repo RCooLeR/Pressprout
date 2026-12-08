@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"path/filepath"
 	"time"
 
 	"github.com/google/uuid"
@@ -35,9 +36,11 @@ func serveCommand(output io.Writer) *cli.Command {
 		Name: "serve", Usage: "Serve published pages and a separate operations endpoint",
 		Flags: append([]cli.Flag{
 			installedSiteFlag(), publicationHostFlag(),
+			autoMigrateFlag(),
 			&cli.StringFlag{Name: "aegrail-gate-state", Usage: "Aegrail Gate's private state file; without it the firewall lets every request through", Sources: cli.EnvVars("PRESSPROUT_AEGRAIL_GATE_STATE")},
 			&cli.StringFlag{Name: "aegrail-gate-history-dir", Usage: "Private directory for Aegrail Gate request history and sanitized paths (defaults to sibling history/ dir)", Sources: cli.EnvVars("PRESSPROUT_AEGRAIL_GATE_HISTORY_DIR")},
-			&cli.StringFlag{Name: "geoip-city-db", Usage: "Local MaxMind GeoLite2-City / GeoIP2-City / DB-IP City MMDB file for offline geolocation", Sources: cli.EnvVars("PRESSPROUT_GEOIP_CITY_DB")},
+			&cli.StringFlag{Name: "geoip-city-db", Usage: "Local MaxMind GeoLite2-City / GeoIP2-City / DB-IP City MMDB file for offline geolocation (defaults to <private-files-dir>/geoip/GeoLite2-City.mmdb when private-files-dir is set)", Sources: cli.EnvVars("PRESSPROUT_GEOIP_CITY_DB")},
+			&cli.StringFlag{Name: "maxmind-license-key-file", Usage: "Private file containing the MaxMind license key for automatic GeoIP database updates (secret; non-secret settings live in the desk)", Sources: cli.EnvVars("PRESSPROUT_MAXMIND_LICENSE_KEY_FILE")},
 			&cli.StringFlag{Name: "public-origin", Usage: "Public origin used for host matching and canonical URLs", Value: "http://localhost:8080", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_ORIGIN")},
 			&cli.StringSliceFlag{Name: "public-content-api-origin", Usage: "Allow anonymous public API browser reads from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS")},
 			&cli.StringSliceFlag{Name: "public-form-origin", Usage: "Allow credential-free URL-encoded public form submissions with JSON responses from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_FORM_ORIGINS")},
@@ -129,9 +132,28 @@ func serveCommand(output io.Writer) *cli.Command {
 			resolveClientIP := func(r *http.Request) netip.Addr {
 				return proxies.ResolveClientIPWithHeader(r, clientIPHeader)
 			}
-			geoDB, err := geoip.Open(c.String("geoip-city-db"))
-			if err != nil {
-				return fmt.Errorf("geoip-city-db: %w", err)
+			geoDBPath := c.String("geoip-city-db")
+			privateFilesDir := c.String("private-files-dir")
+			maxMindKeyFile := c.String("maxmind-license-key-file")
+			geoKeyWritable := false
+			if geoDBPath == "" && privateFilesDir != "" {
+				geoDBPath = filepath.Join(privateFilesDir, "geoip", geoip.DefaultEdition+".mmdb")
+			}
+			if maxMindKeyFile == "" && privateFilesDir != "" {
+				maxMindKeyFile = filepath.Join(privateFilesDir, "geoip", "maxmind.license-key")
+				geoKeyWritable = true
+			}
+			var geoDB *geoip.Database
+			if geoDBPath != "" {
+				if c.String("geoip-city-db") != "" && maxMindKeyFile == "" {
+					var err error
+					geoDB, err = geoip.Open(geoDBPath)
+					if err != nil {
+						return fmt.Errorf("geoip-city-db: %w", err)
+					}
+				} else {
+					geoDB = geoip.NewDatabase(geoDBPath)
+				}
 			}
 			consentRegions, err := newConsentRegionResolverWithGeoIP(c.StringSlice("consent-region-proxy"), geoDB)
 			if err != nil {
@@ -155,6 +177,9 @@ func serveCommand(output io.Writer) *cli.Command {
 			}
 			dbEngine, dbDSN, err := databaseConfig(c)
 			if err != nil {
+				return err
+			}
+			if err := applyPendingMigrations(ctx, c, commandRegistry(c)); err != nil {
 				return err
 			}
 			store, err := openCommandStore(ctx, c)
@@ -264,8 +289,36 @@ func serveCommand(output io.Writer) *cli.Command {
 			go securityEvents.Run(ctx, func(err error) {
 				slog.WarnContext(ctx, "could not record security events", "error", err)
 			})
+			var geoUpdater *geoip.Updater
+			if geoDB != nil {
+				geoSettings, geoErr := store.ReadGeoIPSettings(ctx, siteID)
+				if geoErr != nil {
+					slog.WarnContext(ctx, "could not read GeoIP update settings", "error", geoErr)
+					geoSettings = storage.DefaultGeoIPSettings()
+				}
+				geoUpdater, err = geoip.NewUpdater(geoDB, geoip.UpdaterConfig{
+					Enabled:        false,
+					AccountID:      geoSettings.AccountID,
+					LicenseKeyFile: maxMindKeyFile,
+					Edition:        geoSettings.Edition,
+					Interval:       time.Duration(geoSettings.IntervalHours) * time.Hour,
+				})
+				if err != nil {
+					slog.WarnContext(ctx, "could not initialize GeoIP updater", "error", err)
+				} else {
+					if geoSettings.AutoUpdate && geoUpdater.LicenseKeyConfigured() {
+						_ = geoUpdater.Configure(geoip.UpdaterConfig{
+							Enabled:   true,
+							AccountID: geoSettings.AccountID,
+							Edition:   geoSettings.Edition,
+							Interval:  time.Duration(geoSettings.IntervalHours) * time.Hour,
+						})
+					}
+					go geoUpdater.Run(ctx)
+				}
+			}
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return resolveClientIP(r).String() },
-				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, geoIP: geoDB, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
+				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, geoIP: geoDB, geoIPUpdater: geoUpdater, geoIPLicenseKeyFile: maxMindKeyFile, geoIPLicenseKeyWritable: geoKeyWritable, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:    c.String("search-fallback-locale"),
 				publicContentAPIOrigins: c.StringSlice("public-content-api-origin"),
 				publicFormOrigins:       c.StringSlice("public-form-origin"),

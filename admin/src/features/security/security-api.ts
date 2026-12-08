@@ -50,6 +50,33 @@ export interface IPLists {
   counting_since?: string; client_address?: string;
   transport_peer?: string; trusted_proxies_configured?: boolean; forwarding_headers_ignored?: boolean;
 }
+export interface GeoIPSettingsData {
+  auto_update: boolean; account_id: string; edition: string; interval_hours: number;
+  version: number; updated_at?: string;
+}
+export interface GeoIPDatabaseStatus {
+  configured: boolean; loaded: boolean; database_type?: string; built_at?: string;
+}
+export interface GeoIPUpdaterStatus {
+  enabled: boolean; edition: string; interval_seconds: number; license_key_configured: boolean;
+  last_check?: string; last_update?: string; released_at?: string; next_check?: string; last_error?: string;
+}
+export interface GeoIPResponse {
+  settings: GeoIPSettingsData;
+  database: GeoIPDatabaseStatus;
+  updater?: GeoIPUpdaterStatus;
+  license_key_writable: boolean;
+  license_key_source: "none" | "server_file" | "managed_file";
+  updated?: boolean;
+  error?: string;
+}
+
+export const readGeoIP = (signal?: AbortSignal) => api<GeoIPResponse>("/security/geoip", "GET", undefined, undefined, signal);
+export const saveGeoIP = (payload: {expected_version: number; auto_update: boolean; account_id: string; edition: string; interval_hours: number}) =>
+  api<GeoIPResponse>("/security/geoip", "PUT", payload);
+export const checkGeoIP = () => api<GeoIPResponse>("/security/geoip/check", "POST");
+export const saveGeoIPLicenseKey = (license_key: string) => api<GeoIPResponse>("/security/geoip/license-key", "PUT", {license_key});
+export const deleteGeoIPLicenseKey = () => api<GeoIPResponse>("/security/geoip/license-key", "DELETE");
 
 export const signInLimits = (signal?: AbortSignal) => api<SignInLimits>("/security/sign-in-limits", "GET", undefined, undefined, signal);
 export const lockouts = (signal?: AbortSignal) => api<LockoutReport>("/security/lockouts", "GET", undefined, undefined, signal);

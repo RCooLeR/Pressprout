@@ -63,6 +63,49 @@ func Open(path string) (*Database, error) {
 	return db, nil
 }
 
+// NewDatabase is Open for a file an Updater maintains: a missing or unreadable file leaves the
+// database empty, and lookups return nothing until a valid file is installed and reloaded.
+func NewDatabase(path string) *Database {
+	if strings.TrimSpace(path) == "" {
+		return nil
+	}
+	db := &Database{path: path, checkRate: defaultCheckEvery}
+	_ = db.reload(true)
+	return db
+}
+
+// Reload reads the file again even when its size and modification time look unchanged.
+func (d *Database) Reload() error {
+	if d == nil {
+		return errors.New("no geoip database configured")
+	}
+	return d.reload(true)
+}
+
+// Info describes the loaded file; Loaded is false while no valid file has been read.
+type Info struct {
+	Loaded       bool       `json:"loaded"`
+	DatabaseType string     `json:"database_type,omitempty"`
+	BuiltAt      *time.Time `json:"built_at,omitempty"`
+}
+
+// Info reports the metadata of the loaded file.
+func (d *Database) Info() Info {
+	if d == nil {
+		return Info{}
+	}
+	reader := d.current.Load()
+	if reader == nil {
+		return Info{}
+	}
+	info := Info{Loaded: true, DatabaseType: reader.databaseType}
+	if reader.buildEpoch > 0 && reader.buildEpoch < math.MaxInt64 {
+		built := time.Unix(int64(reader.buildEpoch), 0).UTC()
+		info.BuiltAt = &built
+	}
+	return info
+}
+
 // Path returns the configured database file path.
 func (d *Database) Path() string {
 	if d == nil {
@@ -155,6 +198,8 @@ type mmdb struct {
 	searchTreeSize  uint32
 	dataSectionOff  uint32
 	ipv4StartNode   uint32
+	databaseType    string
+	buildEpoch      uint64
 }
 
 func parseMMDB(data []byte) (*mmdb, error) {
@@ -197,6 +242,10 @@ func parseMMDB(data []byte) (*mmdb, error) {
 		nodeByteSize:   nodeByteSize,
 		searchTreeSize: searchTreeSize,
 		dataSectionOff: dataSectionOff,
+		buildEpoch:     asUint(meta["build_epoch"]),
+	}
+	if kind, ok := meta["database_type"].(string); ok && len(kind) <= 64 {
+		r.databaseType = kind
 	}
 	if ipVersion == 6 {
 		// Walk 96 zero bits to find the IPv4 subtree root (::/96).

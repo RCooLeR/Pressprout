@@ -4,6 +4,7 @@ import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import type {Session} from "../../api";
 import {GateNotices, GateUnavailable, gatePanelHref, LoadProblem, SecurityScreen} from "./common";
+import {GeoIPPanel} from "./geoip-panel";
 import {useGate} from "./gate";
 import {eventsMessages} from "./events-messages";
 import {authenticatorAdoption, ipLists, lockouts, securityEvents} from "./security-api";
@@ -123,6 +124,7 @@ export function SecurityStatus({session}: {session: Session}) {
         </PostBox>
       </aside>
     </div>
+    <GeoIPPanel/>
   </SecurityScreen>;
 }
 

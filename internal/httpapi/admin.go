@@ -99,8 +99,11 @@ type API struct {
 	federation           FederatedProvider
 	securityEvents       SecurityEventSink
 	trustedProxies       httpserver.TrustedProxies
-	geoIP                *geoip.Database
-	mux                  editorialMux
+	geoIP                   *geoip.Database
+	geoIPUpdater            *geoip.Updater
+	geoIPLicenseKeyFile     string
+	geoIPLicenseKeyWritable bool
+	mux                     editorialMux
 }
 
 type Config struct {
@@ -141,6 +144,12 @@ type Config struct {
 	TrustedProxies httpserver.TrustedProxies
 	// GeoIP resolves local MaxMind City geolocation for security events and Gate traffic.
 	GeoIP *geoip.Database
+	// GeoIPUpdater refreshes the local MaxMind City database on schedule when configured.
+	GeoIPUpdater *geoip.Updater
+	// GeoIPLicenseKeyFile is the private file storing the MaxMind license key.
+	GeoIPLicenseKeyFile string
+	// GeoIPLicenseKeyWritable permits the desk to write or delete GeoIPLicenseKeyFile (0600).
+	GeoIPLicenseKeyWritable bool
 	// MailFrom is the sender of desk test messages; empty disables them.
 	MailFrom string
 	// MailSecretsDir is an optional private directory where operators can write mail credential files from the desk.
@@ -189,9 +198,11 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 		return nil, err
 	}
 	api.securityAdmin, api.ipAccess, api.trustedProxies, api.geoIP = c.SecurityAdmin, c.IPAccess, c.TrustedProxies, c.GeoIP
+	api.geoIPUpdater, api.geoIPLicenseKeyFile, api.geoIPLicenseKeyWritable = c.GeoIPUpdater, c.GeoIPLicenseKeyFile, c.GeoIPLicenseKeyWritable
 	api.search = c.Search
 	api.observeSecurityEvents(c.SecurityEvents)
 	api.registerSecurity()
+	api.registerGeoIP()
 	api.registerPermalinkSettings()
 	api.importJobs = c.ImportJobs
 	if len(c.DownloadGrantKey) > 0 {
