@@ -1363,7 +1363,7 @@ For a Flexible Content row placed in the article body, its schema can explicitly
 
 Readers can also ask definition questions such as “what is tubeless” or “що таке безкамерна шина”. Word search checks all the words first. If no published article in that scope matches them all, it searches for the subject after `what is`, `what are` or `що таке`. Following **More results** continues that selection. Ranked search still sends the full question to the embedding model.
 
-For sites offering ranked results, run `pressprout search index` with the site's search configuration for each served language. Until that language’s passage index is ready, readers receive keyword results.
+For sites offering ranked results, `pressprout worker` automatically refreshes passage indexes across all configured host languages when the search environment variables are set and the `semantic-search` module is enabled (every `5m` by default, configurable via `--search-index-interval` / `PRESSPROUT_SEARCH_INDEX_INTERVAL`, or `0` to disable, plus an incremental refresh shortly after publication events). You can also run `pressprout search index` manually for all configured languages (or pass `--locale <tag>` for one language). Until a language’s passage index is ready, readers receive keyword results.
 
 | Vector database | Configuration |
 | --- | --- |
@@ -1375,8 +1375,8 @@ Install a supported embedding model in local Ollama and record the full digest r
 ```sh
 export PRESSPROUT_SEARCH_VECTOR_DSN_FILE=/private/search-postgres.dsn
 export PRESSPROUT_SEARCH_MODEL_DIGEST='replace-with-the-full-installed-model-digest'
-pressprout search index --locale en
-pressprout search index --locale uk
+# Indexes all configured host languages sequentially (or pass --locale en for one language)
+pressprout search index
 ```
 
 Ollama can serve the embeddings from another host. Set `--search-ollama-origin` (`PRESSPROUT_SEARCH_OLLAMA_ORIGIN`) under the same origin rules as the editorial assistant, and `--search-ollama-key-file` for a bearer key. Pin the digest that host reports for the model.
@@ -1407,7 +1407,7 @@ To offer a fallback for missing translations, choose the reader languages in **R
 
 Use `--search-max-distance` to tune which semantic matches qualify. The default cosine distance is 0.64. A lower value accepts fewer passages. Test representative questions in each supported language and also try questions the site cannot answer. [Bilingual calibration](docs/roadmap.md#hybrid-reader-search)
 
-Run `search index` with `--every 5m` in a worker for each language to pick up new publications. A successful pass prints how many articles it embedded or reused. Changed editions become eligible for semantic matches on the next completed pass. A withdrawal or password change removes the old match immediately. To change models, build the new profile for each locale before restarting serving instances with the new digest and dimensions. The secondary database is a rebuildable index. After restoring the main database, rebuild it for the restored installation. Using a fresh secondary database for a model rotation or restore also lets the operator retire the old database once its readers have moved.
+`pressprout worker` automatically runs periodic passes across every language configured in **Reading settings** (default `--search-index-interval 5m`, or `0` to disable) and triggers a debounced refresh when publications commit; you can also run `search index --every 5m` standalone (for all languages, or with `--locale` for one). A successful pass prints how many articles it embedded or reused. Changed editions become eligible for semantic matches on the next completed pass. A withdrawal or password change removes the old match immediately. To change models, build the new profile for each locale before restarting serving instances with the new digest and dimensions. The secondary database is a rebuildable index. After restoring the main database, rebuild it for the restored installation. Using a fresh secondary database for a model rotation or restore also lets the operator retire the old database once its readers have moved.
 
 ### Evaluate search on your site's questions
 

@@ -13,6 +13,7 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"pressprout/internal/aiorigin"
+	"pressprout/internal/builtinmodules"
 	"pressprout/internal/semantic"
 	"pressprout/internal/storage"
 )
@@ -83,11 +84,30 @@ func configuredSearch(c *cli.Command, store *storage.Store, epoch uuid.UUID) (*s
 	return search, index, nil
 }
 
+func workerSearchIndexFlag() cli.Flag {
+	return &cli.DurationFlag{
+		Name:    "search-index-interval",
+		Value:   5 * time.Minute,
+		Usage:   "Interval between automatic semantic search index refreshes across all host locales (0 disables; minimum one minute)",
+		Sources: cli.EnvVars("PRESSPROUT_SEARCH_INDEX_INTERVAL"),
+	}
+}
+
+func hostIndexLocales(layout storage.LanguageLayout) []string {
+	if len(layout.Locales) > 0 {
+		return layout.Locales
+	}
+	if layout.Default != "" {
+		return []string{layout.Default}
+	}
+	return nil
+}
+
 func searchCommand(output io.Writer) *cli.Command {
-	index := &cli.Command{Name: "index", Usage: "Rebuild or refresh one locale's published passage index",
+	index := &cli.Command{Name: "index", Usage: "Rebuild or refresh published passage indexes (one locale, or all host locales when --locale is omitted)",
 		Flags: append(searchFlags(),
 			installedSiteFlag(), publicationHostFlag(),
-			&cli.StringFlag{Name: "locale", Required: true, Usage: "Canonical publication language tag"},
+			&cli.StringFlag{Name: "locale", Usage: "Canonical publication language tag (defaults to all configured host locales)"},
 			&cli.DurationFlag{Name: "every", Usage: "Repeat a completed or failed pass after this interval (minimum one minute)"}),
 		Action: func(ctx context.Context, c *cli.Command) error { return runSearchIndex(ctx, c, output) },
 	}
@@ -102,9 +122,17 @@ func searchCommand(output io.Writer) *cli.Command {
 
 func runSearchIndex(ctx context.Context, c *cli.Command, output io.Writer) error {
 	every := c.Duration("every")
-	locale, err := storage.CanonicalLocale(c.String("locale"))
-	if err != nil || locale != c.String("locale") || c.NArg() != 0 || (every != 0 && every < time.Minute) {
+	if c.NArg() != 0 || (every != 0 && every < time.Minute) {
 		return errors.New("search index requires a canonical locale and a repeat interval of zero or at least one minute")
+	}
+	var explicitLocale string
+	if c.IsSet("locale") {
+		raw := c.String("locale")
+		locale, err := storage.CanonicalLocale(raw)
+		if err != nil || locale != raw {
+			return errors.New("search index requires a canonical locale and a repeat interval of zero or at least one minute")
+		}
+		explicitLocale = locale
 	}
 	store, err := openCommandStore(ctx, c)
 	if err != nil {
@@ -135,24 +163,169 @@ func runSearchIndex(ctx context.Context, c *cli.Command, output io.Writer) error
 	}
 	encoder := json.NewEncoder(output)
 	for {
-		receipt, err := search.Rebuild(ctx, site, host, locale)
-		if err == nil {
-			if err := encoder.Encode(receipt); err != nil {
-				return err
-			}
-		} else if every == 0 || ctx.Err() != nil {
-			return err
+		var locales []string
+		if explicitLocale != "" {
+			locales = []string{explicitLocale}
 		} else {
-			// A failed sweep leaves the previously activated passages readable.
-			slog.Warn("semantic index refresh failed", "locale", locale, "error", err)
+			layout, err := store.LanguageLayout(ctx, site, host)
+			if err != nil {
+				if every == 0 || ctx.Err() != nil {
+					return err
+				}
+				slog.WarnContext(ctx, "could not read host languages for semantic search", "error", err)
+			} else {
+				locales = hostIndexLocales(layout)
+			}
+		}
+		for _, locale := range locales {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			receipt, err := search.Rebuild(ctx, site, host, locale)
+			if err == nil {
+				if err := encoder.Encode(receipt); err != nil {
+					return err
+				}
+			} else if every == 0 || ctx.Err() != nil {
+				return err
+			} else {
+				// A failed sweep leaves the previously activated passages readable.
+				slog.WarnContext(ctx, "semantic index refresh failed", "locale", locale, "error", err)
+			}
 		}
 		if every == 0 {
 			return nil
 		}
+		timer := time.NewTimer(every)
 		select {
 		case <-ctx.Done():
+			timer.Stop()
 			return ctx.Err()
-		case <-time.After(every):
+		case <-timer.C:
+		}
+	}
+}
+
+type workerSearchIndexer struct {
+	moduleEnabled func(context.Context) (bool, error)
+	prepare       func(context.Context) error
+	locales       func(context.Context) ([]string, error)
+	rebuild       func(context.Context, string) (semantic.IndexReceipt, error)
+	emit          func(any) error
+	interval      time.Duration
+	debounce      time.Duration
+	wake          <-chan struct{}
+}
+
+func newWorkerSearchIndexer(store *storage.Store, siteID, hostID uuid.UUID, search *semantic.Search, index semantic.VectorIndex, interval time.Duration, wake <-chan struct{}, emit func(any) error) *workerSearchIndexer {
+	return &workerSearchIndexer{
+		moduleEnabled: func(ctx context.Context) (bool, error) {
+			return store.ModuleEnabled(ctx, builtinmodules.SemanticSearch)
+		},
+		prepare: index.Prepare,
+		locales: func(ctx context.Context) ([]string, error) {
+			layout, err := store.LanguageLayout(ctx, siteID, hostID)
+			if err != nil {
+				return nil, err
+			}
+			return hostIndexLocales(layout), nil
+		},
+		rebuild: func(ctx context.Context, locale string) (semantic.IndexReceipt, error) {
+			return search.Rebuild(ctx, siteID, hostID, locale)
+		},
+		emit:     emit,
+		interval: interval,
+		debounce: 3 * time.Second,
+		wake:     wake,
+	}
+}
+
+func (w *workerSearchIndexer) run(ctx context.Context) {
+	prepared := false
+	lastReceipts := make(map[string]semantic.IndexReceipt)
+	sweep := func() {
+		if ctx.Err() != nil {
+			return
+		}
+		enabled, err := w.moduleEnabled(ctx)
+		if err != nil {
+			if ctx.Err() == nil {
+				slog.WarnContext(ctx, "could not check semantic search module state", "error", err)
+			}
+			return
+		}
+		if !enabled {
+			return
+		}
+		if !prepared {
+			if err := w.prepare(ctx); err != nil {
+				if ctx.Err() == nil {
+					slog.WarnContext(ctx, "semantic search index preparation failed", "error", err)
+				}
+				return
+			}
+			prepared = true
+		}
+		locales, err := w.locales(ctx)
+		if err != nil {
+			if ctx.Err() == nil {
+				slog.WarnContext(ctx, "could not read host languages for semantic search", "error", err)
+			}
+			return
+		}
+		for _, locale := range locales {
+			if ctx.Err() != nil {
+				return
+			}
+			receipt, err := w.rebuild(ctx, locale)
+			if err != nil {
+				if ctx.Err() == nil {
+					slog.WarnContext(ctx, "semantic index refresh failed", "locale", locale, "error", err)
+				}
+				continue
+			}
+			if prev, seen := lastReceipts[locale]; !seen || prev != receipt {
+				lastReceipts[locale] = receipt
+				if err := w.emit(receipt); err != nil && ctx.Err() == nil {
+					slog.WarnContext(ctx, "could not write semantic index receipt", "locale", locale, "error", err)
+				}
+			}
+		}
+	}
+
+	sweep()
+	timer := time.NewTimer(w.interval)
+	defer timer.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-timer.C:
+			sweep()
+			timer.Reset(w.interval)
+		case <-w.wake:
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+			if w.debounce > 0 {
+				debounceTimer := time.NewTimer(w.debounce)
+				select {
+				case <-ctx.Done():
+					debounceTimer.Stop()
+					return
+				case <-debounceTimer.C:
+				}
+				// Coalesce any additional wake signals that arrived during debounce.
+				select {
+				case <-w.wake:
+				default:
+				}
+			}
+			sweep()
+			timer.Reset(w.interval)
 		}
 	}
 }
