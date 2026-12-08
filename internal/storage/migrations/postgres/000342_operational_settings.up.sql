@@ -1,5 +1,5 @@
 CREATE TABLE site_operational_settings (
-    site_id UUID PRIMARY KEY REFERENCES sites(site_id) ON DELETE CASCADE,
+    site_id UUID PRIMARY KEY,
     trusted_proxies TEXT NOT NULL DEFAULT '',
     client_ip_header TEXT NOT NULL DEFAULT '',
     news_publication_name TEXT NOT NULL DEFAULT '',

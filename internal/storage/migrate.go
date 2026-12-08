@@ -66,7 +66,9 @@ func MigrateWithStatementTimeout(ctx context.Context, engine Engine, dsn string,
 	}
 	// Check before constructing the driver: its initialization can create the
 	// journal. A database from a newer binary must receive no schema writes.
-	version, dirty, count, err := readCoreJournal(ctx, db)
+	// Defer dirty-state rejection to runner.Up() under the advisory lock so a
+	// concurrent startup migration does not look dirty to a sibling process.
+	version, _, count, err := readCoreJournal(ctx, db)
 	if err != nil {
 		if !missingMigrationJournal(err) {
 			return errors.New("read core migration journal failed; verify schema-management permissions")
@@ -74,7 +76,7 @@ func MigrateWithStatementTimeout(ctx context.Context, engine Engine, dsn string,
 	} else if count > 1 {
 		return errors.New("core migration journal contains multiple versions; repair explicitly")
 	} else if count == 1 {
-		if err := migrationVersionAllowed(version, dirty); err != nil {
+		if err := migrationVersionAllowed(version, false); err != nil {
 			return err
 		}
 	}

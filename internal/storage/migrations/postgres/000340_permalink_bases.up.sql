@@ -1,5 +1,5 @@
 CREATE TABLE site_permalink_settings (
-    site_id UUID PRIMARY KEY REFERENCES sites(site_id) ON DELETE CASCADE,
+    site_id UUID PRIMARY KEY,
     category_base TEXT NOT NULL DEFAULT '',
     tag_base TEXT NOT NULL DEFAULT '',
     search_base TEXT NOT NULL DEFAULT '',
