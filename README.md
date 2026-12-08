@@ -123,9 +123,10 @@ One process can serve the public site, the desk and private previews on a single
 | `PRESSPROUT_PUBLIC_ORIGIN` | The address readers use, such as `https://example.org` |
 | `PRESSPROUT_ADMIN_ORIGIN`, `PRESSPROUT_PREVIEW_ORIGIN` | `public`, so the desk and previews share that origin |
 | `PRESSPROUT_PRIVATE_FILES_DIR`, `PRESSPROUT_THEMES_DIR` | Directories on a persistent volume for private files and installed theme releases |
-| `PRESSPROUT_TRUSTED_PROXIES` | The address or network of the reverse proxy, so sign-in limits see the reader's address |
+| `PRESSPROUT_TRUSTED_PROXIES` | Optional initial reverse-proxy network (e.g. `private`); can also be managed live in **Settings › Operations** |
+| `PRESSPROUT_MAXMIND_LICENSE_KEY_FILE` | Optional private file with a MaxMind license key for 6-hour automatic GeoIP updates (non-secret GeoIP settings live in **Security › Status**) |
 
-Run three commands in the container's entrypoint. `site init` migrates the database and creates the owner on the first start; on later starts it changes nothing, so it is safe to repeat. The worker publishes scheduled articles and sends mail, including password reset links.
+Run three commands in the container's entrypoint. `site init`, `worker` and `serve` automatically apply pending core and module migrations on startup (`--auto-migrate`, default `true`; set `PRESSPROUT_AUTO_MIGRATE=false` to require a separate `pressprout migrate`), serialized on the database migration lock. `site init` creates the owner on the first start; on later starts it upgrades the schema if needed and preserves existing data. The worker publishes scheduled articles, indexes semantic search and sends mail, including password reset links.
 
 ```sh
 #!/bin/sh
@@ -1363,7 +1364,7 @@ For a Flexible Content row placed in the article body, its schema can explicitly
 
 Readers can also ask definition questions such as “what is tubeless” or “що таке безкамерна шина”. Word search checks all the words first. If no published article in that scope matches them all, it searches for the subject after `what is`, `what are` or `що таке`. Following **More results** continues that selection. Ranked search still sends the full question to the embedding model.
 
-For sites offering ranked results, run `pressprout search index` with the site's search configuration for each served language. Until that language’s passage index is ready, readers receive keyword results.
+For sites offering ranked results, `pressprout worker` automatically refreshes passage indexes across all configured host languages when the search environment variables are set and the `semantic-search` module is enabled (every `5m` by default, configurable via `--search-index-interval` / `PRESSPROUT_SEARCH_INDEX_INTERVAL`, or `0` to disable, plus an incremental refresh shortly after publication events). You can also run `pressprout search index` manually for all configured languages (or pass `--locale <tag>` for one language). Until a language’s passage index is ready, readers receive keyword results.
 
 | Vector database | Configuration |
 | --- | --- |
@@ -1375,8 +1376,8 @@ Install a supported embedding model in local Ollama and record the full digest r
 ```sh
 export PRESSPROUT_SEARCH_VECTOR_DSN_FILE=/private/search-postgres.dsn
 export PRESSPROUT_SEARCH_MODEL_DIGEST='replace-with-the-full-installed-model-digest'
-pressprout search index --locale en
-pressprout search index --locale uk
+# Indexes all configured host languages sequentially (or pass --locale en for one language)
+pressprout search index
 ```
 
 Ollama can serve the embeddings from another host. Set `--search-ollama-origin` (`PRESSPROUT_SEARCH_OLLAMA_ORIGIN`) under the same origin rules as the editorial assistant, and `--search-ollama-key-file` for a bearer key. Pin the digest that host reports for the model.
@@ -1407,7 +1408,7 @@ To offer a fallback for missing translations, choose the reader languages in **R
 
 Use `--search-max-distance` to tune which semantic matches qualify. The default cosine distance is 0.64. A lower value accepts fewer passages. Test representative questions in each supported language and also try questions the site cannot answer. [Bilingual calibration](docs/roadmap.md#hybrid-reader-search)
 
-Run `search index` with `--every 5m` in a worker for each language to pick up new publications. A successful pass prints how many articles it embedded or reused. Changed editions become eligible for semantic matches on the next completed pass. A withdrawal or password change removes the old match immediately. To change models, build the new profile for each locale before restarting serving instances with the new digest and dimensions. The secondary database is a rebuildable index. After restoring the main database, rebuild it for the restored installation. Using a fresh secondary database for a model rotation or restore also lets the operator retire the old database once its readers have moved.
+`pressprout worker` automatically runs periodic passes across every language configured in **Reading settings** (default `--search-index-interval 5m`, or `0` to disable) and triggers a debounced refresh when publications commit; you can also run `search index --every 5m` standalone (for all languages, or with `--locale` for one). A successful pass prints how many articles it embedded or reused. Changed editions become eligible for semantic matches on the next completed pass. A withdrawal or password change removes the old match immediately. To change models, build the new profile for each locale before restarting serving instances with the new digest and dimensions. The secondary database is a rebuildable index. After restoring the main database, rebuild it for the restored installation. Using a fresh secondary database for a model rotation or restore also lets the operator retire the old database once its readers have moved.
 
 ### Evaluate search on your site's questions
 
@@ -1964,7 +1965,16 @@ Fields on options pages, terms and profiles stay private: no references, public 
 - **Archive** turns the type's public archive page on or off. Without an archive its addresses answer "page not found", and articles keep their paths.
 - **Archive slug** moves the archive from `/_pressprout/{locale}/archive/{namespace}/{key}` to `/{slug}` in the default language and `/{locale}/{slug}` in the others, for example `/books` and `/uk/books`. The fixed address and every former slug redirect (308) to the current one. A slug cannot take an address an article uses in any language, and an article cannot be published at an archive's address.
 
-Turning an archive off or changing its slug refreshes cached pages and listings at once. Category and tag archives, search and feeds keep their fixed addresses under `/_pressprout/`. The settings are part of `PUT /api/v1/types/{id}/settings` (`path_template`, `archive_disabled`, `archive_slug`).
+Turning an archive off or changing its slug refreshes cached pages and listings at once. **Settings › Permalinks** also lets you set clean URL bases for category archives (`/{category_base}/{slug}`), tag archives (`/{tag_base}/{slug}`), site search (`/{search_base}`), and RSS/Atom feeds (`/{feed_base}.rss` / `.atom`), with 308 redirects from the legacy `/_pressprout/...` paths (`GET/PUT /api/v1/settings/permalinks`). Type archive settings remain part of `PUT /api/v1/types/{id}/settings` (`path_template`, `archive_disabled`, `archive_slug`).
+
+### Manage runtime operations, GeoIP, and consent services in the desk
+
+Non-secret runtime settings live in the publishing desk rather than container environment variables:
+
+- **Settings › Operations** (`GET/PUT /api/v1/settings/operations`) configures trusted reverse-proxy networks (`private`, `docker`, or CIDRs), client IP header (`X-Forwarded-For`, `X-Real-IP`, `CF-Connecting-IP`), Google News publication name, search/content fallback languages, request trace sampling/retention, and `.tar.gz` backup downloads — all applied live without restarting the server.
+- **Security › Status** includes **MaxMind GeoIP geolocation** (`GET/PUT /api/v1/security/geoip`), which checks MaxMind every 6 hours via `HEAD` (`Last-Modified`), verifies SHA-256 checksums, and hot-reloads the local MMDB file. The MaxMind license key is stored only in a private `0600` file (`PRESSPROUT_MAXMIND_LICENSE_KEY_FILE` or a write-only file under `PRESSPROUT_PRIVATE_FILES_DIR/geoip/`).
+- **Analytics › Consent** provides a visual **Services** catalog wizard for Google Analytics 4, Google Tag Manager (with a GA4-through-GTM vs direct selector), Microsoft Clarity, Google Ads, Microsoft UET, Meta Pixel, TikTok Pixel, LinkedIn Insight, YouTube, and Google Maps, alongside live light/dark/phone banner preview and consent receipt logs.
+- **Tools › Backups** triggers, lists, downloads (when enabled), and deletes verified site backup bundles from the desk or over Remote MCP (`list_backups`, `create_backup`, `get_backup_job`).
 
 ### Update a content type
 
