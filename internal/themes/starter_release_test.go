@@ -1,7 +1,9 @@
 package themes
 
 import (
+	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -109,7 +111,7 @@ func TestBundledStarterDeclaresTokens(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if release.Version != "1.2.0" || release.Name != "Pressprout Starter" || len(release.Tokens) != 14 ||
+	if release.Version != "1.3.0" || release.Name != "Pressprout Starter" || len(release.Tokens) != 24 ||
 		release.Tokens["title-align"].Type != TokenChoice || release.Assets[TokensAsset] != TokensFile {
 		t.Fatalf("bundled starter: %+v", release)
 	}
@@ -135,5 +137,122 @@ func TestBundledStarterDeclaresTokens(t *testing.T) {
 	}
 	if custom.Tokens["accent"].Value != "#004488" || custom.Tokens["link"].Value != release.Tokens["link"].Value {
 		t.Fatalf("customized starter tokens: %+v", custom.Tokens)
+	}
+}
+
+// starterDesignBody is a stored article body: a heading and a paragraph with
+// design settings and a paragraph without.
+const starterDesignBody = `{"format":"pressprout.blocks","version":1,"blocks":[
+	{"id":"019ac000-0000-7000-8000-000000000061","type":"core.heading","version":1,"attrs":{"level":2,"text":"Visit"}},
+	{"id":"019ac000-0000-7000-8000-000000000062","type":"core.paragraph","version":1,"attrs":{"text":"Open daily."}},
+	{"id":"019ac000-0000-7000-8000-000000000063","type":"core.paragraph","version":1,"attrs":{"text":"Plain."}}]`
+
+func TestBundledStarterDesignScale(t *testing.T) {
+	repo := newTestRepository(t)
+	current, err := repo.InstallStarter()
+	if err != nil {
+		t.Fatal(err)
+	}
+	previous, err := repo.Install(filepath.Join("..", "..", "themes", "starter-1.2.0"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if previous.Design != nil || current.Design == nil || current.Design.Breakpoint != "40rem" || current.Design.Layouts != nil {
+		t.Fatalf("starter scales: 1.2.0 %+v, 1.3.0 %+v", previous.Design, current.Design)
+	}
+
+	code, css := serveAsset(t, repo, assetURL(current.Reference, TokensAsset))
+	if code != http.StatusOK {
+		t.Fatalf("token stylesheet %d", code)
+	}
+	for _, want := range []string{
+		"  --theme-space-l: 3rem;\n",
+		".pp-bg-accent { background-color: var(--theme-accent) !important; }\n",
+		".pp-color-surface { color: var(--theme-surface) !important; }\n",
+		".pp-size-2xl { font-size: var(--theme-font-2xl) !important; }\n",
+		".pp-weight-700 { font-weight: 700 !important; }\n",
+		".pp-pt-none { padding-top: 0 !important; }\n",
+		".pp-pl-xl { padding-left: var(--theme-space-xl) !important; }\n",
+		".pp-mb-s { margin-bottom: var(--theme-space-s) !important; }\n",
+		".pp-width-content { max-width: var(--theme-measure) !important; margin-inline: auto !important; }\n",
+		".pp-width-wide { max-width: var(--theme-wide) !important; margin-inline: auto !important; }\n",
+		".pp-text-end { text-align: end !important; }\n",
+		"@media not all and (min-width: 40rem) {\n",
+		".pp-m-pt-s { padding-top: var(--theme-space-s) !important; }\n",
+		".pp-m-size-xl { font-size: var(--theme-font-xl) !important; }\n",
+	} {
+		if !strings.Contains(css, want) {
+			t.Fatalf("starter token stylesheet missing %q:\n%s", want, css)
+		}
+	}
+	if strings.Contains(css, "pp-bg-accent-dark") || strings.Contains(css, "pp-size-xs") || strings.Contains(css, "pp-width-full") {
+		t.Fatalf("rules for colours or steps the starter does not offer:\n%s", css)
+	}
+	if _, previousCSS := serveAsset(t, repo, assetURL(previous.Reference, TokensAsset)); strings.Contains(previousCSS, ".pp-") {
+		t.Fatalf("starter 1.2.0 stylesheet has design rules:\n%s", previousCSS)
+	}
+
+	render := func(release Release, body string) string {
+		t.Helper()
+		renderer, err := repo.Load(release.Reference)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out strings.Builder
+		if err := renderer.Render(&out, rendering.Page{Locale: "en", Title: "Visit", Body: []byte(body)}); err != nil {
+			t.Fatal(err)
+		}
+		html := out.String()
+		for _, asset := range []string{TokensAsset, "reading-css"} {
+			html = strings.ReplaceAll(html, assetURL(release.Reference, asset), asset)
+		}
+		return html
+	}
+	// Without stored settings a 1.3.0 page is the 1.2.0 page.
+	plain := render(current, starterDesignBody+"}")
+	if plain != render(previous, starterDesignBody+"}") || strings.Contains(plain, "pp-") ||
+		!strings.Contains(plain, `<p id="019ac000-0000-7000-8000-000000000062">Open daily.</p>`) {
+		t.Fatalf("starter 1.3.0 page without design differs from 1.2.0: %s", plain)
+	}
+
+	// Width is not offered for blocks, and the plain paragraph keeps its markup.
+	designed := starterDesignBody + `,"design":{
+		"019ac000-0000-7000-8000-000000000061":{"text":{"color":"accent","size":"2xl","weight":700},"align":{"text":"center"},
+			"anchor":"visit","mobile":{"text":{"size":"xl"},"align":{"text":"start"}}},
+		"019ac000-0000-7000-8000-000000000062":{"background":{"color":"accent"},"text":{"color":"surface"},
+			"padding":{"top":"m","right":"m","bottom":"m","left":"m"},"margin":{"top":"l"},"width":"wide","mobile":{"padding":{"top":"s"}}}}}`
+	html := render(current, designed)
+	for _, want := range []string{
+		`<h2 id="visit" class="pp-color-accent pp-size-2xl pp-weight-700 pp-m-size-xl pp-text-center pp-m-text-start">Visit</h2>`,
+		`<p id="019ac000-0000-7000-8000-000000000062" class="pp-bg-accent pp-color-surface pp-pt-m pp-pr-m pp-pb-m pp-pl-m pp-m-pt-s pp-mt-l">Open daily.</p>`,
+		`<p id="019ac000-0000-7000-8000-000000000063">Plain.</p>`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("designed starter page missing %s: %s", want, html)
+		}
+	}
+	if render(previous, designed) != render(previous, starterDesignBody+"}") {
+		t.Fatal("starter 1.2.0 rendered stored design settings")
+	}
+
+	renderer, err := repo.Load(current.Reference)
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog := renderer.DesignCatalog()
+	if catalog == nil || len(catalog.Palette) != 5 || catalog.Palette[3] != (rendering.PaletteColor{Key: "accent", Label: "Accent", Value: "#556744"}) ||
+		!slices.Equal(catalog.FontSizes, []string{"s", "m", "l", "xl", "2xl"}) || !slices.Equal(catalog.Spacing, []string{"s", "m", "l", "xl"}) ||
+		!slices.Equal(catalog.Widths, []string{"content", "wide"}) || !catalog.Responsive || catalog.Blocks == nil || slices.Contains(catalog.Blocks.Supports, "width") {
+		t.Fatalf("starter design catalog: %+v", catalog)
+	}
+
+	// Customize changes a step's value; the custom release keeps the rules.
+	custom, err := repo.InstallCustom(uuid.New(), current.Reference, map[string]string{"space-l": "4rem"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, customCSS := serveAsset(t, repo, assetURL(custom.Reference, TokensAsset))
+	if !strings.Contains(customCSS, "  --theme-space-l: 4rem;\n") || !strings.Contains(customCSS, ".pp-mt-l { margin-top: var(--theme-space-l) !important; }\n") {
+		t.Fatalf("customized starter stylesheet:\n%s", customCSS)
 	}
 }

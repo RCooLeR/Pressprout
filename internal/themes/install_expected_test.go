@@ -262,7 +262,7 @@ func TestInstallExpectedPublishesOnlyPreparedMemory(t *testing.T) {
 
 func TestInstallStarterExpectedMatchesSourceInspection(t *testing.T) {
 	repo := expectedRepository(t)
-	report, err := repo.Inspect(filepath.Join("..", "..", "themes", "starter-1.2.0"))
+	report, err := repo.Inspect(filepath.Join("..", "..", "themes", "starter-1.3.0"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -21,7 +21,7 @@ The bundled starter supports the same optional pin:
 pressprout theme install --starter --themes-dir /path/to/installed-themes --expected-digest TRUSTED_STARTER_RELEASE_SHA256
 ```
 
-Use the starter release digest associated with the exact executable's bundled release. When building from verified source, inspecting `themes/starter-1.2.0` reports the digest of the current embedded starter. Do not substitute the executable's own SHA-256 or a digest from a different starter version.
+Use the starter release digest associated with the exact executable's bundled release. When building from verified source, inspecting `themes/starter-1.3.0` reports the digest of the current embedded starter. Do not substitute the executable's own SHA-256 or a digest from a different starter version.
 
 Installing a release does not activate it. Inspect the site's current generation with `theme status`, then use the established `theme activate --expected-generation` workflow. This flag does not introduce automatic updates, change activation/rollback behavior, or modify publication state.
 
