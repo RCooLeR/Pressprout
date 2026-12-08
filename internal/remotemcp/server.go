@@ -56,6 +56,9 @@ type Server struct {
 	bodyTimeout     time.Duration
 	// slotWait bounds how long a call waits for the large-payload slot.
 	slotWait time.Duration
+	// Previews issues draft preview links for agent connections when the
+	// site serves previews.
+	Previews PreviewLinks
 }
 
 func New(store *storage.Store, site uuid.UUID, protocol *oauthserver.Server, generation int64, origin string, hostIDs ...uuid.UUID) (*Server, error) {

@@ -258,10 +258,8 @@ func (s *Store) PinnedThemeVerificationPage(ctx context.Context, siteID uuid.UUI
 	if siteID == uuid.Nil || now.IsZero() {
 		return nil, ErrInvalid
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT DISTINCT p.theme_id,p.theme_version,p.theme_digest FROM preview_grants p
-		JOIN user_sessions s ON s.site_id=p.site_id AND s.token_digest=p.session_digest
-		JOIN site_users u ON u.site_id=s.site_id AND u.user_id=s.user_id AND u.credential_version=s.credential_version
-		WHERE p.site_id=? AND p.theme_id<>'' AND p.expires_at>? AND s.expires_at>?
+	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT DISTINCT p.theme_id,p.theme_version,p.theme_digest FROM preview_grants p`+previewHolder+`
+		WHERE p.site_id=? AND p.theme_id<>'' AND p.expires_at>?`+previewHolderLive+`
 		AND (p.theme_id>? OR (p.theme_id=? AND (p.theme_version>? OR (p.theme_version=? AND p.theme_digest>?))))
 		ORDER BY p.theme_id,p.theme_version,p.theme_digest LIMIT ?`),
 		s.id(siteID), now.UTC(), now.UTC(), after.ID, after.ID, after.Version, after.Version, after.Digest, verifyPageSize)

@@ -53,6 +53,7 @@ type Link struct {
 type previewQueries interface {
 	PreviewTarget(context.Context, uuid.UUID, [32]byte, uuid.UUID, int64, time.Time) (storage.PreviewTarget, error)
 	CreatePreview(context.Context, storage.PreviewGrant, time.Time) error
+	CreateAgentPreview(context.Context, storage.RemoteMCPAuthority, storage.PreviewGrant, time.Time) (time.Time, error)
 	PreviewPage(context.Context, uuid.UUID, uuid.UUID, [32]byte, time.Time) (storage.PreviewPage, error)
 	PreviewFeaturedRendition(context.Context, uuid.UUID, [32]byte, uuid.UUID, time.Time) (storage.PreviewFeaturedAsset, error)
 	PreviewInlineRendition(context.Context, uuid.UUID, [32]byte, uuid.UUID, time.Time) (storage.PreviewFeaturedAsset, error)
@@ -173,6 +174,45 @@ func (s *Service) Issue(ctx context.Context, sessionToken string, request Reques
 	}
 	address := s.origin
 	// The request cannot choose the origin or propagate the bearer in a query.
+	address.Path = PathPrefix + token
+	return Link{ID: id, URL: address.String(), ExpiresAt: expires}, nil
+}
+
+// IssueForAgent snapshots the requested presentation for an agent connection.
+// The link lives as long as a desk link at most, never past the connection,
+// and the connection's user must be able to preview the revision.
+func (s *Service) IssueForAgent(ctx context.Context, authority storage.RemoteMCPAuthority, request Request) (Link, error) {
+	if request.ContentID == uuid.Nil || request.Revision < 1 || (request.FlexibleRowID != nil && *request.FlexibleRowID == uuid.Nil) {
+		return Link{}, storage.ErrInvalid
+	}
+	theme, generation, err := s.selectTheme(ctx, request.Theme)
+	if err != nil {
+		return Link{}, err
+	}
+	var random [sha256.Size]byte
+	if _, err := rand.Read(random[:]); err != nil {
+		return Link{}, err
+	}
+	id, err := uuid.NewRandom()
+	if err != nil {
+		return Link{}, err
+	}
+	now := s.now().UTC()
+	token := tokenCodec.EncodeToString(random[:])
+	if request.FlexibleRowID != nil {
+		token = flexibleTokenPrefix + token
+	}
+	digest, _ := previewDigest(token)
+	grant := storage.PreviewGrant{
+		ID: id, SiteID: s.siteID, HostID: s.hostID, ContentID: request.ContentID, Revision: request.Revision,
+		TokenDigest: digest, ExpiresAt: now.Add(linkLifetime).Truncate(time.Microsecond),
+		Theme: theme, ThemeGeneration: generation, FlexibleRowID: request.FlexibleRowID,
+	}
+	expires, err := s.store.CreateAgentPreview(ctx, authority, grant, now)
+	if err != nil {
+		return Link{}, err
+	}
+	address := s.origin
 	address.Path = PathPrefix + token
 	return Link{ID: id, URL: address.String(), ExpiresAt: expires}, nil
 }
