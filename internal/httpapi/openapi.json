@@ -10220,6 +10220,123 @@
           "400": {"$ref": "#/components/responses/Problem"},
           "default": {"$ref": "#/components/responses/Problem"}
         }
+      },
+      "post": {
+        "operationId": "startBackup",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "backups",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Start an asynchronous backup bundle in --backup-dir",
+        "parameters": [{"$ref": "#/components/parameters/origin"}],
+        "responses": {
+          "202": {"description": "Backup job started"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/backups/jobs/{id}": {
+      "get": {
+        "operationId": "getBackupJobStatus",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "backups",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Poll the state of a running or finished backup job",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {"description": "Backup job status"},
+          "404": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/backups/bundles/{name}": {
+      "delete": {
+        "operationId": "deleteBackupBundle",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "backups",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Delete a backup bundle inside --backup-dir",
+        "parameters": [
+          {"$ref": "#/components/parameters/origin"},
+          {"name": "name", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "204": {"description": "Bundle deleted"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/backups/bundles/{name}/archive": {
+      "get": {
+        "operationId": "downloadBackupArchive",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "backups",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Stream a backup bundle as a .tar.gz archive when --backup-allow-download is enabled",
+        "parameters": [{"name": "name", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {"description": "Compressed backup archive"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
       }
     },
     "/import/wordpress/inventory": {
