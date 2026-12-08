@@ -4,6 +4,7 @@ import {errorText} from "../../api";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import {deskHref} from "../../desk/router";
 import {GateNotices, LoadProblem, SecurityScreen} from "./common";
 import type {SecurityMessage} from "./common";
 import {useGate} from "./gate";
@@ -104,7 +105,7 @@ export function SecurityIPLists({session, onDirty, onBusy}: {session: Session; o
       {problem && <Notice tone="error">{addProblems[problem.code] ? t(addProblems[problem.code]) : <>{t("The change was not saved.")} <span lang="en">{problem.message}</span></>}</Notice>}
       {lists.data && !lists.data.enforced && <Notice tone="warning">{t("This server does not apply the lists.")}</Notice>}
       {lists.data?.forwarding_headers_ignored && <Notice tone="warning">
-        <span lang="en">Reverse proxy detected ({lists.data.transport_peer ?? lists.data.client_address}), but forwarding headers are ignored. Start the server with <code>--trusted-proxy private</code> (or <code>PRESSPROUT_TRUSTED_PROXIES</code>) so real client IP addresses are detected.</span>
+        <span lang="en">Reverse proxy detected ({lists.data.transport_peer ?? lists.data.client_address}), but forwarding headers are ignored. Configure trusted proxies in <a href={deskHref("settings/operations")}>Settings › Operations</a> so real client IP addresses are detected.</span>
       </Notice>}
     </>}>
     {lists.error !== undefined && <LoadProblem message={t("Could not load the IP lists.")} error={lists.error} retry={lists.reload}/>}

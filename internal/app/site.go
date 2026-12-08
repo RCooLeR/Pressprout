@@ -63,6 +63,8 @@ type siteConfig struct {
 	securityEvents                                                        *ipaccess.Recorder
 	clientAddr                                                            func(*http.Request) netip.Addr
 	trustedProxies          httpserver.TrustedProxies
+	proxyConfig             *httpserver.DynamicProxyConfig
+	operationalEnvDefaults  storage.OperationalSettings
 	geoIP                   *geoip.Database
 	geoIPUpdater            *geoip.Updater
 	geoIPLicenseKeyFile     string
@@ -180,13 +182,20 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			return currentTheme(ctx)
 		}
 	}
-	if c.admin != "" && c.traceEvery > 0 {
+	if c.admin != "" {
 		traces = diagnostics.NewStore(c.traceCapacity, c.traceRetention)
 	}
+	liveOpts := httpserver.NewLiveOptions(httpserver.LiveOptionsSnapshot{
+		SearchFallbackLocale:  c.searchFallbackLocale,
+		ContentFallbackLocale: c.contentFallbackLocale,
+		NewsPublicationName:   c.newsPublicationName,
+		TraceEvery:            c.traceEvery,
+	})
 	pageOptions := httpserver.PublicPageOptions{Measurement: true, TraceStore: traces, TraceEvery: c.traceEvery,
 		SearchFallbackLocale:  c.searchFallbackLocale,
 		ContentFallbackLocale: c.contentFallbackLocale,
 		NewsPublicationName:   c.newsPublicationName,
+		LiveOptions:           liveOpts,
 		WordPressFeedSource:   c.wordpressFeedSource, WordPressFeedBase: c.wordpressFeedBase,
 		WordPressEventFeedSource: c.wordpressEventFeedSource, WordPressEventFeedBase: c.wordpressEventFeedBase,
 		OmitArticleImages: c.privateFiles == "", NotFoundRecorder: c.notFoundRecorder, Analytics: c.analytics, ModuleBlocks: blocks}
@@ -522,12 +531,39 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if remote != nil {
 		remote.BackupJobs = backupJobs
 	}
+	applyOperational := func(saved storage.OperationalSettings) {
+		if c.proxyConfig != nil {
+			var lines []string
+			for line := range strings.FieldsFuncSeq(saved.TrustedProxies, func(r rune) bool { return r == '\n' || r == '\r' || r == ',' }) {
+				if v := strings.TrimSpace(line); v != "" {
+					lines = append(lines, v)
+				}
+			}
+			if p, err := httpserver.ParseTrustedProxies(lines); err == nil {
+				if h, err := httpserver.ParseClientIPHeader(saved.ClientIPHeader); err == nil {
+					c.proxyConfig.Update(p, h)
+				}
+			}
+		}
+		liveOpts.Update(httpserver.LiveOptionsSnapshot{
+			SearchFallbackLocale:  saved.SearchFallbackLocale,
+			ContentFallbackLocale: saved.ContentFallbackLocale,
+			NewsPublicationName:   saved.NewsPublicationName,
+			TraceEvery:            uint64(max(0, saved.TraceEvery)),
+		})
+		if traces != nil {
+			traces.SetRetention(time.Duration(max(1, saved.TraceRetentionMinutes)) * time.Minute)
+		}
+		if backupJobs != nil {
+			backupJobs.SetAllowDownload(saved.BackupAllowDownload)
+		}
+	}
 	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{SelectedPaths: c.llmsPaths}, ModuleConfigured: c.moduleConfig.configured, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, TraceEvery: c.traceEvery, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
 		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, BackupJobs: backupJobs, PublicHandler: qualityPublic,
 		TextAssistant: assistant, ImageGeneration: c.imageGeneration, RemoteMCP: remote, Search: c.hybridSearch,
 		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, MailSecretsDir: c.mailSecretsDir, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String()),
-		IPAccess: c.ipAccess, TrustedProxies: c.trustedProxies, GeoIP: c.geoIP, GeoIPUpdater: c.geoIPUpdater, GeoIPLicenseKeyFile: c.geoIPLicenseKeyFile, GeoIPLicenseKeyWritable: c.geoIPLicenseKeyWritable, ImportJobs: imports, SecurityEvents: c.securityEventSink()})
+		IPAccess: c.ipAccess, TrustedProxies: c.trustedProxies, ProxyConfig: c.proxyConfig, OperationalEnvDefaults: c.operationalEnvDefaults, OnOperationalSettingsChanged: applyOperational, GeoIP: c.geoIP, GeoIPUpdater: c.geoIPUpdater, GeoIPLicenseKeyFile: c.geoIPLicenseKeyFile, GeoIPLicenseKeyWritable: c.geoIPLicenseKeyWritable, ImportJobs: imports, SecurityEvents: c.securityEventSink()})
 	if err != nil {
 		return nil, err
 	}

@@ -1,0 +1,46 @@
+package storage
+
+import (
+	"errors"
+	"testing"
+)
+
+func TestValidateOperationalSettings(t *testing.T) {
+	got, err := ValidateOperationalSettings(DefaultOperationalSettings())
+	if err != nil {
+		t.Fatalf("unexpected error for defaults: %v", err)
+	}
+	if got.TraceEvery != DefaultTraceEvery || got.TraceRetentionMinutes != DefaultTraceRetentionMinutes {
+		t.Fatalf("unexpected defaults: %+v", got)
+	}
+
+	if _, err := ValidateOperationalSettings(OperationalSettings{ClientIPHeader: "x-bogus", TraceRetentionMinutes: 15}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("expected ErrInvalid for bad client_ip_header, got %v", err)
+	}
+	if _, err := ValidateOperationalSettings(OperationalSettings{SearchFallbackLocale: "not_a_tag!!!", TraceRetentionMinutes: 15}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("expected ErrInvalid for bad search_fallback_locale, got %v", err)
+	}
+	if _, err := ValidateOperationalSettings(OperationalSettings{TraceEvery: -1, TraceRetentionMinutes: 15}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("expected ErrInvalid for negative trace_every, got %v", err)
+	}
+	if _, err := ValidateOperationalSettings(OperationalSettings{TraceRetentionMinutes: 0}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("expected ErrInvalid for zero trace_retention_minutes, got %v", err)
+	}
+
+	valid, err := ValidateOperationalSettings(OperationalSettings{
+		TrustedProxies:        " private, 10.0.0.1 ",
+		ClientIPHeader:        "CF-Connecting-IP",
+		NewsPublicationName:   " Daily Press ",
+		SearchFallbackLocale:  "en",
+		ContentFallbackLocale: "uk",
+		TraceEvery:            8,
+		TraceRetentionMinutes: 30,
+		BackupAllowDownload:   true,
+	})
+	if err != nil {
+		t.Fatalf("unexpected error for valid operational settings: %v", err)
+	}
+	if valid.ClientIPHeader != "cf-connecting-ip" || valid.NewsPublicationName != "Daily Press" || !valid.BackupAllowDownload {
+		t.Fatalf("unexpected normalized values: %+v", valid)
+	}
+}
