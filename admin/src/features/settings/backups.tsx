@@ -59,10 +59,10 @@ export function BackupsScreen() {
       void api<BackupJob>(`/backups/jobs/${encodeURIComponent(activeJob.id)}`, "GET").then(job => {
         setActiveJob(job);
         if (job.state === "complete") {
-          setFeedback({tone: "success", text: `Backup ${job.bundle} completed.`});
+          setFeedback({tone: "success", text: t("Backup {bundle} completed.", {bundle: job.bundle})});
           setAttempt(v => v + 1);
         } else if (job.state === "failed") {
-          setFeedback({tone: "error", text: `Backup ${job.bundle} failed: ${job.error || "unknown error"}`});
+          setFeedback({tone: "error", text: t("Backup {bundle} failed: {error}", {bundle: job.bundle, error: job.error || "unknown error"})});
           setAttempt(v => v + 1);
         }
       }, () => {});
@@ -78,7 +78,7 @@ export function BackupsScreen() {
       const job = await api<BackupJob>("/backups", "POST", label.trim() ? {label: label.trim()} : {});
       setActiveJob(job);
       setLabel("");
-      setFeedback({tone: "info", text: `Backup ${job.bundle} started…`});
+      setFeedback({tone: "info", text: t("Backup {bundle} started…", {bundle: job.bundle})});
     } catch (error) {
       setFeedback({tone: "error", text: errorText(error)});
     } finally {
@@ -93,7 +93,7 @@ export function BackupsScreen() {
     setFeedback(undefined);
     try {
       await api<null>(`/backups/bundles/${encodeURIComponent(name)}`, "DELETE");
-      setFeedback({tone: "success", text: `Deleted backup bundle ${name}.`});
+      setFeedback({tone: "success", text: t("Deleted backup bundle {name}.", {name})});
       setAttempt(v => v + 1);
     } catch (error) {
       setFeedback({tone: "error", text: errorText(error)});
@@ -112,17 +112,17 @@ export function BackupsScreen() {
   return <main id="main" className="ps-main ps-tools-screen ps-backups" lang={locale}>
     <ScreenHeader title={t("Backups")} actions={<>
       {status?.can_create && <button type="button" className="ps-primary btn btn-primary" disabled={starting || running} onClick={() => void startBackup()}>
-        {running ? "Backup running…" : starting ? "Starting…" : "Create backup now"}
+        {running ? t("Backup running…") : starting ? t("Starting…") : t("Create backup now")}
       </button>}
       <button type="button" className="rc-button" disabled={!current} onClick={() => setAttempt(value => value + 1)}>{t("Refresh")}</button>
     </>}>
       {feedback && <Notice tone={feedback.tone} dismissLabel={labels.dismiss} onDismiss={() => setFeedback(undefined)}>{feedback.text}</Notice>}
-      {running && activeJob && <Notice tone="info">Backup <code>{activeJob.bundle}</code> is in progress (started {date(activeJob.started_at)}). This page updates automatically when finished.</Notice>}
+      {running && activeJob && <Notice tone="info">{t("Backup {bundle} is in progress (started {date}). This page updates automatically when finished.", {bundle: activeJob.bundle, date: date(activeJob.started_at)})}</Notice>}
       {current?.failed && <Notice tone="error">{t("Could not load the backup status.")}</Notice>}
       {status && !status.configured && <Notice tone="info">{t("Backups are taken with the command line. To list them here, start the server with --backup-dir (or PRESSPROUT_BACKUP_DIR) set to the folder that holds the bundles.")}</Notice>}
       {status?.configured && !status.available && <Notice tone="error">{t("The backups folder could not be read.")} <code>{folder}</code></Notice>}
       {status?.configured && status.available && !status.can_create && status.preflight_error && <Notice tone="warning">
-        Live desk/MCP backups are not ready on this server: <span lang="en">{status.preflight_error}</span>
+        {t("Live desk/MCP backups are not ready on this server: {error}", {error: status.preflight_error})}
       </Notice>}
       {status?.available && (latest?.created_at
         ? <Notice tone="success">{t("Latest complete backup of this site: {date} ({relative}).", {date: date(latest.created_at), relative: formatRelative(new Date(latest.created_at), new Date(), locale)})}</Notice>
@@ -141,14 +141,14 @@ export function BackupsScreen() {
             {key: "modules", header: t("Modules"), render: item => item.state === "complete" ? new Intl.NumberFormat(locale).format(item.modules) : "—"},
             {key: "inventory", header: t("Inventory"), render: item => item.inventory_bytes ? formatBytes(item.inventory_bytes, locale) : "—"},
             {key: "state", header: t("State"), render: item => <span className={item.state === "complete" && item.this_site ? "ps-badge" : "ps-badge is-pending"}>{stateLabel(item)}</span>},
-            {key: "actions", header: "Actions", render: item => <div style={{display: "flex", gap: "0.4rem", flexWrap: "wrap"}}>
-              {status.can_download && item.state === "complete" && <a className="rc-button" href={`/api/v1/backups/bundles/${encodeURIComponent(item.name)}/archive`}>Download</a>}
+            {key: "actions", header: t("Actions"), render: item => <div style={{display: "flex", gap: "0.4rem", flexWrap: "wrap"}}>
+              {status.can_download && item.state === "complete" && <a className="rc-button" href={`/api/v1/backups/bundles/${encodeURIComponent(item.name)}/archive`}>{t("Download")}</a>}
               {confirmDelete === item.name
                 ? <>
-                  <button type="button" className="rc-button" disabled={deleting === item.name} onClick={() => void removeBundle(item.name)}>Confirm delete</button>
-                  <button type="button" className="rc-button" onClick={() => setConfirmDelete("")}>Cancel</button>
+                  <button type="button" className="rc-button" disabled={deleting === item.name} onClick={() => void removeBundle(item.name)}>{t("Confirm delete")}</button>
+                  <button type="button" className="rc-button" onClick={() => setConfirmDelete("")}>{t("Cancel")}</button>
                 </>
-                : <button type="button" className="rc-button" disabled={Boolean(deleting) || (running && activeJob?.bundle === item.name)} onClick={() => setConfirmDelete(item.name)}>Delete</button>}
+                : <button type="button" className="rc-button" disabled={Boolean(deleting) || (running && activeJob?.bundle === item.name)} onClick={() => setConfirmDelete(item.name)}>{t("Delete")}</button>}
             </div>},
           ]}/>}
         {status.available && <p className="ps-settings-note">{t("A bundle without a manifest did not finish or is still being written.")}</p>}
@@ -156,21 +156,21 @@ export function BackupsScreen() {
         {status.truncated && <p className="ps-settings-note">{t("The folder holds more than 500 entries; only the first 500 were read.")}</p>}
       </div>
       <aside className="ps-tools-aside">
-        {status.can_create && <PostBox title="Create a new backup">
-          <p className="ps-settings-note">Creates a full verified bundle (database dump, private files, and installed themes) inside the server backup folder. Also available over Remote MCP (<code>create_backup</code>).</p>
+        {status.can_create && <PostBox title={t("Create a new backup")}>
+          <p className="ps-settings-note">{t("Creates a full verified bundle (database dump, private files, and installed themes) inside the server backup folder. Also available over Remote MCP (create_backup).")}</p>
           <form onSubmit={e => { e.preventDefault(); void startBackup(); }} style={{display: "flex", flexDirection: "column", gap: "0.55rem", marginTop: "0.5rem"}}>
-            <label htmlFor="ps-backup-label" className="ps-settings-note">Optional label (letters, digits, hyphens)</label>
+            <label htmlFor="ps-backup-label" className="ps-settings-note">{t("Optional label (letters, digits, hyphens)")}</label>
             <input id="ps-backup-label" className="form-control" lang="en" maxLength={48} placeholder="before-upgrade" value={label} disabled={starting || running} onChange={e => setLabel(e.target.value)}/>
             <div>
               <button type="submit" className="ps-primary btn btn-primary" disabled={starting || running}>
-                {running ? "Backup running…" : starting ? "Starting…" : "Create backup"}
+                {running ? t("Backup running…") : starting ? t("Starting…") : t("Create backup")}
               </button>
             </div>
           </form>
         </PostBox>}
         <PostBox title={t("Where backups are read")}>
           <dl className="ps-facts"><dt>{t("Folder")}</dt><dd><code>{folder}</code></dd></dl>
-          <p className="ps-settings-note">{status.can_download ? "Archive downloads (.tar.gz) are enabled via --backup-allow-download." : "Archive downloads are disabled by default; start with --backup-allow-download to enable .tar.gz downloads."}</p>
+          <p className="ps-settings-note">{status.can_download ? t("Archive downloads (.tar.gz) are enabled.") : t("Archive downloads are disabled. Enable them in Settings › Operations.")}</p>
         </PostBox>
         <PostBox title={t("Take a backup")}>
           <p className="ps-settings-note">{t("Run on the server, with a new bundle folder inside the backups folder:")}</p>

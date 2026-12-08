@@ -12,6 +12,8 @@ import {modulesMessages} from "./modules-messages";
 import {ModulesScreen} from "./modules";
 import {Network} from "./network";
 import {NotFoundReport} from "./not-found-report";
+import {OperationsSettings} from "./operations";
+import {operationsMessages} from "./operations-messages";
 import {permalinksMessages} from "./permalinks-messages";
 import {PermalinksScreen} from "./permalinks-screen";
 import {Reading} from "./reading";
@@ -45,6 +47,8 @@ export const settingsFeature = defineDeskFeature({
         languages={session.site_languages}/>},
     {id: "options", path: "settings/options", title: deskMessage(workspaceMessages, "Site options"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <SiteOptions onDirty={setDirty} onBusy={setBusy}/>},
+    {id: "operations", path: "settings/operations", title: deskMessage(operationsMessages, "Operations"), visible: session => can(session, "settings"),
+      render: ({session, setDirty, setBusy}) => <OperationsSettings session={session} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "network", module: "network", path: "network", title: deskMessage(workspaceMessages, "Network"), visible: session => Boolean(session.can_manage_network),
       render: ({setDirty, setBusy}) => <Network onDirty={setDirty} onBusy={setBusy}/>},
     {id: "import", module: "import", path: "tools/import", title: deskMessage(toolsMessages, "Import"), visible: session => can(session, "settings"),
@@ -75,6 +79,7 @@ export const settingsFeature = defineDeskFeature({
     {section: "settings", screen: "search", order: 16},
     {section: "settings", screen: "permalinks", order: 18},
     {section: "settings", screen: "options", order: 20},
+    {section: "settings", screen: "operations", order: 25},
     {section: "tools", screen: "import", order: 10},
     {section: "tools", screen: "export", order: 15},
     {section: "tools", screen: "redirects", order: 30},

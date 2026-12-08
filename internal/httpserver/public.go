@@ -113,6 +113,7 @@ type publicHandler struct {
 	traceStore            *diagnostics.Store
 	traceEvery            uint64
 	traceCount            atomic.Uint64
+	liveOptions           *LiveOptions
 	// A serving node without a blob store still serves the article text.
 	// Omit image markup and social links whose byte routes it cannot serve.
 	omitArticleImages bool
@@ -143,6 +144,8 @@ type PublicPageOptions struct {
 	// NewsPublicationName enables discovery for hosts that publish news as
 	// core Posts. The operator supplies the exact publication name.
 	NewsPublicationName string
+	// LiveOptions, when non-nil, supplies hot-reconfigurable fallbacks, news name and trace sampling.
+	LiveOptions *LiveOptions
 	// WordPressFeedSource opts this host into the original main article feed.
 	// WordPressFeedBase is the source site's path in a subdirectory network.
 	WordPressFeedSource string
@@ -190,10 +193,14 @@ func newPublicHandler(siteID, hostID uuid.UUID, origin string, lookup PublicRead
 		siteID: siteID, hostID: hostID, origin: parsed, lookup: lookup, omitArticleImages: options.OmitArticleImages,
 		measurement: options.Measurement, notFound: options.NotFoundRecorder, analytics: options.Analytics, passwords: options.PasswordAccess, moduleBlocks: options.ModuleBlocks, traceStore: options.TraceStore, traceEvery: options.TraceEvery,
 		hybridSearch: options.HybridSearch, searchFallbackLocale: options.SearchFallbackLocale,
+		liveOptions: options.LiveOptions,
 	}
 	// Prefix redirects apply whenever the site has any; exact routes come first.
 	if resolve, ok := lookup.(patternRedirectReader); ok {
 		h.patternRedirects = resolve
+	}
+	if reader, ok := lookup.(articleLanguageReader); ok && options.LiveOptions != nil {
+		h.articleLanguages = reader
 	}
 	if locale := options.ContentFallbackLocale; locale != "" {
 		if canonical, err := storage.CanonicalLocale(locale); err != nil || canonical != locale {
@@ -207,6 +214,9 @@ func newPublicHandler(siteID, hostID uuid.UUID, origin string, lookup PublicRead
 	}
 	reader, _ := lookup.(seo.SitemapReader)
 	var newsReader seo.NewsSitemapReader
+	if options.LiveOptions != nil {
+		newsReader, _ = lookup.(seo.NewsSitemapReader)
+	}
 	if name := options.NewsPublicationName; name != "" {
 		if err := seo.ValidateNewsName(name); err != nil {
 			return nil, err
@@ -224,8 +234,12 @@ func newPublicHandler(siteID, hostID uuid.UUID, origin string, lookup PublicRead
 	// when no sitemap is served.
 	settingsReader, _ := lookup.(seo.SiteSEOReader)
 	if reader != nil || imageReader != nil || newsReader != nil || settingsReader != nil {
+		var newsNameFunc func() string
+		if options.LiveOptions != nil {
+			newsNameFunc = func() string { return options.LiveOptions.Snapshot().NewsPublicationName }
+		}
 		h.discovery = &seo.Discovery{SiteID: siteID, HostID: hostID, Origin: parsed, Reader: reader, ImageReader: imageReader,
-			NewsReader: newsReader, NewsName: options.NewsPublicationName, Settings: settingsReader}
+			NewsReader: newsReader, NewsName: options.NewsPublicationName, NewsNameFunc: newsNameFunc, Settings: settingsReader}
 	}
 	h.collections, _ = lookup.(collectionReader)
 	h.feedSlots = make(chan struct{}, 4)
@@ -322,7 +336,16 @@ func (h *publicHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Sample only after dispatching archives and discovery endpoints. All
 	// remaining reads and renderers belong to this same article request.
 	var capture *diagnostics.Capture
-	if h.traceStore != nil && (h.traceEvery <= 1 || diagnostics.IsDebug(r.Context()) || h.traceCount.Add(1)%h.traceEvery == 0) {
+	traceEnabled := false
+	if h.traceStore != nil {
+		if h.liveOptions != nil {
+			te := h.liveOptions.Snapshot().TraceEvery
+			traceEnabled = te > 0 && (te == 1 || diagnostics.IsDebug(r.Context()) || h.traceCount.Add(1)%te == 0)
+		} else {
+			traceEnabled = h.traceEvery <= 1 || diagnostics.IsDebug(r.Context()) || h.traceCount.Add(1)%h.traceEvery == 0
+		}
+	}
+	if traceEnabled {
 		var sampled context.Context
 		sampled, capture = h.traceStore.Begin(r.Context(), h.siteID, r.Method, path)
 		if probe := diagnostics.ArticleProbeFrom(r.Context()); probe != nil {

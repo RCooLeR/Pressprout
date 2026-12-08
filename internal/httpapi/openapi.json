@@ -9928,6 +9928,124 @@
         }
       }
     },
+    "/security/geoip": {
+      "get": {
+        "operationId": "getGeoIPSettings",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "security",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["read"],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Read MaxMind GeoIP database status and automatic update settings",
+        "responses": {
+          "200": {"description": "GeoIP settings and status"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "saveGeoIPSettings",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "security",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["state_write"],
+          "preconditions": ["admin_origin", "body_version"],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Save MaxMind GeoIP automatic update settings",
+        "responses": {
+          "200": {"description": "Saved GeoIP settings and status"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/security/geoip/check": {
+      "post": {
+        "operationId": "checkGeoIPUpdate",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "security",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["state_write"],
+          "preconditions": ["admin_origin"],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Check MaxMind for a newer GeoIP database and download it if updated",
+        "responses": {
+          "200": {"description": "Check outcome and updated GeoIP status"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/security/geoip/license-key": {
+      "put": {
+        "operationId": "saveGeoIPLicenseKey",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "security",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["state_write"],
+          "preconditions": ["admin_origin"],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Write the MaxMind license key to a private 0600 file on disk",
+        "responses": {
+          "200": {"description": "Updated GeoIP status"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "deleteGeoIPLicenseKey",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "security",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["state_write"],
+          "preconditions": ["admin_origin"],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Remove a desk-managed MaxMind license key file",
+        "responses": {
+          "200": {"description": "Updated GeoIP status"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
     "/security/aegrail-gate": {
       "get": {
         "operationId": "getAegrailGate",
@@ -10721,6 +10839,54 @@
             "personalIntegrationBearer": []
           }
         ]
+      }
+    },
+    "/settings/operations": {
+      "get": {
+        "operationId": "getOperationalSettings",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["read"],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Read site operational settings (proxy, fallbacks, diagnostics, backup downloads)",
+        "responses": {
+          "200": {"description": "Current operational settings and env defaults"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "saveOperationalSettings",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["state_write"],
+          "preconditions": ["admin_origin", "body_version"],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Save site operational settings and apply them live",
+        "responses": {
+          "200": {"description": "Saved operational settings"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
       }
     },
     "/settings/permalinks": {

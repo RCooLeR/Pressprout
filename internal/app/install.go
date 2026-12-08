@@ -26,6 +26,7 @@ func siteCommand(output io.Writer) *cli.Command {
 					&cli.StringFlag{Name: "username", Usage: "Initial administrator username", Required: true},
 					&cli.StringFlag{Name: "password-file", Usage: "File containing the initial administrator password", Required: true},
 					&cli.StringFlag{Name: "modules", Usage: "Comma-separated built-in modules to turn on, \"all\" or \"none\" (default: analytics,collaboration,aegrail-gate)"},
+					autoMigrateFlag(),
 				},
 				Action: func(ctx context.Context, c *cli.Command) error {
 					if c.NArg() != 0 {
@@ -125,6 +126,11 @@ func installFirstSite(ctx context.Context, c *cli.Command, username, verifier st
 		var err error
 		receipt, err = store.InstalledSite(ctx)
 		if err == nil {
+			// A repeated site init in a container entrypoint also upgrades the schema of an
+			// installed site to this binary, unless --auto-migrate=false.
+			if err := applyPendingMigrations(ctx, c, registry); err != nil {
+				return err
+			}
 			return installedSiteReady(ctx, store, registry)
 		}
 		if !errors.Is(err, storage.ErrNotFound) {
