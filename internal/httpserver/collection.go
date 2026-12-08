@@ -119,6 +119,15 @@ func (h *publicHandler) serveCollection(ctx context.Context, w http.ResponseWrit
 			}
 		}
 	}
+	if !archive {
+		bases := readPermalinkBases(ctx, h.lookup, h.siteID)
+		if bases.FeedBase != "" {
+			if layout, err := h.languages(ctx); err == nil {
+				redirectToArchive(w, r, cleanFeedURL(h.origin, layout, bases, locale, kind))
+				return true
+			}
+		}
+	}
 	return h.serveArchive(ctx, w, r, locale, kind, archive, typed, false, namespace, key, typedReader, collectionURL(h.origin, locale, kind), "", nil)
 }
 
@@ -176,13 +185,22 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 			return true
 		}
 	}
+	bases := readPermalinkBases(ctx, h.lookup, h.siteID)
+	rssURL := collectionURL(h.origin, locale, "feed.rss")
+	atomURL := collectionURL(h.origin, locale, "feed.atom")
+	if bases.FeedBase != "" {
+		if layout, err := h.languages(ctx); err == nil {
+			rssURL = cleanFeedURL(h.origin, layout, bases, locale, "feed.rss")
+			atomURL = cleanFeedURL(h.origin, layout, bases, locale, "feed.atom")
+		}
+	}
 	page := rendering.ArchivePage{
 		Locale: locale, Title: articleArchiveTitle(locale), NextLabel: publicText(locale, "Older articles"),
 		SiteTitle: profile.SiteTitle, Tagline: profile.Tagline, SiteURL: siteURL(h.origin),
 		EmptyLabel:   publicText(locale, "No published articles yet."),
 		CanonicalURL: canonicalURL, BaseURL: canonicalURL, ChoiceFilters: filters,
-		RSS:  collectionURL(h.origin, locale, "feed.rss"),
-		Atom: collectionURL(h.origin, locale, "feed.atom"),
+		RSS:  rssURL,
+		Atom: atomURL,
 	}
 	if typed {
 		page.Namespace, page.TypeKey = namespace, key

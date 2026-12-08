@@ -20,6 +20,7 @@ func configuredFederatedLogin(path string, admin *url.URL) (httpapi.FederatedPro
 		ClientID        string   `json:"client_id"`
 		SecretFile      string   `json:"client_secret_file"`
 		RequiredACR     string   `json:"required_acr"`
+		DirectProvider  string   `json:"direct_provider"`
 		SocialProviders []string `json:"social_providers"`
 	}
 	raw, err := readBoundedTextFile(path, 16<<10)
@@ -41,6 +42,18 @@ func configuredFederatedLogin(path string, admin *url.URL) (httpapi.FederatedPro
 		ClientSecret: strings.TrimRight(secret, "\r\n"),
 		RedirectURI:  admin.JoinPath(httpapi.FederationCallbackPath).String(),
 		RequiredACR:  config.RequiredACR,
+	}
+	direct := strings.ToLower(strings.TrimSpace(config.DirectProvider))
+	trimmedIssuer := strings.TrimRight(strings.ToLower(strings.TrimSpace(config.Issuer)), "/")
+	if direct == "" && trimmedIssuer == "https://accounts.google.com" && (len(config.SocialProviders) == 0 || (len(config.SocialProviders) == 1 && config.SocialProviders[0] == "google")) {
+		direct = "google"
+	}
+	if direct != "" {
+		provider, err := federation.NewDirectSocialProvider(settings, direct)
+		if err != nil {
+			return nil, err
+		}
+		return provider, nil
 	}
 	if len(config.SocialProviders) != 0 {
 		provider, err := federation.NewBrokeredProvider(settings, config.SocialProviders)

@@ -8,6 +8,7 @@ import type {MailRoutes, WorkerReport} from "./mail-api";
 import {mailMessages} from "./mail-messages";
 import {connectionProblems, credentialSet, documentFromDraft, draftFromDocument, draftProblems, emptyConnection, withFallback, withoutConnection} from "./routes-model";
 import type {ConnectionDraft, RoutesDraft, RoutesProblem, SMTPMode, Transport} from "./routes-model";
+import {ConnectionTestBar, MailSetupWizard, ManagedSecretField} from "./mail-wizard";
 import {ConfirmButton, StatusPill} from "./ui/parts";
 
 type Message = Extract<keyof typeof mailMessages, string>;
@@ -61,6 +62,7 @@ export function RoutesEditor({workers, onDirty, onBusy, onSaved}: {
   const [loaded, setLoaded] = useState<{attempt: number; routes?: MailRoutes; failed?: string}>();
   const [draft, setDraft] = useState<RoutesDraft>();
   const [editing, setEditing] = useState<{index: number; connection: ConnectionDraft}>();
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<{tone: "success" | "warning" | "error"; message: Message; detail?: string}>();
   const [showProblems, setShowProblems] = useState(false);
@@ -145,6 +147,15 @@ export function RoutesEditor({workers, onDirty, onBusy, onSaved}: {
     }, resolvedFallback));
     setEditing(undefined);
   };
+  const applyWizardConnection = (connection: ConnectionDraft) => {
+    setDraft(previous => {
+      if (!previous) return previous;
+      const connections = [...previous.connections, connection];
+      const nextDefault = previous.defaultKey || connection.key;
+      return withFallback({...previous, connections, defaultKey: nextDefault}, previous.fallback === nextDefault ? "" : previous.fallback);
+    });
+    setWizardOpen(false);
+  };
   const removeConnection = (index: number) => {
     setDraft(previous => previous && withoutConnection(previous, index));
   };
@@ -187,10 +198,15 @@ export function RoutesEditor({workers, onDirty, onBusy, onSaved}: {
           {credentialSet(c) && workerAuth(c.key) === false && <> · {t("not loaded by the worker")}</>}</>},
         {key: "sender", header: t("Sender override"), render: c => c.fromAddress ? <code lang="en">{c.fromAddress}</code> : t("None")},
       ]}/>
-    {editing ? <ConnectionForm key={editing.index} connection={editing.connection} keys={keys.filter((_, i) => i !== editing.index)}
-      fallback={draft.fallback} defaultKey={draft.defaultKey}
-      onSave={saveConnection} onCancel={() => setEditing(undefined)}/> :
-      <p><button type="button" className="rc-button" disabled={pending} onClick={() => setEditing({index: -1, connection: emptyConnection(draft.connections.length ? "" : "primary")})}>{t("Add connection")}</button></p>}
+    {wizardOpen ? <MailSetupWizard existingKeys={keys} managedSecrets={routes.managed_secrets} secretsDir={routes.secrets_dir} secretKeys={routes.secret_keys}
+      onApply={applyWizardConnection} onCancel={() => setWizardOpen(false)} onSecretSaved={onSaved}/>
+      : editing ? <ConnectionForm key={editing.index} connection={editing.connection} keys={keys.filter((_, i) => i !== editing.index)}
+      fallback={draft.fallback} defaultKey={draft.defaultKey} managedSecrets={routes.managed_secrets} secretsDir={routes.secrets_dir} secretKeys={routes.secret_keys}
+      onSave={saveConnection} onCancel={() => setEditing(undefined)} onSecretSaved={onSaved}/> :
+      <div className="ps-mail-actions">
+        <button type="button" className="ps-primary btn btn-primary" disabled={pending} onClick={() => setWizardOpen(true)}>Setup wizard</button>
+        <button type="button" className="rc-button" disabled={pending} onClick={() => setEditing({index: -1, connection: emptyConnection(draft.connections.length ? "" : "primary")})}>{t("Add connection")}</button>
+      </div>}
     <FormTable className="ps-mail-form">
       <FormTableRow label={t("Default connection")}>
         {control => <select {...control} className="form-select" value={draft.defaultKey} disabled={pending} onChange={event => {
@@ -234,8 +250,10 @@ export function RoutesEditor({workers, onDirty, onBusy, onSaved}: {
 
 // One connection of the routes: SMTP (host, security, account and password file) or Postmark
 // (token file and message stream), with an optional sender override and fallback use.
-function ConnectionForm({connection, keys, fallback, defaultKey, onSave, onCancel}: {
-  connection: ConnectionDraft; keys: string[]; fallback: string; defaultKey: string; onSave: (connection: ConnectionDraft) => void; onCancel: () => void;
+function ConnectionForm({connection, keys, fallback, defaultKey, managedSecrets, secretsDir, secretKeys, onSave, onCancel, onSecretSaved}: {
+  connection: ConnectionDraft; keys: string[]; fallback: string; defaultKey: string;
+  managedSecrets?: boolean; secretsDir?: string; secretKeys?: string[];
+  onSave: (connection: ConnectionDraft) => void; onCancel: () => void; onSecretSaved?: () => void;
 }) {
   const t = useMessages(mailMessages);
   const id = useId();
@@ -284,9 +302,11 @@ function ConnectionForm({connection, keys, fallback, defaultKey, onSave, onCance
         <FormTableRow label={t("Username")} description={t("Optional. With a username, the password file is required.")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} autoComplete="off" value={value.username} onChange={event => set({username: event.target.value})}/>}
         </FormTableRow>
-        <FormTableRow label={t("Password file")} description={t("Absolute path of the file that holds the password on each worker host.")}>
-          {control => <input {...control} className="form-control" lang="en" spellCheck={false} autoComplete="off" placeholder="/run/secrets/smtp-password"
-            value={value.passwordFile} onChange={event => set({passwordFile: event.target.value})}/>}
+        <FormTableRow label={t("Password file")} description={t("Absolute path of the file that holds the password on each worker host.")} group>
+          {() => <ManagedSecretField label="SMTP password" connectionKey={value.key} transport="smtp"
+            pathValue={value.passwordFile} placeholder="/run/secrets/smtp-password"
+            managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
+            onPathChange={passwordFile => set({passwordFile})} onSecretSaved={onSecretSaved}/>}
         </FormTableRow>
       </> : value.transport === "sendgrid" ? <>
         <FormTableRow label={t("SendGrid region")}>
@@ -294,9 +314,11 @@ function ConnectionForm({connection, keys, fallback, defaultKey, onSave, onCance
             <option value=""></option><option value="us">US</option><option value="eu">EU</option>
           </select>}
         </FormTableRow>
-        <FormTableRow label={t("Token file")}>
-          {control => <input {...control} className="form-control" lang="en" spellCheck={false} autoComplete="off" placeholder="/run/secrets/sendgrid-token"
-            value={value.tokenFile} onChange={event => set({tokenFile: event.target.value})}/>}
+        <FormTableRow label={t("Token file")} group>
+          {() => <ManagedSecretField label="SendGrid token" connectionKey={value.key} transport="sendgrid"
+            pathValue={value.tokenFile} placeholder="/run/secrets/sendgrid-token"
+            managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
+            onPathChange={tokenFile => set({tokenFile})} onSecretSaved={onSecretSaved}/>}
         </FormTableRow>
       </> : value.transport === "mailgun" ? <>
         <FormTableRow label={t("Mailgun region")}>
@@ -307,9 +329,11 @@ function ConnectionForm({connection, keys, fallback, defaultKey, onSave, onCance
         <FormTableRow label={t("Sending domain")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} value={value.domain} onChange={event => set({domain: event.target.value})}/>}
         </FormTableRow>
-        <FormTableRow label={t("Token file")}>
-          {control => <input {...control} className="form-control" lang="en" spellCheck={false} autoComplete="off" placeholder="/run/secrets/mailgun-token"
-            value={value.tokenFile} onChange={event => set({tokenFile: event.target.value})}/>}
+        <FormTableRow label={t("Token file")} group>
+          {() => <ManagedSecretField label="Mailgun token" connectionKey={value.key} transport="mailgun"
+            pathValue={value.tokenFile} placeholder="/run/secrets/mailgun-token"
+            managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
+            onPathChange={tokenFile => set({tokenFile})} onSecretSaved={onSecretSaved}/>}
         </FormTableRow>
       </> : value.transport === "ses" ? <>
         <FormTableRow label={t("AWS region")} description={t("The verified sender and SES service must be in this region.")}>
@@ -319,9 +343,11 @@ function ConnectionForm({connection, keys, fallback, defaultKey, onSave, onCance
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} value={value.configurationSet} onChange={event => set({configurationSet: event.target.value})}/>}
         </FormTableRow>
       </> : <>
-        <FormTableRow label={t("Token file")} description={t("Absolute path of the file that holds the Postmark server token on each worker host.")}>
-          {control => <input {...control} className="form-control" lang="en" spellCheck={false} autoComplete="off" placeholder="/run/secrets/postmark-token"
-            value={value.tokenFile} onChange={event => set({tokenFile: event.target.value})}/>}
+        <FormTableRow label={t("Token file")} description={t("Absolute path of the file that holds the Postmark server token on each worker host.")} group>
+          {() => <ManagedSecretField label="Postmark server token" connectionKey={value.key} transport="postmark"
+            pathValue={value.tokenFile} placeholder="/run/secrets/postmark-token"
+            managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
+            onPathChange={tokenFile => set({tokenFile})} onSecretSaved={onSecretSaved}/>}
         </FormTableRow>
         <FormTableRow label={t("Postmark server ID")} description={t("Required for event reporting; use the server that owns this token.")}>
           {control => <input {...control} className="form-control" lang="en" inputMode="numeric" value={value.eventServerID} onChange={event => set({eventServerID: event.target.value})}/>}
@@ -342,6 +368,7 @@ function ConnectionForm({connection, keys, fallback, defaultKey, onSave, onCance
         </>}
       </FormTableRow>}
     </FormTable>
+    <ConnectionTestBar connection={candidate}/>
     <FormActions>
       <button type="submit" className="rc-button" disabled={!value.key.trim() || taken}>{t("Keep connection")}</button>
       <button type="button" className="rc-button" onClick={onCancel}>{t("Cancel")}</button>

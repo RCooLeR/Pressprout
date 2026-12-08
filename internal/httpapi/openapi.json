@@ -8512,6 +8512,97 @@
         }
       }
     },
+    "/mail/routes/test-connection": {
+      "post": {
+        "operationId": "testMailConnection",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "mail",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Test SMTP or provider credentials before saving routes",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "responses": {
+          "200": {"description":"Probe result","content":{"application/json":{"schema":{"type":"object","required":["ok","stage","detail"],"properties":{"ok":{"type":"boolean"},"stage":{"type":"string"},"detail":{"type":"string"}}}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/mail/secrets/{key}": {
+      "put": {
+        "operationId": "saveMailSecret",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "mail",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Write a mail credential secret file in the configured mail secrets directory",
+        "parameters": [
+          {"$ref":"#/components/parameters/origin"},
+          {"name":"key","in":"path","required":true,"schema":{"type":"string"}}
+        ],
+        "responses": {
+          "200": {"description":"Saved secret file metadata (never returns the secret value)"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "deleteMailSecret",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "mail",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Delete a managed mail credential secret file",
+        "parameters": [
+          {"$ref":"#/components/parameters/origin"},
+          {"name":"key","in":"path","required":true,"schema":{"type":"string"}}
+        ],
+        "responses": {
+          "200": {"description":"Deleted secret file metadata"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/mail/health": {
       "get": {
         "operationId": "getMailHealth",
@@ -10395,6 +10486,61 @@
             "personalIntegrationBearer": []
           }
         ]
+      }
+    },
+    "/settings/permalinks": {
+      "get": {
+        "operationId": "getPermalinkBases",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Read clean URL bases for categories, tags, search, and feeds",
+        "responses": {
+          "200": {"description":"Permalink bases"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "savePermalinkBases",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "body_version"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Save clean URL bases for categories, tags, search, and feeds",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "responses": {
+          "200": {"description":"Saved permalink bases"},
+          "409": {"description":"Permalink bases changed elsewhere"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
       }
     },
     "/site/general": {

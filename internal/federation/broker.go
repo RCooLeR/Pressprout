@@ -55,3 +55,34 @@ func (p *BrokeredProvider) SocialAuthorizationURL(ctx context.Context, attempt A
 	endpoint.RawQuery = query.Encode()
 	return endpoint.String(), nil
 }
+
+// DirectSocialProvider represents a direct OIDC connection to a social provider
+// such as Google (https://accounts.google.com) without an intermediate broker.
+type DirectSocialProvider struct {
+	*LazyProvider
+	provider string
+}
+
+func NewDirectSocialProvider(config Config, provider string) (*DirectSocialProvider, error) {
+	switch provider {
+	case "google", "apple", "facebook", "github":
+	default:
+		return nil, errors.New("unknown OpenID Connect social provider")
+	}
+	lazy, err := NewLazyProvider(config)
+	if err != nil {
+		return nil, err
+	}
+	return &DirectSocialProvider{LazyProvider: lazy, provider: provider}, nil
+}
+
+func (p *DirectSocialProvider) DirectProvider() string { return p.provider }
+
+func (p *DirectSocialProvider) SocialProviders() []string { return []string{p.provider} }
+
+func (p *DirectSocialProvider) SocialAuthorizationURL(ctx context.Context, attempt Attempt, provider string) (string, error) {
+	if provider != p.provider {
+		return "", ErrConfiguration
+	}
+	return p.AuthorizationURL(ctx, attempt)
+}

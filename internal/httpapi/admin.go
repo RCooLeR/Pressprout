@@ -90,6 +90,7 @@ type API struct {
 	recoveryKey          *mail.RecoveryKey
 	recoveryFrom         string
 	mailFrom             string
+	mailSecretsDir       string
 	federation           FederatedProvider
 	securityEvents       SecurityEventSink
 	trustedProxies       httpserver.TrustedProxies
@@ -133,6 +134,8 @@ type Config struct {
 	GeoIP *geoip.Database
 	// MailFrom is the sender of desk test messages; empty disables them.
 	MailFrom string
+	// MailSecretsDir is an optional private directory where operators can write mail credential files from the desk.
+	MailSecretsDir string
 	// SecurityEvents records refused sign-in and recovery attempts; nil records none.
 	SecurityEvents SecurityEventSink
 	// ImportJobs is the background WordPress import worker; nil disables desk import jobs.
@@ -178,6 +181,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.search = c.Search
 	api.observeSecurityEvents(c.SecurityEvents)
 	api.registerSecurity()
+	api.registerPermalinkSettings()
 	api.importJobs = c.ImportJobs
 	if len(c.DownloadGrantKey) > 0 {
 		if len(c.DownloadGrantKey) < 32 || len(c.DownloadGrantKey) > 256 {
@@ -233,6 +237,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 		return nil, errors.New("the desk test message sender must be a bare mailbox")
 	}
 	api.mailFrom = c.MailFrom
+	api.mailSecretsDir = c.MailSecretsDir
 	if api.externalEditorial {
 		api.registerExternalEditorial()
 	}

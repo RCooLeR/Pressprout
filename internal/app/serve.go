@@ -89,6 +89,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "authenticator-key-file", Usage: "File containing a base64 AES-256 key for local authenticator enrollment", Sources: cli.EnvVars("PRESSPROUT_AUTHENTICATOR_KEY_FILE")},
 			&cli.StringFlag{Name: "account-recovery-from", Usage: "Sender mailbox for password reset emails", Sources: cli.EnvVars("PRESSPROUT_ACCOUNT_RECOVERY_FROM")},
 			&cli.StringFlag{Name: "mail-from", Usage: "Sender mailbox for test messages from the desk (defaults to account-recovery-from)", Sources: cli.EnvVars("PRESSPROUT_MAIL_FROM")},
+			&cli.StringFlag{Name: "mail-secrets-dir", Usage: "Absolute private directory for write-only mail credential files managed from the desk", Sources: cli.EnvVars("PRESSPROUT_MAIL_SECRETS_DIR")},
 			&cli.StringFlag{Name: "preview-origin", Usage: "Enable private /preview/ links on the given origin or 'public' for the public site (requires the desk)", Sources: cli.EnvVars("PRESSPROUT_PREVIEW_ORIGIN")},
 		}, searchFlags()...),
 		Action: func(ctx context.Context, c *cli.Command) error {
@@ -275,7 +276,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),
 				aiOrigin: c.String("ai-ollama-origin"), imageGeneration: images, externalEditorial: c.Bool("editorial-mcp"), remoteMCPFile: c.String("remote-mcp-config-file"), remoteMCPLoopback: c.Bool("remote-mcp-allow-loopback-http"),
-				authenticatorKeyFile: c.String("authenticator-key-file"), recoveryKey: recoveryKey, recoveryFrom: recoveryFrom, mailFrom: mailFrom, oidcFile: c.String("oidc-config-file")})
+				authenticatorKeyFile: c.String("authenticator-key-file"), recoveryKey: recoveryKey, recoveryFrom: recoveryFrom, mailFrom: mailFrom, mailSecretsDir: c.String("mail-secrets-dir"), oidcFile: c.String("oidc-config-file")})
 			if err != nil {
 				return err
 			}
