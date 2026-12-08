@@ -1,8 +1,10 @@
 import {useState} from "react";
 import {FormActions, FormTable, FormTableRow, Notice} from "@rcooler/react-admin";
 import {errorText} from "../../api";
+import {useMessages} from "../../desk-language";
 import {deleteMailSecret, saveMailSecret, testMailConnection} from "./mail-api";
 import type {MailProbeResult} from "./mail-api";
+import {mailWizardMessages} from "./mail-wizard-messages";
 import {emptyConnection} from "./routes-model";
 import type {ConnectionDraft, SMTPMode, Transport} from "./routes-model";
 import {StatusPill} from "./ui/parts";
@@ -105,6 +107,7 @@ export function ManagedSecretField({
   onPathChange: (path: string) => void;
   onSecretSaved?: () => void;
 }) {
+  const t = useMessages(mailWizardMessages);
   const key = secretKeyForConnection(connectionKey, transport);
   const [secretInput, setSecretInput] = useState("");
   const [saving, setSaving] = useState(false);
@@ -123,7 +126,7 @@ export function ManagedSecretField({
       const meta = await saveMailSecret(key, secretInput);
       setSecretInput("");
       onPathChange(meta.path);
-      setStatus({tone: "ok", text: `Saved securely to ${meta.path} (0600).`});
+      setStatus({tone: "ok", text: t("Saved securely to {path} (0600).", {path: meta.path})});
       onSecretSaved?.();
     } catch (error) {
       setStatus({tone: "bad", text: errorText(error)});
@@ -139,7 +142,7 @@ export function ManagedSecretField({
     try {
       await deleteMailSecret(key);
       if (secretsDir && pathValue.includes(key)) onPathChange("");
-      setStatus({tone: "ok", text: "Deleted server secret file."});
+      setStatus({tone: "ok", text: t("Deleted server secret file.")});
       onSecretSaved?.();
     } catch (error) {
       setStatus({tone: "bad", text: errorText(error)});
@@ -152,7 +155,7 @@ export function ManagedSecretField({
     return <div className="ps-mail-secret-box">
       <input className="form-control" lang="en" spellCheck={false} autoComplete="off" placeholder={placeholder}
         value={pathValue} onChange={event => onPathChange(event.target.value)}/>
-      <p className="ps-mail-note">Start Pressprout with <code>--mail-secrets-dir</code> (or <code>PRESSPROUT_MAIL_SECRETS_DIR</code>) to save secrets directly from this screen into private <code>0600</code> files.</p>
+      <p className="ps-mail-note">{t("Start Pressprout with --mail-secrets-dir (or PRESSPROUT_MAIL_SECRETS_DIR) to save secrets directly from this screen into private 0600 files.")}</p>
     </div>;
   }
 
@@ -162,16 +165,16 @@ export function ManagedSecretField({
         placeholder={existsOnDisk ? `Replace stored ${label.toLowerCase()}…` : `Paste ${label.toLowerCase()} to save to server file…`}
         value={secretInput} disabled={saving} onChange={event => setSecretInput(event.target.value)}/>
       <button type="button" className="rc-button" disabled={saving || !secretInput.trim()} onClick={() => void writeSecret()}>
-        {saving ? "Saving…" : existsOnDisk ? "Replace file" : "Save to file"}
+        {saving ? t("Saving…") : existsOnDisk ? t("Replace file") : t("Save to file")}
       </button>
-      {existsOnDisk && <button type="button" className="rc-button" disabled={saving} onClick={() => void removeSecret()}>Delete file</button>}
+      {existsOnDisk && <button type="button" className="rc-button" disabled={saving} onClick={() => void removeSecret()}>{t("Delete file")}</button>}
     </div>
     <div className="ps-mail-secret-meta">
       {pathValue
-        ? <><StatusPill tone="ok">File path set</StatusPill> <code lang="en">{pathValue}</code></>
-        : <StatusPill tone="neutral">Not saved yet</StatusPill>}
+        ? <><StatusPill tone="ok">{t("File path set")}</StatusPill> <code lang="en">{pathValue}</code></>
+        : <StatusPill tone="neutral">{t("Not saved yet")}</StatusPill>}
       <button type="button" className="ps-mail-link" onClick={() => setManualPath(v => !v)}>
-        {manualPath ? "Hide raw path" : "Edit file path manually"}
+        {manualPath ? t("Hide raw path") : t("Edit file path manually")}
       </button>
     </div>
     {manualPath && <input className="form-control" lang="en" spellCheck={false} autoComplete="off" placeholder={placeholder}
@@ -181,6 +184,7 @@ export function ManagedSecretField({
 }
 
 export function ConnectionTestBar({connection}: {connection: ConnectionDraft}) {
+  const t = useMessages(mailWizardMessages);
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<MailProbeResult>();
 
@@ -209,10 +213,10 @@ export function ConnectionTestBar({connection}: {connection: ConnectionDraft}) {
 
   return <div className="ps-mail-probe">
     <button type="button" className="rc-button" disabled={testing} onClick={() => void runTest()}>
-      {testing ? "Testing connection…" : "Test connection"}
+      {testing ? t("Testing connection…") : t("Test connection")}
     </button>
     {result && <Notice tone={result.ok ? "success" : "error"} inline>
-      <strong>{result.ok ? "Connection verified" : `Check failed (${result.stage})`}</strong>: {result.detail}
+      <strong>{result.ok ? t("Connection verified") : t("Check failed ({stage})", {stage: result.stage})}</strong>: {result.detail}
     </Notice>}
   </div>;
 }
@@ -234,6 +238,7 @@ export function MailSetupWizard({
   onCancel: () => void;
   onSecretSaved?: () => void;
 }) {
+  const t = useMessages(mailWizardMessages);
   const [preset, setPreset] = useState<MailProviderPreset>();
   const [draft, setDraft] = useState<ConnectionDraft>(() => emptyConnection("primary"));
 
@@ -260,10 +265,10 @@ export function MailSetupWizard({
     return <div className="ps-mail-wizard">
       <div className="ps-mail-wizard-head">
         <div>
-          <h3>Guided mail provider setup</h3>
-          <p className="ps-mail-note">Choose your mail provider to pre-fill host, port, and TLS settings. Credentials are stored only in private files on the server, never in the database.</p>
+          <h3>{t("Guided mail provider setup")}</h3>
+          <p className="ps-mail-note">{t("Choose your mail provider to pre-fill host, port, and TLS settings. Credentials are stored only in private files on the server, never in the database.")}</p>
         </div>
-        <button type="button" className="rc-button" onClick={onCancel}>Close wizard</button>
+        <button type="button" className="rc-button" onClick={onCancel}>{t("Close wizard")}</button>
       </div>
       <div className="ps-mail-provider-grid">
         {mailProviderPresets.map(item => <button key={item.id} type="button" className="ps-mail-provider-card" onClick={() => pickPreset(item)}>
@@ -277,30 +282,30 @@ export function MailSetupWizard({
   return <div className="ps-mail-wizard">
     <div className="ps-mail-wizard-head">
       <div>
-        <h3>Configure {preset.name}</h3>
+        <h3>{t("Configure {provider}", {provider: preset.name})}</h3>
         <p className="ps-mail-note">{preset.guidance}</p>
       </div>
       <div className="ps-mail-actions">
-        <button type="button" className="rc-button" onClick={() => setPreset(undefined)}>Change provider</button>
-        <button type="button" className="rc-button" onClick={onCancel}>Cancel</button>
+        <button type="button" className="rc-button" onClick={() => setPreset(undefined)}>{t("Change provider")}</button>
+        <button type="button" className="rc-button" onClick={onCancel}>{t("Cancel")}</button>
       </div>
     </div>
     <FormTable className="ps-mail-form">
-      <FormTableRow label="Connection name" description="Used in delivery logs (lowercase letters, digits, hyphens).">
+      <FormTableRow label={t("Connection name")} description={t("Used in delivery logs (lowercase letters, digits, hyphens).")}>
         {control => <input {...control} className="form-control" lang="en" spellCheck={false} maxLength={32} value={draft.key} onChange={e => set({key: e.target.value})}/>}
       </FormTableRow>
       {draft.transport === "smtp" && <>
-        <FormTableRow label="SMTP host and port">
+        <FormTableRow label={t("SMTP host and port")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} placeholder="smtp.example.org:587" value={draft.address} onChange={e => set({address: e.target.value})}/>}
         </FormTableRow>
-        <FormTableRow label="TLS security">
+        <FormTableRow label={t("TLS security")}>
           {control => <select {...control} className="form-select" value={draft.mode} onChange={e => set({mode: e.target.value as SMTPMode})}>
-            <option value="starttls">STARTTLS (port 587 — recommended)</option>
-            <option value="implicit">Implicit TLS (port 465)</option>
-            <option value="plain">Plaintext (local loopback only)</option>
+            <option value="starttls">{t("STARTTLS (port 587 — recommended)")}</option>
+            <option value="implicit">{t("Implicit TLS (port 465)")}</option>
+            <option value="plain">{t("Plaintext (local loopback only)")}</option>
           </select>}
         </FormTableRow>
-        <FormTableRow label="SMTP username">
+        <FormTableRow label={t("SMTP username")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} placeholder={preset.usernameHint || "username"} value={draft.username} onChange={e => set({username: e.target.value})}/>}
         </FormTableRow>
         <FormTableRow label={preset.secretLabel} group>
@@ -317,17 +322,17 @@ export function MailSetupWizard({
             managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
             onPathChange={tokenFile => set({tokenFile})} onSecretSaved={onSecretSaved}/>}
         </FormTableRow>
-        <FormTableRow label="Postmark server ID" description="Optional; required for bounce/delivery webhook reporting.">
+        <FormTableRow label={t("Postmark server ID")} description={t("Optional; required for bounce/delivery webhook reporting.")}>
           {control => <input {...control} className="form-control" lang="en" inputMode="numeric" value={draft.eventServerID} onChange={e => set({eventServerID: e.target.value})}/>}
         </FormTableRow>
       </>}
       {draft.transport === "mailgun" && <>
-        <FormTableRow label="Mailgun region">
+        <FormTableRow label={t("Mailgun region")}>
           {control => <select {...control} className="form-select" value={draft.region} onChange={e => set({region: e.target.value})}>
             <option value="us">US</option><option value="eu">EU</option><option value="au">AU</option>
           </select>}
         </FormTableRow>
-        <FormTableRow label="Sending domain">
+        <FormTableRow label={t("Sending domain")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} placeholder="mg.example.org" value={draft.domain} onChange={e => set({domain: e.target.value})}/>}
         </FormTableRow>
         <FormTableRow label={preset.secretLabel} group>
@@ -338,7 +343,7 @@ export function MailSetupWizard({
         </FormTableRow>
       </>}
       {draft.transport === "sendgrid" && <>
-        <FormTableRow label="SendGrid region">
+        <FormTableRow label={t("SendGrid region")}>
           {control => <select {...control} className="form-select" value={draft.region} onChange={e => set({region: e.target.value})}>
             <option value="us">US</option><option value="eu">EU</option>
           </select>}
@@ -351,23 +356,23 @@ export function MailSetupWizard({
         </FormTableRow>
       </>}
       {draft.transport === "ses" && <>
-        <FormTableRow label="AWS region">
+        <FormTableRow label={t("AWS region")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} placeholder="us-east-1" value={draft.region} onChange={e => set({region: e.target.value})}/>}
         </FormTableRow>
-        <FormTableRow label="Configuration set" description="Optional.">
+        <FormTableRow label={t("Configuration set")} description={t("Optional.")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} value={draft.configurationSet} onChange={e => set({configurationSet: e.target.value})}/>}
         </FormTableRow>
       </>}
-      <FormTableRow label="From address override" description="Optional. Leave empty to use the site notification sender.">
+      <FormTableRow label={t("From address override")} description={t("Optional. Leave empty to use the site notification sender.")}>
         {control => <input {...control} className="form-control" type="email" lang="en" placeholder="notifications@example.org" value={draft.fromAddress} onChange={e => set({fromAddress: e.target.value})}/>}
       </FormTableRow>
     </FormTable>
     <ConnectionTestBar connection={draft}/>
     <FormActions>
       <button type="button" className="ps-primary btn btn-primary" disabled={!draft.key.trim()} onClick={() => onApply({...draft, key: draft.key.trim()})}>
-        Add connection to routes
+        {t("Add connection to routes")}
       </button>
-      <button type="button" className="rc-button" onClick={onCancel}>Cancel</button>
+      <button type="button" className="rc-button" onClick={onCancel}>{t("Cancel")}</button>
     </FormActions>
   </div>;
 }
