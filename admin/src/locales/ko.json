@@ -6896,7 +6896,14 @@
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "에이전트는 {address}의 remote MCP로 연결합니다. 가이드 '에이전트 연결'을 참조하세요.",
     "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "에이전트 모듈이 켜져 있는 동안 에이전트가 연결할 수 있습니다(설정 › 모듈). 끄면 모든 연결이 종료됩니다.",
     "Actions": "Actions",
-    "Open registration": "Open registration"
+    "Open registration": "Open registration",
+    "Quick-connect an AI client": "Quick-connect an AI client",
+    "Copy snippet": "Copy snippet",
+    "Copied": "Copied",
+    "Test discovery": "Test discovery",
+    "Discovery ready": "Discovery ready",
+    "Discovery unavailable": "Discovery unavailable",
+    "Add common hosts": "Add common hosts"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
