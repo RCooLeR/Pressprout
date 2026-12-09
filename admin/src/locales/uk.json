@@ -933,7 +933,14 @@
     "Library": "Бібліотека",
     "This screen is not available": "Цей екран недоступний",
     "The address may be out of date, or your role cannot open it.": "Можливо, адреса застаріла або ваша роль не має доступу до цього екрана.",
-    "Go to Articles": "Перейти до статей"
+    "Go to Articles": "Перейти до статей",
+    "Quick jump…": "Швидкий перехід…",
+    "Quick jump": "Швидкий перехід",
+    "Search screens, actions, and articles…": "Пошук екранів, дій і статей…",
+    "Screens & actions": "Екрани та дії",
+    "Articles": "Статті",
+    "No matching screens or articles.": "Відповідних екранів або статей не знайдено.",
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Натисніть ↑↓ для навігації, Enter — відкрити, Esc — закрити."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Масові дії",
@@ -2446,7 +2453,8 @@
     "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Поки поштові маршрути ще не збережено, доставка відбувається автоматично. Локальний поштовий сервер не потрібен. Потрібні доступний вихідний порт 25 і налаштований домен відправника. Видалення збережених маршрутів зупиняє доставку.",
     "Account invitation": "Запрошення до облікового запису",
     "Sent when an administrator invites someone to set a password and activate a new account.": "Надсилається, коли адміністратор запрошує користувача встановити пароль і активувати новий обліковий запис.",
-    "Setup wizard": "Майстер налаштування"
+    "Setup wizard": "Майстер налаштування",
+    "All languages": "Усі мови"
   },
   "features/media/media-messages": {
     "Media Library": "Медіатека",
@@ -3879,7 +3887,12 @@
     "Site sections": "Розділи сайту",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Макети розділів, навігація та набори токенів, що успадковуються вниз деревом сторінок; саме дерево сторінок завжди лишається ввімкненим.",
     "Aegrail Gate": "Aegrail Gate",
-    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Вбудований брандмауер. Він фільтрує публічні запити, щойно сервер запущено з --aegrail-gate-state; доти всі запити проходять."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Вбудований брандмауер. Він фільтрує публічні запити, щойно сервер запущено з --aegrail-gate-state; доти всі запити проходять.",
+    "Content & editorial": "Вміст і редакція",
+    "AI & search": "ШІ та пошук",
+    "Analytics, privacy & APIs": "Аналітика, приватність і API",
+    "Access, security & network": "Доступ, безпека та мережа",
+    "Other modules": "Інші модулі"
   },
   "features/settings/tools-messages": {
     "Import": "Імпорт",
@@ -5280,7 +5293,12 @@
     "Manage downloads": "Керувати завантаженнями",
     "Manage users": "Керувати користувачами",
     "Manage settings": "Керувати налаштуваннями",
-    "Connect AI agents": "Підключати ШІ-агентів"
+    "Connect AI agents": "Підключати ШІ-агентів",
+    "Profile sections": "Розділи профілю",
+    "Account & data": "Обліковий запис і дані",
+    "Password & 2FA": "Пароль і 2FA",
+    "Sessions & keys": "Сеанси та ключі",
+    "Notifications": "Сповіщення"
   },
   "field-default": {
     "Enter valid text without null characters.": "Введіть дійсний текст без нульових символів.",

@@ -1,6 +1,8 @@
 import {useCallback, useEffect, useState} from "react";
 import {FormTable, FormTableRow, Notice, PostBox, ScreenHeader, Switch} from "@rcooler/react-admin";
 import {api, errorText} from "../../api";
+import {DeskIcon} from "../../desk-icons";
+import type {DeskIconName} from "../../desk-icons";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import type {ModuleID} from "../../desk/modules";
@@ -38,6 +40,35 @@ const moduleTexts: Readonly<Record<ModuleID, {title: Key; description: Key}>> = 
   "sections": {title: "Site sections", description: "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on."},
   "aegrail-gate": {title: "Aegrail Gate", description: "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes."},
 };
+
+const moduleIcons: Readonly<Record<ModuleID, DeskIconName>> = {
+  "forms": "inbox",
+  "discussion": "contributions",
+  "downloads": "downloads",
+  "analytics": "analytics",
+  "consent": "shield",
+  "headless-api": "plug",
+  "api-keys": "key",
+  "agents": "bot",
+  "ai-assistant": "sparkles",
+  "image-generation": "media",
+  "semantic-search": "search",
+  "quality": "quality",
+  "import": "fileImport",
+  "syndication": "network",
+  "sso": "lock",
+  "network": "network",
+  "collaboration": "users",
+  "sections": "sections",
+  "aegrail-gate": "security",
+};
+
+const moduleGroups: readonly {key: string; title: Key; icon: DeskIconName; ids: readonly ModuleID[]}[] = [
+  {key: "content", title: "Content & editorial", icon: "articles", ids: ["forms", "discussion", "downloads", "quality", "sections", "collaboration"]},
+  {key: "ai", title: "AI & search", icon: "sparkles", ids: ["ai-assistant", "image-generation", "semantic-search"]},
+  {key: "integrations", title: "Analytics, privacy & APIs", icon: "plug", ids: ["analytics", "consent", "headless-api", "api-keys", "agents", "syndication", "import"]},
+  {key: "security", title: "Access, security & network", icon: "security", ids: ["sso", "network", "aegrail-gate"]},
+];
 
 // Settings › Modules: every built-in module with a switch, and the compiled modules of this
 // build. Turning a module off hides its screens and stops its routes, commands and jobs; its data
@@ -89,27 +120,41 @@ export function ModulesScreen({refreshSession}: {refreshSession: () => Promise<v
     </ScreenHeader>
     <p className="ps-settings-note">{t("Turn on only the features this site uses. A module that is off hides its screens, its public addresses answer 404, its commands refuse and its jobs wait; its data stays and returns when you turn it on again.")}</p>
     {!state && !loadFailed && <p role="status">{t("Loading modules…")}</p>}
-    {state && <PostBox title={t("Built-in modules")} className="ps-modules-builtin">
-      <FormTable>
-        {state.modules.map(module => {
-          const texts = moduleTexts[module.id];
-          const status = !module.on ? t("Off") : module.configured ? t("On") : t("On, needs server configuration");
-          return <FormTableRow key={module.id} label={texts ? t(texts.title) : module.title}
-            description={<>
-              {texts ? t(texts.description) : <span lang="en">{module.description}</span>}
-              {module.dependencies.length > 0 && <> {t("Needs {modules}.", {modules: list.format(module.dependencies.map(title))})}</>}
-              {module.server_config.length > 0 && <> {t("Server settings: {settings}.", {settings: list.format(module.server_config.map(setting => `--${setting}`))})}</>}
-            </>}>
-            {control => <div className="ps-module-switch" data-module={module.id}>
-              <Switch {...control} checked={module.on} disabled={pending !== undefined}
-                aria-label={module.on ? t("Turn {module} off", {module: title(module.id)}) : t("Turn {module} on", {module: title(module.id)})}
-                onChange={checked => void change(module, checked)}/>
-              <span className={module.on && !module.configured ? "ps-badge is-pending" : "ps-badge"} data-status>{status}</span>
-            </div>}
-          </FormTableRow>;
-        })}
-      </FormTable>
-    </PostBox>}
+    {state && (() => {
+      const byID = new Map(state.modules.map(m => [m.id, m]));
+      const placed = new Set<string>();
+      const groups = moduleGroups.map(group => {
+        const items = group.ids.map(id => byID.get(id)).filter((m): m is SiteModule => Boolean(m));
+        items.forEach(m => placed.add(m.id));
+        return {...group, items};
+      }).filter(group => group.items.length > 0);
+      const rest = state.modules.filter(m => !placed.has(m.id));
+      if (rest.length > 0) groups.push({key: "other", title: "Other modules", icon: "plug", ids: [], items: rest});
+      return <div className="ps-modules-builtin ps-modules-groups">
+        {groups.map(group => <PostBox key={group.key} title={t(group.title)}>
+          <FormTable>
+            {group.items.map(module => {
+              const texts = moduleTexts[module.id];
+              const status = !module.on ? t("Off") : module.configured ? t("On") : t("On, needs server configuration");
+              const icon = moduleIcons[module.id] ?? "plug";
+              return <FormTableRow key={module.id} label={<span className="ps-inline-icon-heading"><DeskIcon name={icon} size={15}/><span>{texts ? t(texts.title) : module.title}</span></span>}
+                description={<>
+                  {texts ? t(texts.description) : <span lang="en">{module.description}</span>}
+                  {module.dependencies.length > 0 && <> {t("Needs {modules}.", {modules: list.format(module.dependencies.map(title))})}</>}
+                  {module.server_config.length > 0 && <> {t("Server settings: {settings}.", {settings: list.format(module.server_config.map(setting => `--${setting}`))})}</>}
+                </>}>
+                {control => <div className="ps-module-switch" data-module={module.id}>
+                  <Switch {...control} checked={module.on} disabled={pending !== undefined}
+                    aria-label={module.on ? t("Turn {module} off", {module: title(module.id)}) : t("Turn {module} on", {module: title(module.id)})}
+                    onChange={checked => void change(module, checked)}/>
+                  <span className={module.on && !module.configured ? "ps-badge is-pending" : "ps-badge"} data-status>{status}</span>
+                </div>}
+              </FormTableRow>;
+            })}
+          </FormTable>
+        </PostBox>)}
+      </div>;
+    })()}
     {state && <PostBox title={t("Compiled modules")} className="ps-modules-compiled">
       <p className="ps-settings-note">{t("These modules are part of this build. Change them with the module enable and module disable commands.")}</p>
       {state.compiled.length === 0 ? <p>{t("No compiled modules.")}</p> : <ul className="ps-modules-compiled-list">

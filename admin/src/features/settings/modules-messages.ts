@@ -63,4 +63,9 @@ export const modulesMessages = defineMessages("features/settings/modules-message
   "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.",
   "Aegrail Gate",
   "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.",
+  "Content & editorial",
+  "AI & search",
+  "Analytics, privacy & APIs",
+  "Access, security & network",
+  "Other modules",
 ]);

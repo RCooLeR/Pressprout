@@ -771,7 +771,14 @@
     "Library": "Biblioteka",
     "This screen is not available": "Ten ekran jest niedostępny",
     "The address may be out of date, or your role cannot open it.": "Adres może być nieaktualny albo Twoja rola nie ma dostępu do tego ekranu.",
-    "Go to Articles": "Przejdź do artykułów"
+    "Go to Articles": "Przejdź do artykułów",
+    "Quick jump…": "Szybki skok…",
+    "Quick jump": "Szybki skok",
+    "Search screens, actions, and articles…": "Szukaj ekranów, akcji i artykułów…",
+    "Screens & actions": "Ekrany i akcje",
+    "Articles": "Artykuły",
+    "No matching screens or articles.": "Nie znaleziono pasujących ekranów ani artykułów.",
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Użyj ↑↓ do nawigacji, Enter aby otworzyć, Esc aby zamknąć."
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Działania zbiorcze",
@@ -2234,7 +2241,8 @@
     "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Do czasu zapisania tras pocztowych dostarczanie odbywa się automatycznie. Lokalny serwer pocztowy nie jest potrzebny. Wymagany jest dostęp do wychodzącego portu 25 oraz skonfigurowana domena nadawcza. Usunięcie zapisanych tras zatrzymuje dostarczanie.",
     "Account invitation": "Zaproszenie do konta",
     "Sent when an administrator invites someone to set a password and activate a new account.": "Wysyłane, gdy administrator zaprasza kogoś do ustawienia hasła i aktywacji nowego konta.",
-    "Setup wizard": "Kreator konfiguracji"
+    "Setup wizard": "Kreator konfiguracji",
+    "All languages": "Wszystkie języki"
   },
   "features/media/media-messages": {
     "Media Library": "Biblioteka mediów",
@@ -3667,7 +3675,12 @@
     "Site sections": "Sekcje witryny",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Układy sekcji, nawigacja i zestawy tokenów dziedziczone w dół drzewa stron; samo drzewo stron pozostaje włączone.",
     "Aegrail Gate": "Aegrail Gate",
-    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Wbudowana zapora sieciowa. Filtruje publiczne żądania, gdy serwer działa z --aegrail-gate-state; do tego czasu przepuszcza wszystkie żądania."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Wbudowana zapora sieciowa. Filtruje publiczne żądania, gdy serwer działa z --aegrail-gate-state; do tego czasu przepuszcza wszystkie żądania.",
+    "Content & editorial": "Treść i redakcja",
+    "AI & search": "AI i wyszukiwanie",
+    "Analytics, privacy & APIs": "Analityka, prywatność i API",
+    "Access, security & network": "Dostęp, bezpieczeństwo i sieć",
+    "Other modules": "Inne moduły"
   },
   "features/settings/tools-messages": {
     "Import": "Import",
@@ -5068,7 +5081,12 @@
     "Manage downloads": "Zarządzanie plikami do pobrania",
     "Manage users": "Zarządzanie użytkownikami",
     "Manage settings": "Zarządzanie ustawieniami",
-    "Connect AI agents": "Łączenie agentów AI"
+    "Connect AI agents": "Łączenie agentów AI",
+    "Profile sections": "Sekcje profilu",
+    "Account & data": "Konto i dane",
+    "Password & 2FA": "Hasło i 2FA",
+    "Sessions & keys": "Sesje i klucze",
+    "Notifications": "Powiadomienia"
   },
   "form-submissions": {
     "Contributions": "Zgłoszenia czytelników",
