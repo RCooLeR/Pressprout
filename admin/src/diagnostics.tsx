@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from "react";
-import {Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
+import {NavTabs, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, errorText} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {PublicationEventLink, PublicationEvents} from "./publication-events";
@@ -57,6 +57,30 @@ const screenMessages = defineMessages("diagnostics#screen", [
   "Publication events from the site's database, and request traces sampled by this server instance.",
   "Request traces",
   "Refresh",
+  "Live auto-refresh",
+  "Requests",
+  "Errors & Warnings",
+  "Cache",
+  "Publication events",
+  "All requests",
+  "Slow (> 50 ms)",
+  "N+1 SQL",
+  "With errors/warnings",
+  "All levels",
+  "Errors only",
+  "Warnings only",
+  "Search logs…",
+  "Clear logs",
+  "No warnings or errors recorded on this instance.",
+  "Anonymous HTML cache",
+  "Hit ratio",
+  "Hits",
+  "Misses",
+  "Bypasses",
+  "Evictions",
+  "Entries",
+  "Purge site cache",
+  "Site cache purged.",
 ]);
 
 
@@ -70,7 +94,9 @@ interface ModuleHook {
 }
 
 interface TraceSummary {
-  id: string; started_at: string; duration_us: number; method: string; outcome: string; cache: string;
+  id: string; started_at: string; duration_us: number; method: string;
+  route_path?: string; status_code?: number; outcome: string; cache: string;
+  sql_calls?: number; repeated_sql_count?: number; warnings?: number; errors?: number;
   assistant_operation?: keyof typeof assistantOperations;
   module_hook?: ModuleHook;
 }
@@ -355,7 +381,13 @@ function TracePanel({sample, onAccessError}: {sample: TraceSummary; onAccessErro
   return <details className="ps-panel ps-trace" data-trace-id={sample.id} onToggle={event => {
     if (event.currentTarget.open && detail.status === "idle") void load();
   }}>
-    <summary>{new Date(sample.started_at).toLocaleTimeString(locale)} · {assistant?.action ?? module?.action ?? sample.method} · {assistant?.outcome ?? module?.outcome ?? (sample.cache || sample.outcome)} · {duration(sample.duration_us)}</summary>
+    <summary>
+      {new Date(sample.started_at).toLocaleTimeString(locale)} · {assistant?.action ?? module?.action ?? sample.method}
+      {sample.route_path ? ` ${sample.route_path}` : ""}{sample.status_code ? ` [${sample.status_code}]` : ""} · {assistant?.outcome ?? module?.outcome ?? (sample.cache || sample.outcome)} · {duration(sample.duration_us)}
+      {sample.sql_calls ? ` · ${sample.sql_calls} SQL` : ""}
+      {sample.repeated_sql_count ? ` · N+1 ×${sample.repeated_sql_count}` : ""}
+      {sample.errors ? ` · ${sample.errors} err` : sample.warnings ? ` · ${sample.warnings} warn` : ""}
+    </summary>
     {detail.status === "loading" && <p role="status">{t("Loading trace…")}</p>}
     {detail.status === "unavailable" && <p role="status">{t("This trace is no longer available on this instance. Refresh to see current samples.")}</p>}
     {detail.status === "error" && <Notice tone="error" inline>
@@ -366,7 +398,7 @@ function TracePanel({sample, onAccessError}: {sample: TraceSummary; onAccessErro
   </details>;
 }
 
-function TraceSamples() {
+function TraceSamples({filter}: {filter: "all" | "slow" | "n1" | "issues"}) {
   const t = useMessages(screenMessages);
   const [samples, setSamples] = useState<Samples>();
   const [error, setError] = useState("");
@@ -387,20 +419,169 @@ function TraceSamples() {
   if (error) return <Notice tone="error">{error}</Notice>;
   if (!samples) return <p role="status">{t("Loading request traces…")}</p>;
   if (!samples.enabled) return <Notice tone="info">{t("Sampling is disabled. Set {variable} when starting the server.", {variable: "PRESSPROUT_TRACE_EVERY"})}</Notice>;
-  if (samples.items.length === 0) return <p className="ps-muted">{t("No sampled requests on this instance yet.")}</p>;
-  return samples.items.map(sample => <TracePanel key={sample.id} sample={sample} onAccessError={loseAccess}/>);
+  const items = samples.items.filter(s => {
+    if (filter === "slow") return s.duration_us >= 50000;
+    if (filter === "n1") return (s.repeated_sql_count ?? 0) > 0;
+    if (filter === "issues") return (s.errors ?? 0) > 0 || (s.warnings ?? 0) > 0 || (s.status_code ?? 0) >= 500;
+    return true;
+  });
+  if (items.length === 0) return <p className="ps-muted">{t("No sampled requests on this instance yet.")}</p>;
+  return items.map(sample => <TracePanel key={sample.id} sample={sample} onAccessError={loseAccess}/>);
+}
+
+interface LogEntry {
+  id: string; time: string; level: "warn" | "error"; message: string;
+  source?: string; trace_id?: string; attrs?: Record<string, string>;
+}
+interface LogsPayload {
+  enabled: boolean;
+  counts: {warnings: number; errors: number; total_warnings: number; total_errors: number};
+  items: LogEntry[];
+}
+interface CacheStatsPayload {
+  enabled: boolean; hits: number; misses: number; coalesced: number;
+  bypasses: number; evictions: number; entries: number; bytes: number; max_entries: number; max_bytes: number;
+}
+
+function LogsPanel({refreshKey}: {refreshKey: number}) {
+  const t = useMessages(screenMessages);
+  const [level, setLevel] = useState("all");
+  const [query, setQuery] = useState("");
+  const [data, setData] = useState<LogsPayload | null>(null);
+  const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    const req = new AbortController();
+    api<LogsPayload>(`/diagnostics/logs?level=${encodeURIComponent(level)}&q=${encodeURIComponent(query)}&limit=200`, "GET", undefined, undefined, req.signal).then(
+      res => { if (!req.signal.aborted) { setData(res); setError(""); } },
+      err => { if (!req.signal.aborted) setError(errorText(err)); },
+    );
+    return () => req.abort();
+  }, [level, query, refreshKey, reload]);
+
+  const clearLogs = async () => {
+    try {
+      await api("/diagnostics/logs", "DELETE");
+      setReload(n => n + 1);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  return <PostBox title={t("Errors & Warnings")}>
+    <div style={{display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "12px"}}>
+      <select value={level} onChange={e => setLevel(e.target.value)}>
+        <option value="all">{t("All levels")}</option>
+        <option value="error">{t("Errors only")}</option>
+        <option value="warn">{t("Warnings only")}</option>
+      </select>
+      <input type="search" className="form-control" style={{maxWidth: "280px"}} value={query} onChange={e => setQuery(e.target.value)} placeholder={t("Search logs…")}/>
+      <button type="button" className="rc-button" onClick={() => void clearLogs()}>{t("Clear logs")}</button>
+    </div>
+    {error && <Notice tone="error"><p>{error}</p></Notice>}
+    {data && data.items.length === 0 && <p className="ps-muted">{t("No warnings or errors recorded on this instance.")}</p>}
+    {data && data.items.length > 0 && <table className="widefat striped">
+      <thead><tr><th>Time</th><th>Level</th><th>Message</th><th>Source</th><th>Trace / Attrs</th></tr></thead>
+      <tbody>{data.items.map(entry => <tr key={entry.id}>
+        <td><code>{new Date(entry.time).toLocaleTimeString()}</code></td>
+        <td><strong>{entry.level.toUpperCase()}</strong></td>
+        <td>{entry.message}</td>
+        <td><code>{entry.source || "—"}</code></td>
+        <td>
+          {entry.trace_id && <div><code>trace:{entry.trace_id.slice(0, 8)}</code></div>}
+          {entry.attrs && Object.entries(entry.attrs).map(([k, v]) => <code key={k} style={{marginRight: "4px"}}>{k}={v}</code>)}
+        </td>
+      </tr>)}</tbody>
+    </table>}
+  </PostBox>;
+}
+
+function CachePanel({refreshKey}: {refreshKey: number}) {
+  const t = useMessages(screenMessages);
+  const [stats, setStats] = useState<CacheStatsPayload | null>(null);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    const req = new AbortController();
+    api<CacheStatsPayload>("/cache/stats", "GET", undefined, undefined, req.signal).then(
+      res => { if (!req.signal.aborted) setStats(res); },
+      err => { if (!req.signal.aborted) setError(errorText(err)); },
+    );
+    return () => req.abort();
+  }, [refreshKey, reload]);
+
+  const purge = async () => {
+    setError(""); setNotice("");
+    try {
+      await api("/cache/purge", "POST");
+      setNotice(t("Site cache purged."));
+      setReload(n => n + 1);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const ratio = stats && (stats.hits + stats.misses) > 0 ? `${Math.round((stats.hits / (stats.hits + stats.misses)) * 100)}%` : "—";
+  return <PostBox title={t("Anonymous HTML cache")}>
+    {notice && <Notice tone="success"><p>{notice}</p></Notice>}
+    {error && <Notice tone="error"><p>{error}</p></Notice>}
+    {stats && <table className="widefat striped">
+      <tbody>
+        <tr><th>{t("Hit ratio")}</th><td><strong>{ratio}</strong></td></tr>
+        <tr><th>{t("Hits")} / {t("Misses")}</th><td>{stats.hits} / {stats.misses} (coalesced: {stats.coalesced})</td></tr>
+        <tr><th>{t("Bypasses")} / {t("Evictions")}</th><td>{stats.bypasses} / {stats.evictions}</td></tr>
+        <tr><th>{t("Entries")}</th><td>{stats.entries} / {stats.max_entries} ({Math.round(stats.bytes / 1024)} KB / {Math.round(stats.max_bytes / 1024)} KB)</td></tr>
+      </tbody>
+    </table>}
+    <p style={{marginTop: "12px"}}><button type="button" className="rc-button rc-button-primary" onClick={() => void purge()}>{t("Purge site cache")}</button></p>
+  </PostBox>;
 }
 
 export function Diagnostics() {
   const t = useMessages(screenMessages);
   const [refresh, setRefresh] = useState(0);
+  const [live, setLive] = useState(false);
+  const [tab, setTab] = useState<"requests" | "logs" | "cache" | "events">("requests");
+  const [reqFilter, setReqFilter] = useState<"all" | "slow" | "n1" | "issues">("all");
+
+  useEffect(() => {
+    if (!live) return;
+    const id = window.setInterval(() => setRefresh(n => n + 1), 4000);
+    return () => window.clearInterval(id);
+  }, [live]);
+
   return <main id="main" className="ps-main ps-tools-screen ps-diagnostics">
-    <ScreenHeader title={t("Request diagnostics")} actions={<button type="button" className="rc-button" onClick={() => setRefresh(n => n + 1)}>{t("Refresh")}</button>}>
+    <ScreenHeader
+      title={t("Request diagnostics")}
+      actions={<div style={{display: "flex", gap: "8px", alignItems: "center"}}>
+        <label className="ps-check"><input type="checkbox" checked={live} onChange={e => setLive(e.target.checked)}/><span>{t("Live auto-refresh")}</span></label>
+        <button type="button" className="rc-button" onClick={() => setRefresh(n => n + 1)}>{t("Refresh")}</button>
+      </div>}
+    >
       <p className="ps-screen-lead">{t("Publication events from the site's database, and request traces sampled by this server instance.")}</p>
     </ScreenHeader>
-    <PublicationEvents/>
-    <PostBox title={t("Request traces")}>
-      <TraceSamples key={refresh}/>
-    </PostBox>
+    <NavTabs label={t("Request diagnostics")} items={[
+      {key: "requests", label: t("Requests"), href: "#diag-requests", current: tab === "requests", onSelect: () => setTab("requests")},
+      {key: "logs", label: t("Errors & Warnings"), href: "#diag-logs", current: tab === "logs", onSelect: () => setTab("logs")},
+      {key: "cache", label: t("Cache"), href: "#diag-cache", current: tab === "cache", onSelect: () => setTab("cache")},
+      {key: "events", label: t("Publication events"), href: "#diag-events", current: tab === "events", onSelect: () => setTab("events")},
+    ]}/>
+    {tab === "requests" && <PostBox title={t("Request traces")}>
+      <div style={{marginBottom: "10px"}}>
+        <select value={reqFilter} onChange={e => setReqFilter(e.target.value as typeof reqFilter)}>
+          <option value="all">{t("All requests")}</option>
+          <option value="slow">{t("Slow (> 50 ms)")}</option>
+          <option value="n1">{t("N+1 SQL")}</option>
+          <option value="issues">{t("With errors/warnings")}</option>
+        </select>
+      </div>
+      <TraceSamples key={refresh} filter={reqFilter}/>
+    </PostBox>}
+    {tab === "logs" && <LogsPanel refreshKey={refresh}/>}
+    {tab === "cache" && <CachePanel refreshKey={refresh}/>}
+    {tab === "events" && <PublicationEvents/>}
   </main>;
 }
