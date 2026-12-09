@@ -54,6 +54,8 @@ type Manifest struct {
 	Blocks       []BlockSpec       `json:"blocks,omitempty"`
 	Aggregates   []AggregateSpec   `json:"aggregates,omitempty"`
 	Management   []ManagementSpec  `json:"management,omitempty"`
+	Jobs         []JobSpec         `json:"jobs,omitempty"`
+	Schedules    []ScheduleSpec    `json:"schedules,omitempty"`
 }
 
 type registration struct {
@@ -71,6 +73,7 @@ type Handlers struct {
 	Aggregates           map[string]AggregateValidator
 	PublicAggregates     map[string]PublicAggregatePresenter
 	ManagementReferences map[string]ManagementReferenceSelector
+	Jobs                 map[string]JobHandler
 }
 
 // Builder collects registrations before validating and freezing a graph.
@@ -118,6 +121,7 @@ func (b *Builder) ModuleWithHandlers(files fs.FS, handlers Handlers) error {
 		Aggregates:           maps.Clone(handlers.Aggregates),
 		PublicAggregates:     maps.Clone(handlers.PublicAggregates),
 		ManagementReferences: maps.Clone(handlers.ManagementReferences),
+		Jobs:                 maps.Clone(handlers.Jobs),
 	}, migration: migration}
 	return nil
 }
@@ -153,7 +157,7 @@ func validateManifest(m Manifest, handlers Handlers) error {
 	}
 	capabilities := make(map[string]bool)
 	for _, capability := range m.Capabilities {
-		if capabilities[capability] || capability != ContentReadPublished && capability != AuditRecord && capability != ModuleStorage && capability != ModuleManagement && capability != ModulePublicAggregate {
+		if capabilities[capability] || capability != ContentReadPublished && capability != AuditRecord && capability != ModuleStorage && capability != ModuleManagement && capability != ModulePublicAggregate && capability != JobsEnqueue && capability != JobsSchedule {
 			return fmt.Errorf("unsupported or repeated capability %q", capability)
 		}
 		capabilities[capability] = true
@@ -197,7 +201,10 @@ func validateManifest(m Manifest, handlers Handlers) error {
 			return errors.New("management requires extension API 1.1.0 or newer")
 		}
 	}
-	return validateManagement(m, handlers.Management, handlers.Aggregates, handlers.ManagementReferences, capabilities, seen)
+	if err := validateManagement(m, handlers.Management, handlers.Aggregates, handlers.ManagementReferences, capabilities, seen); err != nil {
+		return err
+	}
+	return validateJobsAndSchedules(m, handlers.Jobs, capabilities, seen)
 }
 
 // Registry contains validated immutable declarations and bounded hook bindings.
@@ -211,6 +218,10 @@ type Registry struct {
 	blocks              map[string]blockBinding
 	management          map[string]managementHandler
 	aggregateValidators map[string]AggregateValidator
+	jobs                map[string]jobBinding
+	jobOrder            []string
+	schedules           []ScheduleSpec
+	scheduleBindings    []scheduleBinding
 	migrations          []ModuleMigrationPlan
 	slots               chan struct{}
 }
@@ -238,7 +249,7 @@ func (b *Builder) Build() (*Registry, error) {
 	}
 	registry := &Registry{
 		actions: make(map[string]actionBinding), consumers: make(map[string]consumerBinding),
-		blocks: make(map[string]blockBinding), management: make(map[string]managementHandler), aggregateValidators: make(map[string]AggregateValidator), slots: make(chan struct{}, 8),
+		blocks: make(map[string]blockBinding), management: make(map[string]managementHandler), aggregateValidators: make(map[string]AggregateValidator), jobs: make(map[string]jobBinding), slots: make(chan struct{}, 8),
 	}
 	enabled := make(map[string]bool)
 	for len(enabled) < len(names) {
@@ -304,6 +315,17 @@ func (b *Builder) Build() (*Registry, error) {
 					registry.blocks[block.ID] = binding
 				}
 				binding.versions[block.Version] = cloneBlock(block)
+			}
+			for _, job := range module.Jobs {
+				if _, exists := registry.jobs[job.ID]; exists {
+					return nil, fmt.Errorf("duplicate job %q", job.ID)
+				}
+				registry.jobs[job.ID] = jobBinding{owner: module.ID, spec: job, run: b.registered[module.ID].handlers.Jobs[job.ID]}
+				registry.jobOrder = append(registry.jobOrder, job.ID)
+			}
+			for _, sched := range module.Schedules {
+				registry.schedules = append(registry.schedules, sched)
+				registry.scheduleBindings = append(registry.scheduleBindings, scheduleBinding{owner: module.ID, spec: sched})
 			}
 		}
 	}
@@ -392,6 +414,8 @@ func cloneManifest(m Manifest) Manifest {
 	for i := range m.Consumers {
 		m.Consumers[i] = cloneConsumer(m.Consumers[i])
 	}
+	m.Jobs = slices.Clone(m.Jobs)
+	m.Schedules = slices.Clone(m.Schedules)
 	return m
 }
 
