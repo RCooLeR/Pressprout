@@ -163,14 +163,14 @@ export function PermalinksScreen({types, reloadTypes, onDirty, onBusy, languages
             <button type="button" className="rc-button" onClick={() => setAttempt(value => value + 1)}>{t("Reload")}</button></Notice>
           : <Notice key={type.type_id} tone="error">{t("Could not save {type}.", {type: typeName(type)})} <span lang="en">{problem.detail}</span></Notice>;
       })}
-      {basesProblem && <Notice tone="error">Could not save site archive URL bases: <span lang="en">{basesProblem}</span></Notice>}
+      {basesProblem && <Notice tone="error">{t("Could not save site archive URL bases:")} <span lang="en">{basesProblem}</span></Notice>}
       {loadFailed && <Notice tone="error"><p>{t("Could not load these settings.")}</p>
         <button type="button" className="rc-button" onClick={() => setAttempt(value => value + 1)}>{t("Retry")}</button></Notice>}
     </ScreenHeader>
     <p className="ps-settings-lead">{t("Each content type suggests where its new articles are published and can list them on an archive page. Changing an archive slug redirects the old address; published articles keep their paths.")}</p>
     {loaded && anyLegacy && <Notice tone="info">
-      <p>Some archive, taxonomy, search, or feed URLs are currently using the fallback <code>/_pressprout/</code> prefix. You can enable clean human-readable URLs below; legacy <code>/_pressprout/</code> links automatically redirect with HTTP 308.</p>
-      <button type="button" className="rc-button" disabled={saving} onClick={applyCleanDefaults}>Fill clean URLs (recommended)</button>
+      <p>{t("Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.")}</p>
+      <button type="button" className="rc-button" disabled={saving} onClick={applyCleanDefaults}>{t("Fill clean URLs (recommended)")}</button>
     </Notice>}
     {!loaded && !loadFailed && <p role="status">{t("Loading settings…")}</p>}
     {loaded && <form onSubmit={event => { event.preventDefault(); void save(); }}>
@@ -185,31 +185,31 @@ export function PermalinksScreen({types, reloadTypes, onDirty, onBusy, languages
         </FormTable>
         <p className="ps-permalinks-edit"><a href={deskHref(`types/${type.type_id}`)}>{t("Edit type")}</a></p>
       </PostBox>)}
-      <PostBox title="Taxonomy, search, and feed URLs">
-        <p className="ps-muted">Configure clean URL bases without <code>/_pressprout/</code>. Leave any field blank to keep the legacy <code>/_pressprout/</code> path. Legacy links automatically 308-redirect to your clean bases.</p>
+      <PostBox title={t("Taxonomy, search, and feed URLs")}>
+        <p className="ps-muted">{t("Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.")}</p>
         <FormTable>
-          <FormTableRow label="Category base" description={<>Active path: <code>{previewBase(draftBases.category_base, "/{slug}", "/_pressprout/terms/{locale}/category/{slug}")}</code></>}>
+          <FormTableRow label={t("Category base")} description={<>{t("Active path:")} <code>{previewBase(draftBases.category_base, "/{slug}", "/_pressprout/terms/{locale}/category/{slug}")}</code></>}>
             {control => <div className="ps-settings-prefixed">
               <span className="ps-settings-prefix" aria-hidden="true">/</span>
               <input {...control} className="form-control ps-settings-slug" value={draftBases.category_base} disabled={saving} spellCheck={false} placeholder="category"
                 onChange={e => setDraftBases(p => ({...p, category_base: e.target.value.trim()}))}/>
             </div>}
           </FormTableRow>
-          <FormTableRow label="Tag base" description={<>Active path: <code>{previewBase(draftBases.tag_base, "/{slug}", "/_pressprout/terms/{locale}/tag/{slug}")}</code></>}>
+          <FormTableRow label={t("Tag base")} description={<>{t("Active path:")} <code>{previewBase(draftBases.tag_base, "/{slug}", "/_pressprout/terms/{locale}/tag/{slug}")}</code></>}>
             {control => <div className="ps-settings-prefixed">
               <span className="ps-settings-prefix" aria-hidden="true">/</span>
               <input {...control} className="form-control ps-settings-slug" value={draftBases.tag_base} disabled={saving} spellCheck={false} placeholder="tag"
                 onChange={e => setDraftBases(p => ({...p, tag_base: e.target.value.trim()}))}/>
             </div>}
           </FormTableRow>
-          <FormTableRow label="Search base" description={<>Active path: <code>{previewBase(draftBases.search_base, "", "/_pressprout/{locale}/search")}</code></>}>
+          <FormTableRow label={t("Search base")} description={<>{t("Active path:")} <code>{previewBase(draftBases.search_base, "", "/_pressprout/{locale}/search")}</code></>}>
             {control => <div className="ps-settings-prefixed">
               <span className="ps-settings-prefix" aria-hidden="true">/</span>
               <input {...control} className="form-control ps-settings-slug" value={draftBases.search_base} disabled={saving} spellCheck={false} placeholder="search"
                 onChange={e => setDraftBases(p => ({...p, search_base: e.target.value.trim()}))}/>
             </div>}
           </FormTableRow>
-          <FormTableRow label="Feed base" description={<>Active paths: <code>{previewBase(draftBases.feed_base, ".rss", "/_pressprout/{locale}/feed.rss")}</code></>}>
+          <FormTableRow label={t("Feed base")} description={<>{t("Active paths:")} <code>{previewBase(draftBases.feed_base, ".rss", "/_pressprout/{locale}/feed.rss")}</code></>}>
             {control => <div className="ps-settings-prefixed">
               <span className="ps-settings-prefix" aria-hidden="true">/</span>
               <input {...control} className="form-control ps-settings-slug" value={draftBases.feed_base} disabled={saving} spellCheck={false} placeholder="feed"

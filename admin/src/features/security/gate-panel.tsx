@@ -62,9 +62,9 @@ export function GatePanel({session, query}: {session: Session; query: URLSearchP
       {gate.error !== undefined && <LoadProblem message={t("Could not read the firewall state.")} error={gate.error} retry={gate.reload}/>}
       <GateNotices gate={gate}/>
     </>}>
-    <NavTabs label="Aegrail Gate sections" items={nativeTabs.map(item => ({
+    <NavTabs label={t("Aegrail Gate sections")} items={nativeTabs.map(item => ({
       key: item.id,
-      label: item.label,
+      label: t(item.label),
       href: deskHref("security/aegrail-gate", item.id === "overview" ? undefined : {tab: item.id}),
       current: tab === item.id,
     }))}/>
@@ -72,7 +72,7 @@ export function GatePanel({session, query}: {session: Session; query: URLSearchP
       <button type="button" className="rc-button" disabled={gate.loading} onClick={gate.reload}>{t("Refresh")}</button>
       <a className="rc-button" href={deskHref("security/traffic")}>{t("Live traffic")}</a>
       <button type="button" className="rc-button" onClick={() => setShowLegacyFrame(value => !value)}>
-        {showLegacyFrame ? "Hide raw Gate HTML panel" : "Raw Gate HTML panel"}
+        {showLegacyFrame ? t("Hide raw Gate HTML panel") : t("Raw Gate HTML panel")}
       </button>
     </div>
     {!site && gate.loading && <p role="status">{t("Reading the firewall state…")}</p>}
@@ -119,9 +119,9 @@ function GateOverviewTab({gate, policy, active, locale, now}: {
             {policy.mode === "enforce" ? t("Requests that match a detector are refused.") : t("Matches are recorded, nothing is refused by a detector.")}</dd>
           <dt>{t("Policy")}</dt>
           <dd>{t("Revision {version}, activated", {version: number(active.version)})}{" "}<RelativeTime value={active.created_at} now={now} locale={locale}/></dd>
-          <dt>Disabled rules</dt>
+          <dt>{t("Disabled rules")}</dt>
           <dd>{number((policy.disabled_rules ?? []).length)}</dd>
-          <dt>Exceptions</dt>
+          <dt>{t("Exceptions")}</dt>
           <dd>{number((policy.exceptions ?? []).length)}</dd>
         </dl>
         <div className="ps-security-actions">
@@ -132,33 +132,33 @@ function GateOverviewTab({gate, policy, active, locale, now}: {
               cancelLabel={t("Cancel")} disabled={gate.pending} onConfirm={() => void gate.apply(withMode(policy, "enforce"))}/>}
         </div>
       </PostBox>
-      <PostBox title="Firewall sensitivity & protections">
+      <PostBox title={t("Firewall sensitivity & protections")}>
         <form onSubmit={event => { event.preventDefault(); saveSettings(); }}>
           <FormTable>
-            <FormTableRow label="OWASP CRS paranoia level" description="Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.">
+            <FormTableRow label={t("OWASP CRS paranoia level")} description={t("Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.")}>
               {control => <select {...control} className="form-select" value={paranoia} disabled={gate.pending} onChange={event => setParanoia(event.target.value)}>
-                <option value="1">1 — Standard (recommended)</option>
-                <option value="2">2 — Balanced</option>
-                <option value="3">3 — Strict</option>
-                <option value="4">4 — Maximum</option>
+                <option value="1">{t("1 — Standard (recommended)")}</option>
+                <option value="2">{t("2 — Balanced")}</option>
+                <option value="3">{t("3 — Strict")}</option>
+                <option value="4">{t("4 — Maximum")}</option>
               </select>}
             </FormTableRow>
-            <FormTableRow label="Traffic controls" group>
+            <FormTableRow label={t("Traffic controls")} group>
               {() => <div className="ps-security-checks">
-                <label className="ps-security-choice"><input type="checkbox" className="form-check-input" checked={rate} disabled={gate.pending} onChange={e => setRate(e.target.checked)}/> Rate limiting</label>
-                <label className="ps-security-choice"><input type="checkbox" className="form-check-input" checked={brute} disabled={gate.pending} onChange={e => setBrute(e.target.checked)}/> Login & recovery brute-force lockouts</label>
-                <label className="ps-security-choice"><input type="checkbox" className="form-check-input" checked={wpProbes} disabled={gate.pending} onChange={e => setWpProbes(e.target.checked)}/> Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)</label>
+                <label className="ps-security-choice"><input type="checkbox" className="form-check-input" checked={rate} disabled={gate.pending} onChange={e => setRate(e.target.checked)}/> {t("Rate limiting")}</label>
+                <label className="ps-security-choice"><input type="checkbox" className="form-check-input" checked={brute} disabled={gate.pending} onChange={e => setBrute(e.target.checked)}/> {t("Login & recovery brute-force lockouts")}</label>
+                <label className="ps-security-choice"><input type="checkbox" className="form-check-input" checked={wpProbes} disabled={gate.pending} onChange={e => setWpProbes(e.target.checked)}/> {t("Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)")}</label>
               </div>}
             </FormTableRow>
           </FormTable>
           <FormActions>
-            <button type="submit" className="ps-primary btn btn-primary" disabled={gate.pending || !changed}>Save firewall settings</button>
+            <button type="submit" className="ps-primary btn btn-primary" disabled={gate.pending || !changed}>{t("Save firewall settings")}</button>
           </FormActions>
         </form>
       </PostBox>
     </div>
     <aside className="ps-security-aside">
-      <PostBox title="Related screens">
+      <PostBox title={t("Related screens")}>
         <ul className="ps-security-list">
           <li><a href={deskHref("security/ip-lists")}>{t("IP lists")}</a></li>
           <li><a href={deskHref("security/rate-limits")}>{t("Rate limits")}</a></li>
@@ -173,6 +173,7 @@ function GateOverviewTab({gate, policy, active, locale, now}: {
 function GateRulesTab({gate, policy, catalog, labels}: {
   gate: Gate; policy: GatePolicy; catalog?: GateRuleInfo[]; labels: ReturnType<typeof useAdminPatternLabels>;
 }) {
+  const t = useMessages(securityMessages);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [newRuleID, setNewRuleID] = useState("");
@@ -200,38 +201,38 @@ function GateRulesTab({gate, policy, catalog, labels}: {
   }, [catalog, search, category]);
 
   return <>
-    <PostBox title="Disabled rule IDs">
-      <p className="ps-security-note">Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.</p>
+    <PostBox title={t("Disabled rule IDs")}>
+      <p className="ps-security-note">{t("Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.")}</p>
       {(policy.disabled_rules ?? []).length === 0
-        ? <p className="ps-security-note">No rules are globally disabled.</p>
+        ? <p className="ps-security-note">{t("No rules are globally disabled.")}</p>
         : <div className="ps-security-chips">
           {(policy.disabled_rules ?? []).map(id => <span key={id} className="ps-security-chip">
             <code lang="en">{id}</code>
-            <button type="button" className="ps-security-link" disabled={gate.pending} onClick={() => toggleRule(id)}>Re-enable</button>
+            <button type="button" className="ps-security-link" disabled={gate.pending} onClick={() => toggleRule(id)}>{t("Re-enable")}</button>
           </span>)}
         </div>}
       <form className="ps-security-inline-form" onSubmit={e => { e.preventDefault(); addDisabledRule(); }}>
-        <input className="form-control ps-security-number" type="text" inputMode="numeric" placeholder="Rule ID (e.g. 942100)" value={newRuleID} disabled={gate.pending} onChange={e => setNewRuleID(e.target.value)}/>
-        <button type="submit" className="rc-button" disabled={gate.pending || !/^[1-9][0-9]{0,8}$/.test(newRuleID.trim())}>Disable rule</button>
+        <input className="form-control ps-security-number" type="text" inputMode="numeric" placeholder={t("Rule ID (e.g. 942100)")} value={newRuleID} disabled={gate.pending} onChange={e => setNewRuleID(e.target.value)}/>
+        <button type="submit" className="rc-button" disabled={gate.pending || !/^[1-9][0-9]{0,8}$/.test(newRuleID.trim())}>{t("Disable rule")}</button>
       </form>
     </PostBox>
-    {catalog && catalog.length > 0 && <ListTable<GateRuleInfo> label="Rule catalog" rows={filtered.slice(0, 100)} rowKey={r => String(r.id)} labels={labels.listTable}
-      empty="No rules match your search."
+    {catalog && catalog.length > 0 && <ListTable<GateRuleInfo> label={t("Rule catalog")} rows={filtered.slice(0, 100)} rowKey={r => String(r.id)} labels={labels.listTable}
+      empty={t("No rules match your search.")}
       filters={<div className="ps-security-filters">
-        <input className="form-control" type="search" placeholder="Search rule ID or description…" value={search} onChange={e => setSearch(e.target.value)}/>
+        <input className="form-control" type="search" placeholder={t("Search rule ID or description…")} value={search} onChange={e => setSearch(e.target.value)}/>
         <select className="form-select" value={category} onChange={e => setCategory(e.target.value)}>
-          <option value="">All categories</option>
+          <option value="">{t("All categories")}</option>
           {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
         </select>
       </div>}
       columns={[
-        {key: "id", header: "Rule ID", primary: true, render: r => <code lang="en">{r.id}</code>},
-        {key: "level", header: "Level", render: r => r.level ? <span lang="en">PL{r.level}</span> : "—"},
-        {key: "category", header: "Category", render: r => r.category},
-        {key: "description", header: "Description", render: r => r.description},
-        {key: "status", header: "Status", render: r => <StatusPill tone={disabledSet.has(r.id) ? "neutral" : r.status === "enabled" ? "ok" : "warn"}>{disabledSet.has(r.id) ? "Disabled" : r.status}</StatusPill>},
-        {key: "toggle", header: "Action", render: r => r.toggleable
-          ? <button type="button" className="rc-button" disabled={gate.pending} onClick={() => toggleRule(r.id)}>{disabledSet.has(r.id) ? "Enable" : "Disable"}</button>
+        {key: "id", header: t("Rule ID"), primary: true, render: r => <code lang="en">{r.id}</code>},
+        {key: "level", header: t("Level"), render: r => r.level ? <span lang="en">PL{r.level}</span> : "—"},
+        {key: "category", header: t("Category"), render: r => r.category},
+        {key: "description", header: t("Description"), render: r => r.description},
+        {key: "status", header: t("Status"), render: r => <StatusPill tone={disabledSet.has(r.id) ? "neutral" : r.status === "enabled" ? "ok" : "warn"}>{disabledSet.has(r.id) ? t("Disabled") : r.status}</StatusPill>},
+        {key: "toggle", header: t("Action"), render: r => r.toggleable
+          ? <button type="button" className="rc-button" disabled={gate.pending} onClick={() => toggleRule(r.id)}>{disabledSet.has(r.id) ? t("Enable") : t("Disable")}</button>
           : <span className="ps-muted">—</span>},
       ]}/>}
   </>;
@@ -240,6 +241,7 @@ function GateRulesTab({gate, policy, catalog, labels}: {
 function GateExceptionsTab({gate, policy, labels}: {
   gate: Gate; policy: GatePolicy; labels: ReturnType<typeof useAdminPatternLabels>;
 }) {
+  const t = useMessages(securityMessages);
   const [ruleID, setRuleID] = useState("");
   const [route, setRoute] = useState("/");
   const [method, setMethod] = useState("POST");
@@ -258,34 +260,34 @@ function GateExceptionsTab({gate, policy, labels}: {
 
   return <div className="ps-security-columns">
     <div className="ps-security-main">
-      <ListTable label="Rule exceptions" rows={exceptions.map((e, index) => ({...e, index}))} rowKey={e => `${e.rule_id}:${e.method}:${e.route}:${e.index}`}
-        labels={labels.listTable} empty="No rule exceptions configured."
+      <ListTable label={t("Rule exceptions")} rows={exceptions.map((e, index) => ({...e, index}))} rowKey={e => `${e.rule_id}:${e.method}:${e.route}:${e.index}`}
+        labels={labels.listTable} empty={t("No rule exceptions configured.")}
         columns={[
-          {key: "rule", header: "Rule ID", primary: true, render: e => <code lang="en">{e.rule_id}</code>},
-          {key: "method", header: "Method", render: e => <code lang="en">{e.method}</code>},
-          {key: "route", header: "Route", render: e => <code lang="en">{e.route}</code>},
-          {key: "remove", header: "Actions", render: e => <ConfirmButton label="Remove" question={`Remove exception for rule ${e.rule_id} on ${e.route}?`}
-            confirmLabel="Remove" cancelLabel="Cancel" disabled={gate.pending} onConfirm={() => remove(e.index)}/>},
+          {key: "rule", header: t("Rule ID"), primary: true, render: e => <code lang="en">{e.rule_id}</code>},
+          {key: "method", header: t("Method"), render: e => <code lang="en">{e.method}</code>},
+          {key: "route", header: t("Route"), render: e => <code lang="en">{e.route}</code>},
+          {key: "remove", header: t("Actions"), render: e => <ConfirmButton label={t("Remove")} question={t("Remove exception for rule {rule} on {route}?", {rule: e.rule_id, route: e.route})}
+            confirmLabel={t("Remove")} cancelLabel={t("Cancel")} disabled={gate.pending} onConfirm={() => remove(e.index)}/>},
         ]}/>
     </div>
     <aside className="ps-security-aside">
-      <PostBox title="Add exception">
+      <PostBox title={t("Add exception")}>
         <form onSubmit={e => { e.preventDefault(); add(); }}>
           <FormTable className="ps-security-stacked">
-            <FormTableRow label="Rule ID">
+            <FormTableRow label={t("Rule ID")}>
               {control => <input {...control} className="form-control" inputMode="numeric" lang="en" placeholder="942100" value={ruleID} disabled={gate.pending} onChange={e => setRuleID(e.target.value)}/>}
             </FormTableRow>
-            <FormTableRow label="HTTP method">
+            <FormTableRow label={t("HTTP method")}>
               {control => <select {...control} className="form-select" value={method} disabled={gate.pending} onChange={e => setMethod(e.target.value)}>
                 {["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"].map(m => <option key={m} value={m}>{m}</option>)}
               </select>}
             </FormTableRow>
-            <FormTableRow label="Exact route" description="Must start with /">
+            <FormTableRow label={t("Exact route")} description={t("Must start with /")}>
               {control => <input {...control} className="form-control" lang="en" placeholder="/contact" value={route} disabled={gate.pending} onChange={e => setRoute(e.target.value)}/>}
             </FormTableRow>
           </FormTable>
           <FormActions>
-            <button type="submit" className="ps-primary btn btn-primary" disabled={gate.pending || !valid}>Add exception</button>
+            <button type="submit" className="ps-primary btn btn-primary" disabled={gate.pending || !valid}>{t("Add exception")}</button>
           </FormActions>
         </form>
       </PostBox>
@@ -296,20 +298,21 @@ function GateExceptionsTab({gate, policy, labels}: {
 function GateHistoryTab({gate, history, activeVersion, locale, now, labels}: {
   gate: Gate; history: GateRevision[]; activeVersion: number; locale: string; now: Date; labels: ReturnType<typeof useAdminPatternLabels>;
 }) {
-  return <ListTable<GateRevision> label="Policy history" rows={history} rowKey={r => String(r.version)} labels={labels.listTable}
-    empty="No policy revisions recorded."
+  const t = useMessages(securityMessages);
+  return <ListTable<GateRevision> label={t("Policy history")} rows={history} rowKey={r => String(r.version)} labels={labels.listTable}
+    empty={t("No policy revisions recorded.")}
     columns={[
-      {key: "version", header: "Revision", primary: true, render: r => <>
+      {key: "version", header: t("Revision"), primary: true, render: r => <>
         <code lang="en">v{r.version}</code>
-        {r.version === activeVersion && <> <StatusPill tone="ok">Active</StatusPill></>}
+        {r.version === activeVersion && <> <StatusPill tone="ok">{t("Active")}</StatusPill></>}
       </>},
-      {key: "when", header: "Activated", render: r => <RelativeTime value={r.created_at} now={now} locale={locale}/>},
-      {key: "op", header: "Change", render: r => r.operation || "apply"},
-      {key: "mode", header: "Mode", render: r => <StatusPill tone={r.policy.mode === "enforce" ? "ok" : "warn"}>{r.policy.mode}</StatusPill>},
-      {key: "summary", header: "Summary", render: r => `PL${r.policy.paranoia_level ?? 1} · ${(r.policy.exceptions ?? []).length} exceptions · ${(r.policy.disabled_rules ?? []).length} disabled`},
-      {key: "rollback", header: "Actions", render: r => r.version !== activeVersion
-        ? <ConfirmButton label="Restore" question={`Restore firewall policy from revision v${r.version}?`}
-          confirmLabel="Restore revision" cancelLabel="Cancel" disabled={gate.pending} onConfirm={() => void gate.apply(r.policy)}/>
-        : <StatusPill tone="ok">Current</StatusPill>},
+      {key: "when", header: t("Activated"), render: r => <RelativeTime value={r.created_at} now={now} locale={locale}/>},
+      {key: "op", header: t("Change"), render: r => r.operation || "apply"},
+      {key: "mode", header: t("Mode"), render: r => <StatusPill tone={r.policy.mode === "enforce" ? "ok" : "warn"}>{r.policy.mode === "enforce" ? t("Enforcing") : t("Detect only")}</StatusPill>},
+      {key: "summary", header: t("Summary"), render: r => t("PL{level} · {exceptions} exceptions · {disabled} disabled", {level: r.policy.paranoia_level ?? 1, exceptions: (r.policy.exceptions ?? []).length, disabled: (r.policy.disabled_rules ?? []).length})},
+      {key: "rollback", header: t("Actions"), render: r => r.version !== activeVersion
+        ? <ConfirmButton label={t("Restore")} question={t("Restore firewall policy from revision v{version}?", {version: r.version})}
+          confirmLabel={t("Restore revision")} cancelLabel={t("Cancel")} disabled={gate.pending} onConfirm={() => void gate.apply(r.policy)}/>
+        : <StatusPill tone="ok">{t("Current")}</StatusPill>},
     ]}/>;
 }

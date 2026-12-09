@@ -1,5 +1,6 @@
 import {focusCounter, wordTokenizer} from "../../seo-focus-values";
 import type {FocusDocument} from "../../seo-focus-values";
+import {parseFieldValues} from "../../field-values";
 import {readabilityAnalyzer, readabilityLimits} from "../../seo-readability-values";
 import type {SEOCheckMessage} from "./seo-check-messages";
 
@@ -35,6 +36,36 @@ export interface SEOCheckInput {
   doc?: FocusDocument;
   /** Alternative texts of the images in the body. */
   imageAlts: readonly string[];
+  /** Additional authored text from structured custom fields (e.g. hero/section fields on pages). */
+  extraText?: readonly string[];
+}
+
+const nonCopyValue = /^(https?:\/\/\S+|\/\S*|#[0-9a-f]{3,8}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[a-z0-9._/-]+)$/i;
+
+/** Extracts readable plain text from custom field values so pages built with structured fields get accurate word counts. */
+export function extractCustomFieldText(rawValues?: string): string[] {
+  if (!rawValues) return [];
+  const parsed = parseFieldValues(rawValues);
+  if (!parsed) return [];
+  const out: string[] = [];
+  for (const item of parsed) {
+    if (item.kind !== "text" || typeof item.text_value !== "string") continue;
+    const raw = item.text_value.trim();
+    if (!raw) continue;
+    const stripped = raw
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, "\"")
+      .replace(/&#39;/gi, "'")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!stripped || nonCopyValue.test(stripped)) continue;
+    out.push(stripped);
+  }
+  return out;
 }
 
 export interface SEOAnalysis {
@@ -71,9 +102,10 @@ export function seoChecks(input: SEOCheckInput): SEOAnalysis {
   const add = (id: string, group: SEOCheckGroup, state: SEOCheckState, message: SEOCheckMessage, values?: Record<string, number>) =>
     checks.push({id, group, state, message, ...(values ? {values} : {})});
   const doc = input.doc;
-  const textUnits = doc ? [...doc.headings, ...doc.body] : [];
+  const extraText = input.extraText ?? [];
+  const textUnits = [...(doc ? [...doc.headings, ...doc.body] : []), ...extraText];
   const wordCount = textUnits.reduce((sum, unit) => sum + words(unit).length, 0);
-  const firstParagraph = doc?.passages.find(passage => passage.kind === "paragraph")?.text ?? "";
+  const firstParagraph = doc?.passages.find(passage => passage.kind === "paragraph")?.text ?? extraText[0] ?? "";
 
   if (!hasPhrase) {
     add("phrase", "basic", "fail", "Set a focus phrase to see where it appears.");

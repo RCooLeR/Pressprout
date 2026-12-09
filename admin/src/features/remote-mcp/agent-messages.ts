@@ -70,4 +70,6 @@ export const agentMessages = defineMessages("features/remote-mcp/agent-messages"
   "Saved.",
   "Remote MCP is not configured for this site. Agents connect once an operator configures it.",
   "Agents connect over remote MCP at {address}. See the guide Connect your agent.",
+  "Actions",
+  "Open registration",
 ] as const);

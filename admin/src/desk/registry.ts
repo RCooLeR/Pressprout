@@ -49,7 +49,7 @@ export interface DeskScreenContext {
 export interface DeskArticles {
   open: (id: string, options?: {redirectPath?: string; source?: Article | null}) => void;
   /** Starts a new draft; undefined when the reader may not create articles. */
-  create?: () => void;
+  create?: (typeKey?: string) => void;
   /** Articles were restored or removed elsewhere: refresh the list and the type grants. */
   changed: () => void;
   /** Increases when articles move to or from Trash. */

@@ -89,7 +89,7 @@ export function AgentsScreen({session}: {session: Session}) {
         {key: "connected", header: t("Connected"), render: item => date(item.approved_at)},
         {key: "ends", header: t("Ends"), render: item => date(item.expires_at)},
         {key: "last", header: t("Last used"), render: item => date(item.last_used_at)},
-        {key: "actions", header: "Actions", render: item => (item.status === "active" || item.status === "pending") ? <div className="ps-users-actions">
+        {key: "actions", header: t("Actions"), render: item => (item.status === "active" || item.status === "pending") ? <div className="ps-users-actions">
           <button type="button" className="rc-button" disabled={busy} onClick={() => void act(`/agents/connections/${encodeURIComponent(item.id)}/revoke`, "POST", {})}>{t("Revoke")}</button>
           {manager && item.status === "active" && <button type="button" className="rc-button" disabled={busy}
             onClick={() => void act(`/agents/connections/${encodeURIComponent(item.id)}/direct-publication`, "PUT", {direct: !item.direct_publication})}>
@@ -241,7 +241,7 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
             {control => <textarea {...control} id="ps-agent-domains" className="form-control" rows={6} value={domains} spellCheck={false} disabled={busy}
               onChange={event => { setDomains(event.target.value); setSaved(false); onDirty(true); }}/>}
           </FormTableRow>
-          <FormTableRow label="Open registration" description={t("Not recommended: any website could then present itself as an agent to your users.")} group>
+          <FormTableRow label={t("Open registration")} description={t("Not recommended: any website could then present itself as an agent to your users.")} group>
             {() => <label style={{display: "inline-flex", alignItems: "center", gap: "0.5rem"}}>
               <input type="checkbox" className="form-check-input" checked={settings.any_client} disabled={busy} onChange={event => change({any_client: event.target.checked})}/>
               <span>{t("Allow any agent with an https client ID metadata document")}</span>

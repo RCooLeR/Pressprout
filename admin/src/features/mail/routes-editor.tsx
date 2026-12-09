@@ -204,7 +204,7 @@ export function RoutesEditor({workers, onDirty, onBusy, onSaved}: {
       fallback={draft.fallback} defaultKey={draft.defaultKey} managedSecrets={routes.managed_secrets} secretsDir={routes.secrets_dir} secretKeys={routes.secret_keys}
       onSave={saveConnection} onCancel={() => setEditing(undefined)} onSecretSaved={onSaved}/> :
       <div className="ps-mail-actions">
-        <button type="button" className="ps-primary btn btn-primary" disabled={pending} onClick={() => setWizardOpen(true)}>Setup wizard</button>
+        <button type="button" className="ps-primary btn btn-primary" disabled={pending} onClick={() => setWizardOpen(true)}>{t("Setup wizard")}</button>
         <button type="button" className="rc-button" disabled={pending} onClick={() => setEditing({index: -1, connection: emptyConnection(draft.connections.length ? "" : "primary")})}>{t("Add connection")}</button>
       </div>}
     <FormTable className="ps-mail-form">

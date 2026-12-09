@@ -58,6 +58,15 @@ const screenMessages = defineMessages("features/seo/seo-drafts#screen", [
   "Unsaved changes",
   "No matching drafts.",
   "Load more drafts",
+  "All languages",
+  "Select all ({count})",
+  "SERP preview",
+  "Hide preview",
+  "Search engine snippet preview",
+  "No custom meta description set — search engines will generate a snippet from the article content.",
+  "You have unsaved SEO edits. Discard them and reload the draft list?",
+  "Discard and reload",
+  "Keep editing",
 ]);
 
 const fieldLabels = {
@@ -180,7 +189,7 @@ function DraftCard({row, selected, onSelect, onUpdate, onOpen}: {
       </div>
       <div className="ps-seo-draft-actions">
         <button type="button" className="rc-button" onClick={() => setShowSerp(v => !v)}>
-          {showSerp ? "Hide preview" : "SERP preview"}
+          {showSerp ? t("Hide preview") : t("SERP preview")}
         </button>
         <button type="button" className="rc-button" onClick={() => onOpen(base.content_id)}>{t("Open draft")}</button>
       </div>
@@ -188,10 +197,10 @@ function DraftCard({row, selected, onSelect, onUpdate, onOpen}: {
 
     {!base.editable && <Notice tone="info" inline>{t("This draft’s SEO metadata cannot be edited here.")}</Notice>}
 
-    {showSerp && <div className="ps-seo-serp-preview" aria-label="Search engine snippet preview">
+    {showSerp && <div className="ps-seo-serp-preview" aria-label={t("Search engine snippet preview")}>
       <span className="ps-seo-serp-url">{window.location.origin}/{base.locale}/…</span>
       <strong className="ps-seo-serp-title">{searchTitle || title}</strong>
-      <p className="ps-seo-serp-desc">{searchDescription || "No custom meta description set — search engines will generate a snippet from the article content."}</p>
+      <p className="ps-seo-serp-desc">{searchDescription || t("No custom meta description set — search engines will generate a snippet from the article content.")}</p>
     </div>}
 
     <div className="ps-seo-draft-grid">
@@ -376,10 +385,10 @@ export function SEODrafts({types, session, onOpen, onDirty, onBusy}: {
       {problem && <Notice tone="error" dismissLabel={patternLabels.dismiss} onDismiss={() => setProblem("")}>{problem}</Notice>}
       {notice && <Notice tone="success" dismissLabel={patternLabels.dismiss} onDismiss={() => setNotice("")}>{notice}</Notice>}
       {pendingReload && <Notice tone="warning">
-        <p>You have unsaved SEO edits. Discard them and reload the draft list?</p>
+        <p>{t("You have unsaved SEO edits. Discard them and reload the draft list?")}</p>
         <div className="ps-seo-draft-actions">
-          <button type="button" className="rc-button" onClick={() => load(pendingReload, "", true)}>Discard and reload</button>
-          <button type="button" className="rc-button" onClick={() => setPendingReload(undefined)}>Keep editing</button>
+          <button type="button" className="rc-button" onClick={() => load(pendingReload, "", true)}>{t("Discard and reload")}</button>
+          <button type="button" className="rc-button" onClick={() => setPendingReload(undefined)}>{t("Keep editing")}</button>
         </div>
       </Notice>}
     </ScreenHeader>
@@ -401,7 +410,7 @@ export function SEODrafts({types, session, onOpen, onDirty, onBusy}: {
           <span>{t("Locale")}</span>
           {siteLocales.length > 0
             ? <select className="form-select" value={filters.locale} disabled={busy || sessionChanged} onChange={event => setFilters({...filters, locale: event.target.value})}>
-              <option value="">All languages</option>
+              <option value="">{t("All languages")}</option>
               {siteLocales.map(loc => <option key={loc} value={loc}>{loc}</option>)}
             </select>
             : <input className="form-control" value={filters.locale} disabled={busy || sessionChanged} placeholder="en" onChange={event => setFilters({...filters, locale: event.target.value})}/>}
@@ -410,7 +419,7 @@ export function SEODrafts({types, session, onOpen, onDirty, onBusy}: {
           <button type="submit" className="rc-button" disabled={busy || sessionChanged}>{t("Load drafts")}</button>
           {editableRows.length > 0 && <label className="ps-seo-draft-check">
             <input type="checkbox" className="form-check-input" checked={allSelected} disabled={busy || sessionChanged} onChange={e => toggleAll(e.target.checked)}/>
-            <span>Select all ({editableRows.length})</span>
+            <span>{t("Select all ({count})", {count: editableRows.length})}</span>
           </label>}
         </div>
       </form>

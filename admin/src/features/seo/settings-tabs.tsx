@@ -27,7 +27,8 @@ function TextRow({label, description, field, limit, issue, multiline, placeholde
   const t = useMessages(seoMessages);
   const value = props.draft[field];
   return <FormTableRow label={label} error={issueText(t, issue, limit)} description={<>
-    {description && <span>{description} </span>}
+    {description && <span>{description}</span>}
+    {description && " · "}
     <span className="ps-seo-count">{t("{used} of {limit} bytes", {used: byteLength(value), limit})}</span>
   </>}>
     {control => multiline ?
@@ -51,7 +52,7 @@ export function GeneralTab(props: TabProps) {
     <TextRow props={props} field="title_pattern" label={t("Title pattern")} limit={limits.title} issue={props.issues.title_pattern}
       placeholder="{title} {sep} {site}"
       description={t("The search title of articles without their own. {title} is the article title, {site} the site title in the page's language and {sep} the separator. Example: {example}",
-        {example: applyPattern(props.draft.title_pattern, example, site, separator)})}/>
+        {example: applyPattern(props.draft.title_pattern || "{title} {sep} {site}", example, site, separator)})}/>
     <FormTableRow group label={t("Separator")} error={issueText(t, props.issues.title_separator)}
       description={t("Replaces {sep} in title patterns. Without a site title, {site} and the separators beside it are left out.")}>
       {control => <div className="ps-seo-separators" role="radiogroup" aria-describedby={control["aria-describedby"]}>
