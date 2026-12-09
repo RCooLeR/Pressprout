@@ -6,6 +6,7 @@ import (
 	jsonv2 "encoding/json/v2"
 	"errors"
 	"io"
+	"net/url"
 	"os"
 
 	"github.com/RCooLeR/kit/webauth/oauthserver"
@@ -70,6 +71,32 @@ func loadRemoteMCPFile(path string, loopback bool, resolve func(context.Context,
 		return nil, errors.New("invalid remote MCP configuration")
 	}
 	return server, nil
+}
+
+// defaultRemoteMCPProtocol builds a zero-config OAuth server derived directly
+// from the deployment's configured admin origin, enabling agent connections
+// (Client ID Metadata Documents + PKCE S256 + refresh token rotation) as soon
+// as the Agents module is enabled without needing a separate JSON file.
+func defaultRemoteMCPProtocol(adminOrigin *url.URL, resolve func(context.Context, string) (oauthserver.Client, error)) (*oauthserver.Server, error) {
+	if adminOrigin == nil || adminOrigin.Host == "" {
+		return nil, errors.New("default remote MCP requires admin-origin")
+	}
+	base := adminOrigin.String()
+	cfg := oauthserver.Config{
+		Issuer:                    base + "/oauth",
+		Resource:                  base + "/mcp",
+		Scopes:                    storage.AgentScopeNames(),
+		AllowLoopbackHTTP:         adminOrigin.Scheme == "http",
+		RefreshTokens:             true,
+		ClientIDMetadataDocuments: true,
+		ResolveClient:             resolve,
+	}
+	if cfg.ResolveClient == nil {
+		cfg.ResolveClient = func(context.Context, string) (oauthserver.Client, error) {
+			return oauthserver.Client{}, oauthserver.ErrInvalid
+		}
+	}
+	return oauthserver.New(cfg)
 }
 func remoteMCPCommand(output io.Writer) *cli.Command {
 	site := func() cli.Flag {

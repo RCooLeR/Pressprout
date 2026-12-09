@@ -26,6 +26,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/jobs"
 	"github.com/RCooLeR/Pressprout/internal/mail"
 	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/remotemcp"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -360,8 +361,9 @@ func serveCommand(output io.Writer) *cli.Command {
 			jobPool := jobs.NewPool(store, siteID, "")
 			modules.RegisterPoolJobs(ctx, registry, store, siteID, jobPool)
 			var cacheCtrl httpserver.CacheController
+			var mcpServer *remotemcp.Server
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return resolveClientIP(r).String() },
-				logs: logStore, jobPool: jobPool, environment: environment, onCacheController: func(cc httpserver.CacheController) { cacheCtrl = cc },
+				logs: logStore, jobPool: jobPool, environment: environment, onCacheController: func(cc httpserver.CacheController) { cacheCtrl = cc }, onRemoteMCP: func(rm *remotemcp.Server) { mcpServer = rm },
 				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, proxyConfig: proxyConfig, operationalEnvDefaults: envOpDefaults, geoIP: geoDB, geoIPUpdater: geoUpdater, geoIPLicenseKeyFile: maxMindKeyFile, geoIPLicenseKeyWritable: geoKeyWritable, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:    activeOp.SearchFallbackLocale,
 				publicContentAPIOrigins: c.StringSlice("public-content-api-origin"),
@@ -370,7 +372,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				llmsPaths:               c.StringSlice("llms-path"),
 				moduleConfig: moduleServerConfig{
 					"private-files-dir": c.String("private-files-dir") != "", "download-grant-key-file": grantKey != nil,
-					"remote-mcp-config-file": c.String("remote-mcp-config-file") != "", "ai-text-model": c.String("ai-text-model") != "",
+					"remote-mcp-config-file": adminOrigin != "", "ai-text-model": c.String("ai-text-model") != "",
 					"ai-image-model-file": images != nil, "search-vector-dsn-file": search != nil, "oidc-config-file": c.String("oidc-config-file") != "",
 					"aegrail-gate-state": securityGate != nil,
 				},
@@ -424,7 +426,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			flushed := make(chan error, 2)
 			go func() { flushed <- statistics.Run(recording) }()
 			go func() { flushed <- recorder.Run(recording) }()
-			serveErr := runServers(ctx, pub, public, ops, operationsHandler(ready, metricsSources{store: store, cache: cacheCtrl, logs: logStore}))
+			serveErr := runServers(ctx, pub, public, ops, operationsHandler(ready, metricsSources{store: store, cache: cacheCtrl, logs: logStore, mcp: mcpServer}))
 			stopRecording()
 			for range 2 {
 				serveErr = errors.Join(serveErr, <-flushed)
@@ -438,6 +440,7 @@ type metricsSources struct {
 	store *storage.Store
 	cache httpserver.CacheController
 	logs  *diagnostics.LogStore
+	mcp   *remotemcp.Server
 }
 
 func operationsHandler(ready func(context.Context) error, sources ...metricsSources) http.Handler {
@@ -499,6 +502,11 @@ func operationsHandler(ready func(context.Context) error, sources ...metricsSour
 			lc := src.logs.Counts()
 			fmt.Fprintf(w, "# TYPE pressprout_log_warnings_total counter\npressprout_log_warnings_total %d\n", lc.TotalWarnings)
 			fmt.Fprintf(w, "# TYPE pressprout_log_errors_total counter\npressprout_log_errors_total %d\n", lc.TotalErrors)
+		}
+		if src.mcp != nil {
+			ms := src.mcp.Metrics()
+			fmt.Fprintf(w, "# TYPE pressprout_mcp_calls_total counter\npressprout_mcp_calls_total %d\n", ms.CallsTotal)
+			fmt.Fprintf(w, "# TYPE pressprout_mcp_errors_total counter\npressprout_mcp_errors_total %d\n", ms.ErrorsTotal)
 		}
 	})
 	return mux

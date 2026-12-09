@@ -6944,7 +6944,14 @@
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "Agenti sa pripájajú cez vzdialený MCP na adrese {address}. Pozrite si príručku Pripojenie agenta.",
     "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Agenti sa môžu pripájať, kým je zapnutý modul Agenti (Nastavenia › Moduly). Jeho vypnutím sa ukončia všetky pripojenia.",
     "Actions": "Actions",
-    "Open registration": "Open registration"
+    "Open registration": "Open registration",
+    "Quick-connect an AI client": "Quick-connect an AI client",
+    "Copy snippet": "Copy snippet",
+    "Copied": "Copied",
+    "Test discovery": "Test discovery",
+    "Discovery ready": "Discovery ready",
+    "Discovery unavailable": "Discovery unavailable",
+    "Add common hosts": "Add common hosts"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
