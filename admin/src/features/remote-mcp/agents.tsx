@@ -27,9 +27,21 @@ function useDate() {
 
 const commonAgentHosts = ["claude.ai", "chatgpt.com", "cursor.com", "vscode.dev"] as const;
 
+const mcpClientTabs = ["claude-code", "json", "vscode", "key"] as const;
+type MCPClientTab = typeof mcpClientTabs[number];
+
+function initialMCPClientTab(): MCPClientTab {
+  const raw = window.location.hash.replace(/^#mcp-/, "") as MCPClientTab;
+  return mcpClientTabs.includes(raw) ? raw : "claude-code";
+}
+
 function MCPSetupCard() {
   const t = useMessages(agentMessages);
-  const [clientTab, setClientTab] = useState<"claude-code" | "json" | "vscode" | "key">("claude-code");
+  const [clientTab, setClientTab] = useState<MCPClientTab>(initialMCPClientTab);
+  const selectClientTab = (next: MCPClientTab) => {
+    setClientTab(next);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#mcp-${next}`);
+  };
   const [copied, setCopied] = useState(false);
   const [probe, setProbe] = useState<"idle" | "ok" | "fail">("idle");
   const endpoint = `${window.location.origin}/mcp`;
@@ -66,10 +78,10 @@ function MCPSetupCard() {
 
   return <PostBox title={t("Quick-connect an AI client")}>
     <NavTabs label={t("Quick-connect an AI client")} items={[
-      {key: "claude-code", label: "Claude Code", href: "#mcp-claude-code", current: clientTab === "claude-code", onSelect: () => setClientTab("claude-code")},
-      {key: "json", label: "Claude / Cursor / Antigravity", href: "#mcp-json", current: clientTab === "json", onSelect: () => setClientTab("json")},
-      {key: "vscode", label: "VS Code Copilot", href: "#mcp-vscode", current: clientTab === "vscode", onSelect: () => setClientTab("vscode")},
-      {key: "key", label: "Personal Key (ppk1)", href: "#mcp-key", current: clientTab === "key", onSelect: () => setClientTab("key")},
+      {key: "claude-code", label: "Claude Code", current: clientTab === "claude-code", onSelect: () => selectClientTab("claude-code")},
+      {key: "json", label: "Claude / Cursor / Antigravity", current: clientTab === "json", onSelect: () => selectClientTab("json")},
+      {key: "vscode", label: "VS Code Copilot", current: clientTab === "vscode", onSelect: () => selectClientTab("vscode")},
+      {key: "key", label: "Personal Key (ppk1)", current: clientTab === "key", onSelect: () => selectClientTab("key")},
     ]}/>
     <pre style={{padding: "10px 12px", borderRadius: "6px", overflowX: "auto", marginTop: "8px"}}><code>{snippet}</code></pre>
     <div style={{display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap"}}>

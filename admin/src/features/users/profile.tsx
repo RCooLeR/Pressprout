@@ -36,7 +36,15 @@ export function Profile({session, linkOutcome, onDirty, onBusy, close}: {
   const [dirty, setDirty] = useState<Partial<Record<Section, boolean>>>({});
   const [busy, setBusy] = useState<Partial<Record<Section, boolean>>>({});
   const [notice, setNotice] = useState("");
-  const [tab, setTab] = useState<ProfileTab>(() => linkOutcome ? "security" : "account");
+  const [tab, setTab] = useState<ProfileTab>(() => {
+    if (linkOutcome) return "security";
+    const raw = window.location.hash.replace(/^#profile-/, "") as ProfileTab;
+    return raw === "security" || raw === "sessions" || raw === "notifications" ? raw : "account";
+  });
+  const selectTab = (next: ProfileTab) => {
+    setTab(next);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#profile-${next}`);
+  };
   const anyDirty = Object.values(dirty).some(Boolean);
   const anyBusy = Object.values(busy).some(Boolean);
   useEffect(() => { onDirty(anyDirty); return () => onDirty(false); }, [anyDirty, onDirty]);
@@ -54,10 +62,10 @@ export function Profile({session, linkOutcome, onDirty, onBusy, close}: {
       {notice && <Notice tone="success" onDismiss={() => setNotice("")} dismissLabel={labels.dismiss}><p>{notice}</p></Notice>}
     </ScreenHeader>
     <NavTabs label={t("Profile sections")} items={[
-      {key: "account", label: t("Account & data"), href: "#profile-account", current: tab === "account", onSelect: () => setTab("account")},
-      {key: "security", label: t("Password & 2FA"), href: "#profile-security", current: tab === "security", onSelect: () => setTab("security")},
-      {key: "sessions", label: t("Sessions & keys"), href: "#profile-sessions", current: tab === "sessions", onSelect: () => setTab("sessions")},
-      {key: "notifications", label: t("Notifications"), href: "#profile-notifications", current: tab === "notifications", onSelect: () => setTab("notifications")},
+      {key: "account", label: t("Account & data"), current: tab === "account", onSelect: () => selectTab("account")},
+      {key: "security", label: t("Password & 2FA"), current: tab === "security", onSelect: () => selectTab("security")},
+      {key: "sessions", label: t("Sessions & keys"), current: tab === "sessions", onSelect: () => selectTab("sessions")},
+      {key: "notifications", label: t("Notifications"), current: tab === "notifications", onSelect: () => selectTab("notifications")},
     ]}/>
     <div hidden={tab !== "account"}>
       <section className="ps-users-section" aria-labelledby="ps-profile-account">
