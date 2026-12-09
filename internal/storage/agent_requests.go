@@ -16,7 +16,7 @@ import (
 const (
 	// AgentRequestLifetime is how long a request waits in the approval inbox.
 	AgentRequestLifetime        = 7 * 24 * time.Hour
-	MaxAgentRequestArguments    = 4096
+	MaxAgentRequestArguments    = 65536
 	agentRequestConnectionLimit = 50
 	agentRequestSiteLimit       = 1000
 )
@@ -70,15 +70,19 @@ func scanAgentRequest(scan func(...any) error, now time.Time) (AgentRequest, err
 
 // agentRequestCapability is the capability a person needs to decide a request.
 func agentRequestCapability(operation string) string {
+	if capName, ok := agentSiteApprovalOperations[operation]; ok {
+		return capName
+	}
 	definition, _ := machineops.Lookup(operation)
 	return definition.Capability
 }
 
-// CreateAgentRequest puts an agent's publication, scheduling or trashing call
-// into the approval inbox. The connection must be live, hold the operation's
-// capability for the article's language and lack direct execution.
+// CreateAgentRequest puts an agent's publication, scheduling, trashing, or
+// high-impact site mutation call into the approval inbox. The connection must
+// be live, hold the operation's capability and lack direct execution.
 func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, operation string, content uuid.UUID, arguments json.RawMessage) (AgentRequest, error) {
-	if !agentApprovalOperations[operation] || content == uuid.Nil || len(arguments) < 2 || len(arguments) > MaxAgentRequestArguments || !utf8.Valid(arguments) || !json.Valid(arguments) {
+	siteOp := agentSiteApprovalOperations[operation] != ""
+	if !agentApprovalOperations[operation] || (!siteOp && content == uuid.Nil) || (siteOp && content != uuid.Nil) || len(arguments) < 2 || len(arguments) > MaxAgentRequestArguments || !utf8.Valid(arguments) || !json.Valid(arguments) {
 		return AgentRequest{}, ErrInvalid
 	}
 	var out AgentRequest
@@ -90,17 +94,25 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 		if g.direct {
 			return ErrConflict
 		}
-		status, err := s.contentStatus(ctx, tx, a.SiteID, content)
-		if err != nil {
-			return err
-		}
-		if (operation != "trashArticle" && status.Trashed) || !grant.Allows(agentRequestCapability(operation), status.Locale) {
-			return ErrForbidden
-		}
-		// The person approving sees the current draft: an agent may only ask to
-		// publish or schedule exactly that revision.
-		if revision, ok := requestedRevision(operation, arguments); ok && revision != status.DraftRevision {
-			return ErrConflict
+		locale := ""
+		if siteOp {
+			if !grant.Allows(agentRequestCapability(operation), "") {
+				return ErrForbidden
+			}
+		} else {
+			status, err := s.contentStatus(ctx, tx, a.SiteID, content)
+			if err != nil {
+				return err
+			}
+			if (operation != "trashArticle" && status.Trashed) || !grant.Allows(agentRequestCapability(operation), status.Locale) {
+				return ErrForbidden
+			}
+			// The person approving sees the current draft: an agent may only ask to
+			// publish or schedule exactly that revision.
+			if revision, ok := requestedRevision(operation, arguments); ok && revision != status.DraftRevision {
+				return ErrConflict
+			}
+			locale = status.Locale
 		}
 		now := s.now().UTC().Truncate(time.Microsecond)
 		var connection, total int
@@ -113,10 +125,10 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 		id := uuid.New()
 		expires := now.Add(AgentRequestLifetime)
 		if _, err := tx.ExecContext(ctx, s.bind("INSERT INTO agent_requests(site_id,request_id,connection_id,actor_id,client_name,operation,content_id,locale,arguments,status,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',?,?)"),
-			s.id(a.SiteID), s.id(id), s.id(g.id), s.id(g.actor), g.client, operation, s.id(content), status.Locale, string(arguments), now, expires); err != nil {
+			s.id(a.SiteID), s.id(id), s.id(g.id), s.id(g.actor), g.client, operation, s.id(content), locale, string(arguments), now, expires); err != nil {
 			return err
 		}
-		out = AgentRequest{ID: id, ConnectionID: g.id, ActorID: g.actor, ClientName: g.client, Operation: operation, ContentID: content, Locale: status.Locale, Arguments: arguments, Status: "pending", CreatedAt: now, ExpiresAt: expires}
+		out = AgentRequest{ID: id, ConnectionID: g.id, ActorID: g.actor, ClientName: g.client, Operation: operation, ContentID: content, Locale: locale, Arguments: arguments, Status: "pending", CreatedAt: now, ExpiresAt: expires}
 		if !s.now().Before(deadline) {
 			return ErrEditorialCredentials
 		}
@@ -188,12 +200,15 @@ func (s *Store) ListAgentRequests(ctx context.Context, a EditorialAuthority, sta
 		now := s.now().UTC()
 		where := "r.site_id=?"
 		args := []any{s.id(a.SiteID)}
-		if !grant.Allows("publish", grant.Locale) {
-			where += " AND r.actor_id=?"
-			args = append(args, s.id(a.ActorID))
-		} else if grant.Locale != "" {
-			where += " AND (r.locale=? OR r.actor_id=?)"
-			args = append(args, grant.Locale, s.id(a.ActorID))
+		canSeeSite := grant.Allows("publish", "") || grant.Allows("settings", "") || grant.Allows("themes", "")
+		if !canSeeSite {
+			if !grant.Allows("publish", grant.Locale) {
+				where += " AND r.actor_id=?"
+				args = append(args, s.id(a.ActorID))
+			} else if grant.Locale != "" {
+				where += " AND (r.locale=? OR r.actor_id=?)"
+				args = append(args, grant.Locale, s.id(a.ActorID))
+			}
 		}
 		if status == "pending" {
 			where += " AND r.status='pending' AND r.expires_at>?"

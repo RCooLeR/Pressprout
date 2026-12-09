@@ -537,6 +537,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 	s.registerEditorialExtraTools(server, remote, grant, modules)
 	s.registerSiteStructureTools(server, remote, grant, modules)
 	s.registerRedirectAnd404Tools(server, remote, grant, modules)
+	s.registerSchemaAndDesignTools(server, remote, grant, direct)
+	s.registerSiteConfigTools(server, remote, grant, modules)
+	s.registerOpsTools(server, remote, grant, modules, direct)
 	mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: limit, DisableLocalhostProtection: true}).ServeHTTP(w, r)
 }
 
