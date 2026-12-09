@@ -213,6 +213,7 @@ func (s *Server) analyticsTool(ctx context.Context, remote caller, operation str
 // direct execution asks for approval instead of publishing.
 func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote caller, operations machineops.Set, direct bool, instructions string, mediaAllowed bool, limit int64) {
 	server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Instructions: instructions, PageSize: 100, Capabilities: statelessCapabilities()})
+	s.attachObservability(server, "agent")
 	server.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
 			result, err := next(ctx, method, request)

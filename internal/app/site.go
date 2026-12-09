@@ -88,6 +88,7 @@ type siteConfig struct {
 	jobPool                                                               *jobs.Pool
 	environment                                                           string
 	onCacheController                                                     func(httpserver.CacheController)
+	onRemoteMCP                                                           func(*remotemcp.Server)
 	notFoundRecorder                                                      *httpserver.NotFoundRecorder
 	analytics                                                             *analytics.Recorder
 	downloadGrantKey                                                      []byte
@@ -519,6 +520,32 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			return nil, err
 		}
 		remote.Clients, remote.PrivateFilesDir, remote.ImageGeneration = resolver, c.privateFiles, c.imageGeneration
+	} else {
+		// Zero-config Remote MCP: automatically derive issuer/resource from admin-origin
+		// so enabling Settings › Modules › Agents works immediately without a separate JSON file.
+		resolver := remotemcp.NewClientResolver(store, siteID)
+		if protocol, pErr := defaultRemoteMCPProtocol(adminOrigin, resolver.Resolve); pErr == nil {
+			state, sErr := store.ReadRemoteMCPConfig(ctx, siteID)
+			if sErr == nil && state.Generation == 0 {
+				if configured, cErr := store.ConfigureRemoteMCP(ctx, siteID, 0, true, protocol.Fingerprint()); cErr == nil {
+					state = configured
+				} else if refreshed, rErr := store.ReadRemoteMCPConfig(ctx, siteID); rErr == nil {
+					state = refreshed
+				}
+			}
+			if sErr == nil && state.Enabled && state.Fingerprint == protocol.Fingerprint() {
+				if rm, nErr := remotemcp.New(store, siteID, protocol, state.Generation, adminOrigin.String(), hostID); nErr == nil {
+					rm.Clients, rm.PrivateFilesDir, rm.ImageGeneration = resolver, c.privateFiles, c.imageGeneration
+					remote = rm
+				}
+			}
+		}
+	}
+	if remote != nil {
+		remote.Traces, remote.Logs, remote.Cache, remote.JobPool = traces, c.logs, cacheCtrl, c.jobPool
+		if c.onRemoteMCP != nil {
+			c.onRemoteMCP(remote)
+		}
 		if previews != nil {
 			remote.Previews = previews
 		}

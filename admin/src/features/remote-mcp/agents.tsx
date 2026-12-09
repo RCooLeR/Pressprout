@@ -1,5 +1,5 @@
 import {useEffect, useState} from "react";
-import {FormActions, FormTable, FormTableRow, ListTable, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
+import {FormActions, FormTable, FormTableRow, ListTable, NavTabs, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, can, errorText} from "../../api";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
@@ -23,6 +23,62 @@ type AgentSettings = {any_client: boolean; client_domains: string[]; connection_
 function useDate() {
   const {locale} = useDeskLanguage();
   return (value?: string) => value ? new Date(value).toLocaleString(locale) : "—";
+}
+
+const commonAgentHosts = ["claude.ai", "chatgpt.com", "cursor.com", "vscode.dev"] as const;
+
+function MCPSetupCard() {
+  const t = useMessages(agentMessages);
+  const [clientTab, setClientTab] = useState<"claude-code" | "json" | "vscode" | "key">("claude-code");
+  const [copied, setCopied] = useState(false);
+  const [probe, setProbe] = useState<"idle" | "ok" | "fail">("idle");
+  const endpoint = `${window.location.origin}/mcp`;
+
+  const snippet = (() => {
+    switch (clientTab) {
+      case "claude-code":
+        return `claude mcp add --transport http pressprout ${endpoint}`;
+      case "vscode":
+        return JSON.stringify({servers: {pressprout: {type: "http", url: endpoint}}}, null, 2);
+      case "key":
+        return JSON.stringify({mcpServers: {pressprout: {url: endpoint, headers: {Authorization: "Bearer ppk1_<your-personal-key>"}}}}, null, 2);
+      default:
+        return JSON.stringify({mcpServers: {pressprout: {url: endpoint}}}, null, 2);
+    }
+  })();
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch { /* ignore */ }
+  };
+
+  const testDiscovery = async () => {
+    try {
+      const res = await fetch(`${window.location.origin}/.well-known/oauth-protected-resource/mcp`);
+      setProbe(res.ok ? "ok" : "fail");
+    } catch {
+      setProbe("fail");
+    }
+  };
+
+  return <PostBox title={t("Quick-connect an AI client")}>
+    <NavTabs label={t("Quick-connect an AI client")} items={[
+      {key: "claude-code", label: "Claude Code", href: "#mcp-claude-code", current: clientTab === "claude-code", onSelect: () => setClientTab("claude-code")},
+      {key: "json", label: "Claude / Cursor / Antigravity", href: "#mcp-json", current: clientTab === "json", onSelect: () => setClientTab("json")},
+      {key: "vscode", label: "VS Code Copilot", href: "#mcp-vscode", current: clientTab === "vscode", onSelect: () => setClientTab("vscode")},
+      {key: "key", label: "Personal Key (ppk1)", href: "#mcp-key", current: clientTab === "key", onSelect: () => setClientTab("key")},
+    ]}/>
+    <pre style={{padding: "10px 12px", borderRadius: "6px", overflowX: "auto", marginTop: "8px"}}><code>{snippet}</code></pre>
+    <div style={{display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap"}}>
+      <button type="button" className="rc-button" onClick={() => void copy()}>{copied ? t("Copied") : t("Copy snippet")}</button>
+      <button type="button" className="rc-button" onClick={() => void testDiscovery()}>{t("Test discovery")}</button>
+      {probe === "ok" && <span className="ps-badge">{t("Discovery ready")}</span>}
+      {probe === "fail" && <span className="ps-badge is-pending">{t("Discovery unavailable")}</span>}
+    </div>
+  </PostBox>;
 }
 
 /** The connections of the signed-in user and, for a user manager, every connection on the site. */
@@ -98,6 +154,7 @@ export function AgentsScreen({session}: {session: Session}) {
         </div> : "—"},
       ]}/>
     {next && <FormActions><button type="button" className="rc-button" disabled={busy} onClick={() => setBefore(next)}>{t("Next page")}</button></FormActions>}
+    <MCPSetupCard/>
   </main>;
 }
 
@@ -175,6 +232,7 @@ export function AgentRequestsScreen() {
         </FormActions>}
       </PostBox>)}</div>}
     {next && <FormActions><button type="button" className="rc-button" disabled={busy} onClick={() => setBefore(next)}>{t("Next page")}</button></FormActions>}
+    <MCPSetupCard/>
   </main>;
 }
 
@@ -238,8 +296,21 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
         <p>{t("Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.")}</p>
         <FormTable>
           <FormTableRow label={t("Allowed agent hosts")} description={t("One host name per line, such as claude.ai. An agent that identifies itself with a client ID metadata document is allowed only if the document's host is listed. Agents in the operator's remote MCP file need no entry.")}>
-            {control => <textarea {...control} id="ps-agent-domains" className="form-control" rows={6} value={domains} spellCheck={false} disabled={busy}
-              onChange={event => { setDomains(event.target.value); setSaved(false); onDirty(true); }}/>}
+            {control => <>
+              <textarea {...control} id="ps-agent-domains" className="form-control" rows={6} value={domains} spellCheck={false} disabled={busy}
+                onChange={event => { setDomains(event.target.value); setSaved(false); onDirty(true); }}/>
+              <div style={{display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px", alignItems: "center"}}>
+                <small className="ps-muted">{t("Add common hosts")}:</small>
+                {commonAgentHosts.map(host => <button key={host} type="button" className="rc-button" disabled={busy} onClick={() => {
+                  const list = domains.split(/\s+/).map(v => v.trim()).filter(Boolean);
+                  if (!list.includes(host)) {
+                    setDomains([...list, host].join("\n"));
+                    setSaved(false);
+                    onDirty(true);
+                  }
+                }}>+ {host}</button>)}
+              </div>
+            </>}
           </FormTableRow>
           <FormTableRow label={t("Open registration")} description={t("Not recommended: any website could then present itself as an agent to your users.")} group>
             {() => <label style={{display: "inline-flex", alignItems: "center", gap: "0.5rem"}}>
@@ -257,5 +328,6 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
         </FormActions>
       </form>
     </PostBox>}
+    {remote && <MCPSetupCard/>}
   </main>;
 }

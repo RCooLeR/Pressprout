@@ -6928,7 +6928,14 @@
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "Los agentes se conectan mediante remote MCP en {address}. Consulta la guía «Conectar tu agente».",
     "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Los agentes se conectan mientras el módulo Agentes esté activado (Ajustes › Módulos). Al desactivarlo, todas las conexiones terminan.",
     "Actions": "Actions",
-    "Open registration": "Open registration"
+    "Open registration": "Open registration",
+    "Quick-connect an AI client": "Quick-connect an AI client",
+    "Copy snippet": "Copy snippet",
+    "Copied": "Copied",
+    "Test discovery": "Test discovery",
+    "Discovery ready": "Discovery ready",
+    "Discovery unavailable": "Discovery unavailable",
+    "Add common hosts": "Add common hosts"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
