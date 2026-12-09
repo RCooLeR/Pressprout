@@ -129,3 +129,9 @@ Point Pressprout at a local `stable-diffusion.cpp` server (`--ai-image-model-fil
 
 ### Hybrid Semantic Vector Search (`semantic-search` module)
 Combine Pressprout's built-in keyword search with local vector embeddings on **PostgreSQL (`pgvector`)** or **MariaDB (native vector index)** (`--search-vector-dsn-file`). Readers can switch between keyword and meaning-ranked search across languages, and `pressprout worker` keeps the vector index synchronized automatically.
+
+---
+
+## 6. Installable AI Agent Skills (Antigravity, Claude Code & Codex)
+
+Pressprout ships a portable [Agent Skills bundle](../../skills/README.md) under `skills/` covering Remote MCP operations (`pressprout-mcp-operator`), custom theme development (`pressprout-theme-dev`), compiled `pkg/extension` `1.3.0` Go modules (`pressprout-module-dev`), and site architecture/migrations (`pressprout-site-architect`). Run `./skills/install.ps1` (Windows) or `./skills/install.sh` (macOS/Linux) to install them into Antigravity, Claude Code, and Codex.

@@ -1,0 +1,17 @@
+{
+  "name": "pressprout",
+  "displayName": "Pressprout CMS",
+  "version": "1.0.0",
+  "description": "Pressprout CMS skills for Remote MCP site operations, html/template theme development, pkg/extension 1.3.0 Go modules, and multilingual site architecture.",
+  "author": {
+    "name": "Pressprout",
+    "url": "https://pressprout.org"
+  },
+  "homepage": "https://pressprout.org/docs",
+  "repository": "https://github.com/RCooLeR/Pressprout",
+  "suggestedPrompts": [
+    "Audit this Pressprout site over Remote MCP and summarize health, SEO gaps, and 404s",
+    "Scaffold a Pressprout child theme with a custom docs layout and design token scale",
+    "Design a compiled pkg/extension 1.3.0 Go module with an MCP-exposed durable background job"
+  ]
+}

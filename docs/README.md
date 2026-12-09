@@ -14,7 +14,7 @@ Pressprout is an all-in-one, self-hosted publishing and content platform written
 | **Writing & publishing content** | [Editorial & Publishing Guide](guides/editorial-and-publishing.md) · [Platform Features](guides/platform-features.md) |
 | **Designing themes & layouts** | [Custom Themes Guide](guides/custom-themes.md) · [Site Layouts](guides/site-layouts.md) · [Theme Examples](../examples/themes/README.md) |
 | **Building custom Go modules** | [Custom Modules Guide](guides/custom-modules.md) · [Code Structure](architecture/code-structure.md) · [Database Schemas](architecture/database-schemas.md) |
-| **Connecting AI agents & APIs** | [AI & Remote MCP Guide](guides/ai-and-mcp.md) · [API & MCP Reference](reference/api-and-mcp.md) |
+| **Connecting AI agents & APIs** | [AI & Remote MCP Guide](guides/ai-and-mcp.md) · [API & MCP Reference](reference/api-and-mcp.md) · [AI Agent Skills](../skills/README.md) |
 | **Operating in production** | [Deployment & Operations](guides/deployment-and-operations.md) · [Security & Access](guides/security-and-access.md) · [Troubleshooting](guides/troubleshooting.md) |
 | **Migrating from WordPress** | [WordPress & ACF Migration Guide](guides/wordpress-migration.md) |
 
