@@ -1,0 +1,78 @@
+# Security & Access Control Guide
+
+Pressprout ships with defense-in-depth built directly into the core executable: fine-grained **role capabilities**, **scoped editorial grants**, **TOTP 2FA**, **OIDC single sign-on**, **session & device management**, **Aegrail Gate application firewall**, **IP CIDR rules**, **offline GeoIP**, and **strict secret isolation**.
+
+---
+
+## 1. Roles, 16 Capabilities & Scoped Grants
+
+Open **Users › Roles** (`/admin/users/roles`) to inspect built-in roles or create **Custom Roles** (`custom:<slug>`) combining any subset of the **16 role capabilities**.
+
+![Users Roles and Capabilities Matrix](../assets/screenshots/desk-roles-capabilities.png)
+
+### Built-in Roles
+- **Administrator (`admin`)**: Holds all 16 capabilities (`content`, `seo`, `publish`, `media`, `menus`, `taxonomy`, `discussion`, `forms`, `themes`, `analytics`, `downloads`, `users`, `settings`, `agents`, `admin_bar`, `debug_bar`).
+- **Editor (`editor`)**: `content`, `seo`, `media`, `taxonomy`, `discussion`, `forms`, `admin_bar`.
+- **Publisher (`publisher`)**: `publish`, `admin_bar` (plus draft read/preview).
+- **Translator (`translator`)**: `content`, `seo`, `admin_bar` (typically paired with a single-locale grant such as `uk` or `de`).
+
+### Scoped User Grants
+Beyond a user's role, site administrators can scope an account to:
+- **Specific languages** (e.g. a Ukrainian translator can only edit and save `uk` content/SEO/comments/forms, while site-wide capabilities like `settings` or `themes` remain unaffected).
+- **Specific content types** (e.g. allow editing `Documentation` without touching marketing `Page`s).
+
+Changing a user's role, grant, or recovery state **immediately revokes existing sessions and Remote MCP connections** so downgraded permissions take effect instantaneously.
+
+See the complete [Built-in Modules & Capabilities Matrix](../reference/modules-and-capabilities.md).
+
+---
+
+## 2. Authentication, TOTP 2FA, OIDC SSO & Account Recovery
+
+### Passwords & Sessions
+- Local passwords require at least 15 characters and are hashed with **Argon2id**.
+- Over HTTPS, Pressprout issues a hardened `__Host-pressprout` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`) and enforces strict `Origin` header checks on every state-changing Desk API request.
+- Brute-force sign-in throttling is enforced per account/IP (`sign_in_limits`).
+- Users can inspect remembered devices, sign out everywhere, and click **Export my account** to download `pressprout-account.json`.
+
+### Two-Factor Authentication (TOTP)
+Configure `--authenticator-key-file` (base64 AES-256 key) on `pressprout serve` to enable authenticator-app 2FA and single-use recovery codes for every staff account.
+
+### OpenID Connect Single Sign-On (`sso` module)
+Enable the `sso` module and supply `--oidc-config-file` (private JSON outside the repo). Pressprout enforces a strict **explicit linking** security model:
+- An external Identity Provider proves control of one exact `(issuer, subject)` pair — it **never** auto-links by email address and **never** grants roles dynamically.
+- An operator or the password-confirmed local account holder explicitly links the OIDC subject to a local Pressprout user.
+
+### Account Recovery
+- **Self-service email reset**: Configure `--account-recovery-key-file`, `--account-recovery-from`, and mail delivery on `serve` and `worker`.
+- **Operator CLI recovery** (works even without mail):
+  ```sh
+  pressprout user recover --site-id "$SITE_ID" --username owner --password-file /private/new-owner.password
+  ```
+
+---
+
+## 3. Aegrail Gate Built-in Firewall & IP Rules
+
+Pressprout includes **Aegrail Gate** (`aegrail-gate` built-in module, enabled by default) — a zero-dependency inbound application firewall protecting your public routes without requiring an external WAF proxy.
+
+![Security Aegrail Gate and Status Screen](../assets/screenshots/desk-security-aegrail.png)
+
+### Activating Aegrail Gate
+Pass `--aegrail-gate-state /var/lib/pressprout/aegrail/state.json` (and optionally `--aegrail-gate-history-dir`) to `pressprout serve`:
+- Without `--aegrail-gate-state`, Aegrail Gate runs safely in pass-through mode.
+- With it active, configure sensitivity, rate limits, bot/probe blocking, country rules (via offline MaxMind/DB-IP GeoIP), and sanitized attack history inspection right in **Security › Aegrail Gate**.
+
+### IP Access Rules & Offline GeoIP
+- Manage explicit IPv4/IPv6 CIDR allowlists and denylists in **Security › IP rules** (`security_ip_rules`).
+- Drop a MaxMind GeoLite2-City / DB-IP City MMDB file into `<private-files-dir>/geoip/GeoLite2-City.mmdb` (or configure `--maxmind-license-key-file` for automatic 6-hour updates) for 100% offline geolocation used by both **Aegrail Gate** and **Regional Consent**.
+
+---
+
+## 4. Personal Integration Keys & AI Agent Security
+
+- **Personal Integration Keys (`api-keys` module)**: Users create scoped, expiring Bearer tokens (max 30 days for Remote MCP) for CI/CD jobs or scripts. Every key use is logged in `site_api_key_events`.
+- **Remote MCP OAuth 2.1 + Approval Inbox (`agents` module)**:
+  - Requires `agents` capability on the user's role + site-level enablement + allowlisted client host (or opt-in loopback-only DCR).
+  - High-impact live mutations (`publish`, `unpublish`, `schedule`, `trash`, `purge`, `activate_theme`, `toggle_module`, `toggle_maintenance`, `update_security_rules`) queue in **Tools › Approval Inbox** for explicit human review.
+- **Secret `*_FILE` Discipline**: Every secret (DB DSN, recovery key, TOTP key, download grant key, OIDC secret, Ollama key, MaxMind license key) is read from a private file path (`0400`/`0600`) outside the repository and is never written into SQL, logs, traces, exports, or backups.
