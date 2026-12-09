@@ -577,12 +577,14 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		}
 	}
 	var layout storage.LanguageLayout
+	layoutLoaded := false
 	if len(alternates) > 1 || h.articleLanguages != nil && !override.NoIndex {
 		var err error
 		layout, err = h.languages(ctx)
 		if err != nil {
 			return representation{}, err
 		}
+		layoutLoaded = true
 	}
 	var translations []rendering.ArticleTranslation
 	if !override.NoIndex {
@@ -677,9 +679,12 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 					return representation{}, err
 				}
 				if err == nil {
-					layout, err := h.languages(ctx)
-					if err != nil {
-						return representation{}, err
+					if !layoutLoaded {
+						layout, err = h.languages(ctx)
+						if err != nil {
+							return representation{}, err
+						}
+						layoutLoaded = true
 					}
 					typeURL = typeArchiveURL(h.origin, layout, page.Locale, archive)
 				}
