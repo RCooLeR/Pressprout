@@ -9,6 +9,8 @@ type LiveOptionsSnapshot struct {
 	ContentFallbackLocale string
 	NewsPublicationName   string
 	TraceEvery            uint64
+	MaintenanceMode       bool
+	MaintenanceMessage    string
 }
 
 // LiveOptions provides lock-free reads and atomic updates of runtime site options.

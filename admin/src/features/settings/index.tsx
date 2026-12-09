@@ -7,6 +7,7 @@ import {BackupsScreen} from "./backups";
 import {AuditLogScreen} from "./audit-log-screen";
 import {DiscussionSettings} from "./discussion";
 import {ExportScreen} from "./export";
+import {FormsBuilderScreen} from "./forms-builder-screen";
 import {GeneralSettings} from "./general";
 import {ImportScreen} from "./import";
 import {modulesMessages} from "./modules-messages";
@@ -67,6 +68,8 @@ export const settingsFeature = defineDeskFeature({
       render: ({session, articles}) => <NotFoundReport canRedirect={can(session, "seo")} onChoose={(id, path) => articles.open(id, {redirectPath: path})}/>},
     {id: "backups", path: "tools/backups", title: deskMessage(toolsMessages, "Backups"), visible: session => can(session, "settings"),
       render: () => <BackupsScreen/>},
+    {id: "form-builder", module: "forms", path: "tools/forms", title: deskMessage(workspaceMessages, "Form builder"), visible: session => can(session, "settings") || can(session, "forms"),
+      render: ({types}) => <FormsBuilderScreen types={types}/>},
     {id: "queue", path: "tools/queue", title: deskMessage(workspaceMessages, "Queue"), visible: session => can(session, "settings"),
       render: () => <QueueScreen/>},
     {id: "webhooks", path: "tools/webhooks", title: deskMessage(workspaceMessages, "Webhooks"), visible: session => can(session, "settings"),
@@ -94,6 +97,7 @@ export const settingsFeature = defineDeskFeature({
     {section: "tools", screen: "redirects", order: 30},
     {section: "tools", screen: "not-found", order: 35},
     {section: "tools", screen: "backups", order: 40},
+    {section: "tools", screen: "form-builder", order: 75},
     {section: "tools", screen: "queue", order: 80},
     {section: "tools", screen: "webhooks", order: 82},
     {section: "tools", screen: "audit", order: 85},

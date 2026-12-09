@@ -75,6 +75,8 @@ type siteConfig struct {
 	searchFallbackLocale                                                  string
 	contentFallbackLocale                                                 string
 	newsPublicationName                                                   string
+	maintenanceMode                                                       bool
+	maintenanceMessage                                                    string
 	remoteMCPFile                                                         string
 	remoteMCPLoopback                                                     bool
 	public, admin, preview, themeDir, themesDir, privateFiles, cacheEpoch string
@@ -195,6 +197,8 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		ContentFallbackLocale: c.contentFallbackLocale,
 		NewsPublicationName:   c.newsPublicationName,
 		TraceEvery:            c.traceEvery,
+		MaintenanceMode:       c.maintenanceMode,
+		MaintenanceMessage:    c.maintenanceMessage,
 	})
 	pageOptions := httpserver.PublicPageOptions{Measurement: true, TraceStore: traces, TraceEvery: c.traceEvery,
 		SearchFallbackLocale:  c.searchFallbackLocale,
@@ -565,6 +569,8 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			ContentFallbackLocale: saved.ContentFallbackLocale,
 			NewsPublicationName:   saved.NewsPublicationName,
 			TraceEvery:            uint64(max(0, saved.TraceEvery)),
+			MaintenanceMode:       saved.MaintenanceMode,
+			MaintenanceMessage:    saved.MaintenanceMessage,
 		})
 		if traces != nil {
 			traces.SetRetention(time.Duration(max(1, saved.TraceRetentionMinutes)) * time.Minute)
@@ -619,11 +625,20 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if remote != nil && *adminOrigin == *publicOrigin {
 		publicSite = mountPaths(desk, publicSite, "/mcp/", "/oauth/", "/.well-known/oauth-protected-resource/mcp/", "/.well-known/oauth-authorization-server/oauth/")
 	}
+	barIdentity := access.NewWithAuthenticator(store, key)
+	publicSite = httpserver.MaintenanceMiddleware(liveOpts, siteID, barIdentity, publicSite)
+	if c.watchTheme {
+		watchDir := c.themeDir
+		if watchDir == "" {
+			watchDir = c.themeSource
+		}
+		publicSite = httpserver.DevReloadMiddleware(watchDir, publicSite)
+	}
 	publicSite = httpserver.AdminBarMiddleware(httpserver.AdminBarConfig{
 		SiteID:      siteID,
 		HostID:      hostID,
 		Store:       store,
-		Identity:    access.NewWithAuthenticator(store, key),
+		Identity:    barIdentity,
 		AdminOrigin: adminOrigin,
 		Traces:      traces,
 		Logs:        c.logs,
