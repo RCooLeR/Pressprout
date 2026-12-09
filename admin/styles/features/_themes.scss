@@ -308,8 +308,8 @@ $themes-phone: 760px;
 
   .ps-theme-details-columns {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 1.25rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem 1.25rem;
   }
 
   .ps-theme-table {
@@ -328,7 +328,7 @@ $themes-phone: 760px;
       padding: .4rem .45rem;
       border-top: 1px solid var(--ps-border);
       vertical-align: top;
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
     }
     tbody tr:first-child td { border-top: 0; }
     .rc-button { min-height: 2rem; white-space: nowrap; }
@@ -409,6 +409,7 @@ $themes-phone: 760px;
     padding: .75rem .9rem;
     border-bottom: 1px solid var(--ps-border);
     p { margin: 0; color: var(--ps-muted); font-size: .85rem; }
+    .rc-button { white-space: normal; max-width: 100%; text-align: center; }
   }
 
   .ps-site-design-sections {
