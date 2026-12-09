@@ -17,8 +17,14 @@ The existing article-specific stdio connection stays separate.
 
 ## Configure remote MCP
 
-The deployment owns a JSON configuration file with its canonical HTTPS desk origin and the clients
-it registers itself. For example, replace the example origins with those of the deployment:
+Remote MCP works **zero-config** out of the box whenever `--admin-origin` is set: Pressprout automatically
+derives `issuer` (`<admin-origin>/oauth`) and `resource` (`<admin-origin>/mcp`) and mounts `/mcp`, `/oauth/*`,
+and the OAuth well-known discovery endpoints as soon as the `agents` built-in module is turned on in
+**Settings › Modules**. Add agent hosts (such as `claude.ai`, `chatgpt.com`, `cursor.com`, `vscode.dev`) in
+**Settings › Agents** and copy a ready-to-use client snippet from the **Quick-connect an AI client** card.
+
+Optionally, a deployment may still supply a JSON configuration file (`--remote-mcp-config-file`) to
+pre-register static OAuth clients or enable legacy shared-article grants:
 
 ```json
 {
@@ -45,8 +51,9 @@ S256 PKCE. A registered redirect is matched exactly, except that a client marked
 installed application, RFC 8252) may use its loopback redirects on any port, as command-line agents
 pick a free port at run time. Loopback redirects are accepted in production only for native clients.
 The clients list may be empty: agents can also identify themselves with a
-[client ID metadata document](#agents-that-identify-themselves) the site fetches. Dynamic client
-registration is not offered.
+[client ID metadata document](#agents-that-identify-themselves) the site fetches, or—when explicitly enabled
+in **Settings › Agents › Local client registration**—register via loopback-only RFC 7591 dynamic client
+registration (`POST /oauth/register`).
 
 Every configuration offers the agent scopes, refresh tokens and client ID metadata documents; the
 `agents` [built-in module](../README.md#turn-built-in-modules-on-and-off) decides whether any agent may connect; while it is off, `/mcp`, `/oauth/*` and the OAuth well-known documents answer 404 `module_disabled`. The authorization server metadata
@@ -124,30 +131,78 @@ signing out of the desk in one browser: a connection may last up to 30 days and 
 end and last use, and revokes them. A user with the users capability sees every connection on the
 site and may revoke any.
 
-**Publication waits for a person.** An agent's `publish`, `unpublish`, `schedule`, `cancelSchedule` and
-`trashArticle` calls create a request in the desk **Approval inbox** instead of running. The tool
-returns `{"status":"pending","request_id":...}`; `get_approval_request` reports `pending`, `approved`,
-`rejected`, `failed` or `expired` with the outcome. A user who holds the operation's capability for the
-article's language approves or rejects it. Approval runs the operation with the approver's own desk
-authority and the request's exact arguments, so review approval of the exact revision, version checks
-and every other native rule apply; if the article changed since the request, the approval fails and
-the agent asks again. An agent may ask to publish or schedule only the current draft revision, and
+**High-impact changes wait for a person.** An agent's `publish`, `unpublish`, `schedule`, `cancelSchedule`,
+`trashArticle`, `purgeCache`, `saveSiteDesign`, `createContentType`, and `updateContentTypeSchema` calls
+create a request in the desk **Approval inbox** instead of running directly (unless an administrator enabled
+direct execution for that connection). The tool returns `{"status":"pending","request_id":...}`;
+`get_approval_request` reports `pending`, `approved`, `rejected`, `failed` or `expired` with the outcome. A
+user who holds the operation's capability approves or rejects it. Approval runs the operation with the
+approver's own desk authority and the request's exact arguments, so review approval of the exact revision,
+version checks and every other native rule apply; if the target changed since the request, the approval fails
+and the agent asks again. An agent may ask to publish or schedule only the current draft revision, and
 revoking a connection expires its waiting requests. A request waits seven days. A user who holds the
-users and publish capabilities site-wide may let one connection run these
-operations directly (**Allow publishing without approval** on Connected agents); the user still needs
-the publish capability and scope. There is no MCP tool for theme activation, so none reaches the
-inbox.
+`users` and `publish` capabilities site-wide may let one connection run these operations directly
+(**Allow publishing without approval** on Connected agents); the user still needs the relevant capability and
+scope. There is no MCP tool for theme activation, so none reaches the inbox.
 
 **Attribution.** Drafts an agent creates or saves record the agent's name with the revision. History
 shows "Claude, on behalf of Olena", and revision summaries carry `editor` and `agent_name`.
 
-**Agent tools.** Besides the site operations below, an agent connection offers `get_article` and
-`save_article` for any article its user can read and edit (saving never publishes), `upload_media`
-for files up to 2 MiB sent as base64, `import_media_from_url` for public http(s) files up to 32 MiB
-(private network addresses and redirects are refused), and, where image generation is configured,
-`create_image_generation`, `get_image_generation` and `cancel_image_generation`. Media tools need the
-media scope and a grant without a language limit; uploaded and generated files land as private
-library files.
+**Agent tools.** Besides the catalogued site operations below, an agent connection offers domain-grouped tools
+gated live by the caller's role capabilities, OAuth scopes, locale restrictions, and enabled built-in modules
+(personal keys receive reads and private draft-only tools, never public-affecting mutations):
+
+- **Editorial & Media workflows:** `get_article`, `save_article`, `create_preview_link`, `upload_media` (up to
+  2 MiB base64), `import_media_from_url` (up to 32 MiB public http(s), private IPs/redirects refused),
+  `create_image_generation` / `get_image_generation` / `cancel_image_generation`, `set_media_editorial`,
+  `set_featured_rendition`, `set_inline_rendition`, `list_media_version_usage`, `list_expiring_media_rights`,
+  `get_writing_guide`, `set_writing_guide`, `list_quality_queue`, `list_article_quality_findings`,
+  `check_article_quality`, `get_article_quality_policy`, `set_article_quality_policy`,
+  `list_editorial_calendar`, `count_articles_by_type`, `list_recent_edits`, `list_article_reference_usage`.
+- **Site structure, schemas, design & forms:** `get_page_tree`, `place_page_tree_node`, `remove_page_tree_node`,
+  `list_site_sections`, `get_site_section`, `save_site_section`, `delete_site_section`, `list_block_patterns`,
+  `get_block_pattern`, `create_block_pattern`, `rename_block_pattern`, `delete_block_pattern`,
+  `list_reusable_sections`, `export_schema`, `create_content_type`, `update_content_type_schema`,
+  `set_type_settings`, `list_theme_releases`, `get_theme_selection`, `get_site_design`, `save_site_design`,
+  `list_option_pages`, `get_option_edition`, `save_option_edition`, `get_permalink_bases`,
+  `save_permalink_bases`, `get_operational_settings`, `list_public_forms`, `save_public_form`,
+  `delete_public_form`.
+- **Redirects & 404 triage:** `list_not_found_report`, `list_article_redirects`, `set_article_redirect`,
+  `delete_article_redirect`, `set_prefix_redirect`, `remove_prefix_redirect`.
+- **Operations, diagnostics, queue, webhooks, mail, downloads & backups:** `list_diagnostic_logs`,
+  `list_diagnostic_traces`, `get_diagnostic_trace`, `get_cache_stats`, `purge_cache`, `list_audit_log`,
+  `get_queue_overview`, `list_queue_jobs`, `get_queue_job`, `retry_queue_job`, `run_scheduled_task_now`,
+  `list_webhooks`, `create_webhook`, `test_webhook`, `list_webhook_deliveries`, `get_mail_health`,
+  `list_mail_queue`, `list_mail_templates`, `get_mail_template`, `save_mail_template`,
+  `list_download_packages`, `get_download_package`, `get_download_statistics`, `list_backups`,
+  `create_backup`, `get_backup_job`, plus opted-in compiled module jobs (`mcp_expose: true` on
+  `pkg/extension.JobSpec`, registered as `module_<job_id>`).
+
+### MCP Resources, Prompts, Tool Profiles & Observability
+
+- **MCP Resources (`resources/list`, `resources/templates/list`, `resources/read`):** Permission-fenced live
+  JSON resources: `pressprout://site/overview`, `pressprout://types`, `pressprout://types/{id}/schema`,
+  `pressprout://writing-guides/{locale}`, `pressprout://page-tree`, `pressprout://articles/{id}`,
+  `pressprout://diagnostics/logs`, and `pressprout://queue/overview`.
+- **MCP Prompts (`prompts/list`, `prompts/get`):** Curated workflow prompts: `draft-article`,
+  `translate-article`, `seo-audit`, `triage-404s`, and `site-health-check`.
+- **Tool Profiles (`X-Pressprout-MCP-Profile`):** Clients with tight tool-list budgets may send an optional
+  `X-Pressprout-MCP-Profile` header (`editorial`, `builder`, `ops`, or default `all`) to narrow the advertised
+  tool list to a single workflow group.
+- **Observability:** Every `tools/call`, `resources/read`, and `prompts/get` records a request trace in
+  **Tools › Diagnostics** (`MCP` method), logs failures and tool errors to **Errors & Warnings**, and updates
+  `pressprout_mcp_calls_total` and `pressprout_mcp_errors_total` on `--ops-listen /metrics`.
+
+### Opt-in loopback-only dynamic client registration
+
+Native desktop and CLI clients that do not yet support Client ID Metadata Documents can register at
+`POST /oauth/register` when an administrator turns on **Local client registration** in **Settings › Agents**
+(off by default; schemas 354–355). When enabled, `/.well-known/oauth-authorization-server/oauth` advertises
+`registration_endpoint`. Registration strictly enforces public PKCE-only clients
+(`token_endpoint_auth_method: "none"`), loopback redirect URIs only (`http://127.0.0.1`, `http://[::1]`, or
+`http://localhost`), rate limiting, and a per-site cap of 128 active 30-day clients. Every connection still
+requires interactive user approval in the consent screen, and turning the setting off revokes existing
+dynamically registered connections.
 
 ### Agents that identify themselves
 
