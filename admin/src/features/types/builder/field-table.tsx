@@ -103,7 +103,7 @@ export function FieldTable({rows, parent, depth, label, addLabel, children}: {
   const tt = useMessages(typesMessages);
   return <div className={`ps-fg-table${depth ? " is-nested" : ""}`}>
     {rows.length > 0 && <div className="ps-fg-head" aria-hidden="true">
-      <span/><span>#</span><span>{t("Label")}</span><span>{tt("Name")}</span><span>{tt("Field type")}</span>
+      <span/><span>#</span><span>{t("Label")}</span><span>{tt("Key")}</span><span>{tt("Field type")}</span>
     </div>}
     <SortableList label={label} items={rows} itemKey={field => field.id} itemName={field => field.label || field.key || t("New field")}
       disabled={builder.locked || builder.filtered} onMove={next => builder.reorder(next)}

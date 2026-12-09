@@ -101,7 +101,7 @@ export function ModulesScreen({refreshSession}: {refreshSession: () => Promise<v
               {module.server_config.length > 0 && <> {t("Server settings: {settings}.", {settings: list.format(module.server_config.map(setting => `--${setting}`))})}</>}
             </>}>
             {control => <div className="ps-module-switch" data-module={module.id}>
-              <Switch {...control} checked={module.on} disabled={pending !== undefined} onText={t("On")} offText={t("Off")}
+              <Switch {...control} checked={module.on} disabled={pending !== undefined}
                 aria-label={module.on ? t("Turn {module} off", {module: title(module.id)}) : t("Turn {module} on", {module: title(module.id)})}
                 onChange={checked => void change(module, checked)}/>
               <span className={module.on && !module.configured ? "ps-badge is-pending" : "ps-badge"} data-status>{status}</span>

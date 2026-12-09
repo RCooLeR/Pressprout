@@ -109,15 +109,29 @@
     width: 100%;
     border: 1px solid var(--ps-control);
     border-radius: .4rem;
-    background: var(--ps-paper);
+    background-color: var(--ps-paper);
     padding: .48rem .65rem;
     margin-top: .28rem;
     font-weight: 400;
     min-width: 0;
   }
 
+  // Keep single-line selects crisp and consistent across Chromium builds without caret wrapping.
+  select:not([multiple]):not([size]), select[size="1"] {
+    appearance: none;
+    padding-inline-end: 2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23506158' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right .6rem center;
+    background-size: .85rem .85rem;
+  }
+
+  :dir(rtl) select:not([multiple]):not([size]), :dir(rtl) select[size="1"] {
+    background-position: left .6rem center;
+  }
+
   input:disabled, select:disabled, textarea:disabled {
-    background: var(--ps-disabled);
+    background-color: var(--ps-disabled);
   }
 
   textarea {
