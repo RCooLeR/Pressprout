@@ -278,6 +278,52 @@ func (s *Store) SaveOptionEdition(ctx context.Context, site, actor uuid.UUID, di
 	return edition, nil
 }
 
+// SaveOptionEditionForAgent updates one language edition of a site option page
+// on behalf of a live Remote MCP agent connection holding the site-wide settings
+// capability.
+func (s *Store) SaveOptionEditionForAgent(ctx context.Context, a RemoteMCPAuthority, key, locale string,
+	expected, schemaVersion int64, values []FieldValue) (OptionPageEdition, error) {
+	locale, err := normalizeLocale(locale)
+	if a.SiteID == uuid.Nil || !ValidOptionPageKey(key) || err != nil ||
+		expected < 0 || expected == math.MaxInt64 || schemaVersion < 1 {
+		return OptionPageEdition{}, ErrInvalid
+	}
+	edition := OptionPageEdition{Locale: locale, Version: expected + 1}
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		grant, deadline, _, err := s.lockAgentConnection(ctx, tx, a)
+		if err != nil {
+			return remoteMCPEditorialError(err)
+		}
+		if !grant.Allows("settings", "") {
+			return ErrForbidden
+		}
+		page, err := scanOptionPage(key, tx.QueryRowContext(ctx, s.bind(readOptionPage+` FOR UPDATE`), s.id(a.SiteID), key))
+		if err != nil {
+			return err
+		}
+		if page.Version != schemaVersion {
+			return ErrConflict
+		}
+		edition.Page = page
+		edition.Values, err = s.savePrivateFieldValues(ctx, tx, privateFieldEditionStatements{
+			version: `SELECT version FROM site_option_editions WHERE site_id=? AND page_key=? AND locale=?`,
+			insert:  `INSERT INTO site_option_editions(site_id,page_key,locale,version,fields) VALUES (?,?,?,?,?)`,
+			update:  `UPDATE site_option_editions SET version=?,fields=? WHERE site_id=? AND page_key=? AND locale=?`,
+		}, []any{s.id(a.SiteID), key, locale}, expected, page.Fields, values)
+		if err != nil {
+			return err
+		}
+		if !s.now().Before(deadline) {
+			return ErrEditorialCredentials
+		}
+		return nil
+	})
+	if err != nil {
+		return OptionPageEdition{}, err
+	}
+	return edition, nil
+}
+
 // VerifySiteOptionPages validates restored definitions and each stored edition
 // without collecting the site's fields or editions in memory.
 func (s *Store) VerifySiteOptionPages(ctx context.Context) error {

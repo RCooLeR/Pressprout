@@ -42,9 +42,27 @@ const (
 	AgentRevokedSettings   = "settings"
 )
 
+// agentSiteApprovalOperations are site-wide high-impact mutations (no single
+// article) that route through the approval inbox unless direct execution is on.
+var agentSiteApprovalOperations = map[string]string{
+	"purgeCache":              "settings",
+	"saveSiteDesign":          "themes",
+	"createContentType":       "settings",
+	"updateContentTypeSchema": "settings",
+}
+
 // agentApprovalOperations change what the public sees and need a person's
 // approval unless an operator lets the connection run them directly (D4).
-var agentApprovalOperations = map[string]bool{"publish": true, "unpublish": true, "schedule": true, "cancelSchedule": true, "trashArticle": true}
+var agentApprovalOperations = map[string]bool{
+	"publish": true, "unpublish": true, "schedule": true, "cancelSchedule": true, "trashArticle": true,
+	"purgeCache": true, "saveSiteDesign": true, "createContentType": true, "updateContentTypeSchema": true,
+}
+
+// AgentSiteApprovalOperation reports whether operation is a site-wide approval
+// request (stored with a nil content_id and empty locale).
+func AgentSiteApprovalOperation(operation string) bool {
+	return agentSiteApprovalOperations[operation] != ""
+}
 
 // AgentNeedsApproval reports whether an agent's call to the operation becomes
 // an approval request instead of running.

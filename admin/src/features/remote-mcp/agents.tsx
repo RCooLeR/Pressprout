@@ -200,7 +200,17 @@ export function AgentRequestsScreen() {
     }
   };
 
-  const operation = (id: string) => ({publish: t("Publish"), unpublish: t("Unpublish"), schedule: t("Schedule"), cancelSchedule: t("Cancel schedule"), trashArticle: t("Move to trash")})[id] ?? id;
+  const operation = (id: string) => ({
+    publish: t("Publish"),
+    unpublish: t("Unpublish"),
+    schedule: t("Schedule"),
+    cancelSchedule: t("Cancel schedule"),
+    trashArticle: t("Move to trash"),
+    purgeCache: t("Purge HTML cache"),
+    saveSiteDesign: t("Save site design"),
+    createContentType: t("Create content type"),
+    updateContentTypeSchema: t("Update content type schema"),
+  })[id] ?? id;
   const statusLabel = (id: AgentRequest["status"]) => ({pending: t("Pending"), approved: t("Approved"), rejected: t("Rejected"), failed: t("Failed"), expired: t("Expired")})[id];
 
   return <main id="main" className="ps-main ps-users ps-agent-requests" lang={locale}>
@@ -213,10 +223,12 @@ export function AgentRequestsScreen() {
       <span>{t("Show waiting requests only")}</span>
     </label></p>
     {items.length === 0 ? <PostBox title={t("Approval inbox")}><p className="ps-muted">{t("No request is waiting.")}</p></PostBox>
-      : <div style={{display: "flex", flexDirection: "column", gap: "1rem"}}>{items.map(item => <PostBox key={item.id} title={`${operation(item.operation)}: ${item.title || item.content_id}`}>
+      : <div style={{display: "flex", flexDirection: "column", gap: "1rem"}}>{items.map(item => {
+        const isSiteWide = !item.content_id || item.content_id === "00000000-0000-0000-0000-000000000000";
+        return <PostBox key={item.id} title={`${operation(item.operation)}: ${isSiteWide ? t("Site-wide") : (item.title || item.content_id)}`}>
         <dl className="ps-facts">
           <dt>{t("Requested by")}</dt><dd>{t("{agent}, on behalf of {account}", {agent: item.client_name, account: item.account})}</dd>
-          <dt>{t("Language")}</dt><dd>{item.locale}</dd>
+          {!isSiteWide && <><dt>{t("Language")}</dt><dd>{item.locale}</dd></>}
           <dt>{t("Requested")}</dt><dd>{date(item.created_at)}</dd>
           <dt>{t("Status")}</dt><dd><span className={item.status === "approved" ? "ps-badge" : "ps-badge is-pending"}>{statusLabel(item.status)}</span></dd>
           {item.decided_by && <><dt>{t("Decided by")}</dt><dd><bdi>{item.decided_by}</bdi> · {date(item.decided_at)}</dd></>}
@@ -230,7 +242,8 @@ export function AgentRequestsScreen() {
             onChange={event => setReasons(current => ({...current, [item.id]: event.target.value}))}/>
           <button type="button" className="rc-button" disabled={busy} onClick={() => void decide(item, false)}>{t("Reject")}</button>
         </FormActions>}
-      </PostBox>)}</div>}
+      </PostBox>;
+      })}</div>}
     {next && <FormActions><button type="button" className="rc-button" disabled={busy} onClick={() => setBefore(next)}>{t("Next page")}</button></FormActions>}
     <MCPSetupCard/>
   </main>;

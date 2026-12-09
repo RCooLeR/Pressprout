@@ -6951,7 +6951,12 @@
     "Test discovery": "Test discovery",
     "Discovery ready": "Discovery ready",
     "Discovery unavailable": "Discovery unavailable",
-    "Add common hosts": "Add common hosts"
+    "Add common hosts": "Add common hosts",
+    "Purge HTML cache": "Purge HTML cache",
+    "Save site design": "Save site design",
+    "Create content type": "Create content type",
+    "Update content type schema": "Update content type schema",
+    "Site-wide": "Site-wide"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
