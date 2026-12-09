@@ -3,6 +3,7 @@ import type {FormEvent} from "react";
 import {api, APIError, errorText} from "./api";
 import {EditorialCampaigns} from "./editorial-campaigns";
 import {useDeskLanguage, useMessages} from "./desk-language";
+import {useSiteLocales} from "./hooks/use-site-locales";
 import {isScheduleMessage, scheduleMessages} from "./schedule-messages";
 
 interface CalendarItem {
@@ -56,6 +57,7 @@ export function defaultFilters(timeZone = browserZone): CalendarFilters {
 export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone}: {onOpen: (id: string) => void; canEdit: boolean; canPublish: boolean; timeZone?: string}) {
   const t = useMessages(scheduleMessages);
   const {locale} = useDeskLanguage();
+  const siteLocales = useSiteLocales();
   const [filters, setFilters] = useState(() => defaultFilters(knownZone(timeZone) ?? browserZone));
   const [request, setRequest] = useState<{filters: CalendarFilters; after?: string}>(() => ({filters}));
   const [result, setResult] = useState<CalendarPage & {filters?: CalendarFilters}>({items:[]});
@@ -132,7 +134,8 @@ export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone}: {onOp
           onChange={event => setFilters({...filters, state:event.target.value})}>
           {Object.entries(stateLabels).map(([state, label]) => <option key={state} value={state}>{t(label)}</option>)}
         </select></label>
-        <label>{t("Locale")}<input value={filters.locale} maxLength={35} onChange={event => setFilters({...filters, locale:event.target.value})}/></label>
+        <label>{t("Locale")}<input list="calendar-site-locales" value={filters.locale} maxLength={35} onChange={event => setFilters({...filters, locale:event.target.value})}/></label>
+        {siteLocales.length > 0 && <datalist id="calendar-site-locales">{siteLocales.map(code => <option key={code} value={code}/>)}</datalist>}
       </div>
       <label><input type="checkbox" checked={filters.mine} onChange={event => setFilters({...filters, mine:event.target.checked})}/> {t("Only articles I own")}</label>
       <div className="ps-actions">

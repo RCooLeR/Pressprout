@@ -12,6 +12,9 @@ import {AccountMenu} from "./account-menu";
 import {AccountAuthenticator} from "./account-authenticator";
 import {Brand} from "./desk-brand";
 import {DeskIcon} from "./desk-icons";
+import type {DeskIconName} from "./desk-icons";
+import {CommandPalette} from "./desk/command-palette";
+import type {PaletteCommand} from "./desk/command-palette";
 import {deskShellMessages} from "./desk-shell-messages";
 import {DeskThemeToggle} from "./desk-theme";
 import {deskFeatures as coreDeskFeatures} from "./desk/features";
@@ -29,6 +32,53 @@ import {ArticleDeskContext, articlesScreen, useArticleDesk} from "./features/con
 // Screens and menu entries come from the feature modules listed in desk/features.ts.
 
 const foldKey = "pressprout.desk.menu-folded";
+
+function submenuIcon(href: string, fallback: DeskIconName): DeskIconName {
+  if (/\/new(\?|$)/.test(href)) return "plus";
+  if (/\/taxonomies\/category/.test(href)) return "folder";
+  if (/\/taxonomies\/tag/.test(href)) return "tag";
+  if (/\/packages(\?|$)/.test(href)) return "packages";
+  if (/\/trash(\?|$)/.test(href)) return "trash";
+  if (/\/pages\/tree/.test(href)) return "pageTree";
+  if (/\/pages\/sections/.test(href)) return "sections";
+  if (/\/media\/rights/.test(href)) return "lock";
+  if (/\/reviews(\?|$)/.test(href)) return "reviews";
+  if (/\/contributions(\?|$)/.test(href)) return "contributions";
+  if (/\/calendar(\?|$)/.test(href)) return "calendar";
+  if (/\/quality(\?|$)/.test(href)) return "quality";
+  if (/\/writing-guides(\?|$)/.test(href)) return "guides";
+  if (/\/downloads\/logs/.test(href)) return "list";
+  if (/\/themes\/customize/.test(href)) return "palette";
+  if (/\/themes\/design/.test(href)) return "layout";
+  if (/\/menus(\?|$)/.test(href)) return "navigation";
+  if (/\/users\/roles/.test(href)) return "shield";
+  if (/\/profile(\?|$)/.test(href)) return "users";
+  if (/\/integration-keys/.test(href)) return "key";
+  if (/\/tools\/import/.test(href)) return "fileImport";
+  if (/\/tools\/export/.test(href)) return "fileExport";
+  if (/\/tools\/mail/.test(href)) return "mail";
+  if (/\/remote-mcp/.test(href)) return "plug";
+  if (/\/tools\/redirects/.test(href)) return "redirects";
+  if (/\/agents\/requests/.test(href)) return "inbox";
+  if (/\/agents(\?|$)/.test(href)) return "bot";
+  if (/\/tools\/404|\/not-found/.test(href)) return "alertTriangle";
+  if (/\/tools\/backups/.test(href)) return "backup";
+  if (/\/tools\/diagnostics/.test(href)) return "diagnostics";
+  if (/\/settings\/modules/.test(href)) return "plug";
+  if (/\/settings\/agents/.test(href)) return "bot";
+  if (/\/settings\/search/.test(href)) return "search";
+  if (/\/settings\/permalinks/.test(href)) return "redirects";
+  if (/\/settings\//.test(href)) return "sliders";
+  if (/\/analytics\/consent/.test(href)) return "shield";
+  if (/\/analytics\//.test(href)) return "analytics";
+  if (/\/seo\//.test(href)) return "seo";
+  if (/\/types\/fields/.test(href)) return "list";
+  if (/\/types\/tools/.test(href)) return "fileExport";
+  if (/\/security\/aegrail-gate/.test(href)) return "shield";
+  if (/\/security\/login/.test(href)) return "lock";
+  if (/\/security\//.test(href)) return "security";
+  return fallback;
+}
 
 function storedFold() {
   try { return localStorage.getItem(foldKey) === "true"; }
@@ -135,16 +185,41 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
   useMenuFlyouts();
   const menu = buildDeskMenu(deskFeatures, deskMenuSections, session, {screen: screen?.id, href: location.href},
     {canCreate: !!articles.create, types});
+  const paletteCommands: PaletteCommand[] = [];
   const sections: AdminMenuSection[] = menu.map(section => {
+    const sectionLabel = translate(section.label);
     // A section with one entry of the same name is a single link, like Users or Downloads.
     const single = section.items.length === 1 && section.items[0].label.key === section.label.key;
+    if (single) {
+      paletteCommands.push({key: section.id, label: sectionLabel, section: sectionLabel, href: section.href, icon: section.icon});
+    } else {
+      for (const item of section.items) {
+        paletteCommands.push({
+          key: `${section.id}:${item.key}`,
+          label: translate(item.label),
+          section: sectionLabel,
+          href: item.href,
+          icon: submenuIcon(item.href, section.icon),
+        });
+      }
+    }
     return {
       key: section.id,
-      label: translate(section.label),
+      label: sectionLabel,
       href: section.href,
       icon: <DeskIcon name={section.icon}/>,
       current: single ? section.items[0].current : undefined,
-      items: single ? [] : section.items.map(item => ({key: item.key, label: translate(item.label), href: item.href, current: item.current, count: item.count})),
+      items: single ? [] : section.items.map(item => {
+        const itemLabel = translate(item.label);
+        const itemIcon = submenuIcon(item.href, section.icon);
+        return {
+          key: item.key,
+          label: <span className="ps-submenu-item"><DeskIcon name={itemIcon} size={14}/><span>{itemLabel}</span></span>,
+          href: item.href,
+          current: item.current,
+          count: item.count,
+        };
+      }),
     };
   });
 
@@ -164,6 +239,7 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
         aria-label={shell("View site")} title={shell("View site")}>
         <DeskIcon name="external" size={15}/><span>{shell("View site")}</span>
       </a>}
+      <CommandPalette commands={paletteCommands}/>
     </div>
     <div className="ps-account">
       <DeskThemeToggle/>

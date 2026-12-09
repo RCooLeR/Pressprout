@@ -44,6 +44,19 @@ export function typeMenuIcon(name: string | undefined): DeskIconName {
   return typeMenuIcons.find(([icon]) => icon === name)?.[0] ?? "articles";
 }
 
+function defaultTypeMenuIcon(type: ContentType): DeskIconName {
+  if (type.settings?.menu_icon) return typeMenuIcon(type.settings.menu_icon);
+  switch (type.key) {
+    case "documentation":
+    case "docs":
+      return "guides";
+    case "page":
+      return "reading";
+    default:
+      return "articles";
+  }
+}
+
 export function menuTypes(types: readonly ContentType[]) {
   return types.filter(type => type.key !== reusableSectionType && !type.settings?.hide_from_menu)
     .sort((left, right) => left.label.localeCompare(right.label) || left.type_id.localeCompare(right.type_id));
@@ -56,7 +69,7 @@ export function typeMenu(_session: Session, {types = []}: DeskMenuContext): {sec
     const settings = type.settings ?? {};
     const id = `type:${type.type_id}` as const;
     const plural = settings.plural_label || type.label;
-    sections.push({id, label: literal(settings.menu_label || plural), icon: typeMenuIcon(settings.menu_icon),
+    sections.push({id, label: literal(settings.menu_label || plural), icon: defaultTypeMenuIcon(type),
       order: (settings.menu_position || defaultTypeMenuOrder) + index / 1000});
     entries.push({section: id, screen: articlesScreen, order: 10, path: "articles", query: {type: type.key}, exact: true,
       label: settings.all_items_label ? literal(settings.all_items_label) : templated("All {label}", plural)});
