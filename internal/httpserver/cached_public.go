@@ -263,6 +263,15 @@ func (p *cachedPublic) uncached(ctx context.Context, h *publicHandler, w http.Re
 		publicReadError(w, r, err)
 		return
 	}
+	NoteAdminBarPage(r.Context(), AdminBarPageSlot{
+		ContentID: page.ContentID,
+		TypeKey:   page.TypeKey,
+		Title:     page.Title,
+		Locale:    page.Locale,
+		Revision:  page.Revision,
+		Path:      page.Path,
+		PageKind:  "article",
+	})
 	traceDecision(capture, "canonical", decision, gate)
 	if anonymous {
 		w.Header().Set("Cache-Status", "Pressprout; fwd=bypass")

@@ -336,24 +336,28 @@ func (h *publicHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Sample only after dispatching archives and discovery endpoints. All
 	// remaining reads and renderers belong to this same article request.
 	var capture *diagnostics.Capture
-	traceEnabled := false
-	if h.traceStore != nil {
-		if h.liveOptions != nil {
-			te := h.liveOptions.Snapshot().TraceEvery
-			traceEnabled = te > 0 && (te == 1 || diagnostics.IsDebug(r.Context()) || h.traceCount.Add(1)%te == 0)
-		} else {
-			traceEnabled = h.traceEvery <= 1 || diagnostics.IsDebug(r.Context()) || h.traceCount.Add(1)%h.traceEvery == 0
+	if existing := diagnostics.FromContext(r.Context()); existing != nil {
+		capture = existing
+	} else {
+		traceEnabled := false
+		if h.traceStore != nil {
+			if h.liveOptions != nil {
+				te := h.liveOptions.Snapshot().TraceEvery
+				traceEnabled = te > 0 && (te == 1 || diagnostics.IsDebug(r.Context()) || h.traceCount.Add(1)%te == 0)
+			} else {
+				traceEnabled = h.traceEvery <= 1 || diagnostics.IsDebug(r.Context()) || h.traceCount.Add(1)%h.traceEvery == 0
+			}
 		}
-	}
-	if traceEnabled {
-		var sampled context.Context
-		sampled, capture = h.traceStore.Begin(r.Context(), h.siteID, r.Method, path)
-		if probe := diagnostics.ArticleProbeFrom(r.Context()); probe != nil {
-			defer h.traceStore.FinishArticle(capture, probe)
-		} else {
-			defer h.traceStore.Finish(capture)
+		if traceEnabled {
+			var sampled context.Context
+			sampled, capture = h.traceStore.Begin(r.Context(), h.siteID, r.Method, path)
+			if probe := diagnostics.ArticleProbeFrom(r.Context()); probe != nil {
+				defer h.traceStore.FinishArticle(capture, probe)
+			} else {
+				defer h.traceStore.Finish(capture)
+			}
+			r = r.WithContext(sampled)
 		}
-		r = r.WithContext(sampled)
 	}
 	if h.cached != nil {
 		cancel()

@@ -5607,7 +5607,16 @@
     "Sessions & keys": "Sessions & keys",
     "Notifications": "Notifications",
     "View admin bar": "View admin bar",
-    "Use debug bar and logs": "Use debug bar and logs"
+    "Use debug bar and logs": "Use debug bar and logs",
+    "Public toolbar and debug bar": "Public toolbar and debug bar",
+    "Admin bar": "Admin bar",
+    "Show the quick-action Pressprout toolbar on public pages when you are signed in.": "Show the quick-action Pressprout toolbar on public pages when you are signed in.",
+    "Show admin bar on public pages": "Show admin bar on public pages",
+    "Debug bar": "Debug bar",
+    "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.": "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.",
+    "Enable debug bar on all my requests": "Enable debug bar on all my requests",
+    "Toolbar preferences saved.": "Toolbar preferences saved.",
+    "Could not save toolbar preferences.": "Could not save toolbar preferences."
   },
   "field-default": {
     "Enter valid text without null characters.": "Indtast gyldig tekst uden nultegn.",
