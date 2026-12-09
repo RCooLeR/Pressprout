@@ -11456,6 +11456,98 @@
         }
       }
     },
+    "/audit": {
+      "get": {
+        "operationId": "listAuditEntries",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["read"], "preconditions": [], "replay": "read_again",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "List recent site editorial and publication audit entries",
+        "responses": {"200": {"description": "Audit entries"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
+    "/audit.csv": {
+      "get": {
+        "operationId": "exportAuditEntriesCSV",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["read"], "preconditions": [], "replay": "read_again",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Download site audit log as CSV",
+        "responses": {"200": {"description": "CSV export"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
+    "/webhooks": {
+      "get": {
+        "operationId": "listWebhooks",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["read"], "preconditions": [], "replay": "read_again",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "List site outbound webhook subscriptions",
+        "responses": {"200": {"description": "Webhook list"}, "default": {"$ref": "#/components/responses/Problem"}}
+      },
+      "post": {
+        "operationId": "createWebhook",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Create an outbound webhook subscription",
+        "responses": {"201": {"description": "Created"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
+    "/webhooks/{id}": {
+      "put": {
+        "operationId": "updateWebhook",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Update an outbound webhook subscription",
+        "responses": {"200": {"description": "Updated"}, "default": {"$ref": "#/components/responses/Problem"}}
+      },
+      "delete": {
+        "operationId": "deleteWebhook",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Delete an outbound webhook subscription",
+        "responses": {"204": {"description": "Deleted"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
+    "/webhooks/{id}/test": {
+      "post": {
+        "operationId": "testWebhook",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Enqueue an immediate test delivery for a webhook",
+        "responses": {"202": {"description": "Accepted"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
+    "/webhooks/{id}/deliveries": {
+      "get": {
+        "operationId": "listWebhookDeliveries",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["read"], "preconditions": [], "replay": "read_again",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "List recent delivery attempts for a webhook",
+        "responses": {"200": {"description": "Deliveries"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
     "/queue/overview": {
       "get": {
         "operationId": "getQueueOverview",

@@ -1080,7 +1080,31 @@
     "Request diagnostics": "Pedido de diagnóstico",
     "Publication events from the site's database, and request traces sampled by this server instance.": "Eventos de publicação a partir da base de dados do site, e pedidos traços amostragem por esta instância do servidor.",
     "Request traces": "Pedido de rastro",
-    "Refresh": "Refresco"
+    "Refresh": "Refresco",
+    "Live auto-refresh": "Live auto-refresh",
+    "Requests": "Requests",
+    "Errors & Warnings": "Errors & Warnings",
+    "Cache": "Cache",
+    "Publication events": "Publication events",
+    "All requests": "All requests",
+    "Slow (> 50 ms)": "Slow (> 50 ms)",
+    "N+1 SQL": "N+1 SQL",
+    "With errors/warnings": "With errors/warnings",
+    "All levels": "All levels",
+    "Errors only": "Errors only",
+    "Warnings only": "Warnings only",
+    "Search logs…": "Search logs…",
+    "Clear logs": "Clear logs",
+    "No warnings or errors recorded on this instance.": "No warnings or errors recorded on this instance.",
+    "Anonymous HTML cache": "Anonymous HTML cache",
+    "Hit ratio": "Hit ratio",
+    "Hits": "Hits",
+    "Misses": "Misses",
+    "Bypasses": "Bypasses",
+    "Evictions": "Evictions",
+    "Entries": "Entries",
+    "Purge site cache": "Purge site cache",
+    "Site cache purged.": "Site cache purged."
   },
   "diagnostics": {
     "Module action": "Módulo de Ação",
@@ -6587,7 +6611,9 @@
       "many": "Exibindo {count} artigos",
       "other": "Exibindo {count} artigos"
     },
-    "Queue": "Queue"
+    "Queue": "Queue",
+    "Webhooks": "Webhooks",
+    "Audit log": "Audit log"
   },
   "writing-guide-messages": {
     "Writing guides": "Escrever guias",
@@ -7118,6 +7144,43 @@
     "Job details": "Job details",
     "Execution attempts": "Execution attempts",
     "No execution attempts recorded yet.": "No execution attempts recorded yet.",
+    "Close": "Close"
+  },
+  "audit#screen": {
+    "Audit Log": "Audit Log",
+    "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
+    "Refresh": "Refresh",
+    "Export CSV": "Export CSV",
+    "All actions": "All actions",
+    "No audit entries recorded yet.": "No audit entries recorded yet.",
+    "Time": "Time",
+    "Action": "Action",
+    "Actor": "Actor",
+    "Content ID": "Content ID",
+    "Revision": "Revision",
+    "Generation": "Generation"
+  },
+  "webhooks#screen": {
+    "Webhooks": "Webhooks",
+    "Send signed HTTP POST notifications through the durable job queue when site events occur.": "Send signed HTTP POST notifications through the durable job queue when site events occur.",
+    "Refresh": "Refresh",
+    "Add webhook": "Add webhook",
+    "Name": "Name",
+    "Target URL": "Target URL",
+    "Signing secret (HMAC-SHA256)": "Signing secret (HMAC-SHA256)",
+    "Events": "Events",
+    "Create webhook": "Create webhook",
+    "Configured webhooks": "Configured webhooks",
+    "No outbound webhooks configured yet.": "No outbound webhooks configured yet.",
+    "Send test": "Send test",
+    "Deliveries": "Deliveries",
+    "Delete": "Delete",
+    "Disable": "Disable",
+    "Enable": "Enable",
+    "Webhook created.": "Webhook created.",
+    "Test webhook enqueued.": "Test webhook enqueued.",
+    "Recent deliveries": "Recent deliveries",
+    "No delivery attempts recorded yet.": "No delivery attempts recorded yet.",
     "Close": "Close"
   }
 }
