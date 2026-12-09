@@ -22,6 +22,8 @@ type OperationalSettings struct {
 	TraceEvery            int       `json:"trace_every"`
 	TraceRetentionMinutes int       `json:"trace_retention_minutes"`
 	BackupAllowDownload   bool      `json:"backup_allow_download"`
+	MaintenanceMode       bool      `json:"maintenance_mode"`
+	MaintenanceMessage    string    `json:"maintenance_message"`
 	Version               int64     `json:"version"`
 	UpdatedAt             time.Time `json:"updated_at,omitzero"`
 }
@@ -82,6 +84,10 @@ func ValidateOperationalSettings(in OperationalSettings) (OperationalSettings, e
 	if in.TraceRetentionMinutes < MinTraceRetentionMinutes || in.TraceRetentionMinutes > MaxTraceRetentionMinutes {
 		return OperationalSettings{}, fmt.Errorf("%w: trace_retention_minutes must be between %d and %d", ErrInvalid, MinTraceRetentionMinutes, MaxTraceRetentionMinutes)
 	}
+	in.MaintenanceMessage = strings.TrimSpace(in.MaintenanceMessage)
+	if len(in.MaintenanceMessage) > 500 {
+		return OperationalSettings{}, fmt.Errorf("%w: maintenance_message exceeds 500 characters", ErrInvalid)
+	}
 	return in, nil
 }
 
@@ -93,11 +99,11 @@ func (s *Store) ReadOperationalSettings(ctx context.Context, siteID uuid.UUID) (
 	var out OperationalSettings
 	err := s.db.QueryRowContext(ctx, s.bind(`SELECT trusted_proxies, client_ip_header, news_publication_name,
 		search_fallback_locale, content_fallback_locale, trace_every, trace_retention_minutes,
-		backup_allow_download, version, updated_at
+		backup_allow_download, maintenance_mode, maintenance_message, version, updated_at
 		FROM site_operational_settings WHERE site_id = ?`), s.id(siteID)).Scan(
 		&out.TrustedProxies, &out.ClientIPHeader, &out.NewsPublicationName,
 		&out.SearchFallbackLocale, &out.ContentFallbackLocale, &out.TraceEvery,
-		&out.TraceRetentionMinutes, &out.BackupAllowDownload, &out.Version, &out.UpdatedAt)
+		&out.TraceRetentionMinutes, &out.BackupAllowDownload, &out.MaintenanceMode, &out.MaintenanceMessage, &out.Version, &out.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return DefaultOperationalSettings(), nil
 	}
@@ -136,11 +142,11 @@ func (s *Store) SaveOperationalSettings(ctx context.Context, siteID uuid.UUID, e
 		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_operational_settings
 			(site_id, trusted_proxies, client_ip_header, news_publication_name,
 			 search_fallback_locale, content_fallback_locale, trace_every, trace_retention_minutes,
-			 backup_allow_download, version, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`),
+			 backup_allow_download, maintenance_mode, maintenance_message, version, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`),
 			site, clean.TrustedProxies, clean.ClientIPHeader, clean.NewsPublicationName,
 			clean.SearchFallbackLocale, clean.ContentFallbackLocale, clean.TraceEvery,
-			clean.TraceRetentionMinutes, clean.BackupAllowDownload, now); err != nil {
+			clean.TraceRetentionMinutes, clean.BackupAllowDownload, clean.MaintenanceMode, clean.MaintenanceMessage, now); err != nil {
 			if uniqueViolation(err) {
 				return OperationalSettings{}, ErrConflict
 			}
@@ -151,11 +157,13 @@ func (s *Store) SaveOperationalSettings(ctx context.Context, siteID uuid.UUID, e
 		res, err := tx.ExecContext(ctx, s.bind(`UPDATE site_operational_settings
 			SET trusted_proxies = ?, client_ip_header = ?, news_publication_name = ?,
 			    search_fallback_locale = ?, content_fallback_locale = ?, trace_every = ?,
-			    trace_retention_minutes = ?, backup_allow_download = ?, version = version + 1, updated_at = ?
+			    trace_retention_minutes = ?, backup_allow_download = ?, maintenance_mode = ?,
+			    maintenance_message = ?, version = version + 1, updated_at = ?
 			WHERE site_id = ? AND version = ?`),
 			clean.TrustedProxies, clean.ClientIPHeader, clean.NewsPublicationName,
 			clean.SearchFallbackLocale, clean.ContentFallbackLocale, clean.TraceEvery,
-			clean.TraceRetentionMinutes, clean.BackupAllowDownload, now, site, expectedVersion)
+			clean.TraceRetentionMinutes, clean.BackupAllowDownload, clean.MaintenanceMode,
+			clean.MaintenanceMessage, now, site, expectedVersion)
 		if err != nil {
 			return OperationalSettings{}, err
 		}

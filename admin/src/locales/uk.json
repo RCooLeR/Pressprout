@@ -5973,7 +5973,8 @@
       "other": "Показано {count} статті"
     },
     "Webhooks": "Webhooks",
-    "Audit log": "Audit log"
+    "Audit log": "Audit log",
+    "Form builder": "Form builder"
   },
   "writing-guide-messages": {
     "Writing guides": "Редакційні настанови",
@@ -7068,7 +7069,12 @@
     "Allow site operators to download backup bundles as .tar.gz archives directly from Tools › Backups.": "Дозволити операторам сайту завантажувати резервні копії як архіви .tar.gz з Інструменти › Резервні копії.",
     "Mount --backup-dir (PRESSPROUT_BACKUP_DIR) to enable backup bundles.": "Підключіть --backup-dir (PRESSPROUT_BACKUP_DIR), щоб увімкнути резервні копії.",
     "Allow downloading backup bundles (.tar.gz) from the desk": "Дозволити завантаження архівів резервних копій (.tar.gz) з панелі",
-    "Save operational settings": "Зберегти налаштування експлуатації"
+    "Save operational settings": "Зберегти налаштування експлуатації",
+    "Maintenance mode": "Maintenance mode",
+    "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.": "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.",
+    "Enable maintenance mode for anonymous visitors": "Enable maintenance mode for anonymous visitors",
+    "Maintenance message": "Maintenance message",
+    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters)."
   },
   "features/analytics/consent-wizard-messages": {
     "Services": "Сервіси",
@@ -7198,5 +7204,30 @@
     "Recent deliveries": "Recent deliveries",
     "No delivery attempts recorded yet.": "No delivery attempts recorded yet.",
     "Close": "Close"
+  },
+  "forms-builder#screen": {
+    "Form Builder": "Form Builder",
+    "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
+    "Refresh": "Refresh",
+    "Create or edit form": "Create or edit form",
+    "Form key": "Form key",
+    "Title": "Title",
+    "Language": "Language",
+    "Content type": "Content type",
+    "Select a content type…": "Select a content type…",
+    "Writable fields": "Writable fields",
+    "Choose a content type to pick writable fields.": "Choose a content type to pick writable fields.",
+    "Enabled": "Enabled",
+    "Notify from": "Notify from",
+    "Notify to": "Notify to",
+    "Save form": "Save form",
+    "Reset": "Reset",
+    "Configured forms": "Configured forms",
+    "No public forms configured yet.": "No public forms configured yet.",
+    "Public URL": "Public URL",
+    "Edit": "Edit",
+    "Delete": "Delete",
+    "Form saved.": "Form saved.",
+    "Form deleted.": "Form deleted."
   }
 }
