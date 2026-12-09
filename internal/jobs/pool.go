@@ -153,6 +153,7 @@ func (p *Pool) Run(ctx context.Context) {
 }
 
 func (p *Pool) registerBuiltinTasks(ctx context.Context) {
+	p.RegisterWebhooks()
 	p.Register("core.jobs.purge_settled", "bulk", func(ctx context.Context, _ storage.BackgroundJob) error {
 		_, err := p.store.PurgeBackgroundJobs(ctx, p.siteID, 7*24*time.Hour)
 		return err
