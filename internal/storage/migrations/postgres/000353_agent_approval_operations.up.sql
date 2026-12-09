@@ -1,6 +1,3 @@
--- Expand the agent approval inbox to support high-impact site operations
--- (cache purge, visual site design saves, content type creation & schema updates)
--- and larger JSON argument payloads (up to 64 KiB).
 ALTER TABLE agent_requests
  DROP CONSTRAINT IF EXISTS agent_requests_operation_check,
  DROP CONSTRAINT IF EXISTS agent_requests_arguments_check,

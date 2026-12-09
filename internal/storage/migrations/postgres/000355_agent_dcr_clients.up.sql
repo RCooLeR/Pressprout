@@ -1,7 +1,3 @@
--- Opt-in loopback-only RFC 7591 Dynamic Client Registration for native local MCP clients.
-ALTER TABLE agent_settings
- ADD COLUMN allow_loopback_dcr BOOLEAN NOT NULL DEFAULT FALSE;
-
 CREATE TABLE agent_dcr_clients (
  site_id UUID NOT NULL,
  client_id VARCHAR(64) COLLATE "C" NOT NULL,
