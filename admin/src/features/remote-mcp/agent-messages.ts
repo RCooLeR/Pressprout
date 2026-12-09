@@ -79,4 +79,9 @@ export const agentMessages = defineMessages("features/remote-mcp/agent-messages"
   "Discovery ready",
   "Discovery unavailable",
   "Add common hosts",
+  "Purge HTML cache",
+  "Save site design",
+  "Create content type",
+  "Update content type schema",
+  "Site-wide",
 ] as const);

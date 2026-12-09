@@ -300,6 +300,14 @@ func (s *Server) RunAgentRequest(ctx context.Context, authority storage.Operatio
 		result, err = s.runSchedule(ctx, authority, request.Operation, request.Arguments)
 	case "trashArticle":
 		result, err = s.runLifecycle(ctx, authority, request.Operation, request.Arguments)
+	case "purgeCache":
+		result, err = s.runPurgeCache()
+	case "saveSiteDesign":
+		result, err = s.runSaveSiteDesign(ctx, request.Arguments)
+	case "createContentType":
+		result, err = s.runCreateContentType(ctx, request.Arguments)
+	case "updateContentTypeSchema":
+		result, err = s.runUpdateContentTypeSchema(ctx, request.Arguments)
 	default:
 		return false, "unsupported operation"
 	}
