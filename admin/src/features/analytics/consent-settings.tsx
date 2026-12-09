@@ -31,7 +31,14 @@ export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (di
   const tw = useMessages(consentWizardMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
-  const [tab, setTab] = useState<TabID>("setup");
+  const [tab, setTab] = useState<TabID>(() => {
+    const raw = window.location.hash.replace(/^#consent-/, "") as TabID;
+    return raw === "preview" || raw === "log" ? raw : "setup";
+  });
+  const selectTab = (next: TabID) => {
+    setTab(next);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#consent-${next}`);
+  };
   const [previewTheme, setPreviewTheme] = useState<"light" | "dark">("light");
   const [previewWidth, setPreviewWidth] = useState<"desktop" | "phone">("desktop");
   const [saved, setSaved] = useState<Settings>();
@@ -153,9 +160,9 @@ export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (di
       </ul>
 
       <NavTabs label={t("Consent sections")} items={[
-        {key: "setup", label: t("Services & Banner Setup"), href: "#consent-setup", current: tab === "setup", onSelect: () => setTab("setup")},
-        {key: "preview", label: t("Live Preview"), href: "#consent-preview", current: tab === "preview", onSelect: () => setTab("preview")},
-        {key: "log", label: t("Consent Log ({count})", {count: receipts?.length ?? 0}), href: "#consent-log", current: tab === "log", onSelect: () => setTab("log")},
+        {key: "setup", label: t("Services & Banner Setup"), current: tab === "setup", onSelect: () => selectTab("setup")},
+        {key: "preview", label: t("Live Preview"), current: tab === "preview", onSelect: () => selectTab("preview")},
+        {key: "log", label: t("Consent Log ({count})", {count: receipts?.length ?? 0}), current: tab === "log", onSelect: () => selectTab("log")},
       ]}/>
 
       {tab === "setup" && <div className="ps-consent-columns">
