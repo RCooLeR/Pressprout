@@ -18,7 +18,7 @@ type AgentRequest = {
   decided_at?: string; decided_by?: string; outcome?: string; can_decide: boolean;
 };
 
-type AgentSettings = {any_client: boolean; client_domains: string[]; connection_lifetime_hours: number; version: number};
+type AgentSettings = {any_client: boolean; allow_loopback_dcr: boolean; client_domains: string[]; connection_lifetime_hours: number; version: number};
 
 function useDate() {
   const {locale} = useDeskLanguage();
@@ -283,7 +283,7 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
     try {
       const client_domains = domains.split(/\s+/).map(value => value.trim()).filter(Boolean);
       const result = await api<{settings: AgentSettings}>("/agents/settings", "PUT",
-        {any_client: settings.any_client, client_domains, connection_lifetime_hours: Number(hours), version: settings.version});
+        {any_client: settings.any_client, allow_loopback_dcr: settings.allow_loopback_dcr, client_domains, connection_lifetime_hours: Number(hours), version: settings.version});
       setSettings(result.settings);
       setDomains(result.settings.client_domains.join("\n"));
       setHours(String(result.settings.connection_lifetime_hours));
@@ -324,6 +324,12 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
                 }}>+ {host}</button>)}
               </div>
             </>}
+          </FormTableRow>
+          <FormTableRow label={t("Local client registration")} description={t("Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.")} group>
+            {() => <label style={{display: "inline-flex", alignItems: "center", gap: "0.5rem"}}>
+              <input type="checkbox" className="form-check-input" checked={settings.allow_loopback_dcr} disabled={busy} onChange={event => change({allow_loopback_dcr: event.target.checked})}/>
+              <span>{t("Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)")}</span>
+            </label>}
           </FormTableRow>
           <FormTableRow label={t("Open registration")} description={t("Not recommended: any website could then present itself as an agent to your users.")} group>
             {() => <label style={{display: "inline-flex", alignItems: "center", gap: "0.5rem"}}>

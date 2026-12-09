@@ -30,6 +30,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/semantic"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 	"sync/atomic"
 )
 
@@ -57,11 +58,12 @@ type Server struct {
 	ImageGeneration *imagegen.Service
 	// BackupJobs enables operator backup tools over remote MCP when configured.
 	BackupJobs *backupjob.Runner
-	// Traces, Logs, Cache and JobPool enable MCP diagnostics, observability and ops tools.
+	// Traces, Logs, Cache, JobPool and Modules enable MCP diagnostics, observability, ops and module tools.
 	Traces        *diagnostics.Store
 	Logs          *diagnostics.LogStore
 	Cache         httpserver.CacheController
 	JobPool       *jobs.Pool
+	Modules       *extension.Registry
 	PublicOrigin  *url.URL
 	PublicHandler http.Handler
 	callsTotal    atomic.Int64
@@ -214,7 +216,12 @@ type mediaPage struct {
 // its own server, so no change can ever be announced, and a client told
 // otherwise holds a subscriptions/listen stream open until its deadline.
 func statelessCapabilities() *mcp.ServerCapabilities {
-	return &mcp.ServerCapabilities{Logging: &mcp.LoggingCapabilities{}, Tools: &mcp.ToolCapabilities{}}
+	return &mcp.ServerCapabilities{
+		Logging:   &mcp.LoggingCapabilities{},
+		Tools:     &mcp.ToolCapabilities{},
+		Resources: &mcp.ResourceCapabilities{},
+		Prompts:   &mcp.PromptCapabilities{},
+	}
 }
 
 func (s *Server) Handler() http.Handler {
@@ -383,6 +390,17 @@ func (s *Server) AuthorizationMetadataHandler() http.Handler {
 		metadata, _ := s.Protocol.Metadata()
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
+		if settings, err := s.Store.AgentSettings(r.Context(), s.Site); err == nil && settings.AllowLoopbackDCR {
+			raw, mErr := json.Marshal(metadata)
+			if mErr == nil {
+				var doc map[string]any
+				if json.Unmarshal(raw, &doc) == nil {
+					doc["registration_endpoint"] = s.Origin + "/oauth/register"
+					_ = json.NewEncoder(w).Encode(doc)
+					return
+				}
+			}
+		}
 		_ = json.NewEncoder(w).Encode(metadata)
 	})
 }

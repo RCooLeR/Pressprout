@@ -23,8 +23,9 @@ const MaxAgentClientDomains = 32
 // Clients configured in the remote MCP file are the operator's own list and
 // need no host entry.
 type AgentSettings struct {
-	AnyClient     bool     `json:"any_client"`
-	ClientDomains []string `json:"client_domains"`
+	AnyClient        bool     `json:"any_client"`
+	AllowLoopbackDCR bool     `json:"allow_loopback_dcr"`
+	ClientDomains    []string `json:"client_domains"`
 	// ConnectionLifetimeHours bounds a connection from approval, refreshes
 	// included: 1 to MaxAgentConnectionHours.
 	ConnectionLifetimeHours int   `json:"connection_lifetime_hours"`
@@ -58,7 +59,7 @@ func normalizeAgentSettings(in AgentSettings) (AgentSettings, error) {
 	if len(in.ClientDomains) > MaxAgentClientDomains || in.ConnectionLifetimeHours < 1 || in.ConnectionLifetimeHours > MaxAgentConnectionHours {
 		return AgentSettings{}, ErrInvalid
 	}
-	out := AgentSettings{AnyClient: in.AnyClient, ClientDomains: []string{}, ConnectionLifetimeHours: in.ConnectionLifetimeHours}
+	out := AgentSettings{AnyClient: in.AnyClient, AllowLoopbackDCR: in.AllowLoopbackDCR, ClientDomains: []string{}, ConnectionLifetimeHours: in.ConnectionLifetimeHours}
 	for _, domain := range in.ClientDomains {
 		canonical, ok := CanonicalAgentDomain(domain)
 		if !ok || slices.Contains(out.ClientDomains, canonical) {
@@ -76,6 +77,9 @@ func normalizeAgentSettings(in AgentSettings) (AgentSettings, error) {
 // allowsClient reports whether a client may connect: a configured client
 // always, a client ID metadata document only from an allowed host.
 func (st AgentSettings) allowsClient(clientID string) bool {
+	if IsDCRClientID(clientID) {
+		return st.AllowLoopbackDCR
+	}
 	if !oauthserver.IsClientIDMetadataURL(clientID) {
 		return true
 	}
@@ -98,8 +102,8 @@ func (st AgentSettings) ConnectionLifetime() time.Duration {
 func (s *Store) agentSettings(ctx context.Context, q revisionReader, site uuid.UUID) (AgentSettings, error) {
 	var out AgentSettings
 	var domains string
-	err := q.QueryRowContext(ctx, s.bind("SELECT any_client,client_domains,connection_lifetime_hours,settings_version FROM agent_settings WHERE site_id=?"), s.id(site)).
-		Scan(&out.AnyClient, &domains, &out.ConnectionLifetimeHours, &out.Version)
+	err := q.QueryRowContext(ctx, s.bind("SELECT any_client,allow_loopback_dcr,client_domains,connection_lifetime_hours,settings_version FROM agent_settings WHERE site_id=?"), s.id(site)).
+		Scan(&out.AnyClient, &out.AllowLoopbackDCR, &domains, &out.ConnectionLifetimeHours, &out.Version)
 	if errors.Is(err, sql.ErrNoRows) {
 		return AgentSettings{ClientDomains: []string{}, ConnectionLifetimeHours: DefaultAgentConnectionHours}, nil
 	}
@@ -160,15 +164,15 @@ func (s *Store) SetAgentSettings(ctx context.Context, a EditorialAuthority, expe
 		normalized.Version = expected + 1
 		domains := strings.Join(normalized.ClientDomains, " ")
 		if expected == 0 {
-			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO agent_settings(site_id,any_client,client_domains,connection_lifetime_hours,settings_version) VALUES(?,?,?,?,1)"),
-				s.id(a.SiteID), normalized.AnyClient, domains, normalized.ConnectionLifetimeHours)
+			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO agent_settings(site_id,any_client,allow_loopback_dcr,client_domains,connection_lifetime_hours,settings_version) VALUES(?,?,?,?,?,1)"),
+				s.id(a.SiteID), normalized.AnyClient, normalized.AllowLoopbackDCR, domains, normalized.ConnectionLifetimeHours)
 			if uniqueViolation(err) {
 				return ErrConflict
 			}
 		} else {
 			var result sql.Result
-			result, err = tx.ExecContext(ctx, s.bind("UPDATE agent_settings SET any_client=?,client_domains=?,connection_lifetime_hours=?,settings_version=? WHERE site_id=? AND settings_version=?"),
-				normalized.AnyClient, domains, normalized.ConnectionLifetimeHours, normalized.Version, s.id(a.SiteID), expected)
+			result, err = tx.ExecContext(ctx, s.bind("UPDATE agent_settings SET any_client=?,allow_loopback_dcr=?,client_domains=?,connection_lifetime_hours=?,settings_version=? WHERE site_id=? AND settings_version=?"),
+				normalized.AnyClient, normalized.AllowLoopbackDCR, domains, normalized.ConnectionLifetimeHours, normalized.Version, s.id(a.SiteID), expected)
 			if err == nil {
 				if n, rowsErr := result.RowsAffected(); rowsErr != nil || n != 1 {
 					err = errors.Join(ErrConflict, rowsErr)

@@ -233,11 +233,15 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 		}
 	})
 	modules := s.Store.Modules(r.Context())
+	profile := parseMCPProfile(r)
 	for _, route := range machineops.PerCallRoutes() {
 		if !operations.Has(route.ID) {
 			continue
 		}
 		definition, _ := machineops.Lookup(route.ID)
+		if !profile.allowsMachineOp(definition) {
+			continue
+		}
 		// An operation of a built-in module that is off leaves the tool list.
 		if module := definition.Module(); module != "" && !modules.On(module) {
 			continue
@@ -532,14 +536,30 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 			return s.analyticsTool(ctx, remote, route.ID, req)
 		})
 	}
-	s.registerAgentTools(server, remote, operations, mediaAllowed, modules)
-	s.registerMediaWorkflowTools(server, remote, grant)
-	s.registerEditorialExtraTools(server, remote, grant, modules)
-	s.registerSiteStructureTools(server, remote, grant, modules)
-	s.registerRedirectAnd404Tools(server, remote, grant, modules)
-	s.registerSchemaAndDesignTools(server, remote, grant, direct)
-	s.registerSiteConfigTools(server, remote, grant, modules)
-	s.registerOpsTools(server, remote, grant, modules, direct)
+	if profile.includesEditorial() {
+		s.registerAgentTools(server, remote, operations, mediaAllowed, modules)
+		s.registerMediaWorkflowTools(server, remote, grant)
+		s.registerEditorialExtraTools(server, remote, grant, modules)
+		s.registerRedirectAnd404Tools(server, remote, grant, modules)
+	} else {
+		if !remote.personalKey() {
+			s.registerApprovalLookupTool(server, remote)
+		}
+		if profile.includesOps() {
+			s.registerBackupTools(server, remote)
+		}
+	}
+	if profile.includesBuilder() {
+		s.registerSiteStructureTools(server, remote, grant, modules)
+		s.registerSchemaAndDesignTools(server, remote, grant, direct)
+		s.registerSiteConfigTools(server, remote, grant, modules)
+	}
+	if profile.includesOps() {
+		s.registerOpsTools(server, remote, grant, modules, direct)
+		s.registerModuleMCPTools(r.Context(), server, remote, grant)
+	}
+	s.registerResources(server, remote, grant, modules)
+	s.registerPrompts(server, grant, modules)
 	mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: limit, DisableLocalhostProtection: true}).ServeHTTP(w, r)
 }
 
