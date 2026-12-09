@@ -14,6 +14,8 @@ interface OperationalSettings {
   trace_every: number;
   trace_retention_minutes: number;
   backup_allow_download: boolean;
+  maintenance_mode?: boolean;
+  maintenance_message?: string;
   version: number;
   updated_at?: string;
 }
@@ -73,7 +75,9 @@ export function OperationsSettings({session, onDirty, onBusy}: {
     data.settings.content_fallback_locale !== draft.content_fallback_locale ||
     data.settings.trace_every !== draft.trace_every ||
     data.settings.trace_retention_minutes !== draft.trace_retention_minutes ||
-    data.settings.backup_allow_download !== draft.backup_allow_download
+    data.settings.backup_allow_download !== draft.backup_allow_download ||
+    Boolean(data.settings.maintenance_mode) !== Boolean(draft.maintenance_mode) ||
+    (data.settings.maintenance_message ?? "") !== (draft.maintenance_message ?? "")
   ));
 
   useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
@@ -101,6 +105,8 @@ export function OperationsSettings({session, onDirty, onBusy}: {
         trace_every: draft.trace_every,
         trace_retention_minutes: draft.trace_retention_minutes,
         backup_allow_download: draft.backup_allow_download,
+        maintenance_mode: Boolean(draft.maintenance_mode),
+        maintenance_message: draft.maintenance_message ?? "",
       });
       setData(saved);
       setDraft(saved.settings);
@@ -202,6 +208,22 @@ export function OperationsSettings({session, onDirty, onBusy}: {
                 onChange={e => update({backup_allow_download: e.target.checked})}/>
               <span>{t("Allow downloading backup bundles (.tar.gz) from the desk")}</span>
             </label>}
+          </FormTableRow>
+        </FormTable>
+      </PostBox>
+
+      <PostBox title={t("Maintenance mode")}>
+        <FormTable>
+          <FormTableRow label={t("Maintenance mode")} description={t("Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.")} group>
+            {() => <label style={{display: "inline-flex", alignItems: "center", gap: "0.5rem"}}>
+              <input type="checkbox" className="form-check-input" checked={Boolean(draft.maintenance_mode)} disabled={busy}
+                onChange={e => update({maintenance_mode: e.target.checked})}/>
+              <span>{t("Enable maintenance mode for anonymous visitors")}</span>
+            </label>}
+          </FormTableRow>
+          <FormTableRow label={t("Maintenance message")} description={t("Optional message shown on the 503 maintenance page (up to 500 characters).")}>
+            {control => <textarea {...control} className="form-control" rows={3} maxLength={500} value={draft.maintenance_message ?? ""} disabled={busy}
+              onChange={e => update({maintenance_message: e.target.value})}/>}
           </FormTableRow>
         </FormTable>
       </PostBox>

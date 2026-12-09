@@ -32,5 +32,10 @@ export const operationsMessages = defineMessages("features/settings/operations-m
   "Allow site operators to download backup bundles as .tar.gz archives directly from Tools › Backups.",
   "Mount --backup-dir (PRESSPROUT_BACKUP_DIR) to enable backup bundles.",
   "Allow downloading backup bundles (.tar.gz) from the desk",
+  "Maintenance mode",
+  "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.",
+  "Enable maintenance mode for anonymous visitors",
+  "Maintenance message",
+  "Optional message shown on the 503 maintenance page (up to 500 characters).",
   "Save operational settings",
 ]);

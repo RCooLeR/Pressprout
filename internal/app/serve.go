@@ -376,6 +376,8 @@ func serveCommand(output io.Writer) *cli.Command {
 				},
 				contentFallbackLocale: activeOp.ContentFallbackLocale,
 				newsPublicationName:   activeOp.NewsPublicationName,
+				maintenanceMode:       activeOp.MaintenanceMode,
+				maintenanceMessage:    activeOp.MaintenanceMessage,
 				preview:               featureOrigin("preview-origin"), themeDir: c.String("theme-dir"), themeSource: c.String("theme-source"), watchTheme: c.Bool("watch-theme"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
 				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: uint64(max(0, activeOp.TraceEvery)), traceCapacity: capacity, traceRetention: time.Duration(max(1, activeOp.TraceRetentionMinutes)) * time.Minute, notFoundRecorder: recorder, analytics: statistics, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), backupAllowDownload: activeOp.BackupAllowDownload, dbEngine: dbEngine, dbDSN: dbDSN, importDir: c.String("import-dir"),
 				aiModel:             c.String("ai-text-model"),
