@@ -121,6 +121,7 @@ func (a *API) agentSettings(w http.ResponseWriter, r *http.Request, p access.Pri
 func (a *API) setAgentSettings(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	var in struct {
 		AnyClient               bool     `json:"any_client"`
+		AllowLoopbackDCR        bool     `json:"allow_loopback_dcr"`
 		ClientDomains           []string `json:"client_domains"`
 		ConnectionLifetimeHours int      `json:"connection_lifetime_hours"`
 		Version                 int64    `json:"version"`
@@ -136,7 +137,7 @@ func (a *API) setAgentSettings(w http.ResponseWriter, r *http.Request, p access.
 	if !ok {
 		return
 	}
-	settings, err := a.store.SetAgentSettings(r.Context(), authority, in.Version, storage.AgentSettings{AnyClient: in.AnyClient, ClientDomains: in.ClientDomains, ConnectionLifetimeHours: in.ConnectionLifetimeHours})
+	settings, err := a.store.SetAgentSettings(r.Context(), authority, in.Version, storage.AgentSettings{AnyClient: in.AnyClient, AllowLoopbackDCR: in.AllowLoopbackDCR, ClientDomains: in.ClientDomains, ConnectionLifetimeHours: in.ConnectionLifetimeHours})
 	if errors.Is(err, storage.ErrInvalid) {
 		problem(w, 422, "invalid", "Use lowercase host names such as claude.ai, at most 32.")
 		return

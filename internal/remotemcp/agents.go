@@ -174,7 +174,20 @@ func (r *ClientResolver) Resolve(ctx context.Context, id string) (oauthserver.Cl
 	if err != nil {
 		return oauthserver.Client{}, err
 	}
-	if u, err := url.Parse(id); err != nil || u.Port() != "" || !oauthserver.IsClientIDMetadataURL(id) || !r.Store.ModuleOn(ctx, builtinmodules.Agents) || !settings.AllowsClient(id) {
+	if !r.Store.ModuleOn(ctx, builtinmodules.Agents) {
+		return oauthserver.Client{}, fmt.Errorf("%w: %w", oauthserver.ErrInvalid, storage.ErrAgentClient)
+	}
+	if storage.IsDCRClientID(id) {
+		if !settings.AllowLoopbackDCR {
+			return oauthserver.Client{}, fmt.Errorf("%w: %w", oauthserver.ErrInvalid, storage.ErrAgentClient)
+		}
+		dcr, err := r.Store.LookupAgentDCRClient(ctx, r.Site, id)
+		if err != nil {
+			return oauthserver.Client{}, fmt.Errorf("%w: %w", oauthserver.ErrInvalid, storage.ErrAgentClient)
+		}
+		return oauthserver.Client{ID: dcr.ClientID, Name: dcr.ClientName, RedirectURIs: dcr.RedirectURIs, Native: true}, nil
+	}
+	if u, err := url.Parse(id); err != nil || u.Port() != "" || !oauthserver.IsClientIDMetadataURL(id) || !settings.AllowsClient(id) {
 		return oauthserver.Client{}, fmt.Errorf("%w: %w", oauthserver.ErrInvalid, storage.ErrAgentClient)
 	}
 	now := time.Now()
@@ -520,23 +533,28 @@ func (s *Server) registerAgentTools(server *mcp.Server, c caller, operations mac
 		})
 	}
 	if !c.personalKey() {
-		schema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"request_id"}, "properties": map[string]any{"request_id": map[string]any{"type": "string", "format": "uuid"}}}
-		server.AddTool(&mcp.Tool{Name: "get_approval_request", Description: "Read the state of an approval request this connection made: pending, approved, rejected, failed or expired, with the outcome.", InputSchema: schema, Annotations: readonly}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			in, ok := decodeTool[struct {
-				RequestID uuid.UUID `json:"request_id"`
-			}](req.Params.Arguments, 1024)
-			if !ok || in.RequestID == uuid.Nil {
-				return toolFailure("Invalid tool arguments."), nil
-			}
-			request, err := s.Store.AgentRequestForConnection(ctx, c.OAuth, in.RequestID)
-			if err != nil {
-				return toolFailure("The request is unavailable."), nil
-			}
-			return jsonResult(map[string]any{"request_id": request.ID, "operation": request.Operation, "content_id": request.ContentID, "status": request.Status,
-				"created_at": request.CreatedAt, "expires_at": request.ExpiresAt, "decided_at": request.DecidedAt, "outcome": request.Outcome})
-		})
+		s.registerApprovalLookupTool(server, c)
 	}
 	s.registerBackupTools(server, c)
+}
+
+func (s *Server) registerApprovalLookupTool(server *mcp.Server, c caller) {
+	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
+	schema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"request_id"}, "properties": map[string]any{"request_id": map[string]any{"type": "string", "format": "uuid"}}}
+	server.AddTool(&mcp.Tool{Name: "get_approval_request", Description: "Read the state of an approval request this connection made: pending, approved, rejected, failed or expired, with the outcome.", InputSchema: schema, Annotations: readonly}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		in, ok := decodeTool[struct {
+			RequestID uuid.UUID `json:"request_id"`
+		}](req.Params.Arguments, 1024)
+		if !ok || in.RequestID == uuid.Nil {
+			return toolFailure("Invalid tool arguments."), nil
+		}
+		request, err := s.Store.AgentRequestForConnection(ctx, c.OAuth, in.RequestID)
+		if err != nil {
+			return toolFailure("The request is unavailable."), nil
+		}
+		return jsonResult(map[string]any{"request_id": request.ID, "operation": request.Operation, "content_id": request.ContentID, "status": request.Status,
+			"created_at": request.CreatedAt, "expires_at": request.ExpiresAt, "decided_at": request.DecidedAt, "outcome": request.Outcome})
+	})
 }
 
 // mediaActor checks now that the caller may use the media library site-wide

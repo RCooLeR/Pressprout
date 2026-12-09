@@ -27,6 +27,8 @@ type JobSpec struct {
 	Queue          string `json:"queue,omitempty"`
 	MaxAttempts    int    `json:"max_attempts,omitempty"`
 	TimeoutSeconds int    `json:"timeout_seconds,omitempty"`
+	MCPExpose      bool   `json:"mcp_expose,omitempty"`
+	Description    string `json:"description,omitempty"`
 }
 
 // ScheduleSpec declares a recurring background task owned by a compiled module.

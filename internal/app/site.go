@@ -543,7 +543,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}
 	if remote != nil {
 		remote.Traces, remote.Logs, remote.Cache, remote.JobPool = traces, c.logs, cacheCtrl, c.jobPool
-		remote.Themes, remote.PublicOrigin, remote.PublicHandler = managedThemes, publicOrigin, qualityPublic
+		remote.Themes, remote.PublicOrigin, remote.PublicHandler, remote.Modules = managedThemes, publicOrigin, qualityPublic, registry
 		if c.onRemoteMCP != nil {
 			c.onRemoteMCP(remote)
 		}
@@ -631,6 +631,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		mux.Handle("/mcp", agents(remote.Handler()))
 		mux.Handle("/oauth/authorize", agents(remote.AuthorizationHandler()))
 		mux.Handle("/oauth/token", agents(remote.TokenHandler()))
+		mux.Handle("/oauth/register", agents(remote.RegistrationHandler()))
 		mux.Handle("/.well-known/oauth-protected-resource/mcp", agents(remote.ResourceMetadataHandler()))
 		mux.Handle("/.well-known/oauth-authorization-server/oauth", agents(remote.AuthorizationMetadataHandler()))
 	}

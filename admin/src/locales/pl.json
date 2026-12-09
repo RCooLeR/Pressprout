@@ -6956,7 +6956,10 @@
     "Save site design": "Save site design",
     "Create content type": "Create content type",
     "Update content type schema": "Update content type schema",
-    "Site-wide": "Site-wide"
+    "Site-wide": "Site-wide",
+    "Local client registration": "Local client registration",
+    "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)": "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)",
+    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen."
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Zapisano bezpiecznie w {path} (0600).",
