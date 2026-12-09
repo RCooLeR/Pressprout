@@ -220,7 +220,11 @@ type workerSearchIndexer struct {
 func newWorkerSearchIndexer(store *storage.Store, siteID, hostID uuid.UUID, search *semantic.Search, index semantic.VectorIndex, interval time.Duration, wake <-chan struct{}, emit func(any) error) *workerSearchIndexer {
 	return &workerSearchIndexer{
 		moduleEnabled: func(ctx context.Context) (bool, error) {
-			return store.ModuleEnabled(ctx, builtinmodules.SemanticSearch)
+			set, err := store.ReadModules(ctx)
+			if err != nil {
+				return false, err
+			}
+			return set.On(builtinmodules.SemanticSearch), nil
 		},
 		prepare: index.Prepare,
 		locales: func(ctx context.Context) ([]string, error) {
