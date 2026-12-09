@@ -1,0 +1,139 @@
+---
+name: pressprout-mcp-operator
+description: >-
+  Operate, author content on, and administer a live Pressprout CMS site over
+  Remote MCP (/mcp) or the Admin REST API (/api/v1/*). Use when connecting an
+  AI client to Pressprout, drafting or translating articles, authoring native
+  pressprout.blocks v1 JSON, uploading and approving media renditions, managing
+  menus/SEO/redirects, or triaging diagnostics, queue jobs, and Approval Inbox
+  requests. Don't use for writing Go source code inside Pressprout core or
+  building theme/module files on disk.
+---
+
+# Pressprout MCP Operator
+
+Use this skill whenever you interact with a live Pressprout site via Remote MCP
+(`/mcp`) or the Admin REST API (`/api/v1/*`). It keeps writes valid on the first
+attempt, avoids duplicate Approval Inbox requests, and respects Pressprout's
+schema, locale, ETag, and media contracts.
+
+## 1. Choose the Right MCP Profile & Connect
+
+Every Pressprout site with the `agents` module enabled exposes Streamable HTTP
+MCP at `https://<site-host>/mcp` (with OAuth 2.1 + S256 PKCE discovery at
+`/.well-known/oauth-protected-resource` and
+`/.well-known/oauth-authorization-server`).
+
+Pass `X-Pressprout-MCP-Profile` when configuring a client with a tight tool
+budget:
+
+| Profile | Best For |
+| --- | --- |
+| `all` *(default)* | Full access permitted by the caller's scopes (~180+ tools + compiled module jobs) |
+| `editorial` | Drafting, revisions, translations, SEO, media, taxonomies, reviews, discussion, redirects, writing guides, layouts |
+| `builder` | Content type schemas, modules, navigation menus, page tree, site sections, block patterns, forms, visual design |
+| `ops` | Analytics, 404s, redirects, diagnostics traces & logs, HTML cache, job queue, webhooks, mail health, backups, settings, users, roles, maintenance |
+
+Authentication choices:
+- **Interactive clients (Antigravity, Claude, Cursor, VS Code)**: OAuth 2.1 +
+  PKCE. Cloud clients use allowlisted Client ID Metadata Documents in
+  **Settings › Agents**; local desktop/CLI clients can use opt-in Loopback-only
+  RFC 7591 DCR (`POST /oauth/register`, strictly `127.0.0.1` / `[::1]` /
+  `localhost`). For local plain HTTP development, start `pressprout serve` with
+  `--remote-mcp-allow-loopback-http`.
+- **Headless scripts**: Personal Integration Key (`Authorization: Bearer <key>`)
+  sent to `/mcp` or `/api/v1/*` (max 30 days; scoped to caller's capabilities;
+  never bypasses approval policies).
+
+## 2. Read-First Discovery Protocol (Always Run Before Writing)
+
+Before creating or editing content, schemas, or menus, inspect live site state
+so you never guess type IDs, field keys, layout keys, or locales:
+
+1. **Site overview**: read resource `pressprout://site/overview` (returns
+   `site_id`, `default_locale`, `locales`, `enabled_modules`, `theme`,
+   `content_types`).
+2. **Content type schema**: read `pressprout://types/{id}/schema` (or call
+   `list_types` then `type_schema`) to get exact custom field keys, types,
+   required flags, and choices.
+3. **Writing guide**: read `pressprout://writing-guides/{locale}` (or
+   `get_writing_guide`) before drafting or translating in that locale.
+4. **Layouts & taxonomies**: call `list_layouts` and `list_taxonomy_terms` when
+   setting a layout key or assigning categories/tags.
+5. **Existing article ETag**: before updating any existing item, call
+   `get_article` (or `pressprout://articles/{id}`) and pass its strong ETag on
+   the write so optimistic concurrency succeeds cleanly.
+
+Use built-in MCP prompts when they fit a single-shot workflow:
+`draft-article`, `translate-article`, `seo-audit`, `triage-404s`,
+`site-health-check`.
+
+## 3. Authoring Native `pressprout.blocks` v1 Safely
+
+Read [references/blocks-and-api.md](./references/blocks-and-api.md) whenever
+constructing raw block documents. Never violate these strict server rules:
+
+- Top-level object requires `"format": "pressprout.blocks"`, `"version": 1`,
+  and `"blocks": [...]` (max 1,000 blocks, max 10,000 rich-text runs).
+- **Every block `id` and every `core.list` item `id` must be a unique, valid
+  36-character nonzero UUID.** Never reuse IDs or emit truncated UUIDs.
+- **Heading levels are `2` through `6` only** (`h1` is reserved for the article
+  title rendered by the theme).
+- **`core.list` blocks are ignored unless their block IDs are also listed in
+  top-level `"list_blocks": ["<uuid>", ...]`.** Every `list_blocks` entry must
+  reference a `core.list` block present in `"blocks"`.
+- **`core.rich-text`** uses TipTap-style `document: { type: "doc", content: [{ type: "paragraph", content: [...] }] }`. Supported marks: `bold`, `italic`,
+  `strike`, `code`, `superscript`, `subscript`, `link`. Links only allow
+  `https://` URLs or safe relative paths (`/docs/...`) — never `javascript:`,
+  protocol-relative `//`, or whitespace.
+- **`core.image`** requires BOTH `alt` and `caption` keys (may be `""`; if
+  `decorative: true`, `alt` MUST be `""`). The referenced `version_id` must have
+  its inline rendition approved before it renders publicly.
+- **Unknown JSON fields are rejected** on block envelopes and attrs.
+
+## 4. Media Upload & Rendition Approval Pipeline
+
+Uploading an image file is NOT enough for it to appear on a public page or in
+the editor picker. Always complete all four steps:
+
+1. Upload the file (`upload_media` or `POST /api/v1/media/files?name=<file>`),
+   capturing the returned media `version_id`.
+2. Mark it available for editors (`editorial: true`) if editors will pick it.
+3. Approve the rendition(s) it will be used in:
+   - Inline block image → approve `inline-rendition`
+   - Cover / featured / reference image → approve `featured-rendition`
+4. Save localized `alt` text (and optional `caption`) for each target locale via
+   `save_media_texts` (or `PUT /api/v1/media/versions/{id}/texts?locale=<tag>`).
+
+## 5. Approval Inbox & Safety Discipline
+
+By default, 9 high-impact mutations queue into **Tools › Approval Inbox**
+(`/admin/agents/requests`) instead of executing immediately:
+
+- **Article lifecycle (5)**: `publish`, `unpublish`, `schedule`, `trash`, `purge`
+- **Site-wide ops (4)**: `activate_theme`, `toggle_module`,
+  `toggle_maintenance`, `update_security_rules`
+
+Follow these guardrails:
+- Default to creating/updating **drafts** unless the user explicitly asks to
+  publish or mutate live state.
+- When a tool returns a queued approval request ID, **do not retry the same
+  mutation** (retrying creates duplicate pending approvals). Report the queued
+  action ID and ask the user to approve it in **Tools › Approval Inbox**.
+- Respect locale path fencing: default locale lives at `/...`; secondary locales
+  must live under `/<locale>/...` (e.g., `/uk/...`).
+- After publishing structural changes (menus, layouts, homepages, bulk docs),
+  purge the HTML cache (`purge_html_cache`) if enabled and verify the rendered
+  page or `get_site_health`.
+
+## 6. Diagnostics, Queue & Compiled Module Jobs
+
+For operational triage (with `ops` or `all` profile and `settings` capability):
+- Check `pressprout://diagnostics/logs` (`list_diagnostic_logs`) and
+  `list_diagnostic_traces` for recent warnings, errors, and slow SQL queries.
+- Inspect `pressprout://queue/overview` (`get_queue_overview`,
+  `list_queue_jobs`) to check worker heartbeats, paused queues, and failed jobs
+  before retrying (`retry_queue_job`).
+- Call `list_module_jobs` to discover custom compiled Go module jobs exposed via
+  `MCPExpose: true` (`module_job_<sanitized_id>`). Invoking one enqueues a
+  durable job and returns its `job_id` immediately.

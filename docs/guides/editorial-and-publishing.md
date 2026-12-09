@@ -1,0 +1,97 @@
+# Editorial & Publishing Guide
+
+The Pressprout Publishing Desk (`/admin/`) is built for fast, calm, mistake-proof editorial work across teams and languages — with immutable revisions, live collaboration, revision-bound reviews, scheduled publication windows, and built-in media and quality tools.
+
+---
+
+## 1. Navigating the Desk
+
+Every Desk screen has a clean, bookmarkable URL under `/admin/` (`/admin/overview`, `/admin/articles`, `/admin/media`, `/admin/tools/queue`, etc.) and supports **Command Palette (`Ctrl+K` / `Cmd+K`)** for instant jumping between screens and articles.
+
+- **30 Built-in Interface Languages**: Switch **Interface language** from the sign-in screen or header without losing unsaved work. Arabic, Hebrew, and Persian switch to full RTL layouts automatically. Desk language is completely independent of the content language you are editing.
+
+![Articles list in Pressprout Desk](../assets/screenshots/desk-articles-list.png)
+
+---
+
+## 2. Writing & Structuring Content
+
+Pressprout stores every article as a versioned native block tree (`pressprout.blocks` v1) — safe from shortcode breakage and cleanly renderable in both Go templates and the Public Headless API.
+
+![Article editor with block canvas and Publish panel](../assets/screenshots/desk-article-editor.png)
+
+### Visual & Code Editing
+- **Visual editor**: Write paragraphs, headings, lists, blockquotes, tables, code blocks, images, embeds, reusable sections, and custom module blocks in one flowing canvas.
+- **Code view**: Switch to **Code** to inspect or edit clean supported HTML directly without losing block integrity.
+- **Block Patterns & Reusable Sections**: Click **Insert** to drop in pre-built block patterns or approved shared sections.
+- **Custom Fields**: Any fields defined on the article's **Content Type** appear cleanly below or beside the body, supporting text, rich text, numbers, booleans, dates, enums, repeatable groups, media/gallery references, and cross-article relationships.
+- **Pin a Post**: On built-in Posts, check **Pin this post** to keep it promoted at the top of the language's latest-articles archive and configured blog Page.
+- **Excerpt**: Supply a localized plain-text excerpt (up to 16 KiB) for archive cards, search summaries, and RSS/Atom feeds (otherwise Pressprout generates a clean 55-word preview).
+
+---
+
+## 3. Multilingual Editions & Translations
+
+Pressprout links localized versions of an article via a **translation group**, while letting each language maintain its own independent draft, publication state, slug, and schedule:
+
+1. Use the **Article languages** selector at the top of the editor to switch between existing editions or click **Add translation** to create a missing language.
+2. Each edition shows its own status badge (*Draft*, *Published*, *Unpublished changes*, *Scheduled*).
+3. Custom fields respect their **translation policy**:
+   - **`translated`** — independent value per language (e.g. `summary`, `cta_label`).
+   - **`shared`** — synchronized across all linked editions (e.g. `topic_id`, `price`, `event_date`).
+   - **`copy_once`** — copied from the source edition on creation, then editable independently.
+   - **`excluded`** — omitted on secondary editions.
+4. Track **Translation Source**: Set a source edition so **Content Quality** alerts translators whenever the source revision changes.
+
+---
+
+## 4. Live Collaboration, Recovery & Revisions
+
+### Real-Time Collaboration (`collaboration` module)
+- **Presence avatars**: See colleagues currently viewing or editing the same article in the editor header, with inline markers on the exact block or field each editor holds.
+- **Field/block locks & Take Over**: Typing holds a block; another editor can explicitly click **Take over** (notifying the previous holder).
+- **Live save merge**: When a colleague saves while you have unsaved edits, Pressprout merges non-overlapping block changes automatically and prompts only where both editors changed the same block.
+- **Exclusive editing mode**: Turn on **Exclusive editing** under **Settings › Writing** to enforce strict single-editor locking across browsers, integration keys, and AI agents.
+- **Proxy note**: Ensure your reverse proxy disables response buffering for `GET /api/v1/content/{id}/live` (SSE stream).
+
+### Crash Recovery & Revision History
+- **Browser crash recovery**: Unsaved edits are stored per tab/account in the browser. Reopen the article to compare and recover unsaved changes block-by-block.
+- **Immutable Revisions**: Every **Save draft** creates a new numbered revision (`1`, `2`, `3`, …). Open **Revision history** to diff any two revisions (title, body blocks, custom fields) and click **Restore as new draft** without affecting the live published page until you explicitly publish.
+
+---
+
+## 5. Previews, Reviews, Scheduling & Campaigns
+
+```mermaid
+flowchart LR
+    Edit[Edit in Browser] -->|Save draft| Rev[Immutable Revision N]
+    Rev -->|Create preview link| Prev[10-min Script-Free Preview]
+    Rev -->|Request review| Review[Editorial Review on Rev N]
+    Review -->|Approve| Ready[Approved Rev N]
+    Ready -->|Publish or Schedule| Live[Public Edition]
+    Live -->|Optional End Time| Withdraw[Auto-Withdraw]
+```
+
+- **Private Previews**: Click **Create preview link** to generate a 10-minute, session-bound, script-free preview URL pinned to the exact saved revision and theme generation (requires `--preview-origin`).
+- **Editorial Reviews**: Request a review from a colleague. Reviewers inspect the exact submitted snapshot under **Reviews › Assigned to me**, add inline review comments, and **Approve** or **Request changes**. Once an article enters review, publishing or scheduling requires approval for that exact revision.
+- **Scheduled Publication Windows**: Expand **Schedule publication** to publish or replace an exact revision at a future date/time (with explicit timezone and DST-transition handling) and optionally set an **End time** to automatically withdraw that edition.
+- **Editorial Calendar & Campaigns**: Use **Calendar** to view all upcoming schedules across locales/owners, and **Campaigns** to coordinate multi-article launches together.
+
+---
+
+## 6. Content Types, Taxonomies & Content Quality
+
+- **Content Types (`Content › Content types`)**: Define structured types (e.g. `Documentation`, `Case Study`, `Event`, `Product`) with custom fields, validation rules, conditional visibility, filterable flags, and archive URLs — zero database DDL required.
+
+![Content Types and Custom Fields builder](../assets/screenshots/desk-content-types.png)
+
+- **Taxonomies (`Content › Taxonomies`)**: Manage Categories, Tags, and custom hierarchical or flat taxonomies with localized labels, custom term fields, and archive pages.
+- **Content Quality (`quality` module)**: Automatically flags broken internal links, informative images missing alt text (with an explicit decorative-image toggle), overdue review dates, and stale translations. Run continuous background checks with `pressprout quality sweep --changed-only --every 1m`.
+
+---
+
+## 7. Media Library, Rights & Protected Downloads
+
+- **Media Library (`Media`)**: Upload images and files into private storage, generate and approve responsive public renditions (`srcset` / WebP / AVIF-ready sizing), attach localized alt text and captions, and inspect **Where used** across drafts, scheduled revisions, and live pages before replacing an asset.
+- **Media Rights**: Record creator, credit, license, permitted usage, territory, and expiration dates (with revision history and an expiration report).
+- **Protected Downloads (`downloads` module)**: Bundle private files into versioned download packages with optional passwords, versioned click-through terms of use, per-grant and per-account transfer quotas, signed URLs, and optional S3 mirroring.

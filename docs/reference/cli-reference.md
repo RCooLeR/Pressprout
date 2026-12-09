@@ -1,0 +1,100 @@
+# CLI Reference
+
+Every operational, administrative, migration, scaffolding, and verification task runs through the single `pressprout` executable.
+
+---
+
+## Global Flags
+
+| Flag | Environment Variable | Purpose |
+| --- | --- | --- |
+| `--engine` | `PRESSPROUT_DB_ENGINE` | Database engine family: `postgres`, `mysql`, or `mariadb`. |
+| `--dsn-file` | `PRESSPROUT_DB_DSN_FILE` | Path to private file holding the database DSN. |
+| `--mail-search-key-file` | `PRESSPROUT_MAIL_SEARCH_KEY_FILE` | Optional private key file for encrypted mail recipient search indexing. |
+| `--postmark-event-key-file` | `PRESSPROUT_POSTMARK_EVENT_KEY_FILE` | Private key file for Postmark event webhook verification. |
+
+---
+
+## Core Lifecycle & Operations
+
+| Command | Description |
+| --- | --- |
+| `pressprout version [--sha256]` | Print JSON provenance: Go version, OS/arch, required core schema (`355`), Theme API (`1.0.0`), Extension API (`1.3.0`), VCS revision, custom-host module versions, and optional binary SHA-256. Works offline. |
+| `pressprout site init --username <name> --password-file <file> [--modules <list>]` | Idempotently migrates the database, creates the installation site/host/default `Post` and `Page` types, enables default modules (`analytics,collaboration,aegrail-gate`), and creates the initial owner account. |
+| `pressprout site show` | Print the installed site ID, publication host ID, and built-in content type UUIDs. |
+| `pressprout serve [flags]` | Start the public HTTP server (`:8080`), embedded Desk (`/admin/`), previews (`/preview/`), Remote MCP (`/mcp`), and private ops/metrics listener (`127.0.0.1:8081`). |
+| `pressprout worker [--once] [flags]` | Start the durable background job worker pool (scheduled publications, outbox, webhooks, mail, recurring schedules, semantic search indexing). Auto-discovers installed site ID with zero extra flags. |
+| `pressprout migrate [--type-file <schema.json>] [--statement-timeout <dur>]` | Apply pending core and compiled-module SQL migrations, and optionally provision a content type. |
+| `pressprout check` | Verify DB connectivity, minimum engine version, schema readiness (`355`), and active module histories. |
+| `pressprout healthcheck [--url http://127.0.0.1:8081/readyz]` | Probe the operations readiness endpoint (exits non-zero if unhealthy; ideal for Docker/Kubernetes probes). |
+| `pressprout upgrade preflight [--themes-dir <dir>]` | Read-only pre-upgrade compatibility check against database, modules, and installed themes. |
+| `pressprout backup --output <dir> --private-files-dir <dir> --themes-dir <dir>` | Create a consistent backup bundle (DB dump, private blobs, installed themes, manifest). |
+| `pressprout restore --input <dir> --assets-dir <dir>` | Restore a backup bundle into an empty database and fresh asset directory. |
+| `pressprout restore finish --assets-dir <dir>` | Re-verify restored integrity and release serving & workers from restore maintenance mode. |
+| `pressprout demo --locale <en\|uk>` | Seed the bilingual resource fixture and render one published page to stdout. |
+| `pressprout verify` / `pressprout verify-urls` | Verify installation invariants and published URL reachability. |
+
+---
+
+## Content, Schemas, Media & Site Structure
+
+| Command | Description |
+| --- | --- |
+| `pressprout content ...` | Manage drafts, revisions, native content packages (`content package preview/apply`), and ACF prose promotion (`content acf-body`). |
+| `pressprout schema ...` | Export, inspect, validate, and transfer content type schemas. |
+| `pressprout options ...` | Manage structured site option pages and editions. |
+| `pressprout seo ...` | Inspect and manage site SEO settings and redirects. |
+| `pressprout navigation ...` | Inspect and manage navigation menus and locations. |
+| `pressprout taxonomy ...` | Manage taxonomies, terms, and localized term labels. |
+| `pressprout media ...` | Inspect media assets, renditions, and rights. |
+| `pressprout download ...` | Upload private file versions, assemble download packages, set passwords/terms/quotas, and issue signed grants (`downloads` module). |
+| `pressprout form ...` | Manage public forms and submissions (`forms` module). |
+| `pressprout discussion ...` | Manage comment policies and moderation (`discussion` module). |
+| `pressprout quality sweep [--changed-only] [--every 1m]` | Run content quality scans for broken internal links, missing alt text, overdue reviews, and stale translations (`quality` module). |
+
+---
+
+## Themes & Compiled Modules
+
+| Command | Description |
+| --- | --- |
+| `pressprout theme scaffold --id <vendor.name> --version <v> --dir <path>` | Generate a new Go `html/template` theme skeleton with `theme.json`, templates, partials, and assets. |
+| `pressprout theme inspect --dir <path>` | Validate manifest, templates, assets, and compatibility against Theme API `1.0.0`. |
+| `pressprout theme install --dir <path> --themes-dir <dir>` | Verify integrity and install a versioned theme release. |
+| `pressprout theme activate --theme-id <id> --version <v>` | Activate an installed theme release. |
+| `pressprout module scaffold --id <vendor.name> --dir <path>` | Generate a new compiled Go module skeleton (`pkg/extension` `1.3.0`) with `manifest.json`, `module.go`, `migrations/`, and tests. |
+| `pressprout module list / enable / disable` | Inspect and toggle built-in or compiled modules for a site. |
+
+---
+
+## AI, Remote MCP & Search
+
+| Command | Description |
+| --- | --- |
+| `pressprout mcp --origin <url> --grant-file <path>` | Run the stdio article-scoped editorial MCP bridge for a local LLM client. |
+| `pressprout remote-mcp ...` | Inspect and manage Remote MCP admission, connections, and configuration (`agents` module). |
+| `pressprout search ...` | Index and evaluate hybrid semantic vector search (`semantic-search` module). |
+
+---
+
+## Security, Identity, Mail & Queue
+
+| Command | Description |
+| --- | --- |
+| `pressprout user bootstrap / recover / fields ...` | Create initial admin user, reset forgotten passwords offline, or manage private user profile fields. |
+| `pressprout role ...` | Inspect and manage built-in and custom roles (`custom:<slug>`). |
+| `pressprout security ...` | Manage IP allow/deny rules, security events, and Aegrail Gate state. |
+| `pressprout federation ...` | Configure and link OpenID Connect SSO identities (`sso` module). |
+| `pressprout schedule ...` / `pressprout outbox ...` | Inspect and manage publication schedules and outbox deliveries. |
+| `pressprout mail ...` / `pressprout postmark-events ...` | Configure mail routes, send test mail, inspect delivery alerts, and configure Postmark event webhooks. |
+
+---
+
+## Import, Export, Documentation & Network
+
+| Command | Description |
+| --- | --- |
+| `pressprout import wordpress / acf-locations / acf-schema / uploads / terms / menu / discussion / redirects` | Complete WordPress & ACF migration toolkit (`import` module). |
+| `pressprout export ...` | Export native content packages and schemas. |
+| `pressprout docs facts / validate / bundle / verify-release / plan / apply` | Offline release-documentation bundle packaging and verification. |
+| `pressprout network ...` | Multi-site directory, origin routing, provisioning, and coordinated upgrades (`network` module). |
