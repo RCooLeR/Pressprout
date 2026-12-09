@@ -226,7 +226,13 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
       <ListTable label={t("Pages outside the tree")} className="ps-page-tree-outside" rows={tree.outside} rowKey={node => node.translation_group_id}
         rowLabel={node => title(node)} labels={labels.listTable}
         columns={[
-          {key: "title", header: t("Title"), primary: true, render: node => <span lang={displayItem(node, titleLocale, defaultLocale)?.locale}>{title(node)}</span>},
+          {key: "title", header: t("Title"), primary: true, render: node => {
+            const shown = displayItem(node, titleLocale, defaultLocale);
+            return shown
+              ? <button type="button" className="ps-quiet" lang={shown.locale} style={{padding: 0, textAlign: "start"}}
+                onClick={() => articles.open(shown.content_id)}>{title(node)}</button>
+              : <span>{title(node)}</span>;
+          }},
           {key: "languages", header: t("Languages"), render: node => <LanguageStates data={node} locales={locales}/>},
         ]}
         rowActions={writable ? node => [{key: "add", label: t("Add to tree"), ariaLabel: t("Add {title} to the tree", {title: title(node)}),

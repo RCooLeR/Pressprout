@@ -1130,7 +1130,9 @@
     "Only published articles without a query or fragment are eligible.": "Ураховуються лише опубліковані статті без запиту чи фрагмента в адресі.",
     "The sample default article includes the measurement slot. Other templates may differ.": "Типова стаття у зразку містить місце для вимірювання. Інші шаблони можуть відрізнятися.",
     "The sample default article has no measurement slot. Add .Measurement to your theme.": "У типовій статті зразка немає місця для вимірювання. Додайте .Measurement до теми.",
-    "Could not check the default article template.": "Не вдалося перевірити типовий шаблон статті."
+    "Could not check the default article template.": "Не вдалося перевірити типовий шаблон статті.",
+    "Google Analytics works with the Consent banner when the Consent module is enabled.": "Google Analytics працює разом із банером згоди, коли модуль «Згода» увімкнено.",
+    "Open Consent & services": "Відкрити «Згода та сервіси»"
   },
   "features/analytics/analytics-messages": {
     "Analytics": "Аналітика",
@@ -1269,7 +1271,9 @@
     "Count missing pages for the 404 report": "Залишити звіт про відсутність сторінки 404",
     "Missing public pages are counted per path for 30 days. Changes reach every server within 15 seconds.": "Відсутні публічні сторінки обчислюються за маршрутом протягом 30 днів. Зміни досягають кожного сервера протягом 15 секунд.",
     "Views of published articles and listing pages per day and language, including pages served from the cache. Days follow the site time zone.": "Перегляди опублікованих статей і сторінок списків за днем і мовою, включно зі сторінками з кешу. Дні відповідають часовій зоні сайту.",
-    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Перегляди статей і пошуки на сайті враховуються, доки ввімкнено модуль Аналітика. Якщо вимкнути його в Налаштування › Модулі, уже пораховану статистику буде збережено."
+    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Перегляди статей і пошуки на сайті враховуються, доки ввімкнено модуль Аналітика. Якщо вимкнути його в Налаштування › Модулі, уже пораховану статистику буде збережено.",
+    "Hide common bot probes": "Сховати типові запити ботів і сканерів",
+    "Hide common bot probes ({count} hidden)": "Сховати типові запити ботів (сховано: {count})"
   },
   "features/content/library/library-messages": {
     "All": "Усі",
@@ -3578,7 +3582,19 @@
     "Remove control characters other than line breaks and tabs.": "Приберіть керівні символи, крім розривів рядків і табуляції.",
     "Served file": "Файл, який отримують роботи",
     "Sitemap: {address}": "Sitemap: {address}",
-    "Open the saved robots.txt": "Відкрити збережений robots.txt"
+    "Open the saved robots.txt": "Відкрити збережений robots.txt",
+    "Quick setup wizard": "Майстер швидкого налаштування",
+    "Close wizard": "Закрити майстер",
+    "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.": "Налаштуйте шаблон заголовків, типовий пошуковий опис і дані видавця за три швидкі кроки.",
+    "1. Titles": "1. Заголовки",
+    "2. Description": "2. Опис",
+    "3. Organization": "3. Організація",
+    "Search result preview": "Попередній перегляд у пошуку",
+    "Next step": "Далі",
+    "Back": "Назад",
+    "Save SEO defaults": "Зберегти типові налаштування SEO",
+    "SEO defaults saved.": "Типові налаштування SEO збережено.",
+    "No default search description yet.": "Типовий пошуковий опис ще не задано."
   },
   "features/settings/network": {
     "Network sites": "Сайти мережі",
@@ -4144,7 +4160,9 @@
     "Optional label (letters, digits, hyphens)": "Необов'язкова мітка (літери, цифри, дефіси)",
     "Create backup": "Створити копію",
     "Archive downloads (.tar.gz) are enabled.": "Завантаження архівів (.tar.gz) увімкнено.",
-    "Archive downloads are disabled. Enable them in Settings › Operations.": "Завантаження архівів вимкнено. Увімкніть їх у Налаштування › Експлуатація."
+    "Archive downloads are disabled. Enable them in Settings › Operations.": "Завантаження архівів вимкнено. Увімкніть їх у Налаштування › Експлуатація.",
+    "Hide common bot probes": "Сховати типові запити ботів і сканерів",
+    "Hide common bot probes ({count} hidden)": "Сховати типові запити ботів (сховано: {count})"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Таксономії",
@@ -4545,7 +4563,7 @@
     "Its articles stay in All articles either way.": "Його статті в будь-якому разі залишаються в «Усіх статтях».",
     "Menu position": "Позиція в меню",
     "From 1 to 99. Leave empty to place the type after Media.": "Від 1 до 99. Залиште порожнім, щоб розмістити тип після «Медіа».",
-    "Menu icon": "Значок меню",
+    "Menu icon": "Іконка в меню",
     "Supports": "Підтримує",
     "Body editor": "Редактор вмісту",
     "Featured image": "Головне зображення",
@@ -4906,7 +4924,20 @@
     "Tabs on the left": "Вкладки ліворуч",
     "Remove tab": "Вилучити вкладку",
     "Start a tab here": "Почати вкладку тут",
-    "Add tab": "Додати вкладку"
+    "Add tab": "Додати вкладку",
+    "Identity & URLs": "Назва та адреси",
+    "Icon & editor boxes": "Іконка та блоки редактора",
+    "Review & create": "Перевірка і створення",
+    "Type label": "Назва типу",
+    "Type key": "Ключ типу",
+    "Clean archive URL": "Чистий URL архіву",
+    "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.": "Використовувати чистий публічний шлях архіву, наприклад /{slug}, замість старої адреси /_pressprout/.",
+    "Choose which editor boxes appear when writing articles of this type.": "Виберіть, які блоки редактора відображатимуться під час написання статей цього типу.",
+    "Next step": "Далі",
+    "Back": "Назад",
+    "Create type": "Створити тип",
+    "Creating type…": "Створюємо тип…",
+    "Archive URL": "Адреса архіву"
   },
   "features/users/identity-messages": {
     "Add role": "Додати роль",
@@ -6038,7 +6069,9 @@
     "Linked": "Пов’язано",
     "· Accepted source revision {source_revision}": "· Прийнята вихідна редакція {source_revision}",
     "Kept local · {path}": "Залишено локальне · {path}",
-    "Detach edition": "Від’єднати видання"
+    "Detach edition": "Від’єднати видання",
+    "Find an article by title…": "Знайти статтю за назвою…",
+    "Pick an article to fill its ID and revision": "Виберіть статтю, щоб заповнити її ID і редакцію"
   },
   "content-quality#screen": {
     "Queued for automatic check": "У черзі на автоматичну перевірку",

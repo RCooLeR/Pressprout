@@ -9,4 +9,6 @@ export const measurementMessages = defineMessages("features/analytics/measuremen
   "The sample default article includes the measurement slot. Other templates may differ.",
   "The sample default article has no measurement slot. Add .Measurement to your theme.",
   "Could not check the default article template.",
+  "Google Analytics works with the Consent banner when the Consent module is enabled.",
+  "Open Consent & services",
 ]);

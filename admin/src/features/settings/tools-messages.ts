@@ -260,4 +260,6 @@ export const toolsMessages = defineMessages("features/settings/tools-messages", 
   "Create backup",
   "Archive downloads (.tar.gz) are enabled.",
   "Archive downloads are disabled. Enable them in Settings › Operations.",
+  "Hide common bot probes ({count} hidden)",
+  "Hide common bot probes",
 ]);

@@ -150,4 +150,6 @@ export const analyticsMessages = defineMessages("features/analytics/analytics-me
   "Search terms with an @ sign or six or more digits in a row.",
   "Anything from bots, prefetches, previews, or visitors who send Do Not Track or Global Privacy Control.",
   "Save changes",
+  "Hide common bot probes",
+  "Hide common bot probes ({count} hidden)",
 ]);
