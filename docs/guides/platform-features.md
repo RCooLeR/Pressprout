@@ -1,0 +1,122 @@
+# Platform Features
+
+Pressprout goes far beyond traditional CMS publishing. Out of the box — in a single Go binary with zero third-party plugin bloat — it includes a complete **developer & operator platform**, **first-party security and privacy stack**, **AI & Remote MCP engine**, and **19 switchable built-in modules**.
+
+---
+
+## 1. Frontend Admin Bar & In-Page Debug Bar
+
+Signed-in staff whose role grants the `admin_bar` capability see a sleek, non-intrusive **Admin Bar** at the top of every public page (never cached for anonymous visitors):
+- **Environment badge** (`LOCAL`, `DEVELOPMENT`, `STAGING`, `PRODUCTION` via `--env` / `PRESSPROUT_ENV`)
+- **Quick actions**: **Dashboard**, **Edit page** (jumps directly to the current article's Desk editor), **+ New** (Post/Page/custom types), **Design** (Visual Theme Designer), **HTML Cache: Purge** (1-click instant cache flush)
+- **Debug Bar toggle**: For users holding `debug_bar`, toggles the live in-page **Debug Bar** directly from the public page (or per-user under Desk preferences).
+
+![Public page with Admin Bar](../assets/screenshots/public-homepage-admin-bar.png)
+
+### In-Page Debug Bar
+When enabled for your account (`debug_bar` capability), every public request you load injects a collapsible **Debug Bar** drawer at the bottom of the screen displaying:
+- Total request latency, HTTP status, matched route, active theme & selected template
+- Exact **SQL query count, total query duration, individual query timings**, and automatic **N+1 query warnings**
+- **HTML Cache status** (hit/miss/bypass + dependency generation)
+- Live **request warnings & errors** captured during rendering
+
+![In-Page Debug Bar drawer expanded on a public page](../assets/screenshots/public-debug-bar.png)
+
+---
+
+## 2. Telescope Request Diagnostics, Error Log & HTML Cache
+
+Open **Tools › Diagnostics** (`/admin/tools/diagnostics`) for a Laravel Telescope-style operational inspector built directly into Pressprout:
+
+![Tools Diagnostics Request Traces](../assets/screenshots/desk-diagnostics.png)
+
+- **Requests (Traces)**: Inspect sampled public requests (`--trace-every 16` by default) plus all Debug Bar requests — full latency breakdown, SQL statements, route/template resolution, and cache state.
+- **Errors & Warnings Log**: In-memory ring buffer (`slog` tee) capturing every server `WARN` and `ERROR` with structured attributes, filterable by level, source, and text — accessible in the Desk, via REST, and via Remote MCP (`list_diagnostic_logs`, `pressprout://diagnostics/logs`).
+- **HTML Cache**: Live hit/miss counts, byte utilization, active entry count, cache epoch, and a 1-click **Purge HTML cache** action.
+- **Publication Events**: Chronological journal of committed publishes, replacements, and withdrawals.
+- **Prometheus `/metrics`**: Exposed on the private operations listener (`127.0.0.1:8081/metrics`) covering HTTP latencies, HTML cache hits/misses, job queue depth, worker heartbeats, and Remote MCP tool calls.
+
+![Tools Diagnostics Errors & Warnings Log](../assets/screenshots/desk-diagnostics-logs.png)
+
+---
+
+## 3. Out-of-the-Box Durable Job Queue & Worker Pool
+
+Open **Tools › Queue** (`/admin/tools/queue`) to monitor and control Pressprout's built-in Laravel Horizon-style SQL job queue — requiring **no Redis, RabbitMQ, or external broker**:
+
+![Tools Queue & Workers Dashboard](../assets/screenshots/desk-queue-workers.png)
+
+- **Named queues**: Built-in `critical`, `default`, `webhooks`, and `bulk` queues plus any custom queue declared by compiled Go modules.
+- **Durable execution**: Jobs persist in `background_jobs` with `FOR UPDATE SKIP LOCKED` (PostgreSQL/MySQL/MariaDB compatible claiming), exponential backoff retries, unique-key deduplication, per-attempt history (`background_job_attempts`), and dead-letter inspection.
+- **Queue controls**: Pause or resume any queue live, retry failed jobs individually or in bulk, or cancel stuck jobs right from the Desk or Remote MCP.
+- **Recurring Schedules**: Inspect and trigger built-in and custom-module `ScheduleSpec` recurring tasks (`scheduled_tasks`).
+- **Worker Heartbeats**: Live status of running `pressprout worker` goroutine pools (host, PID, active concurrency, last heartbeat).
+- **Zero-config startup**: Run `pressprout worker` with no extra flags on an initialized site — it automatically reads the site identity and starts polling.
+
+---
+
+## 4. Outbound Webhooks, Visual Form Builder & Audit Log
+
+### Outbound Webhooks (`Tools › Webhooks`)
+Subscribe external services (CI/CD rebuilds, edge cache purgers, Slack/Discord bots, CRMs) to Pressprout lifecycle events (`content.published`, `content.unpublished`, `form.submitted`, `comment.created`, etc.):
+- **HMAC-SHA256 request signing** with per-webhook secret verification headers
+- Delivered asynchronously on the `webhooks` durable queue with automatic exponential retries and full delivery attempt logs (`outbound_webhook_deliveries`)
+- 1-click **Send test delivery** directly from the Desk.
+
+![Tools Webhooks Screen](../assets/screenshots/desk-webhooks.png)
+
+### Visual Form Builder (`Tools › Form builder`, `forms` module)
+Create public contact, lead-gen, feedback, or custom module forms visually without writing HTML:
+- Configure typed fields (text, email, textarea, select, checkbox, hidden), validation constraints, spam/rate limits, and CORS origins (`--public-form-origin`)
+- Attach **Form notification actions** (email recipients or compiled-module Go `ActionSpec` handlers)
+- Review, filter, and export submissions inside the Desk.
+
+![Tools Form Builder Screen](../assets/screenshots/desk-form-builder.png)
+
+### Audit Log (`Tools › Audit log`)
+Every administrative, editorial, security, and agent mutation is recorded in `audit_entries`. Filter by actor, action, target type, and date range, or click **Export CSV** for compliance reviews.
+
+![Tools Audit Log Screen](../assets/screenshots/desk-audit-log.png)
+
+---
+
+## 5. SEO, Redirects, 404 Monitor & Crawler Readiness
+
+- **Site & Article SEO**: Canonical URLs, `hreflang` language alternates, Open Graph & Twitter/X cards, structured JSON-LD, focus keyword tracking, and per-type `noindex` controls.
+- **Sitemaps**: Automatic localized XML sitemaps plus optional **Google News sitemap** (`--news-publication-name`) for core Posts.
+- **Redirects & 404 Monitor**: Automatic `308` redirects when published articles move, manual exact (`301`/`308`) and prefix/pattern redirect rules, and a built-in **404 Monitor** that aggregates missing URL hits so you can separate bot probes from broken human links and add redirects in one click (or let an AI agent run the `triage-404s` MCP prompt!).
+- **Crawler Readiness**: Inspect `robots.txt`, sitemap reachability, and `/llms.txt` discovery from the Desk.
+
+---
+
+## 6. First-Party Analytics & Regional Consent (`analytics` & `consent`)
+
+- **Privacy-First Built-in Analytics**: Cookie-free daily statistics for site traffic, top articles, listings, referrers, and reader search queries — stored in your own SQL database with zero third-party tracking scripts required.
+- **Built-in Consent & Regional Policy**: Configure a lightweight, accessible consent banner with **regional geolocation rules** (via offline MaxMind/DB-IP GeoIP or trusted reverse-proxy headers), versioned consent policies, proof receipts, and built-in consent-gated vendor integrations (**GA4**, **Google Tag Manager**, **Google Ads**, **Microsoft Clarity**, **UET**, pixels, and embeds).
+
+![Consent and Vendor Settings in Pressprout Desk](../assets/screenshots/desk-consent.png)
+
+---
+
+## 7. Security, Aegrail Gate & Maintenance Mode
+
+- **Aegrail Gate (`aegrail-gate` module)**: Built-in application firewall filtering malicious public requests, rate-limiting abusive IPs, logging sanitized attack history, and integrating with offline GeoIP — configurable live in **Security › Aegrail Gate**.
+- **IP Access Rules**: Explicit CIDR allowlists/denylists managed in **Security › IP rules**.
+- **Maintenance Mode (`Settings › Operations`)**: Toggle a clean `503 Service Unavailable` maintenance screen with customizable message and `Retry-After` header while keeping Desk and authenticated staff access open for verification before reopening.
+
+![Settings Modules Matrix](../assets/screenshots/desk-modules-matrix.png)
+
+---
+
+## 8. Built-in Modules Overview
+
+All **19 switchable built-in modules** ship inside every binary and can be toggled live per site in **Settings › Modules** (`module_states`):
+
+| Category | Modules |
+| --- | --- |
+| **Content & Community** | `forms`, `discussion`, `downloads`, `quality`, `collaboration`, `sections` |
+| **AI, Search & APIs** | `agents`, `api-keys`, `headless-api`, `ai-assistant`, `image-generation`, `semantic-search` |
+| **Analytics & Security** | `analytics`, `consent`, `aegrail-gate`, `sso` |
+| **Scale & Migration** | `import`, `syndication`, `network` |
+
+See the complete [Built-in Modules & Capabilities Matrix](../reference/modules-and-capabilities.md) for dependencies, owned capabilities, and required server flags.
