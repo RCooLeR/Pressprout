@@ -211,8 +211,8 @@ func (s *Server) analyticsTool(ctx context.Context, remote caller, operation str
 // serveAnalytics serves the site tools of an agent connection or a personal
 // key. Tools follow the caller's current capabilities; an agent without
 // direct execution asks for approval instead of publishing.
-func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote caller, operations machineops.Set, direct bool, instructions string, mediaAllowed bool, limit int64) {
-	server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Instructions: instructions, PageSize: 100, Capabilities: statelessCapabilities()})
+func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote caller, grant callerGrant, operations machineops.Set, direct bool, instructions string, mediaAllowed bool, limit int64) {
+	server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Instructions: instructions, PageSize: 250, Capabilities: statelessCapabilities()})
 	s.attachObservability(server, "agent")
 	server.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
@@ -533,6 +533,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 		})
 	}
 	s.registerAgentTools(server, remote, operations, mediaAllowed, modules)
+	s.registerMediaWorkflowTools(server, remote, grant)
+	s.registerEditorialExtraTools(server, remote, grant, modules)
+	s.registerSiteStructureTools(server, remote, grant, modules)
+	s.registerRedirectAnd404Tools(server, remote, grant, modules)
 	mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: limit, DisableLocalhostProtection: true}).ServeHTTP(w, r)
 }
 
