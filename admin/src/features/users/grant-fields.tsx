@@ -1,5 +1,6 @@
 import {FormTableRow} from "@rcooler/react-admin";
 import {useMessages} from "../../desk-language";
+import {useSiteLocales} from "../../hooks/use-site-locales";
 import type {CustomRole, Grant} from "./api";
 import {builtInRoles} from "./roles-model";
 import type {GrantProblem} from "./roles-model";
@@ -12,6 +13,7 @@ export function GrantFields({grant, onChange, roles, disabled, problem}: {
   grant: Grant; onChange: (grant: Grant) => void; roles: readonly CustomRole[]; disabled: boolean; problem: GrantProblem;
 }) {
   const t = useMessages(usersMessages);
+  const siteLocales = useSiteLocales();
   const roleLabel = useRoleLabel(roles);
   const choices = [...builtInRoles, ...roles.map(role => role.id)];
   if (grant.role && !choices.includes(grant.role)) choices.push(grant.role);
@@ -26,9 +28,16 @@ export function GrantFields({grant, onChange, roles, disabled, problem}: {
     <FormTableRow label={grant.role === "translator" ? t("Language (required)") : t("Language")}
       description={t("A language code such as uk or en. Leave it empty for every language.")}
       error={problem === "locale-required" ? t("Enter a language for the translator.") : undefined}>
-      {control => <input {...control} className="form-control ps-users-short" autoCapitalize="none" spellCheck={false} maxLength={64}
-        required={grant.role === "translator"} disabled={disabled || siteWide} value={siteWide ? "" : grant.locale ?? ""}
-        onChange={event => onChange({...grant, locale: event.target.value})}/>}
+      {control => <div className="ps-users-stack">
+        <input {...control} list="ps-grant-site-locales" className="form-control ps-users-short" autoCapitalize="none" spellCheck={false} maxLength={64}
+          required={grant.role === "translator"} disabled={disabled || siteWide} value={siteWide ? "" : grant.locale ?? ""}
+          onChange={event => onChange({...grant, locale: event.target.value})}/>
+        {siteLocales.length > 0 && <datalist id="ps-grant-site-locales">{siteLocales.map(code => <option key={code} value={code}/>)}</datalist>}
+        {!siteWide && siteLocales.length > 0 && <div className="ps-locale-pills">
+          {siteLocales.map(code => <button key={code} type="button" className="rc-button" disabled={disabled}
+            onClick={() => onChange({...grant, locale: code})}>{code}</button>)}
+        </div>}
+      </div>}
     </FormTableRow>
   </>;
 }

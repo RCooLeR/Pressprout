@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useState} from "react";
-import {FormTable, FormTableRow, Notice, ScreenHeader} from "@rcooler/react-admin";
+import {FormTable, FormTableRow, NavTabs, Notice, ScreenHeader} from "@rcooler/react-admin";
 import type {Session} from "../../api";
 import {AccountFieldExports} from "../../account-field-exports";
 import {useMessages} from "../../desk-language";
@@ -18,6 +18,7 @@ import {useRoleLabel} from "./use-roles";
 import {usersMessages} from "./users-messages";
 
 type Section = "password" | "authenticator" | "linked" | "sessions" | "recovery" | "notifications";
+type ProfileTab = "account" | "security" | "sessions" | "notifications";
 const sections = ["password", "authenticator", "linked", "sessions", "recovery", "notifications"] as const;
 const noCustomRoles: never[] = [];
 
@@ -34,6 +35,7 @@ export function Profile({session, linkOutcome, onDirty, onBusy, close}: {
   const [dirty, setDirty] = useState<Partial<Record<Section, boolean>>>({});
   const [busy, setBusy] = useState<Partial<Record<Section, boolean>>>({});
   const [notice, setNotice] = useState("");
+  const [tab, setTab] = useState<ProfileTab>(() => linkOutcome ? "security" : "account");
   const anyDirty = Object.values(dirty).some(Boolean);
   const anyBusy = Object.values(busy).some(Boolean);
   useEffect(() => { onDirty(anyDirty); return () => onDirty(false); }, [anyDirty, onDirty]);
@@ -50,32 +52,46 @@ export function Profile({session, linkOutcome, onDirty, onBusy, close}: {
       <p className="ps-users-lead"><bdi>{session.username}</bdi> · {scope}</p>
       {notice && <Notice tone="success" onDismiss={() => setNotice("")} dismissLabel={labels.dismiss}><p>{notice}</p></Notice>}
     </ScreenHeader>
-    <section className="ps-users-section" aria-labelledby="ps-profile-account">
-      <h2 id="ps-profile-account">{t("Account")}</h2>
-      <FormTable>
-        <FormTableRow label={t("Username")} description={t("Usernames cannot be changed.")}>
-          {control => <input {...control} className="form-control ps-users-short" value={session.username} readOnly/>}
-        </FormTableRow>
-        <FormTableRow label={t("Role")} description={t("An administrator changes roles on the Users screen.")}>
-          {() => <span>{scope}</span>}
-        </FormTableRow>
-        <FormTableRow label={t("Your data")}>
-          {() => <div className="ps-users-stack">
-            <div><a className="rc-button" href="/api/v1/session/export" download>{t("Export my account")}</a></div>
-            <AccountFieldExports key={`${session.site_id ?? ""}:${session.user_id ?? session.username}`}/>
-          </div>}
-        </FormTableRow>
-      </FormTable>
-    </section>
-    <ProfilePassword onDirty={dirtyFor.password} onBusy={busyFor.password} close={close}/>
-    <ProfileAuthenticator mayLeave={mayLeave} onDirty={dirtyFor.authenticator} onBusy={busyFor.authenticator} close={close}/>
-    <ProfileSessions onBusy={busyFor.sessions} onNotice={setNotice} close={close}/>
-    {moduleOn(session, "api-keys") && <section className="ps-users-section" aria-labelledby="ps-profile-keys">
-      <h2 id="ps-profile-keys">{keys("Integration keys")}</h2>
-      <p><a className="rc-button" href={deskHref("integration-keys")}>{keys("Integration keys")}</a></p>
-    </section>}
-    {moduleOn(session, "sso") && <ProfileLinkedSignIn outcome={linkOutcome} onDirty={dirtyFor.linked} onBusy={busyFor.linked} close={close}/>}
-    <ProfileRecoveryEmail onDirty={dirtyFor.recovery} onBusy={busyFor.recovery} close={close}/>
-    <ProfileNotifications onDirty={dirtyFor.notifications} onBusy={busyFor.notifications} close={close}/>
+    <NavTabs label={t("Profile sections")} items={[
+      {key: "account", label: t("Account & data"), href: "#profile-account", current: tab === "account", onSelect: () => setTab("account")},
+      {key: "security", label: t("Password & 2FA"), href: "#profile-security", current: tab === "security", onSelect: () => setTab("security")},
+      {key: "sessions", label: t("Sessions & keys"), href: "#profile-sessions", current: tab === "sessions", onSelect: () => setTab("sessions")},
+      {key: "notifications", label: t("Notifications"), href: "#profile-notifications", current: tab === "notifications", onSelect: () => setTab("notifications")},
+    ]}/>
+    <div hidden={tab !== "account"}>
+      <section className="ps-users-section" aria-labelledby="ps-profile-account">
+        <h2 id="ps-profile-account">{t("Account")}</h2>
+        <FormTable>
+          <FormTableRow label={t("Username")} description={t("Usernames cannot be changed.")}>
+            {control => <input {...control} className="form-control ps-users-short" value={session.username} readOnly/>}
+          </FormTableRow>
+          <FormTableRow label={t("Role")} description={t("An administrator changes roles on the Users screen.")}>
+            {() => <span>{scope}</span>}
+          </FormTableRow>
+          <FormTableRow label={t("Your data")}>
+            {() => <div className="ps-users-stack">
+              <div><a className="rc-button" href="/api/v1/session/export" download>{t("Export my account")}</a></div>
+              <AccountFieldExports key={`${session.site_id ?? ""}:${session.user_id ?? session.username}`}/>
+            </div>}
+          </FormTableRow>
+        </FormTable>
+      </section>
+      <ProfileRecoveryEmail onDirty={dirtyFor.recovery} onBusy={busyFor.recovery} close={close}/>
+    </div>
+    <div hidden={tab !== "security"}>
+      <ProfilePassword onDirty={dirtyFor.password} onBusy={busyFor.password} close={close}/>
+      <ProfileAuthenticator mayLeave={mayLeave} onDirty={dirtyFor.authenticator} onBusy={busyFor.authenticator} close={close}/>
+      {moduleOn(session, "sso") && <ProfileLinkedSignIn outcome={linkOutcome} onDirty={dirtyFor.linked} onBusy={busyFor.linked} close={close}/>}
+    </div>
+    <div hidden={tab !== "sessions"}>
+      <ProfileSessions onBusy={busyFor.sessions} onNotice={setNotice} close={close}/>
+      {moduleOn(session, "api-keys") && <section className="ps-users-section" aria-labelledby="ps-profile-keys">
+        <h2 id="ps-profile-keys">{keys("Integration keys")}</h2>
+        <p><a className="rc-button" href={deskHref("integration-keys")}>{keys("Integration keys")}</a></p>
+      </section>}
+    </div>
+    <div hidden={tab !== "notifications"}>
+      <ProfileNotifications onDirty={dirtyFor.notifications} onBusy={busyFor.notifications} close={close}/>
+    </div>
   </main>;
 }

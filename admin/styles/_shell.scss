@@ -332,11 +332,157 @@
     border: 0;
     margin-top: 1rem;
   }
+  // Sidebar visual grouping dividers & submenu icons.
+  .rc-admin-menu-section:has(> .rc-admin-menu-top[href$="/articles"]),
+  .rc-admin-menu-section:has(> .rc-admin-menu-top[href$="/themes"]),
+  .rc-admin-menu-section:has(> .rc-admin-menu-top[href$="/users"]),
+  .rc-admin-menu-section:has(> .rc-admin-menu-top[href$="/seo/dashboard"]),
+  .rc-admin-menu-section:has(> .rc-admin-menu-top[href$="/security"]) {
+    margin-top: .45rem;
+    padding-top: .45rem;
+    border-top: 1px solid rgb(255 255 255 / .12);
+  }
+
+  .ps-submenu-item {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    min-width: 0;
+    .ps-icon-glyph {
+      flex: none;
+      opacity: .72;
+    }
+  }
+
+  // Global Command Palette (Ctrl+K / Cmd+K).
+  .ps-palette-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    height: 1.9rem;
+    padding: 0 .6rem;
+    border: 1px solid rgb(255 255 255 / .22);
+    border-radius: .35rem;
+    background: rgb(255 255 255 / .08);
+    color: var(--ps-bar-ink);
+    font-size: .8125rem;
+    font-weight: 500;
+    cursor: pointer;
+    &:hover { background: rgb(255 255 255 / .15); border-color: rgb(255 255 255 / .35); }
+  }
+  .ps-palette-kbd {
+    padding: .05rem .35rem;
+    border: 1px solid rgb(255 255 255 / .25);
+    border-radius: .25rem;
+    background: rgb(0 0 0 / .2);
+    color: inherit;
+    font-family: inherit;
+    font-size: .7rem;
+    line-height: 1.3;
+  }
+  .ps-palette-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: min(12vh, 6rem) 1rem 1rem;
+    background: rgb(10 16 13 / .55);
+  }
+  .ps-palette-dialog {
+    width: min(38rem, 100%);
+    max-height: min(72vh, 36rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--ps-border);
+    border-radius: .65rem;
+    background: var(--ps-paper);
+    color: var(--ps-ink);
+    box-shadow: 0 20px 50px rgb(0 0 0 / .35);
+  }
+  .ps-palette-search {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .65rem .85rem;
+    border-bottom: 1px solid var(--ps-border);
+    color: var(--ps-muted);
+    input {
+      flex: 1;
+      margin: 0;
+      padding: .25rem 0;
+      border: 0;
+      background: transparent;
+      color: var(--ps-ink);
+      font-size: .95rem;
+      outline: none;
+    }
+  }
+  .ps-palette-close {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ps-muted);
+    &:hover { color: var(--ps-ink); background: var(--ps-soft); }
+  }
+  .ps-palette-results {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: .5rem;
+  }
+  .ps-palette-group + .ps-palette-group {
+    margin-top: .5rem;
+    padding-top: .5rem;
+    border-top: 1px solid var(--ps-border);
+  }
+  .ps-palette-group-label {
+    padding: .2rem .55rem .35rem;
+    color: var(--ps-muted);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .ps-palette-option {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    width: 100%;
+    padding: .5rem .65rem;
+    border: 0;
+    border-radius: .4rem;
+    background: transparent;
+    color: var(--ps-ink);
+    font-size: .875rem;
+    font-weight: 500;
+    text-align: start;
+    &:hover, &.is-active { background: var(--ps-soft); color: var(--ps-green-strong); }
+    .ps-icon-glyph { flex: none; opacity: .78; }
+  }
+  .ps-palette-option-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ps-palette-option-meta { flex: none; color: var(--ps-muted); font-size: .78rem; }
+  .ps-palette-empty { margin: 1.5rem 0; text-align: center; color: var(--ps-muted); font-size: .875rem; }
+  .ps-palette-foot {
+    padding: .45rem .85rem;
+    border-top: 1px solid var(--ps-border);
+    background: var(--ps-rail);
+    color: var(--ps-muted);
+    font-size: .75rem;
+  }
 }
 
 
 @media (max-width: 47.5rem) {
   .ps-admin {
+    .ps-palette-trigger-text, .ps-palette-kbd {
+      display: none;
+    }
     .ps-bar-brand, .rc-admin-layout[data-folded="true"] .ps-bar-brand {
       width: auto;
       padding-inline: .25rem;

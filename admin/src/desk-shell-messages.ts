@@ -18,4 +18,11 @@ export const deskShellMessages = defineMessages("desk-shell-messages", [
   "This screen is not available",
   "The address may be out of date, or your role cannot open it.",
   "Go to Articles",
+  "Quick jump…",
+  "Quick jump",
+  "Search screens, actions, and articles…",
+  "Screens & actions",
+  "Articles",
+  "No matching screens or articles.",
+  "Press ↑↓ to navigate, Enter to open, Esc to close.",
 ]);

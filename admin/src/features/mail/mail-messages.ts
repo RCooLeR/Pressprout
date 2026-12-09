@@ -37,6 +37,7 @@ export const mailMessages = defineMessages("features/mail/mail-messages", [
   "Status",
   "Language",
   "Languages",
+  "All languages",
   "Notification",
   "Notifications",
   "Template",
