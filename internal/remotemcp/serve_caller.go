@@ -72,7 +72,8 @@ func (s *Server) serveCaller(w http.ResponseWriter, r *http.Request, c caller, a
 		}
 		defer release()
 	}
-	s.serveAnalytics(w, r, c, operations, direct, instructions, media, limit)
+	grant := callerGrantFromSession(c, agent, key)
+	s.serveAnalytics(w, r, c, grant, operations, direct, instructions, media, limit)
 }
 
 // serveKey authenticates a personal key for a client without OAuth. Only a

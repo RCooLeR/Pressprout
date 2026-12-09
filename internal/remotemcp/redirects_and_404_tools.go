@@ -1,0 +1,298 @@
+package remotemcp
+
+import (
+	"context"
+	"errors"
+
+	"github.com/google/uuid"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+)
+
+func redirectPathAllowedForLocale(layout storage.LanguageLayout, path, locale string) bool {
+	if locale == "" {
+		return true
+	}
+	_, err := storage.NormalizeWordPressRoute(layout, locale, path)
+	return err == nil
+}
+
+// registerRedirectAnd404Tools exposes the 404 monitor report and full
+// exact-article + wildcard-prefix redirect management.
+func (s *Server) registerRedirectAnd404Tools(server *mcp.Server, c caller, grant callerGrant, modules builtinmodules.Set) {
+	if s.HostID == uuid.Nil {
+		return
+	}
+	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
+	writePublic := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}
+
+	if grant.SiteWide("seo") && modules.On(builtinmodules.Analytics) {
+		server.AddTool(&mcp.Tool{
+			Name:        "list_not_found_report",
+			Description: "Read the site's top 404 Not Found hits along with whether the 404 monitor is enabled. Use this to triage broken links and create redirects.",
+			InputSchema: objectSchema(map[string]any{
+				"limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 200},
+			}),
+			Annotations: readonly,
+		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			in, ok := decodeTool[struct {
+				Limit int `json:"limit"`
+			}](req.Params.Arguments, 512)
+			if !ok {
+				in.Limit = 100
+			}
+			if in.Limit == 0 {
+				in.Limit = 100
+			}
+			if in.Limit < 1 || in.Limit > 200 {
+				return toolFailure("limit must be between 1 and 200."), nil
+			}
+			live, err := s.readCallerGrant(ctx, c)
+			if err != nil || !live.SiteWide("seo") || !s.Store.ModuleOn(ctx, builtinmodules.Analytics) {
+				return toolFailure("The 404 report requires a site-wide SEO grant and the analytics module."), nil
+			}
+			setting, err := s.Store.GetAnalyticsSetting(ctx, s.Site)
+			if err != nil {
+				return toolFailure("Could not load analytics settings."), nil
+			}
+			items, err := s.Store.NotFoundReport(ctx, s.Site, s.HostID, in.Limit)
+			if err != nil {
+				return toolFailure("Could not load 404 report."), nil
+			}
+			if items == nil {
+				items = []storage.NotFoundHit{}
+			}
+			return jsonResult(map[string]any{"enabled": setting.NotFoundMonitor, "items": items})
+		})
+	}
+
+	if grant.Has("seo") {
+		server.AddTool(&mcp.Tool{
+			Name:        "list_article_redirects",
+			Description: "List exact redirect paths pointing to a specific article, along with its version for optimistic updates.",
+			InputSchema: objectSchema(map[string]any{
+				"content_id": map[string]any{"type": "string", "format": "uuid"},
+				"after":      map[string]any{"type": "string"},
+				"limit":      map[string]any{"type": "integer", "minimum": 1, "maximum": 100},
+			}, "content_id"),
+			Annotations: readonly,
+		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			in, ok := decodeTool[struct {
+				ContentID uuid.UUID `json:"content_id"`
+				After     string    `json:"after"`
+				Limit     int       `json:"limit"`
+			}](req.Params.Arguments, 2048)
+			if !ok || in.ContentID == uuid.Nil {
+				return toolFailure("Provide content_id."), nil
+			}
+			live, err := s.readCallerGrant(ctx, c)
+			if err != nil || !live.Has("seo") {
+				return toolFailure("Listing article redirects requires the SEO capability."), nil
+			}
+			status, err := s.Store.ContentStatus(ctx, s.Site, in.ContentID)
+			if err != nil || !live.AllowsLocale("seo", status.Locale) {
+				return toolFailure("Article not found or unavailable."), nil
+			}
+			limit := in.Limit
+			if limit == 0 {
+				limit = 50
+			}
+			if limit < 1 || limit > 100 {
+				return toolFailure("limit must be between 1 and 100."), nil
+			}
+			locale := ""
+			if !live.SiteWide("seo") {
+				locale = status.Locale
+			}
+			after := ""
+			if in.After != "" {
+				after, err = storage.NormalizeArticleRedirectPath(in.After)
+				if err != nil {
+					return toolFailure("Invalid redirect cursor."), nil
+				}
+				if locale != "" {
+					layout, err := s.Store.LanguageLayout(ctx, s.Site, s.HostID)
+					if err != nil || !redirectPathAllowedForLocale(layout, after, locale) {
+						return toolFailure("This connection can manage redirects in the article's locale only."), nil
+					}
+				}
+			}
+			page, err := s.Store.ArticleRedirects(ctx, s.Site, s.HostID, status.ContentID, locale, after, limit)
+			if err != nil {
+				return toolFailure("Could not load article redirects."), nil
+			}
+			return jsonResult(map[string]any{"page": page, "etag": strongDraftTag(page.Version)})
+		})
+
+		if grant.CanMutatePublic() {
+			server.AddTool(&mcp.Tool{
+				Name:        "set_article_redirect",
+				Description: "Create or update an exact HTTP redirect (301, 302, 307, or 308) from a local path to a published article. Requires SEO OAuth grant and the article's current expected_version.",
+				InputSchema: objectSchema(map[string]any{
+					"content_id":       map[string]any{"type": "string", "format": "uuid"},
+					"path":             map[string]any{"type": "string", "description": "Local source path starting with /."},
+					"status":           map[string]any{"type": "integer", "enum": []int{301, 302, 307, 308}},
+					"expected_version": map[string]any{"type": "integer", "minimum": 1},
+				}, "content_id", "path", "status", "expected_version"),
+				Annotations: writePublic,
+			}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+				in, ok := decodeTool[struct {
+					ContentID       uuid.UUID `json:"content_id"`
+					Path            string    `json:"path"`
+					Status          int       `json:"status"`
+					ExpectedVersion int64     `json:"expected_version"`
+				}](req.Params.Arguments, 2048)
+				if !ok || in.ContentID == uuid.Nil || in.ExpectedVersion < 1 {
+					return toolFailure("Provide content_id, path, status (301/302/307/308), and expected_version >= 1."), nil
+				}
+				if !storage.ValidArticleRedirectStatus(in.Status) {
+					return toolFailure("Choose status 301, 302, 307, or 308."), nil
+				}
+				normPath, err := storage.NormalizeArticleRedirectPath(in.Path)
+				if err != nil {
+					return toolFailure("Enter a usable local route path."), nil
+				}
+				live, err := s.readCallerGrant(ctx, c)
+				if err != nil || !live.Has("seo") || !live.CanMutatePublic() {
+					return toolFailure("Managing redirects requires an SEO OAuth grant."), nil
+				}
+				status, err := s.Store.ContentStatus(ctx, s.Site, in.ContentID)
+				if err != nil || !live.AllowsLocale("seo", status.Locale) {
+					return toolFailure("Article not found or unavailable."), nil
+				}
+				if !live.SiteWide("seo") {
+					layout, err := s.Store.LanguageLayout(ctx, s.Site, s.HostID)
+					if err != nil || !redirectPathAllowedForLocale(layout, normPath, status.Locale) {
+						return toolFailure("This connection can manage redirect paths in the article's locale only."), nil
+					}
+				}
+				version, err := s.Store.SetArticleRedirect(ctx, storage.PublicationChange{
+					SiteID: s.Site, ContentID: status.ContentID, ActorID: live.ActorID, ExpectedVersion: in.ExpectedVersion,
+				}, s.HostID, normPath, in.Status)
+				switch {
+				case errors.Is(err, storage.ErrConflict):
+					return toolFailure("The article version or redirect conflicted. Reload list_article_redirects before retrying."), nil
+				case err != nil:
+					return toolFailure("Could not save redirect (the article must be published and the path must not conflict)."), nil
+				}
+				return jsonResult(map[string]any{"content_id": status.ContentID, "path": normPath, "status": in.Status, "version": version, "etag": strongDraftTag(version)})
+			})
+
+			server.AddTool(&mcp.Tool{
+				Name:        "delete_article_redirect",
+				Description: "Delete an exact redirect path from an article. Requires SEO OAuth grant and the article's current expected_version.",
+				InputSchema: objectSchema(map[string]any{
+					"content_id":       map[string]any{"type": "string", "format": "uuid"},
+					"path":             map[string]any{"type": "string"},
+					"expected_version": map[string]any{"type": "integer", "minimum": 1},
+				}, "content_id", "path", "expected_version"),
+				Annotations: writePublic,
+			}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+				in, ok := decodeTool[struct {
+					ContentID       uuid.UUID `json:"content_id"`
+					Path            string    `json:"path"`
+					ExpectedVersion int64     `json:"expected_version"`
+				}](req.Params.Arguments, 2048)
+				if !ok || in.ContentID == uuid.Nil || in.ExpectedVersion < 1 {
+					return toolFailure("Provide content_id, path, and expected_version >= 1."), nil
+				}
+				normPath, err := storage.NormalizeArticleRedirectPath(in.Path)
+				if err != nil {
+					return toolFailure("Enter a usable local route path."), nil
+				}
+				live, err := s.readCallerGrant(ctx, c)
+				if err != nil || !live.Has("seo") || !live.CanMutatePublic() {
+					return toolFailure("Managing redirects requires an SEO OAuth grant."), nil
+				}
+				status, err := s.Store.ContentStatus(ctx, s.Site, in.ContentID)
+				if err != nil || !live.AllowsLocale("seo", status.Locale) {
+					return toolFailure("Article not found or unavailable."), nil
+				}
+				if !live.SiteWide("seo") {
+					layout, err := s.Store.LanguageLayout(ctx, s.Site, s.HostID)
+					if err != nil || !redirectPathAllowedForLocale(layout, normPath, status.Locale) {
+						return toolFailure("This connection can manage redirect paths in the article's locale only."), nil
+					}
+				}
+				version, err := s.Store.SetArticleRedirect(ctx, storage.PublicationChange{
+					SiteID: s.Site, ContentID: status.ContentID, ActorID: live.ActorID, ExpectedVersion: in.ExpectedVersion,
+				}, s.HostID, normPath, 0)
+				if err != nil {
+					return toolFailure("Could not delete redirect (reload list_article_redirects if its version changed)."), nil
+				}
+				return jsonResult(map[string]any{"content_id": status.ContentID, "deleted_path": normPath, "version": version, "etag": strongDraftTag(version)})
+			})
+		}
+	}
+
+	if grant.SiteWide("seo") && grant.CanMutatePublic() {
+		server.AddTool(&mcp.Tool{
+			Name:        "set_prefix_redirect",
+			Description: "Create (expected_version=0) or update a wildcard prefix redirect rule (e.g. /en/old/* -> /en/new/*) on this host. Requires a site-wide SEO OAuth grant.",
+			InputSchema: objectSchema(map[string]any{
+				"source":           map[string]any{"type": "string", "description": "Source prefix ending in /*."},
+				"target":           map[string]any{"type": "string", "description": "Target prefix ending in /* in the same locale."},
+				"status":           map[string]any{"type": "integer", "enum": []int{301, 302, 307, 308}},
+				"expected_version": map[string]any{"type": "integer", "minimum": 0, "description": "0 for a new rule, or the rule's current version."},
+			}, "source", "target", "status", "expected_version"),
+			Annotations: writePublic,
+		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			in, ok := decodeTool[struct {
+				Source          string `json:"source"`
+				Target          string `json:"target"`
+				Status          int    `json:"status"`
+				ExpectedVersion int64  `json:"expected_version"`
+			}](req.Params.Arguments, 2048)
+			if !ok || in.ExpectedVersion < 0 {
+				return toolFailure("Provide source, target, status, and nonnegative expected_version."), nil
+			}
+			if !storage.ValidArticleRedirectStatus(in.Status) {
+				return toolFailure("Choose status 301, 302, 307, or 308."), nil
+			}
+			live, err := s.readCallerGrant(ctx, c)
+			if err != nil || !live.SiteWide("seo") || !live.CanMutatePublic() {
+				return toolFailure("Prefix redirects require a site-wide SEO OAuth grant."), nil
+			}
+			rule, err := s.Store.SetPatternRedirect(ctx, s.Site, s.HostID, in.ExpectedVersion, storage.PatternRedirect{
+				Source: in.Source, Target: in.Target, Status: in.Status,
+			})
+			switch {
+			case errors.Is(err, storage.ErrConflict):
+				return toolFailure("This prefix redirect changed or already exists. Reload list_prefix_redirects first."), nil
+			case errors.Is(err, storage.ErrInvalid):
+				return toolFailure("Use two different prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*."), nil
+			case err != nil:
+				return toolFailure("Could not save prefix redirect."), nil
+			}
+			return jsonResult(rule)
+		})
+
+		server.AddTool(&mcp.Tool{
+			Name:        "remove_prefix_redirect",
+			Description: "Delete a wildcard prefix redirect rule by source prefix and current expected_version. Requires a site-wide SEO OAuth grant.",
+			InputSchema: objectSchema(map[string]any{
+				"source":           map[string]any{"type": "string"},
+				"expected_version": map[string]any{"type": "integer", "minimum": 1},
+			}, "source", "expected_version"),
+			Annotations: writePublic,
+		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			in, ok := decodeTool[struct {
+				Source          string `json:"source"`
+				ExpectedVersion int64  `json:"expected_version"`
+			}](req.Params.Arguments, 1024)
+			if !ok || in.Source == "" || in.ExpectedVersion < 1 {
+				return toolFailure("Provide source and expected_version >= 1."), nil
+			}
+			live, err := s.readCallerGrant(ctx, c)
+			if err != nil || !live.SiteWide("seo") || !live.CanMutatePublic() {
+				return toolFailure("Prefix redirects require a site-wide SEO OAuth grant."), nil
+			}
+			if err := s.Store.RemovePatternRedirect(ctx, s.Site, s.HostID, in.Source, in.ExpectedVersion); err != nil {
+				return toolFailure("Could not remove prefix redirect (verify source and expected_version)."), nil
+			}
+			return jsonResult(map[string]any{"deleted": true, "source": in.Source})
+		})
+	}
+}
