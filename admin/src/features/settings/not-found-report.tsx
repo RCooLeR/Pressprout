@@ -5,6 +5,7 @@ import type {NotFoundReport as Report} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
+import {isBotProbePath} from "./bot-probes";
 import {DestinationSearch} from "./destination-search";
 import {toolsMessages} from "./tools-messages";
 
@@ -19,8 +20,11 @@ export function NotFoundReport({canRedirect, onChoose}: {canRedirect: boolean; o
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{attempt: number; report?: Report; error?: string}>();
   const [source, setSource] = useState("");
+  const [hideBots, setHideBots] = useState(false);
   const current = result?.attempt === attempt ? result : undefined;
   const report = current?.report;
+  const visibleItems = report ? (hideBots ? report.items.filter(item => !isBotProbePath(item.path)) : report.items) : [];
+  const hiddenBotCount = report ? report.items.filter(item => isBotProbePath(item.path)).length : 0;
   const number = new Intl.NumberFormat(locale);
   const date = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"});
 
@@ -53,7 +57,11 @@ export function NotFoundReport({canRedirect, onChoose}: {canRedirect: boolean; o
       </div>
     </section>}
     {!current && <p role="status">{t("Loading missing paths…")}</p>}
-    {report && <ListTable<Miss> label={t("Missing paths")} rows={report.items} rowKey={item => item.path} labels={labels.listTable}
+    {report && <ListTable<Miss> label={t("Missing paths")} rows={visibleItems} rowKey={item => item.path} labels={labels.listTable}
+      filters={hiddenBotCount > 0 ? <label style={{display: "inline-flex", alignItems: "center", gap: "0.45rem", fontWeight: 500}}>
+        <input type="checkbox" className="form-check-input" checked={hideBots} onChange={event => setHideBots(event.target.checked)}/>
+        <span>{hideBots ? t("Hide common bot probes ({count} hidden)", {count: hiddenBotCount}) : t("Hide common bot probes")}</span>
+      </label> : undefined}
       empty={<span role="status">{t("No missing paths recorded in this period.")}</span>}
       rowActions={item => canRedirect ? [{key: "redirect", label: t("Create redirect"), ariaLabel: t("Create redirect for {path}", {path: item.path}),
         onSelect: () => setSource(source === item.path ? "" : item.path)}] : []}

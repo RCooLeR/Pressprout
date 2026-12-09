@@ -2,6 +2,7 @@ import {useEffect, useState} from "react";
 import {FormActions, FormTable, FormTableRow, Notice, ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {deskHref} from "../../desk/router";
 import {analyticsMessages} from "./analytics-messages";
 import {seoMessages} from "../seo/seo-messages";
 import {typesMessages} from "../types/types-messages";
@@ -66,6 +67,10 @@ export function MeasurementSettings({onDirty, onBusy}: {onDirty: (dirty: boolean
       <p>{t("Visitors choose whether to allow analytics. Advertising remains denied.")}</p>
       <p>{t("Only published articles without a query or fragment are eligible.")}</p>
       <Notice tone={saved.default_article_slot === "present" ? "info" : "warning"}>{slot}</Notice>
+      <Notice tone="info">
+        {t("Google Analytics works with the Consent banner when the Consent module is enabled.")}{" "}
+        <a href={deskHref("analytics/consent")}>{t("Open Consent & services")}</a>
+      </Notice>
       <FormTable>
         <FormTableRow label={t("Enable Google Analytics")}>
           {control => <input {...control} type="checkbox" checked={enabled} disabled={pending} onChange={event => setEnabled(event.target.checked)}/>}

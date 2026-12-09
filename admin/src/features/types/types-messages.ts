@@ -427,6 +427,23 @@ export const typesMessages = defineMessages("features/types/types-messages", [
   "Remove tab",
   "Start a tab here",
   "Add tab",
+  // Type creation wizard
+  "Identity & URLs",
+  "Icon & editor boxes",
+  "Review & create",
+  "Type label",
+  "Namespace",
+  "Type key",
+  "Clean archive URL",
+  "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.",
+  "Menu icon",
+  "Choose which editor boxes appear when writing articles of this type.",
+  "Next step",
+  "Back",
+  "Create type",
+  "Creating type…",
+  "Archive URL",
+  "Content type created.",
 ]);
 
 export type TypesMessage = keyof typeof typesMessages;

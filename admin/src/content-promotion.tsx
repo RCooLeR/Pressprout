@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import {api, APIError, errorText, parseJSON, writeJSON} from "./api";
 import type {Article, ContentType} from "./api";
 import {TransferMappingFields} from "./transfer-mappings";
@@ -55,6 +55,8 @@ const screenMessages = defineMessages("content-promotion#screen", [
   "· Accepted source revision {source_revision}",
   "Kept local · {path}",
   "Detach edition",
+  "Find an article by title…",
+  "Pick an article to fill its ID and revision",
 ]);
 
 interface Selection {content_id: string; revision: string; base_revision: string;}
@@ -95,6 +97,56 @@ function downloadPackage(artifact: Artifact) {
   link.click();
   const url = link.href;
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+interface PackageArticleHit {
+  content_id: string;
+  title: string;
+  locale: string;
+  type_key?: string;
+  draft_revision?: number;
+  published_revision?: number;
+}
+
+function ArticleSelectionPicker({disabled, onPick}: {disabled: boolean; onPick: (id: string, revision: string) => void}) {
+  const t = useMessages(screenMessages);
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<PackageArticleHit[]>([]);
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) { setHits([]); return; }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      api<{items?: PackageArticleHit[]}>(`/content?q=${encodeURIComponent(trimmed)}&limit=6`, "GET", undefined, undefined, controller.signal).then(res => {
+        if (!controller.signal.aborted) setHits(Array.isArray(res?.items) ? res.items : []);
+      }, () => {
+        if (!controller.signal.aborted) setHits([]);
+      });
+    }, 200);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [query]);
+
+  return <div className="ps-package-picker">
+    <input type="search" className="form-control" value={query} disabled={disabled}
+      placeholder={t("Find an article by title…")} aria-label={t("Pick an article to fill its ID and revision")}
+      onChange={event => setQuery(event.target.value)}/>
+    {hits.length > 0 && <ul className="ps-package-picker-hits">
+      {hits.map(hit => {
+        const rev = hit.published_revision || hit.draft_revision || 1;
+        return <li key={hit.content_id}>
+          <button type="button" className="rc-button" disabled={disabled} onClick={() => {
+            onPick(hit.content_id, String(rev));
+            setQuery("");
+            setHits([]);
+          }}>
+            <span><strong>{hit.title || hit.content_id}</strong></span>
+            <span className="ps-muted">{[hit.type_key, hit.locale, `rev ${rev}`].filter(Boolean).join(" · ")}</span>
+          </button>
+        </li>;
+      })}
+    </ul>}
+  </div>;
 }
 
 export function ContentPromotionDesk({types, onOpen}: {types: ContentType[]; onOpen: (id: string) => void;}) {
@@ -167,6 +219,7 @@ export function ContentPromotionDesk({types, onOpen}: {types: ContentType[]; onO
       <p className="ps-muted">{t("Choose up to 32 saved revisions. Include a base revision when the destination should compare later source changes.")}</p>
       {selections.map((row, index) => <fieldset className="ps-package-selection" key={index} disabled={busy}>
         <legend>{t("Revision selection {number}", {number: index + 1})}</legend>
+        <ArticleSelectionPicker disabled={busy} onPick={(id, rev) => updateSelection(index, {content_id: id, revision: rev})}/>
         <div className="ps-package-fields">
         <label className="ps-package-id">{t("Source article ID")}<input required value={row.content_id} onChange={event => updateSelection(index, {content_id: event.target.value})}/></label>
         <label className="ps-package-revision">{t("Source revision")}<input required type="number" min={1} value={row.revision} onChange={event => updateSelection(index, {revision: event.target.value})}/></label>

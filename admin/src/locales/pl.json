@@ -918,7 +918,9 @@
     "Only published articles without a query or fragment are eligible.": "Uwzględniane są tylko opublikowane artykuły bez zapytania ani fragmentu w adresie.",
     "The sample default article includes the measurement slot. Other templates may differ.": "Przykładowy artykuł domyślny zawiera miejsce pomiaru. Inne szablony mogą się różnić.",
     "The sample default article has no measurement slot. Add .Measurement to your theme.": "W przykładowym artykule brakuje miejsca pomiaru. Dodaj .Measurement do motywu.",
-    "Could not check the default article template.": "Nie udało się sprawdzić domyślnego szablonu artykułu."
+    "Could not check the default article template.": "Nie udało się sprawdzić domyślnego szablonu artykułu.",
+    "Google Analytics works with the Consent banner when the Consent module is enabled.": "Google Analytics współpracuje z banerem zgód, gdy moduł Zgoda jest włączony.",
+    "Open Consent & services": "Otwórz Zgody i usługi"
   },
   "features/analytics/analytics-messages": {
     "Analytics": "Analityka",
@@ -1057,7 +1059,9 @@
     "Count missing pages for the 404 report": "Liczba brakujących stron dla raportu 404",
     "Missing public pages are counted per path for 30 days. Changes reach every server within 15 seconds.": "Brakujące strony publiczne są liczone na trasie przez 30 dni. Zmiany docierają do każdego serwera w ciągu 15 sekund.",
     "Views of published articles and listing pages per day and language, including pages served from the cache. Days follow the site time zone.": "Wyświetlanie opublikowanych artykułów i stron listowania według dnia i języka, w tym stron obsługiwanych z pamięci podręcznej. Dni następują w strefie czasowej witryny.",
-    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Wyświetlenia artykułów i wyszukiwania w witrynie są liczone, gdy moduł Analityka jest włączony. Wyłączenie go w Ustawienia › Moduły zachowuje już zliczone statystyki."
+    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Wyświetlenia artykułów i wyszukiwania w witrynie są liczone, gdy moduł Analityka jest włączony. Wyłączenie go w Ustawienia › Moduły zachowuje już zliczone statystyki.",
+    "Hide common bot probes": "Ukryj typowe skany botów",
+    "Hide common bot probes ({count} hidden)": "Ukryj typowe skany botów (ukryto: {count})"
   },
   "features/content/library/library-messages": {
     "All": "Wszystkie",
@@ -3366,7 +3370,19 @@
     "Fix the marked fields on: {tabs}": "Napraw oznaczone pola na: {tabs}",
     "Saves every tab of the SEO settings together.": "Zapisuje wszystkie karty ustawień SEO razem.",
     "Latest saved settings": "Ostatnio zapisane ustawienia",
-    "Saved version {version}. Keep your edits on top of it, or use the saved settings.": "Wersja uratowana {version}. Zachowaj edycje na górze lub użyj zapisanych ustawień."
+    "Saved version {version}. Keep your edits on top of it, or use the saved settings.": "Wersja uratowana {version}. Zachowaj edycje na górze lub użyj zapisanych ustawień.",
+    "Quick setup wizard": "Kreator szybkiej konfiguracji",
+    "Close wizard": "Zamknij kreator",
+    "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.": "Ustaw wzorzec tytułów, domyślny opis wyszukiwania i dane wydawcy w trzech szybkich krokach.",
+    "1. Titles": "1. Tytuły",
+    "2. Description": "2. Opis",
+    "3. Organization": "3. Organizacja",
+    "Search result preview": "Podgląd wyniku wyszukiwania",
+    "Next step": "Dalej",
+    "Back": "Wstecz",
+    "Save SEO defaults": "Zapisz domyślne SEO",
+    "SEO defaults saved.": "Zapisano domyślne ustawienia SEO.",
+    "No default search description yet.": "Brak jeszcze domyślnego opisu wyszukiwania."
   },
   "features/settings/network": {
     "Retry": "Spróbuj ponownie",
@@ -3932,7 +3948,9 @@
     "Optional label (letters, digits, hyphens)": "Opcjonalna etykieta (litery, cyfry, myślniki)",
     "Create backup": "Utwórz kopię",
     "Archive downloads (.tar.gz) are enabled.": "Pobieranie archiwów (.tar.gz) jest włączone.",
-    "Archive downloads are disabled. Enable them in Settings › Operations.": "Pobieranie archiwów jest wyłączone. Włącz je w Ustawienia › Operacje."
+    "Archive downloads are disabled. Enable them in Settings › Operations.": "Pobieranie archiwów jest wyłączone. Włącz je w Ustawienia › Operacje.",
+    "Hide common bot probes": "Ukryj typowe skany botów",
+    "Hide common bot probes ({count} hidden)": "Ukryj typowe skany botów (ukryto: {count})"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taksonomie",
@@ -4333,7 +4351,7 @@
     "Its articles stay in All articles either way.": "Jego artykuły i tak pozostają we „Wszystkich artykułach”.",
     "Menu position": "Pozycja w menu",
     "From 1 to 99. Leave empty to place the type after Media.": "Od 1 do 99. Zostaw puste, aby umieścić typ po „Multimediach”.",
-    "Menu icon": "Ikona menu",
+    "Menu icon": "Ikona w menu",
     "Supports": "Obsługuje",
     "Body editor": "Edytor treści",
     "Featured image": "Obrazek wyróżniający",
@@ -4694,7 +4712,20 @@
     "Tabs on the left": "Karty po lewej",
     "Remove tab": "Usuń kartę",
     "Start a tab here": "Zacznij tutaj kartę",
-    "Add tab": "Dodaj kartę"
+    "Add tab": "Dodaj kartę",
+    "Identity & URLs": "Nazwa i adresy",
+    "Icon & editor boxes": "Ikona i pola edytora",
+    "Review & create": "Przegląd i utworzenie",
+    "Type label": "Nazwa typu",
+    "Type key": "Klucz typu",
+    "Clean archive URL": "Czysty URL archiwum",
+    "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.": "Użyj czystej ścieżki archiwum, np. /{slug}, zamiast starszego adresu /_pressprout/.",
+    "Choose which editor boxes appear when writing articles of this type.": "Wybierz, które boksy edytora są widoczne podczas pisania artykułów tego typu.",
+    "Next step": "Dalej",
+    "Back": "Wstecz",
+    "Create type": "Utwórz typ",
+    "Creating type…": "Tworzenie typu…",
+    "Archive URL": "Adres archiwum"
   },
   "features/users/identity-messages": {
     "Add role": "Dodaj rolę",
@@ -5830,7 +5861,9 @@
     "Linked": "Połączone",
     "· Accepted source revision {source_revision}": "· Akceptowana wersja źródłowa {source_revision}",
     "Kept local · {path}": "Miejsca na pobyt w pobliżu {path}",
-    "Detach edition": "Wydawnictwo Detach"
+    "Detach edition": "Wydawnictwo Detach",
+    "Find an article by title…": "Znajdź artykuł po tytule…",
+    "Pick an article to fill its ID and revision": "Wybierz artykuł, aby wypełnić jego ID i rewizję"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Zestaw do automatycznej kontroli",

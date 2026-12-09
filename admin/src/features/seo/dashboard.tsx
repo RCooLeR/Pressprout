@@ -2,17 +2,19 @@ import {crawlerReadinessMessages} from "./crawler-readiness-messages";
 import {useEffect, useState} from "react";
 import {Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {errorText, can} from "../../api";
-import type {MediaVersion, Session} from "../../api";
+import type {JSONInteger, MediaVersion, Session} from "../../api";
+import {DeskIcon} from "../../desk-icons";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {deskHref} from "../../desk/router";
 import {loadImageSummaries, loadOverview, siteSEORequest} from "./seo-api";
 import type {SEOOverview, SiteSEO} from "./seo-api";
 import {seoMessages} from "./seo-messages";
+import {SEOQuickStartWizard} from "./seo-wizard";
 import {StatTiles} from "./ui/stat-tiles";
 import {StatusList} from "./ui/status-list";
 import type {StatusItem} from "./ui/status-list";
 
-interface DashboardData {overview: SEOOverview; settings?: SiteSEO; images: Map<string, MediaVersion>}
+interface DashboardData {overview: SEOOverview; settings?: SiteSEO; version?: JSONInteger; images: Map<string, MediaVersion>}
 
 const settingsHref = (tab?: string) => deskHref("seo/settings", tab ? {tab} : undefined);
 
@@ -26,6 +28,8 @@ export function SEODashboard({session}: {session: Session}) {
   const [data, setData] = useState<DashboardData>();
   const [problem, setProblem] = useState<unknown>();
   const [attempt, setAttempt] = useState(0);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardNotice, setWizardNotice] = useState(false);
   const siteSEO = can(session, "seo");
 
   useEffect(() => {
@@ -36,7 +40,7 @@ export function SEODashboard({session}: {session: Session}) {
       const [overview, saved] = await Promise.all([loadOverview(signal), siteSEO ? siteSEORequest("GET", undefined, undefined, signal) : undefined]);
       const ids = saved ? [saved.settings.social_image, saved.settings.organization_logo].filter((id): id is string => Boolean(id)) : [];
       const images = await loadImageSummaries([...new Set(ids)], signal).catch(() => new Map<string, MediaVersion>());
-      if (!signal.aborted) setData({overview, settings: saved?.settings, images});
+      if (!signal.aborted) setData({overview, settings: saved?.settings, version: saved?.version, images});
     })().catch(error => { if (!signal.aborted) setProblem(error); });
     return () => controller.abort();
   }, [attempt, siteSEO]);
@@ -47,7 +51,12 @@ export function SEODashboard({session}: {session: Session}) {
   const stateLabels = {done: t("Set"), attention: t("Needs attention")};
 
   return <main id="main" className="ps-main ps-seo-screen" lang={locale}>
-    <ScreenHeader title={t("SEO dashboard")}>
+    <ScreenHeader title={t("SEO dashboard")} actions={siteSEO && data?.settings && data.version !== undefined ? (
+      <button type="button" className="ps-primary btn btn-primary ps-inline-icon-heading" onClick={() => { setWizardNotice(false); setWizardOpen(v => !v); }}>
+        <DeskIcon name="wand" size={15}/><span>{wizardOpen ? t("Close wizard") : t("Quick setup wizard")}</span>
+      </button>
+    ) : undefined}>
+      {wizardNotice && <Notice tone="success">{t("SEO defaults saved.")}</Notice>}
       {problem !== undefined && <Notice tone="error">
         <p>{t("Could not load the SEO overview.")} <span lang="en">{errorText(problem)}</span></p>
         <button type="button" className="rc-button" onClick={() => setAttempt(value => value + 1)}>{t("Retry")}</button>
@@ -56,6 +65,12 @@ export function SEODashboard({session}: {session: Session}) {
     </ScreenHeader>
     {can(session, "settings") && <p><a href={deskHref("seo/crawler-readiness")}>{readinessText("Crawler readiness")}</a></p>}
     <p className="ps-screen-lead">{t("Counts over the current drafts you can edit, their quality findings and the site's SEO defaults.")}</p>
+    {wizardOpen && data?.settings && data.version !== undefined && <SEOQuickStartWizard
+      settings={data.settings}
+      version={data.version}
+      origin={session.public_origin}
+      onClose={() => setWizardOpen(false)}
+      onSaved={() => { setWizardOpen(false); setWizardNotice(true); setAttempt(v => v + 1); }}/>}
     {!data && problem === undefined && <p role="status">{t("Loading the SEO overview…")}</p>}
     {overview && <>
       <StatTiles label={t("Drafts at a glance")} items={[
