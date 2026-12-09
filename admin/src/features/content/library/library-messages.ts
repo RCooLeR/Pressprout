@@ -17,6 +17,7 @@ export const libraryMessages = defineMessages("features/content/library/library-
   "Articles",
   "Trash",
   "New article",
+  "New {type}",
   "Return to editor",
   "Search articles",
   "Search",

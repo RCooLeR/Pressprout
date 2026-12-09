@@ -46,7 +46,7 @@ export interface ContentListProps {
   currentID?: string;
   /** Called on returning to the list: true keeps the list as it was if nothing changed. */
   quietReturn?: () => boolean;
-  onNew?: () => void;
+  onNew?: (typeKey?: string) => void;
   onReturn?: () => void;
   /** Articles moved to or from Trash. */
   onChanged: () => void;
@@ -291,10 +291,12 @@ export function ContentList(props: ContentListProps) {
     }
   };
   const editingItem = editing ? items.find(item => item.content_id === editing) : undefined;
+  const activeType = !trash && query.type ? types.find(type => type.key === query.type) : undefined;
+  const screenTitle = trash ? t("Trash") : activeType ? (activeType.settings?.plural_label || activeType.label) : t("Articles");
 
-  return <section className={trash ? "ps-content-list ps-trash-list" : "ps-content-list ps-article-library"} aria-label={trash ? t("Trash") : t("Articles")}>
-    <ScreenHeader title={trash ? t("Trash") : t("Articles")}
-      action={!trash && props.onNew ? {label: t("New article"), onSelect: props.onNew} : undefined}
+  return <section className={trash ? "ps-content-list ps-trash-list" : "ps-content-list ps-article-library"} aria-label={screenTitle}>
+    <ScreenHeader title={screenTitle}
+      action={!trash && props.onNew ? {label: activeType ? t("New {type}", {type: activeType.label}) : t("New article"), onSelect: () => props.onNew?.(activeType?.key)} : undefined}
       actions={<>
         {props.onReturn && <button type="button" className="rc-button" onClick={props.onReturn}>{t("Return to editor")}</button>}
         {query.s && <span className="ps-list-subtitle">{t("Search results for “{query}”", {query: query.s})}{" "}
