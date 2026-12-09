@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 349
+const coreSchemaVersion = 355
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -243,7 +243,6 @@ func migrateMySQLFamily(ctx context.Context, db *sql.DB, engine Engine, statemen
 	if err != nil {
 		return errors.New("initialize migration lock and journal failed")
 	}
-	defer driver.Close()
 	if err := driver.Lock(); err != nil {
 		return fmt.Errorf("acquire migration lock failed: %s", sanitizeMigrationError(err))
 	}
