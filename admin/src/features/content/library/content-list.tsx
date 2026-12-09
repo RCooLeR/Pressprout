@@ -5,6 +5,7 @@ import type {ListView} from "@rcooler/react-admin";
 import {errorText, can} from "../../../api";
 import type {ContentType, Session} from "../../../api";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
+import {DeskIcon} from "../../../desk-icons";
 import {useAdminPatternLabels} from "../../../desk/admin-pattern-labels";
 import {deskHref, navigate} from "../../../desk/router";
 import type {DeskLocation} from "../../../desk/router";
@@ -273,10 +274,17 @@ export function ContentList(props: ContentListProps) {
       ...(can(session, "settings") ? [{value: "purge", label: tt("Delete permanently")}] : [])] :
     can(session, "publish") ? [{value: "edit", label: t("Edit status")}, {value: "trash", label: t("Move to Trash")}] : [];
   const filtered = libraryFiltered(query) || (!trash && query.status !== "");
+  const activeType = !trash && query.type ? types.find(type => type.key === query.type) : undefined;
   const empty = <div className="ps-list-empty">
+    <DeskIcon name={trash ? "trash" : "articles"} size={28}/>
     <p>{trash ? t("Trash is empty.") : filtered ? t("No articles found.") : t("No articles yet.")}</p>
     {!trash && !filtered && <p className="ps-muted">{t(props.onNew ? "Use New article to write your first draft." : "No articles are available with your access.")}</p>}
-    {filtered && libraryFiltered(query) && <a className="rc-button" href={libraryHref({...emptyLibraryQuery, status: query.status}, deskHref)}>{t("Clear filters")}</a>}
+    <div className="ps-actions">
+      {!trash && props.onNew && (!filtered || Boolean(activeType)) && <button type="button" className="ps-primary btn btn-primary" onClick={() => props.onNew?.(activeType?.key)}>
+        {activeType ? t("New {type}", {type: activeType.label}) : t("New article")}
+      </button>}
+      {filtered && libraryFiltered(query) && <a className="rc-button" href={libraryHref({...emptyLibraryQuery, status: query.status}, deskHref)}>{t("Clear filters")}</a>}
+    </div>
   </div>;
   const failureText = (reason: string) => reason === conflictMessage ? t(reason as LibraryMessage) : <span lang="en">{reason}</span>;
   const successText = (current: Outcome) => {
@@ -291,7 +299,6 @@ export function ContentList(props: ContentListProps) {
     }
   };
   const editingItem = editing ? items.find(item => item.content_id === editing) : undefined;
-  const activeType = !trash && query.type ? types.find(type => type.key === query.type) : undefined;
   const screenTitle = trash ? t("Trash") : activeType ? (activeType.settings?.plural_label || activeType.label) : t("Articles");
 
   return <section className={trash ? "ps-content-list ps-trash-list" : "ps-content-list ps-article-library"} aria-label={screenTitle}>
