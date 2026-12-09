@@ -1,0 +1,109 @@
+# API & Remote MCP Reference
+
+Pressprout exposes **three clean machine surfaces** backed by the exact same services and authorization rules as the Desk:
+
+1. **Public Content API (`/_pressprout/api/v1/*`)** — Anonymous, cacheable read-only JSON for headless frontends and static builders (`headless-api` module).
+2. **Admin REST API (`/api/v1/*`)** — Full versioned editorial & operational REST API (OpenAPI + RFC 9457 Problem Details) authenticated via Desk sessions or Personal Integration Keys (`api-keys` module).
+3. **Remote MCP (`/mcp`)** — Streamable HTTP Model Context Protocol server with OAuth 2.1 + PKCE, 180+ tools, 8 Resources, 5 Prompts, Tool Profiles, Approval Inbox, and Compiled Module MCP Bridge (`agents` module).
+
+---
+
+## 1. Public Content API (`/_pressprout/api/v1/*`)
+
+Enable the `headless-api` module in **Settings › Modules**. For browser apps on another origin, pass `--public-content-api-origin https://app.example.org`.
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /_pressprout/api/v1/locales` | Configured reader languages, default locale, site titles, and taglines. |
+| `GET /_pressprout/api/v1/items` | Paginated published items with filters (`locale`, `type`, `taxonomy`, `term`, `field.<key>`, `q`, `cursor`, `limit`). |
+| `GET /_pressprout/api/v1/items/by-path?path=/docs/quickstart` | Single published article with rendered HTML, native block tree, public custom fields, SEO metadata, and `alternates`. |
+| `GET /_pressprout/api/v1/menus/{location}` | Published navigation menu bound to a theme location (e.g. `primary`, `footer`). |
+| `GET /_pressprout/api/v1/search?q=mcp&locale=en` | Keyword or hybrid semantic search results across published content. |
+| `GET /llms.txt` | AI-crawler-friendly Markdown index of the site's published pages and documentation. |
+
+### Example (`fetch`)
+
+```js
+const res = await fetch(
+  "https://pressprout.org/_pressprout/api/v1/items?locale=en&type=site/documentation&limit=20"
+);
+const { items, next_cursor } = await res.json();
+```
+
+---
+
+## 2. Admin REST API (`/api/v1/*`) & Personal Integration Keys
+
+The Desk itself is simply the first client of `/api/v1/*` — there are no private undocumented endpoints.
+
+- **Discover available operations**: `GET /api/v1/operations` returns the live machine-readable operation catalog for your current account/key.
+- **Optimistic concurrency**: Every write (`PUT` / `PATCH`) requires an `If-Match` strong ETag from the prior `GET` so two concurrent writers can never silently overwrite each other.
+- **Personal Integration Keys**: Create scoped Bearer keys in the Desk under **Integration keys** (`api-keys` module).
+
+### Example: Read and Update a Draft with `curl`
+
+```sh
+# 1. Fetch saved draft and inspect strong ETag
+curl -sD - \
+  -H "Authorization: Bearer $PRESSPROUT_API_KEY" \
+  https://example.org/api/v1/content/$CONTENT_ID
+
+# 2. Save updated revision with optimistic concurrency guard
+curl -sX PUT \
+  -H "Authorization: Bearer $PRESSPROUT_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'If-Match: "v4"' \
+  -d @updated-draft.json \
+  https://example.org/api/v1/content/$CONTENT_ID
+```
+
+---
+
+## 3. Remote MCP Quick Reference (`/mcp`)
+
+### Discovery & Auth Endpoints
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /.well-known/oauth-protected-resource` | RFC 9728 protected resource metadata pointing to `/mcp` and OAuth authorization server. |
+| `GET /.well-known/oauth-authorization-server` | OAuth 2.1 + S256 PKCE metadata (authorization, token, revocation, optional loopback `/oauth/register`). |
+| `POST /oauth/register` | Opt-in Loopback-only RFC 7591 Dynamic Client Registration (strictly `127.0.0.1` / `[::1]` / `localhost` redirect URIs). |
+| `POST /mcp` | Streamable HTTP MCP transport (supports optional `X-Pressprout-MCP-Profile: all\|editorial\|builder\|ops`). |
+
+### Tool Families (~180+ Tools)
+
+| Domain | Representative MCP Tools |
+| --- | --- |
+| **Content & Revisions** | `list_articles`, `get_article`, `create_draft`, `save_article`, `list_revisions`, `restore_revision`, `create_preview_link`, `list_translations`, `create_translation`, `check_article_quality`, `get_writing_guide`, `save_writing_guide` |
+| **Publishing & Reviews** | `publish_article`*, `unpublish_article`*, `schedule_article`*, `trash_article`*, `purge_article`*, `request_review`, `submit_review_decision`, `add_review_comment`, `list_campaigns` |
+| **Site Structure & Design** | `get_page_tree`, `save_page_tree`, `list_site_sections`, `save_site_section`, `list_reusable_sections`, `list_block_patterns`, `list_menus`, `save_menu`, `list_layouts`, `get_visual_design`, `save_visual_design`, `activate_theme`* |
+| **Schemas & Taxonomies** | `list_types`, `type_schema`, `create_type`, `update_type_schema`, `list_taxonomy_terms`, `create_taxonomy_term`, `list_option_pages`, `save_option_edition` |
+| **Media & Forms** | `list_media`, `upload_media`, `approve_media_rendition`, `save_media_texts`, `save_media_rights`, `media_where_used`, `list_forms`, `save_form`, `list_form_submissions`, `list_comments`, `moderate_comment` |
+| **SEO, Redirects & Analytics** | `get_seo_overview`, `list_editorial_seo`, `save_editorial_seo`, `get_site_seo_settings`, `list_site_redirects`, `set_article_redirect`, `list_prefix_redirects`, `set_prefix_redirect`, `list_not_found_report`, `get_crawler_readiness`, `get_analytics_summary`, `get_consent_settings` |
+| **Diagnostics, Queue & Ops** | `get_site_health`, `list_diagnostic_traces`, `list_diagnostic_logs`, `get_cache_stats`, `purge_html_cache`, `list_audit_log`, `get_queue_overview`, `list_queue_jobs`, `retry_queue_job`, `pause_queue`, `resume_queue`, `list_webhooks`, `save_webhook`, `test_webhook`, `get_mail_health`, `list_backups`, `create_backup`, `get_operational_settings`, `set_maintenance_mode`*, `list_modules`, `toggle_module`*, `update_security_rules`* |
+| **Compiled Module Bridge** | `list_module_jobs` + dynamic `module_job_<sanitized_id>` for every active compiled Go module `JobSpec` with `MCPExpose: true`. |
+
+*\* Operations marked with `*` queue in **Tools › Approval Inbox** for human approval by default unless direct execution is explicitly allowed for that connection.*
+
+### Built-in MCP Resources (8)
+
+| URI / Template | Access Requirement |
+| --- | --- |
+| `pressprout://site/overview` | Any authenticated MCP caller |
+| `pressprout://types` | Draft read or `settings` |
+| `pressprout://types/{id}/schema` | Draft read or `settings` |
+| `pressprout://writing-guides/{locale}` | `content` (for locale) or `settings` |
+| `pressprout://page-tree` | Draft read |
+| `pressprout://articles/{id}` | Draft read (article scope) |
+| `pressprout://diagnostics/logs` | Site-wide `settings` |
+| `pressprout://queue/overview` | Site-wide `settings` |
+
+### Built-in MCP Prompts (5)
+
+| Prompt Name | Arguments | Purpose |
+| --- | --- | --- |
+| `draft-article` | `locale`, `topic`, `type_key?` | End-to-end drafting using writing guide, schema, taxonomy, SEO & quality checks. |
+| `translate-article` | `content_id`, `target_locale` | Localized translation preserving structure, links & target writing guide. |
+| `seo-audit` | `locale?` | Prioritized SEO, redirect, 404 & crawler readiness audit. |
+| `triage-404s` | *(none)* | Separates scanner probes from real broken URLs and proposes redirects. |
+| `site-health-check` | *(none)* | Full operational check across logs, traces, queue, HTML cache, mail & crawlers. |

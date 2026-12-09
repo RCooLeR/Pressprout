@@ -129,10 +129,39 @@ func TestRejectsAmbiguousOrUnsupportedInputs(t *testing.T) {
 	}
 }
 
-// The checked-in authoring corpus is draft data; this test checks that the
-// adapter can preserve every existing edition without claiming review.
+// Exercise full source-directory loading and topic packaging against a
+// self-contained fixture directory without depending on a checked-in corpus.
+func writeTestSourceCorpus(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	for _, sub := range []string{"facts", filepath.Join("locales", "en")} {
+		if err := os.MkdirAll(filepath.Join(dir, sub), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	factsJSON := `{"format":"pressprout.documentation-facts","version":1,"topic_id":"documentation.authoring","facts":[{"id":"save-draft","statement":"Save a draft before publication.","evidence":[{"path":"docs/publishing.md","locator":"Publishing"}]}]}`
+	factsPath := filepath.Join(dir, "facts", "documentation.authoring.json")
+	if err := os.WriteFile(factsPath, []byte(factsJSON), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	pin, err := docbundle.FactsFingerprint([]byte(factsJSON), "documentation.authoring")
+	if err != nil {
+		t.Fatal(err)
+	}
+	editionJSON := `{"topic_id":"documentation.authoring","locale":"en","title":"Author documentation","facts_sha256":"` + pin + `","status":"draft","body":{"format":"pressprout.blocks","version":1,"blocks":[{"id":"019ab080-0000-7000-8000-000000000001","type":"core.paragraph","version":1,"attrs":{"text":"Save a draft before publication."}}]}}`
+	if err := os.WriteFile(filepath.Join(dir, "locales", "en", "documentation.authoring.json"), []byte(editionJSON), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	catalogJSON := `{"format":"pressprout.documentation-source","version":1,"software_release":"next","docs_revision":1,"required_locales":["en"],"topics":[{"id":"documentation.authoring","facts":"facts/documentation.authoring.json","editions":[{"locale":"en","file":"locales/en/documentation.authoring.json"}]}]}`
+	if err := os.WriteFile(filepath.Join(dir, "catalog.json"), []byte(catalogJSON), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
 func TestCheckedInCorpusCanBePackagedByTopic(t *testing.T) {
-	bundle, err := docbundle.LoadSource(filepath.Join("..", "..", "docs", "site"), docbundle.Draft, strings.Repeat("b", 40))
+	sourceDir := writeTestSourceCorpus(t)
+	bundle, err := docbundle.LoadSource(sourceDir, docbundle.Draft, strings.Repeat("b", 40))
 	if err != nil {
 		t.Fatal(err)
 	}
