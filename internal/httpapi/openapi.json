@@ -11456,6 +11456,126 @@
         }
       }
     },
+    "/queue/overview": {
+      "get": {
+        "operationId": "getQueueOverview",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["read"], "preconditions": [], "replay": "read_again",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Summarize durable queues, active worker heartbeats, and scheduled tasks",
+        "responses": {"200": {"description": "Queue overview"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
+    "/queue/jobs": {
+      "get": {
+        "operationId": "listQueueJobs",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["read"], "preconditions": [], "replay": "read_again",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "List durable background jobs",
+        "responses": {"200": {"description": "Job list"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
+    "/queue/jobs/{id}": {
+      "get": {
+        "operationId": "getQueueJob",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["read"], "preconditions": [], "replay": "read_again",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Inspect one background job and its attempt history",
+        "responses": {"200": {"description": "Job detail"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
+    "/queue/jobs/{id}/retry": {
+      "post": {
+        "operationId": "retryQueueJob",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Retry a failed, exhausted, or canceled background job",
+        "responses": {"200": {"description": "Job requeued"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
+    "/queue/jobs/{id}/cancel": {
+      "post": {
+        "operationId": "cancelQueueJob",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Cancel a pending background job",
+        "responses": {"200": {"description": "Job canceled"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
+    "/queue/jobs/retry-failed": {
+      "post": {
+        "operationId": "retryFailedQueueJobs",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Retry all failed or exhausted background jobs",
+        "responses": {"200": {"description": "Jobs requeued"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
+    "/queue/jobs/purge": {
+      "post": {
+        "operationId": "purgeQueueJobs",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Purge settled background jobs",
+        "responses": {"200": {"description": "Jobs purged"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
+    "/queue/controls/{queue}": {
+      "put": {
+        "operationId": "setQueueControl",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Pause or resume a named background queue",
+        "responses": {"200": {"description": "Queue control updated"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
+    "/queue/schedules/{key}": {
+      "put": {
+        "operationId": "setQueueSchedule",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Enable or disable a recurring scheduled task",
+        "responses": {"200": {"description": "Schedule updated"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
+    "/queue/schedules/{key}/run": {
+      "post": {
+        "operationId": "runQueueScheduleNow",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Trigger a recurring scheduled task immediately",
+        "responses": {"200": {"description": "Task enqueued"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
     "/cache/purge": {
       "post": {
         "operationId": "purgeCache",
