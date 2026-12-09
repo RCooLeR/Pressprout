@@ -1,0 +1,238 @@
+package remotemcp
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/editorialservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+)
+
+func jsonResource(uri string, payload any) (*mcp.ReadResourceResult, error) {
+	body, err := json.MarshalIndent(payload, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	return &mcp.ReadResourceResult{
+		Contents: []*mcp.ResourceContents{{
+			URI:      uri,
+			MIMEType: "application/json",
+			Text:     string(body),
+		}},
+	}, nil
+}
+
+// registerResources registers read-only, capability-fenced MCP Resources and
+// Resource Templates so AI clients can attach live CMS context directly.
+func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGrant, modules builtinmodules.Set) {
+	// 1. pressprout://site/overview — available to any authenticated MCP caller.
+	server.AddResource(&mcp.Resource{
+		URI:         "pressprout://site/overview",
+		Name:        "Site overview",
+		Description: "Site languages, active theme selection, enabled built-in modules, and content type summary.",
+		MIMEType:    "application/json",
+	}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+		live, err := s.readCallerGrant(ctx, c)
+		if err != nil {
+			return nil, mcp.ResourceNotFoundError(req.Params.URI)
+		}
+		overview := map[string]any{
+			"site_id":         s.Site,
+			"account":         live.Account,
+			"locale_limit":    live.Locale,
+			"enabled_modules": s.Store.Modules(ctx).IDs(),
+		}
+		if s.HostID != uuid.Nil {
+			if layout, err := s.Store.LanguageLayout(ctx, s.Site, s.HostID); err == nil {
+				overview["default_locale"] = layout.Default
+				overview["locales"] = layout.Locales
+			}
+		}
+		if theme, err := s.Store.ThemeStatus(ctx, s.Site); err == nil {
+			overview["theme"] = theme
+		}
+		if live.CanReadDraft() || live.SiteWide("settings") {
+			if types, err := s.Store.EditorialTypes(ctx, live.EditorialScope(s.Site), uuid.Nil, 100); err == nil {
+				overview["content_types"] = types
+			}
+		}
+		return jsonResource(req.Params.URI, overview)
+	})
+
+	if grant.CanReadDraft() || grant.SiteWide("settings") {
+		// 2. pressprout://types — content type list.
+		server.AddResource(&mcp.Resource{
+			URI:         "pressprout://types",
+			Name:        "Content types",
+			Description: "All content types configured on this Pressprout site.",
+			MIMEType:    "application/json",
+		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+			live, err := s.readCallerGrant(ctx, c)
+			if err != nil || (!live.CanReadDraft() && !live.SiteWide("settings")) {
+				return nil, mcp.ResourceNotFoundError(req.Params.URI)
+			}
+			types, err := s.Store.EditorialTypes(ctx, live.EditorialScope(s.Site), uuid.Nil, 100)
+			if err != nil {
+				return nil, err
+			}
+			return jsonResource(req.Params.URI, map[string]any{"items": types})
+		})
+
+		// 3. pressprout://types/{id}/schema — schema for one content type.
+		server.AddResourceTemplate(&mcp.ResourceTemplate{
+			URITemplate: "pressprout://types/{id}/schema",
+			Name:        "Content type schema",
+			Description: "Complete schema definition and field definitions for one content type UUID.",
+			MIMEType:    "application/json",
+		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+			live, err := s.readCallerGrant(ctx, c)
+			if err != nil || (!live.CanReadDraft() && !live.SiteWide("settings")) {
+				return nil, mcp.ResourceNotFoundError(req.Params.URI)
+			}
+			raw := strings.TrimPrefix(req.Params.URI, "pressprout://types/")
+			raw = strings.TrimSuffix(raw, "/schema")
+			typeID, err := uuid.Parse(raw)
+			if err != nil || typeID == uuid.Nil {
+				return nil, mcp.ResourceNotFoundError(req.Params.URI)
+			}
+			status, err := s.Store.TypeSchemaStatus(ctx, s.Site, typeID)
+			if err != nil {
+				return nil, mcp.ResourceNotFoundError(req.Params.URI)
+			}
+			return jsonResource(req.Params.URI, status)
+		})
+	}
+
+	if grant.Has("content") || grant.SiteWide("settings") {
+		// 4. pressprout://writing-guides/{locale}
+		server.AddResourceTemplate(&mcp.ResourceTemplate{
+			URITemplate: "pressprout://writing-guides/{locale}",
+			Name:        "Editorial writing guide",
+			Description: "Site editorial style guide (voice, tone, formatting rules) for a BCP 47 locale.",
+			MIMEType:    "application/json",
+		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+			rawLocale := strings.TrimPrefix(req.Params.URI, "pressprout://writing-guides/")
+			locale, err := storage.CanonicalLocale(rawLocale)
+			if err != nil || locale == "und" {
+				return nil, mcp.ResourceNotFoundError(req.Params.URI)
+			}
+			live, err := s.readCallerGrant(ctx, c)
+			if err != nil || (!live.SiteWide("settings") && !live.AllowsLocale("content", locale)) {
+				return nil, mcp.ResourceNotFoundError(req.Params.URI)
+			}
+			guide, err := s.Store.EditorialWritingGuide(ctx, s.Site, locale)
+			if err != nil {
+				return nil, err
+			}
+			return jsonResource(req.Params.URI, map[string]any{
+				"locale":       guide.Locale,
+				"instructions": guide.Instructions,
+				"version":      guide.Version,
+				"etag":         strongDraftTag(guide.Version),
+			})
+		})
+	}
+
+	if grant.CanReadDraft() {
+		// 5. pressprout://page-tree
+		server.AddResource(&mcp.Resource{
+			URI:         "pressprout://page-tree",
+			Name:        "Page tree",
+			Description: "Hierarchical page tree and site sections for this Pressprout site.",
+			MIMEType:    "application/json",
+		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+			live, err := s.readCallerGrant(ctx, c)
+			if err != nil || !live.CanReadDraft() {
+				return nil, mcp.ResourceNotFoundError(req.Params.URI)
+			}
+			tree, err := s.Store.PageTree(ctx, s.Site)
+			if err != nil {
+				return nil, err
+			}
+			if !s.Store.SiteSectionsEnabled(ctx) {
+				tree.Sections = []storage.SiteSection{}
+			}
+			return jsonResource(req.Params.URI, map[string]any{"tree": tree, "etag": strongDraftTag(tree.Version)})
+		})
+
+		// 6. pressprout://articles/{id}
+		server.AddResourceTemplate(&mcp.ResourceTemplate{
+			URITemplate: "pressprout://articles/{id}",
+			Name:        "Article draft",
+			Description: "Saved draft body, custom fields, and strong ETag for one article UUID.",
+			MIMEType:    "application/json",
+		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+			raw := strings.TrimPrefix(req.Params.URI, "pressprout://articles/")
+			contentID, err := uuid.Parse(raw)
+			if err != nil || contentID == uuid.Nil {
+				return nil, mcp.ResourceNotFoundError(req.Params.URI)
+			}
+			authority, err := s.editorial(ctx, c, storage.PersonalKeyArticle)
+			if err != nil {
+				return nil, mcp.ResourceNotFoundError(req.Params.URI)
+			}
+			service := editorialservice.Service{Store: s.Store, Layouts: s.Layouts}
+			current, err := service.Read(ctx, authority, contentID)
+			if err != nil {
+				return nil, mcp.ResourceNotFoundError(req.Params.URI)
+			}
+			body, err := service.EncodeAndFence(ctx, current)
+			if err != nil {
+				return nil, mcp.ResourceNotFoundError(req.Params.URI)
+			}
+			return &mcp.ReadResourceResult{
+				Contents: []*mcp.ResourceContents{{
+					URI:      req.Params.URI,
+					MIMEType: "application/json",
+					Text:     `{"etag":` + `"` + strings.ReplaceAll(strongDraftTag(current.Status.Version), `"`, `\"`) + `","article":` + string(body) + `}`,
+				}},
+			}, nil
+		})
+	}
+
+	if grant.SiteWide("settings") {
+		if s.Logs != nil {
+			// 7. pressprout://diagnostics/logs
+			server.AddResource(&mcp.Resource{
+				URI:         "pressprout://diagnostics/logs",
+				Name:        "Diagnostic warning & error log",
+				Description: "Recent server warnings and errors captured in the diagnostic ring buffer.",
+				MIMEType:    "application/json",
+			}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+				live, err := s.readCallerGrant(ctx, c)
+				if err != nil || !live.SiteWide("settings") {
+					return nil, mcp.ResourceNotFoundError(req.Params.URI)
+				}
+				return jsonResource(req.Params.URI, map[string]any{
+					"counts": s.Logs.Counts(),
+					"items":  s.Logs.List(diagnostics.LogFilter{Limit: 100}),
+				})
+			})
+		}
+
+		// 8. pressprout://queue/overview
+		server.AddResource(&mcp.Resource{
+			URI:         "pressprout://queue/overview",
+			Name:        "Background job queue overview",
+			Description: "Durable job queue counts, active workers, paused queues, and scheduled tasks.",
+			MIMEType:    "application/json",
+		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+			live, err := s.readCallerGrant(ctx, c)
+			if err != nil || !live.SiteWide("settings") {
+				return nil, mcp.ResourceNotFoundError(req.Params.URI)
+			}
+			overview, err := s.Store.QueueOverview(ctx, s.Site)
+			if err != nil {
+				return nil, err
+			}
+			return jsonResource(req.Params.URI, overview)
+		})
+	}
+	_ = modules
+}
