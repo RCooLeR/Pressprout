@@ -30,6 +30,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/imagegen"
 	"github.com/RCooLeR/Pressprout/internal/importjob"
 	"github.com/RCooLeR/Pressprout/internal/ipaccess"
+	"github.com/RCooLeR/Pressprout/internal/jobs"
 	"github.com/RCooLeR/Pressprout/internal/mail"
 	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/internal/presence"
@@ -67,6 +68,7 @@ type API struct {
 	preview              *preview.Service
 	traces               *diagnostics.Store
 	logs                 *diagnostics.LogStore
+	jobPool              *jobs.Pool
 	cache                httpserver.CacheController
 	environment          string
 	traceEvery           uint64
@@ -124,6 +126,7 @@ type Config struct {
 	Previews                  *preview.Service
 	Traces                    *diagnostics.Store
 	Logs                      *diagnostics.LogStore
+	JobPool                   *jobs.Pool
 	Cache                     httpserver.CacheController
 	Environment               string
 	TraceEvery                uint64
@@ -206,7 +209,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	media, _ := c.TextAssistant.(mediaRecommender)
 	api := &API{siteID: siteID, hostID: hostID, store: store, identity: access.NewWithAuthenticator(store, c.AuthenticatorKey), origin: origin.Clone(), publicOrigin: publicOrigin.Clone(),
 		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
-		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, logs: c.Logs, cache: c.Cache, environment: c.Environment, traceEvery: c.TraceEvery, backupDir: c.BackupDir, backupJobs: c.BackupJobs, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
+		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, logs: c.Logs, jobPool: c.JobPool, cache: c.Cache, environment: c.Environment, traceEvery: c.TraceEvery, backupDir: c.BackupDir, backupJobs: c.BackupJobs, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
 	var err error
 	api.crawlerReadinessInfo, err = prepareCrawlerReadiness(c.CrawlerReadiness, publicOrigin)
 	if err != nil {
@@ -507,6 +510,16 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("DELETE /api/v1/diagnostics/logs", api.auth(api.clearDiagnosticLogs))
 	api.mux.HandleFunc("GET /api/v1/cache/stats", api.auth(api.cacheStats))
 	api.mux.HandleFunc("POST /api/v1/cache/purge", api.auth(api.purgeCache))
+	api.mux.HandleFunc("GET /api/v1/queue/overview", api.auth(api.queueOverview))
+	api.mux.HandleFunc("GET /api/v1/queue/jobs", api.auth(api.listQueueJobs))
+	api.mux.HandleFunc("GET /api/v1/queue/jobs/{id}", api.auth(api.getQueueJob))
+	api.mux.HandleFunc("POST /api/v1/queue/jobs/{id}/retry", api.auth(api.retryQueueJob))
+	api.mux.HandleFunc("POST /api/v1/queue/jobs/{id}/cancel", api.auth(api.cancelQueueJob))
+	api.mux.HandleFunc("POST /api/v1/queue/jobs/retry-failed", api.auth(api.retryFailedQueueJobs))
+	api.mux.HandleFunc("POST /api/v1/queue/jobs/purge", api.auth(api.purgeQueueJobs))
+	api.mux.HandleFunc("PUT /api/v1/queue/controls/{queue}", api.auth(api.setQueueControl))
+	api.mux.HandleFunc("PUT /api/v1/queue/schedules/{key}", api.auth(api.setQueueSchedule))
+	api.mux.HandleFunc("POST /api/v1/queue/schedules/{key}/run", api.auth(api.runQueueScheduleNow))
 	api.mux.HandleFunc("GET /api/v1/downloads/packages", api.auth(api.downloadReports))
 	api.mux.HandleFunc("POST /api/v1/downloads/packages", api.auth(api.createDownloadPackage))
 	api.mux.HandleFunc("GET /api/v1/downloads/packages/counts", api.auth(api.downloadPackageCounts))

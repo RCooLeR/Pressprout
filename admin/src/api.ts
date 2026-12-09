@@ -76,7 +76,7 @@ export function errorText(error: unknown) { return error instanceof Error ? erro
 
 /** An area capability, each holding its whole area, or agents: connecting an AI agent. */
 export type Capability = "content" | "seo" | "publish" | "media" | "menus" | "taxonomy" | "discussion" | "forms" | "themes" |
-  "analytics" | "downloads" | "users" | "settings" | "agents";
+  "analytics" | "downloads" | "users" | "settings" | "agents" | "admin_bar" | "debug_bar";
 
 /** Whether the session can use a capability. */
 export function can(session: {capabilities?: readonly string[]} | null | undefined, capability: Capability): boolean {
@@ -109,6 +109,7 @@ export interface Session {
   can_preview?: boolean;
   can_manage_network?: boolean;
   site_id?: string; user_id?: string;
+  environment?: string;
   aegrail_gate?: boolean;
   /** The site's General settings for dates (time zone, formats, first weekday), for the calendar and list filters. */
   site_dates?: {time_zone: string; date_format: string; time_format: string; week_start: number};

@@ -23,7 +23,9 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/forms"
 	"github.com/RCooLeR/Pressprout/internal/geoip"
 	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/jobs"
 	"github.com/RCooLeR/Pressprout/internal/mail"
+	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -355,9 +357,11 @@ func serveCommand(output io.Writer) *cli.Command {
 					}
 				}
 			}
+			jobPool := jobs.NewPool(store, siteID, "")
+			modules.RegisterPoolJobs(ctx, registry, store, siteID, jobPool)
 			var cacheCtrl httpserver.CacheController
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return resolveClientIP(r).String() },
-				logs: logStore, environment: environment, onCacheController: func(cc httpserver.CacheController) { cacheCtrl = cc },
+				logs: logStore, jobPool: jobPool, environment: environment, onCacheController: func(cc httpserver.CacheController) { cacheCtrl = cc },
 				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, proxyConfig: proxyConfig, operationalEnvDefaults: envOpDefaults, geoIP: geoDB, geoIPUpdater: geoUpdater, geoIPLicenseKeyFile: maxMindKeyFile, geoIPLicenseKeyWritable: geoKeyWritable, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:    activeOp.SearchFallbackLocale,
 				publicContentAPIOrigins: c.StringSlice("public-content-api-origin"),
@@ -405,6 +409,12 @@ func serveCommand(output io.Writer) *cli.Command {
 				go func() { defer close(done); images.Run(work) }()
 				defer func() { stop(); <-done }()
 			}
+			// Run the durable job queue pool automatically out of the box alongside HTTP serving.
+			poolCtx, stopPool := context.WithCancel(ctx)
+			poolDone := make(chan struct{})
+			go func() { defer close(poolDone); jobPool.Run(poolCtx) }()
+			defer func() { stopPool(); <-poolDone }()
+
 			// Requests draining after a shutdown signal can still return a page or
 			// a 404. Keep the recorders alive until the HTTP servers finish, and the
 			// store open until their final batches have reached the database.
