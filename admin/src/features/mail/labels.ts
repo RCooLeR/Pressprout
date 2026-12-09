@@ -19,6 +19,8 @@ export const attemptLabels: Record<string, Message> = {
 
 export interface NotificationText {title: Message; description: Message;}
 export const notificationTexts: Record<string, NotificationText> = {
+  "account.invitation": {title: "Account invitation",
+    description: "Sent when an administrator invites someone to set a password and activate a new account."},
   "account.password_reset": {title: "Password reset link",
     description: "Sent when someone asks to reset a forgotten password. The link works for a limited time and only once."},
   "account.password_changed": {title: "Password changed",
@@ -52,6 +54,7 @@ export const audienceLabels: Record<string, Message> = {
 };
 /** Initiating actions the log can filter by, in menu order. */
 export const logActions: {action: string; label: Message}[] = [
+  {action: "account.invitation", label: "Account invitation"},
   {action: "account.password_reset", label: "Password reset link"},
   {action: "account.password_changed", label: "Password changed"},
   {action: "account.authenticator_reset", label: "Authenticator turned off"},

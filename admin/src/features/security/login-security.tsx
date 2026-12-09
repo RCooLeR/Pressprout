@@ -142,7 +142,7 @@ export function SecurityLogin({session, onBusy}: {session: Session; onBusy: (bus
         <p className="ps-security-note">{t("Each person sets up an authenticator from their own profile. Linked provider sign-in may use the provider's own second factor.")}</p>
       </div>
       <aside className="ps-security-aside">
-        <PostBox title="Google & OpenID Connect sign-in">
+        <PostBox title={t("Google & OpenID Connect sign-in")}>
           <SignInProvidersCard info={federation.data}/>
         </PostBox>
         <PostBox title={t("Attempt limits")}>
@@ -220,13 +220,14 @@ function GateBruteForce({gate}: {gate: Gate}) {
 }
 
 function SignInProvidersCard({info}: {info?: FederationInfo}) {
+  const t = useMessages(securityMessages);
   const [copied, setCopied] = useState(false);
   const callbackURL = info?.callback_url || `${window.location.origin}/api/v1/federation/callback`;
   const providers = info?.social_providers ?? [];
-  const label = !info?.enabled ? "Not configured"
-    : info.direct_provider === "google" ? "Google sign-in active"
+  const label = !info?.enabled ? t("Not configured")
+    : info.direct_provider === "google" ? t("Google sign-in active")
       : providers.length ? `OIDC + ${providers.join(", ")}`
-        : "OpenID Connect active";
+        : t("OpenID Connect active");
 
   const copyCallback = () => {
     void navigator.clipboard?.writeText(callbackURL).then(() => {
@@ -239,23 +240,23 @@ function SignInProvidersCard({info}: {info?: FederationInfo}) {
     <p><StatusPill tone={info?.enabled ? "ok" : "neutral"}>{label}</StatusPill></p>
     <p className="ps-security-note">
       {info?.enabled
-        ? "Users can link their Google or organization account from their own Edit Profile page."
-        : "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile."}
+        ? t("Users can link their Google or organization account from their own Edit Profile page.")
+        : t("Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.")}
     </p>
     <dl className="ps-security-facts">
       <div className="ps-security-fact">
-        <dt>Redirect URI</dt>
-        <dd><code lang="en">{callbackURL}</code></dd>
+        <dt>{t("Redirect URI")}</dt>
+        <dd><code className="ps-security-uri" lang="en">{callbackURL}</code></dd>
       </div>
     </dl>
     <div className="ps-security-actions">
-      <button type="button" className="rc-button" onClick={copyCallback}>{copied ? "Copied!" : "Copy Redirect URI"}</button>
-      <a className="rc-button" href={deskHref("profile")}>Link your account in Edit Profile</a>
+      <button type="button" className="rc-button" onClick={copyCallback}>{copied ? t("Copied!") : t("Copy Redirect URI")}</button>
+      <a className="rc-button" href={deskHref("profile")}>{t("Link your account in Edit Profile")}</a>
     </div>
     {!info?.enabled && <details>
-      <summary className="ps-security-note">Google OAuth2 setup snippet</summary>
-      <p className="ps-security-note">1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.<br/>
-        2. Save your client secret to a <code>0600</code> file and pass <code>--oidc-config-file=/path/to/oidc.json</code> (or <code>PRESSPROUT_OIDC_CONFIG_FILE</code>):</p>
+      <summary className="ps-security-note">{t("Google OAuth2 setup snippet")}</summary>
+      <p className="ps-security-note">{t("1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.")}<br/>
+        {t("2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):")}</p>
       <pre className="ps-mail-command">{JSON.stringify({
         issuer: "https://accounts.google.com",
         client_id: "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com",

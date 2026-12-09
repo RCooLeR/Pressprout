@@ -121,7 +121,7 @@ export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (di
   return <main id="main" className="ps-main ps-consent" lang={locale}>
     <ScreenHeader title={t("Consent")} actions={<>
       {saved && draft && <button type="button" className="ps-primary btn btn-primary" disabled={!dirty || !valid || pending || conflict} onClick={() => void save()}>{t("Save changes")}</button>}
-      <a className="rc-button" href={deskHref("menus")}>Footer menus</a>
+      <a className="rc-button" href={deskHref("menus")}>{t("Footer menus")}</a>
     </>}>
       {success && <Notice tone="success" dismissLabel={labels.dismiss} onDismiss={() => setSuccess(false)}>{t("Settings saved.")}</Notice>}
       {conflict && <Notice tone="warning"><p>{t("These settings changed elsewhere. Your edits are still here.")}</p>
@@ -133,29 +133,29 @@ export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (di
     {!saved && error === undefined && <p role="status">{t("Loading consent settings…")}</p>}
 
     {saved && draft && <>
-      <ul className="ps-consent-tiles" aria-label="Consent overview">
+      <ul className="ps-consent-tiles" aria-label={t("Consent overview")}>
         <li className={`ps-consent-tile ${draft.enabled ? "is-ok" : ""}`}>
-          <strong>{draft.enabled ? "Active" : "Paused"}</strong>
-          <span>Consent prompt</span>
+          <strong>{draft.enabled ? t("Active") : t("Paused")}</strong>
+          <span>{t("Consent prompt")}</span>
         </li>
         <li className="ps-consent-tile">
           <strong>{activeServicesCount}</strong>
-          <span>Configured services</span>
+          <span>{t("Configured services")}</span>
         </li>
         <li className="ps-consent-tile">
           <strong>v{saved.policy.version}</strong>
-          <span>Published policy</span>
+          <span>{t("Published policy")}</span>
         </li>
         <li className={`ps-consent-tile ${saved.default_article_slot === "present" ? "is-ok" : "is-warn"}`}>
-          <strong>{saved.default_article_slot === "present" ? "Ready" : saved.default_article_slot === "missing" ? "Missing slot" : "Unknown"}</strong>
-          <span>Theme consent slot</span>
+          <strong>{saved.default_article_slot === "present" ? t("Ready") : saved.default_article_slot === "missing" ? t("Missing slot") : t("Unknown")}</strong>
+          <span>{t("Theme consent slot")}</span>
         </li>
       </ul>
 
-      <NavTabs label="Consent sections" items={[
-        {key: "setup", label: "Services & Banner Setup", href: "#consent-setup", current: tab === "setup", onSelect: () => setTab("setup")},
-        {key: "preview", label: "Live Preview", href: "#consent-preview", current: tab === "preview", onSelect: () => setTab("preview")},
-        {key: "log", label: `Consent Log (${receipts?.length ?? 0})`, href: "#consent-log", current: tab === "log", onSelect: () => setTab("log")},
+      <NavTabs label={t("Consent sections")} items={[
+        {key: "setup", label: t("Services & Banner Setup"), href: "#consent-setup", current: tab === "setup", onSelect: () => setTab("setup")},
+        {key: "preview", label: t("Live Preview"), href: "#consent-preview", current: tab === "preview", onSelect: () => setTab("preview")},
+        {key: "log", label: t("Consent Log ({count})", {count: receipts?.length ?? 0}), href: "#consent-log", current: tab === "log", onSelect: () => setTab("log")},
       ]}/>
 
       {tab === "setup" && <div className="ps-consent-columns">
@@ -197,27 +197,27 @@ export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (di
         </div>
 
         <aside className="ps-consent-aside">
-          <PostBox title="Footer privacy links">
-            <p className="ps-muted">Add a native privacy link directly to your site footer menu so visitors never see an extra bar:</p>
+          <PostBox title={t("Footer privacy links")}>
+            <p className="ps-muted">{t("Add a native privacy link directly to your site footer menu so visitors never see an extra bar:")}</p>
             <ol className="ps-consent-steps">
-              <li>Open <a href={deskHref("menus")}>Appearance › Menus</a> and edit your footer menu.</li>
-              <li>Add a custom link with URL <code>#privacy-preferences</code> (e.g. “Privacy preferences”).</li>
-              <li>Optionally add <code>#do-not-sell</code> for US opt-out regions (auto-hidden elsewhere).</li>
+              <li><a href={deskHref("menus")}>{t("Open Appearance › Menus and edit your footer menu.")}</a></li>
+              <li>{t("Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).")}</li>
+              <li>{t("Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).")}</li>
             </ol>
-            <p className="ps-muted">If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.</p>
+            <p className="ps-muted">{t("If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.")}</p>
           </PostBox>
         </aside>
       </div>}
 
-      {tab === "preview" && <PostBox title="Public banner & privacy bar preview">
+      {tab === "preview" && <PostBox title={t("Public banner & privacy bar preview")}>
         <div className="ps-consent-preview-toolbar">
-          <div className="ps-consent-segmented" role="group" aria-label="Color scheme">
-            <button type="button" className={previewTheme === "light" ? "is-active" : ""} onClick={() => setPreviewTheme("light")}>Light</button>
-            <button type="button" className={previewTheme === "dark" ? "is-active" : ""} onClick={() => setPreviewTheme("dark")}>Dark</button>
+          <div className="ps-consent-segmented" role="group" aria-label={t("Color scheme")}>
+            <button type="button" className={previewTheme === "light" ? "is-active" : ""} onClick={() => setPreviewTheme("light")}>{t("Light")}</button>
+            <button type="button" className={previewTheme === "dark" ? "is-active" : ""} onClick={() => setPreviewTheme("dark")}>{t("Dark")}</button>
           </div>
-          <div className="ps-consent-segmented" role="group" aria-label="Viewport width">
-            <button type="button" className={previewWidth === "desktop" ? "is-active" : ""} onClick={() => setPreviewWidth("desktop")}>Desktop</button>
-            <button type="button" className={previewWidth === "phone" ? "is-active" : ""} onClick={() => setPreviewWidth("phone")}>Phone</button>
+          <div className="ps-consent-segmented" role="group" aria-label={t("Viewport width")}>
+            <button type="button" className={previewWidth === "desktop" ? "is-active" : ""} onClick={() => setPreviewWidth("desktop")}>{t("Desktop")}</button>
+            <button type="button" className={previewWidth === "phone" ? "is-active" : ""} onClick={() => setPreviewWidth("phone")}>{t("Phone")}</button>
           </div>
         </div>
         <div className={`ps-consent-stage is-${previewTheme} is-${previewWidth}`}>
