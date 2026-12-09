@@ -8,7 +8,7 @@ import {useDeskLanguage, useMessages} from "./desk-language";
 import {primaryPhrases, SEOFocusPanel, useSEOFocus} from "./seo-focus";
 import {focusDocument} from "./seo-focus-values";
 import {defineMessages} from "./desk-language-packs";
-import {bodyImageAlts, seoCheckGroups, seoChecks, seoLimits} from "./features/editor/seo-checks";
+import {bodyImageAlts, extractCustomFieldText, seoCheckGroups, seoChecks, seoLimits} from "./features/editor/seo-checks";
 import type {SEOAnalysis, SEOCheckGroup, SEOCheckState} from "./features/editor/seo-checks";
 import {seoCheckMessages} from "./features/editor/seo-check-messages";
 
@@ -28,7 +28,7 @@ const messages = defineMessages("article-seo", [
 ], [blockMessages]);
 const views = ["General", "Social", "Advanced"] as const;
 type View = typeof views[number];
-type Draft = {title: string; slug: string; body: string; locale: string};
+type Draft = {title: string; slug: string; body: string; locale: string; values?: string};
 const textFields = [
   {key:"title", label:"Search title", view:"General", limit:256, meter:seoLimits.title},
   {key:"description", label:"Search description", view:"General", limit:512, meter:seoLimits.description},
@@ -128,9 +128,10 @@ export function useSEOBox({draft, articleID, path, origin, disabled, readOnlySEO
   const writtenDescription = string(metadata.description) || string(doc?.excerpt);
   const phrases = primaryPhrases(focus);
   const imageAlts = useMemo(() => bodyImageAlts(draft.body), [draft.body]);
+  const extraText = useMemo(() => extractCustomFieldText(draft.values), [draft.values]);
   const analysis = useMemo(() => seoChecks({locale:draft.locale || "en", phrases, title:searchTitle, description:writtenDescription,
-    slug:draft.slug, path:path ?? "", doc:content, imageAlts}),
-  [draft.locale, phrases.join("\n"), searchTitle, writtenDescription, draft.slug, path, content, imageAlts]);
+    slug:draft.slug, path:path ?? "", doc:content, imageAlts, extraText}),
+  [draft.locale, phrases.join("\n"), searchTitle, writtenDescription, draft.slug, path, content, imageAlts, extraText]);
   const available = hasMetadata || hasAnalysis;
   if (!available) return {available, body:null};
   const number = new Intl.NumberFormat(deskLocale);

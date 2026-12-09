@@ -191,7 +191,7 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
     pendingOpen.current = {id, source: options.source ?? null, locale: options.locale, redirectPath: options.redirectPath ?? "", from: screenID.current};
     if (!navigate(articleHref(id))) pendingOpen.current = null;
   };
-  const create = canCreate ? () => open(newDraft()) : undefined;
+  const create = canCreate ? (typeKey?: string) => open(newDraft(typeKey)) : undefined;
   const changed = () => {
     setTrashRevision(previous => previous + 1);
     setListRevision(previous => previous + 1);
