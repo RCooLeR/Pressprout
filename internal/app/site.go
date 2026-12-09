@@ -32,6 +32,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/imagegen"
 	"github.com/RCooLeR/Pressprout/internal/importjob"
 	"github.com/RCooLeR/Pressprout/internal/ipaccess"
+	"github.com/RCooLeR/Pressprout/internal/jobs"
 	"github.com/RCooLeR/Pressprout/internal/mail"
 	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/internal/origin"
@@ -82,6 +83,7 @@ type siteConfig struct {
 	traceCapacity                                                         int
 	traceRetention                                                        time.Duration
 	logs                                                                  *diagnostics.LogStore
+	jobPool                                                               *jobs.Pool
 	environment                                                           string
 	onCacheController                                                     func(httpserver.CacheController)
 	notFoundRecorder                                                      *httpserver.NotFoundRecorder
@@ -571,7 +573,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			backupJobs.SetAllowDownload(saved.BackupAllowDownload)
 		}
 	}
-	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{SelectedPaths: c.llmsPaths}, ModuleConfigured: c.moduleConfig.configured, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, Logs: c.logs, Cache: cacheCtrl, Environment: c.environment, TraceEvery: c.traceEvery, Themes: managedThemes,
+	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{SelectedPaths: c.llmsPaths}, ModuleConfigured: c.moduleConfig.configured, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, Logs: c.logs, JobPool: c.jobPool, Cache: cacheCtrl, Environment: c.environment, TraceEvery: c.traceEvery, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
 		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, BackupJobs: backupJobs, PublicHandler: qualityPublic,
 		TextAssistant: assistant, ImageGeneration: c.imageGeneration, RemoteMCP: remote, Search: c.hybridSearch,

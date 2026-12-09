@@ -16,6 +16,7 @@ import {OperationsSettings} from "./operations";
 import {operationsMessages} from "./operations-messages";
 import {permalinksMessages} from "./permalinks-messages";
 import {PermalinksScreen} from "./permalinks-screen";
+import {QueueScreen} from "./queue-screen";
 import {Reading} from "./reading";
 import {SearchSettings} from "./search";
 import {WritingSettings} from "./writing";
@@ -64,10 +65,12 @@ export const settingsFeature = defineDeskFeature({
       render: ({session, articles}) => <NotFoundReport canRedirect={can(session, "seo")} onChoose={(id, path) => articles.open(id, {redirectPath: path})}/>},
     {id: "backups", path: "tools/backups", title: deskMessage(toolsMessages, "Backups"), visible: session => can(session, "settings"),
       render: () => <BackupsScreen/>},
-    {id: "diagnostics", path: "tools/diagnostics", title: deskMessage(workspaceMessages, "Diagnostics"), visible: session => can(session, "settings"),
+    {id: "queue", path: "tools/queue", title: deskMessage(workspaceMessages, "Queue"), visible: session => can(session, "settings"),
+      render: () => <QueueScreen/>},
+    {id: "diagnostics", path: "tools/diagnostics", title: deskMessage(workspaceMessages, "Diagnostics"), visible: session => can(session, "settings") || can(session, "debug_bar"),
       keepsArticle: true,
       // Publication event links from before desk addresses pointed at /admin/?publication_event=.
-      claimsIndex: (query, session) => can(session, "settings") && Boolean(query.get("publication_event")),
+      claimsIndex: (query, session) => (can(session, "settings") || can(session, "debug_bar")) && Boolean(query.get("publication_event")),
       render: () => <Diagnostics/>},
   ],
   menu: [
@@ -85,6 +88,7 @@ export const settingsFeature = defineDeskFeature({
     {section: "tools", screen: "redirects", order: 30},
     {section: "tools", screen: "not-found", order: 35},
     {section: "tools", screen: "backups", order: 40},
+    {section: "tools", screen: "queue", order: 80},
     {section: "tools", screen: "diagnostics", order: 90},
     {section: "network", screen: "network", order: 10},
   ],

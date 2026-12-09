@@ -169,6 +169,17 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 	if err := checkActiveModules(ctx, store, registry); err != nil {
 		return err
 	}
+	// Start the concurrent durable job pool automatically with zero extra flags.
+	var poolWG sync.WaitGroup
+	var poolCancel context.CancelFunc
+	if !once {
+		pool := jobs.NewPool(store, siteID, "")
+		modules.RegisterPoolJobs(ctx, registry, store, siteID, pool)
+		poolCtx, cancelPool := context.WithCancel(ctx)
+		poolCancel = cancelPool
+		defer func() { poolCancel(); poolWG.Wait() }()
+		poolWG.Go(func() { pool.Run(poolCtx) })
+	}
 	var searchWake chan struct{}
 	if !once && searchCfg.search != nil && searchCfg.index != nil && searchCfg.interval > 0 {
 		searchWake = make(chan struct{}, 1)
