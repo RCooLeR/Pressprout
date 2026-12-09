@@ -160,6 +160,8 @@
         href: `${adminBase}/articles/new?type=${encodeURIComponent(t.key)}`,
       }));
 
+      const reqErrs = dbg?.errors ?? 0;
+      const reqWarns = dbg?.warnings ?? 0;
       const totalErrs = this.logsData?.counts?.errors ?? dbg?.total_errors ?? 0;
       const totalWarns = this.logsData?.counts?.warnings ?? dbg?.total_warnings ?? 0;
 
@@ -180,7 +182,19 @@
         .pill-env-prod { background: #4c1d24; color: #ffb3bc; border: 1px solid #9e3545; }
         .pill-warn { background: #5a3e0c; color: #ffd670; }
         .pill-err { background: #6b1d24; color: #ffb4bc; }
+        .pill-log-err { background: #2c2530; color: #d6a9b1; border: 1px solid #4d333c; }
         .pill-ok { background: #1d4330; color: #9be8be; }
+        @media (max-width: 960px) {
+          .hide-md { display: none !important; }
+        }
+        @media (max-width: 720px) {
+          .bar { padding: 0 6px; gap: 4px; }
+          .btn { padding: 0 6px; gap: 4px; font-size: 12px; }
+          .hide-sm { display: none !important; }
+        }
+        @media (max-width: 480px) {
+          .hide-xs { display: none !important; }
+        }
         .menu-wrap { position: relative; }
         .menu { position: absolute; top: 32px; left: 0; min-width: 196px; padding: 5px; border-radius: 7px; background: #1c222b; border: 1px solid #303946; box-shadow: 0 10px 28px rgba(0,0,0,.4); z-index: 2147483010; display: flex; flex-direction: column; gap: 1px; }
         .menu.right { left: auto; right: 0; }
@@ -220,7 +234,7 @@
         barHTML = `<button class="collapsed-pill" data-act="expand" title="Expand Pressprout Admin Bar">
           <span>Pressprout</span>
           ${dbg ? `<span class="pill pill-ok">${dbg.duration_ms.toFixed(1)} ms</span>` : ""}
-          ${totalErrs > 0 ? `<span class="pill pill-err">${totalErrs} err</span>` : ""}
+          ${reqErrs > 0 ? `<span class="pill pill-err" title="Errors on this request">${reqErrs} err</span>` : totalErrs > 0 ? `<span class="pill pill-log-err" title="Instance error log count (0 on this request)">${totalErrs} log</span>` : ""}
         </button>`;
       } else if (ctx.show_bar) {
         barHTML = `<nav class="bar" aria-label="Pressprout Admin Bar">
@@ -231,29 +245,30 @@
               </button>
               ${this.openMenu === "desk" ? `<div class="menu">${deskLinks.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join("")}</div>` : ""}
             </div>
-            ${env ? `<span class="pill pill-env-${envTone}">${esc(env.toUpperCase())}</span>` : ""}
-            ${caps.edit_current && page.content_id ? `<a class="btn btn-primary" href="${adminBase}/articles/${encodeURIComponent(page.content_id)}" title="Edit (Alt+Shift+E)">Edit ${esc(page.type_label || page.type_key || "Page")}</a>` : ""}
-            ${page.has_newer_draft && page.content_id ? `<a class="pill pill-warn" href="${adminBase}/articles/${encodeURIComponent(page.content_id)}" title="Unpublished draft exists">Draft Rev ${page.latest_revision}</a>` : ""}
+            ${env ? `<span class="pill pill-env-${envTone} hide-xs">${esc(env.toUpperCase())}</span>` : ""}
+            ${caps.edit_current && page.content_id ? `<a class="btn btn-primary" href="${adminBase}/articles/${encodeURIComponent(page.content_id)}" title="Edit (Alt+Shift+E)">Edit <span class="hide-sm">${esc(page.type_label || page.type_key || "Page")}</span></a>` : ""}
+            ${page.has_newer_draft && page.content_id ? `<a class="pill pill-warn hide-sm" href="${adminBase}/articles/${encodeURIComponent(page.content_id)}" title="Unpublished draft exists">Draft Rev ${page.latest_revision}</a>` : ""}
             ${page.status === 404 && caps.redirects ? `<a class="btn btn-primary" href="${adminBase}/seo/redirects?source=${encodeURIComponent(page.path || "")}">Create Redirect</a>` : ""}
-            ${newItems.length ? `<div class="menu-wrap">
+            ${newItems.length ? `<div class="menu-wrap hide-md">
               <button class="btn" data-menu="new" aria-expanded="${this.openMenu === "new"}">+ New ▾</button>
               ${this.openMenu === "new" ? `<div class="menu">${newItems.map((i) => `<a href="${esc(i.href)}">${esc(i.label)}</a>`).join("")}</div>` : ""}
             </div>` : ""}
-            ${caps.design ? `<a class="btn" href="${adminBase}/themes/design">Design</a>` : ""}
+            ${caps.design ? `<a class="btn hide-md" href="${adminBase}/themes/design">Design</a>` : ""}
           </div>
           <div class="group">
-            ${caps.cache_purge && sameOrigin ? `<button class="btn" data-act="purge" title="Purge site HTML cache">Cache: Purge</button>` : ""}
+            ${caps.cache_purge && sameOrigin ? `<button class="btn hide-md" data-act="purge" title="Purge site HTML cache">Cache: Purge</button>` : ""}
             ${caps.debug_bar ? `<button class="btn" data-act="toggle-debug" title="Toggle Debug Bar">
               Debug
-              ${dbg ? `<span class="pill pill-ok">${dbg.duration_ms.toFixed(1)} ms · ${dbg.sql_calls} SQL</span>` : ""}
-              ${dbg && dbg.repeated_sql > 0 ? `<span class="pill pill-warn">N+1 ×${dbg.repeated_sql}</span>` : ""}
-              ${totalErrs > 0 ? `<span class="pill pill-err">${totalErrs} err</span>` : totalWarns > 0 ? `<span class="pill pill-warn">${totalWarns} warn</span>` : ""}
+              ${dbg ? `<span class="pill pill-ok hide-sm">${dbg.duration_ms.toFixed(1)} ms · ${dbg.sql_calls} SQL</span>` : ""}
+              ${dbg && dbg.repeated_sql > 0 ? `<span class="pill pill-warn hide-sm">N+1 ×${dbg.repeated_sql}</span>` : ""}
+              ${reqErrs > 0 ? `<span class="pill pill-err" title="Errors on this request">${reqErrs} err</span>` : reqWarns > 0 ? `<span class="pill pill-warn" title="Warnings on this request">${reqWarns} warn</span>` : totalErrs > 0 ? `<span class="pill pill-log-err hide-sm" title="Instance error log count (0 on this request)">${totalErrs} log</span>` : totalWarns > 0 ? `<span class="pill pill-warn hide-sm" title="Instance warning log count (0 on this request)">${totalWarns} log</span>` : ""}
             </button>` : ""}
-            <button class="btn" data-act="collapse" title="Collapse toolbar to corner pill">⌃</button>
+            <button class="btn hide-xs" data-act="collapse" title="Collapse toolbar to corner pill">⌃</button>
             <div class="menu-wrap">
-              <button class="btn" data-menu="user" aria-expanded="${this.openMenu === "user"}">${esc(ctx.username || "Account")} ▾</button>
+              <button class="btn" data-menu="user" aria-expanded="${this.openMenu === "user"}"><span class="hide-xs">${esc(ctx.username || "Account")}</span> ▾</button>
               ${this.openMenu === "user" ? `<div class="menu right">
                 <a href="${adminBase}/profile">Profile &amp; Preferences</a>
+                ${caps.cache_purge && sameOrigin ? `<button data-act="purge">Purge Site Cache</button>` : ""}
                 ${caps.debug_bar && sameOrigin ? `<button data-act="toggle-debug-pref">${ctx.debug_enabled ? "Disable Debug Bar for me" : "Enable Debug Bar for me"}</button>` : ""}
                 <hr>
                 <button data-act="hide-bar">Hide Admin Bar</button>
@@ -267,7 +282,7 @@
       if (ctx.debug_enabled && !this.debugOpen && !ctx.show_bar) {
         debugHTML = `<button class="dbg-fab" data-act="toggle-debug">
           Debug · ${dbg ? `${dbg.duration_ms.toFixed(1)} ms · ${dbg.sql_calls} SQL` : "Ready"}
-          ${totalErrs > 0 ? `<span class="pill pill-err">${totalErrs} err</span>` : ""}
+          ${reqErrs > 0 ? `<span class="pill pill-err">${reqErrs} err</span>` : totalErrs > 0 ? `<span class="pill pill-log-err">${totalErrs} log</span>` : ""}
         </button>`;
       } else if (this.debugOpen && caps.debug_bar) {
         debugHTML = this.renderDrawer(dbg, page, totalWarns, totalErrs);
