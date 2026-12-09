@@ -58,11 +58,13 @@ type Server struct {
 	// BackupJobs enables operator backup tools over remote MCP when configured.
 	BackupJobs *backupjob.Runner
 	// Traces, Logs, Cache and JobPool enable MCP diagnostics, observability and ops tools.
-	Traces      *diagnostics.Store
-	Logs        *diagnostics.LogStore
-	Cache       httpserver.CacheController
-	JobPool     *jobs.Pool
-	callsTotal  atomic.Int64
+	Traces        *diagnostics.Store
+	Logs          *diagnostics.LogStore
+	Cache         httpserver.CacheController
+	JobPool       *jobs.Pool
+	PublicOrigin  *url.URL
+	PublicHandler http.Handler
+	callsTotal    atomic.Int64
 	errorsTotal atomic.Int64
 	outbound        *http.Client
 	admissionMu     sync.Mutex
