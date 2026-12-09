@@ -34,7 +34,34 @@
     "Sharing": "Paylaşım",
     "Targeted advertising": "Hedefli reklamcılık",
     "Sensitive data": "Hassas veriler",
-    "Unknown": "Bilinmiyor"
+    "Unknown": "Bilinmiyor",
+    "Footer menus": "Footer menus",
+    "Consent overview": "Consent overview",
+    "Active": "Active",
+    "Paused": "Paused",
+    "Consent prompt": "Consent prompt",
+    "Configured services": "Configured services",
+    "Published policy": "Published policy",
+    "Ready": "Ready",
+    "Missing slot": "Missing slot",
+    "Theme consent slot": "Theme consent slot",
+    "Consent sections": "Consent sections",
+    "Services & Banner Setup": "Services & Banner Setup",
+    "Live Preview": "Live Preview",
+    "Consent Log ({count})": "Consent Log ({count})",
+    "Footer privacy links": "Footer privacy links",
+    "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:": "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:",
+    "Open Appearance › Menus and edit your footer menu.": "Open Appearance › Menus and edit your footer menu.",
+    "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).": "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).",
+    "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).": "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).",
+    "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.": "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.",
+    "Public banner & privacy bar preview": "Public banner & privacy bar preview",
+    "Color scheme": "Color scheme",
+    "Light": "Light",
+    "Dark": "Dark",
+    "Viewport width": "Viewport width",
+    "Desktop": "Desktop",
+    "Phone": "Phone"
   },
   "features/article-history/messages": {
     "Read revision history": "Düzenleme geçmişini oku",
@@ -860,7 +887,9 @@
     "Linked": "Bağlantı",
     "· Accepted source revision {source_revision}": "· Kabul edilen kaynak revizyonu {source_revision}",
     "Kept local · {path}": "Yurtdışında {path} izlenme",
-    "Detach edition": "Detach Yayınları"
+    "Detach edition": "Detach Yayınları",
+    "Find an article by title…": "Find an article by title…",
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Otomatik kontrol için çekiş",
@@ -1050,7 +1079,14 @@
     "Library": "Kütüphane",
     "This screen is not available": "Bu ekran kullanılamaz",
     "The address may be out of date, or your role cannot open it.": "Adres güncel olabilir veya rolünüz açılamıyor olabilir.",
-    "Go to Articles": "Makalelerine Git"
+    "Go to Articles": "Makalelerine Git",
+    "Quick jump…": "Quick jump…",
+    "Quick jump": "Quick jump",
+    "Search screens, actions, and articles…": "Search screens, actions, and articles…",
+    "Screens & actions": "Screens & actions",
+    "Articles": "Articles",
+    "No matching screens or articles.": "No matching screens or articles.",
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modül Blok Yönlendirme Çağrıları: {count}",
@@ -1391,7 +1427,9 @@
     "Only published articles without a query or fragment are eligible.": "Yalnızca adresinde sorgu veya parça bulunmayan yayımlanmış yazılar uygundur.",
     "The sample default article includes the measurement slot. Other templates may differ.": "Varsayılan örnek yazı ölçüm alanını içerir. Diğer şablonlar farklı olabilir.",
     "The sample default article has no measurement slot. Add .Measurement to your theme.": "Örnek yazıda ölçüm alanı yok. Temaya .Measurement ekleyin.",
-    "Could not check the default article template.": "Varsayılan yazı şablonu kontrol edilemedi."
+    "Could not check the default article template.": "Varsayılan yazı şablonu kontrol edilemedi.",
+    "Google Analytics works with the Consent banner when the Consent module is enabled.": "Google Analytics works with the Consent banner when the Consent module is enabled.",
+    "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
     "Analytics": "Analizi",
@@ -1530,7 +1568,9 @@
     "Search terms with an @ sign or six or more digits in a row.": "@ işareti veya bir satırda altı veya daha fazla rakamlı terimler arama.",
     "Anything from bots, prefetches, previews, or visitors who send Do Not Track or Global Privacy Control.": "Botlardan, önbelleklerden, önizlemelerden veya Do Not Track veya Global Gizlilik Kontrolünü gönderen ziyaretçilerden gelen her şey.",
     "Save changes": "Değişiklikleri kaydet",
-    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Analiz modülü açıkken makale görüntülemeleri ve site aramaları sayılır. Ayarlar › Modüller bölümünden kapatmak, önceden sayılmış istatistikleri korur."
+    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Analiz modülü açıkken makale görüntülemeleri ve site aramaları sayılır. Ayarlar › Modüller bölümünden kapatmak, önceden sayılmış istatistikleri korur.",
+    "Hide common bot probes": "Hide common bot probes",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)"
   },
   "features/content/library/library-messages": {
     "All": "Tümü",
@@ -1641,7 +1681,8 @@
     "The draft goes live at its current path. Leave this off to keep the live version as it is.": "Proje şu anki yolunda devam ediyor. Canlı versiyonu olduğu gibi tutmak için bunu bırakın.",
     "Body, fields and categories change in Edit.": "Vücut, alanlar ve kategoriler Edit'de değişir.",
     "Choose a valid future time in your local time zone.": "Yerel saat bölgesinde geçerli bir gelecekteki saat seçin.",
-    "Choose which occurrence of this local time to schedule.": "Bu yerel saatin hangi olayı programlamak için seçin."
+    "Choose which occurrence of this local time to schedule.": "Bu yerel saatin hangi olayı programlamak için seçin.",
+    "New {type}": "New {type}"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Kalıcı olarak sil",
@@ -2708,7 +2749,11 @@
     "Keep connection": "Bağlantı tutun",
     "Built-in direct delivery": "Yerleşik doğrudan teslimat",
     "Automatic delivery to recipient mail servers": "Alıcıların posta sunucularına otomatik teslimat",
-    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Posta rotaları hiç kaydedilmediği sürece teslimat otomatik yapılır. Yerel bir posta sunucusu gerekmez. Giden 25 numaralı bağlantı noktası açık olmalı ve gönderen etki alanı yapılandırılmalıdır. Kaydedilmiş rotaların kaldırılması teslimatı durdurur."
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Posta rotaları hiç kaydedilmediği sürece teslimat otomatik yapılır. Yerel bir posta sunucusu gerekmez. Giden 25 numaralı bağlantı noktası açık olmalı ve gönderen etki alanı yapılandırılmalıdır. Kaydedilmiş rotaların kaldırılması teslimatı durdurur.",
+    "All languages": "All languages",
+    "Account invitation": "Account invitation",
+    "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
+    "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
     "Media Library": "Medya Kütüphanesi",
@@ -3611,7 +3656,76 @@
     "Too many requests": "Çok fazla talep",
     "Too many missing pages": "Çok sayıda eksik sayfa",
     "Failed sign-ins": "Başarısızlıklar imzalanır",
-    "Password recovery attempts": "Şifre Kurtarma Denemeleri"
+    "Password recovery attempts": "Şifre Kurtarma Denemeleri",
+    "Google & OpenID Connect sign-in": "Google & OpenID Connect sign-in",
+    "Not configured": "Not configured",
+    "Google sign-in active": "Google sign-in active",
+    "OpenID Connect active": "OpenID Connect active",
+    "Users can link their Google or organization account from their own Edit Profile page.": "Users can link their Google or organization account from their own Edit Profile page.",
+    "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.": "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.",
+    "Redirect URI": "Redirect URI",
+    "Copied!": "Copied!",
+    "Copy Redirect URI": "Copy Redirect URI",
+    "Link your account in Edit Profile": "Link your account in Edit Profile",
+    "Google OAuth2 setup snippet": "Google OAuth2 setup snippet",
+    "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.": "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.",
+    "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):": "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):",
+    "Overview": "Overview",
+    "Exceptions": "Exceptions",
+    "History": "History",
+    "Aegrail Gate sections": "Aegrail Gate sections",
+    "Raw Gate HTML panel": "Raw Gate HTML panel",
+    "Hide raw Gate HTML panel": "Hide raw Gate HTML panel",
+    "Disabled rules": "Disabled rules",
+    "Firewall sensitivity & protections": "Firewall sensitivity & protections",
+    "OWASP CRS paranoia level": "OWASP CRS paranoia level",
+    "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.": "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.",
+    "1 — Standard (recommended)": "1 — Standard (recommended)",
+    "2 — Balanced": "2 — Balanced",
+    "3 — Strict": "3 — Strict",
+    "4 — Maximum": "4 — Maximum",
+    "Traffic controls": "Traffic controls",
+    "Login & recovery brute-force lockouts": "Login & recovery brute-force lockouts",
+    "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)": "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)",
+    "Save firewall settings": "Save firewall settings",
+    "Related screens": "Related screens",
+    "Disabled rule IDs": "Disabled rule IDs",
+    "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.": "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.",
+    "No rules are globally disabled.": "No rules are globally disabled.",
+    "Re-enable": "Re-enable",
+    "Rule ID (e.g. 942100)": "Rule ID (e.g. 942100)",
+    "Disable rule": "Disable rule",
+    "Rule catalog": "Rule catalog",
+    "No rules match your search.": "No rules match your search.",
+    "Search rule ID or description…": "Search rule ID or description…",
+    "All categories": "All categories",
+    "Rule ID": "Rule ID",
+    "Level": "Level",
+    "Category": "Category",
+    "Description": "Description",
+    "Disabled": "Disabled",
+    "Enable": "Enable",
+    "Disable": "Disable",
+    "Rule exceptions": "Rule exceptions",
+    "No rule exceptions configured.": "No rule exceptions configured.",
+    "Method": "Method",
+    "Remove exception for rule {rule} on {route}?": "Remove exception for rule {rule} on {route}?",
+    "Add exception": "Add exception",
+    "HTTP method": "HTTP method",
+    "Exact route": "Exact route",
+    "Must start with /": "Must start with /",
+    "Policy history": "Policy history",
+    "No policy revisions recorded.": "No policy revisions recorded.",
+    "Revision": "Revision",
+    "Active": "Active",
+    "Activated": "Activated",
+    "Change": "Change",
+    "Summary": "Summary",
+    "PL{level} · {exceptions} exceptions · {disabled} disabled": "PL{level} · {exceptions} exceptions · {disabled} disabled",
+    "Restore": "Restore",
+    "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
+    "Restore revision": "Restore revision",
+    "Current": "Current"
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "Başlık Arama",
@@ -3664,7 +3778,16 @@
     "Drafts with unsaved changes: {count}": "Değiştirilmemiş değişikliklerle ilgili taslaklar: {count}",
     "Unsaved changes": "Değişmeyen değişiklikler",
     "No matching drafts.": "Karşılaştırma planları yok.",
-    "Load more drafts": "Daha Fazla Tasarım Yükleme"
+    "Load more drafts": "Daha Fazla Tasarım Yükleme",
+    "All languages": "All languages",
+    "Select all ({count})": "Select all ({count})",
+    "SERP preview": "SERP preview",
+    "Hide preview": "Hide preview",
+    "Search engine snippet preview": "Search engine snippet preview",
+    "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
+    "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
+    "Discard and reload": "Discard and reload",
+    "Keep editing": "Keep editing"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -3809,7 +3932,19 @@
     "Remove control characters other than line breaks and tabs.": "Düzce ve Çizgi dışında kontrol karakterleri kaldırın.",
     "Served file": "Dosya Servisleri",
     "Sitemap: {address}": "İsim: {address}",
-    "Open the saved robots.txt": "Kaydedilen robots.txt dosyasını açın"
+    "Open the saved robots.txt": "Kaydedilen robots.txt dosyasını açın",
+    "Quick setup wizard": "Quick setup wizard",
+    "Close wizard": "Close wizard",
+    "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.": "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.",
+    "1. Titles": "1. Titles",
+    "2. Description": "2. Description",
+    "3. Organization": "3. Organization",
+    "Search result preview": "Search result preview",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Save SEO defaults": "Save SEO defaults",
+    "SEO defaults saved.": "SEO defaults saved.",
+    "No default search description yet.": "No default search description yet."
   },
   "features/settings/network": {
     "Network sites": "WEB WEB WEB WEB",
@@ -3894,7 +4029,19 @@
     "No content types yet.": "Henüz içerik türü yok.",
     "Suggested path": "önerilen yol",
     "Use {path}": "Kullanım {path}",
-    "The current address will redirect (308) to the new path when you publish.": "Mevcut adres, yayınlandığınızda yeni yoldan (308) yönlendirecektir."
+    "The current address will redirect (308) to the new path when you publish.": "Mevcut adres, yayınlandığınızda yeni yoldan (308) yönlendirecektir.",
+    "Could not save site archive URL bases:": "Could not save site archive URL bases:",
+    "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.": "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.",
+    "Fill clean URLs (recommended)": "Fill clean URLs (recommended)",
+    "Taxonomy, search, and feed URLs": "Taxonomy, search, and feed URLs",
+    "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.": "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.",
+    "Category base": "Category base",
+    "Tag base": "Tag base",
+    "Search base": "Search base",
+    "Feed base": "Feed base",
+    "Active path:": "Active path:",
+    "Active paths:": "Active paths:",
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
   },
   "features/settings/reading": {
     "Reading settings": "Okuma ayarları",
@@ -4106,7 +4253,12 @@
     "Site sections": "Site bölümleri",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Sayfa ağacında aşağı doğru devralınan bölüm düzenleri, gezinme ve belirteç kümeleri; sayfa ağacının kendisi açık kalır.",
     "Aegrail Gate": "Aegrail Gate",
-    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Yerleşik güvenlik duvarı. Sunucu --aegrail-gate-state ile çalıştığında herkese açık istekleri filtreler; o zamana kadar tüm istekler geçer."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Yerleşik güvenlik duvarı. Sunucu --aegrail-gate-state ile çalıştığında herkese açık istekleri filtreler; o zamana kadar tüm istekler geçer.",
+    "Content & editorial": "Content & editorial",
+    "AI & search": "AI & search",
+    "Analytics, privacy & APIs": "Analytics, privacy & APIs",
+    "Access, security & network": "Access, security & network",
+    "Other modules": "Other modules"
   },
   "features/settings/tools-messages": {
     "Import": "İthalat",
@@ -4358,7 +4510,9 @@
     "Optional label (letters, digits, hyphens)": "Optional label (letters, digits, hyphens)",
     "Create backup": "Create backup",
     "Archive downloads (.tar.gz) are enabled.": "Archive downloads (.tar.gz) are enabled.",
-    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations."
+    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
+    "Hide common bot probes": "Hide common bot probes"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "taksonomik",
@@ -5120,7 +5274,20 @@
     "Tabs on the left": "Solda sekmeler",
     "Remove tab": "Sekmeyi kaldır",
     "Start a tab here": "Burada bir sekme başlat",
-    "Add tab": "Sekme ekle"
+    "Add tab": "Sekme ekle",
+    "Identity & URLs": "Identity & URLs",
+    "Icon & editor boxes": "Icon & editor boxes",
+    "Review & create": "Review & create",
+    "Type label": "Type label",
+    "Type key": "Type key",
+    "Clean archive URL": "Clean archive URL",
+    "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.": "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.",
+    "Choose which editor boxes appear when writing articles of this type.": "Choose which editor boxes appear when writing articles of this type.",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Create type": "Create type",
+    "Creating type…": "Creating type…",
+    "Archive URL": "Archive URL"
   },
   "features/users/identity-messages": {
     "Add role": "Rolü ekle",
@@ -5497,7 +5664,14 @@
     "Manage downloads": "İndirmeleri yönetme",
     "Manage users": "Kullanıcıları yönetme",
     "Manage settings": "Ayarları yönetme",
-    "Connect AI agents": "Yapay zekâ ajanlarını bağlama"
+    "Connect AI agents": "Yapay zekâ ajanlarını bağlama",
+    "Profile sections": "Profile sections",
+    "Account & data": "Account & data",
+    "Password & 2FA": "Password & 2FA",
+    "Sessions & keys": "Sessions & keys",
+    "Notifications": "Notifications",
+    "View admin bar": "View admin bar",
+    "Use debug bar and logs": "Use debug bar and logs"
   },
   "field-default": {
     "Enter valid text without null characters.": "Null karakterleri olmadan geçerli metin girin.",
@@ -6699,7 +6873,9 @@
     "Saved.": "Kaydedildi.",
     "Remote MCP is not configured for this site. Agents connect once an operator configures it.": "Remote MCP bu site için yapılandırılmamış. Ajanlar, bir operatör yapılandırdığında bağlanır.",
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "Ajanlar remote MCP üzerinden {address} adresinden bağlanır. Ajanınızı bağlama kılavuzuna bakın.",
-    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Ajanlar, Ajanlar modülü açıkken bağlanır (Ayarlar › Modüller). Kapatmak tüm bağlantıları sonlandırır."
+    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Ajanlar, Ajanlar modülü açıkken bağlanır (Ayarlar › Modüller). Kapatmak tüm bağlantıları sonlandırır.",
+    "Actions": "Actions",
+    "Open registration": "Open registration"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",

@@ -33,11 +33,16 @@ const (
 	// capAgents lets a user connect an AI agent over remote MCP (schema 321).
 	// It is not an area: no OAuth scope or personal key carries it.
 	capAgents
+	// capAdminBar lets a signed-in user see the public frontend admin bar (schema 344).
+	capAdminBar
+	// capDebugBar lets a signed-in user enable the in-page debug bar and inspect
+	// request traces and warning/error logs (schema 344).
+	capDebugBar
 
 	// areaCapabilities are the thirteen areas, which are also the OAuth
 	// scopes an agent connection can be granted.
 	areaCapabilities = capSettings<<1 - 1
-	allCapabilities  = capAgents<<1 - 1
+	allCapabilities  = capDebugBar<<1 - 1
 	// Reading and previewing drafts come with content, SEO or publishing.
 	draftReaders = capContent | capSEO | capPublish
 )
@@ -49,15 +54,15 @@ var roleCapabilities = []struct {
 	{"content", capContent}, {"seo", capSEO}, {"publish", capPublish}, {"media", capMedia}, {"menus", capMenus},
 	{"taxonomy", capTaxonomy}, {"discussion", capDiscussion}, {"forms", capForms}, {"themes", capThemes},
 	{"analytics", capAnalytics}, {"downloads", capDownloads}, {"users", capUsers}, {"settings", capSettings},
-	{"agents", capAgents},
+	{"agents", capAgents}, {"admin_bar", capAdminBar}, {"debug_bar", capDebugBar},
 }
 
 // builtInRoles are the fixed capability sets of the built-in roles.
 var builtInRoles = map[string]RoleCapabilities{
 	"admin":      allCapabilities,
-	"editor":     capContent | capSEO | capMedia | capTaxonomy | capDiscussion | capForms,
-	"publisher":  capPublish,
-	"translator": capContent | capSEO,
+	"editor":     capContent | capSEO | capMedia | capTaxonomy | capDiscussion | capForms | capAdminBar,
+	"publisher":  capPublish | capAdminBar,
+	"translator": capContent | capSEO | capAdminBar,
 }
 
 // CapabilityNames lists every capability in a stable order.

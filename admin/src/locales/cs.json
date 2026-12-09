@@ -825,7 +825,9 @@
     "Linked": "spojené",
     "· Accepted source revision {source_revision}": "· Přijatá revize zdroje {source_revision}",
     "Kept local · {path}": "Zahraniční ubytování {path}",
-    "Detach edition": "Detachová edice"
+    "Detach edition": "Detachová edice",
+    "Find an article by title…": "Find an article by title…",
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Závěs pro automatickou kontrolu",
@@ -1023,7 +1025,14 @@
     "Library": "Knihovna",
     "This screen is not available": "Tato obrazovka není k dispozici",
     "The address may be out of date, or your role cannot open it.": "Adresa může být zastaralá nebo ji vaše role nemůže otevřít.",
-    "Go to Articles": "Přejděte na články"
+    "Go to Articles": "Přejděte na články",
+    "Quick jump…": "Quick jump…",
+    "Quick jump": "Quick jump",
+    "Search screens, actions, and articles…": "Search screens, actions, and articles…",
+    "Screens & actions": "Screens & actions",
+    "Articles": "Articles",
+    "No matching screens or articles.": "No matching screens or articles.",
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modul blokové renderování volání: {count} .",
@@ -1364,7 +1373,9 @@
     "Only published articles without a query or fragment are eligible.": "Způsobilé jsou jen zveřejněné články bez dotazu a fragmentu v adrese.",
     "The sample default article includes the measurement slot. Other templates may differ.": "Ukázkový výchozí článek obsahuje místo pro měření. Jiné šablony se mohou lišit.",
     "The sample default article has no measurement slot. Add .Measurement to your theme.": "Ukázkový článek místo pro měření nemá. Přidejte do motivu .Measurement.",
-    "Could not check the default article template.": "Výchozí šablonu článku se nepodařilo ověřit."
+    "Could not check the default article template.": "Výchozí šablonu článku se nepodařilo ověřit.",
+    "Google Analytics works with the Consent banner when the Consent module is enabled.": "Google Analytics works with the Consent banner when the Consent module is enabled.",
+    "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
     "Analytics": "analytické",
@@ -1503,7 +1514,9 @@
     "Search terms with an @ sign or six or more digits in a row.": "Vyhledávání výrazů se znakem @ nebo šesti nebo více číslic v řadě.",
     "Anything from bots, prefetches, previews, or visitors who send Do Not Track or Global Privacy Control.": "Vše od robotů, předpon, náhledů nebo návštěvníků, kteří posílají Do Not Track nebo Global Privacy Control.",
     "Save changes": "Uložit změny",
-    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Zobrazení článků a vyhledávání na webu se počítají, dokud je zapnutý modul Analytika. Vypnutím v Nastavení › Moduly zůstanou zachovány již započítané statistiky."
+    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Zobrazení článků a vyhledávání na webu se počítají, dokud je zapnutý modul Analytika. Vypnutím v Nastavení › Moduly zůstanou zachovány již započítané statistiky.",
+    "Hide common bot probes": "Hide common bot probes",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)"
   },
   "features/content/library/library-messages": {
     "All": "Vše",
@@ -1614,7 +1627,8 @@
     "The draft goes live at its current path. Leave this off to keep the live version as it is.": "Návrh pokračuje na své současné cestě. Nechte to pryč, aby se živá verze zůstala taková, jaká je.",
     "Body, fields and categories change in Edit.": "Tělo, pole a kategorie se v Edit.",
     "Choose a valid future time in your local time zone.": "Vyberte platný budoucí čas ve vašem místním časovém pásmu.",
-    "Choose which occurrence of this local time to schedule.": "Vyberte, jaký čas v tomto místním čase plánovat."
+    "Choose which occurrence of this local time to schedule.": "Vyberte, jaký čas v tomto místním čase plánovat.",
+    "New {type}": "New {type}"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Trvale smazat",
@@ -2683,7 +2697,11 @@
     "Keep connection": "Udržujte spojení",
     "Built-in direct delivery": "Vestavěné přímé doručování",
     "Automatic delivery to recipient mail servers": "Automatické doručování na poštovní servery příjemců",
-    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Dokud nejsou uloženy žádné poštovní trasy, doručování probíhá automaticky. Místní poštovní server není potřeba. Je nutný povolený odchozí port 25 a nastavená odesílací doména. Odstraněním uložených tras se doručování zastaví."
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Dokud nejsou uloženy žádné poštovní trasy, doručování probíhá automaticky. Místní poštovní server není potřeba. Je nutný povolený odchozí port 25 a nastavená odesílací doména. Odstraněním uložených tras se doručování zastaví.",
+    "All languages": "All languages",
+    "Account invitation": "Account invitation",
+    "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
+    "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
     "Media Library": "Mediální knihovna",
@@ -3594,7 +3612,76 @@
     "Too many requests": "Příliš mnoho žádostí",
     "Too many missing pages": "Příliš mnoho chybějících stránek",
     "Failed sign-ins": "Neúspěšné podpisy",
-    "Password recovery attempts": "Pokusy o obnovení hesla"
+    "Password recovery attempts": "Pokusy o obnovení hesla",
+    "Google & OpenID Connect sign-in": "Google & OpenID Connect sign-in",
+    "Not configured": "Not configured",
+    "Google sign-in active": "Google sign-in active",
+    "OpenID Connect active": "OpenID Connect active",
+    "Users can link their Google or organization account from their own Edit Profile page.": "Users can link their Google or organization account from their own Edit Profile page.",
+    "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.": "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.",
+    "Redirect URI": "Redirect URI",
+    "Copied!": "Copied!",
+    "Copy Redirect URI": "Copy Redirect URI",
+    "Link your account in Edit Profile": "Link your account in Edit Profile",
+    "Google OAuth2 setup snippet": "Google OAuth2 setup snippet",
+    "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.": "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.",
+    "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):": "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):",
+    "Overview": "Overview",
+    "Exceptions": "Exceptions",
+    "History": "History",
+    "Aegrail Gate sections": "Aegrail Gate sections",
+    "Raw Gate HTML panel": "Raw Gate HTML panel",
+    "Hide raw Gate HTML panel": "Hide raw Gate HTML panel",
+    "Disabled rules": "Disabled rules",
+    "Firewall sensitivity & protections": "Firewall sensitivity & protections",
+    "OWASP CRS paranoia level": "OWASP CRS paranoia level",
+    "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.": "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.",
+    "1 — Standard (recommended)": "1 — Standard (recommended)",
+    "2 — Balanced": "2 — Balanced",
+    "3 — Strict": "3 — Strict",
+    "4 — Maximum": "4 — Maximum",
+    "Traffic controls": "Traffic controls",
+    "Login & recovery brute-force lockouts": "Login & recovery brute-force lockouts",
+    "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)": "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)",
+    "Save firewall settings": "Save firewall settings",
+    "Related screens": "Related screens",
+    "Disabled rule IDs": "Disabled rule IDs",
+    "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.": "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.",
+    "No rules are globally disabled.": "No rules are globally disabled.",
+    "Re-enable": "Re-enable",
+    "Rule ID (e.g. 942100)": "Rule ID (e.g. 942100)",
+    "Disable rule": "Disable rule",
+    "Rule catalog": "Rule catalog",
+    "No rules match your search.": "No rules match your search.",
+    "Search rule ID or description…": "Search rule ID or description…",
+    "All categories": "All categories",
+    "Rule ID": "Rule ID",
+    "Level": "Level",
+    "Category": "Category",
+    "Description": "Description",
+    "Disabled": "Disabled",
+    "Enable": "Enable",
+    "Disable": "Disable",
+    "Rule exceptions": "Rule exceptions",
+    "No rule exceptions configured.": "No rule exceptions configured.",
+    "Method": "Method",
+    "Remove exception for rule {rule} on {route}?": "Remove exception for rule {rule} on {route}?",
+    "Add exception": "Add exception",
+    "HTTP method": "HTTP method",
+    "Exact route": "Exact route",
+    "Must start with /": "Must start with /",
+    "Policy history": "Policy history",
+    "No policy revisions recorded.": "No policy revisions recorded.",
+    "Revision": "Revision",
+    "Active": "Active",
+    "Activated": "Activated",
+    "Change": "Change",
+    "Summary": "Summary",
+    "PL{level} · {exceptions} exceptions · {disabled} disabled": "PL{level} · {exceptions} exceptions · {disabled} disabled",
+    "Restore": "Restore",
+    "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
+    "Restore revision": "Restore revision",
+    "Current": "Current"
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "Hledání titulu",
@@ -3647,7 +3734,16 @@
     "Drafts with unsaved changes: {count}": "Návrhy s nezapsanými změnami: {count}",
     "Unsaved changes": "Neuvedené změny",
     "No matching drafts.": "Žádné shodné návrhy.",
-    "Load more drafts": "Stáhnout více návrhů"
+    "Load more drafts": "Stáhnout více návrhů",
+    "All languages": "All languages",
+    "Select all ({count})": "Select all ({count})",
+    "SERP preview": "SERP preview",
+    "Hide preview": "Hide preview",
+    "Search engine snippet preview": "Search engine snippet preview",
+    "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
+    "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
+    "Discard and reload": "Discard and reload",
+    "Keep editing": "Keep editing"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -3792,7 +3888,19 @@
     "Remove control characters other than line breaks and tabs.": "Odstranění ovládacích znaků jiných než přerušení řádků a karty.",
     "Served file": "Servisní soubory",
     "Sitemap: {address}": "Číslo: {address}",
-    "Open the saved robots.txt": "Otevřete uložený robots.txt"
+    "Open the saved robots.txt": "Otevřete uložený robots.txt",
+    "Quick setup wizard": "Quick setup wizard",
+    "Close wizard": "Close wizard",
+    "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.": "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.",
+    "1. Titles": "1. Titles",
+    "2. Description": "2. Description",
+    "3. Organization": "3. Organization",
+    "Search result preview": "Search result preview",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Save SEO defaults": "Save SEO defaults",
+    "SEO defaults saved.": "SEO defaults saved.",
+    "No default search description yet.": "No default search description yet."
   },
   "features/settings/network": {
     "Network sites": "Síťové stránky",
@@ -3877,7 +3985,19 @@
     "No content types yet.": "Žádné typy obsahu zatím.",
     "Suggested path": "Navrhovaná cesta",
     "Use {path}": "Používá {path}",
-    "The current address will redirect (308) to the new path when you publish.": "Aktuální adresa přesměruje (308) na novou cestu při publikování."
+    "The current address will redirect (308) to the new path when you publish.": "Aktuální adresa přesměruje (308) na novou cestu při publikování.",
+    "Could not save site archive URL bases:": "Could not save site archive URL bases:",
+    "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.": "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.",
+    "Fill clean URLs (recommended)": "Fill clean URLs (recommended)",
+    "Taxonomy, search, and feed URLs": "Taxonomy, search, and feed URLs",
+    "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.": "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.",
+    "Category base": "Category base",
+    "Tag base": "Tag base",
+    "Search base": "Search base",
+    "Feed base": "Feed base",
+    "Active path:": "Active path:",
+    "Active paths:": "Active paths:",
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
   },
   "features/settings/reading": {
     "Reading settings": "Čtení nastavení",
@@ -4089,7 +4209,12 @@
     "Site sections": "Sekce webu",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Rozvržení sekcí, navigace a sady tokenů děděné dolů stromem stránek; samotný strom stránek zůstává zapnutý.",
     "Aegrail Gate": "Aegrail Gate",
-    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Vestavěný firewall. Filtruje veřejné požadavky, jakmile server běží s --aegrail-gate-state; do té doby projdou všechny požadavky."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Vestavěný firewall. Filtruje veřejné požadavky, jakmile server běží s --aegrail-gate-state; do té doby projdou všechny požadavky.",
+    "Content & editorial": "Content & editorial",
+    "AI & search": "AI & search",
+    "Analytics, privacy & APIs": "Analytics, privacy & APIs",
+    "Access, security & network": "Access, security & network",
+    "Other modules": "Other modules"
   },
   "features/settings/tools-messages": {
     "Import": "dovozu",
@@ -4341,7 +4466,9 @@
     "Optional label (letters, digits, hyphens)": "Optional label (letters, digits, hyphens)",
     "Create backup": "Create backup",
     "Archive downloads (.tar.gz) are enabled.": "Archive downloads (.tar.gz) are enabled.",
-    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations."
+    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
+    "Hide common bot probes": "Hide common bot probes"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomické",
@@ -5103,7 +5230,20 @@
     "Tabs on the left": "Karty vlevo",
     "Remove tab": "Odebrat kartu",
     "Start a tab here": "Zde začíná karta",
-    "Add tab": "Přidat kartu"
+    "Add tab": "Přidat kartu",
+    "Identity & URLs": "Identity & URLs",
+    "Icon & editor boxes": "Icon & editor boxes",
+    "Review & create": "Review & create",
+    "Type label": "Type label",
+    "Type key": "Type key",
+    "Clean archive URL": "Clean archive URL",
+    "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.": "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.",
+    "Choose which editor boxes appear when writing articles of this type.": "Choose which editor boxes appear when writing articles of this type.",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Create type": "Create type",
+    "Creating type…": "Creating type…",
+    "Archive URL": "Archive URL"
   },
   "features/users/identity-messages": {
     "Add role": "Přidejte roli",
@@ -5490,7 +5630,14 @@
     "Manage downloads": "Spravovat soubory ke stažení",
     "Manage users": "Spravovat uživatele",
     "Manage settings": "Spravovat nastavení",
-    "Connect AI agents": "Připojovat AI agenty"
+    "Connect AI agents": "Připojovat AI agenty",
+    "Profile sections": "Profile sections",
+    "Account & data": "Account & data",
+    "Password & 2FA": "Password & 2FA",
+    "Sessions & keys": "Sessions & keys",
+    "Notifications": "Notifications",
+    "View admin bar": "View admin bar",
+    "Use debug bar and logs": "Use debug bar and logs"
   },
   "field-default": {
     "Enter valid text without null characters.": "Zadejte platný text bez nulových znaků.",
@@ -6660,7 +6807,34 @@
     "Sharing": "Sdílení",
     "Targeted advertising": "Cílená reklama",
     "Sensitive data": "Citlivé údaje",
-    "Unknown": "Neznámé"
+    "Unknown": "Neznámé",
+    "Footer menus": "Footer menus",
+    "Consent overview": "Consent overview",
+    "Active": "Active",
+    "Paused": "Paused",
+    "Consent prompt": "Consent prompt",
+    "Configured services": "Configured services",
+    "Published policy": "Published policy",
+    "Ready": "Ready",
+    "Missing slot": "Missing slot",
+    "Theme consent slot": "Theme consent slot",
+    "Consent sections": "Consent sections",
+    "Services & Banner Setup": "Services & Banner Setup",
+    "Live Preview": "Live Preview",
+    "Consent Log ({count})": "Consent Log ({count})",
+    "Footer privacy links": "Footer privacy links",
+    "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:": "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:",
+    "Open Appearance › Menus and edit your footer menu.": "Open Appearance › Menus and edit your footer menu.",
+    "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).": "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).",
+    "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).": "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).",
+    "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.": "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.",
+    "Public banner & privacy bar preview": "Public banner & privacy bar preview",
+    "Color scheme": "Color scheme",
+    "Light": "Light",
+    "Dark": "Dark",
+    "Viewport width": "Viewport width",
+    "Desktop": "Desktop",
+    "Phone": "Phone"
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Připojení agenti",
@@ -6731,7 +6905,9 @@
     "Saved.": "Uloženo.",
     "Remote MCP is not configured for this site. Agents connect once an operator configures it.": "Remote MCP není pro tento web nastaveno. Agenti se mohou připojit, jakmile ho provozovatel nastaví.",
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "Agenti se připojují přes remote MCP na adrese {address}. Viz průvodce Připojení agenta.",
-    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Agenti se mohou připojovat, dokud je zapnutý modul Agenti (Nastavení › Moduly). Jeho vypnutím se ukončí všechna připojení."
+    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Agenti se mohou připojovat, dokud je zapnutý modul Agenti (Nastavení › Moduly). Jeho vypnutím se ukončí všechna připojení.",
+    "Actions": "Actions",
+    "Open registration": "Open registration"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",

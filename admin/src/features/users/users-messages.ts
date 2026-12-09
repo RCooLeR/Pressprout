@@ -150,6 +150,8 @@ export const usersMessages = defineMessages("features/users/users-messages", [
   "Manage users",
   "Manage settings",
   "Connect AI agents",
+  "View admin bar",
+  "Use debug bar and logs",
   "The server returned another account. Reload this page before editing again.",
   "Your grant was saved. Sign in again with your updated access.",
   "This account does not exist on this site.",

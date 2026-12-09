@@ -70,10 +70,10 @@ func TestFormReviewCapabilityScope(t *testing.T) {
 
 func TestBuiltInRoleCapabilities(t *testing.T) {
 	for role, want := range map[string]string{
-		"admin":      "content seo publish media menus taxonomy discussion forms themes analytics downloads users settings agents",
-		"editor":     "content seo media taxonomy discussion forms",
-		"publisher":  "publish",
-		"translator": "content seo",
+		"admin":      "content seo publish media menus taxonomy discussion forms themes analytics downloads users settings agents admin_bar debug_bar",
+		"editor":     "content seo media taxonomy discussion forms admin_bar",
+		"publisher":  "publish admin_bar",
+		"translator": "content seo admin_bar",
 	} {
 		if got := strings.Join(BuiltInRoleCapabilities(role), " "); got != want {
 			t.Errorf("%s capabilities = %q, want %q", role, got, want)

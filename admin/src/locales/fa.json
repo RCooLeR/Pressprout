@@ -34,7 +34,34 @@
     "Sharing": "اشتراک‌گذاری",
     "Targeted advertising": "تبلیغات هدفمند",
     "Sensitive data": "داده‌های حساس",
-    "Unknown": "نامشخص"
+    "Unknown": "نامشخص",
+    "Footer menus": "Footer menus",
+    "Consent overview": "Consent overview",
+    "Active": "Active",
+    "Paused": "Paused",
+    "Consent prompt": "Consent prompt",
+    "Configured services": "Configured services",
+    "Published policy": "Published policy",
+    "Ready": "Ready",
+    "Missing slot": "Missing slot",
+    "Theme consent slot": "Theme consent slot",
+    "Consent sections": "Consent sections",
+    "Services & Banner Setup": "Services & Banner Setup",
+    "Live Preview": "Live Preview",
+    "Consent Log ({count})": "Consent Log ({count})",
+    "Footer privacy links": "Footer privacy links",
+    "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:": "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:",
+    "Open Appearance › Menus and edit your footer menu.": "Open Appearance › Menus and edit your footer menu.",
+    "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).": "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).",
+    "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).": "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).",
+    "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.": "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.",
+    "Public banner & privacy bar preview": "Public banner & privacy bar preview",
+    "Color scheme": "Color scheme",
+    "Light": "Light",
+    "Dark": "Dark",
+    "Viewport width": "Viewport width",
+    "Desktop": "Desktop",
+    "Phone": "Phone"
   },
   "features/article-history/messages": {
     "Read revision history": "خواندن تاریخچه نسخه‌ها",
@@ -860,7 +887,9 @@
     "Linked": "ارتباطی",
     "· Accepted source revision {source_revision}": "· پذیرش نسخه منبع {source_revision}",
     "Kept local · {path}": "خانه / {path}",
-    "Detach edition": "نسخه های Detach"
+    "Detach edition": "نسخه های Detach",
+    "Find an article by title…": "Find an article by title…",
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
   },
   "content-quality#screen": {
     "Queued for automatic check": "چمدان برای چک های اتوماتیک",
@@ -1050,7 +1079,14 @@
     "Library": "کتابخانه",
     "This screen is not available": "این صفحه نمایش در دسترس نیست",
     "The address may be out of date, or your role cannot open it.": "آدرس ممکن است از تاریخ خارج باشد یا نقش شما نمی تواند آن را باز کند.",
-    "Go to Articles": "به مقالات بروید"
+    "Go to Articles": "به مقالات بروید",
+    "Quick jump…": "Quick jump…",
+    "Quick jump": "Quick jump",
+    "Search screens, actions, and articles…": "Search screens, actions, and articles…",
+    "Screens & actions": "Screens & actions",
+    "Articles": "Articles",
+    "No matching screens or articles.": "No matching screens or articles.",
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "تعداد تماس های بلاک: {count}",
@@ -1391,7 +1427,9 @@
     "Only published articles without a query or fragment are eligible.": "فقط مقاله‌های منتشرشده بدون پرس‌وجو یا بخش در نشانی واجد شرایط‌اند.",
     "The sample default article includes the measurement slot. Other templates may differ.": "نمونهٔ مقالهٔ پیش‌فرض جایگاه سنجش دارد. قالب‌های دیگر ممکن است متفاوت باشند.",
     "The sample default article has no measurement slot. Add .Measurement to your theme.": "نمونهٔ مقاله جایگاه سنجش ندارد. .Measurement را به پوسته اضافه کنید.",
-    "Could not check the default article template.": "بررسی قالب پیش‌فرض مقاله ممکن نبود."
+    "Could not check the default article template.": "بررسی قالب پیش‌فرض مقاله ممکن نبود.",
+    "Google Analytics works with the Consent banner when the Consent module is enabled.": "Google Analytics works with the Consent banner when the Consent module is enabled.",
+    "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
     "Analytics": "تحلیل",
@@ -1530,7 +1568,9 @@
     "Search terms with an @ sign or six or more digits in a row.": "به دنبال کلمات با علامت @ یا شش یا بیشتر اعداد در یک خط.",
     "Anything from bots, prefetches, previews, or visitors who send Do Not Track or Global Privacy Control.": "هر چیزی از بوت ها، پیشگامان، پیش بینی ها، یا بازدیدکنندگان که ارسال نکند پیگیری یا کنترل جهانی حریم خصوصی.",
     "Save changes": "ذخیرهٔ تغییرات",
-    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "تا وقتی ماژول تحلیل روشن است، بازدید مقاله‌ها و جستجوهای سایت شمرده می‌شوند. خاموش کردن آن در تنظیمات › ماژول‌ها آمار شمرده‌شده را نگه می‌دارد."
+    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "تا وقتی ماژول تحلیل روشن است، بازدید مقاله‌ها و جستجوهای سایت شمرده می‌شوند. خاموش کردن آن در تنظیمات › ماژول‌ها آمار شمرده‌شده را نگه می‌دارد.",
+    "Hide common bot probes": "Hide common bot probes",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)"
   },
   "features/content/library/library-messages": {
     "All": "همه",
@@ -1641,7 +1681,8 @@
     "The draft goes live at its current path. Leave this off to keep the live version as it is.": "این پروژه به مسیر فعلی خود ادامه می دهد. این را ترک کنید تا نسخه زنده را همانطور که است نگه دارید.",
     "Body, fields and categories change in Edit.": "بدن، زمینه ها و دسته ها در Edit تغییر می کنند.",
     "Choose a valid future time in your local time zone.": "یک زمان آینده در منطقه زمان محلی خود را انتخاب کنید.",
-    "Choose which occurrence of this local time to schedule.": "انتخاب کنید که چه اتفاقی از این زمان محلی برای برنامه ریزی."
+    "Choose which occurrence of this local time to schedule.": "انتخاب کنید که چه اتفاقی از این زمان محلی برای برنامه ریزی.",
+    "New {type}": "New {type}"
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف دائمی",
@@ -2708,7 +2749,11 @@
     "Keep connection": "ارتباط برقرار کنید",
     "Built-in direct delivery": "تحویل مستقیم داخلی",
     "Automatic delivery to recipient mail servers": "تحویل خودکار به سرورهای ایمیل گیرندگان",
-    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "تا پیش از ذخیره شدن مسیرهای ایمیل، تحویل به‌طور خودکار انجام می‌شود. به سرور ایمیل محلی نیازی نیست. باز بودن درگاه خروجی ۲۵ و پیکربندی دامنهٔ فرستنده الزامی است. حذف مسیرهای ذخیره‌شده، تحویل را متوقف می‌کند."
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "تا پیش از ذخیره شدن مسیرهای ایمیل، تحویل به‌طور خودکار انجام می‌شود. به سرور ایمیل محلی نیازی نیست. باز بودن درگاه خروجی ۲۵ و پیکربندی دامنهٔ فرستنده الزامی است. حذف مسیرهای ذخیره‌شده، تحویل را متوقف می‌کند.",
+    "All languages": "All languages",
+    "Account invitation": "Account invitation",
+    "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
+    "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
     "Media Library": "کتابخانه رسانه ها",
@@ -3611,7 +3656,76 @@
     "Too many requests": "درخواست های زیادی",
     "Too many missing pages": "تعداد زیادی صفحات ناپدید",
     "Failed sign-ins": "ثبت نام ناکام",
-    "Password recovery attempts": "تلاش برای بازسازی رمز عبور"
+    "Password recovery attempts": "تلاش برای بازسازی رمز عبور",
+    "Google & OpenID Connect sign-in": "Google & OpenID Connect sign-in",
+    "Not configured": "Not configured",
+    "Google sign-in active": "Google sign-in active",
+    "OpenID Connect active": "OpenID Connect active",
+    "Users can link their Google or organization account from their own Edit Profile page.": "Users can link their Google or organization account from their own Edit Profile page.",
+    "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.": "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.",
+    "Redirect URI": "Redirect URI",
+    "Copied!": "Copied!",
+    "Copy Redirect URI": "Copy Redirect URI",
+    "Link your account in Edit Profile": "Link your account in Edit Profile",
+    "Google OAuth2 setup snippet": "Google OAuth2 setup snippet",
+    "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.": "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.",
+    "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):": "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):",
+    "Overview": "Overview",
+    "Exceptions": "Exceptions",
+    "History": "History",
+    "Aegrail Gate sections": "Aegrail Gate sections",
+    "Raw Gate HTML panel": "Raw Gate HTML panel",
+    "Hide raw Gate HTML panel": "Hide raw Gate HTML panel",
+    "Disabled rules": "Disabled rules",
+    "Firewall sensitivity & protections": "Firewall sensitivity & protections",
+    "OWASP CRS paranoia level": "OWASP CRS paranoia level",
+    "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.": "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.",
+    "1 — Standard (recommended)": "1 — Standard (recommended)",
+    "2 — Balanced": "2 — Balanced",
+    "3 — Strict": "3 — Strict",
+    "4 — Maximum": "4 — Maximum",
+    "Traffic controls": "Traffic controls",
+    "Login & recovery brute-force lockouts": "Login & recovery brute-force lockouts",
+    "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)": "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)",
+    "Save firewall settings": "Save firewall settings",
+    "Related screens": "Related screens",
+    "Disabled rule IDs": "Disabled rule IDs",
+    "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.": "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.",
+    "No rules are globally disabled.": "No rules are globally disabled.",
+    "Re-enable": "Re-enable",
+    "Rule ID (e.g. 942100)": "Rule ID (e.g. 942100)",
+    "Disable rule": "Disable rule",
+    "Rule catalog": "Rule catalog",
+    "No rules match your search.": "No rules match your search.",
+    "Search rule ID or description…": "Search rule ID or description…",
+    "All categories": "All categories",
+    "Rule ID": "Rule ID",
+    "Level": "Level",
+    "Category": "Category",
+    "Description": "Description",
+    "Disabled": "Disabled",
+    "Enable": "Enable",
+    "Disable": "Disable",
+    "Rule exceptions": "Rule exceptions",
+    "No rule exceptions configured.": "No rule exceptions configured.",
+    "Method": "Method",
+    "Remove exception for rule {rule} on {route}?": "Remove exception for rule {rule} on {route}?",
+    "Add exception": "Add exception",
+    "HTTP method": "HTTP method",
+    "Exact route": "Exact route",
+    "Must start with /": "Must start with /",
+    "Policy history": "Policy history",
+    "No policy revisions recorded.": "No policy revisions recorded.",
+    "Revision": "Revision",
+    "Active": "Active",
+    "Activated": "Activated",
+    "Change": "Change",
+    "Summary": "Summary",
+    "PL{level} · {exceptions} exceptions · {disabled} disabled": "PL{level} · {exceptions} exceptions · {disabled} disabled",
+    "Restore": "Restore",
+    "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
+    "Restore revision": "Restore revision",
+    "Current": "Current"
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "جستجو عنوان",
@@ -3664,7 +3778,16 @@
     "Drafts with unsaved changes: {count}": "پروژه های با تغییرات ناپذیر: {count}",
     "Unsaved changes": "تغییرات غیر قابل توجه",
     "No matching drafts.": "هیچ طرحی متفاوتی ندارد.",
-    "Load more drafts": "دانلود پروژه های بیشتر"
+    "Load more drafts": "دانلود پروژه های بیشتر",
+    "All languages": "All languages",
+    "Select all ({count})": "Select all ({count})",
+    "SERP preview": "SERP preview",
+    "Hide preview": "Hide preview",
+    "Search engine snippet preview": "Search engine snippet preview",
+    "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
+    "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
+    "Discard and reload": "Discard and reload",
+    "Keep editing": "Keep editing"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -3809,7 +3932,19 @@
     "Remove control characters other than line breaks and tabs.": "حذف شخصیت های کنترل غیر از خطه های قطع و فایله.",
     "Served file": "فایل های خدمت",
     "Sitemap: {address}": "تعداد بازدید : {address}",
-    "Open the saved robots.txt": "دانلود فایل robots.txt"
+    "Open the saved robots.txt": "دانلود فایل robots.txt",
+    "Quick setup wizard": "Quick setup wizard",
+    "Close wizard": "Close wizard",
+    "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.": "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.",
+    "1. Titles": "1. Titles",
+    "2. Description": "2. Description",
+    "3. Organization": "3. Organization",
+    "Search result preview": "Search result preview",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Save SEO defaults": "Save SEO defaults",
+    "SEO defaults saved.": "SEO defaults saved.",
+    "No default search description yet.": "No default search description yet."
   },
   "features/settings/network": {
     "Network sites": "شبکه های سایت",
@@ -3894,7 +4029,19 @@
     "No content types yet.": "هنوز هیچ نوع محتوای وجود ندارد.",
     "Suggested path": "راه پیشنهاد شده",
     "Use {path}": "استفاده از {path}",
-    "The current address will redirect (308) to the new path when you publish.": "آدرس فعلی (308) را هنگام انتشار به مسیر جدید هدایت می کند."
+    "The current address will redirect (308) to the new path when you publish.": "آدرس فعلی (308) را هنگام انتشار به مسیر جدید هدایت می کند.",
+    "Could not save site archive URL bases:": "Could not save site archive URL bases:",
+    "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.": "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.",
+    "Fill clean URLs (recommended)": "Fill clean URLs (recommended)",
+    "Taxonomy, search, and feed URLs": "Taxonomy, search, and feed URLs",
+    "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.": "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.",
+    "Category base": "Category base",
+    "Tag base": "Tag base",
+    "Search base": "Search base",
+    "Feed base": "Feed base",
+    "Active path:": "Active path:",
+    "Active paths:": "Active paths:",
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
   },
   "features/settings/reading": {
     "Reading settings": "تنظیمات خواندن",
@@ -4106,7 +4253,12 @@
     "Site sections": "بخش‌های سایت",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "چیدمان بخش‌ها، ناوبری و مجموعه‌های توکن که در درخت صفحه‌ها به پایین ارث می‌روند؛ خود درخت صفحه‌ها روشن می‌ماند.",
     "Aegrail Gate": "Aegrail Gate",
-    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "فایروال داخلی. پس از اجرای سرور با --aegrail-gate-state درخواست‌های عمومی را پالایش می‌کند؛ تا آن زمان همهٔ درخواست‌ها عبور می‌کنند."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "فایروال داخلی. پس از اجرای سرور با --aegrail-gate-state درخواست‌های عمومی را پالایش می‌کند؛ تا آن زمان همهٔ درخواست‌ها عبور می‌کنند.",
+    "Content & editorial": "Content & editorial",
+    "AI & search": "AI & search",
+    "Analytics, privacy & APIs": "Analytics, privacy & APIs",
+    "Access, security & network": "Access, security & network",
+    "Other modules": "Other modules"
   },
   "features/settings/tools-messages": {
     "Import": "واردات",
@@ -4358,7 +4510,9 @@
     "Optional label (letters, digits, hyphens)": "Optional label (letters, digits, hyphens)",
     "Create backup": "Create backup",
     "Archive downloads (.tar.gz) are enabled.": "Archive downloads (.tar.gz) are enabled.",
-    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations."
+    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
+    "Hide common bot probes": "Hide common bot probes"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "تاکسی ها",
@@ -5120,7 +5274,20 @@
     "Tabs on the left": "زبانه‌ها در سمت چپ",
     "Remove tab": "حذف زبانه",
     "Start a tab here": "یک زبانه از اینجا شروع کنید",
-    "Add tab": "افزودن زبانه"
+    "Add tab": "افزودن زبانه",
+    "Identity & URLs": "Identity & URLs",
+    "Icon & editor boxes": "Icon & editor boxes",
+    "Review & create": "Review & create",
+    "Type label": "Type label",
+    "Type key": "Type key",
+    "Clean archive URL": "Clean archive URL",
+    "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.": "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.",
+    "Choose which editor boxes appear when writing articles of this type.": "Choose which editor boxes appear when writing articles of this type.",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Create type": "Create type",
+    "Creating type…": "Creating type…",
+    "Archive URL": "Archive URL"
   },
   "features/users/identity-messages": {
     "Add role": "نقش اضافه کنید",
@@ -5497,7 +5664,14 @@
     "Manage downloads": "مدیریت بارگیری‌ها",
     "Manage users": "مدیریت کاربران",
     "Manage settings": "مدیریت تنظیمات",
-    "Connect AI agents": "اتصال عامل‌های هوش مصنوعی"
+    "Connect AI agents": "اتصال عامل‌های هوش مصنوعی",
+    "Profile sections": "Profile sections",
+    "Account & data": "Account & data",
+    "Password & 2FA": "Password & 2FA",
+    "Sessions & keys": "Sessions & keys",
+    "Notifications": "Notifications",
+    "View admin bar": "View admin bar",
+    "Use debug bar and logs": "Use debug bar and logs"
   },
   "field-default": {
     "Enter valid text without null characters.": "در این مقاله متن بدون حروف null وارد کنید.",
@@ -6699,7 +6873,9 @@
     "Saved.": "ذخیره شد.",
     "Remote MCP is not configured for this site. Agents connect once an operator configures it.": "remote MCP برای این سایت پیکربندی نشده است. عامل‌ها پس از پیکربندی توسط اپراتور متصل می‌شوند.",
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "عامل‌ها از طریق remote MCP در {address} متصل می‌شوند. راهنمای «اتصال عامل شما» را ببینید.",
-    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "تا وقتی ماژول عامل‌ها روشن است، عامل‌ها می‌توانند متصل شوند (تنظیمات › ماژول‌ها). خاموش کردن آن همه اتصال‌ها را پایان می‌دهد."
+    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "تا وقتی ماژول عامل‌ها روشن است، عامل‌ها می‌توانند متصل شوند (تنظیمات › ماژول‌ها). خاموش کردن آن همه اتصال‌ها را پایان می‌دهد.",
+    "Actions": "Actions",
+    "Open registration": "Open registration"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",

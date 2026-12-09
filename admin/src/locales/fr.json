@@ -824,7 +824,9 @@
     "Linked": "lié",
     "· Accepted source revision {source_revision}": "· Révision de la source acceptée {source_revision}",
     "Kept local · {path}": "Réservation de l'hôtel {path}",
-    "Detach edition": "Édition détachée"
+    "Detach edition": "Édition détachée",
+    "Find an article by title…": "Find an article by title…",
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Résistance à la vérification automatique",
@@ -1018,7 +1020,14 @@
     "Library": "Bibliothèque",
     "This screen is not available": "Cet écran n'est pas disponible",
     "The address may be out of date, or your role cannot open it.": "L'adresse peut être périmée, ou votre rôle ne peut pas l'ouvrir.",
-    "Go to Articles": "Allez aux articles"
+    "Go to Articles": "Allez aux articles",
+    "Quick jump…": "Quick jump…",
+    "Quick jump": "Quick jump",
+    "Search screens, actions, and articles…": "Search screens, actions, and articles…",
+    "Screens & actions": "Screens & actions",
+    "Articles": "Articles",
+    "No matching screens or articles.": "No matching screens or articles.",
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Module de rendu des appels de bloc : {count} .",
@@ -1359,7 +1368,9 @@
     "Only published articles without a query or fragment are eligible.": "Seuls les articles publiés sans requête ni fragment dans l’adresse sont éligibles.",
     "The sample default article includes the measurement slot. Other templates may differ.": "L’article par défaut de l’exemple contient l’emplacement de mesure. Les autres modèles peuvent différer.",
     "The sample default article has no measurement slot. Add .Measurement to your theme.": "L’article de l’exemple ne contient pas l’emplacement de mesure. Ajoutez .Measurement au thème.",
-    "Could not check the default article template.": "Impossible de vérifier le modèle d’article par défaut."
+    "Could not check the default article template.": "Impossible de vérifier le modèle d’article par défaut.",
+    "Google Analytics works with the Consent banner when the Consent module is enabled.": "Google Analytics works with the Consent banner when the Consent module is enabled.",
+    "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
     "Analytics": "Analyse",
@@ -1498,7 +1509,9 @@
     "Search terms with an @ sign or six or more digits in a row.": "Rechercher des termes avec un signe @ ou six chiffres ou plus dans une rangée.",
     "Anything from bots, prefetches, previews, or visitors who send Do Not Track or Global Privacy Control.": "Tout ce qui vient de robots, préfetches, prévisions ou visiteurs qui envoient Do Not Track ou Global Privacy Control.",
     "Save changes": "Enregistrer les modifications",
-    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Les vues d’articles et les recherches sur le site sont comptées tant que le module Analyse est activé. Le désactiver dans Réglages › Modules conserve les statistiques déjà comptées."
+    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Les vues d’articles et les recherches sur le site sont comptées tant que le module Analyse est activé. Le désactiver dans Réglages › Modules conserve les statistiques déjà comptées.",
+    "Hide common bot probes": "Hide common bot probes",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)"
   },
   "features/content/library/library-messages": {
     "All": "Tous",
@@ -1609,7 +1622,8 @@
     "The draft goes live at its current path. Leave this off to keep the live version as it is.": "Le projet se poursuit sur sa voie actuelle. Laissez cela pour conserver la version en direct telle qu'elle est.",
     "Body, fields and categories change in Edit.": "Corps, champs et catégories changent dans Edit.",
     "Choose a valid future time in your local time zone.": "Choisissez une heure future valide dans votre fuseau horaire local.",
-    "Choose which occurrence of this local time to schedule.": "Choisissez quelle évolution de cette heure locale vous souhaitez planifier."
+    "Choose which occurrence of this local time to schedule.": "Choisissez quelle évolution de cette heure locale vous souhaitez planifier.",
+    "New {type}": "New {type}"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Supprimer définitivement",
@@ -2677,7 +2691,11 @@
     "Keep connection": "Gardez le lien",
     "Built-in direct delivery": "Envoi direct intégré",
     "Automatic delivery to recipient mail servers": "Envoi automatique vers les serveurs de messagerie des destinataires",
-    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Tant qu’aucune route de messagerie n’a été enregistrée, l’envoi est automatique. Aucun serveur de messagerie local n’est nécessaire. Le port sortant 25 doit être accessible et un domaine d’envoi configuré. La suppression des routes enregistrées arrête l’envoi."
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Tant qu’aucune route de messagerie n’a été enregistrée, l’envoi est automatique. Aucun serveur de messagerie local n’est nécessaire. Le port sortant 25 doit être accessible et un domaine d’envoi configuré. La suppression des routes enregistrées arrête l’envoi.",
+    "All languages": "All languages",
+    "Account invitation": "Account invitation",
+    "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
+    "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
     "Media Library": "Bibliothèque médiatique",
@@ -3584,7 +3602,76 @@
     "Too many requests": "Trop de demandes",
     "Too many missing pages": "Trop de pages manquantes",
     "Failed sign-ins": "Signature échouée",
-    "Password recovery attempts": "Tentative de récupération de mot de passe"
+    "Password recovery attempts": "Tentative de récupération de mot de passe",
+    "Google & OpenID Connect sign-in": "Google & OpenID Connect sign-in",
+    "Not configured": "Not configured",
+    "Google sign-in active": "Google sign-in active",
+    "OpenID Connect active": "OpenID Connect active",
+    "Users can link their Google or organization account from their own Edit Profile page.": "Users can link their Google or organization account from their own Edit Profile page.",
+    "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.": "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.",
+    "Redirect URI": "Redirect URI",
+    "Copied!": "Copied!",
+    "Copy Redirect URI": "Copy Redirect URI",
+    "Link your account in Edit Profile": "Link your account in Edit Profile",
+    "Google OAuth2 setup snippet": "Google OAuth2 setup snippet",
+    "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.": "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.",
+    "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):": "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):",
+    "Overview": "Overview",
+    "Exceptions": "Exceptions",
+    "History": "History",
+    "Aegrail Gate sections": "Aegrail Gate sections",
+    "Raw Gate HTML panel": "Raw Gate HTML panel",
+    "Hide raw Gate HTML panel": "Hide raw Gate HTML panel",
+    "Disabled rules": "Disabled rules",
+    "Firewall sensitivity & protections": "Firewall sensitivity & protections",
+    "OWASP CRS paranoia level": "OWASP CRS paranoia level",
+    "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.": "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.",
+    "1 — Standard (recommended)": "1 — Standard (recommended)",
+    "2 — Balanced": "2 — Balanced",
+    "3 — Strict": "3 — Strict",
+    "4 — Maximum": "4 — Maximum",
+    "Traffic controls": "Traffic controls",
+    "Login & recovery brute-force lockouts": "Login & recovery brute-force lockouts",
+    "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)": "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)",
+    "Save firewall settings": "Save firewall settings",
+    "Related screens": "Related screens",
+    "Disabled rule IDs": "Disabled rule IDs",
+    "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.": "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.",
+    "No rules are globally disabled.": "No rules are globally disabled.",
+    "Re-enable": "Re-enable",
+    "Rule ID (e.g. 942100)": "Rule ID (e.g. 942100)",
+    "Disable rule": "Disable rule",
+    "Rule catalog": "Rule catalog",
+    "No rules match your search.": "No rules match your search.",
+    "Search rule ID or description…": "Search rule ID or description…",
+    "All categories": "All categories",
+    "Rule ID": "Rule ID",
+    "Level": "Level",
+    "Category": "Category",
+    "Description": "Description",
+    "Disabled": "Disabled",
+    "Enable": "Enable",
+    "Disable": "Disable",
+    "Rule exceptions": "Rule exceptions",
+    "No rule exceptions configured.": "No rule exceptions configured.",
+    "Method": "Method",
+    "Remove exception for rule {rule} on {route}?": "Remove exception for rule {rule} on {route}?",
+    "Add exception": "Add exception",
+    "HTTP method": "HTTP method",
+    "Exact route": "Exact route",
+    "Must start with /": "Must start with /",
+    "Policy history": "Policy history",
+    "No policy revisions recorded.": "No policy revisions recorded.",
+    "Revision": "Revision",
+    "Active": "Active",
+    "Activated": "Activated",
+    "Change": "Change",
+    "Summary": "Summary",
+    "PL{level} · {exceptions} exceptions · {disabled} disabled": "PL{level} · {exceptions} exceptions · {disabled} disabled",
+    "Restore": "Restore",
+    "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
+    "Restore revision": "Restore revision",
+    "Current": "Current"
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "Recherche de titre",
@@ -3637,7 +3724,16 @@
     "Drafts with unsaved changes: {count}": "Drafts avec des modifications non sauvegardées : {count}",
     "Unsaved changes": "Changements non évalués",
     "No matching drafts.": "Pas de match de projets.",
-    "Load more drafts": "Télécharger plus de projets"
+    "Load more drafts": "Télécharger plus de projets",
+    "All languages": "All languages",
+    "Select all ({count})": "Select all ({count})",
+    "SERP preview": "SERP preview",
+    "Hide preview": "Hide preview",
+    "Search engine snippet preview": "Search engine snippet preview",
+    "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
+    "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
+    "Discard and reload": "Discard and reload",
+    "Keep editing": "Keep editing"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -3782,7 +3878,19 @@
     "Remove control characters other than line breaks and tabs.": "Supprimer les caractères de contrôle autres que les pauses de ligne et les onglets.",
     "Served file": "Fichier servi",
     "Sitemap: {address}": "Étiquette : {address}",
-    "Open the saved robots.txt": "Ouvrez le fichier robots.txt"
+    "Open the saved robots.txt": "Ouvrez le fichier robots.txt",
+    "Quick setup wizard": "Quick setup wizard",
+    "Close wizard": "Close wizard",
+    "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.": "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.",
+    "1. Titles": "1. Titles",
+    "2. Description": "2. Description",
+    "3. Organization": "3. Organization",
+    "Search result preview": "Search result preview",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Save SEO defaults": "Save SEO defaults",
+    "SEO defaults saved.": "SEO defaults saved.",
+    "No default search description yet.": "No default search description yet."
   },
   "features/settings/network": {
     "Network sites": "Réseau des sites",
@@ -3867,7 +3975,19 @@
     "No content types yet.": "Pas encore de type de contenu.",
     "Suggested path": "Le chemin suggéré",
     "Use {path}": "Utilisation {path}",
-    "The current address will redirect (308) to the new path when you publish.": "L'adresse actuelle redirige (308) vers le nouveau chemin lorsque vous publiez."
+    "The current address will redirect (308) to the new path when you publish.": "L'adresse actuelle redirige (308) vers le nouveau chemin lorsque vous publiez.",
+    "Could not save site archive URL bases:": "Could not save site archive URL bases:",
+    "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.": "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.",
+    "Fill clean URLs (recommended)": "Fill clean URLs (recommended)",
+    "Taxonomy, search, and feed URLs": "Taxonomy, search, and feed URLs",
+    "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.": "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.",
+    "Category base": "Category base",
+    "Tag base": "Tag base",
+    "Search base": "Search base",
+    "Feed base": "Feed base",
+    "Active path:": "Active path:",
+    "Active paths:": "Active paths:",
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
   },
   "features/settings/reading": {
     "Reading settings": "Les paramètres de lecture",
@@ -4079,7 +4199,12 @@
     "Site sections": "Sections du site",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Mises en page de sections, navigation et jeux de jetons hérités le long de l’arborescence des pages ; l’arborescence elle-même reste active.",
     "Aegrail Gate": "Aegrail Gate",
-    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Le pare-feu intégré. Il filtre les requêtes publiques dès que le serveur tourne avec --aegrail-gate-state ; d'ici là, toutes les requêtes passent."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Le pare-feu intégré. Il filtre les requêtes publiques dès que le serveur tourne avec --aegrail-gate-state ; d'ici là, toutes les requêtes passent.",
+    "Content & editorial": "Content & editorial",
+    "AI & search": "AI & search",
+    "Analytics, privacy & APIs": "Analytics, privacy & APIs",
+    "Access, security & network": "Access, security & network",
+    "Other modules": "Other modules"
   },
   "features/settings/tools-messages": {
     "Import": "importations",
@@ -4331,7 +4456,9 @@
     "Optional label (letters, digits, hyphens)": "Optional label (letters, digits, hyphens)",
     "Create backup": "Create backup",
     "Archive downloads (.tar.gz) are enabled.": "Archive downloads (.tar.gz) are enabled.",
-    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations."
+    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
+    "Hide common bot probes": "Hide common bot probes"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomie",
@@ -5093,7 +5220,20 @@
     "Tabs on the left": "Onglets à gauche",
     "Remove tab": "Supprimer l’onglet",
     "Start a tab here": "Commencer un onglet ici",
-    "Add tab": "Ajouter un onglet"
+    "Add tab": "Ajouter un onglet",
+    "Identity & URLs": "Identity & URLs",
+    "Icon & editor boxes": "Icon & editor boxes",
+    "Review & create": "Review & create",
+    "Type label": "Type label",
+    "Type key": "Type key",
+    "Clean archive URL": "Clean archive URL",
+    "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.": "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.",
+    "Choose which editor boxes appear when writing articles of this type.": "Choose which editor boxes appear when writing articles of this type.",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Create type": "Create type",
+    "Creating type…": "Creating type…",
+    "Archive URL": "Archive URL"
   },
   "features/users/identity-messages": {
     "Add role": "Ajouter un rôle",
@@ -5475,7 +5615,14 @@
     "Manage downloads": "Gérer les téléchargements",
     "Manage users": "Gérer les utilisateurs",
     "Manage settings": "Gérer les réglages",
-    "Connect AI agents": "Connecter des agents IA"
+    "Connect AI agents": "Connecter des agents IA",
+    "Profile sections": "Profile sections",
+    "Account & data": "Account & data",
+    "Password & 2FA": "Password & 2FA",
+    "Sessions & keys": "Sessions & keys",
+    "Notifications": "Notifications",
+    "View admin bar": "View admin bar",
+    "Use debug bar and logs": "Use debug bar and logs"
   },
   "field-default": {
     "Enter valid text without null characters.": "Entrez un texte valide sans caractères null.",
@@ -6644,7 +6791,34 @@
     "Sharing": "Partage",
     "Targeted advertising": "Publicité ciblée",
     "Sensitive data": "Données sensibles",
-    "Unknown": "Inconnu"
+    "Unknown": "Inconnu",
+    "Footer menus": "Footer menus",
+    "Consent overview": "Consent overview",
+    "Active": "Active",
+    "Paused": "Paused",
+    "Consent prompt": "Consent prompt",
+    "Configured services": "Configured services",
+    "Published policy": "Published policy",
+    "Ready": "Ready",
+    "Missing slot": "Missing slot",
+    "Theme consent slot": "Theme consent slot",
+    "Consent sections": "Consent sections",
+    "Services & Banner Setup": "Services & Banner Setup",
+    "Live Preview": "Live Preview",
+    "Consent Log ({count})": "Consent Log ({count})",
+    "Footer privacy links": "Footer privacy links",
+    "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:": "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:",
+    "Open Appearance › Menus and edit your footer menu.": "Open Appearance › Menus and edit your footer menu.",
+    "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).": "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).",
+    "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).": "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).",
+    "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.": "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.",
+    "Public banner & privacy bar preview": "Public banner & privacy bar preview",
+    "Color scheme": "Color scheme",
+    "Light": "Light",
+    "Dark": "Dark",
+    "Viewport width": "Viewport width",
+    "Desktop": "Desktop",
+    "Phone": "Phone"
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Agents connectés",
@@ -6715,7 +6889,9 @@
     "Saved.": "Enregistré.",
     "Remote MCP is not configured for this site. Agents connect once an operator configures it.": "Le remote MCP n’est pas configuré pour ce site. Les agents pourront se connecter une fois qu’un opérateur l’aura configuré.",
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "Les agents se connectent via remote MCP à l’adresse {address}. Consultez le guide « Connecter votre agent ».",
-    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Les agents se connectent tant que le module Agents est activé (Réglages › Modules). Le désactiver met fin à toutes les connexions."
+    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Les agents se connectent tant que le module Agents est activé (Réglages › Modules). Le désactiver met fin à toutes les connexions.",
+    "Actions": "Actions",
+    "Open registration": "Open registration"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",

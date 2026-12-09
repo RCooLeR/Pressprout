@@ -5,11 +5,32 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"sync/atomic"
 
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
+
+// CacheStats reports live anonymous HTML cache counters for diagnostics and /metrics.
+type CacheStats struct {
+	Enabled    bool  `json:"enabled"`
+	Hits       int64 `json:"hits"`
+	Misses     int64 `json:"misses"`
+	Coalesced  int64 `json:"coalesced"`
+	Bypasses   int64 `json:"bypasses"`
+	Evictions  int64 `json:"evictions"`
+	Entries    int   `json:"entries"`
+	Bytes      int   `json:"bytes"`
+	MaxEntries int   `json:"max_entries"`
+	MaxBytes   int   `json:"max_bytes"`
+}
+
+// CacheController exposes read/purge controls over the instance's HTML cache.
+type CacheController interface {
+	CacheStats() CacheStats
+	ClearCache() int
+}
 
 var errRenderBusy = errors.New("public render capacity exceeded")
 
@@ -50,6 +71,11 @@ type htmlCache struct {
 	maxBytes    int
 	maxEntry    int
 	renderSlots chan struct{}
+	hits        atomic.Int64
+	misses      atomic.Int64
+	coalesced   atomic.Int64
+	bypasses    atomic.Int64
+	evictions   atomic.Int64
 }
 
 func newHTMLCache(maxEntries, maxBytes, maxEntry int) *htmlCache {
@@ -79,8 +105,10 @@ func (c *htmlCache) resolve(ctx context.Context, key storage.PublicRenderGate, l
 		cached := entry.Value.(*cacheEntry)
 		c.mu.Unlock()
 		if cached.bypass {
+			c.bypasses.Add(1)
 			return representation{}, "bypass_dependencies", errUnknownDependencies
 		}
+		c.hits.Add(1)
 		return cached.value, "hit", nil
 	}
 	decision := "coalesced"
@@ -94,7 +122,10 @@ func (c *htmlCache) resolve(ctx context.Context, key storage.PublicRenderGate, l
 		flight = &renderFlight{done: make(chan struct{})}
 		c.flights[key] = flight
 		decision = "miss"
+		c.misses.Add(1)
 		go c.load(context.WithoutCancel(ctx), key, flight, load)
+	} else {
+		c.coalesced.Add(1)
 	}
 	c.mu.Unlock()
 	select {
@@ -156,9 +187,50 @@ func (c *htmlCache) insert(key storage.PublicRenderGate, value representation, b
 		c.bytes -= entry.bytes
 		delete(c.entries, entry.key)
 		c.lru.Remove(tail)
+		c.evictions.Add(1)
 	}
 	entry := &cacheEntry{key: key, value: value, bytes: size, bypass: bypass}
 	c.entries[key] = c.lru.PushFront(entry)
 	c.bytes += size
 	return true
+}
+
+func (c *htmlCache) recordBypass() {
+	if c != nil {
+		c.bypasses.Add(1)
+	}
+}
+
+func (c *htmlCache) stats(enabled bool) CacheStats {
+	if c == nil {
+		return CacheStats{}
+	}
+	c.mu.Lock()
+	entries, bytes, maxEntries, maxBytes := c.lru.Len(), c.bytes, c.maxEntries, c.maxBytes
+	c.mu.Unlock()
+	return CacheStats{
+		Enabled:    enabled,
+		Hits:       c.hits.Load(),
+		Misses:     c.misses.Load(),
+		Coalesced:  c.coalesced.Load(),
+		Bypasses:   c.bypasses.Load(),
+		Evictions:  c.evictions.Load(),
+		Entries:    entries,
+		Bytes:      bytes,
+		MaxEntries: maxEntries,
+		MaxBytes:   maxBytes,
+	}
+}
+
+func (c *htmlCache) clear() int {
+	if c == nil {
+		return 0
+	}
+	c.mu.Lock()
+	n := c.lru.Len()
+	c.entries = make(map[storage.PublicRenderGate]*list.Element)
+	c.lru.Init()
+	c.bytes = 0
+	c.mu.Unlock()
+	return n
 }

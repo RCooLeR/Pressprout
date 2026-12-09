@@ -34,7 +34,34 @@
     "Sharing": "共享",
     "Targeted advertising": "定向广告",
     "Sensitive data": "敏感数据",
-    "Unknown": "未知"
+    "Unknown": "未知",
+    "Footer menus": "Footer menus",
+    "Consent overview": "Consent overview",
+    "Active": "Active",
+    "Paused": "Paused",
+    "Consent prompt": "Consent prompt",
+    "Configured services": "Configured services",
+    "Published policy": "Published policy",
+    "Ready": "Ready",
+    "Missing slot": "Missing slot",
+    "Theme consent slot": "Theme consent slot",
+    "Consent sections": "Consent sections",
+    "Services & Banner Setup": "Services & Banner Setup",
+    "Live Preview": "Live Preview",
+    "Consent Log ({count})": "Consent Log ({count})",
+    "Footer privacy links": "Footer privacy links",
+    "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:": "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:",
+    "Open Appearance › Menus and edit your footer menu.": "Open Appearance › Menus and edit your footer menu.",
+    "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).": "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).",
+    "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).": "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).",
+    "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.": "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.",
+    "Public banner & privacy bar preview": "Public banner & privacy bar preview",
+    "Color scheme": "Color scheme",
+    "Light": "Light",
+    "Dark": "Dark",
+    "Viewport width": "Viewport width",
+    "Desktop": "Desktop",
+    "Phone": "Phone"
   },
   "features/article-history/messages": {
     "Read revision history": "读取修订历史",
@@ -859,7 +886,9 @@
     "Linked": "链接",
     "· Accepted source revision {source_revision}": "· 已接受的原始修订 {source_revision}",
     "Kept local · {path}": "第{path}章 地下室",
-    "Detach edition": "排行版"
+    "Detach edition": "排行版",
+    "Find an article by title…": "Find an article by title…",
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
   },
   "content-quality#screen": {
     "Queued for automatic check": "自动检查的尾巴",
@@ -1045,7 +1074,14 @@
     "Library": "资源库",
     "This screen is not available": "此屏幕不提供",
     "The address may be out of date, or your role cannot open it.": "地址可能过时,或者你的角色无法打开它。",
-    "Go to Articles": "去文章"
+    "Go to Articles": "去文章",
+    "Quick jump…": "Quick jump…",
+    "Quick jump": "Quick jump",
+    "Search screens, actions, and articles…": "Search screens, actions, and articles…",
+    "Screens & actions": "Screens & actions",
+    "Articles": "Articles",
+    "No matching screens or articles.": "No matching screens or articles.",
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "模块块传递呼叫: {count}。",
@@ -1386,7 +1422,9 @@
     "Only published articles without a query or fragment are eligible.": "仅符合地址中没有查询参数或片段的已发布文章。",
     "The sample default article includes the measurement slot. Other templates may differ.": "默认文章示例包含衡量位置。其他模板可能不同。",
     "The sample default article has no measurement slot. Add .Measurement to your theme.": "文章示例缺少衡量位置。请在主题中添加 .Measurement。",
-    "Could not check the default article template.": "无法检查默认文章模板。"
+    "Could not check the default article template.": "无法检查默认文章模板。",
+    "Google Analytics works with the Consent banner when the Consent module is enabled.": "Google Analytics works with the Consent banner when the Consent module is enabled.",
+    "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
     "Analytics": "分析",
@@ -1525,7 +1563,9 @@
     "Search terms with an @ sign or six or more digits in a row.": "搜索字符号或连续六个或更多位数的词汇。",
     "Anything from bots, prefetches, previews, or visitors who send Do Not Track or Global Privacy Control.": "任何来自机器人,预告片,预览或访问者发送“不跟踪”或全球隐私控制。",
     "Save changes": "保存更改",
-    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "分析模块开启期间,会统计文章浏览和站内搜索。在“设置 › 模块”中关闭它,已统计的数据会保留。"
+    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "分析模块开启期间,会统计文章浏览和站内搜索。在“设置 › 模块”中关闭它,已统计的数据会保留。",
+    "Hide common bot probes": "Hide common bot probes",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)"
   },
   "features/content/library/library-messages": {
     "All": "全部",
@@ -1636,7 +1676,8 @@
     "The draft goes live at its current path. Leave this off to keep the live version as it is.": "该草案在其目前的道路上活着。放下这个,以保持现场版本如是。",
     "Body, fields and categories change in Edit.": "体、字段和类别在 Edit 中更改。",
     "Choose a valid future time in your local time zone.": "在您的本地时区中选择有效的未来时间。",
-    "Choose which occurrence of this local time to schedule.": "选择该当地时间的发生时间来安排。"
+    "Choose which occurrence of this local time to schedule.": "选择该当地时间的发生时间来安排。",
+    "New {type}": "New {type}"
   },
   "features/content/trash-messages": {
     "Delete permanently": "永久删除",
@@ -2702,7 +2743,11 @@
     "Keep connection": "保持连接",
     "Built-in direct delivery": "内置直接投递",
     "Automatic delivery to recipient mail servers": "自动投递到收件人的邮件服务器",
-    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "在保存邮件路由之前，邮件会自动投递。无需本地邮件服务器。必须允许出站端口 25，并配置发件域名。删除已保存的路由会停止投递。"
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "在保存邮件路由之前，邮件会自动投递。无需本地邮件服务器。必须允许出站端口 25，并配置发件域名。删除已保存的路由会停止投递。",
+    "All languages": "All languages",
+    "Account invitation": "Account invitation",
+    "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
+    "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
     "Media Library": "媒体图书馆",
@@ -3601,7 +3646,76 @@
     "Too many requests": "要求太多",
     "Too many missing pages": "太多缺失的页面",
     "Failed sign-ins": "失败的签名",
-    "Password recovery attempts": "密码恢复尝试"
+    "Password recovery attempts": "密码恢复尝试",
+    "Google & OpenID Connect sign-in": "Google & OpenID Connect sign-in",
+    "Not configured": "Not configured",
+    "Google sign-in active": "Google sign-in active",
+    "OpenID Connect active": "OpenID Connect active",
+    "Users can link their Google or organization account from their own Edit Profile page.": "Users can link their Google or organization account from their own Edit Profile page.",
+    "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.": "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.",
+    "Redirect URI": "Redirect URI",
+    "Copied!": "Copied!",
+    "Copy Redirect URI": "Copy Redirect URI",
+    "Link your account in Edit Profile": "Link your account in Edit Profile",
+    "Google OAuth2 setup snippet": "Google OAuth2 setup snippet",
+    "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.": "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.",
+    "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):": "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):",
+    "Overview": "Overview",
+    "Exceptions": "Exceptions",
+    "History": "History",
+    "Aegrail Gate sections": "Aegrail Gate sections",
+    "Raw Gate HTML panel": "Raw Gate HTML panel",
+    "Hide raw Gate HTML panel": "Hide raw Gate HTML panel",
+    "Disabled rules": "Disabled rules",
+    "Firewall sensitivity & protections": "Firewall sensitivity & protections",
+    "OWASP CRS paranoia level": "OWASP CRS paranoia level",
+    "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.": "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.",
+    "1 — Standard (recommended)": "1 — Standard (recommended)",
+    "2 — Balanced": "2 — Balanced",
+    "3 — Strict": "3 — Strict",
+    "4 — Maximum": "4 — Maximum",
+    "Traffic controls": "Traffic controls",
+    "Login & recovery brute-force lockouts": "Login & recovery brute-force lockouts",
+    "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)": "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)",
+    "Save firewall settings": "Save firewall settings",
+    "Related screens": "Related screens",
+    "Disabled rule IDs": "Disabled rule IDs",
+    "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.": "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.",
+    "No rules are globally disabled.": "No rules are globally disabled.",
+    "Re-enable": "Re-enable",
+    "Rule ID (e.g. 942100)": "Rule ID (e.g. 942100)",
+    "Disable rule": "Disable rule",
+    "Rule catalog": "Rule catalog",
+    "No rules match your search.": "No rules match your search.",
+    "Search rule ID or description…": "Search rule ID or description…",
+    "All categories": "All categories",
+    "Rule ID": "Rule ID",
+    "Level": "Level",
+    "Category": "Category",
+    "Description": "Description",
+    "Disabled": "Disabled",
+    "Enable": "Enable",
+    "Disable": "Disable",
+    "Rule exceptions": "Rule exceptions",
+    "No rule exceptions configured.": "No rule exceptions configured.",
+    "Method": "Method",
+    "Remove exception for rule {rule} on {route}?": "Remove exception for rule {rule} on {route}?",
+    "Add exception": "Add exception",
+    "HTTP method": "HTTP method",
+    "Exact route": "Exact route",
+    "Must start with /": "Must start with /",
+    "Policy history": "Policy history",
+    "No policy revisions recorded.": "No policy revisions recorded.",
+    "Revision": "Revision",
+    "Active": "Active",
+    "Activated": "Activated",
+    "Change": "Change",
+    "Summary": "Summary",
+    "PL{level} · {exceptions} exceptions · {disabled} disabled": "PL{level} · {exceptions} exceptions · {disabled} disabled",
+    "Restore": "Restore",
+    "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
+    "Restore revision": "Restore revision",
+    "Current": "Current"
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "搜索标题",
@@ -3654,7 +3768,16 @@
     "Drafts with unsaved changes: {count}": "未保存更改的草案: {count}",
     "Unsaved changes": "未知的变化",
     "No matching drafts.": "没有合适的草案。",
-    "Load more drafts": "加载更多草案"
+    "Load more drafts": "加载更多草案",
+    "All languages": "All languages",
+    "Select all ({count})": "Select all ({count})",
+    "SERP preview": "SERP preview",
+    "Hide preview": "Hide preview",
+    "Search engine snippet preview": "Search engine snippet preview",
+    "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
+    "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
+    "Discard and reload": "Discard and reload",
+    "Keep editing": "Keep editing"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -3799,7 +3922,19 @@
     "Remove control characters other than line breaks and tabs.": "删除除了线路断层和卡之外的控制字符。",
     "Served file": "服务档案",
     "Sitemap: {address}": "标签: {address}",
-    "Open the saved robots.txt": "打开已保存的 robots.txt"
+    "Open the saved robots.txt": "打开已保存的 robots.txt",
+    "Quick setup wizard": "Quick setup wizard",
+    "Close wizard": "Close wizard",
+    "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.": "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.",
+    "1. Titles": "1. Titles",
+    "2. Description": "2. Description",
+    "3. Organization": "3. Organization",
+    "Search result preview": "Search result preview",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Save SEO defaults": "Save SEO defaults",
+    "SEO defaults saved.": "SEO defaults saved.",
+    "No default search description yet.": "No default search description yet."
   },
   "features/settings/network": {
     "Network sites": "网络网站",
@@ -3884,7 +4019,19 @@
     "No content types yet.": "没有内容类型 目前",
     "Suggested path": "建议路径",
     "Use {path}": "使用 {path}",
-    "The current address will redirect (308) to the new path when you publish.": "当您发布时,当前地址将重定向(308)到新路径。"
+    "The current address will redirect (308) to the new path when you publish.": "当您发布时,当前地址将重定向(308)到新路径。",
+    "Could not save site archive URL bases:": "Could not save site archive URL bases:",
+    "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.": "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.",
+    "Fill clean URLs (recommended)": "Fill clean URLs (recommended)",
+    "Taxonomy, search, and feed URLs": "Taxonomy, search, and feed URLs",
+    "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.": "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.",
+    "Category base": "Category base",
+    "Tag base": "Tag base",
+    "Search base": "Search base",
+    "Feed base": "Feed base",
+    "Active path:": "Active path:",
+    "Active paths:": "Active paths:",
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
   },
   "features/settings/reading": {
     "Reading settings": "阅读设置",
@@ -4096,7 +4243,12 @@
     "Site sections": "站点分区",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "沿页面树向下继承的分区布局、导航和令牌集;页面树本身始终开启。",
     "Aegrail Gate": "Aegrail Gate",
-    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "内置防火墙。服务器使用 --aegrail-gate-state 运行后，它会过滤公开请求；在此之前，所有请求都会通过。"
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "内置防火墙。服务器使用 --aegrail-gate-state 运行后，它会过滤公开请求；在此之前，所有请求都会通过。",
+    "Content & editorial": "Content & editorial",
+    "AI & search": "AI & search",
+    "Analytics, privacy & APIs": "Analytics, privacy & APIs",
+    "Access, security & network": "Access, security & network",
+    "Other modules": "Other modules"
   },
   "features/settings/tools-messages": {
     "Import": "进口",
@@ -4348,7 +4500,9 @@
     "Optional label (letters, digits, hyphens)": "Optional label (letters, digits, hyphens)",
     "Create backup": "Create backup",
     "Archive downloads (.tar.gz) are enabled.": "Archive downloads (.tar.gz) are enabled.",
-    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations."
+    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
+    "Hide common bot probes": "Hide common bot probes"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "税收",
@@ -5110,7 +5264,20 @@
     "Tabs on the left": "左侧标签页",
     "Remove tab": "删除标签页",
     "Start a tab here": "在此开始标签页",
-    "Add tab": "添加标签页"
+    "Add tab": "添加标签页",
+    "Identity & URLs": "Identity & URLs",
+    "Icon & editor boxes": "Icon & editor boxes",
+    "Review & create": "Review & create",
+    "Type label": "Type label",
+    "Type key": "Type key",
+    "Clean archive URL": "Clean archive URL",
+    "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.": "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.",
+    "Choose which editor boxes appear when writing articles of this type.": "Choose which editor boxes appear when writing articles of this type.",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Create type": "Create type",
+    "Creating type…": "Creating type…",
+    "Archive URL": "Archive URL"
   },
   "features/users/identity-messages": {
     "Add role": "添加角色",
@@ -5482,7 +5649,14 @@
     "Manage downloads": "管理下载",
     "Manage users": "管理用户",
     "Manage settings": "管理设置",
-    "Connect AI agents": "连接 AI 智能体"
+    "Connect AI agents": "连接 AI 智能体",
+    "Profile sections": "Profile sections",
+    "Account & data": "Account & data",
+    "Password & 2FA": "Password & 2FA",
+    "Sessions & keys": "Sessions & keys",
+    "Notifications": "Notifications",
+    "View admin bar": "View admin bar",
+    "Use debug bar and logs": "Use debug bar and logs"
   },
   "field-default": {
     "Enter valid text without null characters.": "输入无 null 字符的有效文本。",
@@ -6683,7 +6857,9 @@
     "Saved.": "已保存。",
     "Remote MCP is not configured for this site. Agents connect once an operator configures it.": "此站点尚未配置 remote MCP。运营方配置后，智能体即可连接。",
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "智能体通过 remote MCP 在 {address} 连接。请参阅指南“连接你的智能体”。",
-    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "智能体模块开启期间,智能体可以连接(设置 › 模块)。关闭后所有连接都会结束。"
+    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "智能体模块开启期间,智能体可以连接(设置 › 模块)。关闭后所有连接都会结束。",
+    "Actions": "Actions",
+    "Open registration": "Open registration"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",

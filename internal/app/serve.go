@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -62,6 +63,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			privateFilesDirFlag(),
 			downloadMirrorFlag(),
 			&cli.StringFlag{Name: "cache-epoch", Usage: "Installation tag for public cache keys", Sources: cli.EnvVars("PRESSPROUT_CACHE_EPOCH")},
+			&cli.StringFlag{Name: "env", Usage: "Deployment environment label shown to signed-in staff (local, development, staging, production)", Sources: cli.EnvVars("PRESSPROUT_ENV")},
 			&cli.Uint64Flag{Name: "trace-every", Value: 16, Usage: "Record one public trace per N requests, or zero to disable", Sources: cli.EnvVars("PRESSPROUT_TRACE_EVERY")},
 			&cli.IntFlag{Name: "trace-capacity", Value: diagnostics.DefaultCapacity, Usage: "Maximum sampled requests retained per instance", Sources: cli.EnvVars("PRESSPROUT_TRACE_CAPACITY")},
 			&cli.DurationFlag{Name: "trace-retention", Value: diagnostics.DefaultRetention, Usage: "How long a sampled request can be retrieved", Sources: cli.EnvVars("PRESSPROUT_TRACE_RETENTION")},
@@ -121,6 +123,16 @@ func serveCommand(output io.Writer) *cli.Command {
 			if c.String("listen") == "" || c.String("ops-listen") == "" {
 				return errors.New("listen and ops-listen must each specify a TCP address")
 			}
+			environment := strings.ToLower(strings.TrimSpace(c.String("env")))
+			switch environment {
+			case "", "local", "development", "staging", "production":
+			default:
+				return fmt.Errorf("env must be local, development, staging or production, got %q", environment)
+			}
+			logStore := diagnostics.NewLogStore(diagnostics.DefaultLogCapacity)
+			prevLogger := slog.Default()
+			slog.SetDefault(slog.New(diagnostics.NewSlogTeeHandler(prevLogger.Handler(), logStore)))
+			defer slog.SetDefault(prevLogger)
 			proxies, err := httpserver.ParseTrustedProxies(c.StringSlice("trusted-proxy"))
 			if err != nil {
 				return err
@@ -343,7 +355,9 @@ func serveCommand(output io.Writer) *cli.Command {
 					}
 				}
 			}
+			var cacheCtrl httpserver.CacheController
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return resolveClientIP(r).String() },
+				logs: logStore, environment: environment, onCacheController: func(cc httpserver.CacheController) { cacheCtrl = cc },
 				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, proxyConfig: proxyConfig, operationalEnvDefaults: envOpDefaults, geoIP: geoDB, geoIPUpdater: geoUpdater, geoIPLicenseKeyFile: maxMindKeyFile, geoIPLicenseKeyWritable: geoKeyWritable, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:    activeOp.SearchFallbackLocale,
 				publicContentAPIOrigins: c.StringSlice("public-content-api-origin"),
@@ -398,7 +412,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			flushed := make(chan error, 2)
 			go func() { flushed <- statistics.Run(recording) }()
 			go func() { flushed <- recorder.Run(recording) }()
-			serveErr := runServers(ctx, pub, public, ops, operationsHandler(ready))
+			serveErr := runServers(ctx, pub, public, ops, operationsHandler(ready, metricsSources{store: store, cache: cacheCtrl, logs: logStore}))
 			stopRecording()
 			for range 2 {
 				serveErr = errors.Join(serveErr, <-flushed)
@@ -408,7 +422,17 @@ func serveCommand(output io.Writer) *cli.Command {
 	}
 }
 
-func operationsHandler(ready func(context.Context) error) http.Handler {
+type metricsSources struct {
+	store *storage.Store
+	cache httpserver.CacheController
+	logs  *diagnostics.LogStore
+}
+
+func operationsHandler(ready func(context.Context) error, sources ...metricsSources) http.Handler {
+	var src metricsSources
+	if len(sources) > 0 {
+		src = sources[0]
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -431,6 +455,38 @@ func operationsHandler(ready func(context.Context) error) http.Handler {
 		}
 		if r.Method == http.MethodGet {
 			io.WriteString(w, "ready\n")
+		}
+	})
+	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+		if r.Method != http.MethodGet {
+			return
+		}
+		var mem runtime.MemStats
+		runtime.ReadMemStats(&mem)
+		fmt.Fprintf(w, "# TYPE pressprout_go_goroutines gauge\npressprout_go_goroutines %d\n", runtime.NumGoroutine())
+		fmt.Fprintf(w, "# TYPE pressprout_go_mem_alloc_bytes gauge\npressprout_go_mem_alloc_bytes %d\n", mem.Alloc)
+		if src.store != nil {
+			db := src.store.DBStats()
+			fmt.Fprintf(w, "# TYPE pressprout_db_open_connections gauge\npressprout_db_open_connections %d\n", db.OpenConnections)
+			fmt.Fprintf(w, "# TYPE pressprout_db_in_use_connections gauge\npressprout_db_in_use_connections %d\n", db.InUse)
+			fmt.Fprintf(w, "# TYPE pressprout_db_wait_count_total counter\npressprout_db_wait_count_total %d\n", db.WaitCount)
+		}
+		if src.cache != nil {
+			cs := src.cache.CacheStats()
+			fmt.Fprintf(w, "# TYPE pressprout_html_cache_hits_total counter\npressprout_html_cache_hits_total %d\n", cs.Hits)
+			fmt.Fprintf(w, "# TYPE pressprout_html_cache_misses_total counter\npressprout_html_cache_misses_total %d\n", cs.Misses)
+			fmt.Fprintf(w, "# TYPE pressprout_html_cache_coalesced_total counter\npressprout_html_cache_coalesced_total %d\n", cs.Coalesced)
+			fmt.Fprintf(w, "# TYPE pressprout_html_cache_bypasses_total counter\npressprout_html_cache_bypasses_total %d\n", cs.Bypasses)
+			fmt.Fprintf(w, "# TYPE pressprout_html_cache_evictions_total counter\npressprout_html_cache_evictions_total %d\n", cs.Evictions)
+			fmt.Fprintf(w, "# TYPE pressprout_html_cache_entries gauge\npressprout_html_cache_entries %d\n", cs.Entries)
+			fmt.Fprintf(w, "# TYPE pressprout_html_cache_bytes gauge\npressprout_html_cache_bytes %d\n", cs.Bytes)
+		}
+		if src.logs != nil {
+			lc := src.logs.Counts()
+			fmt.Fprintf(w, "# TYPE pressprout_log_warnings_total counter\npressprout_log_warnings_total %d\n", lc.TotalWarnings)
+			fmt.Fprintf(w, "# TYPE pressprout_log_errors_total counter\npressprout_log_errors_total %d\n", lc.TotalErrors)
 		}
 	})
 	return mux
