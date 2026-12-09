@@ -302,6 +302,8 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("DELETE /api/v1/session/sessions/{id}", api.auth(api.endAccountSession))
 	api.mux.HandleFunc("GET /api/v1/session/preferences/editor", api.auth(api.editorPreferences))
 	api.mux.HandleFunc("PUT /api/v1/session/preferences/editor", api.auth(api.editorPreferences))
+	api.mux.HandleFunc("GET /api/v1/session/preferences/toolbar", api.auth(api.toolbarPreferences))
+	api.mux.HandleFunc("PUT /api/v1/session/preferences/toolbar", api.auth(api.toolbarPreferences))
 	api.mux.HandleFunc("GET /api/v1/session/federation", api.auth(api.accountFederation))
 	api.mux.HandleFunc("DELETE /api/v1/session/federation", api.auth(api.unlinkAccountFederation))
 	api.mux.HandleFunc("POST /api/v1/session/federation/link", api.auth(api.startFederationLink))
@@ -751,6 +753,19 @@ func (a *API) auth(next authenticated) http.HandlerFunc {
 		if err != nil {
 			failure(w, err)
 			return
+		}
+		if a.traces != nil && p.CanUseDebugBar() && !strings.HasPrefix(r.URL.Path, "/api/v1/diagnostics") {
+			if status, err := a.store.ToolbarPreferencesOf(r.Context(), a.siteID, p.UserID); err == nil && status.Preferences.DebugBarEnabled {
+				ctx := diagnostics.Debug(r.Context())
+				ctx, cap := a.traces.Begin(ctx, a.siteID, r.Method, r.URL.Path)
+				cap.SetRoutePath(r.URL.Path)
+				w.Header().Set("X-Pressprout-Trace-ID", cap.TraceID().String())
+				defer func() {
+					cap.Decision("api", "bypass_debug", 0, 0, 0, 0, 0)
+					a.traces.Finish(cap)
+				}()
+				r = r.WithContext(ctx)
+			}
 		}
 		next(w, r, p)
 	}

@@ -617,6 +617,16 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if remote != nil && *adminOrigin == *publicOrigin {
 		publicSite = mountPaths(desk, publicSite, "/mcp/", "/oauth/", "/.well-known/oauth-protected-resource/mcp/", "/.well-known/oauth-authorization-server/oauth/")
 	}
+	publicSite = httpserver.AdminBarMiddleware(httpserver.AdminBarConfig{
+		SiteID:      siteID,
+		HostID:      hostID,
+		Store:       store,
+		Identity:    access.NewWithAuthenticator(store, key),
+		AdminOrigin: adminOrigin,
+		Traces:      traces,
+		Logs:        c.logs,
+		Environment: c.environment,
+	}, publicSite)
 	return httpserver.RecoverAndLog(c.logs, siteRoutes(publicOrigin, adminOrigin, previewOrigin, publicSite, desk, draftHandler)), nil
 }
 

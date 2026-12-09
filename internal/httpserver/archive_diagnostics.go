@@ -51,6 +51,7 @@ func TraceArchives(siteID uuid.UUID, store *diagnostics.Store, every uint64, nex
 		_, route, hasLocale := strings.Cut(tail, "/")
 		archive := public && hasLocale && (route == "archive" || strings.HasPrefix(route, "archive/") || strings.HasPrefix(path, TaxonomyPrefix))
 		if !archive || (r.Method != http.MethodGet && r.Method != http.MethodHead) ||
+			diagnostics.FromContext(r.Context()) != nil ||
 			(every > 1 && count.Add(1)%every != 0 && !diagnostics.IsDebug(r.Context())) {
 			next.ServeHTTP(w, r)
 			return
