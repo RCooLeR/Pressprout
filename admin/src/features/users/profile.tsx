@@ -10,6 +10,7 @@ import {ProfileNotifications} from "./profile-notifications";
 import type {LinkOutcome} from "./profile-linked-sign-in";
 import {ProfilePassword} from "./profile-password";
 import {ProfileRecoveryEmail} from "./profile-recovery-email";
+import {ProfileToolbar} from "./profile-toolbar";
 import {moduleOn} from "../../desk/modules";
 import {deskHref} from "../../desk/router";
 import {integrationKeyMessages} from "../integration-keys/messages";
@@ -76,6 +77,7 @@ export function Profile({session, linkOutcome, onDirty, onBusy, close}: {
           </FormTableRow>
         </FormTable>
       </section>
+      <ProfileToolbar/>
       <ProfileRecoveryEmail onDirty={dirtyFor.recovery} onBusy={busyFor.recovery} close={close}/>
     </div>
     <div hidden={tab !== "security"}>

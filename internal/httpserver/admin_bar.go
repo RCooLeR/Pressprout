@@ -1,0 +1,413 @@
+package httpserver
+
+import (
+	"bytes"
+	"context"
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+)
+
+//go:embed admin_bar_assets/bar.js
+var adminBarJS []byte
+
+// AdminBarAssetPath serves the Shadow DOM public Admin Bar + Debug Bar script.
+const AdminBarAssetPath = "/_pressprout/admin-bar/bar.js"
+
+// AdminBarSlotMarker lets a theme choose exact placement via {{.AdminBar}}.
+// When omitted, the middleware injects the bar automatically before </body>.
+const AdminBarSlotMarker = "<!-- pressprout-admin-bar -->"
+
+type adminBarSlotKey struct{}
+
+// AdminBarPageSlot carries matched public page identity back to the outer
+// AdminBar middleware without repeating the route SQL lookup.
+type AdminBarPageSlot struct {
+	ContentID  uuid.UUID
+	TypeKey    string
+	TypeLabel  string
+	Title      string
+	Locale     string
+	Revision   int64
+	Path       string
+	PageKind   string // "article" | "archive" | "search" | "not_found" | "discussion"
+}
+
+// NoteAdminBarPage records matched page metadata on an authenticated request.
+func NoteAdminBarPage(ctx context.Context, info AdminBarPageSlot) {
+	slot, _ := ctx.Value(adminBarSlotKey{}).(*AdminBarPageSlot)
+	if slot != nil {
+		*slot = info
+	}
+}
+
+// AdminBarConfig configures the authenticated public Admin Bar and in-page Debug Bar.
+type AdminBarConfig struct {
+	SiteID      uuid.UUID
+	HostID      uuid.UUID
+	Store       *storage.Store
+	Identity    *access.Service
+	AdminOrigin *url.URL
+	Traces      *diagnostics.Store
+	Logs        *diagnostics.LogStore
+	Environment string
+}
+
+type adminBarPayload struct {
+	Username     string                  `json:"username"`
+	Role         string                  `json:"role"`
+	Locale       string                  `json:"locale,omitempty"`
+	Environment  string                  `json:"environment,omitempty"`
+	AdminOrigin  string                  `json:"admin_origin"`
+	ShowBar      bool                    `json:"show_bar"`
+	Collapsed    bool                    `json:"collapsed"`
+	DebugEnabled bool                    `json:"debug_enabled"`
+	Page         adminBarPagePayload     `json:"page"`
+	Capabilities adminBarCapsPayload     `json:"capabilities"`
+	Debug        *adminBarDebugSummary   `json:"debug,omitempty"`
+}
+
+type adminBarPagePayload struct {
+	Path            string `json:"path"`
+	Status          int    `json:"status"`
+	Kind            string `json:"kind,omitempty"`
+	ContentID       string `json:"content_id,omitempty"`
+	TypeKey         string `json:"type_key,omitempty"`
+	TypeLabel       string `json:"type_label,omitempty"`
+	Title           string `json:"title,omitempty"`
+	Locale          string `json:"locale,omitempty"`
+	Revision        int64  `json:"revision,omitempty"`
+	LatestRevision  int64  `json:"latest_revision,omitempty"`
+	HasNewerDraft   bool   `json:"has_newer_draft,omitempty"`
+}
+
+type adminBarTypeItem struct {
+	Key   string `json:"key"`
+	Label string `json:"label"`
+}
+
+type adminBarCapsPayload struct {
+	EditCurrent  bool               `json:"edit_current"`
+	CreateTypes  []adminBarTypeItem `json:"create_types,omitempty"`
+	Design       bool               `json:"design"`
+	Menus        bool               `json:"menus"`
+	Media        bool               `json:"media"`
+	Redirects    bool               `json:"redirects"`
+	CachePurge   bool               `json:"cache_purge"`
+	DebugBar     bool               `json:"debug_bar"`
+	Users        bool               `json:"users"`
+	Settings     bool               `json:"settings"`
+	Analytics    bool               `json:"analytics"`
+	Forms        bool               `json:"forms"`
+	Downloads    bool               `json:"downloads"`
+	Discussion   bool               `json:"discussion"`
+	Diagnostics  bool               `json:"diagnostics"`
+}
+
+type adminBarDebugSummary struct {
+	TraceID       string  `json:"trace_id"`
+	DurationMS    float64 `json:"duration_ms"`
+	SQLCalls      int     `json:"sql_calls"`
+	RepeatedSQL   int     `json:"repeated_sql"`
+	Cache         string  `json:"cache"`
+	Outcome       string  `json:"outcome"`
+	Template      string  `json:"template,omitempty"`
+	Warnings      int     `json:"warnings"`
+	Errors        int     `json:"errors"`
+	TotalWarnings int64   `json:"total_warnings"`
+	TotalErrors   int64   `json:"total_errors"`
+}
+
+// AdminBarMiddleware wraps public HTML serving to inject the capability-aware
+// Admin Bar and per-user Debug Bar for signed-in staff while keeping anonymous
+// responses untouched and fully cacheable.
+func AdminBarMiddleware(cfg AdminBarConfig, next http.Handler) http.Handler {
+	if cfg.Store == nil || cfg.Identity == nil || cfg.AdminOrigin == nil || next == nil {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == AdminBarAssetPath && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+			w.Header().Set("Cache-Control", "public, max-age=3600")
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			if r.Method == http.MethodGet {
+				_, _ = w.Write(adminBarJS)
+			}
+			return
+		}
+		if r.Method != http.MethodGet {
+			next.ServeHTTP(w, r)
+			return
+		}
+		// Fast path: anonymous requests carry no session cookie. Zero extra work.
+		token := sessionCookieToken(r)
+		if token == "" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		principal, err := cfg.Identity.Authenticate(r.Context(), cfg.SiteID, token)
+		if err != nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+		canBar := principal.CanViewAdminBar()
+		canDebug := principal.CanUseDebugBar()
+		if !canBar && !canDebug {
+			next.ServeHTTP(w, r)
+			return
+		}
+		prefsStatus, prefErr := cfg.Store.ToolbarPreferencesOf(r.Context(), cfg.SiteID, principal.UserID)
+		prefs := prefsStatus.Preferences
+		if prefErr != nil {
+			prefs = storage.ToolbarPreferences{}
+		}
+		showBar := canBar && prefs.AdminBarVisible()
+		debugOn := canDebug && prefs.DebugBarEnabled
+		if !showBar && !debugOn {
+			next.ServeHTTP(w, r)
+			return
+		}
+
+		ctx := r.Context()
+		slot := &AdminBarPageSlot{}
+		ctx = context.WithValue(ctx, adminBarSlotKey{}, slot)
+
+		var capture *diagnostics.Capture
+		started := time.Now()
+		if debugOn && cfg.Traces != nil {
+			ctx = diagnostics.Debug(ctx)
+			ctx, capture = cfg.Traces.Begin(ctx, cfg.SiteID, r.Method, r.URL.EscapedPath())
+			capture.SetRoutePath(r.URL.Path)
+		}
+
+		buf := &htmlCaptureWriter{header: make(http.Header)}
+		next.ServeHTTP(buf, r.WithContext(ctx))
+
+		status := buf.status
+		if status == 0 {
+			status = http.StatusOK
+		}
+		var finishedTrace diagnostics.Trace
+		if capture != nil {
+			capture.SetStatus(status)
+			cfg.Traces.Finish(capture)
+			if t, ok := cfg.Traces.Get(cfg.SiteID, capture.TraceID()); ok {
+				finishedTrace = t
+			}
+		}
+
+		contentType := buf.header.Get("Content-Type")
+		isHTML := strings.HasPrefix(strings.ToLower(contentType), "text/html")
+
+		copyHeaders(w.Header(), buf.header)
+		if debugOn && finishedTrace.ID != uuid.Nil {
+			w.Header().Set("X-Pressprout-Trace-ID", finishedTrace.ID.String())
+			totalMS := float64(finishedTrace.DurationUS) / 1000.0
+			if totalMS <= 0 {
+				totalMS = float64(time.Since(started).Microseconds()) / 1000.0
+			}
+			renderMS := float64(finishedTrace.RenderUS) / 1000.0
+			w.Header().Set("Server-Timing", fmt.Sprintf("render;dur=%.2f, total;dur=%.2f", renderMS, totalMS))
+		}
+		if !isHTML {
+			w.WriteHeader(status)
+			_, _ = w.Write(buf.body.Bytes())
+			return
+		}
+
+		// Never allow any proxy or browser cache to retain authenticated bar HTML.
+		w.Header().Set("Cache-Control", "private, no-store")
+		w.Header().Del("Content-Length")
+		w.Header().Del("ETag")
+
+		payload := buildAdminBarPayload(r.Context(), cfg, principal, showBar, prefs.Collapsed, debugOn, slot, status, r.URL.Path, finishedTrace)
+		snippet := renderAdminBarSnippet(payload)
+		htmlBytes := injectAdminBarHTML(buf.body.Bytes(), snippet)
+
+		w.WriteHeader(status)
+		_, _ = w.Write(htmlBytes)
+	})
+}
+
+func sessionCookieToken(r *http.Request) string {
+	for _, name := range []string{"__Host-pressprout", "pressprout_dev"} {
+		if c, err := r.Cookie(name); err == nil && c.Value != "" {
+			return c.Value
+		}
+	}
+	return ""
+}
+
+func buildAdminBarPayload(ctx context.Context, cfg AdminBarConfig, p access.Principal, showBar, collapsed, debugOn bool, slot *AdminBarPageSlot, status int, reqPath string, trace diagnostics.Trace) adminBarPayload {
+	mods := builtinmodules.FromContext(ctx)
+	pageLocale := slot.Locale
+	if pageLocale == "" {
+		pageLocale = p.Locale
+	}
+
+	page := adminBarPagePayload{
+		Path:      reqPath,
+		Status:    status,
+		Kind:      slot.PageKind,
+		TypeKey:   slot.TypeKey,
+		TypeLabel: slot.TypeLabel,
+		Title:     slot.Title,
+		Locale:    slot.Locale,
+		Revision:  slot.Revision,
+	}
+	if slot.ContentID != uuid.Nil {
+		page.ContentID = slot.ContentID.String()
+		if st, err := cfg.Store.ContentStatus(ctx, cfg.SiteID, slot.ContentID); err == nil {
+			page.LatestRevision = st.DraftRevision
+			if slot.Revision > 0 && st.DraftRevision > slot.Revision {
+				page.HasNewerDraft = true
+			}
+		}
+	}
+	if page.Kind == "" && status == http.StatusNotFound {
+		page.Kind = "not_found"
+	}
+
+	var createTypes []adminBarTypeItem
+	if p.Allows(access.Content, p.Locale) {
+		if types, err := cfg.Store.EditorialTypes(ctx, storage.EditorialScope{SiteID: cfg.SiteID, Locale: p.Locale}, uuid.Nil, 50); err == nil {
+			for _, ct := range types {
+				label := ct.Label
+				if label == "" {
+					label = ct.Key
+				}
+				createTypes = append(createTypes, adminBarTypeItem{Key: ct.Key, Label: label})
+			}
+		}
+	}
+
+	caps := adminBarCapsPayload{
+		EditCurrent: slot.ContentID != uuid.Nil && (p.Allows(access.Content, pageLocale) || p.Allows(access.SEO, pageLocale) || p.Allows(access.Publish, pageLocale)),
+		CreateTypes: createTypes,
+		Design:      p.Allows(access.Themes, ""),
+		Menus:       p.Allows(access.Menus, ""),
+		Media:       p.Allows(access.Media, ""),
+		Redirects:   p.Allows(access.SEO, p.Locale) || p.Allows(access.Settings, ""),
+		CachePurge:  p.Allows(access.Settings, ""),
+		DebugBar:    p.CanUseDebugBar(),
+		Users:       p.Allows(access.Users, ""),
+		Settings:    p.Allows(access.Settings, ""),
+		Analytics:   mods.On(builtinmodules.Analytics) && p.Allows(access.Analytics, ""),
+		Forms:       mods.On(builtinmodules.Forms) && p.Allows(access.Forms, p.Locale),
+		Downloads:   mods.On(builtinmodules.Downloads) && p.Allows(access.Downloads, ""),
+		Discussion:  mods.On(builtinmodules.Discussion) && p.Allows(access.Discussion, p.Locale),
+		Diagnostics: p.CanUseDebugBar(),
+	}
+
+	out := adminBarPayload{
+		Username:     p.Username,
+		Role:         string(p.Role),
+		Locale:       p.Locale,
+		Environment:  cfg.Environment,
+		AdminOrigin:  strings.TrimRight(cfg.AdminOrigin.String(), "/"),
+		ShowBar:      showBar,
+		Collapsed:    collapsed,
+		DebugEnabled: debugOn,
+		Page:         page,
+		Capabilities: caps,
+	}
+	if debugOn {
+		var lc diagnostics.LogCounts
+		if cfg.Logs != nil {
+			lc = cfg.Logs.Counts()
+		}
+		out.Debug = &adminBarDebugSummary{
+			TraceID:       trace.ID.String(),
+			DurationMS:    float64(trace.DurationUS) / 1000.0,
+			SQLCalls:      trace.SQLCalls,
+			RepeatedSQL:   len(trace.RepeatedSQL),
+			Cache:         trace.Cache,
+			Outcome:       trace.Outcome,
+			Template:      trace.Template,
+			Warnings:      trace.Warnings,
+			Errors:        trace.Errors,
+			TotalWarnings: lc.Warnings,
+			TotalErrors:   lc.Errors,
+		}
+	}
+	return out
+}
+
+func renderAdminBarSnippet(payload adminBarPayload) []byte {
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return nil
+	}
+	// Escape '</' so JSON embedded in <script type="application/json"> can never close the tag.
+	safe := bytes.ReplaceAll(raw, []byte("</"), []byte("<\\/"))
+	var b bytes.Buffer
+	b.WriteString(`<script type="application/json" id="pressprout-admin-bar-ctx">`)
+	b.Write(safe)
+	b.WriteString(`</script><pressprout-admin-bar></pressprout-admin-bar><script defer src="`)
+	b.WriteString(AdminBarAssetPath)
+	b.WriteString(`"></script>`)
+	return b.Bytes()
+}
+
+func injectAdminBarHTML(doc, snippet []byte) []byte {
+	if len(snippet) == 0 {
+		return doc
+	}
+	if idx := bytes.Index(doc, []byte(AdminBarSlotMarker)); idx >= 0 {
+		out := make([]byte, 0, len(doc)+len(snippet))
+		out = append(out, doc[:idx]...)
+		out = append(out, snippet...)
+		out = append(out, doc[idx+len(AdminBarSlotMarker):]...)
+		return out
+	}
+	lower := bytes.ToLower(doc)
+	if idx := bytes.LastIndex(lower, []byte("</body>")); idx >= 0 {
+		out := make([]byte, 0, len(doc)+len(snippet))
+		out = append(out, doc[:idx]...)
+		out = append(out, snippet...)
+		out = append(out, doc[idx:]...)
+		return out
+	}
+	out := make([]byte, 0, len(doc)+len(snippet))
+	out = append(out, doc...)
+	out = append(out, snippet...)
+	return out
+}
+
+func copyHeaders(dst, src http.Header) {
+	for k, vals := range src {
+		for _, v := range vals {
+			dst.Add(k, v)
+		}
+	}
+}
+
+type htmlCaptureWriter struct {
+	header http.Header
+	body   bytes.Buffer
+	status int
+}
+
+func (w *htmlCaptureWriter) Header() http.Header { return w.header }
+func (w *htmlCaptureWriter) WriteHeader(code int) {
+	if w.status == 0 {
+		w.status = code
+	}
+}
+func (w *htmlCaptureWriter) Write(p []byte) (int, error) {
+	if w.status == 0 {
+		w.status = http.StatusOK
+	}
+	return w.body.Write(p)
+}

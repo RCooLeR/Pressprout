@@ -13140,6 +13140,52 @@
         }
       }
     },
+    "/session/preferences/toolbar": {
+      "get": {
+        "operationId": "getToolbarPreferences",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "identity",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["read"],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Read the signed-in user's public admin bar and debug bar preferences",
+        "responses": {
+          "200": {"description": "Toolbar preferences"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "saveToolbarPreferences",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "identity",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["state_write"],
+          "preconditions": [],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Update the signed-in user's public admin bar and debug bar preferences",
+        "responses": {
+          "200": {"description": "Updated toolbar preferences"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
     "/session/preferences/editor": {
       "get": {
         "operationId": "getEditorPreferences",
