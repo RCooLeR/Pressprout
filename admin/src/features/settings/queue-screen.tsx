@@ -88,9 +88,21 @@ interface BackgroundJobDetail {
   attempts: {attempt: number; worker_id: string; started_at: string; finished_at: string; duration_ms: number; outcome: string; error_code?: string; error_detail?: string}[];
 }
 
+const queueTabs = ["overview", "jobs", "schedules"] as const;
+type QueueTab = typeof queueTabs[number];
+
+function initialQueueTab(): QueueTab {
+  const raw = window.location.hash.replace(/^#queue-/, "") as QueueTab;
+  return queueTabs.includes(raw) ? raw : "overview";
+}
+
 export function QueueScreen() {
   const t = useMessages(queueMessages);
-  const [tab, setTab] = useState<"overview" | "jobs" | "schedules">("overview");
+  const [tab, setTab] = useState<QueueTab>(initialQueueTab);
+  const selectTab = (next: QueueTab) => {
+    setTab(next);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#queue-${next}`);
+  };
   const [overview, setOverview] = useState<QueueOverview | null>(null);
   const [jobs, setJobs] = useState<BackgroundJob[]>([]);
   const [queueFilter, setQueueFilter] = useState("all");
@@ -153,9 +165,9 @@ export function QueueScreen() {
     </ScreenHeader>
 
     <NavTabs label={t("Queue & Workers")} items={[
-      {key: "overview", label: t("Overview"), href: "#queue-overview", current: tab === "overview", onSelect: () => setTab("overview")},
-      {key: "jobs", label: `${t("Jobs")} (${jobs.length})`, href: "#queue-jobs", current: tab === "jobs", onSelect: () => setTab("jobs")},
-      {key: "schedules", label: `${t("Schedules")} (${overview?.schedules.length ?? 0})`, href: "#queue-schedules", current: tab === "schedules", onSelect: () => setTab("schedules")},
+      {key: "overview", label: t("Overview"), current: tab === "overview", onSelect: () => selectTab("overview")},
+      {key: "jobs", label: `${t("Jobs")} (${jobs.length})`, current: tab === "jobs", onSelect: () => selectTab("jobs")},
+      {key: "schedules", label: `${t("Schedules")} (${overview?.schedules.length ?? 0})`, current: tab === "schedules", onSelect: () => selectTab("schedules")},
     ]}/>
 
     {tab === "overview" && overview && <>
