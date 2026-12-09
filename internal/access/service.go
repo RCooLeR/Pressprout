@@ -64,6 +64,11 @@ const (
 	// Agents lets the user connect an AI agent over remote MCP. It is not an
 	// area and works inside the grant's language like the editorial areas.
 	Agents Capability = "agents"
+	// AdminBar lets a signed-in user see the public frontend admin bar.
+	AdminBar Capability = "admin_bar"
+	// DebugBar lets a signed-in user enable the in-page debug bar and inspect
+	// request diagnostics and warning/error logs.
+	DebugBar Capability = "debug_bar"
 
 	// ReadDraft and Preview come with Content, SEO or Publish; no role holds
 	// them on their own.
@@ -88,6 +93,17 @@ func (p Principal) Allows(capability Capability, locale string) bool {
 		return false
 	}
 	return (storage.UserGrant{Role: string(p.Role), Locale: p.Locale, Capabilities: p.Capabilities}).Allows(string(capability), locale)
+}
+
+// CanViewAdminBar reports whether the principal may see the public frontend admin bar.
+func (p Principal) CanViewAdminBar() bool {
+	return p.Allows(AdminBar, p.Locale)
+}
+
+// CanUseDebugBar reports whether the principal may toggle the per-user debug bar
+// and inspect request traces and error/warning logs.
+func (p Principal) CanUseDebugBar() bool {
+	return p.Allows(DebugBar, "") || p.Allows(Settings, "")
 }
 
 // Session is a new bearer credential shown once when sign-in succeeds.

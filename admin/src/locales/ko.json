@@ -34,7 +34,34 @@
     "Sharing": "공유",
     "Targeted advertising": "맞춤형 광고",
     "Sensitive data": "민감 정보",
-    "Unknown": "알 수 없음"
+    "Unknown": "알 수 없음",
+    "Footer menus": "Footer menus",
+    "Consent overview": "Consent overview",
+    "Active": "Active",
+    "Paused": "Paused",
+    "Consent prompt": "Consent prompt",
+    "Configured services": "Configured services",
+    "Published policy": "Published policy",
+    "Ready": "Ready",
+    "Missing slot": "Missing slot",
+    "Theme consent slot": "Theme consent slot",
+    "Consent sections": "Consent sections",
+    "Services & Banner Setup": "Services & Banner Setup",
+    "Live Preview": "Live Preview",
+    "Consent Log ({count})": "Consent Log ({count})",
+    "Footer privacy links": "Footer privacy links",
+    "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:": "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:",
+    "Open Appearance › Menus and edit your footer menu.": "Open Appearance › Menus and edit your footer menu.",
+    "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).": "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).",
+    "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).": "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).",
+    "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.": "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.",
+    "Public banner & privacy bar preview": "Public banner & privacy bar preview",
+    "Color scheme": "Color scheme",
+    "Light": "Light",
+    "Dark": "Dark",
+    "Viewport width": "Viewport width",
+    "Desktop": "Desktop",
+    "Phone": "Phone"
   },
   "features/article-history/messages": {
     "Read revision history": "수정 이력 읽기",
@@ -859,7 +886,9 @@
     "Linked": "링크",
     "· Accepted source revision {source_revision}": "· 수락된 원본 개정 {source_revision}",
     "Kept local · {path}": "{path} 지역주민들",
-    "Detach edition": "디테일 에디션"
+    "Detach edition": "디테일 에디션",
+    "Find an article by title…": "Find an article by title…",
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
   },
   "content-quality#screen": {
     "Queued for automatic check": "자동 체크를 위한 체크인",
@@ -1045,7 +1074,14 @@
     "Library": "라이브러리",
     "This screen is not available": "이 화면은 사용할 수 없습니다",
     "The address may be out of date, or your role cannot open it.": "주소가 오래된 것이거나, 역할이 열 수 없을 수도 있습니다.",
-    "Go to Articles": "기사로 가기"
+    "Go to Articles": "기사로 가기",
+    "Quick jump…": "Quick jump…",
+    "Quick jump": "Quick jump",
+    "Search screens, actions, and articles…": "Search screens, actions, and articles…",
+    "Screens & actions": "Screens & actions",
+    "Articles": "Articles",
+    "No matching screens or articles.": "No matching screens or articles.",
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "모듈 블록 렌더링 통화 : {count} .",
@@ -1386,7 +1422,9 @@
     "Only published articles without a query or fragment are eligible.": "쿼리나 프래그먼트가 없는 게시된 글만 대상입니다.",
     "The sample default article includes the measurement slot. Other templates may differ.": "기본 글 샘플에 측정 슬롯이 있습니다. 다른 템플릿은 다를 수 있습니다.",
     "The sample default article has no measurement slot. Add .Measurement to your theme.": "글 샘플에 측정 슬롯이 없습니다. 테마에 .Measurement를 추가하세요.",
-    "Could not check the default article template.": "기본 글 템플릿을 확인하지 못했습니다."
+    "Could not check the default article template.": "기본 글 템플릿을 확인하지 못했습니다.",
+    "Google Analytics works with the Consent banner when the Consent module is enabled.": "Google Analytics works with the Consent banner when the Consent module is enabled.",
+    "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
     "Analytics": "분석",
@@ -1525,7 +1563,9 @@
     "Search terms with an @ sign or six or more digits in a row.": "@ 표시 또는 6개 이상의 숫자로 일련의 검색 용어를 검색합니다.Search terms with an @ sign or six or more digits in a row.",
     "Anything from bots, prefetches, previews, or visitors who send Do Not Track or Global Privacy Control.": "보트, 프레페치, 미리보기 또는 Do Not Track 또는 Global Privacy Control을 보내는 방문자로부터 오는 모든 것.",
     "Save changes": "변경 사항 저장",
-    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "분석 모듈이 켜져 있는 동안 문서 조회와 사이트 검색이 집계됩니다. 설정 › 모듈에서 끄더라도 이미 집계된 통계는 유지됩니다."
+    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "분석 모듈이 켜져 있는 동안 문서 조회와 사이트 검색이 집계됩니다. 설정 › 모듈에서 끄더라도 이미 집계된 통계는 유지됩니다.",
+    "Hide common bot probes": "Hide common bot probes",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)"
   },
   "features/content/library/library-messages": {
     "All": "모두",
@@ -1636,7 +1676,8 @@
     "The draft goes live at its current path. Leave this off to keep the live version as it is.": "이 프로젝트는 현재의 방향으로 살아간다. 이것을 꺼내서 라이브 버전을 현재와 같이 유지하십시오.",
     "Body, fields and categories change in Edit.": "몸체, 필드 및 범주가 Edit에서 변경됩니다.",
     "Choose a valid future time in your local time zone.": "현지 시간대에서 유효한 미래 시간을 선택합니다.",
-    "Choose which occurrence of this local time to schedule.": "이 지역 시간의 어떤 발생을 스케줄을 선택합니다."
+    "Choose which occurrence of this local time to schedule.": "이 지역 시간의 어떤 발생을 스케줄을 선택합니다.",
+    "New {type}": "New {type}"
   },
   "features/content/trash-messages": {
     "Delete permanently": "영구 삭제",
@@ -2702,7 +2743,11 @@
     "Keep connection": "연결을 유지",
     "Built-in direct delivery": "내장 직접 전송",
     "Automatic delivery to recipient mail servers": "받는 사람의 메일 서버로 자동 전송",
-    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "메일 경로를 저장하기 전에는 자동으로 전송됩니다. 로컬 메일 서버는 필요하지 않습니다. 아웃바운드 포트 25를 사용할 수 있어야 하며 발신 도메인을 설정해야 합니다. 저장된 경로를 제거하면 전송이 중단됩니다."
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "메일 경로를 저장하기 전에는 자동으로 전송됩니다. 로컬 메일 서버는 필요하지 않습니다. 아웃바운드 포트 25를 사용할 수 있어야 하며 발신 도메인을 설정해야 합니다. 저장된 경로를 제거하면 전송이 중단됩니다.",
+    "All languages": "All languages",
+    "Account invitation": "Account invitation",
+    "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
+    "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
     "Media Library": "미디어 도서관",
@@ -3601,7 +3646,76 @@
     "Too many requests": "너무 많은 요청",
     "Too many missing pages": "너무나 많은 실종된 페이지",
     "Failed sign-ins": "실패한 서명",
-    "Password recovery attempts": "Password Recovery 시도"
+    "Password recovery attempts": "Password Recovery 시도",
+    "Google & OpenID Connect sign-in": "Google & OpenID Connect sign-in",
+    "Not configured": "Not configured",
+    "Google sign-in active": "Google sign-in active",
+    "OpenID Connect active": "OpenID Connect active",
+    "Users can link their Google or organization account from their own Edit Profile page.": "Users can link their Google or organization account from their own Edit Profile page.",
+    "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.": "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.",
+    "Redirect URI": "Redirect URI",
+    "Copied!": "Copied!",
+    "Copy Redirect URI": "Copy Redirect URI",
+    "Link your account in Edit Profile": "Link your account in Edit Profile",
+    "Google OAuth2 setup snippet": "Google OAuth2 setup snippet",
+    "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.": "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.",
+    "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):": "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):",
+    "Overview": "Overview",
+    "Exceptions": "Exceptions",
+    "History": "History",
+    "Aegrail Gate sections": "Aegrail Gate sections",
+    "Raw Gate HTML panel": "Raw Gate HTML panel",
+    "Hide raw Gate HTML panel": "Hide raw Gate HTML panel",
+    "Disabled rules": "Disabled rules",
+    "Firewall sensitivity & protections": "Firewall sensitivity & protections",
+    "OWASP CRS paranoia level": "OWASP CRS paranoia level",
+    "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.": "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.",
+    "1 — Standard (recommended)": "1 — Standard (recommended)",
+    "2 — Balanced": "2 — Balanced",
+    "3 — Strict": "3 — Strict",
+    "4 — Maximum": "4 — Maximum",
+    "Traffic controls": "Traffic controls",
+    "Login & recovery brute-force lockouts": "Login & recovery brute-force lockouts",
+    "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)": "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)",
+    "Save firewall settings": "Save firewall settings",
+    "Related screens": "Related screens",
+    "Disabled rule IDs": "Disabled rule IDs",
+    "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.": "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.",
+    "No rules are globally disabled.": "No rules are globally disabled.",
+    "Re-enable": "Re-enable",
+    "Rule ID (e.g. 942100)": "Rule ID (e.g. 942100)",
+    "Disable rule": "Disable rule",
+    "Rule catalog": "Rule catalog",
+    "No rules match your search.": "No rules match your search.",
+    "Search rule ID or description…": "Search rule ID or description…",
+    "All categories": "All categories",
+    "Rule ID": "Rule ID",
+    "Level": "Level",
+    "Category": "Category",
+    "Description": "Description",
+    "Disabled": "Disabled",
+    "Enable": "Enable",
+    "Disable": "Disable",
+    "Rule exceptions": "Rule exceptions",
+    "No rule exceptions configured.": "No rule exceptions configured.",
+    "Method": "Method",
+    "Remove exception for rule {rule} on {route}?": "Remove exception for rule {rule} on {route}?",
+    "Add exception": "Add exception",
+    "HTTP method": "HTTP method",
+    "Exact route": "Exact route",
+    "Must start with /": "Must start with /",
+    "Policy history": "Policy history",
+    "No policy revisions recorded.": "No policy revisions recorded.",
+    "Revision": "Revision",
+    "Active": "Active",
+    "Activated": "Activated",
+    "Change": "Change",
+    "Summary": "Summary",
+    "PL{level} · {exceptions} exceptions · {disabled} disabled": "PL{level} · {exceptions} exceptions · {disabled} disabled",
+    "Restore": "Restore",
+    "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
+    "Restore revision": "Restore revision",
+    "Current": "Current"
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "검색 제목",
@@ -3654,7 +3768,16 @@
     "Drafts with unsaved changes: {count}": "저장되지 않은 변경 사항이 있는 프로젝트: {count}",
     "Unsaved changes": "무한한 변화",
     "No matching drafts.": "조합된 프로젝트는 없습니다.",
-    "Load more drafts": "More Drafts 로드"
+    "Load more drafts": "More Drafts 로드",
+    "All languages": "All languages",
+    "Select all ({count})": "Select all ({count})",
+    "SERP preview": "SERP preview",
+    "Hide preview": "Hide preview",
+    "Search engine snippet preview": "Search engine snippet preview",
+    "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
+    "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
+    "Discard and reload": "Discard and reload",
+    "Keep editing": "Keep editing"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -3799,7 +3922,19 @@
     "Remove control characters other than line breaks and tabs.": "라인 휴식 및 탭 이외의 제어 문자를 제거합니다.Remove control characters other than line breaks and tabs.",
     "Served file": "파일 서비스",
     "Sitemap: {address}": "⁇   ⁇  : {address}",
-    "Open the saved robots.txt": "저장된 robots.txt 문서를 열어보세요"
+    "Open the saved robots.txt": "저장된 robots.txt 문서를 열어보세요",
+    "Quick setup wizard": "Quick setup wizard",
+    "Close wizard": "Close wizard",
+    "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.": "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.",
+    "1. Titles": "1. Titles",
+    "2. Description": "2. Description",
+    "3. Organization": "3. Organization",
+    "Search result preview": "Search result preview",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Save SEO defaults": "Save SEO defaults",
+    "SEO defaults saved.": "SEO defaults saved.",
+    "No default search description yet.": "No default search description yet."
   },
   "features/settings/network": {
     "Network sites": "네트워크 사이트",
@@ -3884,7 +4019,19 @@
     "No content types yet.": "아직 콘텐츠 타입이 없습니다.",
     "Suggested path": "제안된 길",
     "Use {path}": "사용자 {path}",
-    "The current address will redirect (308) to the new path when you publish.": "현재 주소는 게시할 때 새 경로로 (308) 리디렉션합니다.The current address will redirect (308) to the new path when you publish."
+    "The current address will redirect (308) to the new path when you publish.": "현재 주소는 게시할 때 새 경로로 (308) 리디렉션합니다.The current address will redirect (308) to the new path when you publish.",
+    "Could not save site archive URL bases:": "Could not save site archive URL bases:",
+    "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.": "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.",
+    "Fill clean URLs (recommended)": "Fill clean URLs (recommended)",
+    "Taxonomy, search, and feed URLs": "Taxonomy, search, and feed URLs",
+    "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.": "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.",
+    "Category base": "Category base",
+    "Tag base": "Tag base",
+    "Search base": "Search base",
+    "Feed base": "Feed base",
+    "Active path:": "Active path:",
+    "Active paths:": "Active paths:",
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
   },
   "features/settings/reading": {
     "Reading settings": "읽기 설정",
@@ -4096,7 +4243,12 @@
     "Site sections": "사이트 섹션",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "페이지 트리를 따라 아래로 상속되는 섹션 레이아웃, 내비게이션, 토큰 세트. 페이지 트리 자체는 항상 켜져 있습니다.",
     "Aegrail Gate": "Aegrail Gate",
-    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "기본 제공 방화벽입니다. 서버를 --aegrail-gate-state로 실행하면 공개 요청을 걸러 내며, 그 전까지는 모든 요청이 통과합니다."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "기본 제공 방화벽입니다. 서버를 --aegrail-gate-state로 실행하면 공개 요청을 걸러 내며, 그 전까지는 모든 요청이 통과합니다.",
+    "Content & editorial": "Content & editorial",
+    "AI & search": "AI & search",
+    "Analytics, privacy & APIs": "Analytics, privacy & APIs",
+    "Access, security & network": "Access, security & network",
+    "Other modules": "Other modules"
   },
   "features/settings/tools-messages": {
     "Import": "수입",
@@ -4348,7 +4500,9 @@
     "Optional label (letters, digits, hyphens)": "Optional label (letters, digits, hyphens)",
     "Create backup": "Create backup",
     "Archive downloads (.tar.gz) are enabled.": "Archive downloads (.tar.gz) are enabled.",
-    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations."
+    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
+    "Hide common bot probes": "Hide common bot probes"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "택시",
@@ -5110,7 +5264,20 @@
     "Tabs on the left": "왼쪽 탭",
     "Remove tab": "탭 제거",
     "Start a tab here": "여기서 탭 시작",
-    "Add tab": "탭 추가"
+    "Add tab": "탭 추가",
+    "Identity & URLs": "Identity & URLs",
+    "Icon & editor boxes": "Icon & editor boxes",
+    "Review & create": "Review & create",
+    "Type label": "Type label",
+    "Type key": "Type key",
+    "Clean archive URL": "Clean archive URL",
+    "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.": "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.",
+    "Choose which editor boxes appear when writing articles of this type.": "Choose which editor boxes appear when writing articles of this type.",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Create type": "Create type",
+    "Creating type…": "Creating type…",
+    "Archive URL": "Archive URL"
   },
   "features/users/identity-messages": {
     "Add role": "역할을 추가",
@@ -5482,7 +5649,14 @@
     "Manage downloads": "다운로드 관리",
     "Manage users": "사용자 관리",
     "Manage settings": "설정 관리",
-    "Connect AI agents": "AI 에이전트 연결"
+    "Connect AI agents": "AI 에이전트 연결",
+    "Profile sections": "Profile sections",
+    "Account & data": "Account & data",
+    "Password & 2FA": "Password & 2FA",
+    "Sessions & keys": "Sessions & keys",
+    "Notifications": "Notifications",
+    "View admin bar": "View admin bar",
+    "Use debug bar and logs": "Use debug bar and logs"
   },
   "field-default": {
     "Enter valid text without null characters.": "null 문자 없이 유효한 텍스트를 입력합니다.",
@@ -6683,7 +6857,9 @@
     "Saved.": "저장했습니다.",
     "Remote MCP is not configured for this site. Agents connect once an operator configures it.": "이 사이트에는 remote MCP가 구성되어 있지 않습니다. 운영자가 구성하면 에이전트가 연결됩니다.",
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "에이전트는 {address}의 remote MCP로 연결합니다. 가이드 '에이전트 연결'을 참조하세요.",
-    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "에이전트 모듈이 켜져 있는 동안 에이전트가 연결할 수 있습니다(설정 › 모듈). 끄면 모든 연결이 종료됩니다."
+    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "에이전트 모듈이 켜져 있는 동안 에이전트가 연결할 수 있습니다(설정 › 모듈). 끄면 모든 연결이 종료됩니다.",
+    "Actions": "Actions",
+    "Open registration": "Open registration"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",

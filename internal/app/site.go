@@ -81,6 +81,9 @@ type siteConfig struct {
 	traceEvery                                                            uint64
 	traceCapacity                                                         int
 	traceRetention                                                        time.Duration
+	logs                                                                  *diagnostics.LogStore
+	environment                                                           string
+	onCacheController                                                     func(httpserver.CacheController)
 	notFoundRecorder                                                      *httpserver.NotFoundRecorder
 	analytics                                                             *analytics.Recorder
 	downloadGrantKey                                                      []byte
@@ -223,6 +226,13 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}
 	if err != nil {
 		return nil, err
+	}
+	var cacheCtrl httpserver.CacheController
+	if cc, ok := pages.(httpserver.CacheController); ok {
+		cacheCtrl = cc
+		if c.onCacheController != nil {
+			c.onCacheController(cc)
+		}
 	}
 	assets := repo.AssetHandler()
 	if development != nil {
@@ -561,7 +571,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			backupJobs.SetAllowDownload(saved.BackupAllowDownload)
 		}
 	}
-	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{SelectedPaths: c.llmsPaths}, ModuleConfigured: c.moduleConfig.configured, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, TraceEvery: c.traceEvery, Themes: managedThemes,
+	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{SelectedPaths: c.llmsPaths}, ModuleConfigured: c.moduleConfig.configured, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, Logs: c.logs, Cache: cacheCtrl, Environment: c.environment, TraceEvery: c.traceEvery, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
 		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, BackupJobs: backupJobs, PublicHandler: qualityPublic,
 		TextAssistant: assistant, ImageGeneration: c.imageGeneration, RemoteMCP: remote, Search: c.hybridSearch,
@@ -607,7 +617,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if remote != nil && *adminOrigin == *publicOrigin {
 		publicSite = mountPaths(desk, publicSite, "/mcp/", "/oauth/", "/.well-known/oauth-protected-resource/mcp/", "/.well-known/oauth-authorization-server/oauth/")
 	}
-	return siteRoutes(publicOrigin, adminOrigin, previewOrigin, publicSite, desk, draftHandler), nil
+	return httpserver.RecoverAndLog(c.logs, siteRoutes(publicOrigin, adminOrigin, previewOrigin, publicSite, desk, draftHandler)), nil
 }
 
 // Match only the site-wide RSS forms. A singular post can use a feed query

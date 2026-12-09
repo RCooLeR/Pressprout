@@ -118,10 +118,12 @@ func cacheBypass(r *http.Request) string {
 func (p *cachedPublic) serve(h *publicHandler, w http.ResponseWriter, r *http.Request, path string, capture *diagnostics.Capture) {
 	ctx := r.Context()
 	if reason := cacheBypass(r); reason != "" {
+		p.cache.recordBypass()
 		p.uncached(ctx, h, w, r, path, reason, false, capture)
 		return
 	}
 	if p.opts.Disable {
+		p.cache.recordBypass()
 		p.uncached(ctx, h, w, r, path, "bypass_disabled", true, capture)
 		return
 	}

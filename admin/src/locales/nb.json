@@ -823,7 +823,9 @@
     "Linked": "Linket",
     "· Accepted source revision {source_revision}": "· Godkjent kildekontroll {source_revision}",
     "Kept local · {path}": "Høydepunktet {path}",
-    "Detach edition": "Detach utgave"
+    "Detach edition": "Detach utgave",
+    "Find an article by title…": "Find an article by title…",
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Hjelp til automatisk sjekk",
@@ -1013,7 +1015,14 @@
     "Library": "Bibliotek",
     "This screen is not available": "Skjermen er ikke tilgjengelig",
     "The address may be out of date, or your role cannot open it.": "Adressen kan være utdatert, eller rollen din kan ikke åpne den.",
-    "Go to Articles": "Gå til artikler"
+    "Go to Articles": "Gå til artikler",
+    "Quick jump…": "Quick jump…",
+    "Quick jump": "Quick jump",
+    "Search screens, actions, and articles…": "Search screens, actions, and articles…",
+    "Screens & actions": "Screens & actions",
+    "Articles": "Articles",
+    "No matching screens or articles.": "No matching screens or articles.",
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modul blokk gjengivelse samtaler: {count} .",
@@ -1354,7 +1363,9 @@
     "Only published articles without a query or fragment are eligible.": "Bare publiserte artikler uten spørring eller fragment i adressen er med.",
     "The sample default article includes the measurement slot. Other templates may differ.": "Standardartikkelen i eksempelet har målefeltet. Andre maler kan være forskjellige.",
     "The sample default article has no measurement slot. Add .Measurement to your theme.": "Eksempelartikkelen mangler målefeltet. Legg til .Measurement i temaet.",
-    "Could not check the default article template.": "Standardmalen for artikler kunne ikke kontrolleres."
+    "Could not check the default article template.": "Standardmalen for artikler kunne ikke kontrolleres.",
+    "Google Analytics works with the Consent banner when the Consent module is enabled.": "Google Analytics works with the Consent banner when the Consent module is enabled.",
+    "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
     "Analytics": "Analyse av",
@@ -1493,7 +1504,9 @@
     "Search terms with an @ sign or six or more digits in a row.": "Søk etter ord med et @-tegn eller seks eller flere siffer i rad.",
     "Anything from bots, prefetches, previews, or visitors who send Do Not Track or Global Privacy Control.": "Alt fra bots, forhåndsvisninger, forhåndsvisninger eller besøkende som sender Ikke spor eller Global Privacy Control.",
     "Save changes": "Lagre endringer",
-    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Artikkelvisninger og søk på nettstedet telles mens modulen Analyse er på. Hvis du slår den av under Innstillinger › Moduler, beholdes statistikken som allerede er talt."
+    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Artikkelvisninger og søk på nettstedet telles mens modulen Analyse er på. Hvis du slår den av under Innstillinger › Moduler, beholdes statistikken som allerede er talt.",
+    "Hide common bot probes": "Hide common bot probes",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)"
   },
   "features/content/library/library-messages": {
     "All": "Alle",
@@ -1604,7 +1617,8 @@
     "The draft goes live at its current path. Leave this off to keep the live version as it is.": "Prosjektet går live på sin nåværende vei. Legg dette av for å holde live-versjonen som den er.",
     "Body, fields and categories change in Edit.": "Kropp, felt og kategorier endres i Edit.",
     "Choose a valid future time in your local time zone.": "Velg en gyldig fremtidig tid i din lokale tidssone.",
-    "Choose which occurrence of this local time to schedule.": "Velg hvilken forekomst av denne lokale tiden du vil planlegge."
+    "Choose which occurrence of this local time to schedule.": "Velg hvilken forekomst av denne lokale tiden du vil planlegge.",
+    "New {type}": "New {type}"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Slett permanent",
@@ -2671,7 +2685,11 @@
     "Keep connection": "Hold kontakten",
     "Built-in direct delivery": "Innebygd direkte levering",
     "Automatic delivery to recipient mail servers": "Automatisk levering til mottakernes e-postservere",
-    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Leveringen skjer automatisk frem til e-postruter er lagret. En lokal e-postserver er ikke nødvendig. Utgående port 25 må være åpen, og et avsenderdomene må være konfigurert. Hvis lagrede ruter fjernes, stopper leveringen."
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Leveringen skjer automatisk frem til e-postruter er lagret. En lokal e-postserver er ikke nødvendig. Utgående port 25 må være åpen, og et avsenderdomene må være konfigurert. Hvis lagrede ruter fjernes, stopper leveringen.",
+    "All languages": "All languages",
+    "Account invitation": "Account invitation",
+    "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
+    "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
     "Media Library": "Mediebibliotek",
@@ -3574,7 +3592,76 @@
     "Too many requests": "For mange forespørsler",
     "Too many missing pages": "Mange mangler sider",
     "Failed sign-ins": "Mislykkede signaturer",
-    "Password recovery attempts": "Passord gjenoppretting forsøk"
+    "Password recovery attempts": "Passord gjenoppretting forsøk",
+    "Google & OpenID Connect sign-in": "Google & OpenID Connect sign-in",
+    "Not configured": "Not configured",
+    "Google sign-in active": "Google sign-in active",
+    "OpenID Connect active": "OpenID Connect active",
+    "Users can link their Google or organization account from their own Edit Profile page.": "Users can link their Google or organization account from their own Edit Profile page.",
+    "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.": "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.",
+    "Redirect URI": "Redirect URI",
+    "Copied!": "Copied!",
+    "Copy Redirect URI": "Copy Redirect URI",
+    "Link your account in Edit Profile": "Link your account in Edit Profile",
+    "Google OAuth2 setup snippet": "Google OAuth2 setup snippet",
+    "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.": "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.",
+    "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):": "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):",
+    "Overview": "Overview",
+    "Exceptions": "Exceptions",
+    "History": "History",
+    "Aegrail Gate sections": "Aegrail Gate sections",
+    "Raw Gate HTML panel": "Raw Gate HTML panel",
+    "Hide raw Gate HTML panel": "Hide raw Gate HTML panel",
+    "Disabled rules": "Disabled rules",
+    "Firewall sensitivity & protections": "Firewall sensitivity & protections",
+    "OWASP CRS paranoia level": "OWASP CRS paranoia level",
+    "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.": "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.",
+    "1 — Standard (recommended)": "1 — Standard (recommended)",
+    "2 — Balanced": "2 — Balanced",
+    "3 — Strict": "3 — Strict",
+    "4 — Maximum": "4 — Maximum",
+    "Traffic controls": "Traffic controls",
+    "Login & recovery brute-force lockouts": "Login & recovery brute-force lockouts",
+    "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)": "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)",
+    "Save firewall settings": "Save firewall settings",
+    "Related screens": "Related screens",
+    "Disabled rule IDs": "Disabled rule IDs",
+    "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.": "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.",
+    "No rules are globally disabled.": "No rules are globally disabled.",
+    "Re-enable": "Re-enable",
+    "Rule ID (e.g. 942100)": "Rule ID (e.g. 942100)",
+    "Disable rule": "Disable rule",
+    "Rule catalog": "Rule catalog",
+    "No rules match your search.": "No rules match your search.",
+    "Search rule ID or description…": "Search rule ID or description…",
+    "All categories": "All categories",
+    "Rule ID": "Rule ID",
+    "Level": "Level",
+    "Category": "Category",
+    "Description": "Description",
+    "Disabled": "Disabled",
+    "Enable": "Enable",
+    "Disable": "Disable",
+    "Rule exceptions": "Rule exceptions",
+    "No rule exceptions configured.": "No rule exceptions configured.",
+    "Method": "Method",
+    "Remove exception for rule {rule} on {route}?": "Remove exception for rule {rule} on {route}?",
+    "Add exception": "Add exception",
+    "HTTP method": "HTTP method",
+    "Exact route": "Exact route",
+    "Must start with /": "Must start with /",
+    "Policy history": "Policy history",
+    "No policy revisions recorded.": "No policy revisions recorded.",
+    "Revision": "Revision",
+    "Active": "Active",
+    "Activated": "Activated",
+    "Change": "Change",
+    "Summary": "Summary",
+    "PL{level} · {exceptions} exceptions · {disabled} disabled": "PL{level} · {exceptions} exceptions · {disabled} disabled",
+    "Restore": "Restore",
+    "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
+    "Restore revision": "Restore revision",
+    "Current": "Current"
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "Søk etter tittel",
@@ -3627,7 +3714,16 @@
     "Drafts with unsaved changes: {count}": "Utkast med uoppbevarte endringer: {count}",
     "Unsaved changes": "Uforklarlige endringer",
     "No matching drafts.": "Ingen matchende utkast.",
-    "Load more drafts": "Last opp flere utkast"
+    "Load more drafts": "Last opp flere utkast",
+    "All languages": "All languages",
+    "Select all ({count})": "Select all ({count})",
+    "SERP preview": "SERP preview",
+    "Hide preview": "Hide preview",
+    "Search engine snippet preview": "Search engine snippet preview",
+    "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
+    "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
+    "Discard and reload": "Discard and reload",
+    "Keep editing": "Keep editing"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -3772,7 +3868,19 @@
     "Remove control characters other than line breaks and tabs.": "Fjern kontrolltegn, bortsett fra linjebrudd og faner.",
     "Served file": "Serverte filer",
     "Sitemap: {address}": "Utdypende artikkel: {address}",
-    "Open the saved robots.txt": "Åpne den lagrede robots.txt"
+    "Open the saved robots.txt": "Åpne den lagrede robots.txt",
+    "Quick setup wizard": "Quick setup wizard",
+    "Close wizard": "Close wizard",
+    "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.": "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.",
+    "1. Titles": "1. Titles",
+    "2. Description": "2. Description",
+    "3. Organization": "3. Organization",
+    "Search result preview": "Search result preview",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Save SEO defaults": "Save SEO defaults",
+    "SEO defaults saved.": "SEO defaults saved.",
+    "No default search description yet.": "No default search description yet."
   },
   "features/settings/network": {
     "Network sites": "Nettverksteder",
@@ -3857,7 +3965,19 @@
     "No content types yet.": "Ingen innholdstyper ennå.",
     "Suggested path": "Foreslått vei",
     "Use {path}": "Bruker {path}",
-    "The current address will redirect (308) to the new path when you publish.": "Den nåværende adressen vil omdirigere (308) til den nye banen når du publiserer."
+    "The current address will redirect (308) to the new path when you publish.": "Den nåværende adressen vil omdirigere (308) til den nye banen når du publiserer.",
+    "Could not save site archive URL bases:": "Could not save site archive URL bases:",
+    "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.": "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.",
+    "Fill clean URLs (recommended)": "Fill clean URLs (recommended)",
+    "Taxonomy, search, and feed URLs": "Taxonomy, search, and feed URLs",
+    "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.": "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.",
+    "Category base": "Category base",
+    "Tag base": "Tag base",
+    "Search base": "Search base",
+    "Feed base": "Feed base",
+    "Active path:": "Active path:",
+    "Active paths:": "Active paths:",
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
   },
   "features/settings/reading": {
     "Reading settings": "Lesing av innstillinger",
@@ -4069,7 +4189,12 @@
     "Site sections": "Nettstedsseksjoner",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Seksjonsoppsett, navigasjon og token-sett som arves nedover i sidetreet; selve sidetreet forblir på.",
     "Aegrail Gate": "Aegrail Gate",
-    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Den innebygde brannmuren. Den filtrerer offentlige forespørsler når serveren kjører med --aegrail-gate-state; inntil da slipper alle forespørsler gjennom."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Den innebygde brannmuren. Den filtrerer offentlige forespørsler når serveren kjører med --aegrail-gate-state; inntil da slipper alle forespørsler gjennom.",
+    "Content & editorial": "Content & editorial",
+    "AI & search": "AI & search",
+    "Analytics, privacy & APIs": "Analytics, privacy & APIs",
+    "Access, security & network": "Access, security & network",
+    "Other modules": "Other modules"
   },
   "features/settings/tools-messages": {
     "Import": "Import av",
@@ -4321,7 +4446,9 @@
     "Optional label (letters, digits, hyphens)": "Optional label (letters, digits, hyphens)",
     "Create backup": "Create backup",
     "Archive downloads (.tar.gz) are enabled.": "Archive downloads (.tar.gz) are enabled.",
-    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations."
+    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
+    "Hide common bot probes": "Hide common bot probes"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomier",
@@ -5083,7 +5210,20 @@
     "Tabs on the left": "Faner til venstre",
     "Remove tab": "Fjern fane",
     "Start a tab here": "Start en fane her",
-    "Add tab": "Legg til fane"
+    "Add tab": "Legg til fane",
+    "Identity & URLs": "Identity & URLs",
+    "Icon & editor boxes": "Icon & editor boxes",
+    "Review & create": "Review & create",
+    "Type label": "Type label",
+    "Type key": "Type key",
+    "Clean archive URL": "Clean archive URL",
+    "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.": "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.",
+    "Choose which editor boxes appear when writing articles of this type.": "Choose which editor boxes appear when writing articles of this type.",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Create type": "Create type",
+    "Creating type…": "Creating type…",
+    "Archive URL": "Archive URL"
   },
   "features/users/identity-messages": {
     "Add role": "Legg til rolle",
@@ -5460,7 +5600,14 @@
     "Manage downloads": "Administrere nedlastinger",
     "Manage users": "Administrere brukere",
     "Manage settings": "Administrere innstillinger",
-    "Connect AI agents": "Koble til AI-agenter"
+    "Connect AI agents": "Koble til AI-agenter",
+    "Profile sections": "Profile sections",
+    "Account & data": "Account & data",
+    "Password & 2FA": "Password & 2FA",
+    "Sessions & keys": "Sessions & keys",
+    "Notifications": "Notifications",
+    "View admin bar": "View admin bar",
+    "Use debug bar and logs": "Use debug bar and logs"
   },
   "field-default": {
     "Enter valid text without null characters.": "Skriv inn gyldig tekst uten nulltegn.",
@@ -6628,7 +6775,34 @@
     "Sharing": "Deling",
     "Targeted advertising": "Målrettet annonsering",
     "Sensitive data": "Sensitive opplysninger",
-    "Unknown": "Ukjent"
+    "Unknown": "Ukjent",
+    "Footer menus": "Footer menus",
+    "Consent overview": "Consent overview",
+    "Active": "Active",
+    "Paused": "Paused",
+    "Consent prompt": "Consent prompt",
+    "Configured services": "Configured services",
+    "Published policy": "Published policy",
+    "Ready": "Ready",
+    "Missing slot": "Missing slot",
+    "Theme consent slot": "Theme consent slot",
+    "Consent sections": "Consent sections",
+    "Services & Banner Setup": "Services & Banner Setup",
+    "Live Preview": "Live Preview",
+    "Consent Log ({count})": "Consent Log ({count})",
+    "Footer privacy links": "Footer privacy links",
+    "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:": "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:",
+    "Open Appearance › Menus and edit your footer menu.": "Open Appearance › Menus and edit your footer menu.",
+    "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).": "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).",
+    "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).": "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).",
+    "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.": "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.",
+    "Public banner & privacy bar preview": "Public banner & privacy bar preview",
+    "Color scheme": "Color scheme",
+    "Light": "Light",
+    "Dark": "Dark",
+    "Viewport width": "Viewport width",
+    "Desktop": "Desktop",
+    "Phone": "Phone"
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Tilkoblede agenter",
@@ -6699,7 +6873,9 @@
     "Saved.": "Lagret.",
     "Remote MCP is not configured for this site. Agents connect once an operator configures it.": "Remote MCP er ikke konfigurert for dette nettstedet. Agenter kan koble til når en operatør har konfigurert det.",
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "Agenter kobler til via remote MCP på {address}. Se veiledningen Koble til agenten din.",
-    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Agenter kan koble til mens modulen Agenter er på (Innstillinger › Moduler). Når du slår den av, avsluttes alle tilkoblinger."
+    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Agenter kan koble til mens modulen Agenter er på (Innstillinger › Moduler). Når du slår den av, avsluttes alle tilkoblinger.",
+    "Actions": "Actions",
+    "Open registration": "Open registration"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",

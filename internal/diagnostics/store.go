@@ -32,8 +32,14 @@ type Summary struct {
 	StartedAt          time.Time          `json:"started_at"`
 	DurationUS         int64              `json:"duration_us"`
 	Method             string             `json:"method"`
+	RoutePath          string             `json:"route_path,omitempty"`
+	StatusCode         int                `json:"status_code,omitempty"`
 	Cache              string             `json:"cache"`
 	Outcome            string             `json:"outcome"`
+	SQLCalls           int                `json:"sql_calls,omitempty"`
+	RepeatedSQLCount   int                `json:"repeated_sql_count,omitempty"`
+	Warnings           int                `json:"warnings,omitempty"`
+	Errors             int                `json:"errors,omitempty"`
 	AssistantOperation AssistantOperation `json:"assistant_operation,omitempty"`
 	ModuleHook         ModuleHook         `json:"module_hook,omitzero"`
 }
@@ -95,7 +101,10 @@ func (s *Store) LatestSummaries(siteID uuid.UUID, limit int) []Summary {
 	return latest(s, siteID, limit, func(trace *Trace) Summary {
 		return Summary{
 			ID: trace.ID, StartedAt: trace.StartedAt, DurationUS: trace.DurationUS,
-			Method: trace.Method, Cache: trace.Cache, Outcome: trace.Outcome,
+			Method: trace.Method, RoutePath: trace.RoutePath, StatusCode: trace.StatusCode,
+			Cache: trace.Cache, Outcome: trace.Outcome,
+			SQLCalls: trace.SQLCalls, RepeatedSQLCount: len(trace.RepeatedSQL),
+			Warnings: trace.Warnings, Errors: trace.Errors,
 			AssistantOperation: trace.AssistantOperation,
 			ModuleHook:         trace.ModuleHook,
 		}

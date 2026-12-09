@@ -49,8 +49,8 @@ func TestTraceStoreSummaryScopeRetentionAndWrap(t *testing.T) {
 	}
 	summaries := store.LatestSummaries(site, 100)
 	want := []Summary{
-		{ID: last, StartedAt: now, DurationUS: 12000, Method: "GET", Cache: "miss", Outcome: "canonical"},
-		{ID: first, StartedAt: firstStarted, DurationUS: 12000, Method: "GET", Cache: "miss", Outcome: "canonical"},
+		{ID: last, StartedAt: now, DurationUS: 12000, Method: "GET", Cache: "miss", Outcome: "canonical", SQLCalls: 32, RepeatedSQLCount: 16},
+		{ID: first, StartedAt: firstStarted, DurationUS: 12000, Method: "GET", Cache: "miss", Outcome: "canonical", SQLCalls: 32, RepeatedSQLCount: 16},
 	}
 	if !slices.Equal(summaries, want) {
 		t.Fatalf("unexpected summaries: %+v", summaries)
