@@ -4,6 +4,7 @@ import {SiteOptions} from "../../site-options";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
 import {workspaceMessages} from "../../workspace-messages";
 import {BackupsScreen} from "./backups";
+import {AuditLogScreen} from "./audit-log-screen";
 import {DiscussionSettings} from "./discussion";
 import {ExportScreen} from "./export";
 import {GeneralSettings} from "./general";
@@ -17,6 +18,7 @@ import {operationsMessages} from "./operations-messages";
 import {permalinksMessages} from "./permalinks-messages";
 import {PermalinksScreen} from "./permalinks-screen";
 import {QueueScreen} from "./queue-screen";
+import {WebhooksScreen} from "./webhooks-screen";
 import {Reading} from "./reading";
 import {SearchSettings} from "./search";
 import {WritingSettings} from "./writing";
@@ -67,6 +69,10 @@ export const settingsFeature = defineDeskFeature({
       render: () => <BackupsScreen/>},
     {id: "queue", path: "tools/queue", title: deskMessage(workspaceMessages, "Queue"), visible: session => can(session, "settings"),
       render: () => <QueueScreen/>},
+    {id: "webhooks", path: "tools/webhooks", title: deskMessage(workspaceMessages, "Webhooks"), visible: session => can(session, "settings"),
+      render: () => <WebhooksScreen/>},
+    {id: "audit", path: "tools/audit", title: deskMessage(workspaceMessages, "Audit log"), visible: session => can(session, "settings") || can(session, "users"),
+      render: () => <AuditLogScreen/>},
     {id: "diagnostics", path: "tools/diagnostics", title: deskMessage(workspaceMessages, "Diagnostics"), visible: session => can(session, "settings") || can(session, "debug_bar"),
       keepsArticle: true,
       // Publication event links from before desk addresses pointed at /admin/?publication_event=.
@@ -89,6 +95,8 @@ export const settingsFeature = defineDeskFeature({
     {section: "tools", screen: "not-found", order: 35},
     {section: "tools", screen: "backups", order: 40},
     {section: "tools", screen: "queue", order: 80},
+    {section: "tools", screen: "webhooks", order: 82},
+    {section: "tools", screen: "audit", order: 85},
     {section: "tools", screen: "diagnostics", order: 90},
     {section: "network", screen: "network", order: 10},
   ],
