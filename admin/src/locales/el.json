@@ -34,7 +34,34 @@
     "Sharing": "Κοινοποίηση",
     "Targeted advertising": "Στοχευμένη διαφήμιση",
     "Sensitive data": "Ευαίσθητα δεδομένα",
-    "Unknown": "Άγνωστο"
+    "Unknown": "Άγνωστο",
+    "Footer menus": "Footer menus",
+    "Consent overview": "Consent overview",
+    "Active": "Active",
+    "Paused": "Paused",
+    "Consent prompt": "Consent prompt",
+    "Configured services": "Configured services",
+    "Published policy": "Published policy",
+    "Ready": "Ready",
+    "Missing slot": "Missing slot",
+    "Theme consent slot": "Theme consent slot",
+    "Consent sections": "Consent sections",
+    "Services & Banner Setup": "Services & Banner Setup",
+    "Live Preview": "Live Preview",
+    "Consent Log ({count})": "Consent Log ({count})",
+    "Footer privacy links": "Footer privacy links",
+    "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:": "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:",
+    "Open Appearance › Menus and edit your footer menu.": "Open Appearance › Menus and edit your footer menu.",
+    "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).": "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).",
+    "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).": "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).",
+    "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.": "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.",
+    "Public banner & privacy bar preview": "Public banner & privacy bar preview",
+    "Color scheme": "Color scheme",
+    "Light": "Light",
+    "Dark": "Dark",
+    "Viewport width": "Viewport width",
+    "Desktop": "Desktop",
+    "Phone": "Phone"
   },
   "features/article-history/messages": {
     "Read revision history": "Ανάγνωση ιστορικού αναθεωρήσεων",
@@ -860,7 +887,9 @@
     "Linked": "συνδεδεμένο",
     "· Accepted source revision {source_revision}": "· Αποδεκτή αναθεώρηση πηγής {source_revision}",
     "Kept local · {path}": "ΚΕΦΑΛΑΙΟ {path}",
-    "Detach edition": "Αποσπάσματα εκδόσεων"
+    "Detach edition": "Αποσπάσματα εκδόσεων",
+    "Find an article by title…": "Find an article by title…",
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Ετικέτες ΑΥΤΟΜΑΤΟΣ ΕΛΕΓΧΟΣ",
@@ -1050,7 +1079,14 @@
     "Library": "Βιβλιοθήκη",
     "This screen is not available": "Αυτή η οθόνη δεν είναι διαθέσιμη",
     "The address may be out of date, or your role cannot open it.": "Η διεύθυνση μπορεί να είναι ξεπερασμένη ή ο ρόλος σας δεν μπορεί να την ανοίξει.",
-    "Go to Articles": "Πηγαίνετε στα άρθρα"
+    "Go to Articles": "Πηγαίνετε στα άρθρα",
+    "Quick jump…": "Quick jump…",
+    "Quick jump": "Quick jump",
+    "Search screens, actions, and articles…": "Search screens, actions, and articles…",
+    "Screens & actions": "Screens & actions",
+    "Articles": "Articles",
+    "No matching screens or articles.": "No matching screens or articles.",
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Μονάδα αναπαραγωγής μπλοκ κλήσεων: {count} .",
@@ -1391,7 +1427,9 @@
     "Only published articles without a query or fragment are eligible.": "Επιλέξιμα είναι μόνο δημοσιευμένα άρθρα χωρίς ερώτημα ή τμήμα στη διεύθυνση.",
     "The sample default article includes the measurement slot. Other templates may differ.": "Το δείγμα άρθρου περιλαμβάνει τη θέση μέτρησης. Άλλα πρότυπα μπορεί να διαφέρουν.",
     "The sample default article has no measurement slot. Add .Measurement to your theme.": "Το δείγμα άρθρου δεν έχει θέση μέτρησης. Προσθέστε .Measurement στο θέμα.",
-    "Could not check the default article template.": "Δεν ήταν δυνατός ο έλεγχος του προεπιλεγμένου προτύπου άρθρου."
+    "Could not check the default article template.": "Δεν ήταν δυνατός ο έλεγχος του προεπιλεγμένου προτύπου άρθρου.",
+    "Google Analytics works with the Consent banner when the Consent module is enabled.": "Google Analytics works with the Consent banner when the Consent module is enabled.",
+    "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
     "Analytics": "Αναλυτικά",
@@ -1530,7 +1568,9 @@
     "Search terms with an @ sign or six or more digits in a row.": "Αναζήτηση όρων με ένα @ σημάδι ή έξι ή περισσότερα ψηφία στη σειρά.",
     "Anything from bots, prefetches, previews, or visitors who send Do Not Track or Global Privacy Control.": "Οτιδήποτε από bots, προεπισκεπτήρια, προβολές ή επισκέπτες που στέλνουν Do Not Track ή Global Privacy Control.",
     "Save changes": "Αποθήκευση αλλαγών",
-    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Οι προβολές άρθρων και οι αναζητήσεις στον ιστότοπο μετριούνται όσο η ενότητα Αναλυτικά είναι ενεργή. Αν την απενεργοποιήσετε στις Ρυθμίσεις › Ενότητες, τα στατιστικά που έχουν ήδη μετρηθεί διατηρούνται."
+    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Οι προβολές άρθρων και οι αναζητήσεις στον ιστότοπο μετριούνται όσο η ενότητα Αναλυτικά είναι ενεργή. Αν την απενεργοποιήσετε στις Ρυθμίσεις › Ενότητες, τα στατιστικά που έχουν ήδη μετρηθεί διατηρούνται.",
+    "Hide common bot probes": "Hide common bot probes",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)"
   },
   "features/content/library/library-messages": {
     "All": "Όλα",
@@ -1641,7 +1681,8 @@
     "The draft goes live at its current path. Leave this off to keep the live version as it is.": "Το νομοσχέδιο ακολουθεί την τρέχουσα πορεία του. Αφήστε αυτό για να διατηρήσετε τη ζωντανή έκδοση όπως είναι.",
     "Body, fields and categories change in Edit.": "Το σώμα, τα πεδία και οι κατηγορίες αλλάζουν στο Edit.",
     "Choose a valid future time in your local time zone.": "Επιλέξτε μια έγκυρη μελλοντική ώρα στην τοπική ζώνη ώρας σας.",
-    "Choose which occurrence of this local time to schedule.": "Επιλέξτε ποια εκδήλωση αυτής της τοπικής ώρας να προγραμματίσετε."
+    "Choose which occurrence of this local time to schedule.": "Επιλέξτε ποια εκδήλωση αυτής της τοπικής ώρας να προγραμματίσετε.",
+    "New {type}": "New {type}"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Οριστική διαγραφή",
@@ -2708,7 +2749,11 @@
     "Keep connection": "Κρατήστε τη σύνδεση",
     "Built-in direct delivery": "Ενσωματωμένη απευθείας παράδοση",
     "Automatic delivery to recipient mail servers": "Αυτόματη παράδοση στους διακομιστές αλληλογραφίας των παραληπτών",
-    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Μέχρι να αποθηκευτούν διαδρομές αλληλογραφίας, η παράδοση γίνεται αυτόματα. Δεν απαιτείται τοπικός διακομιστής αλληλογραφίας. Απαιτούνται εξερχόμενη θύρα 25 και ρυθμισμένος τομέας αποστολής. Η αφαίρεση των αποθηκευμένων διαδρομών διακόπτει την παράδοση."
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Μέχρι να αποθηκευτούν διαδρομές αλληλογραφίας, η παράδοση γίνεται αυτόματα. Δεν απαιτείται τοπικός διακομιστής αλληλογραφίας. Απαιτούνται εξερχόμενη θύρα 25 και ρυθμισμένος τομέας αποστολής. Η αφαίρεση των αποθηκευμένων διαδρομών διακόπτει την παράδοση.",
+    "All languages": "All languages",
+    "Account invitation": "Account invitation",
+    "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
+    "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
     "Media Library": "Βιβλιοθήκη Μέσων Ενημέρωσης",
@@ -3611,7 +3656,76 @@
     "Too many requests": "Πάρα πολλά αιτήματα",
     "Too many missing pages": "Πολλές οι λείπουσες σελίδες",
     "Failed sign-ins": "Αποτυχημένη υπογραφή",
-    "Password recovery attempts": "Προσπάθειες ανάκτησης κωδικού πρόσβασης"
+    "Password recovery attempts": "Προσπάθειες ανάκτησης κωδικού πρόσβασης",
+    "Google & OpenID Connect sign-in": "Google & OpenID Connect sign-in",
+    "Not configured": "Not configured",
+    "Google sign-in active": "Google sign-in active",
+    "OpenID Connect active": "OpenID Connect active",
+    "Users can link their Google or organization account from their own Edit Profile page.": "Users can link their Google or organization account from their own Edit Profile page.",
+    "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.": "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.",
+    "Redirect URI": "Redirect URI",
+    "Copied!": "Copied!",
+    "Copy Redirect URI": "Copy Redirect URI",
+    "Link your account in Edit Profile": "Link your account in Edit Profile",
+    "Google OAuth2 setup snippet": "Google OAuth2 setup snippet",
+    "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.": "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.",
+    "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):": "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):",
+    "Overview": "Overview",
+    "Exceptions": "Exceptions",
+    "History": "History",
+    "Aegrail Gate sections": "Aegrail Gate sections",
+    "Raw Gate HTML panel": "Raw Gate HTML panel",
+    "Hide raw Gate HTML panel": "Hide raw Gate HTML panel",
+    "Disabled rules": "Disabled rules",
+    "Firewall sensitivity & protections": "Firewall sensitivity & protections",
+    "OWASP CRS paranoia level": "OWASP CRS paranoia level",
+    "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.": "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.",
+    "1 — Standard (recommended)": "1 — Standard (recommended)",
+    "2 — Balanced": "2 — Balanced",
+    "3 — Strict": "3 — Strict",
+    "4 — Maximum": "4 — Maximum",
+    "Traffic controls": "Traffic controls",
+    "Login & recovery brute-force lockouts": "Login & recovery brute-force lockouts",
+    "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)": "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)",
+    "Save firewall settings": "Save firewall settings",
+    "Related screens": "Related screens",
+    "Disabled rule IDs": "Disabled rule IDs",
+    "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.": "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.",
+    "No rules are globally disabled.": "No rules are globally disabled.",
+    "Re-enable": "Re-enable",
+    "Rule ID (e.g. 942100)": "Rule ID (e.g. 942100)",
+    "Disable rule": "Disable rule",
+    "Rule catalog": "Rule catalog",
+    "No rules match your search.": "No rules match your search.",
+    "Search rule ID or description…": "Search rule ID or description…",
+    "All categories": "All categories",
+    "Rule ID": "Rule ID",
+    "Level": "Level",
+    "Category": "Category",
+    "Description": "Description",
+    "Disabled": "Disabled",
+    "Enable": "Enable",
+    "Disable": "Disable",
+    "Rule exceptions": "Rule exceptions",
+    "No rule exceptions configured.": "No rule exceptions configured.",
+    "Method": "Method",
+    "Remove exception for rule {rule} on {route}?": "Remove exception for rule {rule} on {route}?",
+    "Add exception": "Add exception",
+    "HTTP method": "HTTP method",
+    "Exact route": "Exact route",
+    "Must start with /": "Must start with /",
+    "Policy history": "Policy history",
+    "No policy revisions recorded.": "No policy revisions recorded.",
+    "Revision": "Revision",
+    "Active": "Active",
+    "Activated": "Activated",
+    "Change": "Change",
+    "Summary": "Summary",
+    "PL{level} · {exceptions} exceptions · {disabled} disabled": "PL{level} · {exceptions} exceptions · {disabled} disabled",
+    "Restore": "Restore",
+    "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
+    "Restore revision": "Restore revision",
+    "Current": "Current"
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "Αναζήτηση τίτλου",
@@ -3664,7 +3778,16 @@
     "Drafts with unsaved changes: {count}": "Σχέδια με μη αποθηκευμένες αλλαγές: {count}",
     "Unsaved changes": "Ανεπιθύμητες αλλαγές",
     "No matching drafts.": "Χωρίς αντίστοιχα σχέδια.",
-    "Load more drafts": "Φορτώστε περισσότερα σχέδια"
+    "Load more drafts": "Φορτώστε περισσότερα σχέδια",
+    "All languages": "All languages",
+    "Select all ({count})": "Select all ({count})",
+    "SERP preview": "SERP preview",
+    "Hide preview": "Hide preview",
+    "Search engine snippet preview": "Search engine snippet preview",
+    "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
+    "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
+    "Discard and reload": "Discard and reload",
+    "Keep editing": "Keep editing"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -3809,7 +3932,19 @@
     "Remove control characters other than line breaks and tabs.": "Αφαιρέστε τους χαρακτήρες ελέγχου, εκτός από τις διακοπές γραμμών και τις καρτέλες.",
     "Served file": "Σέρβις Αρχείο",
     "Sitemap: {address}": "Σελίδα: {address}",
-    "Open the saved robots.txt": "Ανοίξτε το αρχείο robots.txt"
+    "Open the saved robots.txt": "Ανοίξτε το αρχείο robots.txt",
+    "Quick setup wizard": "Quick setup wizard",
+    "Close wizard": "Close wizard",
+    "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.": "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.",
+    "1. Titles": "1. Titles",
+    "2. Description": "2. Description",
+    "3. Organization": "3. Organization",
+    "Search result preview": "Search result preview",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Save SEO defaults": "Save SEO defaults",
+    "SEO defaults saved.": "SEO defaults saved.",
+    "No default search description yet.": "No default search description yet."
   },
   "features/settings/network": {
     "Network sites": "δικτύων ιστοσελίδων",
@@ -3894,7 +4029,19 @@
     "No content types yet.": "Δεν υπάρχουν ακόμα τύποι περιεχομένου.",
     "Suggested path": "Προτεινόμενη πορεία",
     "Use {path}": "Χρησιμοποιήστε {path}",
-    "The current address will redirect (308) to the new path when you publish.": "Η τρέχουσα διεύθυνση θα ανακατευθύνει (308) στη νέα διαδρομή όταν δημοσιεύετε."
+    "The current address will redirect (308) to the new path when you publish.": "Η τρέχουσα διεύθυνση θα ανακατευθύνει (308) στη νέα διαδρομή όταν δημοσιεύετε.",
+    "Could not save site archive URL bases:": "Could not save site archive URL bases:",
+    "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.": "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.",
+    "Fill clean URLs (recommended)": "Fill clean URLs (recommended)",
+    "Taxonomy, search, and feed URLs": "Taxonomy, search, and feed URLs",
+    "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.": "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.",
+    "Category base": "Category base",
+    "Tag base": "Tag base",
+    "Search base": "Search base",
+    "Feed base": "Feed base",
+    "Active path:": "Active path:",
+    "Active paths:": "Active paths:",
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
   },
   "features/settings/reading": {
     "Reading settings": "Διαβάστε ρυθμίσεις",
@@ -4106,7 +4253,12 @@
     "Site sections": "Ενότητες ιστότοπου",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Διατάξεις ενοτήτων, πλοήγηση και σύνολα tokens που κληρονομούνται προς τα κάτω στο δέντρο σελίδων· το ίδιο το δέντρο σελίδων παραμένει ενεργό.",
     "Aegrail Gate": "Aegrail Gate",
-    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Το ενσωματωμένο τείχος προστασίας. Φιλτράρει τα δημόσια αιτήματα μόλις ο διακομιστής εκτελείται με --aegrail-gate-state· μέχρι τότε όλα τα αιτήματα περνούν."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Το ενσωματωμένο τείχος προστασίας. Φιλτράρει τα δημόσια αιτήματα μόλις ο διακομιστής εκτελείται με --aegrail-gate-state· μέχρι τότε όλα τα αιτήματα περνούν.",
+    "Content & editorial": "Content & editorial",
+    "AI & search": "AI & search",
+    "Analytics, privacy & APIs": "Analytics, privacy & APIs",
+    "Access, security & network": "Access, security & network",
+    "Other modules": "Other modules"
   },
   "features/settings/tools-messages": {
     "Import": "Εισαγωγές",
@@ -4358,7 +4510,9 @@
     "Optional label (letters, digits, hyphens)": "Optional label (letters, digits, hyphens)",
     "Create backup": "Create backup",
     "Archive downloads (.tar.gz) are enabled.": "Archive downloads (.tar.gz) are enabled.",
-    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations."
+    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
+    "Hide common bot probes": "Hide common bot probes"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Ταξινόμηση",
@@ -5120,7 +5274,20 @@
     "Tabs on the left": "Καρτέλες αριστερά",
     "Remove tab": "Αφαίρεση καρτέλας",
     "Start a tab here": "Ξεκινήστε μια καρτέλα εδώ",
-    "Add tab": "Προσθήκη καρτέλας"
+    "Add tab": "Προσθήκη καρτέλας",
+    "Identity & URLs": "Identity & URLs",
+    "Icon & editor boxes": "Icon & editor boxes",
+    "Review & create": "Review & create",
+    "Type label": "Type label",
+    "Type key": "Type key",
+    "Clean archive URL": "Clean archive URL",
+    "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.": "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.",
+    "Choose which editor boxes appear when writing articles of this type.": "Choose which editor boxes appear when writing articles of this type.",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Create type": "Create type",
+    "Creating type…": "Creating type…",
+    "Archive URL": "Archive URL"
   },
   "features/users/identity-messages": {
     "Add role": "Προσθέστε ρόλο",
@@ -5497,7 +5664,14 @@
     "Manage downloads": "Διαχείριση λήψεων",
     "Manage users": "Διαχείριση χρηστών",
     "Manage settings": "Διαχείριση ρυθμίσεων",
-    "Connect AI agents": "Σύνδεση πρακτόρων AI"
+    "Connect AI agents": "Σύνδεση πρακτόρων AI",
+    "Profile sections": "Profile sections",
+    "Account & data": "Account & data",
+    "Password & 2FA": "Password & 2FA",
+    "Sessions & keys": "Sessions & keys",
+    "Notifications": "Notifications",
+    "View admin bar": "View admin bar",
+    "Use debug bar and logs": "Use debug bar and logs"
   },
   "field-default": {
     "Enter valid text without null characters.": "Εισάγετε έγκυρο κείμενο χωρίς μηδενικούς χαρακτήρες.",
@@ -6699,7 +6873,9 @@
     "Saved.": "Αποθηκεύτηκε.",
     "Remote MCP is not configured for this site. Agents connect once an operator configures it.": "Το remote MCP δεν έχει ρυθμιστεί για αυτόν τον ιστότοπο. Οι πράκτορες συνδέονται μόλις το ρυθμίσει ένας διαχειριστής.",
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "Οι πράκτορες συνδέονται μέσω remote MCP στη διεύθυνση {address}. Δείτε τον οδηγό «Σύνδεση του πράκτορά σας».",
-    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Οι πράκτορες συνδέονται όσο η ενότητα Πράκτορες είναι ενεργή (Ρυθμίσεις › Ενότητες). Η απενεργοποίησή της τερματίζει όλες τις συνδέσεις."
+    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Οι πράκτορες συνδέονται όσο η ενότητα Πράκτορες είναι ενεργή (Ρυθμίσεις › Ενότητες). Η απενεργοποίησή της τερματίζει όλες τις συνδέσεις.",
+    "Actions": "Actions",
+    "Open registration": "Open registration"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",

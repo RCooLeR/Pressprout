@@ -34,7 +34,34 @@
     "Sharing": "Chia sẻ",
     "Targeted advertising": "Quảng cáo nhắm mục tiêu",
     "Sensitive data": "Dữ liệu nhạy cảm",
-    "Unknown": "Không rõ"
+    "Unknown": "Không rõ",
+    "Footer menus": "Footer menus",
+    "Consent overview": "Consent overview",
+    "Active": "Active",
+    "Paused": "Paused",
+    "Consent prompt": "Consent prompt",
+    "Configured services": "Configured services",
+    "Published policy": "Published policy",
+    "Ready": "Ready",
+    "Missing slot": "Missing slot",
+    "Theme consent slot": "Theme consent slot",
+    "Consent sections": "Consent sections",
+    "Services & Banner Setup": "Services & Banner Setup",
+    "Live Preview": "Live Preview",
+    "Consent Log ({count})": "Consent Log ({count})",
+    "Footer privacy links": "Footer privacy links",
+    "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:": "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:",
+    "Open Appearance › Menus and edit your footer menu.": "Open Appearance › Menus and edit your footer menu.",
+    "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).": "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).",
+    "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).": "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).",
+    "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.": "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.",
+    "Public banner & privacy bar preview": "Public banner & privacy bar preview",
+    "Color scheme": "Color scheme",
+    "Light": "Light",
+    "Dark": "Dark",
+    "Viewport width": "Viewport width",
+    "Desktop": "Desktop",
+    "Phone": "Phone"
   },
   "features/article-history/messages": {
     "Read revision history": "Đọc lịch sử phiên bản",
@@ -859,7 +886,9 @@
     "Linked": "Liên kết",
     "· Accepted source revision {source_revision}": "· Chấp nhận bản sửa đổi nguồn {source_revision}",
     "Kept local · {path}": "Lời bài hát: {path}",
-    "Detach edition": "Tác phẩm Detach Edition"
+    "Detach edition": "Tác phẩm Detach Edition",
+    "Find an article by title…": "Find an article by title…",
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Chạy để kiểm tra tự động",
@@ -1045,7 +1074,14 @@
     "Library": "Thư viện",
     "This screen is not available": "Màn hình này không có sẵn",
     "The address may be out of date, or your role cannot open it.": "Địa chỉ có thể đã lỗi thời, hoặc vai trò của bạn không thể mở nó.",
-    "Go to Articles": "Đi đến Articles"
+    "Go to Articles": "Đi đến Articles",
+    "Quick jump…": "Quick jump…",
+    "Quick jump": "Quick jump",
+    "Search screens, actions, and articles…": "Search screens, actions, and articles…",
+    "Screens & actions": "Screens & actions",
+    "Articles": "Articles",
+    "No matching screens or articles.": "No matching screens or articles.",
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Module Block render calls: {count}",
@@ -1386,7 +1422,9 @@
     "Only published articles without a query or fragment are eligible.": "Chỉ bài viết đã xuất bản không có truy vấn hoặc phân đoạn trong địa chỉ mới đủ điều kiện.",
     "The sample default article includes the measurement slot. Other templates may differ.": "Bài viết mặc định mẫu có vị trí đo lường. Các mẫu khác có thể khác.",
     "The sample default article has no measurement slot. Add .Measurement to your theme.": "Bài viết mẫu không có vị trí đo lường. Hãy thêm .Measurement vào giao diện.",
-    "Could not check the default article template.": "Không thể kiểm tra mẫu bài viết mặc định."
+    "Could not check the default article template.": "Không thể kiểm tra mẫu bài viết mặc định.",
+    "Google Analytics works with the Consent banner when the Consent module is enabled.": "Google Analytics works with the Consent banner when the Consent module is enabled.",
+    "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
     "Analytics": "phân tích",
@@ -1525,7 +1563,9 @@
     "Search terms with an @ sign or six or more digits in a row.": "Tìm kiếm các thuật ngữ với một @ dấu hoặc sáu hoặc nhiều chữ số trong một hàng.",
     "Anything from bots, prefetches, previews, or visitors who send Do Not Track or Global Privacy Control.": "Bất cứ điều gì từ bot, prefetches, previews, hoặc khách truy cập gửi Do Not Track hoặc Global Privacy Control.",
     "Save changes": "Lưu thay đổi",
-    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Lượt xem bài viết và lượt tìm kiếm trên trang được đếm khi module Phân tích đang bật. Tắt module trong Cài đặt › Module sẽ giữ lại số liệu đã đếm."
+    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Lượt xem bài viết và lượt tìm kiếm trên trang được đếm khi module Phân tích đang bật. Tắt module trong Cài đặt › Module sẽ giữ lại số liệu đã đếm.",
+    "Hide common bot probes": "Hide common bot probes",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)"
   },
   "features/content/library/library-messages": {
     "All": "Tất cả",
@@ -1636,7 +1676,8 @@
     "The draft goes live at its current path. Leave this off to keep the live version as it is.": "Dự thảo sẽ tiếp tục theo con đường hiện tại của nó. Để lại điều này để giữ cho phiên bản trực tiếp như nó là.",
     "Body, fields and categories change in Edit.": "Cơ thể, trường và thể loại thay đổi trong Edit.",
     "Choose a valid future time in your local time zone.": "Chọn một thời gian tương lai hợp lệ trong múi giờ địa phương của bạn.",
-    "Choose which occurrence of this local time to schedule.": "Chọn sự xuất hiện của thời gian địa phương này để lên lịch."
+    "Choose which occurrence of this local time to schedule.": "Chọn sự xuất hiện của thời gian địa phương này để lên lịch.",
+    "New {type}": "New {type}"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Xóa vĩnh viễn",
@@ -2702,7 +2743,11 @@
     "Keep connection": "Giữ liên lạc",
     "Built-in direct delivery": "Gửi thư trực tiếp tích hợp",
     "Automatic delivery to recipient mail servers": "Tự động gửi đến máy chủ thư của người nhận",
-    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Trước khi lưu tuyến thư, thư sẽ được gửi tự động. Không cần máy chủ thư cục bộ. Cần cho phép cổng đi 25 và cấu hình miền gửi. Xóa các tuyến đã lưu sẽ dừng việc gửi thư."
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Trước khi lưu tuyến thư, thư sẽ được gửi tự động. Không cần máy chủ thư cục bộ. Cần cho phép cổng đi 25 và cấu hình miền gửi. Xóa các tuyến đã lưu sẽ dừng việc gửi thư.",
+    "All languages": "All languages",
+    "Account invitation": "Account invitation",
+    "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
+    "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
     "Media Library": "Thư viện Media",
@@ -3601,7 +3646,76 @@
     "Too many requests": "Quá nhiều yêu cầu",
     "Too many missing pages": "Nhiều trang bị mất tích",
     "Failed sign-ins": "thất bại sign-ins",
-    "Password recovery attempts": "Thử nghiệm khôi phục password"
+    "Password recovery attempts": "Thử nghiệm khôi phục password",
+    "Google & OpenID Connect sign-in": "Google & OpenID Connect sign-in",
+    "Not configured": "Not configured",
+    "Google sign-in active": "Google sign-in active",
+    "OpenID Connect active": "OpenID Connect active",
+    "Users can link their Google or organization account from their own Edit Profile page.": "Users can link their Google or organization account from their own Edit Profile page.",
+    "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.": "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.",
+    "Redirect URI": "Redirect URI",
+    "Copied!": "Copied!",
+    "Copy Redirect URI": "Copy Redirect URI",
+    "Link your account in Edit Profile": "Link your account in Edit Profile",
+    "Google OAuth2 setup snippet": "Google OAuth2 setup snippet",
+    "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.": "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.",
+    "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):": "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):",
+    "Overview": "Overview",
+    "Exceptions": "Exceptions",
+    "History": "History",
+    "Aegrail Gate sections": "Aegrail Gate sections",
+    "Raw Gate HTML panel": "Raw Gate HTML panel",
+    "Hide raw Gate HTML panel": "Hide raw Gate HTML panel",
+    "Disabled rules": "Disabled rules",
+    "Firewall sensitivity & protections": "Firewall sensitivity & protections",
+    "OWASP CRS paranoia level": "OWASP CRS paranoia level",
+    "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.": "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.",
+    "1 — Standard (recommended)": "1 — Standard (recommended)",
+    "2 — Balanced": "2 — Balanced",
+    "3 — Strict": "3 — Strict",
+    "4 — Maximum": "4 — Maximum",
+    "Traffic controls": "Traffic controls",
+    "Login & recovery brute-force lockouts": "Login & recovery brute-force lockouts",
+    "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)": "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)",
+    "Save firewall settings": "Save firewall settings",
+    "Related screens": "Related screens",
+    "Disabled rule IDs": "Disabled rule IDs",
+    "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.": "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.",
+    "No rules are globally disabled.": "No rules are globally disabled.",
+    "Re-enable": "Re-enable",
+    "Rule ID (e.g. 942100)": "Rule ID (e.g. 942100)",
+    "Disable rule": "Disable rule",
+    "Rule catalog": "Rule catalog",
+    "No rules match your search.": "No rules match your search.",
+    "Search rule ID or description…": "Search rule ID or description…",
+    "All categories": "All categories",
+    "Rule ID": "Rule ID",
+    "Level": "Level",
+    "Category": "Category",
+    "Description": "Description",
+    "Disabled": "Disabled",
+    "Enable": "Enable",
+    "Disable": "Disable",
+    "Rule exceptions": "Rule exceptions",
+    "No rule exceptions configured.": "No rule exceptions configured.",
+    "Method": "Method",
+    "Remove exception for rule {rule} on {route}?": "Remove exception for rule {rule} on {route}?",
+    "Add exception": "Add exception",
+    "HTTP method": "HTTP method",
+    "Exact route": "Exact route",
+    "Must start with /": "Must start with /",
+    "Policy history": "Policy history",
+    "No policy revisions recorded.": "No policy revisions recorded.",
+    "Revision": "Revision",
+    "Active": "Active",
+    "Activated": "Activated",
+    "Change": "Change",
+    "Summary": "Summary",
+    "PL{level} · {exceptions} exceptions · {disabled} disabled": "PL{level} · {exceptions} exceptions · {disabled} disabled",
+    "Restore": "Restore",
+    "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
+    "Restore revision": "Restore revision",
+    "Current": "Current"
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "Tìm kiếm tiêu đề",
@@ -3654,7 +3768,16 @@
     "Drafts with unsaved changes: {count}": "Dự thảo với những thay đổi chưa được lưu: {count}",
     "Unsaved changes": "Thay đổi không thể thiếu",
     "No matching drafts.": "Không có dự thảo phù hợp",
-    "Load more drafts": "Load More Dự thảo"
+    "Load more drafts": "Load More Dự thảo",
+    "All languages": "All languages",
+    "Select all ({count})": "Select all ({count})",
+    "SERP preview": "SERP preview",
+    "Hide preview": "Hide preview",
+    "Search engine snippet preview": "Search engine snippet preview",
+    "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
+    "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
+    "Discard and reload": "Discard and reload",
+    "Keep editing": "Keep editing"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -3799,7 +3922,19 @@
     "Remove control characters other than line breaks and tabs.": "Loại bỏ các ký tự điều khiển khác ngoài các dấu chấm và tab.",
     "Served file": "File phục vụ",
     "Sitemap: {address}": "Số lượng: {address}",
-    "Open the saved robots.txt": "Mở phần robots.txt đã lưu"
+    "Open the saved robots.txt": "Mở phần robots.txt đã lưu",
+    "Quick setup wizard": "Quick setup wizard",
+    "Close wizard": "Close wizard",
+    "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.": "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.",
+    "1. Titles": "1. Titles",
+    "2. Description": "2. Description",
+    "3. Organization": "3. Organization",
+    "Search result preview": "Search result preview",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Save SEO defaults": "Save SEO defaults",
+    "SEO defaults saved.": "SEO defaults saved.",
+    "No default search description yet.": "No default search description yet."
   },
   "features/settings/network": {
     "Network sites": "Mạng web",
@@ -3884,7 +4019,19 @@
     "No content types yet.": "Chưa có content type nào cả.",
     "Suggested path": "Đề xuất đường",
     "Use {path}": "Sử dụng {path}",
-    "The current address will redirect (308) to the new path when you publish.": "Địa chỉ hiện tại sẽ chuyển hướng (308) sang con đường mới khi bạn xuất bản."
+    "The current address will redirect (308) to the new path when you publish.": "Địa chỉ hiện tại sẽ chuyển hướng (308) sang con đường mới khi bạn xuất bản.",
+    "Could not save site archive URL bases:": "Could not save site archive URL bases:",
+    "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.": "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.",
+    "Fill clean URLs (recommended)": "Fill clean URLs (recommended)",
+    "Taxonomy, search, and feed URLs": "Taxonomy, search, and feed URLs",
+    "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.": "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.",
+    "Category base": "Category base",
+    "Tag base": "Tag base",
+    "Search base": "Search base",
+    "Feed base": "Feed base",
+    "Active path:": "Active path:",
+    "Active paths:": "Active paths:",
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
   },
   "features/settings/reading": {
     "Reading settings": "Settings Đọc",
@@ -4096,7 +4243,12 @@
     "Site sections": "Mục của trang",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Bố cục mục, điều hướng và bộ token được kế thừa xuống cây trang; bản thân cây trang luôn được bật.",
     "Aegrail Gate": "Aegrail Gate",
-    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Tường lửa tích hợp. Nó lọc các yêu cầu công khai khi máy chủ chạy với --aegrail-gate-state; trước đó, mọi yêu cầu đều đi qua."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Tường lửa tích hợp. Nó lọc các yêu cầu công khai khi máy chủ chạy với --aegrail-gate-state; trước đó, mọi yêu cầu đều đi qua.",
+    "Content & editorial": "Content & editorial",
+    "AI & search": "AI & search",
+    "Analytics, privacy & APIs": "Analytics, privacy & APIs",
+    "Access, security & network": "Access, security & network",
+    "Other modules": "Other modules"
   },
   "features/settings/tools-messages": {
     "Import": "nhập khẩu",
@@ -4348,7 +4500,9 @@
     "Optional label (letters, digits, hyphens)": "Optional label (letters, digits, hyphens)",
     "Create backup": "Create backup",
     "Archive downloads (.tar.gz) are enabled.": "Archive downloads (.tar.gz) are enabled.",
-    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations."
+    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
+    "Hide common bot probes": "Hide common bot probes"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomy",
@@ -5110,7 +5264,20 @@
     "Tabs on the left": "Tab ở bên trái",
     "Remove tab": "Xóa tab",
     "Start a tab here": "Bắt đầu một tab tại đây",
-    "Add tab": "Thêm tab"
+    "Add tab": "Thêm tab",
+    "Identity & URLs": "Identity & URLs",
+    "Icon & editor boxes": "Icon & editor boxes",
+    "Review & create": "Review & create",
+    "Type label": "Type label",
+    "Type key": "Type key",
+    "Clean archive URL": "Clean archive URL",
+    "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.": "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.",
+    "Choose which editor boxes appear when writing articles of this type.": "Choose which editor boxes appear when writing articles of this type.",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Create type": "Create type",
+    "Creating type…": "Creating type…",
+    "Archive URL": "Archive URL"
   },
   "features/users/identity-messages": {
     "Add role": "Thêm vai trò",
@@ -5482,7 +5649,14 @@
     "Manage downloads": "Quản lý tải xuống",
     "Manage users": "Quản lý người dùng",
     "Manage settings": "Quản lý cài đặt",
-    "Connect AI agents": "Kết nối tác tử AI"
+    "Connect AI agents": "Kết nối tác tử AI",
+    "Profile sections": "Profile sections",
+    "Account & data": "Account & data",
+    "Password & 2FA": "Password & 2FA",
+    "Sessions & keys": "Sessions & keys",
+    "Notifications": "Notifications",
+    "View admin bar": "View admin bar",
+    "Use debug bar and logs": "Use debug bar and logs"
   },
   "field-default": {
     "Enter valid text without null characters.": "Nhập văn bản hợp lệ mà không có ký tự null.",
@@ -6683,7 +6857,9 @@
     "Saved.": "Đã lưu.",
     "Remote MCP is not configured for this site. Agents connect once an operator configures it.": "Remote MCP chưa được cấu hình cho trang này. Tác tử sẽ kết nối khi nhà vận hành cấu hình.",
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "Tác tử kết nối qua remote MCP tại {address}. Xem hướng dẫn Kết nối tác tử của bạn.",
-    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Tác nhân có thể kết nối khi module Tác nhân đang bật (Cài đặt › Module). Tắt module sẽ chấm dứt mọi kết nối."
+    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Tác nhân có thể kết nối khi module Tác nhân đang bật (Cài đặt › Module). Tắt module sẽ chấm dứt mọi kết nối.",
+    "Actions": "Actions",
+    "Open registration": "Open registration"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",

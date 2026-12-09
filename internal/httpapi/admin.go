@@ -66,6 +66,9 @@ type API struct {
 	cookie               string
 	preview              *preview.Service
 	traces               *diagnostics.Store
+	logs                 *diagnostics.LogStore
+	cache                httpserver.CacheController
+	environment          string
 	traceEvery           uint64
 	publicationRequests  atomic.Uint64
 	assistantRequests    atomic.Uint64
@@ -120,6 +123,9 @@ type Config struct {
 	AdminOrigin, PublicOrigin *url.URL
 	Previews                  *preview.Service
 	Traces                    *diagnostics.Store
+	Logs                      *diagnostics.LogStore
+	Cache                     httpserver.CacheController
+	Environment               string
 	TraceEvery                uint64
 	Modules                   *modules.Service
 	PrivateFilesDir           string
@@ -200,7 +206,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	media, _ := c.TextAssistant.(mediaRecommender)
 	api := &API{siteID: siteID, hostID: hostID, store: store, identity: access.NewWithAuthenticator(store, c.AuthenticatorKey), origin: origin.Clone(), publicOrigin: publicOrigin.Clone(),
 		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
-		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, backupDir: c.BackupDir, backupJobs: c.BackupJobs, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
+		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, logs: c.Logs, cache: c.Cache, environment: c.Environment, traceEvery: c.TraceEvery, backupDir: c.BackupDir, backupJobs: c.BackupJobs, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
 	var err error
 	api.crawlerReadinessInfo, err = prepareCrawlerReadiness(c.CrawlerReadiness, publicOrigin)
 	if err != nil {
@@ -495,6 +501,10 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/diagnostics", api.auth(api.diagnostics))
 	api.mux.HandleFunc("GET /api/v1/diagnostics/{id}", api.auth(api.diagnostics))
 	api.mux.HandleFunc("GET /api/v1/diagnostics/events/{id}", api.auth(api.publicationEvent))
+	api.mux.HandleFunc("GET /api/v1/diagnostics/logs", api.auth(api.diagnosticLogs))
+	api.mux.HandleFunc("DELETE /api/v1/diagnostics/logs", api.auth(api.clearDiagnosticLogs))
+	api.mux.HandleFunc("GET /api/v1/cache/stats", api.auth(api.cacheStats))
+	api.mux.HandleFunc("POST /api/v1/cache/purge", api.auth(api.purgeCache))
 	api.mux.HandleFunc("GET /api/v1/downloads/packages", api.auth(api.downloadReports))
 	api.mux.HandleFunc("POST /api/v1/downloads/packages", api.auth(api.createDownloadPackage))
 	api.mux.HandleFunc("GET /api/v1/downloads/packages/counts", api.auth(api.downloadPackageCounts))
@@ -786,6 +796,9 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		"aegrail_gate": a.securityAdmin != nil && modules.On(builtinmodules.AegrailGate) && p.Allows(access.Users, ""), "ai_writing_guides": assistant && (settings || a.canUseAssistant(p))}
 	info["site_dates"] = a.siteDatesInfo(r)
 	info["site_languages"] = a.siteLanguagesInfo(r)
+	if a.environment != "" {
+		info["environment"] = a.environment
+	}
 	if network && modules.On(builtinmodules.Network) {
 		info["can_manage_network"] = true
 	}
@@ -830,8 +843,8 @@ func sessionCapabilities(p access.Principal) []string {
 		capability := access.Capability(name)
 		switch {
 		case editorial[capability] && p.Allows(capability, p.Locale):
-		case (capability == access.Forms || capability == access.Agents) && p.Allows(capability, p.Locale):
-		case !editorial[capability] && capability != access.Forms && capability != access.Agents && p.Allows(capability, ""):
+		case (capability == access.Forms || capability == access.Agents || capability == access.AdminBar) && p.Allows(capability, p.Locale):
+		case !editorial[capability] && capability != access.Forms && capability != access.Agents && capability != access.AdminBar && p.Allows(capability, ""):
 		default:
 			continue
 		}
@@ -916,8 +929,8 @@ func scope(p access.Principal) storage.EditorialScope {
 }
 
 func (a *API) diagnostics(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
-		problem(w, 403, "forbidden", "Request traces require the settings capability.")
+	if !p.CanUseDebugBar() {
+		problem(w, 403, "forbidden", "Request traces require the debug_bar or settings capability.")
 		return
 	}
 	if id := r.PathValue("id"); id != "" {

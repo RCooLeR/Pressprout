@@ -58,8 +58,12 @@ type Trace struct {
 	DurationUS                 int64              `json:"duration_us"`
 	Method                     string             `json:"method"`
 	RouteFingerprint           string             `json:"route_fingerprint"`
+	RoutePath                  string             `json:"route_path,omitempty"`
+	StatusCode                 int                `json:"status_code,omitempty"`
 	Outcome                    string             `json:"outcome"`
 	Cache                      string             `json:"cache"`
+	Warnings                   int                `json:"warnings,omitempty"`
+	Errors                     int                `json:"errors,omitempty"`
 	Revision                   int64              `json:"revision,omitempty"`
 	PublicationGeneration      int64              `json:"publication_generation,omitempty"`
 	PublicationEventID         uuid.UUID          `json:"publication_event_id,omitzero"`
@@ -83,6 +87,63 @@ type Trace struct {
 	AssistantOperation         AssistantOperation `json:"assistant_operation,omitempty"`
 	OutboundHTTP               []OutboundHTTP     `json:"outbound_http,omitempty"`
 	ModuleHook                 ModuleHook         `json:"module_hook,omitzero"`
+}
+
+// NoteLog records a warning or error emitted during this request and returns
+// the trace ID so the log store can link back to this trace.
+func (c *Capture) NoteLog(level string) uuid.UUID {
+	if c == nil {
+		return uuid.Nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	id := c.trace.ID
+	if !c.finished {
+		if level == "error" {
+			c.trace.Errors++
+		} else {
+			c.trace.Warnings++
+		}
+	}
+	return id
+}
+
+// SetRoutePath stores the human-readable route path for operator-authorized
+// debug traces (never populated for anonymous sampled traffic).
+func (c *Capture) SetRoutePath(path string) {
+	if c == nil || path == "" {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.finished {
+		if len(path) > 512 {
+			path = path[:512]
+		}
+		c.trace.RoutePath = path
+	}
+}
+
+// SetStatus records the final HTTP status code for the traced request.
+func (c *Capture) SetStatus(code int) {
+	if c == nil || code <= 0 {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.finished {
+		c.trace.StatusCode = code
+	}
+}
+
+// TraceID returns the trace's identifier if active.
+func (c *Capture) TraceID() uuid.UUID {
+	if c == nil {
+		return uuid.Nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.trace.ID
 }
 
 // Publication connects this HTTP sample to an immutable, committed outbox

@@ -34,7 +34,34 @@
     "Sharing": "Berbagi",
     "Targeted advertising": "Iklan bertarget",
     "Sensitive data": "Data sensitif",
-    "Unknown": "Tidak diketahui"
+    "Unknown": "Tidak diketahui",
+    "Footer menus": "Footer menus",
+    "Consent overview": "Consent overview",
+    "Active": "Active",
+    "Paused": "Paused",
+    "Consent prompt": "Consent prompt",
+    "Configured services": "Configured services",
+    "Published policy": "Published policy",
+    "Ready": "Ready",
+    "Missing slot": "Missing slot",
+    "Theme consent slot": "Theme consent slot",
+    "Consent sections": "Consent sections",
+    "Services & Banner Setup": "Services & Banner Setup",
+    "Live Preview": "Live Preview",
+    "Consent Log ({count})": "Consent Log ({count})",
+    "Footer privacy links": "Footer privacy links",
+    "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:": "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:",
+    "Open Appearance › Menus and edit your footer menu.": "Open Appearance › Menus and edit your footer menu.",
+    "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).": "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).",
+    "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).": "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).",
+    "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.": "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.",
+    "Public banner & privacy bar preview": "Public banner & privacy bar preview",
+    "Color scheme": "Color scheme",
+    "Light": "Light",
+    "Dark": "Dark",
+    "Viewport width": "Viewport width",
+    "Desktop": "Desktop",
+    "Phone": "Phone"
   },
   "features/article-history/messages": {
     "Read revision history": "Baca riwayat revisi",
@@ -859,7 +886,9 @@
     "Linked": "Terhubung",
     "· Accepted source revision {source_revision}": "· Revisi sumber yang diterima {source_revision}",
     "Kept local · {path}": "Rumah Tangga {path}",
-    "Detach edition": "Edisi Detach"
+    "Detach edition": "Edisi Detach",
+    "Find an article by title…": "Find an article by title…",
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Pengawasan untuk pemeriksaan otomatis",
@@ -1045,7 +1074,14 @@
     "Library": "Pustaka",
     "This screen is not available": "Layar ini tidak tersedia",
     "The address may be out of date, or your role cannot open it.": "Alamat mungkin usang, atau peran Anda tidak dapat membukanya.",
-    "Go to Articles": "Pergi ke Artikel"
+    "Go to Articles": "Pergi ke Artikel",
+    "Quick jump…": "Quick jump…",
+    "Quick jump": "Quick jump",
+    "Search screens, actions, and articles…": "Search screens, actions, and articles…",
+    "Screens & actions": "Screens & actions",
+    "Articles": "Articles",
+    "No matching screens or articles.": "No matching screens or articles.",
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modul Block render panggilan: {count} .",
@@ -1386,7 +1422,9 @@
     "Only published articles without a query or fragment are eligible.": "Hanya artikel terbit tanpa kueri atau fragmen pada alamat yang memenuhi syarat.",
     "The sample default article includes the measurement slot. Other templates may differ.": "Contoh artikel bawaan memiliki slot pengukuran. Templat lain dapat berbeda.",
     "The sample default article has no measurement slot. Add .Measurement to your theme.": "Contoh artikel tidak memiliki slot pengukuran. Tambahkan .Measurement ke tema.",
-    "Could not check the default article template.": "Templat artikel bawaan tidak dapat diperiksa."
+    "Could not check the default article template.": "Templat artikel bawaan tidak dapat diperiksa.",
+    "Google Analytics works with the Consent banner when the Consent module is enabled.": "Google Analytics works with the Consent banner when the Consent module is enabled.",
+    "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
     "Analytics": "Analisis",
@@ -1525,7 +1563,9 @@
     "Search terms with an @ sign or six or more digits in a row.": "Cari istilah dengan tanda @ atau enam digit atau lebih dalam satu baris.",
     "Anything from bots, prefetches, previews, or visitors who send Do Not Track or Global Privacy Control.": "Apa pun dari bot, prefetches, previews, atau pengunjung yang mengirimkan Do Not Track atau Global Privacy Control.",
     "Save changes": "Simpan perubahan",
-    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Tayangan artikel dan pencarian situs dihitung selama modul Analisis aktif. Menonaktifkannya di Pengaturan › Modul mempertahankan statistik yang sudah dihitung."
+    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Tayangan artikel dan pencarian situs dihitung selama modul Analisis aktif. Menonaktifkannya di Pengaturan › Modul mempertahankan statistik yang sudah dihitung.",
+    "Hide common bot probes": "Hide common bot probes",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)"
   },
   "features/content/library/library-messages": {
     "All": "Semua",
@@ -1636,7 +1676,8 @@
     "The draft goes live at its current path. Leave this off to keep the live version as it is.": "Rencana berjalan hidup di jalurnya saat ini. Tinggalkan ini untuk menjaga versi live seperti itu.",
     "Body, fields and categories change in Edit.": "Tubuh, bidang dan kategori berubah di Edit.",
     "Choose a valid future time in your local time zone.": "Pilih waktu masa depan yang valid di zona waktu lokal Anda.",
-    "Choose which occurrence of this local time to schedule.": "Pilih apa yang terjadi pada waktu lokal ini untuk jadwal."
+    "Choose which occurrence of this local time to schedule.": "Pilih apa yang terjadi pada waktu lokal ini untuk jadwal.",
+    "New {type}": "New {type}"
   },
   "features/content/trash-messages": {
     "Delete permanently": "Hapus permanen",
@@ -2702,7 +2743,11 @@
     "Keep connection": "Tetap koneksi",
     "Built-in direct delivery": "Pengiriman langsung bawaan",
     "Automatic delivery to recipient mail servers": "Pengiriman otomatis ke server email penerima",
-    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Sebelum rute email disimpan, pengiriman berlangsung otomatis. Server email lokal tidak diperlukan. Port keluar 25 harus tersedia dan domain pengirim harus dikonfigurasi. Menghapus rute yang tersimpan akan menghentikan pengiriman."
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "Sebelum rute email disimpan, pengiriman berlangsung otomatis. Server email lokal tidak diperlukan. Port keluar 25 harus tersedia dan domain pengirim harus dikonfigurasi. Menghapus rute yang tersimpan akan menghentikan pengiriman.",
+    "All languages": "All languages",
+    "Account invitation": "Account invitation",
+    "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
+    "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
     "Media Library": "Perpustakaan Media",
@@ -3601,7 +3646,76 @@
     "Too many requests": "Terlalu Banyak Permintaan",
     "Too many missing pages": "Banyak halaman yang hilang",
     "Failed sign-ins": "Kegagalan tanda tangan",
-    "Password recovery attempts": "Upaya pemulihan password"
+    "Password recovery attempts": "Upaya pemulihan password",
+    "Google & OpenID Connect sign-in": "Google & OpenID Connect sign-in",
+    "Not configured": "Not configured",
+    "Google sign-in active": "Google sign-in active",
+    "OpenID Connect active": "OpenID Connect active",
+    "Users can link their Google or organization account from their own Edit Profile page.": "Users can link their Google or organization account from their own Edit Profile page.",
+    "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.": "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.",
+    "Redirect URI": "Redirect URI",
+    "Copied!": "Copied!",
+    "Copy Redirect URI": "Copy Redirect URI",
+    "Link your account in Edit Profile": "Link your account in Edit Profile",
+    "Google OAuth2 setup snippet": "Google OAuth2 setup snippet",
+    "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.": "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.",
+    "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):": "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):",
+    "Overview": "Overview",
+    "Exceptions": "Exceptions",
+    "History": "History",
+    "Aegrail Gate sections": "Aegrail Gate sections",
+    "Raw Gate HTML panel": "Raw Gate HTML panel",
+    "Hide raw Gate HTML panel": "Hide raw Gate HTML panel",
+    "Disabled rules": "Disabled rules",
+    "Firewall sensitivity & protections": "Firewall sensitivity & protections",
+    "OWASP CRS paranoia level": "OWASP CRS paranoia level",
+    "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.": "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.",
+    "1 — Standard (recommended)": "1 — Standard (recommended)",
+    "2 — Balanced": "2 — Balanced",
+    "3 — Strict": "3 — Strict",
+    "4 — Maximum": "4 — Maximum",
+    "Traffic controls": "Traffic controls",
+    "Login & recovery brute-force lockouts": "Login & recovery brute-force lockouts",
+    "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)": "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)",
+    "Save firewall settings": "Save firewall settings",
+    "Related screens": "Related screens",
+    "Disabled rule IDs": "Disabled rule IDs",
+    "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.": "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.",
+    "No rules are globally disabled.": "No rules are globally disabled.",
+    "Re-enable": "Re-enable",
+    "Rule ID (e.g. 942100)": "Rule ID (e.g. 942100)",
+    "Disable rule": "Disable rule",
+    "Rule catalog": "Rule catalog",
+    "No rules match your search.": "No rules match your search.",
+    "Search rule ID or description…": "Search rule ID or description…",
+    "All categories": "All categories",
+    "Rule ID": "Rule ID",
+    "Level": "Level",
+    "Category": "Category",
+    "Description": "Description",
+    "Disabled": "Disabled",
+    "Enable": "Enable",
+    "Disable": "Disable",
+    "Rule exceptions": "Rule exceptions",
+    "No rule exceptions configured.": "No rule exceptions configured.",
+    "Method": "Method",
+    "Remove exception for rule {rule} on {route}?": "Remove exception for rule {rule} on {route}?",
+    "Add exception": "Add exception",
+    "HTTP method": "HTTP method",
+    "Exact route": "Exact route",
+    "Must start with /": "Must start with /",
+    "Policy history": "Policy history",
+    "No policy revisions recorded.": "No policy revisions recorded.",
+    "Revision": "Revision",
+    "Active": "Active",
+    "Activated": "Activated",
+    "Change": "Change",
+    "Summary": "Summary",
+    "PL{level} · {exceptions} exceptions · {disabled} disabled": "PL{level} · {exceptions} exceptions · {disabled} disabled",
+    "Restore": "Restore",
+    "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
+    "Restore revision": "Restore revision",
+    "Current": "Current"
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "Pencarian judul",
@@ -3654,7 +3768,16 @@
     "Drafts with unsaved changes: {count}": "Rencana dengan perubahan yang tidak disimpan: {count}",
     "Unsaved changes": "Perubahan yang tidak diselesaikan",
     "No matching drafts.": "Tidak ada rancangan yang cocok.",
-    "Load more drafts": "Load lebih banyak draft"
+    "Load more drafts": "Load lebih banyak draft",
+    "All languages": "All languages",
+    "Select all ({count})": "Select all ({count})",
+    "SERP preview": "SERP preview",
+    "Hide preview": "Hide preview",
+    "Search engine snippet preview": "Search engine snippet preview",
+    "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
+    "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
+    "Discard and reload": "Discard and reload",
+    "Keep editing": "Keep editing"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -3799,7 +3922,19 @@
     "Remove control characters other than line breaks and tabs.": "Menghapus karakter kontrol selain garis break dan tab.",
     "Served file": "Layanan File",
     "Sitemap: {address}": "Jumlah : {address}",
-    "Open the saved robots.txt": "Buka Robots.txt yang disimpan"
+    "Open the saved robots.txt": "Buka Robots.txt yang disimpan",
+    "Quick setup wizard": "Quick setup wizard",
+    "Close wizard": "Close wizard",
+    "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.": "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.",
+    "1. Titles": "1. Titles",
+    "2. Description": "2. Description",
+    "3. Organization": "3. Organization",
+    "Search result preview": "Search result preview",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Save SEO defaults": "Save SEO defaults",
+    "SEO defaults saved.": "SEO defaults saved.",
+    "No default search description yet.": "No default search description yet."
   },
   "features/settings/network": {
     "Network sites": "Jaringan situs",
@@ -3884,7 +4019,19 @@
     "No content types yet.": "Belum ada jenis konten.",
     "Suggested path": "Rute yang disarankan",
     "Use {path}": "Menggunakan {path}",
-    "The current address will redirect (308) to the new path when you publish.": "Alamat saat ini akan mengarahkan (308) ke jalur baru saat Anda menerbitkan."
+    "The current address will redirect (308) to the new path when you publish.": "Alamat saat ini akan mengarahkan (308) ke jalur baru saat Anda menerbitkan.",
+    "Could not save site archive URL bases:": "Could not save site archive URL bases:",
+    "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.": "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.",
+    "Fill clean URLs (recommended)": "Fill clean URLs (recommended)",
+    "Taxonomy, search, and feed URLs": "Taxonomy, search, and feed URLs",
+    "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.": "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.",
+    "Category base": "Category base",
+    "Tag base": "Tag base",
+    "Search base": "Search base",
+    "Feed base": "Feed base",
+    "Active path:": "Active path:",
+    "Active paths:": "Active paths:",
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
   },
   "features/settings/reading": {
     "Reading settings": "Pembaca setup",
@@ -4096,7 +4243,12 @@
     "Site sections": "Bagian situs",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "Tata letak bagian, navigasi, dan set token yang diwariskan ke bawah pohon halaman; pohon halaman itu sendiri tetap aktif.",
     "Aegrail Gate": "Aegrail Gate",
-    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Firewall bawaan. Firewall ini menyaring permintaan publik setelah server berjalan dengan --aegrail-gate-state; sampai saat itu semua permintaan lolos."
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "Firewall bawaan. Firewall ini menyaring permintaan publik setelah server berjalan dengan --aegrail-gate-state; sampai saat itu semua permintaan lolos.",
+    "Content & editorial": "Content & editorial",
+    "AI & search": "AI & search",
+    "Analytics, privacy & APIs": "Analytics, privacy & APIs",
+    "Access, security & network": "Access, security & network",
+    "Other modules": "Other modules"
   },
   "features/settings/tools-messages": {
     "Import": "Imporsi",
@@ -4348,7 +4500,9 @@
     "Optional label (letters, digits, hyphens)": "Optional label (letters, digits, hyphens)",
     "Create backup": "Create backup",
     "Archive downloads (.tar.gz) are enabled.": "Archive downloads (.tar.gz) are enabled.",
-    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations."
+    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
+    "Hide common bot probes": "Hide common bot probes"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomisasi",
@@ -5110,7 +5264,20 @@
     "Tabs on the left": "Tab di kiri",
     "Remove tab": "Hapus tab",
     "Start a tab here": "Mulai tab di sini",
-    "Add tab": "Tambah tab"
+    "Add tab": "Tambah tab",
+    "Identity & URLs": "Identity & URLs",
+    "Icon & editor boxes": "Icon & editor boxes",
+    "Review & create": "Review & create",
+    "Type label": "Type label",
+    "Type key": "Type key",
+    "Clean archive URL": "Clean archive URL",
+    "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.": "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.",
+    "Choose which editor boxes appear when writing articles of this type.": "Choose which editor boxes appear when writing articles of this type.",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Create type": "Create type",
+    "Creating type…": "Creating type…",
+    "Archive URL": "Archive URL"
   },
   "features/users/identity-messages": {
     "Add role": "Tambahkan peran",
@@ -5482,7 +5649,14 @@
     "Manage downloads": "Mengelola unduhan",
     "Manage users": "Mengelola pengguna",
     "Manage settings": "Mengelola pengaturan",
-    "Connect AI agents": "Menghubungkan agen AI"
+    "Connect AI agents": "Menghubungkan agen AI",
+    "Profile sections": "Profile sections",
+    "Account & data": "Account & data",
+    "Password & 2FA": "Password & 2FA",
+    "Sessions & keys": "Sessions & keys",
+    "Notifications": "Notifications",
+    "View admin bar": "View admin bar",
+    "Use debug bar and logs": "Use debug bar and logs"
   },
   "field-default": {
     "Enter valid text without null characters.": "Masukkan teks yang valid tanpa karakter null.",
@@ -6683,7 +6857,9 @@
     "Saved.": "Tersimpan.",
     "Remote MCP is not configured for this site. Agents connect once an operator configures it.": "Remote MCP belum dikonfigurasi untuk situs ini. Agen dapat terhubung setelah operator mengonfigurasinya.",
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "Agen terhubung melalui remote MCP di {address}. Lihat panduan Hubungkan agen Anda.",
-    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Agen dapat terhubung selama modul Agen aktif (Pengaturan › Modul). Menonaktifkannya mengakhiri semua koneksi."
+    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Agen dapat terhubung selama modul Agen aktif (Pengaturan › Modul). Menonaktifkannya mengakhiri semua koneksi.",
+    "Actions": "Actions",
+    "Open registration": "Open registration"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
