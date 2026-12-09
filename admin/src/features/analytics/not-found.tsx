@@ -1,8 +1,10 @@
+import {useState} from "react";
 import {can} from "../../api";
 import {Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import type {Session} from "../../api";
 import {useMessages} from "../../desk-language";
 import {deskHref} from "../../desk/router";
+import {isBotProbePath} from "../settings/bot-probes";
 import {readNotFound} from "./analytics-api";
 import {formatLongDay} from "./analytics-format";
 import {analyticsMessages} from "./analytics-messages";
@@ -16,8 +18,11 @@ export function AnalyticsNotFound({session}: {session: Session}) {
   const t = useMessages(analyticsMessages);
   const format = useDayFormat();
   const report = useReport(signal => readNotFound(signal), []);
+  const [hideBots, setHideBots] = useState(false);
   const chartLabels = useChartLabels(t("404 errors per day"));
   const data = report.data;
+  const visibleItems = data ? (hideBots ? data.items.filter(item => !isBotProbePath(item.path)) : data.items) : [];
+  const hiddenBotCount = data ? data.items.filter(item => isBotProbePath(item.path)).length : 0;
 
   return <main id="main" className="ps-main ps-analytics" lang={format.locale}>
     <ScreenHeader title={t("Not found")} actions={data?.can_redirect && <a className="rc-button" href={deskHref("tools/404")}>{t("Open Tools › 404 report")}</a>}>
@@ -35,9 +40,15 @@ export function AnalyticsNotFound({session}: {session: Session}) {
           labels={{...chartLabels, total: t("404 errors")}} format={format.count}/>
       </PostBox>
       <PostBox title={t("Most requested missing paths")} className="ps-an-box">
-        {data.items.length ? <table className="ps-an-table">
+        {hiddenBotCount > 0 && <p style={{marginBottom: "0.75rem"}}>
+          <label style={{display: "inline-flex", alignItems: "center", gap: "0.45rem", fontWeight: 500}}>
+            <input type="checkbox" className="form-check-input" checked={hideBots} onChange={event => setHideBots(event.target.checked)}/>
+            <span>{hideBots ? t("Hide common bot probes ({count} hidden)", {count: hiddenBotCount}) : t("Hide common bot probes")}</span>
+          </label>
+        </p>}
+        {visibleItems.length ? <table className="ps-an-table">
           <thead><tr><th scope="col">{t("Path")}</th><th scope="col" className="ps-an-number">{t("Requests")}</th><th scope="col">{t("Last seen")}</th></tr></thead>
-          <tbody>{data.items.map(item => <tr key={item.path}>
+          <tbody>{visibleItems.map(item => <tr key={item.path}>
             <td><code className="ps-an-path">{item.path}</code></td>
             <td className="ps-an-number">{format.count(item.hits)}</td>
             <td><time dateTime={item.last_seen}>{formatLongDay(item.last_seen.slice(0, 10), format.locale)}</time></td>

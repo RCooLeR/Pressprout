@@ -145,4 +145,17 @@ export const seoMessages = defineMessages("features/seo/seo-messages", [
   "Served file",
   "Sitemap: {address}",
   "Open the saved robots.txt",
+  // SEO Quick-Start Wizard
+  "Quick setup wizard",
+  "Close wizard",
+  "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.",
+  "1. Titles",
+  "2. Description",
+  "3. Organization",
+  "Search result preview",
+  "Next step",
+  "Back",
+  "Save SEO defaults",
+  "SEO defaults saved.",
+  "No default search description yet.",
 ]);
