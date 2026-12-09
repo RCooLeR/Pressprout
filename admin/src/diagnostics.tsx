@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from "react";
 import {NavTabs, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, errorText} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
-import {PublicationEventLink, PublicationEvents} from "./publication-events";
+import {PublicationEventLink, publicationEventFromURL, PublicationEvents} from "./publication-events";
 import {defineMessages} from "./desk-language-packs";
 
 const screenMessages = defineMessages("diagnostics#screen", [
@@ -540,12 +540,25 @@ function CachePanel({refreshKey}: {refreshKey: number}) {
   </PostBox>;
 }
 
+const diagTabs = ["requests", "logs", "cache", "events"] as const;
+type DiagTab = typeof diagTabs[number];
+
+function initialDiagTab(): DiagTab {
+  if (publicationEventFromURL()) return "events";
+  const raw = window.location.hash.replace(/^#diag-/, "") as DiagTab;
+  return diagTabs.includes(raw) ? raw : "requests";
+}
+
 export function Diagnostics() {
   const t = useMessages(screenMessages);
   const [refresh, setRefresh] = useState(0);
   const [live, setLive] = useState(false);
-  const [tab, setTab] = useState<"requests" | "logs" | "cache" | "events">("requests");
+  const [tab, setTab] = useState<DiagTab>(initialDiagTab);
   const [reqFilter, setReqFilter] = useState<"all" | "slow" | "n1" | "issues">("all");
+  const selectTab = (next: DiagTab) => {
+    setTab(next);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#diag-${next}`);
+  };
 
   useEffect(() => {
     if (!live) return;
@@ -564,10 +577,10 @@ export function Diagnostics() {
       <p className="ps-screen-lead">{t("Publication events from the site's database, and request traces sampled by this server instance.")}</p>
     </ScreenHeader>
     <NavTabs label={t("Request diagnostics")} items={[
-      {key: "requests", label: t("Requests"), href: "#diag-requests", current: tab === "requests", onSelect: () => setTab("requests")},
-      {key: "logs", label: t("Errors & Warnings"), href: "#diag-logs", current: tab === "logs", onSelect: () => setTab("logs")},
-      {key: "cache", label: t("Cache"), href: "#diag-cache", current: tab === "cache", onSelect: () => setTab("cache")},
-      {key: "events", label: t("Publication events"), href: "#diag-events", current: tab === "events", onSelect: () => setTab("events")},
+      {key: "requests", label: t("Requests"), current: tab === "requests", onSelect: () => selectTab("requests")},
+      {key: "logs", label: t("Errors & Warnings"), current: tab === "logs", onSelect: () => selectTab("logs")},
+      {key: "cache", label: t("Cache"), current: tab === "cache", onSelect: () => selectTab("cache")},
+      {key: "events", label: t("Publication events"), current: tab === "events", onSelect: () => selectTab("events")},
     ]}/>
     {tab === "requests" && <PostBox title={t("Request traces")}>
       <div style={{marginBottom: "10px"}}>

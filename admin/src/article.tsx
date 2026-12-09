@@ -836,7 +836,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           <ReferenceUsage key={`usage:${article.content_id}`} endpoint={`/content/${article.content_id}/usage`} onOpen={onOpen}
             change={reusableSection && can(session, "content") && !dirty && !locked
               ? {kind:"article", id:article.content_id, revision:article.draft_revision} : undefined}/>
-          {can(session, "settings") && article.visibility === "public" && !!article.published_revision &&
+          {(can(session, "settings") || can(session, "debug_bar")) && !reusableSection && !article.trashed && article.visibility === "public" && !!article.published_revision &&
             <ArticleDiagnostic key={article.content_id} id={article.content_id}/>}
           {can(session, "settings") && !reusableSection && !article.trashed && article.visibility === "public" && !!article.published_revision &&
             <ArticleModuleActions key={`${article.content_id}:${article.published_revision}:${article.generation}`}
