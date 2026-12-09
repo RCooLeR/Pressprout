@@ -34,7 +34,34 @@
     "Sharing": "共有",
     "Targeted advertising": "ターゲティング広告",
     "Sensitive data": "機微なデータ",
-    "Unknown": "不明"
+    "Unknown": "不明",
+    "Footer menus": "Footer menus",
+    "Consent overview": "Consent overview",
+    "Active": "Active",
+    "Paused": "Paused",
+    "Consent prompt": "Consent prompt",
+    "Configured services": "Configured services",
+    "Published policy": "Published policy",
+    "Ready": "Ready",
+    "Missing slot": "Missing slot",
+    "Theme consent slot": "Theme consent slot",
+    "Consent sections": "Consent sections",
+    "Services & Banner Setup": "Services & Banner Setup",
+    "Live Preview": "Live Preview",
+    "Consent Log ({count})": "Consent Log ({count})",
+    "Footer privacy links": "Footer privacy links",
+    "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:": "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:",
+    "Open Appearance › Menus and edit your footer menu.": "Open Appearance › Menus and edit your footer menu.",
+    "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).": "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).",
+    "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).": "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).",
+    "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.": "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.",
+    "Public banner & privacy bar preview": "Public banner & privacy bar preview",
+    "Color scheme": "Color scheme",
+    "Light": "Light",
+    "Dark": "Dark",
+    "Viewport width": "Viewport width",
+    "Desktop": "Desktop",
+    "Phone": "Phone"
   },
   "features/article-history/messages": {
     "Read revision history": "改訂履歴を読む",
@@ -859,7 +886,9 @@
     "Linked": "リンク",
     "· Accepted source revision {source_revision}": "受信元のレビュー {source_revision}",
     "Kept local · {path}": "ホーム > {path}",
-    "Detach edition": "デトックスエディション"
+    "Detach edition": "デトックスエディション",
+    "Find an article by title…": "Find an article by title…",
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
   },
   "content-quality#screen": {
     "Queued for automatic check": "自動チェックのためのキーワード",
@@ -1045,7 +1074,14 @@
     "Library": "ライブラリ",
     "This screen is not available": "この画面は利用できません。",
     "The address may be out of date, or your role cannot open it.": "アドレスは時代遅れなのかもしれないし、役割では開けないかもしれません。",
-    "Go to Articles": "記事へ行こう"
+    "Go to Articles": "記事へ行こう",
+    "Quick jump…": "Quick jump…",
+    "Quick jump": "Quick jump",
+    "Search screens, actions, and articles…": "Search screens, actions, and articles…",
+    "Screens & actions": "Screens & actions",
+    "Articles": "Articles",
+    "No matching screens or articles.": "No matching screens or articles.",
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "モジュールブロックレンダリング通話:{count}",
@@ -1386,7 +1422,9 @@
     "Only published articles without a query or fragment are eligible.": "対象はクエリやフラグメントのない公開済み記事のみです。",
     "The sample default article includes the measurement slot. Other templates may differ.": "既定の記事サンプルには計測用スロットがあります。他のテンプレートは異なる場合があります。",
     "The sample default article has no measurement slot. Add .Measurement to your theme.": "記事サンプルに計測用スロットがありません。テーマに .Measurement を追加してください。",
-    "Could not check the default article template.": "既定の記事テンプレートを確認できませんでした。"
+    "Could not check the default article template.": "既定の記事テンプレートを確認できませんでした。",
+    "Google Analytics works with the Consent banner when the Consent module is enabled.": "Google Analytics works with the Consent banner when the Consent module is enabled.",
+    "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
     "Analytics": "アナリティクス",
@@ -1525,7 +1563,9 @@
     "Search terms with an @ sign or six or more digits in a row.": "文字列に @ 文字符または 6 桁以上あるいはそれ以上の数字を含む検索用語。",
     "Anything from bots, prefetches, previews, or visitors who send Do Not Track or Global Privacy Control.": "ボット、プレフェッチ、プレビュー、または Do Not Track または Global Privacy Control を送信する訪問者からの何でも。",
     "Save changes": "変更を保存",
-    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "アナリティクスモジュールがオンの間、記事の閲覧とサイト内検索が集計されます。設定 › モジュールでオフにしても、集計済みの統計は残ります。"
+    "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "アナリティクスモジュールがオンの間、記事の閲覧とサイト内検索が集計されます。設定 › モジュールでオフにしても、集計済みの統計は残ります。",
+    "Hide common bot probes": "Hide common bot probes",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)"
   },
   "features/content/library/library-messages": {
     "All": "すべて",
@@ -1636,7 +1676,8 @@
     "The draft goes live at its current path. Leave this off to keep the live version as it is.": "プロジェクトは現在の経路で活発に進んでいます。これをオフにし、ライブバージョンを現在のままにします。",
     "Body, fields and categories change in Edit.": "体、フィールド、カテゴリが Edit で変更されます。",
     "Choose a valid future time in your local time zone.": "現地時間帯で有効な将来の時刻を選択します。",
-    "Choose which occurrence of this local time to schedule.": "この現地時間のどのイベントをスケジュールするかを選択します。"
+    "Choose which occurrence of this local time to schedule.": "この現地時間のどのイベントをスケジュールするかを選択します。",
+    "New {type}": "New {type}"
   },
   "features/content/trash-messages": {
     "Delete permanently": "完全に削除",
@@ -2702,7 +2743,11 @@
     "Keep connection": "つながり続ける",
     "Built-in direct delivery": "組み込みの直接配信",
     "Automatic delivery to recipient mail servers": "宛先メールサーバーへの自動配信",
-    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "メール経路を一度も保存していない間は、自動的に配信されます。ローカルのメールサーバーは不要です。送信ポート25への通信許可と送信ドメインの設定が必要です。保存済みの経路を削除すると配信は停止します。"
+    "Before mail routes have ever been saved, delivery is automatic. No local mail server is needed. Outbound port 25 and a configured sending domain are required. Removing saved routes stops delivery.": "メール経路を一度も保存していない間は、自動的に配信されます。ローカルのメールサーバーは不要です。送信ポート25への通信許可と送信ドメインの設定が必要です。保存済みの経路を削除すると配信は停止します。",
+    "All languages": "All languages",
+    "Account invitation": "Account invitation",
+    "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
+    "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
     "Media Library": "メディア図書館",
@@ -3601,7 +3646,76 @@
     "Too many requests": "要求が多すぎる",
     "Too many missing pages": "欠けているページが多すぎる",
     "Failed sign-ins": "失敗したサイン",
-    "Password recovery attempts": "パスワード復元の試み"
+    "Password recovery attempts": "パスワード復元の試み",
+    "Google & OpenID Connect sign-in": "Google & OpenID Connect sign-in",
+    "Not configured": "Not configured",
+    "Google sign-in active": "Google sign-in active",
+    "OpenID Connect active": "OpenID Connect active",
+    "Users can link their Google or organization account from their own Edit Profile page.": "Users can link their Google or organization account from their own Edit Profile page.",
+    "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.": "Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.",
+    "Redirect URI": "Redirect URI",
+    "Copied!": "Copied!",
+    "Copy Redirect URI": "Copy Redirect URI",
+    "Link your account in Edit Profile": "Link your account in Edit Profile",
+    "Google OAuth2 setup snippet": "Google OAuth2 setup snippet",
+    "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.": "1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.",
+    "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):": "2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):",
+    "Overview": "Overview",
+    "Exceptions": "Exceptions",
+    "History": "History",
+    "Aegrail Gate sections": "Aegrail Gate sections",
+    "Raw Gate HTML panel": "Raw Gate HTML panel",
+    "Hide raw Gate HTML panel": "Hide raw Gate HTML panel",
+    "Disabled rules": "Disabled rules",
+    "Firewall sensitivity & protections": "Firewall sensitivity & protections",
+    "OWASP CRS paranoia level": "OWASP CRS paranoia level",
+    "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.": "Level 1 fits most CMS sites with minimal false positives. Higher levels add stricter inspection rules.",
+    "1 — Standard (recommended)": "1 — Standard (recommended)",
+    "2 — Balanced": "2 — Balanced",
+    "3 — Strict": "3 — Strict",
+    "4 — Maximum": "4 — Maximum",
+    "Traffic controls": "Traffic controls",
+    "Login & recovery brute-force lockouts": "Login & recovery brute-force lockouts",
+    "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)": "Reject WordPress probes (wp-login.php, xmlrpc.php, wp-admin)",
+    "Save firewall settings": "Save firewall settings",
+    "Related screens": "Related screens",
+    "Disabled rule IDs": "Disabled rule IDs",
+    "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.": "Disable an OWASP CRS rule globally if it causes false positives across the site. Prefer a route-specific exception when possible.",
+    "No rules are globally disabled.": "No rules are globally disabled.",
+    "Re-enable": "Re-enable",
+    "Rule ID (e.g. 942100)": "Rule ID (e.g. 942100)",
+    "Disable rule": "Disable rule",
+    "Rule catalog": "Rule catalog",
+    "No rules match your search.": "No rules match your search.",
+    "Search rule ID or description…": "Search rule ID or description…",
+    "All categories": "All categories",
+    "Rule ID": "Rule ID",
+    "Level": "Level",
+    "Category": "Category",
+    "Description": "Description",
+    "Disabled": "Disabled",
+    "Enable": "Enable",
+    "Disable": "Disable",
+    "Rule exceptions": "Rule exceptions",
+    "No rule exceptions configured.": "No rule exceptions configured.",
+    "Method": "Method",
+    "Remove exception for rule {rule} on {route}?": "Remove exception for rule {rule} on {route}?",
+    "Add exception": "Add exception",
+    "HTTP method": "HTTP method",
+    "Exact route": "Exact route",
+    "Must start with /": "Must start with /",
+    "Policy history": "Policy history",
+    "No policy revisions recorded.": "No policy revisions recorded.",
+    "Revision": "Revision",
+    "Active": "Active",
+    "Activated": "Activated",
+    "Change": "Change",
+    "Summary": "Summary",
+    "PL{level} · {exceptions} exceptions · {disabled} disabled": "PL{level} · {exceptions} exceptions · {disabled} disabled",
+    "Restore": "Restore",
+    "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
+    "Restore revision": "Restore revision",
+    "Current": "Current"
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "タイトル検索",
@@ -3654,7 +3768,16 @@
     "Drafts with unsaved changes: {count}": "保存されていない変更のプロジェクト:{count}",
     "Unsaved changes": "未定の変化",
     "No matching drafts.": "合併のプロジェクトなし",
-    "Load more drafts": "もっとプロジェクトをロード"
+    "Load more drafts": "もっとプロジェクトをロード",
+    "All languages": "All languages",
+    "Select all ({count})": "Select all ({count})",
+    "SERP preview": "SERP preview",
+    "Hide preview": "Hide preview",
+    "Search engine snippet preview": "Search engine snippet preview",
+    "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
+    "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
+    "Discard and reload": "Discard and reload",
+    "Keep editing": "Keep editing"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -3799,7 +3922,19 @@
     "Remove control characters other than line breaks and tabs.": "ラインブレイクやタブ以外のコントロール文字を削除します。",
     "Served file": "サービスファイル",
     "Sitemap: {address}": "シート: {address}",
-    "Open the saved robots.txt": "保存した robots.txt を開きます。"
+    "Open the saved robots.txt": "保存した robots.txt を開きます。",
+    "Quick setup wizard": "Quick setup wizard",
+    "Close wizard": "Close wizard",
+    "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.": "Set your site-wide search title pattern, default description, and publisher schema in three quick steps.",
+    "1. Titles": "1. Titles",
+    "2. Description": "2. Description",
+    "3. Organization": "3. Organization",
+    "Search result preview": "Search result preview",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Save SEO defaults": "Save SEO defaults",
+    "SEO defaults saved.": "SEO defaults saved.",
+    "No default search description yet.": "No default search description yet."
   },
   "features/settings/network": {
     "Network sites": "ネットワークサイト",
@@ -3884,7 +4019,19 @@
     "No content types yet.": "コンテンツタイプはまだありません。",
     "Suggested path": "提案された道",
     "Use {path}": "使用する {path}",
-    "The current address will redirect (308) to the new path when you publish.": "現在のアドレスは、投稿時に新しいパスに308をリダイレクトします。"
+    "The current address will redirect (308) to the new path when you publish.": "現在のアドレスは、投稿時に新しいパスに308をリダイレクトします。",
+    "Could not save site archive URL bases:": "Could not save site archive URL bases:",
+    "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.": "Some archive, taxonomy, search, or feed URLs are currently using the fallback /_pressprout/ prefix. You can enable clean human-readable URLs below; legacy /_pressprout/ links automatically redirect with HTTP 308.",
+    "Fill clean URLs (recommended)": "Fill clean URLs (recommended)",
+    "Taxonomy, search, and feed URLs": "Taxonomy, search, and feed URLs",
+    "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.": "Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.",
+    "Category base": "Category base",
+    "Tag base": "Tag base",
+    "Search base": "Search base",
+    "Feed base": "Feed base",
+    "Active path:": "Active path:",
+    "Active paths:": "Active paths:",
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
   },
   "features/settings/reading": {
     "Reading settings": "読書設定",
@@ -4096,7 +4243,12 @@
     "Site sections": "サイトセクション",
     "Section layouts, navigation and token sets inherited down the page tree; the page tree itself stays on.": "ページツリーを下位へ継承するセクションレイアウト、ナビゲーション、トークンセット。ページツリー自体は常にオンです。",
     "Aegrail Gate": "Aegrail Gate",
-    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "組み込みのファイアウォール。サーバーを --aegrail-gate-state 付きで起動すると公開リクエストをフィルタリングします。それまではすべてのリクエストが通過します。"
+    "The built-in firewall. It filters public requests once the server runs with --aegrail-gate-state; until then every request passes.": "組み込みのファイアウォール。サーバーを --aegrail-gate-state 付きで起動すると公開リクエストをフィルタリングします。それまではすべてのリクエストが通過します。",
+    "Content & editorial": "Content & editorial",
+    "AI & search": "AI & search",
+    "Analytics, privacy & APIs": "Analytics, privacy & APIs",
+    "Access, security & network": "Access, security & network",
+    "Other modules": "Other modules"
   },
   "features/settings/tools-messages": {
     "Import": "輸入",
@@ -4348,7 +4500,9 @@
     "Optional label (letters, digits, hyphens)": "Optional label (letters, digits, hyphens)",
     "Create backup": "Create backup",
     "Archive downloads (.tar.gz) are enabled.": "Archive downloads (.tar.gz) are enabled.",
-    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations."
+    "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
+    "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
+    "Hide common bot probes": "Hide common bot probes"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "タクシー",
@@ -5110,7 +5264,20 @@
     "Tabs on the left": "左にタブを表示",
     "Remove tab": "タブを削除",
     "Start a tab here": "ここからタブを開始",
-    "Add tab": "タブを追加"
+    "Add tab": "タブを追加",
+    "Identity & URLs": "Identity & URLs",
+    "Icon & editor boxes": "Icon & editor boxes",
+    "Review & create": "Review & create",
+    "Type label": "Type label",
+    "Type key": "Type key",
+    "Clean archive URL": "Clean archive URL",
+    "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.": "Use a clean public archive path such as /{slug} instead of the legacy /_pressprout/ address.",
+    "Choose which editor boxes appear when writing articles of this type.": "Choose which editor boxes appear when writing articles of this type.",
+    "Next step": "Next step",
+    "Back": "Back",
+    "Create type": "Create type",
+    "Creating type…": "Creating type…",
+    "Archive URL": "Archive URL"
   },
   "features/users/identity-messages": {
     "Add role": "役割追加",
@@ -5482,7 +5649,14 @@
     "Manage downloads": "ダウンロード管理",
     "Manage users": "ユーザー管理",
     "Manage settings": "設定の管理",
-    "Connect AI agents": "AIエージェントの接続"
+    "Connect AI agents": "AIエージェントの接続",
+    "Profile sections": "Profile sections",
+    "Account & data": "Account & data",
+    "Password & 2FA": "Password & 2FA",
+    "Sessions & keys": "Sessions & keys",
+    "Notifications": "Notifications",
+    "View admin bar": "View admin bar",
+    "Use debug bar and logs": "Use debug bar and logs"
   },
   "field-default": {
     "Enter valid text without null characters.": "無効文字の正しいテキストを入力します。",
@@ -6683,7 +6857,9 @@
     "Saved.": "保存しました。",
     "Remote MCP is not configured for this site. Agents connect once an operator configures it.": "このサイトでは remote MCP が設定されていません。運営者が設定すると、エージェントが接続できます。",
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "エージェントは {address} の remote MCP 経由で接続します。ガイド「エージェントを接続する」をご覧ください。",
-    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "エージェントモジュールがオンの間、エージェントは接続できます(設定 › モジュール)。オフにするとすべての接続が終了します。"
+    "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "エージェントモジュールがオンの間、エージェントは接続できます(設定 › モジュール)。オフにするとすべての接続が終了します。",
+    "Actions": "Actions",
+    "Open registration": "Open registration"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",

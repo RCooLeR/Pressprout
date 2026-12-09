@@ -11386,6 +11386,100 @@
         }
       }
     },
+    "/diagnostics/logs": {
+      "get": {
+        "operationId": "listDiagnosticLogs",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "diagnostics",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["read"],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "List retained server warnings and errors on this instance",
+        "responses": {
+          "200": {"description": "Retained warnings and errors"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "clearDiagnosticLogs",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "diagnostics",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["state_write"],
+          "preconditions": [],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Clear retained warning and error entries on this instance",
+        "responses": {
+          "200": {"description": "Cleared"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/cache/stats": {
+      "get": {
+        "operationId": "getCacheStats",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "diagnostics",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["read"],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Read live anonymous HTML cache counters on this instance",
+        "responses": {
+          "200": {"description": "Cache metrics"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/cache/purge": {
+      "post": {
+        "operationId": "purgeCache",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "diagnostics",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["state_write"],
+          "preconditions": [],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Clear local HTML cache and advance site cache generation",
+        "responses": {
+          "200": {"description": "Cache purged"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
     "/diagnostics/events/{id}": {
       "get": {
         "operationId": "getPublicationEvent",

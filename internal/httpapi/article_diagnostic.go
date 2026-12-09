@@ -11,8 +11,8 @@ import (
 )
 
 func (a *API) articleDiagnostic(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
-		problem(w, http.StatusForbidden, "forbidden", "Public article traces require a site-wide operator grant.")
+	if !p.CanUseDebugBar() {
+		problem(w, http.StatusForbidden, "forbidden", "Public article traces require the debug_bar or settings capability.")
 		return
 	}
 	if a.traces == nil || a.traceEvery == 0 || a.publicHandler == nil {
