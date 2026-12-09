@@ -20,13 +20,17 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/RCooLeR/Pressprout/internal/backupjob"
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 	"github.com/RCooLeR/Pressprout/internal/diagnosticsservice"
 	"github.com/RCooLeR/Pressprout/internal/editorialmcp"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
 	"github.com/RCooLeR/Pressprout/internal/imagegen"
+	"github.com/RCooLeR/Pressprout/internal/jobs"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/semantic"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/internal/themes"
+	"sync/atomic"
 )
 
 type Server struct {
@@ -53,6 +57,13 @@ type Server struct {
 	ImageGeneration *imagegen.Service
 	// BackupJobs enables operator backup tools over remote MCP when configured.
 	BackupJobs *backupjob.Runner
+	// Traces, Logs, Cache and JobPool enable MCP diagnostics, observability and ops tools.
+	Traces      *diagnostics.Store
+	Logs        *diagnostics.LogStore
+	Cache       httpserver.CacheController
+	JobPool     *jobs.Pool
+	callsTotal  atomic.Int64
+	errorsTotal atomic.Int64
 	outbound        *http.Client
 	admissionMu     sync.Mutex
 	nextAdmission   time.Time

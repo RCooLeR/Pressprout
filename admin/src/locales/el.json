@@ -6912,7 +6912,14 @@
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "Οι πράκτορες συνδέονται μέσω remote MCP στη διεύθυνση {address}. Δείτε τον οδηγό «Σύνδεση του πράκτορά σας».",
     "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Οι πράκτορες συνδέονται όσο η ενότητα Πράκτορες είναι ενεργή (Ρυθμίσεις › Ενότητες). Η απενεργοποίησή της τερματίζει όλες τις συνδέσεις.",
     "Actions": "Actions",
-    "Open registration": "Open registration"
+    "Open registration": "Open registration",
+    "Quick-connect an AI client": "Quick-connect an AI client",
+    "Copy snippet": "Copy snippet",
+    "Copied": "Copied",
+    "Test discovery": "Test discovery",
+    "Discovery ready": "Discovery ready",
+    "Discovery unavailable": "Discovery unavailable",
+    "Add common hosts": "Add common hosts"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",

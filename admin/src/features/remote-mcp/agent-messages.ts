@@ -72,4 +72,11 @@ export const agentMessages = defineMessages("features/remote-mcp/agent-messages"
   "Agents connect over remote MCP at {address}. See the guide Connect your agent.",
   "Actions",
   "Open registration",
+  "Quick-connect an AI client",
+  "Copy snippet",
+  "Copied",
+  "Test discovery",
+  "Discovery ready",
+  "Discovery unavailable",
+  "Add common hosts",
 ] as const);

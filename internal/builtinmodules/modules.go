@@ -62,7 +62,7 @@ var modules = []Module{
 	{ID: HeadlessAPI, Title: "Headless API", Description: "The anonymous public content API, its CORS origins and /llms.txt."},
 	{ID: APIKeys, Title: "Integration keys", Description: "Personal integration keys for scripts and frontends."},
 	{ID: Agents, Title: "Agents", Description: "Remote MCP with OAuth, agent connections, the approval inbox and the editorial MCP bridge.", Dependencies: []string{APIKeys},
-		Capability: "agents", ServerConfig: []string{"remote-mcp-config-file"}},
+		Capability: "agents"},
 	{ID: AIAssistant, Title: "AI assistant", Description: "Editorial AI text: suggestions, composition, insertions and writing guides.", ServerConfig: []string{"ai-text-model"}},
 	{ID: ImageGeneration, Title: "Image generation", Description: "Local image generation jobs for the media library.", ServerConfig: []string{"ai-image-model-file"}},
 	{ID: SemanticSearch, Title: "Semantic search", Description: "Hybrid vector search for readers; keyword search stays on.", ServerConfig: []string{"search-vector-dsn-file"}},

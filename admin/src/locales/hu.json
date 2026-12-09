@@ -6912,7 +6912,14 @@
     "Agents connect over remote MCP at {address}. See the guide Connect your agent.": "Az ügynökök a remote MCP-n keresztül csatlakoznak a következő címen: {address}. Lásd az Ügynök csatlakoztatása útmutatót.",
     "Agents connect while the Agents module is on (Settings › Modules). Turning it off ends every connection.": "Az ügynökök addig csatlakozhatnak, amíg az Ügynökök modul be van kapcsolva (Beállítások › Modulok). Kikapcsolásakor minden kapcsolat megszűnik.",
     "Actions": "Actions",
-    "Open registration": "Open registration"
+    "Open registration": "Open registration",
+    "Quick-connect an AI client": "Quick-connect an AI client",
+    "Copy snippet": "Copy snippet",
+    "Copied": "Copied",
+    "Test discovery": "Test discovery",
+    "Discovery ready": "Discovery ready",
+    "Discovery unavailable": "Discovery unavailable",
+    "Add common hosts": "Add common hosts"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
