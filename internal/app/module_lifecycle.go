@@ -222,5 +222,6 @@ func moduleStateCommands(output io.Writer) []*cli.Command {
 		}
 		commands = append(commands, cmd)
 	}
+	commands = append(commands, moduleScaffoldCommand(output))
 	return commands
 }

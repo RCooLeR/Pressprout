@@ -32,6 +32,7 @@ export const workspaceMessages = defineMessages("workspace-messages", [
   "Queue",
   "Webhooks",
   "Audit log",
+  "Form builder",
   "404 report",
   "Media",
   "Media rights",

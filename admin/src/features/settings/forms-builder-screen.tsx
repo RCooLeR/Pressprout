@@ -1,0 +1,199 @@
+import {useCallback, useEffect, useState} from "react";
+import type {FormEvent} from "react";
+import {FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
+import {api, errorText, type ContentType, type Field} from "../../api";
+import {useMessages} from "../../desk-language";
+import {defineMessages} from "../../desk-language-packs";
+
+const formBuilderMessages = defineMessages("forms-builder#screen", [
+  "Form Builder",
+  "Create and edit public forms backed by your site's content type schemas.",
+  "Refresh",
+  "Create or edit form",
+  "Form key",
+  "Title",
+  "Language",
+  "Content type",
+  "Select a content type…",
+  "Writable fields",
+  "Choose a content type to pick writable fields.",
+  "Enabled",
+  "Notify from",
+  "Notify to",
+  "Save form",
+  "Reset",
+  "Configured forms",
+  "No public forms configured yet.",
+  "Public URL",
+  "Edit",
+  "Delete",
+  "Form saved.",
+  "Form deleted.",
+]);
+
+interface SiteFormSummary {
+  key: string;
+  version: number;
+  definition: {
+    key: string; title: string; locale: string; type_id: string;
+    field_ids: string[]; enabled: boolean; notify_from?: string; notify_to?: string;
+  };
+}
+
+export function FormsBuilderScreen({types}: {types: ContentType[]}) {
+  const t = useMessages(formBuilderMessages);
+  const [forms, setForms] = useState<SiteFormSummary[]>([]);
+  const [key, setKey] = useState("");
+  const [version, setVersion] = useState(0);
+  const [title, setTitle] = useState("");
+  const [locale, setLocale] = useState("en");
+  const [typeID, setTypeID] = useState("");
+  const [fields, setFields] = useState<Field[]>([]);
+  const [selectedFields, setSelectedFields] = useState<string[]>([]);
+  const [enabled, setEnabled] = useState(true);
+  const [notifyFrom, setNotifyFrom] = useState("");
+  const [notifyTo, setNotifyTo] = useState("");
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      const res = await api<{items: SiteFormSummary[]}>("/forms");
+      setForms(res.items ?? []);
+    } catch (e) { setError(errorText(e)); }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (!typeID) { setFields([]); return; }
+    let active = true;
+    api<{fields?: Field[]}>(`/types/${encodeURIComponent(typeID)}/schema`).then(
+      res => {
+        if (!active) return;
+        const supported = (res.fields ?? []).filter(f => !f.parent_id && ["text", "integer", "decimal", "date", "boolean"].includes(f.kind));
+        setFields(supported);
+      },
+      () => { if (active) setFields([]); },
+    );
+    return () => { active = false; };
+  }, [typeID]);
+
+  const reset = () => {
+    setKey(""); setVersion(0); setTitle(""); setLocale("en"); setTypeID("");
+    setSelectedFields([]); setEnabled(true); setNotifyFrom(""); setNotifyTo("");
+  };
+
+  const loadForEdit = (f: SiteFormSummary) => {
+    setKey(f.key); setVersion(f.version); setTitle(f.definition.title);
+    setLocale(f.definition.locale); setTypeID(f.definition.type_id);
+    setSelectedFields(f.definition.field_ids ?? []); setEnabled(f.definition.enabled);
+    setNotifyFrom(f.definition.notify_from ?? ""); setNotifyTo(f.definition.notify_to ?? "");
+  };
+
+  const toggleField = (id: string) => {
+    setSelectedFields(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(""); setNotice("");
+    try {
+      await api(`/forms/${encodeURIComponent(key.trim())}`, "PUT", {
+        expected_version: version,
+        title: title.trim(),
+        locale: locale.trim(),
+        type_id: typeID,
+        field_ids: selectedFields,
+        enabled,
+        notify_from: notifyFrom.trim(),
+        notify_to: notifyTo.trim(),
+      });
+      setNotice(t("Form saved."));
+      reset();
+      await load();
+    } catch (err) { setError(errorText(err)); }
+  };
+
+  const remove = async (formKey: string) => {
+    setError(""); setNotice("");
+    try {
+      await api(`/forms/${encodeURIComponent(formKey)}`, "DELETE");
+      setNotice(t("Form deleted."));
+      await load();
+    } catch (err) { setError(errorText(err)); }
+  };
+
+  return <main id="main" className="ps-main ps-tools-screen">
+    <ScreenHeader title={t("Form Builder")} actions={<button type="button" className="rc-button" onClick={() => void load()}>{t("Refresh")}</button>}>
+      <p>{t("Create and edit public forms backed by your site's content type schemas.")}</p>
+      {notice && <Notice tone="success"><p>{notice}</p></Notice>}
+      {error && <Notice tone="error"><p>{error}</p></Notice>}
+    </ScreenHeader>
+
+    <PostBox title={t("Create or edit form")}>
+      <form onSubmit={e => void save(e)}>
+        <FormTable>
+          <FormTableRow label={t("Form key")}>
+            {c => <input {...c} className="form-control" required pattern="[a-z][a-z0-9-]{0,62}" value={key} disabled={version > 0} onChange={e => setKey(e.target.value)} placeholder="contact-us"/>}
+          </FormTableRow>
+          <FormTableRow label={t("Title")}>
+            {c => <input {...c} className="form-control" required value={title} onChange={e => setTitle(e.target.value)} placeholder="Contact Us"/>}
+          </FormTableRow>
+          <FormTableRow label={t("Language")}>
+            {c => <input {...c} className="form-control" style={{maxWidth: "10rem"}} required value={locale} onChange={e => setLocale(e.target.value)}/>}
+          </FormTableRow>
+          <FormTableRow label={t("Content type")}>
+            {c => <select {...c} className="form-select" required value={typeID} onChange={e => { setTypeID(e.target.value); setSelectedFields([]); }}>
+              <option value="">{t("Select a content type…")}</option>
+              {types.map(ct => <option key={ct.type_id} value={ct.type_id}>{ct.label} ({ct.key})</option>)}
+            </select>}
+          </FormTableRow>
+          <FormTableRow label={t("Writable fields")}>
+            {() => fields.length === 0 ? <p className="ps-muted">{t("Choose a content type to pick writable fields.")}</p> :
+              <div style={{display: "flex", flexDirection: "column", gap: "6px"}}>
+                {fields.map(f => <label key={f.id} className="ps-check">
+                  <input type="checkbox" checked={selectedFields.includes(f.id)} onChange={() => toggleField(f.id)}/>
+                  <span>{f.label || f.key} (<code>{f.kind}</code>)</span>
+                </label>)}
+              </div>}
+          </FormTableRow>
+          <FormTableRow label={t("Enabled")}>
+            {c => <input {...c} type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)}/>}
+          </FormTableRow>
+          <FormTableRow label={t("Notify from")}>
+            {c => <input {...c} type="email" className="form-control" value={notifyFrom} onChange={e => setNotifyFrom(e.target.value)} placeholder="Optional sender email"/>}
+          </FormTableRow>
+          <FormTableRow label={t("Notify to")}>
+            {c => <input {...c} type="email" className="form-control" value={notifyTo} onChange={e => setNotifyTo(e.target.value)} placeholder="Optional recipient email"/>}
+          </FormTableRow>
+        </FormTable>
+        <div style={{display: "flex", gap: "8px", marginTop: "12px"}}>
+          <button type="submit" className="rc-button rc-button-primary">{t("Save form")}</button>
+          {version > 0 && <button type="button" className="rc-button" onClick={reset}>{t("Reset")}</button>}
+        </div>
+      </form>
+    </PostBox>
+
+    <PostBox title={t("Configured forms")}>
+      {forms.length === 0 ? <p>{t("No public forms configured yet.")}</p> :
+        <table className="widefat striped">
+          <thead><tr><th>{t("Form key")}</th><th>{t("Title")}</th><th>{t("Language")}</th><th>{t("Public URL")}</th><th>{t("Enabled")}</th><th>Actions</th></tr></thead>
+          <tbody>{forms.map(f => <tr key={f.key}>
+            <td><code>{f.key}</code></td>
+            <td>{f.definition.title}</td>
+            <td>{f.definition.locale}</td>
+            <td><code>/_pressprout/forms/{f.key}</code></td>
+            <td>{f.definition.enabled ? "Yes" : "No"}</td>
+            <td>
+              <div style={{display: "flex", gap: "6px"}}>
+                <button type="button" className="rc-button" onClick={() => loadForEdit(f)}>{t("Edit")}</button>
+                <button type="button" className="rc-button" onClick={() => void remove(f.key)}>{t("Delete")}</button>
+              </div>
+            </td>
+          </tr>)}</tbody>
+        </table>}
+    </PostBox>
+  </main>;
+}
