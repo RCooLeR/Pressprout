@@ -57,13 +57,17 @@ func TestAccountIdentityHTTPContract(t *testing.T) {
 		request  func(string, string, string, string, any, int) *httptest.ResponseRecorder
 		identity *access.Service
 	}
+	// Freeze just before a TOTP boundary so slow password checks cannot age a code.
+	now := time.Now().UTC().Truncate(30 * time.Second).Add(30*time.Second - time.Nanosecond)
+	clock := access.WithClock(func() time.Time { return now })
 	newDesk := func() desk {
 		t.Helper()
 		site := uuid.New()
 		api, err := New(Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: origin,
 			AuthenticatorKey: authenticatorKey, RecoveryKey: recoveryKey, RecoveryFrom: "recovery@example.test", Federation: provider})
 		must(err)
-		return desk{site: site, api: api, request: editorialAIRequest(t, &api, origin), identity: access.New(store)}
+		api.identity = access.NewWithAuthenticator(store, authenticatorKey, clock)
+		return desk{site: site, api: api, request: editorialAIRequest(t, &api, origin), identity: access.New(store, clock)}
 	}
 	create := func(d desk, name string, role access.Role, bootstrap bool) uuid.UUID {
 		t.Helper()
@@ -203,7 +207,6 @@ func TestAccountIdentityHTTPContract(t *testing.T) {
 			t.Fatalf("authenticator setup = HTTP %d", res.Code)
 		}
 		decode(res, &setup)
-		now := time.Now()
 		var confirmed struct {
 			RecoveryCodes []string `json:"recovery_codes"`
 		}

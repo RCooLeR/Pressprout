@@ -146,9 +146,20 @@ func (s *Service) reserve(ctx context.Context, site uuid.UUID, window time.Durat
 	return wait, err
 }
 
+type Option func(*Service)
+
+// WithClock supplies the instant used for sessions, sign-in limits and authenticator checks.
+func WithClock(now func() time.Time) Option {
+	return func(s *Service) { s.now = now }
+}
+
 // New constructs the identity service for a schema-ready store.
-func New(store *storage.Store) *Service {
-	return &Service{store: store, now: time.Now, hashSlots: make(chan struct{}, 4)}
+func New(store *storage.Store, options ...Option) *Service {
+	s := &Service{store: store, now: time.Now, hashSlots: make(chan struct{}, 4)}
+	for _, option := range options {
+		option(s)
+	}
+	return s
 }
 
 // SignIn verifies a password and issues a fresh site-local session. The optional
@@ -158,8 +169,8 @@ func (s *Service) SignIn(ctx context.Context, siteID uuid.UUID, username, passwo
 }
 
 // NewWithAuthenticator enables enrollment and local second-factor verification for this server.
-func NewWithAuthenticator(store *storage.Store, key *AuthenticatorKey) *Service {
-	svc := New(store)
+func NewWithAuthenticator(store *storage.Store, key *AuthenticatorKey, options ...Option) *Service {
+	svc := New(store, options...)
 	svc.authenticator = key
 	return svc
 }

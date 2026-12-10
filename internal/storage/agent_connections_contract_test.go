@@ -567,7 +567,7 @@ func TestAgentConnectionLifetimeContract(t *testing.T) {
 	}
 }
 
-// TestAgentMigrationsContract runs schemas 330 to 321 down and up again. A
+// TestAgentMigrationsContract unwinds the current schema through 321 and back. A
 // downgrade refuses while agent data or an agents role remains.
 func TestAgentMigrationsContract(t *testing.T) {
 	ctx, store, engine, _ := contractStore(t, false)
@@ -604,7 +604,11 @@ func TestAgentMigrationsContract(t *testing.T) {
 	must(err)
 	_, err = store.SetAgentSettings(ctx, admin, 0, AgentSettings{ClientDomains: []string{"agent.example.test"}, ConnectionLifetimeHours: DefaultAgentConnectionHours})
 	must(err)
-	for version := uint(330); version >= 327; version-- {
+	_, err = store.SetModule(ctx, builtinmodules.Agents, false)
+	must(err)
+	_, err = store.SetModule(ctx, builtinmodules.Consent, false)
+	must(err)
+	for version := uint(coreSchemaVersion); version >= 327; version-- {
 		must(run(version, source.ReadDown))
 	}
 	if err := run(326, source.ReadDown); err == nil {
@@ -621,7 +625,7 @@ func TestAgentMigrationsContract(t *testing.T) {
 	_, err = store.db.ExecContext(ctx, store.bind("UPDATE site_roles SET capabilities=1 WHERE site_id=? AND role_id=?"), store.id(contractSite), "custom:migration-agents")
 	must(err)
 	must(run(321, source.ReadDown))
-	for version := uint(321); version <= 330; version++ {
+	for version := uint(321); version <= uint(coreSchemaVersion); version++ {
 		must(run(version, source.ReadUp))
 	}
 	_, err = store.SetSiteRole(ctx, contractSite, "custom:migration-agents", "Agents", []string{"content", "agents"}, 1)

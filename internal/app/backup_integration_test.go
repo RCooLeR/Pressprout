@@ -709,6 +709,26 @@ func TestBackupCLIContract(t *testing.T) {
 		if err := cli(failureFile, "worker", "--site-id", site.String(), "--once"); !errors.Is(err, storage.ErrRestoreMaintenance) {
 			t.Fatalf("unsuccessful restore did not retain maintenance: %v", err)
 		}
+		failureDatabase, err := sql.Open(driver, failureDSN)
+		check(err)
+		defer failureDatabase.Close()
+		var tableCount int
+		check(failureDatabase.QueryRowContext(ctx, tables).Scan(&tableCount))
+		if tableCount != 1 {
+			t.Fatalf("automatic startup wrote schema during failed restore: %d tables", tableCount)
+		}
+		// A damaged guard lookup must also fail closed before schema writes.
+		_, err = failureDatabase.ExecContext(ctx, "ALTER TABLE pressprout_restore_state RENAME COLUMN cache_epoch TO unavailable_epoch")
+		check(err)
+		if err := cli(failureFile, "worker", "--site-id", site.String(), "--once"); err == nil {
+			t.Fatal("automatic startup ignored an unreadable restore guard")
+		}
+		check(failureDatabase.QueryRowContext(ctx, tables).Scan(&tableCount))
+		if tableCount != 1 {
+			t.Fatalf("automatic startup wrote schema after a guard lookup error: %d tables", tableCount)
+		}
+		_, err = failureDatabase.ExecContext(ctx, "ALTER TABLE pressprout_restore_state RENAME COLUMN unavailable_epoch TO cache_epoch")
+		check(err)
 	})
 
 	serve := func(dir string) []string {

@@ -86,6 +86,13 @@ func (s *Store) RuntimeEpoch(ctx context.Context) (uuid.UUID, error) {
 	return state.epoch, nil
 }
 
+// CheckRestoreMaintenance checks any destination guard before startup may write schema.
+// An absent guard is allowed here so a fresh database can still be initialized.
+func (s *Store) CheckRestoreMaintenance(ctx context.Context) error {
+	_, err := s.siteInstallRestore(ctx, s.db)
+	return err
+}
+
 // CheckReady additionally considers restoration state. CheckSchema stays
 // available to offline verification and the operator's recovery tools.
 func (s *Store) CheckReady(ctx context.Context) error {
