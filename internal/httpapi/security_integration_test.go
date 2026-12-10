@@ -100,8 +100,13 @@ func TestSecurityHTTPContract(t *testing.T) {
 	})
 
 	t.Run("lockouts follow the limits", func(t *testing.T) {
-		// The editor's first sign-in above already counted one attempt.
-		for attempt := range storage.SignInLimits.AccountAttempts - 1 {
+		// Successful sessions refund their reservations; only failures use the limit.
+		for attempt := range storage.SignInLimits.AccountAttempts + 1 {
+			if status := signIn("203.0.113.20", "security-editor", editorPassword); status != 200 {
+				t.Fatalf("successful sign-in %d answered %d", attempt+1, status)
+			}
+		}
+		for attempt := range storage.SignInLimits.AccountAttempts {
 			if status := signIn("203.0.113.20", "security-editor", "wrong"); status != 401 {
 				t.Fatalf("attempt %d answered %d", attempt+1, status)
 			}
@@ -122,7 +127,7 @@ func TestSecurityHTTPContract(t *testing.T) {
 		}
 		decodeBody(request("GET", "/api/v1/security/lockouts", operator, "", nil, 200), &report)
 		if len(report.Accounts) != 1 || report.Accounts[0].UserID != editorID || report.Accounts[0].Username != "security-editor" ||
-			report.Accounts[0].Scope != "account" || report.Accounts[0].Limit != storage.SignInLimits.AccountAttempts || report.Scopes["account"] != 1 || report.Scopes["source"] != 0 {
+			report.Accounts[0].Attempts != storage.SignInLimits.AccountAttempts || report.Accounts[0].Scope != "account" || report.Accounts[0].Limit != storage.SignInLimits.AccountAttempts || report.Scopes["account"] != 1 || report.Scopes["source"] != 0 {
 			t.Fatalf("unexpected lockouts %+v", report)
 		}
 		request("DELETE", "/api/v1/security/lockouts/not-a-uuid", operator, "", nil, 400)
