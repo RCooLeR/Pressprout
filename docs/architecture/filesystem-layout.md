@@ -68,7 +68,7 @@ Pressprout/
 │   ├── guides/
 │   ├── reference/
 │   └── assets/screenshots/
-├── go.mod / go.sum              # Single Go module (Go 1.27.4+)
+├── go.mod / go.sum              # Single Go module (Go 1.27.5+)
 └── README.md                    # Project front door and quickstart
 ```
 

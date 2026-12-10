@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/google/uuid"
 )
 
 func TestDiagnosticsReturnsRepeatedSQLToSiteOperator(t *testing.T) {
@@ -53,7 +53,7 @@ func TestDiagnosticsReturnsRepeatedSQLToSiteOperator(t *testing.T) {
 		t.Fatal("summary list lost the site's trace")
 	}
 	row := summaries.Items[0]
-	if len(row) != 6 || string(row["id"]) != `"`+trace.ID.String()+`"` {
+	if len(row) != 8 || string(row["id"]) != `"`+trace.ID.String()+`"` || string(row["sql_calls"]) != "20" || string(row["repeated_sql_count"]) != "1" {
 		t.Fatal("summary list included trace details or returned a different trace")
 	}
 	for _, key := range []string{"duration_us", "started_at", "method", "cache", "outcome"} {

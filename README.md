@@ -27,7 +27,7 @@ Pressprout takes familiar editorial ergonomics and reimagines what a publishing 
 
 ### 1. Build the binary & prepare credentials
 
-Requires **Go 1.27.4+** (and one empty PostgreSQL 17+, MySQL 8.4+, or MariaDB 11.4+ database).
+Requires **Go 1.27.5+** (and one empty PostgreSQL 17+, MySQL 8.4+, or MariaDB 11.4+ database).
 
 ```sh
 CGO_ENABLED=0 go build -trimpath -o ./pressprout ./cmd/pressprout

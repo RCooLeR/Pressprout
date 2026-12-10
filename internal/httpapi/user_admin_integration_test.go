@@ -195,7 +195,7 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 		ContentID    *uuid.UUID  `json:"content_id"`
 	}
 	must(json.Unmarshal(currentSession.Body.Bytes(), &session))
-	if !slices.Equal(session.Capabilities, []string{"content", "seo"}) || session.Role != access.Translator || session.Locale != "uk" || session.ContentID != nil {
+	if !slices.Equal(session.Capabilities, []string{"content", "seo", "admin_bar"}) || session.Role != access.Translator || session.Locale != "uk" || session.ContentID != nil {
 		t.Fatal("the new login did not have the updated editorial capabilities")
 	}
 	translatorToken := sessionToken(currentSession)

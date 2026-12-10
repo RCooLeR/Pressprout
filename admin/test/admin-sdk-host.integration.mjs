@@ -32,7 +32,7 @@ test("packed commerce desk runs in an independent embedded Go host", { timeout: 
   await mkdir(join(dir, "cmd/manifest"), { recursive: true });
   await writeFile(
     join(dir, "go.mod"),
-    "module independent-commerce-desk.example\n\ngo 1.27.4\n\nrequire github.com/RCooLeR/Pressprout v0.0.0\n\nreplace github.com/RCooLeR/Pressprout => /src\n",
+    "module independent-commerce-desk.example\n\ngo 1.27.5\n\nrequire github.com/RCooLeR/Pressprout v0.0.0\n\nreplace github.com/RCooLeR/Pressprout => /src\n",
   );
   await writeFile(join(dir, "go.sum"), await readFile(join(repository, "go.sum")));
   await writeFile(
@@ -77,7 +77,7 @@ func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=
     "CGO_ENABLED=0",
     "-w",
     "/consumer",
-    "golang:1.27.4",
+    "golang:1.27.5",
   ];
   // A read-only Go overlay lets separately reviewed SDK work be exercised
   // without copying its source into this package or changing the host build.
@@ -87,12 +87,12 @@ func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=
     for (const [source, target] of Object.entries(overlay.Replace)) {
       assert.ok(resolve(source).startsWith(repository + sep), "overlay target must belong to the tested repository");
       const mounted = "/sdk-overlay/" + Object.keys(replacements).length + ".go";
-      goArgs.splice(goArgs.indexOf("golang:1.27.4"), 0,
+      goArgs.splice(goArgs.indexOf("golang:1.27.5"), 0,
         "--mount", `type=bind,src=${target},dst=${mounted},readonly`);
       replacements["/src/" + resolve(source).slice(repository.length + 1).replaceAll(sep, "/")] = mounted;
     }
     await writeFile(join(dir, "go-overlay.json"), JSON.stringify({ Replace: replacements }));
-    goArgs.splice(goArgs.indexOf("golang:1.27.4"), 0, "-e", "GOFLAGS=-overlay=/consumer/go-overlay.json");
+    goArgs.splice(goArgs.indexOf("golang:1.27.5"), 0, "-e", "GOFLAGS=-overlay=/consumer/go-overlay.json");
   }
   const backend = JSON.parse(command("docker", [...goArgs, "go", "run", "-mod=mod", "./cmd/manifest"], dir));
   await packedConsumer(t, { directory: dir, backend });
