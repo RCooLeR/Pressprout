@@ -1,6 +1,7 @@
 package remotemcp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"strings"
@@ -51,15 +52,18 @@ func (s *Server) registerModuleMCPTools(ctx context.Context, server *mcp.Server,
 			}),
 			Annotations: write,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			in, ok := decodeTool[struct {
+			type moduleJobArgs struct {
 				Payload   json.RawMessage `json:"payload"`
 				UniqueKey string          `json:"unique_key"`
-			}](req.Params.Arguments, storage.MaxBackgroundJobPayloadBytes+512)
-			if !ok {
-				in = struct {
-					Payload   json.RawMessage `json:"payload"`
-					UniqueKey string          `json:"unique_key"`
-				}{}
+			}
+			var in moduleJobArgs
+			rawArgs := bytes.TrimSpace(req.Params.Arguments)
+			if len(rawArgs) > 0 {
+				var ok bool
+				in, ok = decodeTool[moduleJobArgs](rawArgs, storage.MaxBackgroundJobPayloadBytes+512)
+				if !ok {
+					return toolFailure("Invalid or oversized job arguments. Provide an optional JSON object payload and unique_key."), nil
+				}
 			}
 			live, err := s.readCallerGrant(ctx, c)
 			if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
@@ -72,9 +76,11 @@ func (s *Server) registerModuleMCPTools(ctx context.Context, server *mcp.Server,
 			if queue == "" {
 				queue = "default"
 			}
-			payload := in.Payload
+			payload := bytes.TrimSpace(in.Payload)
 			if len(payload) == 0 {
 				payload = json.RawMessage(`{}`)
+			} else if payload[0] != '{' || len(payload) > storage.MaxBackgroundJobPayloadBytes {
+				return toolFailure("payload must be a JSON object within the maximum background job payload size."), nil
 			}
 			job, created, err := s.Store.EnqueueJob(ctx, storage.BackgroundJobInput{
 				SiteID:         s.Site,

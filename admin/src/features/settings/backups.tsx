@@ -141,15 +141,15 @@ export function BackupsScreen() {
             {key: "modules", header: t("Modules"), render: item => item.state === "complete" ? new Intl.NumberFormat(locale).format(item.modules) : "—"},
             {key: "inventory", header: t("Inventory"), render: item => item.inventory_bytes ? formatBytes(item.inventory_bytes, locale) : "—"},
             {key: "state", header: t("State"), render: item => <span className={item.state === "complete" && item.this_site ? "ps-badge" : "ps-badge is-pending"}>{stateLabel(item)}</span>},
-            {key: "actions", header: t("Actions"), render: item => <div style={{display: "flex", gap: "0.4rem", flexWrap: "wrap"}}>
-              {status.can_download && item.state === "complete" && <a className="rc-button" href={`/api/v1/backups/bundles/${encodeURIComponent(item.name)}/archive`}>{t("Download")}</a>}
+            {key: "actions", header: t("Actions"), render: item => item.state === "complete" && item.this_site ? <div style={{display: "flex", gap: "0.4rem", flexWrap: "wrap"}}>
+              {status.can_download && <a className="rc-button" href={`/api/v1/backups/bundles/${encodeURIComponent(item.name)}/archive`}>{t("Download")}</a>}
               {confirmDelete === item.name
                 ? <>
                   <button type="button" className="rc-button" disabled={deleting === item.name} onClick={() => void removeBundle(item.name)}>{t("Confirm delete")}</button>
                   <button type="button" className="rc-button" onClick={() => setConfirmDelete("")}>{t("Cancel")}</button>
                 </>
                 : <button type="button" className="rc-button" disabled={Boolean(deleting) || (running && activeJob?.bundle === item.name)} onClick={() => setConfirmDelete(item.name)}>{t("Delete")}</button>}
-            </div>},
+            </div> : <span>—</span>},
           ]}/>}
         {status.available && <p className="ps-settings-note">{t("A bundle without a manifest did not finish or is still being written.")}</p>}
         {status.omitted > 0 && <p className="ps-settings-note">{t("{count} older bundles are not listed.", {count: new Intl.NumberFormat(locale).format(status.omitted)})}</p>}

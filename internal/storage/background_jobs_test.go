@@ -57,4 +57,114 @@ func TestBackgroundJobsContract(t *testing.T) {
 	if err != nil || detail.Job.State != "completed" || len(detail.Attempts) != 1 {
 		t.Fatalf("unexpected detail: %+v, err=%v", detail, err)
 	}
+
+	// Re-enqueue with same unique_key succeeds after prior job completed (P2-13).
+	requeued, createdAfterComplete, err := store.EnqueueJob(ctx, BackgroundJobInput{
+		SiteID:      site,
+		Queue:       "default",
+		JobType:     "acme.sync",
+		UniqueKey:   "order-42",
+		MaxAttempts: 1,
+	})
+	if err != nil || !createdAfterComplete || requeued.JobID == job.JobID {
+		t.Fatalf("re-enqueue after complete failed: created=%t err=%v", createdAfterComplete, err)
+	}
+
+	// Exhaust, manually retry, and complete without attempt PK collision (P1-06).
+	claimed2, err := store.ClaimBackgroundJob(ctx, site, worker, "default", time.Minute)
+	if err != nil || claimed2.JobID != requeued.JobID {
+		t.Fatalf("claim2 = %+v, err=%v", claimed2, err)
+	}
+	if err := store.FailBackgroundJob(ctx, claimed2, time.Now().UTC(), 5, "boom", "temporary failure"); err != nil {
+		t.Fatalf("FailBackgroundJob: %v", err)
+	}
+	if err := store.RetryBackgroundJob(ctx, site, requeued.JobID); err != nil {
+		t.Fatalf("RetryBackgroundJob: %v", err)
+	}
+	claimed3, err := store.ClaimBackgroundJob(ctx, site, worker, "default", time.Minute)
+	if err != nil || claimed3.JobID != requeued.JobID {
+		t.Fatalf("claim3 after manual retry = %+v, err=%v", claimed3, err)
+	}
+	if err := store.CompleteBackgroundJob(ctx, claimed3, time.Now().UTC(), 7); err != nil {
+		t.Fatalf("CompleteBackgroundJob after manual retry collided: %v", err)
+	}
+	detail2, err := store.GetBackgroundJobDetail(ctx, site, requeued.JobID)
+	if err != nil || detail2.Job.State != "completed" || len(detail2.Attempts) != 2 {
+		t.Fatalf("expected 2 preserved attempts after manual retry, got %+v err=%v", detail2, err)
+	}
+
+	// Expired final lease must commit exhaustion and allow claiming the next ready job (P1-07).
+	stuck, _, err := store.EnqueueJob(ctx, BackgroundJobInput{
+		SiteID:      site,
+		Queue:       "default",
+		JobType:     "acme.stuck",
+		Priority:    10,
+		MaxAttempts: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	healthy, _, err := store.EnqueueJob(ctx, BackgroundJobInput{
+		SiteID:      site,
+		Queue:       "default",
+		JobType:     "acme.healthy",
+		Priority:    0,
+		MaxAttempts: 2,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stuckClaimed, err := store.ClaimBackgroundJob(ctx, site, worker, "default", time.Millisecond)
+	if err != nil || stuckClaimed.JobID != stuck.JobID {
+		t.Fatalf("expected stuck job first, got %+v err=%v", stuckClaimed, err)
+	}
+	// Force lease expiry into the past so the next claim sees an expired final attempt.
+	if _, err := store.db.ExecContext(ctx, store.bind(`UPDATE background_jobs SET lease_expires_at=? WHERE site_id=? AND job_id=?`),
+		time.Now().UTC().Add(-time.Minute), store.id(site), store.id(stuck.JobID)); err != nil {
+		t.Fatal(err)
+	}
+	nextClaimed, err := store.ClaimBackgroundJob(ctx, site, worker, "default", time.Minute)
+	if err != nil || nextClaimed.JobID != healthy.JobID {
+		t.Fatalf("expired final lease blocked healthy job: got %+v err=%v", nextClaimed, err)
+	}
+	stuckDetail, err := store.GetBackgroundJobDetail(ctx, site, stuck.JobID)
+	if err != nil || stuckDetail.Job.State != "exhausted" {
+		t.Fatalf("expected expired final lease to be persisted as exhausted, got %+v err=%v", stuckDetail, err)
+	}
+
+	// Scheduled tasks preserve MaxAttempts and TimeoutSeconds (P2-14).
+	if err := store.UpsertScheduledTask(ctx, ScheduledTask{
+		SiteID:          site,
+		TaskKey:         "acme.nightly",
+		JobType:         "acme.sync",
+		Queue:           "custom_lane",
+		IntervalSeconds: 60,
+		MaxAttempts:     9,
+		TimeoutSeconds:  180,
+		Enabled:         true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	schedJob, err := store.TriggerScheduledTaskNow(ctx, site, "acme.nightly")
+	if err != nil || schedJob.MaxAttempts != 9 || schedJob.TimeoutSeconds != 180 || schedJob.Queue != "custom_lane" {
+		t.Fatalf("scheduled task dropped custom limits/queue: %+v err=%v", schedJob, err)
+	}
+
+	// Restore quarantine holds ready/leased jobs and pauses enabled schedules (P1-09).
+	if err := store.HoldRestoredBackgroundJobs(ctx); err != nil {
+		t.Fatalf("HoldRestoredBackgroundJobs: %v", err)
+	}
+	heldDetail, err := store.GetBackgroundJobDetail(ctx, site, schedJob.JobID)
+	if err != nil || heldDetail.Job.State != "held_restore" {
+		t.Fatalf("expected restored job in held_restore, got %+v err=%v", heldDetail, err)
+	}
+	ov, err := store.QueueOverview(ctx, site)
+	if err != nil {
+		t.Fatalf("QueueOverview: %v", err)
+	}
+	for _, s := range ov.Schedules {
+		if s.TaskKey == "acme.nightly" && s.Enabled {
+			t.Fatalf("expected schedule paused after HoldRestoredBackgroundJobs: %+v", s)
+		}
+	}
 }

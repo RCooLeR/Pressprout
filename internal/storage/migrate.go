@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 355
+const coreSchemaVersion = 358
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -230,7 +230,7 @@ func migratePostgresAtomic(ctx context.Context, db *sql.DB, statementTimeout tim
 }
 
 // migrateMySQLFamily runs MySQL/MariaDB migrations under the driver lock.
-// Every post-baseline migration is a single atomic DDL statement (enforced by
+// Every post-baseline migration is a single atomic statement (enforced by
 // TestMySQLMigrationsHaveOneStatement), so on failure we leave the journal at
 // the previous clean version instead of stranding it in a dirty state, and an
 // already-dirty post-baseline version is cleanly retried.

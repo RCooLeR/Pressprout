@@ -312,3 +312,30 @@
     border-end-end-radius: 5px;
   }
 }
+
+.ps-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ps-url-code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.ps-confirm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ps-field-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}

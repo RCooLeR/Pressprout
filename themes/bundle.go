@@ -5,12 +5,12 @@ import (
 	"io/fs"
 )
 
-//go:embed all:starter-1.3.0
+//go:embed all:starter-1.4.0
 var packages embed.FS
 
 // Starter returns the bundled starter package rooted at its theme.json.
 func Starter() fs.FS {
-	starter, err := fs.Sub(packages, "starter-1.3.0")
+	starter, err := fs.Sub(packages, "starter-1.4.0")
 	if err != nil {
 		panic(err)
 	}

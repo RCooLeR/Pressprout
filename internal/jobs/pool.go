@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
 	"sync"
 	"sync/atomic"
@@ -42,10 +43,11 @@ type Pool struct {
 	buildVersion string
 	startedAt    time.Time
 
-	mu       sync.RWMutex
-	queues   map[string]int
-	handlers map[string]JobHandler
-	wake     map[string]chan struct{}
+	mu            sync.RWMutex
+	queues        map[string]int
+	handlers      map[string]JobHandler
+	wake          map[string]chan struct{}
+	webhookClient *http.Client
 
 	active atomic.Int32
 }
@@ -84,6 +86,20 @@ func (p *Pool) Register(jobType, queue string, handler JobHandler) {
 			p.queues[queue] = 2
 			p.wake[queue] = make(chan struct{}, 1)
 		}
+	}
+}
+
+// EnsureQueue guarantees a worker lane exists for queue (used when a schedule
+// routes a job to a distinct queue from the job's default queue).
+func (p *Pool) EnsureQueue(queue string) {
+	if p == nil || queue == "" {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if _, ok := p.queues[queue]; !ok {
+		p.queues[queue] = 2
+		p.wake[queue] = make(chan struct{}, 1)
 	}
 }
 
@@ -270,10 +286,15 @@ func (p *Pool) execute(parent context.Context, job storage.BackgroundJob, lease 
 	defer cancel()
 
 	// Renew the database lease periodically for long-running jobs.
+	// Cancel execution immediately on confirmed lease loss (ErrConflict) or
+	// after bounded consecutive transient renewal failures.
 	stopRenew := make(chan struct{})
+	var leaseLost atomic.Bool
 	go func() {
 		ticker := time.NewTicker(lease / 2)
 		defer ticker.Stop()
+		const maxTransientRenewFailures = 2
+		consecutiveFailures := 0
 		for {
 			select {
 			case <-stopRenew:
@@ -282,8 +303,25 @@ func (p *Pool) execute(parent context.Context, job storage.BackgroundJob, lease 
 				return
 			case <-ticker.C:
 				rCtx, rCancel := context.WithTimeout(context.Background(), 5*time.Second)
-				_ = p.store.RenewBackgroundJobLease(rCtx, job.SiteID, job.JobID, job.LeaseToken, lease)
+				err := p.store.RenewBackgroundJobLease(rCtx, job.SiteID, job.JobID, job.LeaseToken, lease)
 				rCancel()
+				if err == nil {
+					consecutiveFailures = 0
+					continue
+				}
+				if errors.Is(err, storage.ErrConflict) {
+					leaseLost.Store(true)
+					slog.WarnContext(parent, "background job lease lost; canceling execution", "job_id", job.JobID.String(), "job_type", job.JobType)
+					cancel()
+					return
+				}
+				consecutiveFailures++
+				slog.WarnContext(parent, "background job lease renewal failed", "job_id", job.JobID.String(), "consecutive_failures", consecutiveFailures, "error", err)
+				if consecutiveFailures >= maxTransientRenewFailures {
+					leaseLost.Store(true)
+					cancel()
+					return
+				}
 			}
 		}
 	}()
@@ -298,6 +336,10 @@ func (p *Pool) execute(parent context.Context, job storage.BackgroundJob, lease 
 		runErr = handler(runCtx, job)
 	}()
 	close(stopRenew)
+
+	if leaseLost.Load() {
+		return
+	}
 
 	durationMS := time.Since(started).Milliseconds()
 	finishCtx, finishCancel := context.WithTimeout(context.Background(), 10*time.Second)

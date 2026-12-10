@@ -13,6 +13,8 @@ import (
 // MaintenanceMiddleware serves HTTP 503 with a clean maintenance page to anonymous
 // visitors whenever MaintenanceMode is active in LiveOptions, while allowing
 // authenticated staff sessions to bypass so they can inspect and edit the site.
+// When the Desk runs on a dedicated hostname (separate from public-origin),
+// staff cookies are host-only on the Desk origin and do not bypass public pages.
 func MaintenanceMiddleware(live *LiveOptions, siteID uuid.UUID, identity *access.Service, next http.Handler) http.Handler {
 	if live == nil || next == nil {
 		return next

@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/google/uuid"
 )
 
 const maxOperations = 16
@@ -109,11 +109,13 @@ func (c *Capture) NoteLog(level string) uuid.UUID {
 }
 
 // SetRoutePath stores the human-readable route path for operator-authorized
-// debug traces (never populated for anonymous sampled traffic).
+// debug traces (never populated for anonymous sampled traffic). Bearer path
+// segments (such as preview links) are redacted before storing.
 func (c *Capture) SetRoutePath(path string) {
 	if c == nil || path == "" {
 		return
 	}
+	path = SanitizeRoutePath(path)
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if !c.finished {

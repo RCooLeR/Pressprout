@@ -68,6 +68,7 @@ func (a *API) pageTree(w http.ResponseWriter, r *http.Request, p access.Principa
 		// Stored sections stay, but the desk shows the tree without them.
 		tree.Sections = []storage.SiteSection{}
 	}
+	tree = storage.FilterPageTreeByLocale(tree, p.Locale)
 	w.Header().Set("ETag", versionTag(tree.Version))
 	writeJSON(w, http.StatusOK, tree)
 }

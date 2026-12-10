@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -361,8 +362,9 @@ func serveCommand(output io.Writer) *cli.Command {
 			modules.RegisterPoolJobs(ctx, registry, store, siteID, jobPool)
 			var cacheCtrl httpserver.CacheController
 			var mcpServer *remotemcp.Server
+			var applyOperational func(storage.OperationalSettings)
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return resolveClientIP(r).String() },
-				logs: logStore, jobPool: jobPool, environment: environment, onCacheController: func(cc httpserver.CacheController) { cacheCtrl = cc }, onRemoteMCP: func(rm *remotemcp.Server) { mcpServer = rm },
+				logs: logStore, jobPool: jobPool, environment: environment, onCacheController: func(cc httpserver.CacheController) { cacheCtrl = cc }, onRemoteMCP: func(rm *remotemcp.Server) { mcpServer = rm }, onOperationalApplier: func(fn func(storage.OperationalSettings)) { applyOperational = fn },
 				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, proxyConfig: proxyConfig, operationalEnvDefaults: envOpDefaults, geoIP: geoDB, geoIPUpdater: geoUpdater, geoIPLicenseKeyFile: maxMindKeyFile, geoIPLicenseKeyWritable: geoKeyWritable, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:    activeOp.SearchFallbackLocale,
 				publicContentAPIOrigins: c.StringSlice("public-content-api-origin"),
@@ -389,7 +391,8 @@ func serveCommand(output io.Writer) *cli.Command {
 			if err != nil {
 				return err
 			}
-			public = proxyConfig.Handler(public)
+			httpMetrics := &httpRequestMetrics{}
+			public = httpMetrics.wrap(proxyConfig.Handler(public))
 			var config net.ListenConfig
 			pub, err := config.Listen(ctx, "tcp", c.String("listen"))
 			if err != nil {
@@ -418,6 +421,18 @@ func serveCommand(output io.Writer) *cli.Command {
 			go func() { defer close(poolDone); jobPool.Run(poolCtx) }()
 			defer func() { stopPool(); <-poolDone }()
 
+			// Keep operational settings (maintenance mode, proxies, trace retention,
+			// backup downloads) synchronized across multiple serving processes.
+			if applyOperational != nil {
+				syncCtx, stopSync := context.WithCancel(ctx)
+				syncDone := make(chan struct{})
+				go func() {
+					defer close(syncDone)
+					runOperationalSettingsSync(syncCtx, store.ReadOperationalSettings, siteID, activeOp.Version, 5*time.Second, applyOperational)
+				}()
+				defer func() { stopSync(); <-syncDone }()
+			}
+
 			// Requests draining after a shutdown signal can still return a page or
 			// a 404. Keep the recorders alive until the HTTP servers finish, and the
 			// store open until their final batches have reached the database.
@@ -425,7 +440,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			flushed := make(chan error, 2)
 			go func() { flushed <- statistics.Run(recording) }()
 			go func() { flushed <- recorder.Run(recording) }()
-			serveErr := runServers(ctx, pub, public, ops, operationsHandler(ready, metricsSources{store: store, cache: cacheCtrl, logs: logStore, mcp: mcpServer}))
+			serveErr := runServers(ctx, pub, public, ops, operationsHandler(ready, metricsSources{store: store, siteID: siteID, cache: cacheCtrl, logs: logStore, mcp: mcpServer, http: httpMetrics}))
 			stopRecording()
 			for range 2 {
 				serveErr = errors.Join(serveErr, <-flushed)
@@ -435,11 +450,89 @@ func serveCommand(output io.Writer) *cli.Command {
 	}
 }
 
+type httpRequestMetrics struct {
+	requestsTotal atomic.Int64
+	durationNanos atomic.Int64
+	bucket10ms    atomic.Int64
+	bucket50ms    atomic.Int64
+	bucket250ms   atomic.Int64
+	bucket1s      atomic.Int64
+	bucket5s      atomic.Int64
+	bucketInf     atomic.Int64
+}
+
+func (m *httpRequestMetrics) wrap(next http.Handler) http.Handler {
+	if m == nil || next == nil {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		started := time.Now()
+		next.ServeHTTP(w, r)
+		m.observe(time.Since(started))
+	})
+}
+
+func (m *httpRequestMetrics) observe(d time.Duration) {
+	m.requestsTotal.Add(1)
+	m.durationNanos.Add(d.Nanoseconds())
+	if d <= 10*time.Millisecond {
+		m.bucket10ms.Add(1)
+	}
+	if d <= 50*time.Millisecond {
+		m.bucket50ms.Add(1)
+	}
+	if d <= 250*time.Millisecond {
+		m.bucket250ms.Add(1)
+	}
+	if d <= time.Second {
+		m.bucket1s.Add(1)
+	}
+	if d <= 5*time.Second {
+		m.bucket5s.Add(1)
+	}
+	m.bucketInf.Add(1)
+}
+
+func runOperationalSettingsSync(
+	ctx context.Context,
+	read func(context.Context, uuid.UUID) (storage.OperationalSettings, error),
+	siteID uuid.UUID,
+	initialVersion int64,
+	interval time.Duration,
+	apply func(storage.OperationalSettings),
+) {
+	if read == nil || apply == nil || siteID == uuid.Nil || interval <= 0 {
+		return
+	}
+	lastVersion := initialVersion
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			rCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+			saved, err := read(rCtx, siteID)
+			cancel()
+			if err != nil {
+				continue
+			}
+			if saved.Version != lastVersion {
+				lastVersion = saved.Version
+				apply(saved)
+			}
+		}
+	}
+}
+
 type metricsSources struct {
-	store *storage.Store
-	cache httpserver.CacheController
-	logs  *diagnostics.LogStore
-	mcp   *remotemcp.Server
+	store  *storage.Store
+	siteID uuid.UUID
+	cache  httpserver.CacheController
+	logs   *diagnostics.LogStore
+	mcp    *remotemcp.Server
+	http   *httpRequestMetrics
 }
 
 func operationsHandler(ready func(context.Context) error, sources ...metricsSources) http.Handler {
@@ -506,6 +599,34 @@ func operationsHandler(ready func(context.Context) error, sources ...metricsSour
 			ms := src.mcp.Metrics()
 			fmt.Fprintf(w, "# TYPE pressprout_mcp_calls_total counter\npressprout_mcp_calls_total %d\n", ms.CallsTotal)
 			fmt.Fprintf(w, "# TYPE pressprout_mcp_errors_total counter\npressprout_mcp_errors_total %d\n", ms.ErrorsTotal)
+		}
+		if src.http != nil {
+			count := src.http.requestsTotal.Load()
+			sumSec := float64(src.http.durationNanos.Load()) / float64(time.Second)
+			fmt.Fprintf(w, "# TYPE pressprout_http_request_duration_seconds histogram\n")
+			fmt.Fprintf(w, "pressprout_http_request_duration_seconds_bucket{le=\"0.01\"} %d\n", src.http.bucket10ms.Load())
+			fmt.Fprintf(w, "pressprout_http_request_duration_seconds_bucket{le=\"0.05\"} %d\n", src.http.bucket50ms.Load())
+			fmt.Fprintf(w, "pressprout_http_request_duration_seconds_bucket{le=\"0.25\"} %d\n", src.http.bucket250ms.Load())
+			fmt.Fprintf(w, "pressprout_http_request_duration_seconds_bucket{le=\"1\"} %d\n", src.http.bucket1s.Load())
+			fmt.Fprintf(w, "pressprout_http_request_duration_seconds_bucket{le=\"5\"} %d\n", src.http.bucket5s.Load())
+			fmt.Fprintf(w, "pressprout_http_request_duration_seconds_bucket{le=\"+Inf\"} %d\n", src.http.bucketInf.Load())
+			fmt.Fprintf(w, "pressprout_http_request_duration_seconds_sum %.6f\n", sumSec)
+			fmt.Fprintf(w, "pressprout_http_request_duration_seconds_count %d\n", count)
+		}
+		if src.store != nil && src.siteID != uuid.Nil {
+			qCtx, qCancel := context.WithTimeout(r.Context(), 2*time.Second)
+			ov, err := src.store.QueueOverview(qCtx, src.siteID)
+			qCancel()
+			if err == nil {
+				fmt.Fprintf(w, "# TYPE pressprout_queue_jobs gauge\n")
+				for _, q := range ov.Queues {
+					fmt.Fprintf(w, "pressprout_queue_jobs{queue=%q,state=\"ready\"} %d\n", q.Queue, q.Ready)
+					fmt.Fprintf(w, "pressprout_queue_jobs{queue=%q,state=\"leased\"} %d\n", q.Queue, q.Leased)
+					fmt.Fprintf(w, "pressprout_queue_jobs{queue=%q,state=\"failed\"} %d\n", q.Queue, q.Failed)
+					fmt.Fprintf(w, "pressprout_queue_jobs{queue=%q,state=\"exhausted\"} %d\n", q.Queue, q.Exhausted)
+				}
+				fmt.Fprintf(w, "# TYPE pressprout_worker_heartbeats_active gauge\npressprout_worker_heartbeats_active %d\n", len(ov.Workers))
+			}
 		}
 	})
 	return mux

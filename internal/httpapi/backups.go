@@ -166,8 +166,10 @@ func (a *API) deleteBackup(w http.ResponseWriter, r *http.Request, p access.Prin
 	name := r.PathValue("name")
 	err := a.backupJobs.DeleteBundle(name)
 	switch {
+	case errors.Is(err, backupjob.ErrForbidden):
+		problem(w, http.StatusForbidden, "forbidden", "This backup bundle belongs to a different site.")
 	case errors.Is(err, backupjob.ErrInvalid):
-		problem(w, http.StatusUnprocessableEntity, "invalid-bundle", "Invalid backup bundle name.")
+		problem(w, http.StatusUnprocessableEntity, "invalid-bundle", "Only complete, valid backup bundles for this site can be deleted.")
 	case errors.Is(err, backupjob.ErrNotFound):
 		problem(w, http.StatusNotFound, "not-found", "Backup bundle not found.")
 	case errors.Is(err, backupjob.ErrBusy):
@@ -189,17 +191,27 @@ func (a *API) downloadBackupArchive(w http.ResponseWriter, r *http.Request, p ac
 		return
 	}
 	name := r.PathValue("name")
-	if !backupjob.ValidBundleName(name) {
-		problem(w, http.StatusUnprocessableEntity, "invalid-bundle", "Invalid backup bundle name.")
+	members, err := a.backupJobs.ValidateArchive(r.Context(), name)
+	switch {
+	case errors.Is(err, backupjob.ErrForbidden):
+		problem(w, http.StatusForbidden, "forbidden", "This backup bundle belongs to a different site.")
+		return
+	case errors.Is(err, backupjob.ErrInvalid):
+		problem(w, http.StatusUnprocessableEntity, "invalid-bundle", "Only complete, valid backup bundles for this site can be downloaded.")
+		return
+	case errors.Is(err, backupjob.ErrNotFound):
+		problem(w, http.StatusNotFound, "not-found", "Backup bundle not found.")
+		return
+	case errors.Is(err, backupjob.ErrBusy):
+		problem(w, http.StatusConflict, "backup-running", "Cannot download a backup bundle while it is being written.")
+		return
+	case err != nil:
+		failure(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/gzip")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`.tar.gz"`)
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	if err := a.backupJobs.StreamArchive(w, name); err != nil {
-		if errors.Is(err, backupjob.ErrNotFound) {
-			problem(w, http.StatusNotFound, "not-found", "Backup bundle not found.")
-		}
-	}
+	_ = a.backupJobs.StreamArchiveMembers(w, name, members)
 }

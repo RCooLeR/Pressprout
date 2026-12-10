@@ -158,6 +158,7 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 			if !s.Store.SiteSectionsEnabled(ctx) {
 				tree.Sections = []storage.SiteSection{}
 			}
+			tree = storage.FilterPageTreeByLocale(tree, live.Locale)
 			return jsonResource(req.Params.URI, map[string]any{"tree": tree, "etag": strongDraftTag(tree.Version)})
 		})
 

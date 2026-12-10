@@ -9,11 +9,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -30,6 +28,7 @@ var (
 	ErrBusy      = errors.New("a backup is already running")
 	ErrNotFound  = errors.New("backup job or bundle not found")
 	ErrInvalid   = errors.New("invalid backup name or label")
+	ErrForbidden = errors.New("backup bundle belongs to another site")
 	ErrPreflight = errors.New("database backup tools are unavailable")
 )
 
@@ -95,9 +94,9 @@ func New(cfg Config) *Runner {
 	return r
 }
 
-func (r *Runner) BackupDir() string          { return r.cfg.BackupDir }
-func (r *Runner) SiteID() uuid.UUID          { return r.cfg.SiteID }
-func (r *Runner) AllowDownload() bool        { return r != nil && r.allowDownload.Load() }
+func (r *Runner) BackupDir() string   { return r.cfg.BackupDir }
+func (r *Runner) SiteID() uuid.UUID   { return r.cfg.SiteID }
+func (r *Runner) AllowDownload() bool { return r != nil && r.allowDownload.Load() }
 func (r *Runner) SetAllowDownload(allow bool) {
 	if r != nil {
 		r.allowDownload.Store(allow)
@@ -272,108 +271,131 @@ func ValidBundleName(name string) bool {
 	return bundleNamePattern.MatchString(name) && !strings.Contains(name, "..")
 }
 
-// DeleteBundle deletes one named bundle directory inside BackupDir safely using os.Root.
-func (r *Runner) DeleteBundle(name string) error {
+func (r *Runner) validateOwnedBundle(ctx context.Context, name string) (*backup.Bundle, error) {
 	if r == nil || r.cfg.BackupDir == "" {
-		return ErrDisabled
+		return nil, ErrDisabled
 	}
 	if !ValidBundleName(name) {
-		return ErrInvalid
+		return nil, ErrInvalid
 	}
 	r.mu.Lock()
 	if r.activeJobID != "" {
 		if job, ok := r.jobs[r.activeJobID]; ok && job.Bundle == name {
 			r.mu.Unlock()
-			return ErrBusy
+			return nil, ErrBusy
 		}
 	}
 	r.mu.Unlock()
 
 	root, err := os.OpenRoot(r.cfg.BackupDir)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer func() { _ = root.Close() }()
 	info, err := root.Lstat(name)
 	if errors.Is(err, os.ErrNotExist) {
-		return ErrNotFound
+		return nil, ErrNotFound
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if !info.IsDir() {
-		return ErrInvalid
+	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return nil, ErrInvalid
 	}
-	return root.RemoveAll(name)
+	bundle, err := backup.Open(ctx, filepath.Join(r.cfg.BackupDir, name))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
+	if r.cfg.SiteID == uuid.Nil || bundle.SiteID != r.cfg.SiteID {
+		return nil, ErrForbidden
+	}
+	return bundle, nil
 }
 
-// StreamArchive writes a .tar.gz archive of a single validated bundle inside BackupDir.
-func (r *Runner) StreamArchive(w io.Writer, name string) error {
-	if r == nil || r.cfg.BackupDir == "" {
-		return ErrDisabled
+// ValidateArchive verifies that name is a complete, validated backup bundle
+// owned by this site and returns its inventory member paths before streaming.
+func (r *Runner) ValidateArchive(ctx context.Context, name string) ([]string, error) {
+	bundle, err := r.validateOwnedBundle(ctx, name)
+	if err != nil {
+		return nil, err
 	}
-	if !ValidBundleName(name) {
-		return ErrInvalid
+	members, err := bundle.Members(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
+	return members, nil
+}
+
+// DeleteBundle deletes one named complete bundle directory owned by this site inside BackupDir safely using os.Root.
+func (r *Runner) DeleteBundle(name string) error {
+	if _, err := r.validateOwnedBundle(context.Background(), name); err != nil {
+		return err
 	}
 	root, err := os.OpenRoot(r.cfg.BackupDir)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = root.Close() }()
-	info, err := root.Lstat(name)
-	if errors.Is(err, os.ErrNotExist) {
-		return ErrNotFound
-	}
+	return root.RemoveAll(name)
+}
+
+// StreamArchive writes a .tar.gz archive of a single validated, site-owned bundle's inventory members inside BackupDir.
+func (r *Runner) StreamArchive(w io.Writer, name string) error {
+	members, err := r.ValidateArchive(context.Background(), name)
 	if err != nil {
 		return err
 	}
-	if !info.IsDir() {
+	return r.StreamArchiveMembers(w, name, members)
+}
+
+// StreamArchiveMembers writes a .tar.gz archive containing only pre-validated
+// bundle member paths from name inside BackupDir.
+func (r *Runner) StreamArchiveMembers(w io.Writer, name string, members []string) error {
+	if r == nil || r.cfg.BackupDir == "" {
+		return ErrDisabled
+	}
+	if !ValidBundleName(name) {
 		return ErrInvalid
 	}
+	bundleRoot, err := os.OpenRoot(filepath.Join(r.cfg.BackupDir, name))
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return ErrNotFound
+		}
+		return err
+	}
+	defer func() { _ = bundleRoot.Close() }()
 
 	gz := gzip.NewWriter(w)
 	defer func() { _ = gz.Close() }()
 	tw := tar.NewWriter(gz)
 	defer func() { _ = tw.Close() }()
 
-	subFS := root.FS()
-	var paths []string
-	if err := fs.WalkDir(subFS, name, func(p string, d fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-		if d.Type()&fs.ModeSymlink != 0 {
-			return nil
-		}
-		paths = append(paths, p)
-		return nil
-	}); err != nil {
-		return err
-	}
-	sort.Strings(paths)
-	for _, p := range paths {
-		fi, err := fs.Stat(subFS, p)
+	for _, member := range members {
+		rel := filepath.FromSlash(member)
+		fi, err := bundleRoot.Lstat(rel)
 		if err != nil {
 			return err
+		}
+		if !fi.Mode().IsRegular() {
+			return ErrInvalid
 		}
 		hdr, err := tar.FileInfoHeader(fi, "")
 		if err != nil {
 			return err
 		}
-		hdr.Name = filepath.ToSlash(p)
+		hdr.Name = filepath.ToSlash(filepath.Join(name, rel))
 		if err := tw.WriteHeader(hdr); err != nil {
 			return err
 		}
-		if fi.Mode().IsRegular() {
-			f, err := subFS.Open(p)
-			if err != nil {
-				return err
-			}
-			_, copyErr := io.Copy(tw, f)
-			_ = f.Close()
-			if copyErr != nil {
-				return copyErr
-			}
+		f, err := bundleRoot.Open(rel)
+		if err != nil {
+			return err
+		}
+		_, copyErr := io.Copy(tw, f)
+		_ = f.Close()
+		if copyErr != nil {
+			return copyErr
 		}
 	}
 	return nil

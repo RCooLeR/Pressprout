@@ -2,15 +2,29 @@ package storage
 
 import (
 	"context"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"net/url"
+	"fmt"
+	"io"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/outboundhttp"
+)
+
+const (
+	// WebhookDeliverJobType is the durable background job type used to deliver outbound webhooks.
+	WebhookDeliverJobType = "core.webhook.deliver"
+	webhookSecretEncPref  = "enc:v1:"
 )
 
 // SupportedWebhookEvents lists the canonical event names outbound webhooks can subscribe to.
@@ -57,14 +71,87 @@ type OutboundWebhookInput struct {
 	Enabled   bool
 }
 
+// SetWebhookSecretKey configures a 32-byte key (derived via SHA-256 if not 32 bytes)
+// used to seal outbound webhook signing secrets with AES-256-GCM before persisting
+// them to SQL. Passing nil disables sealing.
+func (s *Store) SetWebhookSecretKey(raw []byte) {
+	if len(raw) == 0 {
+		s.webhookSecretKey.Store(nil)
+		return
+	}
+	var key [32]byte
+	if len(raw) == 32 {
+		copy(key[:], raw)
+	} else {
+		key = sha256.Sum256(raw)
+	}
+	s.webhookSecretKey.Store(&key)
+}
+
+func (s *Store) sealWebhookSecret(siteID, webhookID uuid.UUID, plaintext string) (string, error) {
+	if plaintext == "" {
+		return "", nil
+	}
+	key := s.webhookSecretKey.Load()
+	if key == nil {
+		return plaintext, nil
+	}
+	block, err := aes.NewCipher(key[:])
+	if err != nil {
+		return "", err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", err
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
+		return "", err
+	}
+	aad := append(siteID[:], webhookID[:]...)
+	sealed := gcm.Seal(nonce, nonce, []byte(plaintext), aad)
+	return webhookSecretEncPref + base64.RawStdEncoding.EncodeToString(sealed), nil
+}
+
+func (s *Store) openWebhookSecret(siteID, webhookID uuid.UUID, stored string) (string, error) {
+	if !strings.HasPrefix(stored, webhookSecretEncPref) {
+		return stored, nil
+	}
+	key := s.webhookSecretKey.Load()
+	if key == nil {
+		return "", errors.New("webhook secret key is required to decrypt stored signing secret")
+	}
+	raw, err := base64.RawStdEncoding.DecodeString(strings.TrimPrefix(stored, webhookSecretEncPref))
+	if err != nil {
+		return "", err
+	}
+	block, err := aes.NewCipher(key[:])
+	if err != nil {
+		return "", err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", err
+	}
+	if len(raw) < gcm.NonceSize() {
+		return "", errors.New("corrupt webhook signing secret ciphertext")
+	}
+	nonce, ciphertext := raw[:gcm.NonceSize()], raw[gcm.NonceSize():]
+	aad := append(siteID[:], webhookID[:]...)
+	plain, err := gcm.Open(nil, nonce, ciphertext, aad)
+	if err != nil {
+		return "", err
+	}
+	return string(plain), nil
+}
+
 func validateWebhookInput(in OutboundWebhookInput) (OutboundWebhookInput, error) {
 	in.Name = strings.TrimSpace(in.Name)
 	in.TargetURL = strings.TrimSpace(in.TargetURL)
 	if in.Name == "" || len(in.Name) > 120 || len(in.TargetURL) > 512 || len(in.Secret) > 128 {
 		return in, ErrInvalid
 	}
-	u, err := url.Parse(in.TargetURL)
-	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" || u.User != nil {
+	if _, err := outboundhttp.ValidatePublicURL(in.TargetURL, true); err != nil {
 		return in, ErrInvalid
 	}
 	var events []string
@@ -121,7 +208,11 @@ func (s *Store) ReadWebhookWithSecret(ctx context.Context, siteID, webhookID uui
 	}
 	_ = json.Unmarshal([]byte(evJSON), &w.Events)
 	w.HasSecret = secret != ""
-	return w, secret, nil
+	opened, err := s.openWebhookSecret(siteID, webhookID, secret)
+	if err != nil {
+		return OutboundWebhook{}, "", err
+	}
+	return w, opened, nil
 }
 
 // CreateWebhook inserts a new outbound webhook subscription.
@@ -132,6 +223,10 @@ func (s *Store) CreateWebhook(ctx context.Context, siteID uuid.UUID, in Outbound
 	}
 	evRaw, _ := json.Marshal(in.Events)
 	id := uuid.New()
+	storedSecret, err := s.sealWebhookSecret(siteID, id, in.Secret)
+	if err != nil {
+		return OutboundWebhook{}, err
+	}
 	var out OutboundWebhook
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
 		now, err := s.outboxNow(ctx, tx)
@@ -140,7 +235,7 @@ func (s *Store) CreateWebhook(ctx context.Context, siteID uuid.UUID, in Outbound
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO outbound_webhooks(site_id,webhook_id,name,target_url,events_json,secret_hmac,enabled,created_at,updated_at)
 			VALUES (?,?,?,?,?,?,?,?,?)`),
-			s.id(siteID), s.id(id), in.Name, in.TargetURL, string(evRaw), in.Secret, in.Enabled, now, now)
+			s.id(siteID), s.id(id), in.Name, in.TargetURL, string(evRaw), storedSecret, in.Enabled, now, now)
 		if err != nil {
 			return err
 		}
@@ -178,7 +273,11 @@ func (s *Store) UpdateWebhook(ctx context.Context, siteID, webhookID uuid.UUID, 
 		}
 		secret := existingSecret
 		if in.Secret != "" {
-			secret = in.Secret
+			sealed, err := s.sealWebhookSecret(siteID, webhookID, in.Secret)
+			if err != nil {
+				return err
+			}
+			secret = sealed
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`UPDATE outbound_webhooks SET name=?,target_url=?,events_json=?,secret_hmac=?,enabled=?,updated_at=?
 			WHERE site_id=? AND webhook_id=?`),
@@ -257,4 +356,76 @@ func (s *Store) ListWebhookDeliveries(ctx context.Context, siteID, webhookID uui
 		out = append(out, d)
 	}
 	return out, rows.Err()
+}
+
+// EnqueueWebhookEventTx durably enqueues one delivery job per enabled outbound
+// webhook subscribed to eventName inside the caller's committing transaction.
+// Deduplication is keyed by (eventName, eventKey, webhookID) so replays never
+// dispatch duplicates and rolled-back transactions never enqueue deliveries.
+func (s *Store) EnqueueWebhookEventTx(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, eventName, eventKey string, data any) error {
+	if siteID == uuid.Nil || eventName == "" || eventKey == "" {
+		return nil
+	}
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT webhook_id,events_json FROM outbound_webhooks WHERE site_id=? AND enabled=TRUE`), s.id(siteID))
+	if err != nil {
+		return err
+	}
+	var targets []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		var evJSON string
+		if err := rows.Scan(&id, &evJSON); err != nil {
+			rows.Close()
+			return err
+		}
+		var events []string
+		if err := json.Unmarshal([]byte(evJSON), &events); err != nil {
+			continue
+		}
+		if slices.Contains(events, eventName) {
+			targets = append(targets, id)
+		}
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	if len(targets) == 0 {
+		return nil
+	}
+	bodyRaw, err := json.Marshal(data)
+	if err != nil {
+		return err
+	}
+	for _, webhookID := range targets {
+		payloadRaw, err := json.Marshal(struct {
+			WebhookID uuid.UUID       `json:"webhook_id"`
+			EventName string          `json:"event_name"`
+			Body      json.RawMessage `json:"body"`
+		}{
+			WebhookID: webhookID,
+			EventName: eventName,
+			Body:      bodyRaw,
+		})
+		if err != nil {
+			return err
+		}
+		key := fmt.Sprintf("wh:%s:%s:%s", eventName, eventKey, webhookID.String())
+		if len(key) > 128 {
+			sum := sha256.Sum256([]byte(key))
+			key = fmt.Sprintf("wh:%x", sum[:20])
+		}
+		if _, _, err := s.EnqueueJobTx(ctx, tx, BackgroundJobInput{
+			SiteID:         siteID,
+			Queue:          "webhooks",
+			JobType:        WebhookDeliverJobType,
+			UniqueKey:      key,
+			Payload:        payloadRaw,
+			PayloadSummary: "Webhook " + eventName,
+			MaxAttempts:    5,
+			TimeoutSeconds: 20,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }

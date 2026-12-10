@@ -568,3 +568,37 @@ func (s *Store) loadPageTreeItems(ctx context.Context, tx *sql.Tx, site uuid.UUI
 	}
 	return nil
 }
+
+// FilterPageTreeByLocale returns a copy of tree whose item metadata is restricted
+// to allowedLocale while preserving the shared hierarchy and section layout.
+// When allowedLocale is empty (site-wide editorial grant), tree is returned unchanged.
+func FilterPageTreeByLocale(tree PageTree, allowedLocale string) PageTree {
+	if allowedLocale == "" {
+		return tree
+	}
+	filterItems := func(items []PageTreeItem) []PageTreeItem {
+		out := make([]PageTreeItem, 0, len(items))
+		for _, item := range items {
+			if item.Locale == allowedLocale {
+				out = append(out, item)
+			}
+		}
+		return out
+	}
+	filtered := tree
+	filtered.Nodes = make([]PageTreeNode, len(tree.Nodes))
+	for i, node := range tree.Nodes {
+		node.Items = filterItems(node.Items)
+		filtered.Nodes[i] = node
+	}
+	filtered.Outside = make([]PageTreeNode, 0, len(tree.Outside))
+	for _, node := range tree.Outside {
+		items := filterItems(node.Items)
+		if len(items) == 0 {
+			continue
+		}
+		node.Items = items
+		filtered.Outside = append(filtered.Outside, node)
+	}
+	return filtered
+}

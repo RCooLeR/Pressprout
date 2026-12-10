@@ -16,8 +16,10 @@ func RegisterPoolJobs(ctx context.Context, registry *extension.Registry, store *
 	if registry == nil || store == nil || pool == nil {
 		return
 	}
+	jobsByID := make(map[string]extension.JobSpec, len(registry.Jobs()))
 	for _, spec := range registry.Jobs() {
 		jobSpec := spec
+		jobsByID[jobSpec.ID] = jobSpec
 		owner, _ := registry.JobOwner(jobSpec.ID)
 		queue := jobSpec.Queue
 		if queue == "" {
@@ -46,10 +48,15 @@ func RegisterPoolJobs(ctx context.Context, registry *extension.Registry, store *
 	}
 	for _, sched := range registry.Schedules() {
 		owner, _ := registry.ScheduleOwner(sched.ID)
+		jobSpec := jobsByID[sched.Job]
 		queue := sched.Queue
+		if queue == "" {
+			queue = jobSpec.Queue
+		}
 		if queue == "" {
 			queue = "default"
 		}
+		pool.EnsureQueue(queue)
 		_ = store.UpsertScheduledTask(ctx, storage.ScheduledTask{
 			SiteID:          siteID,
 			TaskKey:         sched.ID,
@@ -57,6 +64,8 @@ func RegisterPoolJobs(ctx context.Context, registry *extension.Registry, store *
 			JobType:         sched.Job,
 			Queue:           queue,
 			IntervalSeconds: sched.IntervalSeconds,
+			MaxAttempts:     jobSpec.MaxAttempts,
+			TimeoutSeconds:  jobSpec.TimeoutSeconds,
 			Enabled:         true,
 		})
 	}

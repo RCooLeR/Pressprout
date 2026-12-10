@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="{{.Locale}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{if .Head}}
+    {{.Head}}
+  {{else}}
+    <title>{{.Content.Title}}</title>
+    {{if .CanonicalURL}}<link rel="canonical" href="{{.CanonicalURL}}">{{end}}
+  {{end}}
+  <link rel="stylesheet" href="{{asset "tokens"}}">
+  <link rel="stylesheet" href="{{asset "reading-css"}}">
+</head>
+<body>
+  {{with .Navigation}}<div class="site-navigation">{{renderNavigation . $.NavigationLabel}}</div>{{end}}
+  <main>
+    {{renderBreadcrumbs .Breadcrumbs .Locale}}
+    <article>
+      <h1>{{.Content.Title}}</h1>
+      {{if not .Content.PublishedAt.IsZero}}
+        <p class="published"><time datetime="{{.Content.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.Dates.Date .Content.PublishedAt}}</time></p>
+      {{end}}
+      {{if .Content.FeaturedImageURL}}
+        <img class="cover" src="{{.Content.FeaturedImageURL}}" alt="{{.Content.FeaturedImageAlt}}"{{if and .Content.FeaturedImageWidth .Content.FeaturedImageHeight}} width="{{.Content.FeaturedImageWidth}}" height="{{.Content.FeaturedImageHeight}}"{{end}}>
+      {{end}}
+      {{renderBlocks .Content.Blocks}}
+    </article>
+  </main>
+</body>
+</html>

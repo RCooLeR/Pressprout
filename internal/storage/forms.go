@@ -410,8 +410,20 @@ func (s *Store) SubmitForm(ctx context.Context, site uuid.UUID, key string, vers
 			}
 		}
 		_, err = tx.ExecContext(ctx, s.bind("UPDATE public_forms SET window_minute=?,window_count=? WHERE site_id=? AND form_key=?"), minute, row.count+1, s.id(site), key)
+		if err != nil {
+			return err
+		}
+		if err := s.EnqueueWebhookEventTx(ctx, tx, site, "form.submitted", id.String(), map[string]any{
+			"form_key":      key,
+			"form_version":  version,
+			"submission_id": id,
+			"locale":        row.def.Locale,
+			"submitted_at":  now.Format(time.RFC3339),
+		}); err != nil {
+			return err
+		}
 		receipt = FormReceipt{ID: id, CreatedAt: now}
-		return err
+		return nil
 	})
 	return receipt, err
 }

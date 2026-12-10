@@ -3,8 +3,11 @@ package diagnostics
 import (
 	"context"
 	"fmt"
+	"log"
 	"log/slog"
 	"path/filepath"
+	"reflect"
+	"regexp"
 	"runtime"
 	"strings"
 	"sync"
@@ -96,8 +99,24 @@ func (s *LogStore) Record(entry LogEntry) {
 	if entry.Level != "error" {
 		entry.Level = "warn"
 	}
+	entry.Message = redactSensitiveText(entry.Message)
 	if len(entry.Message) > maxLogMessageBytes {
 		entry.Message = entry.Message[:maxLogMessageBytes]
+	}
+	if len(entry.Attrs) > 0 {
+		clean := make(map[string]string, len(entry.Attrs))
+		for k, v := range entry.Attrs {
+			if sensitiveAttrKey(k) {
+				clean[k] = "[redacted]"
+				continue
+			}
+			v = redactSensitiveText(v)
+			if len(v) > maxLogValueBytes {
+				v = v[:maxLogValueBytes] + "…"
+			}
+			clean[k] = v
+		}
+		entry.Attrs = clean
 	}
 	if entry.Level == "error" {
 		s.totalErrors.Add(1)
@@ -248,6 +267,61 @@ func sensitiveAttrKey(key string) bool {
 		}
 	}
 	return false
+}
+
+var (
+	bearerPathPattern = regexp.MustCompile(`(/(?:preview|downloads/grant|account/recovery)/)[^\s?#"'<>]+`)
+	urlCredsPattern   = regexp.MustCompile(`(https?://)([^/\s@]+@)`)
+	urlQueryPattern   = regexp.MustCompile(`(https?://[^\s?#]+)\?[^\s"'<>]+`)
+)
+
+// SanitizeRoutePath removes query strings and redacts bearer-token path segments
+// (such as private preview links) before recording a request path in diagnostics.
+func SanitizeRoutePath(raw string) string {
+	path := raw
+	if idx := strings.IndexAny(path, "?#"); idx >= 0 {
+		path = path[:idx]
+	}
+	return bearerPathPattern.ReplaceAllString(path, "${1}[redacted]")
+}
+
+func redactSensitiveText(text string) string {
+	if text == "" {
+		return ""
+	}
+	out := bearerPathPattern.ReplaceAllString(text, "${1}[redacted]")
+	out = urlCredsPattern.ReplaceAllString(out, "${1}[redacted]@")
+	out = urlQueryPattern.ReplaceAllString(out, "${1}?[redacted]")
+	return out
+}
+
+// InstallSlogTee installs a process-wide slog tee into store without creating a
+// re-entrant cycle through the standard library log.Logger mutex. The returned
+// restore callback resets both slog.Default and the standard log writer/flags.
+func InstallSlogTee(store *LogStore) func() {
+	prevLogger := slog.Default()
+	prevOut := log.Writer()
+	prevFlags := log.Flags()
+	prevPrefix := log.Prefix()
+
+	sink := prevLogger.Handler()
+	if sink == nil || reflect.TypeOf(sink).String() == "*slog.defaultHandler" {
+		// Go's stock defaultHandler delegates to log.Output; wrapping it inside
+		// slog.SetDefault redirects log.Default's output back to our tee and
+		// deadlocks on log.Logger's mutex. Write directly to the saved sink.
+		sink = slog.NewTextHandler(prevOut, nil)
+	}
+	slog.SetDefault(slog.New(NewSlogTeeHandler(sink, store)))
+
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			slog.SetDefault(prevLogger)
+			log.SetOutput(prevOut)
+			log.SetFlags(prevFlags)
+			log.SetPrefix(prevPrefix)
+		})
+	}
 }
 
 // SlogTeeHandler wraps an existing slog.Handler and tees all Warn and Error
