@@ -29,14 +29,17 @@ func applyPendingMigrations(ctx context.Context, c *cli.Command, registry *exten
 	if err != nil {
 		return err
 	}
-	if err := storage.Migrate(ctx, engine, dsn); err != nil {
-		return err
-	}
 	store, err := storage.Open(ctx, engine, dsn)
 	if err != nil {
 		return err
 	}
 	defer store.Close()
+	if err := store.CheckRestoreMaintenance(ctx); err != nil {
+		return err
+	}
+	if err := storage.Migrate(ctx, engine, dsn); err != nil {
+		return err
+	}
 	if err := store.MigrateModuleRegistry(ctx, registry); err != nil {
 		return err
 	}

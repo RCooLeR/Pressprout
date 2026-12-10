@@ -60,6 +60,11 @@ func TestSiteInitCLIContract(t *testing.T) {
 		}
 	}
 	tables(0)
+	emptyStore, err := storage.Open(ctx, engine, dsn)
+	must(err)
+	must(emptyStore.CheckRestoreMaintenance(ctx))
+	must(emptyStore.Close())
+	tables(0)
 	dir := t.TempDir()
 	dsnFile := filepath.Join(dir, "database.dsn")
 	must(os.WriteFile(dsnFile, []byte(dsn), 0600))
