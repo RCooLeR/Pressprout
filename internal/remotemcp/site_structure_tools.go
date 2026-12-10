@@ -44,6 +44,7 @@ func (s *Server) registerSiteStructureTools(server *mcp.Server, c caller, grant 
 			if !s.Store.SiteSectionsEnabled(ctx) {
 				tree.Sections = []storage.SiteSection{}
 			}
+			tree = storage.FilterPageTreeByLocale(tree, live.Locale)
 			return jsonResult(map[string]any{"tree": tree, "etag": strongDraftTag(tree.Version)})
 		})
 

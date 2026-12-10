@@ -13,11 +13,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	article "github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/i18n"
 	"github.com/RCooLeR/Pressprout/internal/seo"
+	"github.com/google/uuid"
 )
 
 // Leave room for HTML escaping a full 2 MiB body and the surrounding markup.
@@ -126,24 +126,25 @@ type Page struct {
 type ModuleBlocks func(ctx context.Context, locale string, body json.RawMessage, allowDynamic bool) (blocks []article.Block, dynamic bool, err error)
 
 type presentation struct {
-	Collections  map[string][]ArchiveItem
-	Locale       string
-	SiteTitle    string
-	Tagline      string
-	CanonicalURL string
-	Head         template.HTML
-	Consent      template.HTML
-	Measurement  template.HTML
-	Content      content
-	Archive      *ArchivePage
-	Search       *SearchPage
-	Discussion   *DiscussionPage
-	NotFound     *notFound
-	Navigation   []article.NavigationLink
-	Breadcrumbs  []seo.Breadcrumb
-	Dates        article.SiteDates
-	PageTree     *article.PageTreeView
-	SiteSection  *siteSection
+	Collections     map[string][]ArchiveItem
+	Locale          string
+	SiteTitle       string
+	Tagline         string
+	CanonicalURL    string
+	Head            template.HTML
+	Consent         template.HTML
+	Measurement     template.HTML
+	Content         content
+	Archive         *ArchivePage
+	Search          *SearchPage
+	Discussion      *DiscussionPage
+	NotFound        *notFound
+	Navigation      []article.NavigationLink
+	NavigationLabel string
+	Breadcrumbs     []seo.Breadcrumb
+	Dates           article.SiteDates
+	PageTree        *article.PageTreeView
+	SiteSection     *siteSection
 	// TokensURL is the token stylesheet of the page: its site section's token
 	// set, or the release's tokens.
 	TokensURL string
@@ -277,21 +278,22 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 		return err
 	}
 	return execute(w, entry, presentation{
-		Collections:  page.Collections,
-		Locale:       page.Locale,
-		SiteTitle:    page.SiteTitle,
-		Tagline:      page.Tagline,
-		CanonicalURL: page.CanonicalURL,
-		Head:         page.Head,
-		Consent:      page.Consent,
-		Measurement:  page.Measurement,
-		Navigation:   page.Navigation,
-		Breadcrumbs:  page.Breadcrumbs,
-		Dates:        page.Dates.ForLocale(page.Locale),
-		PageTree:     page.PageTree,
-		SiteSection:  r.presentSection(page.SiteSection),
-		TokensURL:    r.tokensURL(page.SiteSection),
-		Modules:      page.Modules.Flags(),
+		Collections:     page.Collections,
+		Locale:          page.Locale,
+		SiteTitle:       page.SiteTitle,
+		Tagline:         page.Tagline,
+		CanonicalURL:    page.CanonicalURL,
+		Head:            page.Head,
+		Consent:         page.Consent,
+		Measurement:     page.Measurement,
+		Navigation:      page.Navigation,
+		NavigationLabel: r.navigationLabel(page.Locale),
+		Breadcrumbs:     page.Breadcrumbs,
+		Dates:           page.Dates.ForLocale(page.Locale),
+		PageTree:        page.PageTree,
+		SiteSection:     r.presentSection(page.SiteSection),
+		TokensURL:       r.tokensURL(page.SiteSection),
+		Modules:         page.Modules.Flags(),
 		Content: content{
 			FeaturedImageURL:   page.FeaturedImageURL,
 			DiscussionURL:      page.DiscussionURL,
@@ -312,6 +314,15 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 			Tags:         page.Tags,
 		},
 	})
+}
+
+func (r *Renderer) navigationLabel(locale string) string {
+	if r != nil && r.builtinBundle != nil {
+		if label, err := r.builtinBundle.Translate(locale, "navigation.primary"); err == nil && label != "" {
+			return label
+		}
+	}
+	return "Primary navigation"
 }
 
 func prepareBlocks(body json.RawMessage) []article.Block { return article.PublicBlocks(body) }

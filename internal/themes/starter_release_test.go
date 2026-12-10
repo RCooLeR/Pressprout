@@ -111,7 +111,7 @@ func TestBundledStarterDeclaresTokens(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if release.Version != "1.3.0" || release.Name != "Pressprout Starter" || len(release.Tokens) != 24 ||
+	if release.Version != "1.4.0" || release.Name != "Pressprout Starter" || len(release.Tokens) != 24 ||
 		release.Tokens["title-align"].Type != TokenChoice || release.Assets[TokensAsset] != TokensFile {
 		t.Fatalf("bundled starter: %+v", release)
 	}
@@ -121,15 +121,45 @@ func TestBundledStarterDeclaresTokens(t *testing.T) {
 	}
 	var out strings.Builder
 	published := time.Date(2026, time.May, 1, 9, 0, 0, 0, time.UTC)
-	if err := renderer.Render(&out, rendering.Page{Locale: "en", Title: "Notes", PublishedAt: published,
-		Navigation: []content.NavigationLink{{Label: "Home", URL: "/en", Class: "home"}}}); err != nil {
+	if err := renderer.Render(&out, rendering.Page{
+		Locale:           "fr",
+		Title:            "Notes",
+		PublishedAt:      published,
+		FeaturedImageURL: "/media/cover.jpg",
+		FeaturedImageAlt: `Vue "automne" <foret>`,
+		Navigation: []content.NavigationLink{
+			{Label: "Home", URL: "/fr", Class: "home"},
+			{Label: "Guides", Group: true, Children: []content.NavigationLink{
+				{Label: "Setup", URL: "/fr/setup"},
+			}},
+		},
+	}); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{assetURL(release.Reference, TokensAsset), `<li class="home"><a href="/en">Home</a></li>`,
-		`<time datetime="2026-05-01T09:00:00Z">`} {
+	for _, want := range []string{
+		assetURL(release.Reference, TokensAsset),
+		`<li class="home"><a href="/fr">Home</a></li>`,
+		`<li><span>Guides</span><ul><li><a href="/fr/setup">Setup</a></li></ul></li>`,
+		`alt="Vue &#34;automne&#34; &lt;foret&gt;"`,
+		`<nav aria-label="`,
+		`<time datetime="2026-05-01T09:00:00Z">`,
+	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("starter page omitted %q: %s", want, &out)
 		}
+	}
+	// Decorative cover preserves empty alt="" and unknown locale falls back cleanly.
+	var deco strings.Builder
+	if err := renderer.Render(&deco, rendering.Page{
+		Locale:           "zz-unknown",
+		Title:            "Decorative",
+		FeaturedImageURL: "/media/deco.jpg",
+		Navigation:       []content.NavigationLink{{Label: "Home", URL: "/"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(deco.String(), `alt=""`) || !strings.Contains(deco.String(), `aria-label="Primary navigation"`) {
+		t.Fatalf("decorative cover or fallback landmark failed: %s", deco.String())
 	}
 	custom, err := repo.InstallCustom(uuid.New(), release.Reference, map[string]string{"accent": "#004488", "title-align": "center"})
 	if err != nil {

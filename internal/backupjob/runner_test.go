@@ -4,61 +4,132 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/backup"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
-func TestValidBundleNameAndDeleteAndArchive(t *testing.T) {
-	if ValidBundleName("../escape") || ValidBundleName("a/b") || ValidBundleName("") {
-		t.Fatalf("expected invalid bundle names to be rejected")
-	}
-	if !ValidBundleName("backup-20261208-100000Z") {
-		t.Fatalf("expected valid bundle name to be accepted")
-	}
-
-	dir := t.TempDir()
-	bundle := filepath.Join(dir, "backup-sample")
-	if err := os.MkdirAll(bundle, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(bundle, "manifest.json"), []byte(`{"version":1}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	runner := New(Config{BackupDir: dir, AllowDownload: true})
-	var buf bytes.Buffer
-	if err := runner.StreamArchive(&buf, "backup-sample"); err != nil {
-		t.Fatalf("StreamArchive failed: %v", err)
-	}
-	gz, err := gzip.NewReader(&buf)
+func createTestBundle(t *testing.T, dir string, site uuid.UUID) {
+	t.Helper()
+	err := backup.Create(t.Context(), dir, "", "", site, storage.PostgreSQL, []backup.Module{}, func(w io.Writer) error {
+		_, err := io.WriteString(w, "-- synthetic sql dump\n")
+		return err
+	})
 	if err != nil {
+		t.Fatalf("backup.Create(%s): %v", dir, err)
+	}
+}
+
+func TestRunnerOwnershipVerificationForDownloadAndDelete(t *testing.T) {
+	root := t.TempDir()
+	ownSite := uuid.New()
+	otherSite := uuid.New()
+
+	createTestBundle(t, filepath.Join(root, "own-bundle"), ownSite)
+	createTestBundle(t, filepath.Join(root, "foreign-bundle"), otherSite)
+	// Add a stray uninventoried file inside own-bundle to ensure archive only streams inventory members.
+	if err := os.WriteFile(filepath.Join(root, "own-bundle", "stray-secret.txt"), []byte("should-not-stream"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = gz.Close() }()
+	// Non-bundle directory (no manifest)
+	if err := os.MkdirAll(filepath.Join(root, "unrelated-dir"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "unrelated-dir", "notes.txt"), []byte("keep me"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Incomplete bundle (.manifest present, no manifest.json)
+	if err := os.MkdirAll(filepath.Join(root, "incomplete-bundle"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "incomplete-bundle", ".manifest"), []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	runner := New(Config{
+		SiteID:        ownSite,
+		BackupDir:     root,
+		AllowDownload: true,
+	})
+
+	// Foreign bundle must be refused for both download and delete.
+	if err := runner.StreamArchive(io.Discard, "foreign-bundle"); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("StreamArchive(foreign-bundle) = %v, want ErrForbidden", err)
+	}
+	if err := runner.DeleteBundle("foreign-bundle"); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("DeleteBundle(foreign-bundle) = %v, want ErrForbidden", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "foreign-bundle", "manifest.json")); err != nil {
+		t.Fatalf("foreign bundle should remain intact: %v", err)
+	}
+
+	// Non-bundle and incomplete directories must be refused for both download and delete.
+	for _, name := range []string{"unrelated-dir", "incomplete-bundle"} {
+		if err := runner.StreamArchive(io.Discard, name); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("StreamArchive(%s) = %v, want ErrInvalid", name, err)
+		}
+		if err := runner.DeleteBundle(name); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("DeleteBundle(%s) = %v, want ErrInvalid", name, err)
+		}
+		if _, err := os.Stat(filepath.Join(root, name)); err != nil {
+			t.Fatalf("%s should remain intact: %v", name, err)
+		}
+	}
+
+	// Active bundle being written must return ErrBusy.
+	runner.mu.Lock()
+	runner.activeJobID = "job-1"
+	runner.jobs["job-1"] = &Job{ID: "job-1", Bundle: "own-bundle", State: "running"}
+	runner.mu.Unlock()
+	if err := runner.DeleteBundle("own-bundle"); !errors.Is(err, ErrBusy) {
+		t.Fatalf("DeleteBundle(active) = %v, want ErrBusy", err)
+	}
+	runner.mu.Lock()
+	runner.activeJobID = ""
+	runner.mu.Unlock()
+
+	// Owned bundle streams ONLY validated inventory members (excluding stray-secret.txt).
+	var archive bytes.Buffer
+	if err := runner.StreamArchive(&archive, "own-bundle"); err != nil {
+		t.Fatalf("StreamArchive(own-bundle): %v", err)
+	}
+	gz, err := gzip.NewReader(&archive)
+	if err != nil {
+		t.Fatalf("gzip reader: %v", err)
+	}
+	defer gz.Close()
 	tr := tar.NewReader(gz)
-	found := false
+	var archived []string
 	for {
 		hdr, err := tr.Next()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
-			t.Fatal(err)
+			t.Fatalf("tar next: %v", err)
 		}
-		if hdr.Name == "backup-sample/manifest.json" {
-			found = true
+		archived = append(archived, hdr.Name)
+		if strings.Contains(hdr.Name, "stray-secret") {
+			t.Fatalf("archive included uninventoried file %q", hdr.Name)
 		}
 	}
-	if !found {
-		t.Fatalf("expected manifest.json in tar.gz stream")
+	if len(archived) != 3 {
+		t.Fatalf("expected 3 archive entries (database.dump, files.ndjson, manifest.json), got %v", archived)
 	}
 
-	if err := runner.DeleteBundle("backup-sample"); err != nil {
-		t.Fatalf("DeleteBundle failed: %v", err)
+	// Owned bundle can be deleted cleanly.
+	if err := runner.DeleteBundle("own-bundle"); err != nil {
+		t.Fatalf("DeleteBundle(own-bundle): %v", err)
 	}
-	if _, err := os.Stat(bundle); !os.IsNotExist(err) {
-		t.Fatalf("expected bundle directory to be removed")
+	if _, err := os.Stat(filepath.Join(root, "own-bundle")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("own-bundle should be deleted, stat err=%v", err)
 	}
 }

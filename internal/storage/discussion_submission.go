@@ -105,7 +105,19 @@ func (s *Store) SubmitDiscussion(ctx context.Context, in DiscussionSubmission) e
 		_, err = tx.ExecContext(ctx, s.bind(`UPDATE discussion_submission_limits SET
 			window_start=?,bucket_key=?,bucket_counts=?,total=? WHERE site_id=?`),
 			limits.windowStart, limits.key, limits.counts, limits.total, s.id(in.SiteID))
-		return err
+		if err != nil {
+			return err
+		}
+		eventData := map[string]any{
+			"comment_id": id,
+			"content_id": in.ContentID,
+			"status":     DiscussionPending,
+			"created_at": now.Format(time.RFC3339),
+		}
+		if in.ParentID != uuid.Nil {
+			eventData["parent_id"] = in.ParentID
+		}
+		return s.EnqueueWebhookEventTx(ctx, tx, in.SiteID, "comment.created", id.String(), eventData)
 	})
 }
 

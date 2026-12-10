@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import {Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, errorText} from "../../api";
 import {useMessages} from "../../desk-language";
@@ -9,7 +9,16 @@ const auditMessages = defineMessages("audit#screen", [
   "Immutable record of publication and editorial actions on this site.",
   "Refresh",
   "Export CSV",
+  "Filter by action",
   "All actions",
+  "Published",
+  "Unpublished",
+  "Trashed",
+  "Restored",
+  "Article password set",
+  "Article password removed",
+  "SEO focus updated",
+  "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.",
   "No audit entries recorded yet.",
   "Time",
   "Action",
@@ -29,23 +38,40 @@ export function AuditLogScreen() {
   const [action, setAction] = useState("all");
   const [items, setItems] = useState<AuditEntry[]>([]);
   const [error, setError] = useState("");
+  const reqSeq = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++reqSeq.current;
     setError("");
     try {
       const res = await api<{items: AuditEntry[]}>(`/audit?action=${encodeURIComponent(action)}&limit=200`);
-      setItems(res.items ?? []);
+      if (seq === reqSeq.current) {
+        setItems(res.items ?? []);
+      }
     } catch (e) {
-      setError(errorText(e));
+      if (seq === reqSeq.current) {
+        setError(errorText(e));
+      }
     }
   }, [action]);
 
   useEffect(() => { void load(); }, [load]);
 
+  const actionOptions = [
+    {value: "all", label: t("All actions")},
+    {value: "content.published", label: `${t("Published")} (content.published)`},
+    {value: "content.unpublished", label: `${t("Unpublished")} (content.unpublished)`},
+    {value: "content.trashed", label: `${t("Trashed")} (content.trashed)`},
+    {value: "content.restored", label: `${t("Restored")} (content.restored)`},
+    {value: "content.article_password_set", label: `${t("Article password set")} (content.article_password_set)`},
+    {value: "content.article_password_removed", label: `${t("Article password removed")} (content.article_password_removed)`},
+    {value: "article.seo_focus.updated", label: `${t("SEO focus updated")} (article.seo_focus.updated)`},
+  ];
+
   return <main id="main" className="ps-main ps-tools-screen">
     <ScreenHeader
       title={t("Audit Log")}
-      actions={<div style={{display: "flex", gap: "8px"}}>
+      actions={<div style={{display: "flex", gap: "8px", flexWrap: "wrap"}}>
         <button type="button" className="rc-button" onClick={() => void load()}>{t("Refresh")}</button>
         <a className="rc-button" href={`/api/v1/audit.csv?action=${encodeURIComponent(action)}`} download>{t("Export CSV")}</a>
       </div>}
@@ -54,31 +80,32 @@ export function AuditLogScreen() {
       {error && <Notice tone="error"><p>{error}</p></Notice>}
     </ScreenHeader>
 
-    <div style={{marginBottom: "12px"}}>
-      <select value={action} onChange={e => setAction(e.target.value)}>
-        <option value="all">{t("All actions")}</option>
-        <option value="publish">publish</option>
-        <option value="replace">replace</option>
-        <option value="withdraw">withdraw</option>
+    <div className="ps-field-inline" style={{marginBottom: "12px"}}>
+      <label htmlFor="ps-audit-action">{t("Filter by action")}</label>
+      <select id="ps-audit-action" value={action} onChange={e => setAction(e.target.value)}>
+        {actionOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
       </select>
     </div>
 
     <PostBox title={t("Audit Log")}>
+      <p className="ps-settings-note">{t("Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.")}</p>
       {items.length === 0 ? <p>{t("No audit entries recorded yet.")}</p> :
-        <table className="widefat striped">
-          <thead><tr>
-            <th>{t("Time")}</th><th>{t("Action")}</th><th>{t("Actor")}</th>
-            <th>{t("Content ID")}</th><th>{t("Revision")}</th><th>{t("Generation")}</th>
-          </tr></thead>
-          <tbody>{items.map(e => <tr key={e.audit_id}>
-            <td>{new Date(e.created_at).toLocaleString()}</td>
-            <td><code>{e.action}</code></td>
-            <td>{e.actor_username || <code>{e.actor_id.slice(0, 8)}</code>}</td>
-            <td><code>{e.content_id}</code></td>
-            <td>{e.revision}</td>
-            <td>{e.publication_generation}</td>
-          </tr>)}</tbody>
-        </table>}
+        <div className="table-responsive ps-table-scroll">
+          <table className="widefat striped">
+            <thead><tr>
+              <th>{t("Time")}</th><th>{t("Action")}</th><th>{t("Actor")}</th>
+              <th>{t("Content ID")}</th><th>{t("Revision")}</th><th>{t("Generation")}</th>
+            </tr></thead>
+            <tbody>{items.map(e => <tr key={e.audit_id}>
+              <td>{new Date(e.created_at).toLocaleString()}</td>
+              <td><code>{e.action}</code></td>
+              <td>{e.actor_username || <code>{e.actor_id.slice(0, 8)}</code>}</td>
+              <td><code>{e.content_id}</code></td>
+              <td>{e.revision}</td>
+              <td>{e.publication_generation}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
     </PostBox>
   </main>;
 }

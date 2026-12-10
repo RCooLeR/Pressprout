@@ -3,7 +3,6 @@ package httpserver
 import (
 	"fmt"
 	"net/http"
-	"runtime/debug"
 	"time"
 
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
@@ -56,21 +55,17 @@ func RecoverAndLog(logs *diagnostics.LogStore, next http.Handler) http.Handler {
 		rec := &statusRecorder{ResponseWriter: w}
 		defer func() {
 			if recovered := recover(); recovered != nil {
-				var traceID = diagnostics.FromContext(r.Context()).NoteLog("error")
-				stack := string(debug.Stack())
-				if len(stack) > 250 {
-					stack = stack[:250]
-				}
+				traceID := diagnostics.FromContext(r.Context()).NoteLog("error")
+				safePath := diagnostics.SanitizeRoutePath(r.URL.Path)
 				logs.Record(diagnostics.LogEntry{
 					Time:    time.Now().UTC(),
 					Level:   "error",
-					Message: fmt.Sprintf("HTTP panic on %s %s: %v", r.Method, r.URL.Path, recovered),
+					Message: fmt.Sprintf("HTTP panic on %s %s (%T)", r.Method, safePath, recovered),
 					Source:  "httpserver",
 					TraceID: traceID,
 					Attrs: map[string]string{
 						"method": r.Method,
-						"path":   r.URL.Path,
-						"stack":  stack,
+						"path":   safePath,
 					},
 				})
 				if rec.status == 0 {
@@ -88,15 +83,16 @@ func RecoverAndLog(logs *diagnostics.LogStore, next http.Handler) http.Handler {
 		}
 		if status >= 500 {
 			traceID := diagnostics.FromContext(r.Context()).NoteLog("error")
+			safePath := diagnostics.SanitizeRoutePath(r.URL.Path)
 			logs.Record(diagnostics.LogEntry{
 				Time:    time.Now().UTC(),
 				Level:   "error",
-				Message: fmt.Sprintf("HTTP %d on %s %s", status, r.Method, r.URL.Path),
+				Message: fmt.Sprintf("HTTP %d on %s %s", status, r.Method, safePath),
 				Source:  "httpserver",
 				TraceID: traceID,
 				Attrs: map[string]string{
 					"method": r.Method,
-					"path":   r.URL.Path,
+					"path":   safePath,
 					"status": fmt.Sprintf("%d", status),
 				},
 			})

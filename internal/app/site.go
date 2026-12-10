@@ -63,13 +63,13 @@ type siteConfig struct {
 	// securityEvents records refused requests; nil records none.
 	securityEvents                                                        *ipaccess.Recorder
 	clientAddr                                                            func(*http.Request) netip.Addr
-	trustedProxies          httpserver.TrustedProxies
-	proxyConfig             *httpserver.DynamicProxyConfig
-	operationalEnvDefaults  storage.OperationalSettings
-	geoIP                   *geoip.Database
-	geoIPUpdater            *geoip.Updater
-	geoIPLicenseKeyFile     string
-	geoIPLicenseKeyWritable bool
+	trustedProxies                                                        httpserver.TrustedProxies
+	proxyConfig                                                           *httpserver.DynamicProxyConfig
+	operationalEnvDefaults                                                storage.OperationalSettings
+	geoIP                                                                 *geoip.Database
+	geoIPUpdater                                                          *geoip.Updater
+	geoIPLicenseKeyFile                                                   string
+	geoIPLicenseKeyWritable                                               bool
 	consentRegionResolver                                                 func(*http.Request) (consent.Location, error)
 	hybridSearch                                                          *semantic.Search
 	searchFallbackLocale                                                  string
@@ -89,6 +89,7 @@ type siteConfig struct {
 	environment                                                           string
 	onCacheController                                                     func(httpserver.CacheController)
 	onRemoteMCP                                                           func(*remotemcp.Server)
+	onOperationalApplier                                                  func(func(storage.OperationalSettings))
 	notFoundRecorder                                                      *httpserver.NotFoundRecorder
 	analytics                                                             *analytics.Recorder
 	downloadGrantKey                                                      []byte
@@ -426,6 +427,39 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}), http.NotFoundHandler())
 	addresses := protectPublicAddresses(c.ipAccess, publicOrigin.Host, qualityPublic, c.clientAddress)
 	publicSite := gateWhileOn(store, c.gate, protectPublicGate(c.gate, siteID.String(), publicOrigin.Host, addresses, c.gatePeer), addresses)
+	var backupJobs *backupjob.Runner
+	applyOperational := func(saved storage.OperationalSettings) {
+		if c.proxyConfig != nil {
+			var lines []string
+			for line := range strings.FieldsFuncSeq(saved.TrustedProxies, func(r rune) bool { return r == '\n' || r == '\r' || r == ',' }) {
+				if v := strings.TrimSpace(line); v != "" {
+					lines = append(lines, v)
+				}
+			}
+			if p, err := httpserver.ParseTrustedProxies(lines); err == nil {
+				if h, err := httpserver.ParseClientIPHeader(saved.ClientIPHeader); err == nil {
+					c.proxyConfig.Update(p, h)
+				}
+			}
+		}
+		liveOpts.Update(httpserver.LiveOptionsSnapshot{
+			SearchFallbackLocale:  saved.SearchFallbackLocale,
+			ContentFallbackLocale: saved.ContentFallbackLocale,
+			NewsPublicationName:   saved.NewsPublicationName,
+			TraceEvery:            uint64(max(0, saved.TraceEvery)),
+			MaintenanceMode:       saved.MaintenanceMode,
+			MaintenanceMessage:    saved.MaintenanceMessage,
+		})
+		if traces != nil {
+			traces.SetRetention(time.Duration(max(1, saved.TraceRetentionMinutes)) * time.Minute)
+		}
+		if backupJobs != nil {
+			backupJobs.SetAllowDownload(saved.BackupAllowDownload)
+		}
+	}
+	if c.onOperationalApplier != nil {
+		c.onOperationalApplier(applyOperational)
+	}
 	if c.admin == "" {
 		if c.authenticatorKeyFile != "" {
 			return nil, errors.New("authenticator enrollment requires an admin origin")
@@ -436,7 +470,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		if c.preview != "" {
 			return nil, errors.New("preview-origin requires admin-origin")
 		}
-		return publicSite, nil
+		// Enforce persisted maintenance mode and panic/5xx recovery on public-only instances too.
+		publicOnly := httpserver.MaintenanceMiddleware(liveOpts, siteID, nil, publicSite)
+		return httpserver.RecoverAndLog(c.logs, publicOnly), nil
 	}
 	adminOrigin, err := httpserver.ParseOrigin(c.admin)
 	if err != nil {
@@ -561,7 +597,6 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			return theme.Layouts(), nil
 		}
 	}
-	var backupJobs *backupjob.Runner
 	if c.backupDir != "" {
 		inventory, _, _ := backupModules(registry)
 		backupJobs = backupjob.New(backupjob.Config{
@@ -577,35 +612,6 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}
 	if remote != nil {
 		remote.BackupJobs = backupJobs
-	}
-	applyOperational := func(saved storage.OperationalSettings) {
-		if c.proxyConfig != nil {
-			var lines []string
-			for line := range strings.FieldsFuncSeq(saved.TrustedProxies, func(r rune) bool { return r == '\n' || r == '\r' || r == ',' }) {
-				if v := strings.TrimSpace(line); v != "" {
-					lines = append(lines, v)
-				}
-			}
-			if p, err := httpserver.ParseTrustedProxies(lines); err == nil {
-				if h, err := httpserver.ParseClientIPHeader(saved.ClientIPHeader); err == nil {
-					c.proxyConfig.Update(p, h)
-				}
-			}
-		}
-		liveOpts.Update(httpserver.LiveOptionsSnapshot{
-			SearchFallbackLocale:  saved.SearchFallbackLocale,
-			ContentFallbackLocale: saved.ContentFallbackLocale,
-			NewsPublicationName:   saved.NewsPublicationName,
-			TraceEvery:            uint64(max(0, saved.TraceEvery)),
-			MaintenanceMode:       saved.MaintenanceMode,
-			MaintenanceMessage:    saved.MaintenanceMessage,
-		})
-		if traces != nil {
-			traces.SetRetention(time.Duration(max(1, saved.TraceRetentionMinutes)) * time.Minute)
-		}
-		if backupJobs != nil {
-			backupJobs.SetAllowDownload(saved.BackupAllowDownload)
-		}
 	}
 	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{SelectedPaths: c.llmsPaths}, ModuleConfigured: c.moduleConfig.configured, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, Logs: c.logs, JobPool: c.jobPool, Cache: cacheCtrl, Environment: c.environment, TraceEvery: c.traceEvery, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,

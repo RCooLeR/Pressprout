@@ -34,14 +34,14 @@ type adminBarSlotKey struct{}
 // AdminBarPageSlot carries matched public page identity back to the outer
 // AdminBar middleware without repeating the route SQL lookup.
 type AdminBarPageSlot struct {
-	ContentID  uuid.UUID
-	TypeKey    string
-	TypeLabel  string
-	Title      string
-	Locale     string
-	Revision   int64
-	Path       string
-	PageKind   string // "article" | "archive" | "search" | "not_found" | "discussion"
+	ContentID uuid.UUID
+	TypeKey   string
+	TypeLabel string
+	Title     string
+	Locale    string
+	Revision  int64
+	Path      string
+	PageKind  string // "article" | "archive" | "search" | "not_found" | "discussion"
 }
 
 // NoteAdminBarPage records matched page metadata on an authenticated request.
@@ -65,31 +65,31 @@ type AdminBarConfig struct {
 }
 
 type adminBarPayload struct {
-	Username     string                  `json:"username"`
-	Role         string                  `json:"role"`
-	Locale       string                  `json:"locale,omitempty"`
-	Environment  string                  `json:"environment,omitempty"`
-	AdminOrigin  string                  `json:"admin_origin"`
-	ShowBar      bool                    `json:"show_bar"`
-	Collapsed    bool                    `json:"collapsed"`
-	DebugEnabled bool                    `json:"debug_enabled"`
-	Page         adminBarPagePayload     `json:"page"`
-	Capabilities adminBarCapsPayload     `json:"capabilities"`
-	Debug        *adminBarDebugSummary   `json:"debug,omitempty"`
+	Username     string                `json:"username"`
+	Role         string                `json:"role"`
+	Locale       string                `json:"locale,omitempty"`
+	Environment  string                `json:"environment,omitempty"`
+	AdminOrigin  string                `json:"admin_origin"`
+	ShowBar      bool                  `json:"show_bar"`
+	Collapsed    bool                  `json:"collapsed"`
+	DebugEnabled bool                  `json:"debug_enabled"`
+	Page         adminBarPagePayload   `json:"page"`
+	Capabilities adminBarCapsPayload   `json:"capabilities"`
+	Debug        *adminBarDebugSummary `json:"debug,omitempty"`
 }
 
 type adminBarPagePayload struct {
-	Path            string `json:"path"`
-	Status          int    `json:"status"`
-	Kind            string `json:"kind,omitempty"`
-	ContentID       string `json:"content_id,omitempty"`
-	TypeKey         string `json:"type_key,omitempty"`
-	TypeLabel       string `json:"type_label,omitempty"`
-	Title           string `json:"title,omitempty"`
-	Locale          string `json:"locale,omitempty"`
-	Revision        int64  `json:"revision,omitempty"`
-	LatestRevision  int64  `json:"latest_revision,omitempty"`
-	HasNewerDraft   bool   `json:"has_newer_draft,omitempty"`
+	Path           string `json:"path"`
+	Status         int    `json:"status"`
+	Kind           string `json:"kind,omitempty"`
+	ContentID      string `json:"content_id,omitempty"`
+	TypeKey        string `json:"type_key,omitempty"`
+	TypeLabel      string `json:"type_label,omitempty"`
+	Title          string `json:"title,omitempty"`
+	Locale         string `json:"locale,omitempty"`
+	Revision       int64  `json:"revision,omitempty"`
+	LatestRevision int64  `json:"latest_revision,omitempty"`
+	HasNewerDraft  bool   `json:"has_newer_draft,omitempty"`
 }
 
 type adminBarTypeItem struct {
@@ -98,21 +98,21 @@ type adminBarTypeItem struct {
 }
 
 type adminBarCapsPayload struct {
-	EditCurrent  bool               `json:"edit_current"`
-	CreateTypes  []adminBarTypeItem `json:"create_types,omitempty"`
-	Design       bool               `json:"design"`
-	Menus        bool               `json:"menus"`
-	Media        bool               `json:"media"`
-	Redirects    bool               `json:"redirects"`
-	CachePurge   bool               `json:"cache_purge"`
-	DebugBar     bool               `json:"debug_bar"`
-	Users        bool               `json:"users"`
-	Settings     bool               `json:"settings"`
-	Analytics    bool               `json:"analytics"`
-	Forms        bool               `json:"forms"`
-	Downloads    bool               `json:"downloads"`
-	Discussion   bool               `json:"discussion"`
-	Diagnostics  bool               `json:"diagnostics"`
+	EditCurrent bool               `json:"edit_current"`
+	CreateTypes []adminBarTypeItem `json:"create_types,omitempty"`
+	Design      bool               `json:"design"`
+	Menus       bool               `json:"menus"`
+	Media       bool               `json:"media"`
+	Redirects   bool               `json:"redirects"`
+	CachePurge  bool               `json:"cache_purge"`
+	DebugBar    bool               `json:"debug_bar"`
+	Users       bool               `json:"users"`
+	Settings    bool               `json:"settings"`
+	Analytics   bool               `json:"analytics"`
+	Forms       bool               `json:"forms"`
+	Downloads   bool               `json:"downloads"`
+	Discussion  bool               `json:"discussion"`
+	Diagnostics bool               `json:"diagnostics"`
 }
 
 type adminBarDebugSummary struct {
@@ -191,7 +191,10 @@ func AdminBarMiddleware(cfg AdminBarConfig, next http.Handler) http.Handler {
 			capture.SetRoutePath(r.URL.Path)
 		}
 
-		buf := &htmlCaptureWriter{header: make(http.Header)}
+		buf := &htmlCaptureWriter{
+			dst:    w,
+			header: make(http.Header),
+		}
 		next.ServeHTTP(buf, r.WithContext(ctx))
 
 		status := buf.status
@@ -205,6 +208,12 @@ func AdminBarMiddleware(cfg AdminBarConfig, next http.Handler) http.Handler {
 			if t, ok := cfg.Traces.Get(cfg.SiteID, capture.TraceID()); ok {
 				finishedTrace = t
 			}
+		}
+
+		// Non-HTML responses (binary downloads, SSE streams, JSON, assets) were
+		// streamed straight to the underlying ResponseWriter without buffering.
+		if buf.streamed {
+			return
 		}
 
 		contentType := buf.header.Get("Content-Type")
@@ -394,20 +403,76 @@ func copyHeaders(dst, src http.Header) {
 }
 
 type htmlCaptureWriter struct {
-	header http.Header
-	body   bytes.Buffer
-	status int
+	dst      http.ResponseWriter
+	header   http.Header
+	body     bytes.Buffer
+	status   int
+	decided  bool
+	streamed bool
 }
 
-func (w *htmlCaptureWriter) Header() http.Header { return w.header }
-func (w *htmlCaptureWriter) WriteHeader(code int) {
-	if w.status == 0 {
-		w.status = code
+func (w *htmlCaptureWriter) Header() http.Header {
+	if w.streamed {
+		return w.dst.Header()
+	}
+	return w.header
+}
+
+func (w *htmlCaptureWriter) decide(code int, sample []byte) {
+	if w.decided {
+		return
+	}
+	w.decided = true
+	if code == 0 {
+		code = http.StatusOK
+	}
+	w.status = code
+	ct := w.header.Get("Content-Type")
+	if ct == "" && len(sample) > 0 {
+		ct = http.DetectContentType(sample)
+	}
+	isHTML := strings.HasPrefix(strings.ToLower(strings.TrimSpace(ct)), "text/html")
+	if !isHTML {
+		w.streamed = true
+		copyHeaders(w.dst.Header(), w.header)
+		w.dst.WriteHeader(code)
 	}
 }
+
+func (w *htmlCaptureWriter) WriteHeader(code int) {
+	if w.decided {
+		return
+	}
+	w.decide(code, nil)
+}
+
 func (w *htmlCaptureWriter) Write(p []byte) (int, error) {
-	if w.status == 0 {
-		w.status = http.StatusOK
+	if !w.decided {
+		w.decide(http.StatusOK, p)
+	}
+	if w.streamed {
+		return w.dst.Write(p)
 	}
 	return w.body.Write(p)
+}
+
+// Flush forwards streaming flushes (such as SSE dev live reload) to the
+// underlying ResponseWriter without buffering non-HTML streams.
+func (w *htmlCaptureWriter) Flush() {
+	if !w.decided {
+		w.decide(http.StatusOK, nil)
+	}
+	if w.streamed {
+		if f, ok := w.dst.(http.Flusher); ok {
+			f.Flush()
+		}
+	}
+}
+
+// Unwrap exposes the underlying ResponseWriter when streaming non-HTML responses.
+func (w *htmlCaptureWriter) Unwrap() http.ResponseWriter {
+	if w.streamed {
+		return w.dst
+	}
+	return nil
 }

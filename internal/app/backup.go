@@ -192,7 +192,12 @@ func restoreBundle(ctx context.Context, c *cli.Command, output io.Writer) error 
 		}
 		// Work still queued in the snapshot may since have reached the image
 		// daemon on the source installation.
-		return store.HoldRestoredImageJobs(ctx)
+		if err := store.HoldRestoredImageJobs(ctx); err != nil {
+			return err
+		}
+		// Queued/leased background jobs and recurring schedules may have already
+		// produced external side effects since this snapshot was taken.
+		return store.HoldRestoredBackgroundJobs(ctx)
 	})
 	if dump != nil {
 		err = errors.Join(err, discardStagedDump(dump))
@@ -200,7 +205,7 @@ func restoreBundle(ctx context.Context, c *cli.Command, output io.Writer) error 
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(output, "Restored site %s is in maintenance. Inspect held mail with mail list --state unknown, reconcile pending deliveries, then run restore finish. Unfinished image requests are held for review in Media after serving resumes.\n", bundle.SiteID)
+	_, err = fmt.Fprintf(output, "Restored site %s is in maintenance. Inspect held mail with mail list --state unknown, reconcile pending deliveries, review held background jobs and paused schedules in Tools > Queue, then run restore finish. Unfinished image requests are held for review in Media after serving resumes.\n", bundle.SiteID)
 	return err
 }
 

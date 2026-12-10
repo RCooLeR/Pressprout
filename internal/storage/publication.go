@@ -506,6 +506,11 @@ func (s *Store) recordPublicationEvent(ctx context.Context, tx *sql.Tx, t transi
 	if err != nil {
 		return uuid.Nil, err
 	}
+	if !t.suppressNotifications {
+		if err := s.EnqueueWebhookEventTx(ctx, tx, t.SiteID, event, eventID.String(), envelope); err != nil {
+			return uuid.Nil, err
+		}
+	}
 	// All writers acquire shared counter rows in the same order.
 	for _, scope := range [][2]string{{"alternates", t.groupID.String()}, {"content", t.locale}} {
 		if err := s.advanceDependency(ctx, tx, t.SiteID, scope[0], scope[1]); err != nil {

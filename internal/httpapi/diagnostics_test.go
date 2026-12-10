@@ -56,10 +56,41 @@ func TestDiagnosticsReturnsRepeatedSQLToSiteOperator(t *testing.T) {
 	if len(row) != 8 || string(row["id"]) != `"`+trace.ID.String()+`"` || string(row["sql_calls"]) != "20" || string(row["repeated_sql_count"]) != "1" {
 		t.Fatal("summary list included trace details or returned a different trace")
 	}
-	for _, key := range []string{"duration_us", "started_at", "method", "cache", "outcome"} {
+	allowedSummaryKeys := map[string]bool{
+		"id": true, "started_at": true, "duration_us": true, "method": true,
+		"route_path": true, "status_code": true, "cache": true, "outcome": true,
+		"sql_calls": true, "repeated_sql_count": true, "warnings": true, "errors": true,
+		"assistant_operation": true, "module_hook": true,
+	}
+	if string(row["id"]) != `"`+trace.ID.String()+`"` {
+		t.Fatal("summary list returned a different trace")
+	}
+	for k := range row {
+		if !allowedSummaryKeys[k] {
+			t.Fatalf("summary list included unexpected field %q", k)
+		}
+	}
+	if strings.Contains(reply.Body.String(), "SELECT marker") || strings.Contains(reply.Body.String(), "/private-looking-path") {
+		t.Fatal("summary list leaked SQL text or raw path")
+	}
+	for _, key := range []string{"duration_us", "started_at", "method", "cache", "outcome", "sql_calls", "repeated_sql_count"} {
 		if _, ok := row[key]; !ok {
 			t.Errorf("summary is missing %s", key)
 		}
+	}
+	// Also verify an empty-SQL trace omits optional zero counters cleanly
+	// (capacity is 2, so this evicts the first trace for site).
+	_, emptyCap := traces.Begin(t.Context(), site, "GET", "/empty-sql-path")
+	traces.Finish(emptyCap)
+	reply = httptest.NewRecorder()
+	api.diagnostics(reply, httptest.NewRequest(http.MethodGet, "/api/v1/diagnostics?view=summary", nil), actor)
+	summaries.Items = nil
+	if err := json.Unmarshal(reply.Body.Bytes(), &summaries); err != nil || reply.Code != 200 || len(summaries.Items) != 1 {
+		t.Fatalf("empty-sql summary list unexpected: %d, %d", reply.Code, len(summaries.Items))
+	}
+	emptyRow := summaries.Items[0]
+	if len(emptyRow) != 6 {
+		t.Fatalf("expected 6 core fields on empty-SQL summary, got %d: %v", len(emptyRow), emptyRow)
 	}
 	for _, query := range []string{"view=unknown", "view=summary&view=full"} {
 		reply = httptest.NewRecorder()

@@ -1,8 +1,11 @@
 package diagnostics
 
 import (
+	"bytes"
 	"context"
+	"log"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -54,5 +57,71 @@ func TestLogStoreAndSlogTee(t *testing.T) {
 	}
 	if c := logs.Counts(); c.TotalErrors != 1 || c.Errors != 0 {
 		t.Fatalf("expected monotonic totals preserved after Clear, got %+v", c)
+	}
+}
+
+func TestInstallSlogTeeNoDeadlockDuringAndAfterRestore(t *testing.T) {
+	var buf bytes.Buffer
+	prevOut := log.Writer()
+	prevFlags := log.Flags()
+	prevLogger := slog.Default()
+	t.Cleanup(func() {
+		slog.SetDefault(prevLogger)
+		log.SetOutput(prevOut)
+		log.SetFlags(prevFlags)
+	})
+
+	log.SetOutput(&buf)
+	logs := NewLogStore(10)
+	restore := InstallSlogTee(logs)
+
+	// Both slog and standard log must work without deadlocking while installed.
+	slog.Warn("active warning", "step", "during")
+	log.Println("std log during tee")
+
+	restore()
+
+	// Both slog and standard log must also work without deadlocking after restore.
+	slog.Warn("post-restore warning", "step", "after")
+	log.Println("std log after restore")
+
+	if got := logs.Counts().TotalWarnings; got != 1 {
+		t.Fatalf("expected 1 warning captured during active tee, got %d", got)
+	}
+	if !strings.Contains(buf.String(), "active warning") || !strings.Contains(buf.String(), "std log after restore") {
+		t.Fatalf("expected output written to underlying writer, got %q", buf.String())
+	}
+}
+
+func TestLogStoreRedactsBearerPathsAndSecretsOnDirectRecord(t *testing.T) {
+	logs := NewLogStore(10)
+	sub, unsub := logs.Subscribe()
+	defer unsub()
+
+	secretToken := "secret-preview-bearer-999"
+	logs.Record(LogEntry{
+		Level:   "error",
+		Message: "failed GET /preview/" + secretToken + " -> https://user:pw@example.com/hook?token=abc",
+		Attrs: map[string]string{
+			"path":   "/preview/" + secretToken,
+			"token":  "raw-token",
+			"detail": "reached /downloads/grant/grant-xyz-123",
+		},
+	})
+
+	entries := logs.List(LogFilter{Limit: 5})
+	if len(entries) != 1 {
+		t.Fatalf("expected 1 entry, got %d", len(entries))
+	}
+	e := entries[0]
+	if strings.Contains(e.Message, secretToken) || strings.Contains(e.Message, "user:pw") || strings.Contains(e.Message, "token=abc") {
+		t.Fatalf("sensitive data leaked into log message: %q", e.Message)
+	}
+	if strings.Contains(e.Attrs["path"], secretToken) || e.Attrs["token"] != "[redacted]" || strings.Contains(e.Attrs["detail"], "grant-xyz-123") {
+		t.Fatalf("sensitive data leaked into log attrs: %+v", e.Attrs)
+	}
+	subEntry := <-sub
+	if strings.Contains(subEntry.Message, secretToken) || strings.Contains(subEntry.Attrs["path"], secretToken) {
+		t.Fatalf("sensitive data leaked to subscriber: %+v", subEntry)
 	}
 }

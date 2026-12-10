@@ -182,29 +182,46 @@ func sortedTreeRows(rows map[uuid.UUID]publicTreeRow, keep func(publicTreeRow) b
 	return kept
 }
 
-// sectionPages nests the published pages below a section's root. A page whose
-// parent is not published in the language hangs from its nearest published
-// ancestor instead.
+// sectionPages nests the published pages below a section's root in linear time
+// relative to the loaded rows. A page whose parent is not published in the
+// language hangs from its nearest published ancestor instead.
 func sectionPages(rows map[uuid.UUID]publicTreeRow, placement SiteSectionPlacement, link func(publicTreeRow) content.PageTreeLink) []content.PageTreeLink {
 	prefix := placement.RootAncestry + placement.RootGroupID.String() + "/"
-	parentOf := func(row publicTreeRow) uuid.UUID {
+	children := make(map[uuid.UUID][]publicTreeRow)
+	for _, row := range rows {
+		if !strings.HasPrefix(row.ancestry, prefix) {
+			continue
+		}
+		parent := placement.RootGroupID
 		ancestors := pageTreeAncestors(row.ancestry)
 		for i := len(ancestors) - 1; i >= 0; i-- {
 			if ancestors[i] == placement.RootGroupID {
 				break
 			}
 			if _, ok := rows[ancestors[i]]; ok {
-				return ancestors[i]
+				parent = ancestors[i]
+				break
 			}
 		}
-		return placement.RootGroupID
+		children[parent] = append(children[parent], row)
+	}
+	for parent, level := range children {
+		slices.SortFunc(level, func(a, b publicTreeRow) int {
+			if a.ordinal != b.ordinal {
+				return a.ordinal - b.ordinal
+			}
+			return strings.Compare(a.group.String(), b.group.String())
+		})
+		children[parent] = level
 	}
 	var build func(parent uuid.UUID) []content.PageTreeLink
 	build = func(parent uuid.UUID) []content.PageTreeLink {
-		var links []content.PageTreeLink
-		for _, row := range sortedTreeRows(rows, func(row publicTreeRow) bool {
-			return strings.HasPrefix(row.ancestry, prefix) && parentOf(row) == parent
-		}) {
+		level := children[parent]
+		if len(level) == 0 {
+			return nil
+		}
+		links := make([]content.PageTreeLink, 0, len(level))
+		for _, row := range level {
 			item := link(row)
 			item.Children = build(row.group)
 			links = append(links, item)

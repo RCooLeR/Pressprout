@@ -171,6 +171,29 @@ func Open(ctx context.Context, source string) (*Bundle, error) {
 	return &Bundle{SiteID: manifest.SiteID, Engine: manifest.Engine, Modules: manifest.Modules, source: name, inventory: manifest.Inventory}, nil
 }
 
+// Members returns the sorted relative paths of the verified manifest, inventory,
+// and every file listed in the bundle inventory.
+func (b *Bundle) Members(ctx context.Context) ([]string, error) {
+	if b == nil || b.source == "" || b.inventory.Path != inventoryFile {
+		return nil, errors.New("an opened backup bundle is required")
+	}
+	source, err := openBundleRoot(b.source)
+	if err != nil {
+		return nil, err
+	}
+	defer source.Close()
+	members := []string{manifestFile, inventoryFile}
+	err = readBundleInventory(ctx, source, b.inventory, func(entry bundleFile) error {
+		members = append(members, entry.Path)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	slices.Sort(members)
+	return members, nil
+}
+
 // Stage verifies and copies a backup into an exclusive new directory with
 // PrivateDirectory and ThemesDirectory roots. It returns a read-only dump
 // descriptor at offset zero. On success the caller owns the staging directory

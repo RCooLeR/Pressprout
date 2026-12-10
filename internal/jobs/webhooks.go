@@ -15,10 +15,11 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/outboundhttp"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
-const WebhookDeliverJobType = "core.webhook.deliver"
+const WebhookDeliverJobType = storage.WebhookDeliverJobType
 
 type webhookDeliverPayload struct {
 	WebhookID uuid.UUID       `json:"webhook_id"`
@@ -26,20 +27,52 @@ type webhookDeliverPayload struct {
 	Body      json.RawMessage `json:"body"`
 }
 
+// SetWebhookClient overrides the outbound HTTP client used by webhook delivery
+// jobs (primarily for deterministic testing with an injected dialer).
+func (p *Pool) SetWebhookClient(client *http.Client) {
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	p.webhookClient = client
+	p.mu.Unlock()
+}
+
+func (p *Pool) getWebhookClient() *http.Client {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.webhookClient == nil {
+		p.webhookClient = outboundhttp.NewPublicClient(15 * time.Second)
+	}
+	return p.webhookClient
+}
+
 // RegisterWebhooks binds the core outbound webhook delivery job to the worker pool.
 func (p *Pool) RegisterWebhooks() {
-	client := &http.Client{Timeout: 15 * time.Second}
 	p.Register(WebhookDeliverJobType, "webhooks", func(ctx context.Context, job storage.BackgroundJob) error {
 		var payload webhookDeliverPayload
 		if err := json.Unmarshal(job.Payload, &payload); err != nil || payload.WebhookID == uuid.Nil {
 			return fmt.Errorf("invalid webhook payload: %w", err)
 		}
 		hook, secret, err := p.store.ReadWebhookWithSecret(ctx, job.SiteID, payload.WebhookID)
-		if errors.Is(err, storage.ErrNotFound) || !hook.Enabled {
+		if errors.Is(err, storage.ErrNotFound) {
 			return nil
 		}
 		if err != nil {
 			return err
+		}
+		if !hook.Enabled {
+			return nil
+		}
+		if _, err := outboundhttp.ValidatePublicURL(hook.TargetURL, true); err != nil {
+			_ = p.store.RecordWebhookDelivery(ctx, job.SiteID, storage.OutboundWebhookDelivery{
+				WebhookID:   hook.WebhookID,
+				EventName:   payload.EventName,
+				JobID:       job.JobID,
+				Outcome:     "failed",
+				ErrorDetail: "blocked_destination",
+			})
+			return errors.New("webhook delivery failed: blocked_destination")
 		}
 		envelope, err := json.Marshal(map[string]any{
 			"event":       payload.EventName,
@@ -55,7 +88,7 @@ func (p *Pool) RegisterWebhooks() {
 		started := time.Now()
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, hook.TargetURL, bytes.NewReader(envelope))
 		if err != nil {
-			return err
+			return errors.New("webhook delivery failed: invalid_request")
 		}
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("User-Agent", "Pressprout-Webhooks/1.0")
@@ -67,6 +100,7 @@ func (p *Pool) RegisterWebhooks() {
 			req.Header.Set("X-Pressprout-Signature-256", "sha256="+hex.EncodeToString(mac.Sum(nil)))
 		}
 
+		client := p.getWebhookClient()
 		res, reqErr := client.Do(req)
 		elapsedMS := time.Since(started).Milliseconds()
 		statusCode := 0
@@ -74,12 +108,15 @@ func (p *Pool) RegisterWebhooks() {
 		errDetail := ""
 		if reqErr != nil {
 			outcome = "failed"
-			errDetail = reqErr.Error()
+			errDetail = outboundhttp.SanitizeError(reqErr)
 		} else {
 			statusCode = res.StatusCode
 			_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
 			res.Body.Close()
-			if statusCode < 200 || statusCode >= 300 {
+			if statusCode >= 300 && statusCode < 400 {
+				outcome = "failed"
+				errDetail = fmt.Sprintf("HTTP %d (redirect_blocked)", statusCode)
+			} else if statusCode < 200 || statusCode >= 300 {
 				outcome = "failed"
 				errDetail = fmt.Sprintf("HTTP %d", statusCode)
 			}

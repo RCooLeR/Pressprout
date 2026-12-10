@@ -29,8 +29,11 @@ func DevReloadMiddleware(dir string, next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		buf := &htmlCaptureWriter{header: make(http.Header)}
+		buf := &htmlCaptureWriter{dst: w, header: make(http.Header)}
 		next.ServeHTTP(buf, r)
+		if buf.streamed {
+			return
+		}
 		status := buf.status
 		if status == 0 {
 			status = http.StatusOK

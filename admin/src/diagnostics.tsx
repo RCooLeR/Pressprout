@@ -63,12 +63,15 @@ const screenMessages = defineMessages("diagnostics#screen", [
   "Cache",
   "Publication events",
   "All requests",
+  "Filter requests",
   "Slow (> 50 ms)",
   "N+1 SQL",
   "With errors/warnings",
+  "Log level",
   "All levels",
   "Errors only",
   "Warnings only",
+  "Search logs",
   "Search logs…",
   "Clear logs",
   "No warnings or errors recorded on this instance.",
@@ -470,18 +473,24 @@ function LogsPanel({refreshKey}: {refreshKey: number}) {
   };
 
   return <PostBox title={t("Errors & Warnings")}>
-    <div style={{display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "12px"}}>
-      <select value={level} onChange={e => setLevel(e.target.value)}>
-        <option value="all">{t("All levels")}</option>
-        <option value="error">{t("Errors only")}</option>
-        <option value="warn">{t("Warnings only")}</option>
-      </select>
-      <input type="search" className="form-control" style={{maxWidth: "280px"}} value={query} onChange={e => setQuery(e.target.value)} placeholder={t("Search logs…")}/>
+    <div style={{display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center", marginBottom: "12px"}}>
+      <span className="ps-field-inline">
+        <label htmlFor="ps-diag-log-level">{t("Log level")}</label>
+        <select id="ps-diag-log-level" value={level} onChange={e => setLevel(e.target.value)}>
+          <option value="all">{t("All levels")}</option>
+          <option value="error">{t("Errors only")}</option>
+          <option value="warn">{t("Warnings only")}</option>
+        </select>
+      </span>
+      <span className="ps-field-inline">
+        <label htmlFor="ps-diag-log-query">{t("Search logs")}</label>
+        <input id="ps-diag-log-query" type="search" className="form-control" style={{maxWidth: "280px"}} value={query} onChange={e => setQuery(e.target.value)} placeholder={t("Search logs…")}/>
+      </span>
       <button type="button" className="rc-button" onClick={() => void clearLogs()}>{t("Clear logs")}</button>
     </div>
     {error && <Notice tone="error"><p>{error}</p></Notice>}
     {data && data.items.length === 0 && <p className="ps-muted">{t("No warnings or errors recorded on this instance.")}</p>}
-    {data && data.items.length > 0 && <table className="widefat striped">
+    {data && data.items.length > 0 && <div className="table-responsive ps-table-scroll"><table className="widefat striped">
       <thead><tr><th>Time</th><th>Level</th><th>Message</th><th>Source</th><th>Trace / Attrs</th></tr></thead>
       <tbody>{data.items.map(entry => <tr key={entry.id}>
         <td><code>{new Date(entry.time).toLocaleTimeString()}</code></td>
@@ -493,7 +502,7 @@ function LogsPanel({refreshKey}: {refreshKey: number}) {
           {entry.attrs && Object.entries(entry.attrs).map(([k, v]) => <code key={k} style={{marginRight: "4px"}}>{k}={v}</code>)}
         </td>
       </tr>)}</tbody>
-    </table>}
+    </table></div>}
   </PostBox>;
 }
 
@@ -583,8 +592,9 @@ export function Diagnostics() {
       {key: "events", label: t("Publication events"), current: tab === "events", onSelect: () => selectTab("events")},
     ]}/>
     {tab === "requests" && <PostBox title={t("Request traces")}>
-      <div style={{marginBottom: "10px"}}>
-        <select value={reqFilter} onChange={e => setReqFilter(e.target.value as typeof reqFilter)}>
+      <div className="ps-field-inline" style={{marginBottom: "10px"}}>
+        <label htmlFor="ps-diag-req-filter">{t("Filter requests")}</label>
+        <select id="ps-diag-req-filter" value={reqFilter} onChange={e => setReqFilter(e.target.value as typeof reqFilter)}>
           <option value="all">{t("All requests")}</option>
           <option value="slow">{t("Slow (> 50 ms)")}</option>
           <option value="n1">{t("N+1 SQL")}</option>

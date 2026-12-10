@@ -1,0 +1,3 @@
+ALTER TABLE scheduled_tasks
+    ADD COLUMN IF NOT EXISTS max_attempts INT NOT NULL DEFAULT 5,
+    ADD COLUMN IF NOT EXISTS timeout_seconds INT NOT NULL DEFAULT 60;

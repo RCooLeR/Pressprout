@@ -212,7 +212,7 @@ admin/
 
 1. **Immutable revisions & atomic publication**: Saving a draft appends an immutable `(content_id, revision)` snapshot. Publishing updates `published_items`, `routes`, `published_field_values`, `dependency_generations`, `audit_entries`, and `outbox` in **one SQL transaction**.
 2. **Uniform authorization across all surfaces**: Desk REST, Remote MCP, Personal Integration Keys, CLI, Form actions, and Workers invoke the same application services and capability/locale/workflow checks.
-3. **Secrets stay out of state**: Credentials live only in `*_FILE` paths or `--mail-secrets-dir`. SQL, logs, traces, exports, and backups never contain raw secret bytes.
+3. **Secrets stay out of state**: Credentials live in `*_FILE` paths or `--mail-secrets-dir` (and outbound webhook signing secrets are sealed with AES-256-GCM when a sealing key is configured via `SetWebhookSecretKey`). Logs, traces, delivery errors, and exports never contain raw secret bytes or target URL credentials.
 4. **Trust separation**:
    - **Visitors** only ever reach authorized published views and bounded form/comment endpoints.
    - **Themes** are operator-installed `html/template` packages with no SQL or network access; Visual Theme Designer edits are validated typed tokens saved as generated child themes.

@@ -101,6 +101,9 @@ func TestPublishReadsRevisionOnceAndFieldDocumentOnlyForIndexedPublicSelection(t
 						// The publication notice reads the owner; the publisher owns
 						// this article, so no notice and no further read follow.
 						return rows(1, actor.String()), nil
+					case strings.HasPrefix(query, "SELECT webhook_id,events_json FROM outbound_webhooks"):
+						// No outbound webhooks subscribed in this projection test.
+						return &publicationFixtureRows{columns: 2}, nil
 					default:
 						return nil, fmt.Errorf("unexpected publication read: %s", query)
 					}

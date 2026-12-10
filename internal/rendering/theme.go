@@ -394,10 +394,11 @@ func compile(name, source string, funcs template.FuncMap, partials sharedPartial
 		*usage = partials.reachable(t)
 	}
 	sample := presentation{
-		Modules:      builtinmodules.Set{}.Flags(),
-		Locale:       "en",
-		CanonicalURL: "https://example.com/en/sample",
-		Dates:        article.SiteDates{},
+		Modules:         builtinmodules.Set{}.Flags(),
+		Locale:          "en",
+		NavigationLabel: "Primary navigation",
+		CanonicalURL:    "https://example.com/en/sample",
+		Dates:           article.SiteDates{},
 		Content: content{
 			TranslationsLabel: "Choose a language",
 			Translations: []ArticleTranslation{

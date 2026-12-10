@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import type {FormEvent} from "react";
 import {FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, errorText} from "../../api";
@@ -12,20 +12,35 @@ const webhooksMessages = defineMessages("webhooks#screen", [
   "Add webhook",
   "Name",
   "Target URL",
+  "Public HTTPS URL only.",
   "Signing secret (HMAC-SHA256)",
+  "Optional shared secret",
   "Events",
   "Create webhook",
   "Configured webhooks",
   "No outbound webhooks configured yet.",
+  "Status",
+  "Actions",
+  "Active",
+  "Disabled",
   "Send test",
   "Deliveries",
   "Delete",
+  "Confirm delete",
+  "Cancel",
+  "Deleting a webhook also permanently removes its delivery history.",
+  "Webhook deleted.",
   "Disable",
   "Enable",
   "Webhook created.",
   "Test webhook enqueued.",
   "Recent deliveries",
   "No delivery attempts recorded yet.",
+  "Time",
+  "Event",
+  "Duration",
+  "Outcome",
+  "Error",
   "Close",
 ]);
 
@@ -47,17 +62,23 @@ export function WebhooksScreen() {
   const [secret, setSecret] = useState("");
   const [events, setEvents] = useState<string[]>(["content.published"]);
   const [deliveries, setDeliveries] = useState<{hook: Webhook; items: WebhookDelivery[]} | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState("");
+  const [busyId, setBusyId] = useState("");
+  const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const loadSeq = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setError("");
     try {
       const res = await api<{supported_events: string[]; items: Webhook[]}>("/webhooks");
+      if (seq !== loadSeq.current) return;
       setHooks(res.items ?? []);
       if (res.supported_events?.length) setSupported(res.supported_events);
     } catch (e) {
-      setError(errorText(e));
+      if (seq === loadSeq.current) setError(errorText(e));
     }
   }, []);
 
@@ -69,6 +90,8 @@ export function WebhooksScreen() {
 
   const create = async (e: FormEvent) => {
     e.preventDefault();
+    if (creating) return;
+    setCreating(true);
     setError(""); setNotice("");
     try {
       await api("/webhooks", "POST", {name, target_url: targetURL, secret, events, enabled: true});
@@ -77,34 +100,51 @@ export function WebhooksScreen() {
       await load();
     } catch (err) {
       setError(errorText(err));
+    } finally {
+      setCreating(false);
     }
   };
 
   const toggleEnabled = async (h: Webhook) => {
+    if (busyId) return;
+    setBusyId(h.webhook_id);
+    setError(""); setNotice("");
     try {
       await api(`/webhooks/${encodeURIComponent(h.webhook_id)}`, "PUT", {
         name: h.name, target_url: h.target_url, events: h.events, enabled: !h.enabled,
       });
       await load();
     } catch (err) { setError(errorText(err)); }
+    finally { setBusyId(""); }
   };
 
   const remove = async (h: Webhook) => {
+    if (busyId) return;
+    setBusyId(h.webhook_id);
+    setError(""); setNotice("");
     try {
       await api(`/webhooks/${encodeURIComponent(h.webhook_id)}`, "DELETE");
+      setConfirmDeleteId("");
+      if (deliveries?.hook.webhook_id === h.webhook_id) setDeliveries(null);
+      setNotice(t("Webhook deleted."));
       await load();
     } catch (err) { setError(errorText(err)); }
+    finally { setBusyId(""); }
   };
 
   const sendTest = async (h: Webhook) => {
+    if (busyId) return;
+    setBusyId(h.webhook_id);
     setNotice(""); setError("");
     try {
       await api(`/webhooks/${encodeURIComponent(h.webhook_id)}/test`, "POST");
       setNotice(t("Test webhook enqueued."));
     } catch (err) { setError(errorText(err)); }
+    finally { setBusyId(""); }
   };
 
   const showDeliveries = async (h: Webhook) => {
+    setError("");
     try {
       const res = await api<{items: WebhookDelivery[]}>(`/webhooks/${encodeURIComponent(h.webhook_id)}/deliveries`);
       setDeliveries({hook: h, items: res.items ?? []});
@@ -125,10 +165,13 @@ export function WebhooksScreen() {
             {c => <input {...c} className="form-control" required value={name} onChange={e => setName(e.target.value)} placeholder="Cloudflare / Slack / CI"/>}
           </FormTableRow>
           <FormTableRow label={t("Target URL")}>
-            {c => <input {...c} type="url" className="form-control" required value={targetURL} onChange={e => setTargetURL(e.target.value)} placeholder="https://example.com/webhook"/>}
+            {c => <>
+              <input {...c} type="url" className="form-control" required value={targetURL} onChange={e => setTargetURL(e.target.value)} placeholder="https://example.com/webhook"/>
+              <p className="ps-settings-note">{t("Public HTTPS URL only.")}</p>
+            </>}
           </FormTableRow>
           <FormTableRow label={t("Signing secret (HMAC-SHA256)")}>
-            {c => <input {...c} type="password" className="form-control" value={secret} onChange={e => setSecret(e.target.value)} placeholder="Optional shared secret"/>}
+            {c => <input {...c} type="password" className="form-control" value={secret} onChange={e => setSecret(e.target.value)} placeholder={t("Optional shared secret")}/>}
           </FormTableRow>
           <FormTableRow label={t("Events")}>
             {() => <div style={{display: "flex", gap: "12px", flexWrap: "wrap"}}>
@@ -139,44 +182,61 @@ export function WebhooksScreen() {
             </div>}
           </FormTableRow>
         </FormTable>
-        <p style={{marginTop: "10px"}}><button type="submit" className="rc-button rc-button-primary">{t("Create webhook")}</button></p>
+        <p style={{marginTop: "10px"}}><button type="submit" className="rc-button rc-button-primary" disabled={creating}>{t("Create webhook")}</button></p>
       </form>
     </PostBox>
 
     <PostBox title={t("Configured webhooks")}>
+      {confirmDeleteId && <Notice tone="warning"><p>{t("Deleting a webhook also permanently removes its delivery history.")}</p></Notice>}
       {hooks.length === 0 ? <p>{t("No outbound webhooks configured yet.")}</p> :
-        <table className="widefat striped">
-          <thead><tr><th>{t("Name")}</th><th>{t("Target URL")}</th><th>{t("Events")}</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody>{hooks.map(h => <tr key={h.webhook_id}>
-            <td><strong>{h.name}</strong>{h.has_secret ? " (HMAC)" : ""}</td>
-            <td><code>{h.target_url}</code></td>
-            <td>{h.events.map(ev => <code key={ev} style={{marginRight: "4px"}}>{ev}</code>)}</td>
-            <td>{h.enabled ? "Active" : "Disabled"}</td>
-            <td>
-              <div style={{display: "flex", gap: "6px", flexWrap: "wrap"}}>
-                <button type="button" className="rc-button" onClick={() => void sendTest(h)}>{t("Send test")}</button>
-                <button type="button" className="rc-button" onClick={() => void showDeliveries(h)}>{t("Deliveries")}</button>
-                <button type="button" className="rc-button" onClick={() => void toggleEnabled(h)}>{h.enabled ? t("Disable") : t("Enable")}</button>
-                <button type="button" className="rc-button" onClick={() => void remove(h)}>{t("Delete")}</button>
-              </div>
-            </td>
-          </tr>)}</tbody>
-        </table>}
+        <div className="table-responsive ps-table-scroll">
+          <table className="widefat striped">
+            <thead><tr>
+              <th>{t("Name")}</th><th>{t("Target URL")}</th><th>{t("Events")}</th>
+              <th>{t("Status")}</th><th>{t("Actions")}</th>
+            </tr></thead>
+            <tbody>{hooks.map(h => {
+              const rowBusy = busyId === h.webhook_id;
+              return <tr key={h.webhook_id}>
+                <td><strong>{h.name}</strong>{h.has_secret ? " (HMAC)" : ""}</td>
+                <td><code className="ps-url-code">{h.target_url}</code></td>
+                <td>{h.events.map(ev => <code key={ev} style={{marginRight: "4px"}}>{ev}</code>)}</td>
+                <td>{h.enabled ? t("Active") : t("Disabled")}</td>
+                <td>
+                  <div style={{display: "flex", gap: "6px", flexWrap: "wrap"}}>
+                    <button type="button" className="rc-button" disabled={rowBusy} aria-label={`${t("Send test")}: ${h.name}`} onClick={() => void sendTest(h)}>{t("Send test")}</button>
+                    <button type="button" className="rc-button" disabled={rowBusy} aria-label={`${t("Deliveries")}: ${h.name}`} onClick={() => void showDeliveries(h)}>{t("Deliveries")}</button>
+                    <button type="button" className="rc-button" disabled={rowBusy} aria-label={`${h.enabled ? t("Disable") : t("Enable")}: ${h.name}`} onClick={() => void toggleEnabled(h)}>{h.enabled ? t("Disable") : t("Enable")}</button>
+                    {confirmDeleteId === h.webhook_id ? <>
+                      <button type="button" className="rc-button" disabled={rowBusy} aria-label={`${t("Confirm delete")}: ${h.name}`} onClick={() => void remove(h)}>{t("Confirm delete")}</button>
+                      <button type="button" className="rc-button" disabled={rowBusy} onClick={() => setConfirmDeleteId("")}>{t("Cancel")}</button>
+                    </> : <button type="button" className="rc-button" disabled={Boolean(busyId)} aria-label={`${t("Delete")}: ${h.name}`} onClick={() => setConfirmDeleteId(h.webhook_id)}>{t("Delete")}</button>}
+                  </div>
+                </td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>}
     </PostBox>
 
     {deliveries && <PostBox title={`${t("Recent deliveries")}: ${deliveries.hook.name}`}>
       {deliveries.items.length === 0 ? <p>{t("No delivery attempts recorded yet.")}</p> :
-        <table className="widefat striped">
-          <thead><tr><th>Time</th><th>Event</th><th>Status</th><th>Duration</th><th>Outcome</th><th>Error</th></tr></thead>
-          <tbody>{deliveries.items.map(d => <tr key={d.delivery_id}>
-            <td>{new Date(d.created_at).toLocaleString()}</td>
-            <td><code>{d.event_name}</code></td>
-            <td>{d.status_code || "—"}</td>
-            <td>{d.duration_ms} ms</td>
-            <td>{d.outcome}</td>
-            <td>{d.error_detail || "—"}</td>
-          </tr>)}</tbody>
-        </table>}
+        <div className="table-responsive ps-table-scroll">
+          <table className="widefat striped">
+            <thead><tr>
+              <th>{t("Time")}</th><th>{t("Event")}</th><th>{t("Status")}</th>
+              <th>{t("Duration")}</th><th>{t("Outcome")}</th><th>{t("Error")}</th>
+            </tr></thead>
+            <tbody>{deliveries.items.map(d => <tr key={d.delivery_id}>
+              <td>{new Date(d.created_at).toLocaleString()}</td>
+              <td><code>{d.event_name}</code></td>
+              <td>{d.status_code || "—"}</td>
+              <td>{d.duration_ms} ms</td>
+              <td>{d.outcome}</td>
+              <td>{d.error_detail || "—"}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
       <p style={{marginTop: "10px"}}><button type="button" className="rc-button" onClick={() => setDeliveries(null)}>{t("Close")}</button></p>
     </PostBox>}
   </main>;
