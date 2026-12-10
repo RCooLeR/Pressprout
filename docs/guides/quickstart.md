@@ -7,7 +7,7 @@ Get Pressprout running locally or in a single container in under five minutes. O
 ## Prerequisites
 
 - **Database**: One fresh **PostgreSQL 17+**, **MySQL 8.4+**, or **MariaDB 11.4+** database.
-- **Go 1.27.4+** (only if building from source; prebuilt binaries have zero runtime dependencies).
+- **Go 1.27.5+** (only if building from source; prebuilt binaries have zero runtime dependencies).
 - **Node.js 26** (only if editing and rebuilding the embedded Desk frontend in `admin/`).
 
 ---

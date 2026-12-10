@@ -1,6 +1,6 @@
 module github.com/RCooLeR/Pressprout
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/RCooLeR/AegrailGate v0.0.0-20261208173827-3820b07fc059

@@ -133,9 +133,8 @@ func serveCommand(output io.Writer) *cli.Command {
 				return fmt.Errorf("env must be local, development, staging or production, got %q", environment)
 			}
 			logStore := diagnostics.NewLogStore(diagnostics.DefaultLogCapacity)
-			prevLogger := slog.Default()
-			slog.SetDefault(slog.New(diagnostics.NewSlogTeeHandler(prevLogger.Handler(), logStore)))
-			defer slog.SetDefault(prevLogger)
+			restoreLogger := installDiagnosticsLogger(logStore)
+			defer restoreLogger()
 			proxies, err := httpserver.ParseTrustedProxies(c.StringSlice("trusted-proxy"))
 			if err != nil {
 				return err

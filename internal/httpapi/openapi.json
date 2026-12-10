@@ -20138,6 +20138,12 @@
           "method": {"type": "string"},
           "outcome": {"type": "string"},
           "cache": {"type": "string"},
+          "route_path": {"type": "string"},
+          "status_code": {"type": "integer"},
+          "sql_calls": {"type": "integer", "minimum": 0},
+          "repeated_sql_count": {"type": "integer", "minimum": 0},
+          "warnings": {"type": "integer", "minimum": 0},
+          "errors": {"type": "integer", "minimum": 0},
           "assistant_operation": {"type": "string", "enum": ["compose", "suggest", "propose_blocks", "recommend_media"]},
           "module_hook": {"$ref": "#/components/schemas/RequestTraceModuleHook"}
         },

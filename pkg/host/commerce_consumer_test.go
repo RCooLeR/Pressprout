@@ -23,7 +23,7 @@ func TestCommerceIndependentHostBuild(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "go.sum"), sums, 0600); err != nil {
 		t.Fatal(err)
 	}
-	module := "module commerce-consumer.example\n\ngo 1.27.4\n\nrequire github.com/RCooLeR/Pressprout v0.0.0\n\nreplace github.com/RCooLeR/Pressprout => " + filepath.ToSlash(root) + "\n"
+	module := "module commerce-consumer.example\n\ngo 1.27.5\n\nrequire github.com/RCooLeR/Pressprout v0.0.0\n\nreplace github.com/RCooLeR/Pressprout => " + filepath.ToSlash(root) + "\n"
 	source := `package main
 import("context";"os";"github.com/RCooLeR/Pressprout/pkg/host";"github.com/RCooLeR/Pressprout/modules/commerce/catalog")
 func main(){if err:=host.Run(context.Background(),os.Args,os.Stdout,catalog.Register);err!=nil{panic(err)}}
