@@ -12,8 +12,8 @@
     "test:sdk:host": "node --test test/admin-sdk-host.integration.mjs"
   },
   "dependencies": {
-    "@rcooler/consent": "0.2.0",
-    "@rcooler/consent-react": "0.2.0",
+    "@rcooler/consent": "0.3.0",
+    "@rcooler/consent-react": "0.3.0",
     "@rcooler/react-admin": "0.4.2",
     "@rcooler/react-ui": "0.4.2",
     "@rcooler/tokens": "0.4.2",
