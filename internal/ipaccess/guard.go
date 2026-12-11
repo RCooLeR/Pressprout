@@ -233,6 +233,9 @@ func (g *Guard) Middleware(next http.Handler, client func(*http.Request) netip.A
 			g.onBlock(addr.Unmap(), rule)
 		}
 		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("CDN-Cache-Control", "no-store")
+		w.Header().Set("Pragma", "no-cache")
+		w.Header().Set("Expires", "0")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		if problem {
 			w.Header().Set("Content-Type", "application/problem+json")

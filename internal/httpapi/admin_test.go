@@ -170,3 +170,33 @@ func TestDocumentedEditorialRoutes(t *testing.T) {
 		t.Errorf("missing OpenAPI operation for registered route %s", pattern)
 	}
 }
+
+func TestAPINoCacheHeaders(t *testing.T) {
+	origin, _ := url.Parse("https://desk.example")
+	publicOrigin, _ := url.Parse("https://public.example")
+	api, err := New(Config{SiteID: uuid.New(), HostID: uuid.New(), Store: &storage.Store{}, AdminOrigin: origin, PublicOrigin: publicOrigin})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		method, target string
+		want           int
+	}{
+		{http.MethodGet, "https://desk.example/api/v1/openapi.json", http.StatusOK},
+		{http.MethodGet, "https://desk.example/api/v1/content", http.StatusUnauthorized},
+		{http.MethodPost, "https://desk.example/api/v1/session", http.StatusForbidden},
+		{http.MethodGet, "https://wrong.example/api/v1/openapi.json", http.StatusNotFound},
+	} {
+		rec := httptest.NewRecorder()
+		api.ServeHTTP(rec, httptest.NewRequest(tc.method, tc.target, nil))
+		if rec.Code != tc.want {
+			t.Fatalf("%s %s: status %d, want %d", tc.method, tc.target, rec.Code, tc.want)
+		}
+		if rec.Header().Get("Cache-Control") != "private, no-store" ||
+			rec.Header().Get("CDN-Cache-Control") != "no-store" ||
+			rec.Header().Get("Pragma") != "no-cache" ||
+			rec.Header().Get("Expires") != "0" {
+			t.Fatalf("%s %s: unexpected cache headers: %v", tc.method, tc.target, rec.Header())
+		}
+	}
+}

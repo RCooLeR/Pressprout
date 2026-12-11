@@ -139,7 +139,10 @@ func AdminBarMiddleware(cfg AdminBarConfig, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == AdminBarAssetPath && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
 			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
-			w.Header().Set("Cache-Control", "public, max-age=3600")
+			w.Header().Set("Cache-Control", "private, no-store")
+			w.Header().Set("CDN-Cache-Control", "no-store")
+			w.Header().Set("Pragma", "no-cache")
+			w.Header().Set("Expires", "0")
 			w.Header().Set("X-Content-Type-Options", "nosniff")
 			if r.Method == http.MethodGet {
 				_, _ = w.Write(adminBarJS)
@@ -237,6 +240,9 @@ func AdminBarMiddleware(cfg AdminBarConfig, next http.Handler) http.Handler {
 
 		// Never allow any proxy or browser cache to retain authenticated bar HTML.
 		w.Header().Set("Cache-Control", "private, no-store")
+		w.Header().Set("CDN-Cache-Control", "no-store")
+		w.Header().Set("Pragma", "no-cache")
+		w.Header().Set("Expires", "0")
 		w.Header().Del("Content-Length")
 		w.Header().Del("ETag")
 

@@ -49,6 +49,9 @@ func (s *Service) Handler() http.Handler {
 	hosted := httpserver.AtOrigin(&s.origin, route, http.NotFoundHandler())
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, no-store")
+		w.Header().Set("CDN-Cache-Control", "no-store")
+		w.Header().Set("Pragma", "no-cache")
+		w.Header().Set("Expires", "0")
 		w.Header().Set("Content-Security-Policy", contentSecurityPolicy)
 		w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
 		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
@@ -342,10 +345,16 @@ type privateWriter struct{ http.ResponseWriter }
 
 func (w privateWriter) WriteHeader(status int) {
 	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("CDN-Cache-Control", "no-store")
+	w.Header().Set("Pragma", "no-cache")
+	w.Header().Set("Expires", "0")
 	w.ResponseWriter.WriteHeader(status)
 }
 
 func (w privateWriter) Write(body []byte) (int, error) {
 	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("CDN-Cache-Control", "no-store")
+	w.Header().Set("Pragma", "no-cache")
+	w.Header().Set("Expires", "0")
 	return w.ResponseWriter.Write(body)
 }

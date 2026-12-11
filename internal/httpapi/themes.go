@@ -278,8 +278,11 @@ func (a *API) themeReleaseScreenshot(w http.ResponseWriter, r *http.Request, p a
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("ETag", `"`+hex.EncodeToString(sum[:])+`"`)
 	// The digest in the address pins these bytes, so the browser may keep
-	// them; private keeps shared caches out, as for every desk response.
+	// them; private and CDN-Cache-Control keep shared caches out, as for every desk response.
 	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	w.Header().Set("CDN-Cache-Control", "no-store")
+	w.Header().Del("Pragma")
+	w.Header().Del("Expires")
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(data))
 }
 

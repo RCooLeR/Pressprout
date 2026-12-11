@@ -86,20 +86,23 @@ func TestBundleClosureAndServing(t *testing.T) {
 			if test.method == "HEAD" && response.Body.Len() != 0 {
 				t.Fatal("HEAD returned bytes")
 			}
+			assertNoCacheHeaders(t, test.method+" "+test.path, response.Header())
 		})
 	}
 	request := httptest.NewRequest("GET", "/admin/chunks/editor-ABCDEFG2.js", nil)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
-	if response.Header().Get("X-Content-Type-Options") != "nosniff" || !strings.Contains(response.Header().Get("Cache-Control"), "immutable") {
-		t.Fatal("missing chunk headers")
+	if response.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatal("missing chunk security header")
 	}
-	request.Header.Set("If-None-Match", response.Header().Get("ETag"))
+	assertNoCacheHeaders(t, "GET /admin/chunks/editor-ABCDEFG2.js", response.Header())
+	request.Header.Set("If-None-Match", `"stale-etag"`)
 	response = httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
-	if response.Code != 304 {
-		t.Fatal("ETag not honored")
+	if response.Code != 200 {
+		t.Fatalf("expected fresh 200 without conditional caching, got %d", response.Code)
 	}
+	assertNoCacheHeaders(t, "conditional GET /admin/chunks/editor-ABCDEFG2.js", response.Header())
 }
 
 func TestBundleRejectsInvalidClosure(t *testing.T) {

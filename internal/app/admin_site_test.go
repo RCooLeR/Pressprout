@@ -129,10 +129,21 @@ func TestAdminSite(t *testing.T) {
 	}
 	call(first, "GET", publicHost, "/admin/", nil, nil, "", "", 404)
 	h, ui, _ := call(first, "GET", adminHost, "/admin/", nil, nil, "", "", 200)
-	if !bytes.Contains(ui, []byte("admin.js")) || !strings.Contains(h.Get("Content-Security-Policy"), "frame-ancestors 'none'") {
-		t.Fatal("missing admin app or CSP")
+	if !bytes.Contains(ui, []byte("admin.js")) || !strings.Contains(h.Get("Content-Security-Policy"), "frame-ancestors 'none'") ||
+		h.Get("Cache-Control") != "private, no-store" || h.Get("CDN-Cache-Control") != "no-store" ||
+		h.Get("Pragma") != "no-cache" || h.Get("Expires") != "0" {
+		t.Fatalf("missing admin app, CSP, or no-cache headers: %v", h)
 	}
-	call(first, "GET", adminHost, "/api/v1/content", nil, nil, "", "", 401)
+	for _, route := range []struct {
+		path string
+		want int
+	}{{"/admin", 301}, {"/", 303}, {"/admin/admin.js", 200}, {"/api/v1/content", 401}} {
+		rh, _, _ := call(first, "GET", adminHost, route.path, nil, nil, "", "", route.want)
+		if rh.Get("Cache-Control") != "private, no-store" || rh.Get("CDN-Cache-Control") != "no-store" ||
+			rh.Get("Pragma") != "no-cache" || rh.Get("Expires") != "0" {
+			t.Fatalf("%s missing no-cache headers: %v", route.path, rh)
+		}
+	}
 	call(first, "GET", adminHost, "/api/v1/layouts", nil, nil, "", "", 401)
 	call(first, "POST", adminHost, "/api/v1/session", map[string]string{"username": "admin", "password": password}, nil, cfg.public, "", 403)
 	adminCookie, translator := logIn("admin"), logIn("translator")
@@ -220,7 +231,16 @@ func TestAdminSite(t *testing.T) {
 	shared := cfg
 	shared.admin, shared.preview = cfg.public, cfg.public
 	combined := start(store, shared)
-	call(combined, "GET", publicHost, "/admin/", nil, nil, "", "", 200)
+	for _, route := range []struct {
+		path string
+		want int
+	}{{"/admin", 301}, {"/admin/", 200}} {
+		sh, _, _ := call(combined, "GET", publicHost, route.path, nil, nil, "", "", route.want)
+		if sh.Get("Cache-Control") != "private, no-store" || sh.Get("CDN-Cache-Control") != "no-store" ||
+			sh.Get("Pragma") != "no-cache" || sh.Get("Expires") != "0" {
+			t.Fatalf("shared-origin %s missing no-cache headers: %v", route.path, sh)
+		}
+	}
 	call(combined, "POST", publicHost, item+"/previews", map[string]int{"revision": 2}, adminCookie, cfg.admin, "", 403)
 	_, rawLink, _ := call(combined, "POST", publicHost, item+"/previews", map[string]int{"revision": 2}, adminCookie, cfg.public, "", 201)
 	var issued struct{ URL string }
