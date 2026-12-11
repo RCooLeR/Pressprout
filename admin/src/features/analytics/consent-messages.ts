@@ -2,7 +2,7 @@ import {defineMessages} from "../../desk-language-packs";
 
 export const consentMessages = defineMessages("features/analytics/consent-messages", [
   "Preferences", "Analytics", "Marketing", "Rejected optional",
-  "Consent", "Save changes", "Loading consent settings…", "Could not load consent settings.",
+  "Consent", "Services & Consent", "Save changes", "Loading consent settings…", "Could not load consent settings.",
   "Could not save consent settings.", "Settings saved.", "Reload settings", "Retry",
   "These settings changed elsewhere. Your edits are still here.",
   "The sample article includes consent controls. Other templates may differ.",
