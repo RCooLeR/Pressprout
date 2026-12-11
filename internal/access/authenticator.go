@@ -27,8 +27,9 @@ var (
 // AuthenticatorKey protects seeds in the database and backups with a key shared by the installation’s replicas.
 // A second key derived from it digests recovery codes, so a copied database cannot test guesses offline.
 type AuthenticatorKey struct {
-	aead     cipher.AEAD
-	codesKey [32]byte
+	aead       cipher.AEAD
+	codesKey   [32]byte
+	subkeyBase [32]byte
 }
 
 // ParseAuthenticatorKey accepts one base64-encoded, independent AES-256 key.
@@ -53,7 +54,24 @@ func ParseAuthenticatorKey(text string) (*AuthenticatorKey, error) {
 	mac := hmac.New(sha256.New, raw)
 	mac.Write([]byte("github.com/RCooLeR/Pressprout/recovery-codes/v1"))
 	copy(key.codesKey[:], mac.Sum(nil))
+	sub := hmac.New(sha256.New, raw)
+	sub.Write([]byte("github.com/RCooLeR/Pressprout/subkeys/v1"))
+	copy(key.subkeyBase[:], sub.Sum(nil))
 	return key, nil
+}
+
+// DeriveAEAD returns a domain-separated AES-256-GCM cipher derived from the installation key.
+func (k *AuthenticatorKey) DeriveAEAD(purpose string) (cipher.AEAD, error) {
+	if k == nil || purpose == "" {
+		return nil, ErrAuthenticatorUnavailable
+	}
+	mac := hmac.New(sha256.New, k.subkeyBase[:])
+	mac.Write([]byte(purpose))
+	block, err := aes.NewCipher(mac.Sum(nil))
+	if err != nil {
+		return nil, err
+	}
+	return cipher.NewGCMWithRandomNonce(block)
 }
 
 // Bind ciphertext to both identities so a copied factor cannot authenticate a different account.

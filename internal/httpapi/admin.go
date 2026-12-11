@@ -35,6 +35,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/internal/presence"
 	"github.com/RCooLeR/Pressprout/internal/preview"
+	"github.com/RCooLeR/Pressprout/internal/provideranalytics"
 	"github.com/RCooLeR/Pressprout/internal/remotemcp"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/semantic"
@@ -86,6 +87,7 @@ type API struct {
 	modules              *modules.Service
 	privateFilesDir      string
 	imageGeneration      *imagegen.Service
+	providerAnalytics    *provideranalytics.Service
 	currentTheme         func(context.Context) (*rendering.Renderer, error)
 	themes               *themes.Repository
 	publicHandler        http.Handler
@@ -549,9 +551,13 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("PUT /api/v1/downloads/packages/{id}/terms", api.auth(api.downloadTerms))
 	api.mux.HandleFunc("GET /api/v1/reports/not-found", api.auth(api.notFoundReport))
 	api.mux.HandleFunc("GET /api/v1/reports/not-found.csv", api.auth(api.notFoundReportCSV))
+	if box, boxErr := provideranalytics.NewSecretBox(c.AuthenticatorKey, c.PrivateFilesDir); boxErr == nil {
+		api.providerAnalytics = provideranalytics.NewService(store, box)
+	}
 	api.registerAnalytics()
 	api.registerMeasurement()
 	api.registerConsent()
+	api.registerAnalyticsProviders()
 	api.registerDownloadEdits()
 	api.mux.HandleFunc("GET /api/v1/redirects", api.auth(api.siteRedirects))
 	api.mux.HandleFunc("GET /api/v1/redirects/patterns", api.auth(api.patternRedirects))
@@ -835,6 +841,12 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		"aegrail_gate": a.securityAdmin != nil && modules.On(builtinmodules.AegrailGate) && p.Allows(access.Users, ""), "ai_writing_guides": assistant && (settings || a.canUseAssistant(p))}
 	info["site_dates"] = a.siteDatesInfo(r)
 	info["site_languages"] = a.siteLanguagesInfo(r)
+	if a.providerAnalytics != nil && (modules.On(builtinmodules.Consent) || modules.On(builtinmodules.Analytics)) &&
+		(settings || p.Allows(access.Analytics, "")) {
+		if linked := a.providerAnalytics.LinkedProviders(r.Context(), a.siteID); len(linked) > 0 {
+			info["analytics_providers"] = linked
+		}
+	}
 	if a.environment != "" {
 		info["environment"] = a.environment
 	}

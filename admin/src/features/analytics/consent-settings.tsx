@@ -1,19 +1,46 @@
 import {useEffect, useMemo, useState} from "react";
 import {FormActions, ListTable, NavTabs, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {ConsentPreview, ConsentSettingsEditor, validSettings, type ConsentSettingsValue} from "@rcooler/consent-react";
-import type {Policy, RegionSelection, PrivacyRestrictions, PrivacySignals} from "@rcooler/consent";
-import {api, APIError, errorText} from "../../api";
+import type {Policy, RegionSelection, PrivacyRestrictions, PrivacySignals, Service} from "@rcooler/consent";
+import {api, APIError, errorText, type Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import {consentMessages} from "./consent-messages";
-import {ConsentServiceCatalog} from "./consent-service-wizard";
+import {ConsentServiceCatalog, consentVendorPresets} from "./consent-service-wizard";
 import {consentWizardMessages} from "./consent-wizard-messages";
+import {listProviderIntegrations, type ProviderConnectionView, type ProviderID} from "./provider-api";
 
 type Settings = Omit<ConsentSettingsValue, "enabled"> & {version: number; policy: Policy; default_article_slot: "present" | "missing" | "unknown"};
 type MeasurementSetting = {enabled: boolean; measurement_id: string; version: number; default_article_slot: "present" | "missing" | "unknown"};
 type Receipt = {region?: RegionSelection; restrictions?: PrivacyRestrictions; privacy_signals?: PrivacySignals; receipt_id: string; policy_version: number; locale: string; received_at: string; choices: {preferences: boolean; analytics: boolean; marketing: boolean}};
 type TabID = "setup" | "preview" | "log";
+
+const extendedKinds = new Set([
+  "pinterest_tag", "x_pixel", "reddit_pixel", "snapchat_pixel",
+  "plausible", "matomo", "umami", "posthog", "hotjar", "cloudflare_analytics",
+]);
+
+// Validates consent settings including the extended vendor kinds added in @rcooler/consent 0.3.0
+// even when compiled against @rcooler/consent 0.2.0 during coordinated development.
+function isValidConsentDraft(draft: ConsentSettingsValue, managed: readonly Service[]): boolean {
+  if (validSettings(draft, managed)) return true;
+  const hasExtended = draft.services.some(s => extendedKinds.has(s.kind));
+  if (!hasExtended) return false;
+  for (const s of draft.services) {
+    if (!extendedKinds.has(s.kind)) continue;
+    const preset = consentVendorPresets.find(p => p.kind === s.kind);
+    if (!preset) return false;
+    if (preset.requiresTagID && (!s.tag_id || !preset.tagPattern?.test(s.tag_id))) return false;
+    if (preset.destinationMode === "required" && !s.destination) return false;
+  }
+  const normalized: ConsentSettingsValue = {
+    ...draft,
+    services: draft.services.map(s => extendedKinds.has(s.kind) ? {...s, kind: "script", tag_id: undefined} : s),
+  };
+  return validSettings(normalized, managed);
+}
+
 // The editor's "Enable consent controls" switch is the consent module: the screen shows only while
 // it is on, and saving with the switch off turns the module off (Settings › Modules).
 const editable = (setting: Settings): ConsentSettingsValue => ({
@@ -25,8 +52,12 @@ const editable = (setting: Settings): ConsentSettingsValue => ({
   ...(setting.vendors ? {vendors: setting.vendors} : {}),
 });
 
-export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void;
-  refreshSession: () => Promise<void>}) {
+export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
+  session?: Session;
+  onDirty: (dirty: boolean) => void;
+  onBusy: (busy: boolean) => void;
+  refreshSession: () => Promise<void>;
+}) {
   const t = useMessages(consentMessages);
   const tw = useMessages(consentWizardMessages);
   const {locale} = useDeskLanguage();
@@ -48,6 +79,7 @@ export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (di
   const [gaID, setGAID] = useState("");
   const [gaPending, setGAPending] = useState(false);
   const [gaNotice, setGANotice] = useState<{tone: "success" | "error"; text: string}>();
+  const [providers, setProviders] = useState<Partial<Record<ProviderID, ProviderConnectionView>>>({});
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
   const [conflict, setConflict] = useState(false);
@@ -60,7 +92,7 @@ export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (di
   const dirty = Boolean(saved && draft && JSON.stringify(editable(saved)) !== JSON.stringify(draft));
   const gaDirty = Boolean(gaSaved && (gaSaved.enabled !== gaEnabled || gaSaved.measurement_id !== gaID));
   const gaValid = (!gaEnabled && gaID === "") || /^G-[A-Z0-9]{1,32}$/.test(gaID);
-  const valid = Boolean(draft && validSettings(draft, managed));
+  const valid = Boolean(draft && isValidConsentDraft(draft, managed));
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,6 +104,13 @@ export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (di
     api<MeasurementSetting>("/measurement/settings", "GET", undefined, undefined, controller.signal).then(value => {
       if (!controller.signal.aborted) {
         setGASaved(value); setGAEnabled(value.enabled); setGAID(value.measurement_id);
+      }
+    }, () => {});
+    listProviderIntegrations(controller.signal).then(res => {
+      if (!controller.signal.aborted) {
+        const map: Partial<Record<ProviderID, ProviderConnectionView>> = {};
+        for (const p of res.providers ?? []) map[p.provider] = p;
+        setProviders(map);
       }
     }, () => {});
     return () => controller.abort();
@@ -101,8 +140,8 @@ export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (di
       if (!enabled) {
         await api("/site/modules/consent", "PUT", {on: false});
         onDirty(false);
-        await refreshSession();
       }
+      await refreshSession();
     } catch (problem) {
       if (problem instanceof APIError && problem.status === 409) { setError(undefined); setConflict(true); }
       else setError(problem);
@@ -117,16 +156,21 @@ export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (di
       setGASaved(next); setGAEnabled(next.enabled); setGAID(next.measurement_id);
       setGANotice({tone: "success", text: tw("Google Analytics settings saved.")});
       setAttempt(v => v + 1);
+      await refreshSession();
     } catch (problem) {
       setGANotice({tone: "error", text: errorText(problem)});
     } finally { setGAPending(false); onBusy(false); }
   };
 
-  const activeServicesCount = (draft?.services?.length ?? 0) + (gaEnabled && gaID ? 1 : 0);
+  const extraSearchCount =
+    (providers.google?.enabled && (providers.google.config.search_console_enabled || providers.google.config.search_console_site) ? 1 : 0) +
+    (providers.google?.enabled && (providers.google.config.pagespeed_enabled || providers.google.has_secrets.pagespeed_api_key) ? 1 : 0) +
+    (providers.microsoft?.enabled && (providers.microsoft.config.bing_enabled || providers.microsoft.config.bing_site_url || providers.microsoft.has_secrets.bing_api_key) ? 1 : 0);
+  const activeServicesCount = (draft?.services?.length ?? 0) + (gaEnabled && gaID ? 1 : 0) + extraSearchCount;
   const formatDate = (value: string) => new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"}).format(new Date(value));
 
   return <main id="main" className="ps-main ps-consent" lang={locale}>
-    <ScreenHeader title={t("Consent")} actions={<>
+    <ScreenHeader title={t("Services & Consent")} actions={<>
       {saved && draft && <button type="button" className="ps-primary btn btn-primary" disabled={!dirty || !valid || pending || conflict} onClick={() => void save()}>{t("Save changes")}</button>}
       <a className="rc-button" href={deskHref("menus")}>{t("Footer menus")}</a>
     </>}>
@@ -187,6 +231,9 @@ export function ConsentSettings({onDirty, onBusy, refreshSession}: {onDirty: (di
               onGASave={gaSaved ? () => void saveGA() : undefined}
               onDismissGANotice={() => setGANotice(undefined)}
               dismissLabel={labels.dismiss}
+              providers={providers}
+              publicOrigin={session?.public_origin}
+              onProviderSaved={async () => { setAttempt(v => v + 1); await refreshSession(); }}
             />
           </PostBox>
 

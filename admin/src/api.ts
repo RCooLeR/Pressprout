@@ -103,6 +103,8 @@ export interface Session {
   remote_mcp?: boolean;
   /** The built-in modules that are on (Settings › Modules); their screens, menu entries and panels show only then. */
   modules?: string[];
+  /** Linked external analytics provider hubs (google, microsoft, meta, linkedin, etc.) for dynamic submenus. */
+  analytics_providers?: string[];
   /** The collaboration module is on: editing presence, holds and live merge in the article editor. */
   live_editing?: boolean;
   can_list_theme_releases?: boolean;

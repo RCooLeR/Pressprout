@@ -1,5 +1,5 @@
 import {can} from "../../api";
-import {deskMessage, defineDeskFeature} from "../../desk/registry";
+import {deskMessage, defineDeskFeature, type DeskMenuEntry, type DeskScreen} from "../../desk/registry";
 import {canViewAnalytics} from "./analytics-api";
 import {analyticsMessages} from "./analytics-messages";
 import {AnalyticsArticle} from "./article-stats";
@@ -12,8 +12,11 @@ import {AnalyticsSearches} from "./searches";
 import {AnalyticsSettings} from "./settings";
 import {ConsentSettings} from "./consent-settings";
 import {consentMessages} from "./consent-messages";
-import {MeasurementSettings} from "./measurement-settings";
-import {measurementMessages} from "./measurement-messages";
+import {GoogleDashboard} from "./google-dashboard";
+import {MicrosoftDashboard} from "./microsoft-dashboard";
+import {GenericProviderDashboard} from "./provider-dashboard";
+import {orderedProviders, providerCatalog, type ProviderID} from "./provider-api";
+import {providerMessages} from "./provider-messages";
 import {setSiteTimeZone} from "./analytics-range";
 import type {Session} from "../../api";
 
@@ -21,6 +24,23 @@ import type {Session} from "../../api";
 const zoned = (session: Session) => setSiteTimeZone(session.site_dates?.time_zone);
 
 export {useAnalyticsRowAction} from "./row-action";
+
+const canViewProvider = (session: Session) => can(session, "settings") || can(session, "analytics");
+const hasLinkedProvider = (session: Session, provider: ProviderID) =>
+  Boolean(session.analytics_providers?.includes(provider));
+
+const genericProviders = orderedProviders.filter(
+  (p): p is Exclude<ProviderID, "google" | "microsoft"> => p !== "google" && p !== "microsoft",
+);
+
+const genericProviderScreens: DeskScreen[] = genericProviders.map(provider => ({
+  id: `analytics-provider-${provider}`,
+  module: "consent",
+  path: `analytics/${provider}`,
+  title: deskMessage(providerMessages, providerCatalog[provider].name as keyof typeof providerMessages),
+  visible: session => canViewProvider(session) && hasLinkedProvider(session, provider),
+  render: ({session, refreshSession}) => <GenericProviderDashboard provider={provider} session={session} refreshSession={refreshSession}/>,
+}));
 
 // Analytics, like Jetpack Stats or Rank Math Analytics: first-party statistics counted on the
 // server without cookies or personal data. Operators, editors and publishers with a site-wide
@@ -45,10 +65,15 @@ export const analyticsFeature = defineDeskFeature({
       render: ({session}) => <AnalyticsNotFound session={session}/>},
     {id: "analytics-settings", module: "analytics", path: "analytics/settings", title: deskMessage(analyticsMessages, "Analytics settings"), visible: session => can(session, "analytics"),
       render: ({setDirty, setBusy}) => <AnalyticsSettings onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "consent-settings", module: "consent", path: "analytics/consent", title: deskMessage(consentMessages, "Consent"), visible: session => can(session, "settings"),
-      render: ({setDirty, setBusy, refreshSession}) => <ConsentSettings onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
-    {id: "measurement-settings", module: "consent", path: "analytics/measurement", title: deskMessage(measurementMessages, "Google Analytics"), visible: session => can(session, "settings"),
-      render: ({setDirty, setBusy}) => <MeasurementSettings onDirty={setDirty} onBusy={setBusy}/>},
+    {id: "analytics-google", module: "consent", path: "analytics/google", aliases: ["analytics/measurement"], title: deskMessage(providerMessages, "Google"),
+      visible: session => canViewProvider(session) && (hasLinkedProvider(session, "google") || can(session, "settings")),
+      render: ({session, refreshSession}) => <GoogleDashboard session={session} refreshSession={refreshSession}/>},
+    {id: "analytics-microsoft", module: "consent", path: "analytics/microsoft", title: deskMessage(providerMessages, "Microsoft"),
+      visible: session => canViewProvider(session) && hasLinkedProvider(session, "microsoft"),
+      render: ({session, refreshSession}) => <MicrosoftDashboard session={session} refreshSession={refreshSession}/>},
+    ...genericProviderScreens,
+    {id: "consent-settings", module: "consent", path: "analytics/consent", title: deskMessage(consentMessages, "Services & Consent"), visible: session => can(session, "settings"),
+      render: ({session, setDirty, setBusy, refreshSession}) => <ConsentSettings session={session} onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
   ],
   menu: [
     // Labels differ from every top-level section name ("Overview", "Articles", "Settings"), which
@@ -60,7 +85,25 @@ export const analyticsFeature = defineDeskFeature({
     {section: "analytics", screen: "analytics-searches", label: deskMessage(analyticsMessages, "Searches"), order: 40},
     {section: "analytics", screen: "analytics-not-found", order: 50},
     {section: "analytics", screen: "analytics-settings", order: 60},
-    {section: "analytics", screen: "measurement-settings", order: 70},
-    {section: "analytics", screen: "consent-settings", order: 80},
+    {section: "analytics", screen: "consent-settings", order: 95},
   ],
+  runtimeMenu: session => {
+    const linked = session.analytics_providers ?? [];
+    const entries: DeskMenuEntry[] = [];
+    orderedProviders.forEach((provider, index) => {
+      if (!linked.includes(provider)) return;
+      const screen = provider === "google"
+        ? "analytics-google"
+        : provider === "microsoft"
+          ? "analytics-microsoft"
+          : `analytics-provider-${provider}`;
+      entries.push({
+        section: "analytics",
+        screen,
+        label: deskMessage(providerMessages, providerCatalog[provider].name as keyof typeof providerMessages),
+        order: 70 + index,
+      });
+    });
+    return {sections: [], entries};
+  },
 });
