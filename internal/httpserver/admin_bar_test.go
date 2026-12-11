@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -117,5 +118,33 @@ func TestPublicArticleQueriesLanguageLayoutOnce(t *testing.T) {
 	}
 	if fixture.layoutCalls != 1 {
 		t.Fatalf("expected 1 LanguageLayout query per public article render, got %d", fixture.layoutCalls)
+	}
+}
+
+func TestAdminBarAssetNoCacheHeaders(t *testing.T) {
+	origin, err := ParseOrigin("https://admin.example")
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Fatalf("unexpected fallback call for %s", r.URL.Path)
+	})
+	// AdminBarMiddleware checks non-nil Store/Identity/AdminOrigin before wrapping.
+	// Use zero-value pointers only for the static asset fast path which returns before touching them.
+	h := AdminBarMiddleware(AdminBarConfig{
+		Store:       &storage.Store{},
+		Identity:    &access.Service{},
+		AdminOrigin: origin,
+	}, next)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "https://admin.example"+AdminBarAssetPath, nil))
+	if rec.Code != http.StatusOK || rec.Body.Len() == 0 {
+		t.Fatalf("unexpected status %d", rec.Code)
+	}
+	if rec.Header().Get("Cache-Control") != "private, no-store" ||
+		rec.Header().Get("CDN-Cache-Control") != "no-store" ||
+		rec.Header().Get("Pragma") != "no-cache" ||
+		rec.Header().Get("Expires") != "0" {
+		t.Fatalf("unexpected admin bar asset cache headers: %v", rec.Header())
 	}
 }

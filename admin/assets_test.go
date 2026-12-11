@@ -8,6 +8,18 @@ import (
 	"testing"
 )
 
+func assertNoCacheHeaders(t *testing.T, label string, h http.Header) {
+	t.Helper()
+	if h.Get("Cache-Control") != "private, no-store" ||
+		h.Get("CDN-Cache-Control") != "no-store" ||
+		h.Get("Pragma") != "no-cache" ||
+		h.Get("Expires") != "0" ||
+		h.Get("ETag") != "" {
+		t.Errorf("%s unexpected cache headers: Cache-Control=%q CDN-Cache-Control=%q Pragma=%q Expires=%q ETag=%q",
+			label, h.Get("Cache-Control"), h.Get("CDN-Cache-Control"), h.Get("Pragma"), h.Get("Expires"), h.Get("ETag"))
+	}
+}
+
 func TestHandlerServesEmbeddedAdmin(t *testing.T) {
 	for _, tt := range []struct{ path, contentType, marker string }{
 		{"/admin/", "text/html", `<script type="module" src="/admin/admin.js"></script>`},
@@ -34,6 +46,7 @@ func TestHandlerServesEmbeddedAdmin(t *testing.T) {
 		if response.Code != http.StatusOK || !strings.HasPrefix(response.Header().Get("Content-Type"), tt.contentType) || !strings.Contains(response.Body.String(), tt.marker) {
 			t.Errorf("unexpected embedded response for %s: %d, %s", tt.path, response.Code, response.Header().Get("Content-Type"))
 		}
+		assertNoCacheHeaders(t, tt.path, response.Header())
 	}
 	for _, tt := range []struct {
 		method, path string
@@ -56,6 +69,7 @@ func TestHandlerServesEmbeddedAdmin(t *testing.T) {
 		if response.Code != tt.status || (tt.method == http.MethodHead && response.Body.Len() != 0) {
 			t.Errorf("unexpected response to %s %s: %d", tt.method, tt.path, response.Code)
 		}
+		assertNoCacheHeaders(t, tt.method+" "+tt.path, response.Header())
 	}
 }
 
@@ -70,27 +84,28 @@ func TestLazyModulesAreEmbedded(t *testing.T) {
 			path := "/admin/" + strings.TrimPrefix(chunks[0], "dist/")
 			Handler().ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
 			if response.Code != http.StatusOK || !strings.HasPrefix(response.Header().Get("Content-Type"), "text/javascript") ||
-				!strings.Contains(response.Header().Get("Cache-Control"), "immutable") || response.Body.Len() == 0 {
+				response.Body.Len() == 0 {
 				t.Fatalf("%s module returned HTTP %d with %v", name, response.Code, response.Header())
 			}
+			assertNoCacheHeaders(t, path, response.Header())
 		})
 	}
 }
 
-func TestDeskEntryRevalidation(t *testing.T) {
+func TestDeskEntryNeverCached(t *testing.T) {
 	handler := Handler()
 	head := httptest.NewRecorder()
 	handler.ServeHTTP(head, httptest.NewRequest(http.MethodHead, "/admin/admin.js", nil))
-	tag := head.Header().Get("ETag")
-	if head.Code != http.StatusOK || tag == "" || head.Header().Get("Cache-Control") != "no-cache" ||
-		head.Header().Get("Content-Length") == "" || head.Body.Len() != 0 {
+	if head.Code != http.StatusOK || head.Header().Get("Content-Length") == "" || head.Body.Len() != 0 {
 		t.Fatalf("entry HEAD: status %d, headers %v", head.Code, head.Header())
 	}
+	assertNoCacheHeaders(t, "HEAD /admin/admin.js", head.Header())
 	reload := httptest.NewRequest(http.MethodGet, "/admin/admin.js", nil)
-	reload.Header.Set("If-None-Match", tag)
-	cached := httptest.NewRecorder()
-	handler.ServeHTTP(cached, reload)
-	if cached.Code != http.StatusNotModified || cached.Body.Len() != 0 {
-		t.Fatalf("entry revalidation: status %d, bytes %d", cached.Code, cached.Body.Len())
+	reload.Header.Set("If-None-Match", `"stale-etag"`)
+	fresh := httptest.NewRecorder()
+	handler.ServeHTTP(fresh, reload)
+	if fresh.Code != http.StatusOK || fresh.Body.Len() == 0 {
+		t.Fatalf("entry reload: status %d, bytes %d", fresh.Code, fresh.Body.Len())
 	}
+	assertNoCacheHeaders(t, "GET /admin/admin.js", fresh.Header())
 }

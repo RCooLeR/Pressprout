@@ -96,8 +96,11 @@ func (a *API) layoutPreview(w http.ResponseWriter, r *http.Request, p access.Pri
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("ETag", `"`+preview.Version+`"`)
-	// The version in the catalog's link changes with the bytes; private
-	// keeps shared caches out, as for every desk response.
+	// The version in the catalog's link changes with the bytes; private and
+	// CDN-Cache-Control keep shared caches out, as for every desk response.
 	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	w.Header().Set("CDN-Cache-Control", "no-store")
+	w.Header().Del("Pragma")
+	w.Header().Del("Expires")
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(preview.Data))
 }

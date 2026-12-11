@@ -2,15 +2,12 @@
 package admin
 
 import (
-	"crypto/sha256"
 	"embed"
-	"encoding/hex"
 	"io"
 	"io/fs"
 	"net/http"
 	"regexp"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -21,13 +18,21 @@ var Assets embed.FS
 // segments without a file extension. The desk resolves them in the browser.
 var deskRoute = regexp.MustCompile(`^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$`)
 
-// Validators are shared across handlers. Only existing embedded files can add
-// entries, and their bytes remain immutable for the lifetime of the process.
-var assetValidators sync.Map // map[string]string
+// setNoCacheHeaders prevents browsers, CDNs and shared proxies from storing any
+// admin desk document, script, stylesheet, chunk or error response.
+func setNoCacheHeaders(w http.ResponseWriter) {
+	h := w.Header()
+	h.Set("Cache-Control", "private, no-store")
+	h.Set("CDN-Cache-Control", "no-store")
+	h.Set("Pragma", "no-cache")
+	h.Set("Expires", "0")
+}
 
 // Handler serves the editorial application under /admin/.
 func Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		setNoCacheHeaders(w)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			w.Header().Set("Allow", "GET, HEAD")
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -61,25 +66,7 @@ func Handler() http.Handler {
 		}
 		defer asset.Close()
 		// embed.FS guarantees that each regular file implements io.ReadSeeker.
-		// Serve directly from it even for large modules and conditional requests.
 		stream := asset.(io.ReadSeeker)
-		tag, ok := assetValidators.Load(file)
-		if !ok {
-			hash := sha256.New()
-			if _, err := io.Copy(hash, stream); err != nil {
-				http.Error(w, "Cannot read embedded asset", http.StatusInternalServerError)
-				return
-			}
-			tag = `"` + hex.EncodeToString(hash.Sum(nil)) + `"`
-			assetValidators.Store(file, tag)
-		}
-		w.Header().Set("ETag", tag.(string))
-		if isChunk {
-			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-		} else {
-			w.Header().Set("Cache-Control", "no-cache")
-		}
-		w.Header().Set("X-Content-Type-Options", "nosniff")
 		switch {
 		case strings.HasSuffix(file, ".js"):
 			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")

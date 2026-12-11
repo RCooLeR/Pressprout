@@ -652,6 +652,10 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cache-Control", "private, no-store")
+		w.Header().Set("CDN-Cache-Control", "no-store")
+		w.Header().Set("Pragma", "no-cache")
+		w.Header().Set("Expires", "0")
 		mux.ServeHTTP(w, r)
 	})
 	// Gate inspects first; the site's own lists refuse what it lets through.

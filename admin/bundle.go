@@ -40,7 +40,6 @@ type BundleManifest struct {
 type Bundle struct {
 	manifest BundleManifest
 	files    map[string][]byte
-	tags     map[string]string
 }
 
 func LoadBundle(source fs.FS) (*Bundle, error) {
@@ -91,7 +90,7 @@ func LoadBundle(source fs.FS) (*Bundle, error) {
 	if jsonv2.Unmarshal(raw, &manifest, jsonv2.RejectUnknownMembers(true)) != nil || manifest.API != BundleAPI || manifest.Version != BundleVersion || len(manifest.Files) == 0 || len(manifest.Files) > maxBundleFiles || len(manifest.Owners) > 32 || len(manifest.SPAPrefixes) > 128 {
 		return nil, errors.New("invalid admin bundle manifest")
 	}
-	bundle := &Bundle{manifest: manifest, files: map[string][]byte{}, tags: map[string]string{}}
+	bundle := &Bundle{manifest: manifest, files: map[string][]byte{}}
 	owners := map[string]bool{}
 	for _, owner := range manifest.Owners {
 		if owners[owner.ID] || strings.HasPrefix(owner.ID, "core.") || !validPackage(owner) {
@@ -136,7 +135,6 @@ func LoadBundle(source fs.FS) (*Bundle, error) {
 			return nil, errors.New("admin bundle asset digest mismatch")
 		}
 		bundle.files[file.Path] = data
-		bundle.tags[file.Path] = `"` + file.SHA256 + `"`
 	}
 	if len(inventory) != len(bundle.files)+1 {
 		return nil, errors.New("unlisted admin bundle asset")
@@ -198,6 +196,8 @@ func HandlerWithBundle(bundle *Bundle) http.Handler {
 	}
 	stock := Handler()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		setNoCacheHeaders(w)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			w.Header().Set("Allow", "GET, HEAD")
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -209,13 +209,6 @@ func HandlerWithBundle(bundle *Bundle) http.Handler {
 			return
 		}
 		if data, ok := bundle.files[path]; ok {
-			w.Header().Set("ETag", bundle.tags[path])
-			w.Header().Set("X-Content-Type-Options", "nosniff")
-			if strings.HasPrefix(path, "chunks/") {
-				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-			} else {
-				w.Header().Set("Cache-Control", "no-cache")
-			}
 			switch {
 			case strings.HasSuffix(path, ".js"):
 				w.Header().Set("Content-Type", "text/javascript; charset=utf-8")

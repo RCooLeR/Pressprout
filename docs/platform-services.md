@@ -134,7 +134,7 @@ The gate costs a small constant number of indexed reads: the route joined to `pu
 | Anonymous HTML, bounded policy (operator opt-in) | `public, max-age=0, s-maxage=<bound>`, optionally `stale-while-revalidate` | The bound plus any stale window is the documented withdrawal delay. An outbox consumer purges the CDN by route. A page with protected or personalized content never uses it. |
 | Theme assets | `public, max-age=31536000, immutable` | The URL changes with the bytes. |
 | Public article images | `public, no-cache, must-revalidate` | Recheck the approved featured or inline selection before serving bytes or returning 304. Denials and private previews use `no-store`. |
-| Preview, personalized pages, admin, authenticated REST, debug output | `private, no-store` | A request that carries a session bypasses the anonymous cache. Do not vary on `Cookie`. |
+| Preview, personalized pages, admin, authenticated REST, debug output | `private, no-store` | Also sends `CDN-Cache-Control: no-store`, `Pragma: no-cache`, and `Expires: 0` so browsers, CDNs and shared proxies never cache admin shell, assets, redirects, APIs or authenticated pages. A request that carries a session bypasses the anonymous cache. Do not vary on `Cookie`. |
 | Protected downloads | `private, no-store` | Every request passes the grant check, including HEAD and ranges. |
 | Redirects, 404 and 410 | The policy of the HTML they stand in for, always stated explicitly | These statuses are heuristically cacheable. Without an explicit policy a client can keep an old redirect after the slug is reclaimed. |
 

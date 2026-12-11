@@ -595,6 +595,9 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 
 func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("CDN-Cache-Control", "no-store")
+	w.Header().Set("Pragma", "no-cache")
+	w.Header().Set("Expires", "0")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if !strings.EqualFold(r.Host, a.origin.Host) {
 		http.NotFound(w, r)
