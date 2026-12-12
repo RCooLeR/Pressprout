@@ -74,5 +74,5 @@ Pass `--aegrail-gate-state /var/lib/pressprout/aegrail/state.json` (and optional
 - **Personal Integration Keys (`api-keys` module)**: Users create scoped, expiring Bearer tokens (max 30 days for Remote MCP) for CI/CD jobs or scripts. Every key use is logged in `site_api_key_events`.
 - **Remote MCP OAuth 2.1 + Approval Inbox (`agents` module)**:
   - Requires `agents` capability on the user's role + site-level enablement + allowlisted client host (or opt-in loopback-only DCR).
-  - High-impact live mutations (`publish`, `unpublish`, `schedule`, `trash`, `purge`, `activate_theme`, `toggle_module`, `toggle_maintenance`, `update_security_rules`) queue in **Tools › Approval Inbox** for explicit human review.
+  - High-impact live mutations (`publish`, `unpublish`, `schedule`, `cancelSchedule`, `trashArticle`, `purgeCache`, `saveSiteDesign`, `createContentType`, `updateContentTypeSchema`) queue in **Tools › Approval Inbox** for explicit human review.
 - **Secret `*_FILE` Discipline**: Every secret (DB DSN, recovery key, TOTP key, download grant key, OIDC secret, Ollama key, MaxMind license key) is read from a private file path (`0400`/`0600`) outside the repository and is never written into SQL, logs, traces, exports, or backups.
