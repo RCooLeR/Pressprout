@@ -1,10 +1,10 @@
 # Documentation Screenshots
 
-All screenshots in this directory are clean `1024 × 640` captures of the real Pressprout public site and Publishing Desk in **English** (core schema `355`, `pressprout.product` `3.1.0`), containing no secrets or sensitive credentials.
+The screenshots are `1440 × 900` light-mode captures in **English** of the Publishing Desk and the public pages of a local demo site (Willowbank demo content, core schema `360`), taken with a backup in place, two-factor sign-in on every account, an empty error log and 30 days of statistics. `public-docs-layout.png` is an older `1024 × 640` capture of pressprout.org. None contains secrets or credentials.
 
 | File | Screen / Feature |
 | --- | --- |
-| `public-homepage-admin-bar.png` | Public homepage with the signed-in staff **Admin Bar** (`PRODUCTION`, `Edit page`, `+ New`, `Design`, `Cache: Purge`, `Debug`). |
+| `public-homepage-admin-bar.png` | Public homepage with the signed-in staff **Admin Bar** (`Edit page`, `+ New`, `Design`, `Cache: Purge`, `Debug`). |
 | `public-debug-bar.png` | Public page with the **In-Page Debug Bar** drawer open (request latency, SQL queries & N+1 detection, cache decision, theme/templates, errors/warnings). |
 | `public-docs-layout.png` | 3-column public documentation reader layout (collapsible left sidebar, center prose, right `On This Page` TOC). |
 | `desk-overview.png` | **Overview** dashboard (`Needs attention`, `At a glance`, `Activity`, `Quick draft`, `Site health`). |
