@@ -6,6 +6,7 @@ import {api, APIError, errorText, writeJSON, can} from "./api";
 import type {Article, Session} from "./api";
 import {useRevision} from "./history";
 import {newID} from "./blocks";
+import {formatDeskDateTime} from "./desk-time";
 
 const messages = defineMessages("editorial-review", [
   "Decision recorded",
@@ -121,10 +122,10 @@ function ReviewSummary({review}: {review: Review}) {
       {String(review.current_revision) !== String(review.revision) && <> · {t("Current draft")} {String(review.current_revision)}</>}</p>
     <p className="ps-muted">{review.requester_username && <>{t("Requested by")} {review.requester_username} · </>}
       {review.reviewer_username ? t("Assigned to {username}", {username:review.reviewer_username}) : review.reviewer_id ? t("Assigned reviewer") : t("Unassigned")} ·{" "}
-      <time dateTime={review.requested_at}>{new Date(review.requested_at).toLocaleString(locale)}</time></p>
+      <time dateTime={review.requested_at}>{formatDeskDateTime(review.requested_at, locale)}</time></p>
     {review.request_note && <p className="ps-review-note" lang={review.locale} dir="auto">{review.request_note}</p>}
     {review.decision_note && <p className="ps-review-note" lang={review.locale} dir="auto">{review.decision_note}</p>}
-    {review.decided_at && <p className="ps-muted">{t("Decision recorded")} <time dateTime={review.decided_at}>{new Date(review.decided_at).toLocaleString(locale)}</time></p>}
+    {review.decided_at && <p className="ps-muted">{t("Decision recorded")} <time dateTime={review.decided_at}>{formatDeskDateTime(review.decided_at, locale)}</time></p>}
   </div>;
 }
 
@@ -260,7 +261,7 @@ function ReviewDiscussion({review, canComment}: {review: Review; canComment: boo
       <button type="button" disabled={list.busy} onClick={() => void list.load()}>{t("Refresh comments")}</button></div>
     <ul className="ps-review-comments">{list.items.map(comment => <li key={comment.id}>
       <div className="ps-review-comment-meta"><strong>{comment.author_username}</strong>{" · "}
-      <time dateTime={comment.created_at}>{new Date(comment.created_at).toLocaleString(locale)}</time></div><p lang={review.locale} dir="auto">{comment.body}</p>
+      <time dateTime={comment.created_at}>{formatDeskDateTime(comment.created_at, locale)}</time></div><p lang={review.locale} dir="auto">{comment.body}</p>
     </li>)}</ul>
     {list.next && <button type="button" disabled={list.busy} onClick={() => void list.load(list.next)}>{t("More comments")}</button>}
     {!list.busy && !list.problem && !list.items.length && <p>{t("No comments on this revision.")}</p>}

@@ -3,6 +3,7 @@ import {defineMessages} from "./desk-language-packs";
 import {useEffect, useState} from "react";
 import {api, errorText} from "./api";
 import type {Article, ArticleSummary} from "./api";
+import {formatDeskDateTime} from "./desk-time";
 
 const messages = defineMessages("translations", [
   "Translations",
@@ -75,7 +76,7 @@ export function Translations({article, editableAcrossLocales, disabled, open, cr
     {editions.some(e => e.edition_id !== article.shared_edition_id) && <div>
       <label>{t("Shared field edition")}<select value={choice} onChange={event=>setChoice(event.target.value)} disabled={disabled || loading}>
         <option value="">{t("Select an edition")}</option>{editions.filter(e=>e.edition_id!==article.shared_edition_id).map(e=>
-          <option key={e.edition_id} value={e.edition_id}>{new Date(e.created_at).toLocaleString(locale)} · {e.edition_id.slice(0,8)}</option>)}
+          <option key={e.edition_id} value={e.edition_id}>{formatDeskDateTime(e.created_at, locale)} · {e.edition_id.slice(0,8)}</option>)}
       </select></label>
       <button type="button" disabled={!choice || disabled || loading} onClick={()=>void adopt()}>{t("Adopt in this draft")}</button>
     </div>}
