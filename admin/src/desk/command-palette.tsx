@@ -2,6 +2,7 @@
 // quick action, or matching article from anywhere in the desk.
 import {useEffect, useMemo, useRef, useState} from "react";
 import type {KeyboardEvent as ReactKeyboardEvent} from "react";
+import {createPortal} from "react-dom";
 import {api} from "../api";
 import {DeskIcon} from "../desk-icons";
 import type {DeskIconName} from "../desk-icons";
@@ -144,7 +145,8 @@ export function CommandPalette({commands}: {commands: readonly PaletteCommand[]}
       <span className="ps-palette-trigger-text">{t("Quick jump…")}</span>
       <kbd className="ps-palette-kbd" aria-hidden="true">Ctrl K</kbd>
     </button>
-    {open && <div className="ps-palette-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
+    {/* Rendered on <body> (the .ps-admin root) so the top bar's button styles do not reach the results. */}
+    {open && createPortal(<div className="ps-palette-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
       <div className="ps-palette-dialog" role="dialog" aria-modal="true" aria-label={t("Quick jump")} lang={locale}>
         <div className="ps-palette-search">
           <DeskIcon name="search" size={16}/>
@@ -182,6 +184,6 @@ export function CommandPalette({commands}: {commands: readonly PaletteCommand[]}
         </div>
         <div className="ps-palette-foot">{t("Press ↑↓ to navigate, Enter to open, Esc to close.")}</div>
       </div>
-    </div>}
+    </div>, document.body)}
   </>;
 }

@@ -15,6 +15,11 @@
   .ps-content-list .rc-column-languages { inline-size: 11rem; }
   .ps-content-list .rc-column-date { inline-size: 10.5rem; font-size: .85rem; }
   .ps-content-list .rc-column-date time { white-space: nowrap; }
+  // Short values keep whole words: with the list default (anywhere) a narrow table shrank these
+  // columns to one letter per line; now the table scrolls sideways instead.
+  .ps-content-list .rc-list-table :is(.rc-column-author, .rc-column-type, .rc-column-categories, .rc-column-languages, .rc-column-date) {
+    overflow-wrap: break-word;
+  }
   .ps-content-list .rc-list-table td a:not(.ps-locale-chip) { text-decoration: none; }
   .ps-content-list .rc-list-table td a:not(.ps-locale-chip):hover { text-decoration: underline; }
   .ps-row-title-text { font-size: .95rem; font-weight: 620; overflow-wrap: anywhere; }

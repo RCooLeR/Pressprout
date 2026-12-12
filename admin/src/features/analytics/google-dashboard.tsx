@@ -206,6 +206,9 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
   const activePS: PageSpeedStrategyReport | undefined = psStrategy === "mobile" ? ps?.mobile : ps?.desktop;
   const connected = Boolean(data?.connection.connected);
   const connectedEmail = String(data?.connection.config.connected_email ?? "");
+  // A saved connection whose API calls fail (403, revoked access) is not a working connection.
+  const connectionFailing = connected && Boolean(ga4?.error || gsc?.error);
+  const connectionLabel = !connected ? t("Not connected") : connectionFailing ? t("Connected with errors") : t("Connected");
 
   return <main id="main" className="ps-main ps-provider-dash" lang={locale}>
     <ScreenHeader
@@ -239,9 +242,10 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
         className={`ps-pd-pill ${tab === key ? "is-active" : ""}`} onClick={() => selectTab(key)}>
         {label}
       </button>)}
-      <span className={`ps-pd-status-pill ${connected ? "is-on" : ""}`}>
-        {connected ? `${t("Connected")}${connectedEmail ? ` · ${connectedEmail}` : ""}` : t("Not connected")}
-      </span>
+      {data && <span className={`ps-pd-status-pill${connectionFailing ? " is-warn" : connected ? " is-on" : ""}`}
+        title={connected && connectedEmail ? connectedEmail : undefined}>
+        {connected && connectedEmail ? `${connectionLabel} · ${connectedEmail}` : connectionLabel}
+      </span>}
     </div>
 
     {loading && !data && <p role="status">{t("Loading dashboard…")}</p>}

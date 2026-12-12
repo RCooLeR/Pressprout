@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/RCooLeR/consent"
 	"github.com/google/uuid"
 )
 
@@ -280,24 +281,18 @@ func (s *Store) SummarizeConsentReceipts(ctx context.Context, siteID uuid.UUID) 
 		if err := rows.Scan(&raw); err != nil {
 			return ConsentAcceptanceSummary{}, err
 		}
-		var doc struct {
-			Choices struct {
-				Preferences bool `json:"preferences"`
-				Analytics   bool `json:"analytics"`
-				Marketing   bool `json:"marketing"`
-			} `json:"choices"`
-		}
-		if json.Unmarshal([]byte(raw), &doc) != nil {
+		choices, ok := consentReceiptChoices(raw)
+		if !ok {
 			continue
 		}
 		out.Total++
-		if doc.Choices.Preferences {
+		if choices.Preferences {
 			out.Preferences++
 		}
-		if doc.Choices.Analytics {
+		if choices.Analytics {
 			out.Analytics++
 		}
-		if doc.Choices.Marketing {
+		if choices.Marketing {
 			out.Marketing++
 		}
 	}
@@ -305,4 +300,19 @@ func (s *Store) SummarizeConsentReceipts(ctx context.Context, siteID uuid.UUID) 
 		return ConsentAcceptanceSummary{}, err
 	}
 	return out, nil
+}
+
+// consentReceiptChoices reads the visitor's choices from a stored receipt_json,
+// which is a consent.Receipt: the choices live in its submission, not at the top
+// level. Receipts without three boolean choices are reported as unreadable.
+func consentReceiptChoices(raw string) (consent.Choices, bool) {
+	var doc struct {
+		Submission struct {
+			Choices *consent.Choices `json:"choices"`
+		} `json:"submission"`
+	}
+	if json.Unmarshal([]byte(raw), &doc) != nil || doc.Submission.Choices == nil {
+		return consent.Choices{}, false
+	}
+	return *doc.Submission.Choices, true
 }

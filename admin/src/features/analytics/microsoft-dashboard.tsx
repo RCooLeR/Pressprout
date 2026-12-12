@@ -97,6 +97,8 @@ export function MicrosoftDashboard({session, refreshSession}: {session: Session;
     ? `https://clarity.microsoft.com/projects/view/${encodeURIComponent(clarityProjectID)}/dashboard`
     : "https://clarity.microsoft.com/";
   const connected = Boolean(data?.connection.connected);
+  // A saved connection whose API calls fail (bad token, revoked access) is not a working connection.
+  const connectionFailing = connected && Boolean(clarity?.error || bing?.error);
 
   return <main id="main" className="ps-main ps-provider-dash" lang={locale}>
     <ScreenHeader
@@ -128,7 +130,9 @@ export function MicrosoftDashboard({session, refreshSession}: {session: Session;
         className={`ps-pd-pill ${tab === key ? "is-active" : ""}`} onClick={() => selectTab(key)}>
         {label}
       </button>)}
-      <span className={`ps-pd-status-pill ${connected ? "is-on" : ""}`}>{connected ? t("Connected") : t("Not connected")}</span>
+      {data && <span className={`ps-pd-status-pill${connectionFailing ? " is-warn" : connected ? " is-on" : ""}`}>
+        {!connected ? t("Not connected") : connectionFailing ? t("Connected with errors") : t("Connected")}
+      </span>}
     </div>
 
     {loading && !data && <p role="status">{t("Loading dashboard…")}</p>}

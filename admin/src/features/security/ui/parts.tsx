@@ -19,7 +19,8 @@ export interface StatTile {key: string; value: ReactNode; label: ReactNode; tone
 export function StatTiles({label, tiles}: {label: string; tiles: readonly StatTile[]}) {
   return <ul className="ps-security-tiles" aria-label={label}>
     {tiles.map(tile => {
-      const body = <><strong>{tile.value}</strong><span>{tile.label}</span></>;
+      // A status word ("Detect only") gets a smaller size than a figure so it never breaks mid-word in a narrow tile.
+      const body = <><strong className={typeof tile.value === "string" && /\p{L}/u.test(tile.value) ? "is-text" : undefined}>{tile.value}</strong><span>{tile.label}</span></>;
       return <li key={tile.key} className={`ps-security-tile${tile.tone ? ` is-${tile.tone}` : ""}`}>
         {tile.href ? <a href={tile.href}>{body}</a> : body}
       </li>;

@@ -7370,6 +7370,7 @@
     "Could not load dashboard.": "Could not load dashboard.",
     "Retry": "Retry",
     "Connected": "Connected",
+    "Connected with errors": "Connected with errors",
     "Not connected": "Not connected",
     "Cached": "Cached",
     "Most popular content by pageviews": "Most popular content by pageviews",

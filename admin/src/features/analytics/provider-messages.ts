@@ -9,7 +9,7 @@ export const providerMessages = defineMessages("features/analytics/provider-mess
   "Last 7 days", "Last 28 days", "Last 90 days",
   "Refresh data", "Refreshing…", "Manage services",
   "Loading dashboard…", "Could not load dashboard.", "Retry",
-  "Connected", "Not connected", "Cached",
+  "Connected", "Connected with errors", "Not connected", "Cached",
   "Most popular content by pageviews", "Top pages", "New visitors", "Returning visitors",
   "Top traffic source", "Most engaged traffic source", "Top converting traffic source",
   "Top performing keywords", "Find out how your audience is growing",

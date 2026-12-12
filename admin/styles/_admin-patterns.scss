@@ -320,6 +320,30 @@
   -webkit-overflow-scrolling: touch;
 }
 
+// Data tables on the tool screens (queue, webhooks, form builder, audit log, diagnostics) carry
+// the WordPress names `widefat striped`; this gives them the desk's table look and spacing.
+.ps-admin table.widefat {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .875rem;
+  :is(th, td) {
+    padding: .45rem .6rem;
+    text-align: start;
+    vertical-align: top;
+  }
+  thead th {
+    border-bottom: 1px solid var(--ps-border);
+    color: var(--ps-muted);
+    font-size: .8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  tbody :is(th, td) { border-top: 1px solid var(--ps-border); }
+  tbody tr:first-child > :is(th, td) { border-top: 0; }
+  tbody th { font-weight: 600; }
+  &.striped tbody tr:nth-child(odd) > :is(th, td) { background: var(--ps-rail); }
+}
+
 .ps-url-code {
   overflow-wrap: anywhere;
   word-break: break-word;

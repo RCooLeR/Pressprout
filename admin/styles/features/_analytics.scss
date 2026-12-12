@@ -520,13 +520,19 @@
   }
   .ps-pd-status-pill {
     margin-inline-start: auto;
+    min-width: 0;
+    max-inline-size: 24rem;
+    overflow: hidden;
     padding: .25rem .7rem;
     border-radius: 999px;
     background: var(--ps-soft);
     color: var(--ps-muted);
     font-size: .78rem;
     font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     &.is-on { color: var(--ps-green-strong); border: 1px solid var(--ps-success-border); }
+    &.is-warn { color: var(--ps-notice-ink); background: var(--ps-notice-bg); border: 1px solid var(--ps-notice-border); }
   }
   .ps-pd-section {
     display: flex;
