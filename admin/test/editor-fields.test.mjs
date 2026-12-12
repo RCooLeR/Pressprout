@@ -109,6 +109,13 @@ test("box layouts follow the account, with default-collapsed boxes the reader op
   assert.equal(state().isHidden("discussion"), true);
   state().setHidden("discussion", false);
   assert.equal(state().isHidden("discussion"), false);
+  // The raw field values start hidden; turning them on is remembered as shown.
+  assert.equal(state().isHidden("field-data"), true);
+  state().setHidden("field-data", false);
+  assert.equal(state().isHidden("field-data"), false);
+  assert.deepEqual(layout.shown, ["field-data"]);
+  state().setHidden("field-data", true);
+  assert.equal(state().isHidden("field-data"), true);
   const prefs = {boxes:{default:{hidden:["seo"]}, [id(7)]:{hidden:["tags"]}}};
   assert.deepEqual(m.typeLayout(prefs, id(7)), {hidden:["tags"]});
   assert.deepEqual(m.typeLayout(prefs, id(8)), {hidden:["seo"]});

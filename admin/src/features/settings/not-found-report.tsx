@@ -4,6 +4,7 @@ import {api, errorText} from "../../api";
 import type {NotFoundReport as Report} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import {usePagedRows} from "../../desk/paged-rows";
 import {deskHref} from "../../desk/router";
 import {isBotProbePath} from "./bot-probes";
 import {DestinationSearch} from "./destination-search";
@@ -20,11 +21,13 @@ export function NotFoundReport({canRedirect, onChoose}: {canRedirect: boolean; o
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{attempt: number; report?: Report; error?: string}>();
   const [source, setSource] = useState("");
-  const [hideBots, setHideBots] = useState(false);
+  // Scanner noise is hidden at first, so the list starts with broken links that matter.
+  const [hideBots, setHideBots] = useState(true);
   const current = result?.attempt === attempt ? result : undefined;
   const report = current?.report;
   const visibleItems = report ? (hideBots ? report.items.filter(item => !isBotProbePath(item.path)) : report.items) : [];
   const hiddenBotCount = report ? report.items.filter(item => isBotProbePath(item.path)).length : 0;
+  const paged = usePagedRows(visibleItems, 50, String(hideBots));
   const number = new Intl.NumberFormat(locale);
   const date = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"});
 
@@ -57,7 +60,8 @@ export function NotFoundReport({canRedirect, onChoose}: {canRedirect: boolean; o
       </div>
     </section>}
     {!current && <p role="status">{t("Loading missing paths…")}</p>}
-    {report && <ListTable<Miss> label={t("Missing paths")} rows={visibleItems} rowKey={item => item.path} labels={labels.listTable}
+    {report && <ListTable<Miss> label={t("Missing paths")} rows={paged.rows} rowKey={item => item.path} labels={labels.listTable}
+      pagination={paged.pageCount > 1 ? {page: paged.page, pageCount: paged.pageCount, total: paged.total, labels: labels.paginationLabels, onPage: paged.setPage} : undefined}
       filters={hiddenBotCount > 0 ? <label style={{display: "inline-flex", alignItems: "center", gap: "0.45rem", fontWeight: 500}}>
         <input type="checkbox" className="form-check-input" checked={hideBots} onChange={event => setHideBots(event.target.checked)}/>
         <span>{hideBots ? t("Hide common bot probes ({count} hidden)", {count: hiddenBotCount}) : t("Hide common bot probes")}</span>

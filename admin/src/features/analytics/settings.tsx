@@ -74,7 +74,7 @@ export function AnalyticsSettings({onDirty, onBusy}: {onDirty: (dirty: boolean) 
         <FormTableRow label={t("Statistics")}>
           {() => <p className="ps-settings-fact">{t("Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.")}</p>}
         </FormTableRow>
-        <FormTableRow label={t("404 monitor")} description={t("Missing public pages are counted per path for 30 days. Changes reach every server within 15 seconds.")}>
+        <FormTableRow label={t("404 monitor")} description={t("Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.")}>
           {control => <label className="ps-an-switch">
             <input {...control} type="checkbox" className="form-check-input" checked={monitor} disabled={pending}
               onChange={event => setMonitor(event.target.checked)}/>

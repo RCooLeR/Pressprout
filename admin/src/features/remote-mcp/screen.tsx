@@ -2,6 +2,8 @@ import {useEffect, useState} from "react";
 import {api, errorText} from "../../api";
 import type {ArticleSummary} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {formatDeskDateTime} from "../../desk-time";
+import {deskHref} from "../../desk/router";
 import {remoteMCPMessages} from "./messages";
 import {articleHistoryMessages} from "../article-history/messages";
 import {overviewMessages} from "../overview/overview-messages";
@@ -243,8 +245,10 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
     </section>}
     {!consent && <section>
       <h2>{t("Connections")}</h2>
-      {connections.length === 0 ? <p>{t("No connections found.")}</p> : <ul>{connections.map(item =>
-        <li key={item.id}><bdi>{item.client_id}</bdi> - {item.content_id} - {t("Expires")}: {item.expires_at}{" "}
+      <p className="ps-muted">{t("Here are the AI clients you allowed into a single article. Clients connected to the whole site are on")}{" "}
+        <a href={deskHref("agents")}>{agentText("Connected agents")}</a>.</p>
+      {connections.length === 0 ? <p>{t("No article connections yet. When an AI client asks to open one article, you approve it here.")}</p> : <ul>{connections.map(item =>
+        <li key={item.id}><bdi>{item.client_id}</bdi> - {item.content_id} - {t("Expires")}: {formatDeskDateTime(item.expires_at, locale)}{" "}
           {item.scope && <div>{t("Granted access")}: <ul>
             {item.scope.share_text && <li>{t("Article text")}</li>}
             {item.scope.share_seo && <li>{t("Search description")}</li>}

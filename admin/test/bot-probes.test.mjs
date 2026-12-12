@@ -15,10 +15,11 @@ async function load(entry) {
 
 test("isBotProbePath flags scanner paths and keeps legitimate missing routes", async () => {
   const {isBotProbePath} = await load("../src/features/settings/bot-probes.ts");
-  for (const probe of ["/wp-admin/install.php", "/wp-login.php", "/xmlrpc.php", "/.env", "/.git/config", "/backup.sql", "/archive.zip", "/wlwmanifest.xml"]) {
+  for (const probe of ["/wp-admin/install.php", "/wp-login.php", "/xmlrpc.php", "/.env", "/.git/config", "/backup.sql", "/archive.zip", "/wlwmanifest.xml",
+    "/blog/wp-includes/wlwmanifest.xml", "/wordpress/wp-admin/setup-config.php", "/sitemap_index.xml", "/wp-json/wp/v2/users"]) {
     assert.equal(isBotProbePath(probe), true, `expected bot probe: ${probe}`);
   }
-  for (const real of ["/privacy", "/en/docs/install", "/about-us", "/favicon.ico", "/blog/2026-update"]) {
+  for (const real of ["/privacy", "/en/docs/install", "/about-us", "/favicon.ico", "/blog/2026-update", "/sitemap.xml", "/docs/wp-migration"]) {
     assert.equal(isBotProbePath(real), false, `expected real route: ${real}`);
   }
 });

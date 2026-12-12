@@ -13,7 +13,7 @@ func TestValidateEditorPreferences(t *testing.T) {
 	typeID := uuid.New().String()
 	valid := EditorPreferences{
 		Boxes: map[string]PostBoxLayout{
-			"default": {Order: []string{"publish", "fields:main"}, Collapsed: []string{"seo"}, Opened: []string{"tools"}, Hidden: []string{"discussion"}},
+			"default": {Order: []string{"publish", "fields:main"}, Collapsed: []string{"seo"}, Opened: []string{"tools"}, Hidden: []string{"discussion"}, Shown: []string{"field-data"}},
 			typeID:    {Order: []string{"fields:side_notes", "featured"}},
 		},
 		Editors: []ArticleEditorChoice{{ContentID: uuid.New(), Editor: "block"}, {ContentID: uuid.New(), Editor: "classic"}},

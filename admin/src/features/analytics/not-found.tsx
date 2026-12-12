@@ -1,8 +1,10 @@
 import {useState} from "react";
 import {can} from "../../api";
-import {Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
+import {Notice, Pagination, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import type {Session} from "../../api";
 import {useMessages} from "../../desk-language";
+import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import {usePagedRows} from "../../desk/paged-rows";
 import {deskHref} from "../../desk/router";
 import {isBotProbePath} from "../settings/bot-probes";
 import {readNotFound} from "./analytics-api";
@@ -18,11 +20,14 @@ export function AnalyticsNotFound({session}: {session: Session}) {
   const t = useMessages(analyticsMessages);
   const format = useDayFormat();
   const report = useReport(signal => readNotFound(signal), []);
-  const [hideBots, setHideBots] = useState(false);
+  const labels = useAdminPatternLabels();
+  // Scanner noise is hidden at first, so the list starts with broken links that matter.
+  const [hideBots, setHideBots] = useState(true);
   const chartLabels = useChartLabels(t("404 errors per day"));
   const data = report.data;
   const visibleItems = data ? (hideBots ? data.items.filter(item => !isBotProbePath(item.path)) : data.items) : [];
   const hiddenBotCount = data ? data.items.filter(item => isBotProbePath(item.path)).length : 0;
+  const paged = usePagedRows(visibleItems, 50, String(hideBots));
 
   return <main id="main" className="ps-main ps-analytics" lang={format.locale}>
     <ScreenHeader title={t("Not found")} actions={data?.can_redirect && <a className="rc-button" href={deskHref("tools/404")}>{t("Open Tools › 404 report")}</a>}>
@@ -48,12 +53,13 @@ export function AnalyticsNotFound({session}: {session: Session}) {
         </p>}
         {visibleItems.length ? <table className="ps-an-table">
           <thead><tr><th scope="col">{t("Path")}</th><th scope="col" className="ps-an-number">{t("Requests")}</th><th scope="col">{t("Last seen")}</th></tr></thead>
-          <tbody>{visibleItems.map(item => <tr key={item.path}>
+          <tbody>{paged.rows.map(item => <tr key={item.path}>
             <td><code className="ps-an-path">{item.path}</code></td>
             <td className="ps-an-number">{format.count(item.hits)}</td>
             <td><time dateTime={item.last_seen}>{formatLongDay(item.last_seen.slice(0, 10), format.locale)}</time></td>
           </tr>)}</tbody>
         </table> : <p className="ps-an-empty">{t("No missing pages were counted in the last 30 days.")}</p>}
+        {paged.pageCount > 1 && <Pagination page={paged.page} pageCount={paged.pageCount} total={paged.total} labels={labels.paginationLabels} onPage={paged.setPage}/>}
       </PostBox>
     </>}
   </main>;

@@ -1,11 +1,13 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import {Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, errorText} from "../../api";
-import {useMessages} from "../../desk-language";
+import {useDeskLanguage, useMessages} from "../../desk-language";
+import {formatDeskDateTime} from "../../desk-time";
 import {defineMessages} from "../../desk-language-packs";
+import {workspaceMessages} from "../../workspace-messages";
 
 const auditMessages = defineMessages("audit#screen", [
-  "Audit Log",
+  "Recent entries",
   "Immutable record of publication and editorial actions on this site.",
   "Refresh",
   "Export CSV",
@@ -35,6 +37,8 @@ interface AuditEntry {
 
 export function AuditLogScreen() {
   const t = useMessages(auditMessages);
+  const tw = useMessages(workspaceMessages);
+  const {locale} = useDeskLanguage();
   const [action, setAction] = useState("all");
   const [items, setItems] = useState<AuditEntry[]>([]);
   const [error, setError] = useState("");
@@ -70,7 +74,7 @@ export function AuditLogScreen() {
 
   return <main id="main" className="ps-main ps-tools-screen">
     <ScreenHeader
-      title={t("Audit Log")}
+      title={tw("Audit log")}
       actions={<div style={{display: "flex", gap: "8px", flexWrap: "wrap"}}>
         <button type="button" className="rc-button" onClick={() => void load()}>{t("Refresh")}</button>
         <a className="rc-button" href={`/api/v1/audit.csv?action=${encodeURIComponent(action)}`} download>{t("Export CSV")}</a>
@@ -87,7 +91,7 @@ export function AuditLogScreen() {
       </select>
     </div>
 
-    <PostBox title={t("Audit Log")}>
+    <PostBox title={t("Recent entries")}>
       <p className="ps-settings-note">{t("Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.")}</p>
       {items.length === 0 ? <p>{t("No audit entries recorded yet.")}</p> :
         <div className="table-responsive ps-table-scroll">
@@ -97,7 +101,7 @@ export function AuditLogScreen() {
               <th>{t("Content ID")}</th><th>{t("Revision")}</th><th>{t("Generation")}</th>
             </tr></thead>
             <tbody>{items.map(e => <tr key={e.audit_id}>
-              <td>{new Date(e.created_at).toLocaleString()}</td>
+              <td><time dateTime={e.created_at}>{formatDeskDateTime(e.created_at, locale)}</time></td>
               <td><code>{e.action}</code></td>
               <td>{e.actor_username || <code>{e.actor_id.slice(0, 8)}</code>}</td>
               <td><code>{e.content_id}</code></td>

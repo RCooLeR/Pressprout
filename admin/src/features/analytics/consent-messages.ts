@@ -18,7 +18,7 @@ export const consentMessages = defineMessages("features/analytics/consent-messag
   "Consent sections", "Services & Banner Setup", "Live Preview", "Consent Log ({count})",
   "Footer privacy links",
   "Add a native privacy link directly to your site footer menu so visitors never see an extra bar:",
-  "Open Appearance › Menus and edit your footer menu.",
+  "Open Appearance › Menus and edit the menu your theme shows in its footer.",
   "Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).",
   "Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).",
   "If no footer link is present on a page, Pressprout automatically appends a slim, non-overlapping static privacy bar at the bottom of the page.",

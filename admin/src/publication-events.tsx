@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from "react";
 import {api, APIError, errorText} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
+import {formatDeskDateTime} from "./desk-time";
 import {defineMessages} from "./desk-language-packs";
 
 const screenMessages = defineMessages("publication-events#screen", [
@@ -85,7 +86,7 @@ export function replacePublicationEventInURL(id?: string) {
 
 function Timestamp({value}: {value: string}) {
   const {locale} = useDeskLanguage();
-  return <time dateTime={value}>{new Date(value).toLocaleString(locale)}</time>;
+  return <time dateTime={value}>{formatDeskDateTime(value, locale)}</time>;
 }
 
 const deliveryTimestampLabels = {

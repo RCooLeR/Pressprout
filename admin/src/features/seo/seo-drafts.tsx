@@ -312,7 +312,8 @@ export function SEODrafts({types, session, onOpen, onDirty, onBusy}: {
     setPendingReload(undefined);
     void run(async signal => {
       await verifySession(signal);
-      const query = new URLSearchParams({limit: "25"});
+      // Ten at a time: each draft card is tall (search preview and fields), so 25 made a 6,600 px page.
+      const query = new URLSearchParams({limit: "10"});
       if (target.type) query.set("type", target.type);
       if (target.locale) query.set("locale", target.locale);
       if (after) query.set("after", after);

@@ -81,6 +81,7 @@ export const usersMessages = defineMessages("features/users/users-messages", [
   "Could not check linked sign-in.",
   "Organization and social sign-in are not set up on this site.",
   "Linked",
+  "Linked account",
   "Not linked",
   "You can sign in with your organization or a social account.",
   "You sign in with your username and password.",

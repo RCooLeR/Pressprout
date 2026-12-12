@@ -1,6 +1,7 @@
 import {FormTableRow} from "@rcooler/react-admin";
 import {useMessages} from "../../desk-language";
 import {useSiteLocales} from "../../hooks/use-site-locales";
+import {SiteLanguageSelect} from "../../site-language-select";
 import type {CustomRole, Grant} from "./api";
 import {builtInRoles} from "./roles-model";
 import type {GrantProblem} from "./roles-model";
@@ -26,18 +27,11 @@ export function GrantFields({grant, onChange, roles, disabled, problem}: {
       </select>}
     </FormTableRow>
     <FormTableRow label={grant.role === "translator" ? t("Language (required)") : t("Language")}
-      description={t("A language code such as uk or en. Leave it empty for every language.")}
+      description={siteLocales.length ? undefined : t("A language code such as uk or en. Leave it empty for every language.")}
       error={problem === "locale-required" ? t("Enter a language for the translator.") : undefined}>
-      {control => <div className="ps-users-stack">
-        <input {...control} list="ps-grant-site-locales" className="form-control ps-users-short" autoCapitalize="none" spellCheck={false} maxLength={64}
-          required={grant.role === "translator"} disabled={disabled || siteWide} value={siteWide ? "" : grant.locale ?? ""}
-          onChange={event => onChange({...grant, locale: event.target.value})}/>
-        {siteLocales.length > 0 && <datalist id="ps-grant-site-locales">{siteLocales.map(code => <option key={code} value={code}/>)}</datalist>}
-        {!siteWide && siteLocales.length > 0 && <div className="ps-locale-pills">
-          {siteLocales.map(code => <button key={code} type="button" className="rc-button" disabled={disabled}
-            onClick={() => onChange({...grant, locale: code})}>{code}</button>)}
-        </div>}
-      </div>}
+      {control => <SiteLanguageSelect id={control.id} describedBy={control["aria-describedby"]} className={siteLocales.length ? "form-select ps-users-short" : "form-control ps-users-short"}
+        anyLabel={t("All languages")} required={grant.role === "translator"} disabled={disabled || siteWide}
+        value={siteWide ? "" : grant.locale ?? ""} onChange={tag => onChange({...grant, locale: tag})}/>}
     </FormTableRow>
   </>;
 }

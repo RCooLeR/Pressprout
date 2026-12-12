@@ -16,7 +16,7 @@ import {
   type PageSpeedStrategyReport,
 } from "./provider-api";
 import {providerMessages} from "./provider-messages";
-import {DeltaBadge, DonutBreakdown, formatCompact, formatDuration, ScoreGauge, TrendLineChart} from "./ui/provider-charts";
+import {DeltaBadge, DonutBreakdown, formatCompact, formatDuration, formatPercent, ScoreGauge, TrendLineChart} from "./ui/provider-charts";
 
 type GoogleTab = "metrics" | "traffic" | "content" | "speed" | "services";
 type MeasurementSetting = {enabled: boolean; measurement_id: string; version: number; default_article_slot: "present" | "missing" | "unknown"};
@@ -26,6 +26,8 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
   const canManage = can(session, "settings");
+  const pct = (value: number) => formatPercent(value, locale);
+  const decimal = (value: number) => new Intl.NumberFormat(locale, {maximumFractionDigits: 1}).format(value);
 
   const [tab, setTab] = useState<GoogleTab>(() => {
     const raw = window.location.hash.replace(/^#google-/, "") as GoogleTab;
@@ -190,7 +192,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
     try {
       const next = await api<MeasurementSetting>("/measurement/settings", "PUT", {enabled: gaEnabled, measurement_id: gaID.trim()}, gaSaved.version);
       setGASaved(next); setGAEnabled(next.enabled); setGAID(next.measurement_id);
-      setConnNotice({tone: "success", text: "Google Analytics 4 tag saved."});
+      setConnNotice({tone: "success", text: t("Google Analytics 4 tag saved.")});
       load(false);
       await refreshSession();
     } catch (problem) {
@@ -212,9 +214,9 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
 
   return <main id="main" className="ps-main ps-provider-dash" lang={locale}>
     <ScreenHeader
-      title={<span className="ps-pd-title"><span className="ps-consent-logo" style={{background: "#e8f0fe", color: "#1a73e8"}}>G</span> {t("Google")}</span>}
+      title={<span className="ps-pd-title"><span className="ps-consent-logo" aria-hidden="true" style={{background: "#e8f0fe", color: "#1a73e8"}}>G</span> {t("Google")}</span>}
       actions={<div className="ps-pd-actions">
-        <select className="form-select ps-pd-range" aria-label="Date range" value={days} onChange={e => setDays(Number(e.target.value) as 7 | 28 | 90)}>
+        <select className="form-select ps-pd-range" aria-label={t("Date range")} value={days} onChange={e => setDays(Number(e.target.value) as 7 | 28 | 90)}>
           <option value={7}>{t("Last 7 days")}</option>
           <option value={28}>{t("Last 28 days")}</option>
           <option value={90}>{t("Last 90 days")}</option>
@@ -225,13 +227,13 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
         <a className="rc-button" href={deskHref("analytics/consent")}>{t("Manage services")}</a>
       </div>}
     >
-      {oauthConnected && <Notice tone="success" dismissLabel={labels.dismiss}>Google account connected! Click “Discover properties &amp; sites” below to pick your GA4 property and Search Console site.</Notice>}
-      {oauthError && <Notice tone="error">Google sign-in failed: <code lang="en">{oauthError}</code></Notice>}
+      {oauthConnected && <Notice tone="success" dismissLabel={labels.dismiss}>{t("Google account connected. Choose “Discover properties & sites” below to pick your GA4 property and Search Console site.")}</Notice>}
+      {oauthError && <Notice tone="error">{t("Google sign-in failed:")} <code lang="en">{oauthError}</code></Notice>}
       {error !== undefined && <Notice tone="error">{t("Could not load dashboard.")} <span lang="en">{errorText(error)}</span>{" "}
         <button type="button" className="rc-button" onClick={() => load(false)}>{t("Retry")}</button></Notice>}
     </ScreenHeader>
 
-    <div className="ps-pd-pills" role="tablist" aria-label="Google dashboard sections">
+    <div className="ps-pd-pills" role="tablist" aria-label={t("Dashboard sections")}>
       {([
         ["metrics", t("Key metrics")],
         ["traffic", t("Traffic")],
@@ -252,8 +254,8 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
 
     {data && tab === "metrics" && <>
       {!connected && <Notice tone="info">
-        Your Google tags are active on the site, and Pressprout is tracking consent and Google referrals below. To unlock full Site Kit–style GA4 and Search Console charts, connect your Google account in{" "}
-        <button type="button" className="rc-button" onClick={() => selectTab("services")}>{t("Connected services")}</button>.
+        {t("Your Google tags are active on the site, and Pressprout tracks consent and Google referrals below. Connect your Google account to see full GA4 and Search Console reports.")}{" "}
+        <button type="button" className="rc-button" onClick={() => selectTab("services")}>{t("Connected services")}</button>
       </Notice>}
 
       {ga4?.error && <Notice tone="warning">GA4 Data API: <span lang="en">{ga4.error}</span></Notice>}
@@ -262,7 +264,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
       <section className="ps-pd-section">
         <div className="ps-pd-section-head">
           <h2>{t("Key metrics")}</h2>
-          <p className="ps-muted">Track progress toward your goals with GA4, Search Console, and Pressprout consent telemetry.</p>
+          <p className="ps-muted">{t("Track progress toward your goals with GA4, Search Console and Pressprout consent data.")}</p>
         </div>
 
         <div className="ps-pd-kpi-grid">
@@ -273,7 +275,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
                 <span className="ps-pd-ellipsis" title={p.title || p.path}>{p.title || p.path}</span>
                 <strong>{formatCompact(p.views, locale)}</strong>
               </li>)}</ul>
-              : <p className="ps-muted">Connect GA4 Property to view top pages.</p>}
+              : <p className="ps-muted">{t("Connect a GA4 property to see top pages.")}</p>}
           </div>
 
           <div className="ps-pd-kpi-card">
@@ -281,7 +283,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
             {ga4 && !ga4.error
               ? <>
                 <div className="ps-pd-kpi-big">{formatCompact(ga4.new_visitors.current, locale)}</div>
-                <p className="ps-muted">of {formatCompact(ga4.visitors.current, locale)} total visitors</p>
+                <p className="ps-muted">{t("{total} visitors in total", {total: formatCompact(ga4.visitors.current, locale)})}</p>
                 <DeltaBadge change={ga4.new_visitors.change}/>
               </>
               : <p className="ps-muted">—</p>}
@@ -291,8 +293,8 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
             <h3>{t("Returning visitors")}</h3>
             {ga4 && !ga4.error
               ? <>
-                <div className="ps-pd-kpi-big">{Math.round(ga4.returning_share * 10) / 10}%</div>
-                <p className="ps-muted">{formatCompact(ga4.returning_visitors.current, locale)} returning</p>
+                <div className="ps-pd-kpi-big">{pct(ga4.returning_share)}</div>
+                <p className="ps-muted">{t("Returning: {count}", {count: formatCompact(ga4.returning_visitors.current, locale)})}</p>
                 <DeltaBadge change={ga4.returning_visitors.change}/>
               </>
               : <p className="ps-muted">—</p>}
@@ -303,9 +305,9 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
             {gsc?.top_queries?.length
               ? <ul className="ps-pd-mini-list">{gsc.top_queries.slice(0, 3).map(q => <li key={q.query}>
                 <span className="ps-pd-ellipsis" title={q.query}>{q.query}</span>
-                <strong>{Math.round(q.ctr * 10) / 10}% CTR</strong>
+                <strong>{t("CTR {rate}", {rate: pct(q.ctr)})}</strong>
               </li>)}</ul>
-              : <p className="ps-muted">Connect Search Console to see top search queries.</p>}
+              : <p className="ps-muted">{t("Connect Search Console to see top search queries.")}</p>}
           </div>
 
           <div className="ps-pd-kpi-card">
@@ -313,11 +315,11 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
             {ga4?.top_traffic_source
               ? <>
                 <div className="ps-pd-kpi-big is-text">{ga4.top_traffic_source.label}</div>
-                <p className="ps-muted">{Math.round(ga4.top_traffic_source.share * 10) / 10}% of total traffic</p>
+                <p className="ps-muted">{t("{share} of all traffic", {share: pct(ga4.top_traffic_source.share)})}</p>
               </>
               : <>
                 <div className="ps-pd-kpi-big">{formatCompact(data.first_party.referred_views, locale)}</div>
-                <p className="ps-muted">First-party Google referrals ({days}d)</p>
+                <p className="ps-muted">{t("Google referrals recorded by this site, last {days} days", {days})}</p>
               </>}
           </div>
 
@@ -326,9 +328,9 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
             {ga4?.most_engaged_source
               ? <>
                 <div className="ps-pd-kpi-big is-text">{ga4.most_engaged_source.label}</div>
-                <p className="ps-muted">{Math.round(ga4.most_engaged_source.share * 10) / 10}% of {formatCompact(ga4.most_engaged_source.secondary ?? 0, locale)} engaged sessions</p>
+                <p className="ps-muted">{t("{share} of {sessions} engaged sessions", {share: pct(ga4.most_engaged_source.share), sessions: formatCompact(ga4.most_engaged_source.secondary ?? 0, locale)})}</p>
               </>
-              : <p className="ps-muted">Engagement rate: {ga4 ? `${Math.round(ga4.engagement_rate.current * 10) / 10}%` : "—"}</p>}
+              : <p className="ps-muted">{t("Engagement rate: {rate}", {rate: ga4 ? pct(ga4.engagement_rate.current) : "—"})}</p>}
           </div>
 
           <div className="ps-pd-kpi-card">
@@ -336,18 +338,18 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
             {ga4?.top_converting_source
               ? <>
                 <div className="ps-pd-kpi-big is-text">{ga4.top_converting_source.label}</div>
-                <p className="ps-muted">{Math.round(ga4.top_converting_source.share * 10) / 10}% of key events</p>
+                <p className="ps-muted">{t("{share} of key events", {share: pct(ga4.top_converting_source.share)})}</p>
               </>
               : <>
                 <div className="ps-pd-kpi-big">{ga4 ? formatCompact(ga4.key_events.current, locale) : "—"}</div>
-                <p className="ps-muted">Key events in period</p>
+                <p className="ps-muted">{t("Key events in this period")}</p>
               </>}
           </div>
 
           <div className="ps-pd-kpi-card">
             <h3>{t("Visitor consent acceptance")}</h3>
-            <div className="ps-pd-kpi-big">{data.first_party.consent_total > 0 ? `${Math.round(data.first_party.consent_accept_rate * 10) / 10}%` : "—"}</div>
-            <p className="ps-muted">{data.first_party.consent_accepted} of {data.first_party.consent_total} analytics choices granted</p>
+            <div className="ps-pd-kpi-big">{data.first_party.consent_total > 0 ? pct(data.first_party.consent_accept_rate) : "—"}</div>
+            <p className="ps-muted">{t("Analytics allowed in {accepted} of {total} choices", {accepted: data.first_party.consent_accepted, total: data.first_party.consent_total})}</p>
           </div>
         </div>
       </section>
@@ -360,7 +362,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
               <div className="ps-pd-headline-row">
                 <strong>{formatCompact(ga4.visitors.current, locale)}</strong>
                 <DeltaBadge change={ga4.visitors.change}/>
-                <span className="ps-muted">compared to previous {days} days</span>
+                <span className="ps-muted">{t("compared with the previous {days} days", {days})}</span>
               </div>
             </div>
             <TrendLineChart series={ga4.series} label={t("Visitors")} locale={locale}/>
@@ -387,12 +389,12 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
           </div>
           <div className="ps-an-tile">
             <p className="ps-an-tile-label">{t("Average CTR")}</p>
-            <p className="ps-an-tile-value">{Math.round(gsc.ctr.current * 10) / 10}%</p>
+            <p className="ps-an-tile-value">{pct(gsc.ctr.current)}</p>
             <p className="ps-an-tile-detail"><DeltaBadge change={gsc.ctr.change}/></p>
           </div>
           <div className="ps-an-tile">
             <p className="ps-an-tile-label">{t("Average position")}</p>
-            <p className="ps-an-tile-value">{Math.round(gsc.position.current * 10) / 10}</p>
+            <p className="ps-an-tile-value">{decimal(gsc.position.current)}</p>
             <p className="ps-an-tile-detail"><DeltaBadge change={gsc.position.change} inverse/></p>
           </div>
         </div>
@@ -419,12 +421,12 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
               <DeltaBadge change={grp.pages_per_visit.change}/>
             </div>
             <div className="ps-pd-group-row">
-              <div><strong>{formatCompact(grp.pageviews.current, locale)}</strong><span>{Math.round(grp.pageviews_share * 10) / 10}% of total pageviews</span></div>
+              <div><strong>{formatCompact(grp.pageviews.current, locale)}</strong><span>{t("{share} of all pageviews", {share: pct(grp.pageviews_share)})}</span></div>
               <DeltaBadge change={grp.pageviews.change}/>
             </div>
             {grp.top_cities && grp.top_cities.length > 0 && <div className="ps-pd-group-sub">
               <div className="ps-muted">{t("Cities with most visitors")}</div>
-              <div className="ps-pd-city-row">{grp.top_cities.map(c => <div key={c.label}><strong>{c.label}</strong><span>{Math.round(c.share * 10) / 10}%</span></div>)}</div>
+              <div className="ps-pd-city-row">{grp.top_cities.map(c => <div key={c.label}><strong>{c.label}</strong><span>{pct(c.share)}</span></div>)}</div>
             </div>}
             {grp.top_content && grp.top_content.length > 0 && <div className="ps-pd-group-sub">
               <div className="ps-muted">{t("Top content by pageviews")}</div>
@@ -441,63 +443,63 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
     {data && tab === "traffic" && <div className="ps-an-columns">
       <PostBox title={t("Channels")} className="ps-an-box">
         {ga4?.channels?.length ? <table className="ps-an-table">
-          <thead><tr><th>Channel</th><th className="ps-an-number">Users</th><th className="ps-an-number">Share</th></tr></thead>
-          <tbody>{ga4.channels.map(c => <tr key={c.label}><td>{c.label}</td><td className="ps-an-number">{formatCompact(c.value, locale)}</td><td className="ps-an-number">{Math.round(c.share * 10) / 10}%</td></tr>)}</tbody>
-        </table> : <p className="ps-an-empty">Connect GA4 Property to see channel acquisition.</p>}
+          <thead><tr><th>{t("Channel")}</th><th className="ps-an-number">{t("Users")}</th><th className="ps-an-number">{t("Share")}</th></tr></thead>
+          <tbody>{ga4.channels.map(c => <tr key={c.label}><td>{c.label}</td><td className="ps-an-number">{formatCompact(c.value, locale)}</td><td className="ps-an-number">{pct(c.share)}</td></tr>)}</tbody>
+        </table> : <p className="ps-an-empty">{t("Connect a GA4 property to see where visitors come from.")}</p>}
       </PostBox>
       <PostBox title={t("Top search queries")} className="ps-an-box">
         {gsc?.top_queries?.length ? <table className="ps-an-table">
-          <thead><tr><th>Query</th><th className="ps-an-number">Clicks</th><th className="ps-an-number">Impr.</th><th className="ps-an-number">CTR</th><th className="ps-an-number">Pos.</th></tr></thead>
+          <thead><tr><th>{t("Query")}</th><th className="ps-an-number">{t("Clicks")}</th><th className="ps-an-number">{t("Impressions")}</th><th className="ps-an-number">{t("CTR")}</th><th className="ps-an-number">{t("Position")}</th></tr></thead>
           <tbody>{gsc.top_queries.map(q => <tr key={q.query}>
             <td>{q.query}</td>
             <td className="ps-an-number">{formatCompact(q.clicks, locale)}</td>
             <td className="ps-an-number">{formatCompact(q.impressions, locale)}</td>
-            <td className="ps-an-number">{Math.round(q.ctr * 10) / 10}%</td>
-            <td className="ps-an-number">{Math.round(q.position * 10) / 10}</td>
+            <td className="ps-an-number">{pct(q.ctr)}</td>
+            <td className="ps-an-number">{decimal(q.position)}</td>
           </tr>)}</tbody>
-        </table> : <p className="ps-an-empty">Connect Search Console to see search queries.</p>}
+        </table> : <p className="ps-an-empty">{t("Connect Search Console to see search queries.")}</p>}
       </PostBox>
       <PostBox title={t("First-party platform referrals")} className="ps-an-box">
         {data.first_party.matched_hosts?.length ? <table className="ps-an-table">
-          <thead><tr><th>Host</th><th className="ps-an-number">Views</th><th className="ps-an-number">Share</th></tr></thead>
+          <thead><tr><th>{t("Host")}</th><th className="ps-an-number">{t("Views")}</th><th className="ps-an-number">{t("Share")}</th></tr></thead>
           <tbody>{data.first_party.matched_hosts.map(h => <tr key={h.label}>
             <td><code lang="en">{h.label}</code></td>
             <td className="ps-an-number">{formatCompact(h.value, locale)}</td>
-            <td className="ps-an-number">{Math.round(h.share * 10) / 10}%</td>
+            <td className="ps-an-number">{pct(h.share)}</td>
           </tr>)}</tbody>
-        </table> : <p className="ps-an-empty">No Google referrers recorded in first-party analytics for this period.</p>}
+        </table> : <p className="ps-an-empty">{t("This site recorded no Google referrals in this period.")}</p>}
       </PostBox>
     </div>}
 
     {data && tab === "content" && <div className="ps-an-columns">
       <PostBox title={t("Most popular content by pageviews")} className="ps-an-box">
         {ga4?.top_content?.length ? <table className="ps-an-table">
-          <thead><tr><th>Page</th><th className="ps-an-number">Views</th><th className="ps-an-number">Users</th><th className="ps-an-number">Engaged</th></tr></thead>
+          <thead><tr><th>{t("Page")}</th><th className="ps-an-number">{t("Views")}</th><th className="ps-an-number">{t("Users")}</th><th className="ps-an-number">{t("Engaged")}</th></tr></thead>
           <tbody>{ga4.top_content.map(p => <tr key={p.path}>
             <td><strong>{p.title || p.path}</strong><span className="ps-an-row-note" lang="en">{p.path}</span></td>
             <td className="ps-an-number">{formatCompact(p.views, locale)}</td>
             <td className="ps-an-number">{formatCompact(p.users ?? 0, locale)}</td>
-            <td className="ps-an-number">{Math.round((p.engagement_rate ?? 0) * 10) / 10}%</td>
+            <td className="ps-an-number">{pct(p.engagement_rate ?? 0)}</td>
           </tr>)}</tbody>
-        </table> : <p className="ps-an-empty">Connect GA4 Property to view top content.</p>}
+        </table> : <p className="ps-an-empty">{t("Connect a GA4 property to see top content.")}</p>}
       </PostBox>
       <PostBox title={t("Top pages in Search")} className="ps-an-box">
         {gsc?.top_pages?.length ? <table className="ps-an-table">
-          <thead><tr><th>URL</th><th className="ps-an-number">Clicks</th><th className="ps-an-number">Impr.</th><th className="ps-an-number">Pos.</th></tr></thead>
+          <thead><tr><th>{t("Address")}</th><th className="ps-an-number">{t("Clicks")}</th><th className="ps-an-number">{t("Impressions")}</th><th className="ps-an-number">{t("Position")}</th></tr></thead>
           <tbody>{gsc.top_pages.map(p => <tr key={p.path}>
             <td className="ps-an-path" lang="en">{p.path}</td>
             <td className="ps-an-number">{formatCompact(p.clicks ?? 0, locale)}</td>
             <td className="ps-an-number">{formatCompact(p.impressions ?? 0, locale)}</td>
-            <td className="ps-an-number">{Math.round((p.position ?? 0) * 10) / 10}</td>
+            <td className="ps-an-number">{decimal(p.position ?? 0)}</td>
           </tr>)}</tbody>
-        </table> : <p className="ps-an-empty">Connect Search Console to see top pages in Google Search.</p>}
+        </table> : <p className="ps-an-empty">{t("Connect Search Console to see top pages in Google Search.")}</p>}
       </PostBox>
     </div>}
 
-    {data && tab === "speed" && <PostBox title="PageSpeed Insights & Core Web Vitals" className="ps-pd-box">
+    {data && tab === "speed" && <PostBox title={t("PageSpeed Insights & Core Web Vitals")} className="ps-pd-box">
       <div className="ps-pd-ps-toolbar">
-        <input type="url" className="form-control" lang="en" value={psURL} onChange={e => setPsURL(e.target.value)} placeholder={session.public_origin || "https://example.com"}/>
-        <div className="ps-consent-segmented" role="group">
+        <input type="url" className="form-control" lang="en" aria-label={t("Address to test")} value={psURL} onChange={e => setPsURL(e.target.value)} placeholder={session.public_origin || "https://example.com"}/>
+        <div className="ps-consent-segmented" role="group" aria-label={t("Device")}>
           <button type="button" className={psStrategy === "mobile" ? "is-active" : ""} onClick={() => setPsStrategy("mobile")}>{t("Mobile")}</button>
           <button type="button" className={psStrategy === "desktop" ? "is-active" : ""} onClick={() => setPsStrategy("desktop")}>{t("Desktop")}</button>
         </div>
@@ -526,7 +528,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
         {activePS.opportunities?.length > 0 && <>
           <h3>{t("Opportunities & diagnostics")}</h3>
           <table className="ps-an-table">
-            <thead><tr><th>Audit</th><th className="ps-an-number">Impact</th><th className="ps-an-number">Score</th></tr></thead>
+            <thead><tr><th>{t("Audit")}</th><th className="ps-an-number">{t("Impact")}</th><th className="ps-an-number">{t("Score")}</th></tr></thead>
             <tbody>{activePS.opportunities.map(o => <tr key={o.id}>
               <td>{o.title}</td>
               <td className="ps-an-number">{o.display_value || "—"}</td>
@@ -534,84 +536,84 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
             </tr>)}</tbody>
           </table>
         </>}
-      </> : <p className="ps-an-empty">Click “Run PageSpeed test” to measure Core Web Vitals for {psURL || "your site"}.</p>}
+      </> : <p className="ps-an-empty">{psURL ? t("Choose “Run PageSpeed test” to measure Core Web Vitals for {address}.", {address: psURL}) : t("Choose “Run PageSpeed test” to measure Core Web Vitals for your site.")}</p>}
     </PostBox>}
 
     {data && tab === "services" && <div className="ps-pd-services-stack">
       {connNotice && <Notice tone={connNotice.tone} dismissLabel={labels.dismiss} onDismiss={() => setConnNotice(undefined)}>{connNotice.text}</Notice>}
 
-      <PostBox title="Google Tags on This Site">
+      <PostBox title={t("Google tags on this site")}>
         {data.connection.linked_services?.length ? <ul className="ps-pd-tag-list">
           {data.connection.linked_services.map(tag => <li key={tag.id}>
             <strong>{tag.name}</strong>
             <code lang="en">{tag.tag_id || "—"}</code>
-            <span className={`ps-consent-chip ${tag.enabled ? "is-on" : "is-off"}`}>{tag.enabled ? "Enabled" : "Paused"}</span>
+            <span className={`ps-consent-chip ${tag.enabled ? "is-on" : "is-off"}`}>{tag.enabled ? t("Enabled") : t("Paused")}</span>
           </li>)}
-        </ul> : <p className="ps-muted">No Google tags declared yet.</p>}
+        </ul> : <p className="ps-muted">{t("No Google tags declared yet.")}</p>}
         {canManage && gaSaved && <FormTable>
           <FormTableRow label="Google Analytics 4">
             {control => <label className="ps-an-switch">
               <input {...control} type="checkbox" className="form-check-input" checked={gaEnabled} disabled={gaSaving} onChange={e => setGAEnabled(e.target.checked)}/>
-              <span>Enable Google Analytics 4 on eligible public pages</span>
+              <span>{t("Enable Google Analytics 4 on eligible public pages")}</span>
             </label>}
           </FormTableRow>
-          <FormTableRow label="Measurement ID" description="G-XXXXXXXXXX">
+          <FormTableRow label={t("Measurement ID")} description="G-XXXXXXXXXX">
             {control => <input {...control} className="form-control" lang="en" value={gaID} disabled={gaSaving} placeholder="G-XXXXXXXXXX" onChange={e => setGAID(e.target.value)}/>}
           </FormTableRow>
         </FormTable>}
         {canManage && gaSaved && <FormActions>
-          <button type="button" className="rc-button" disabled={gaSaving} onClick={() => void saveGA4Tag()}>Save GA4 tag</button>
-          <a className="rc-button" href={deskHref("analytics/consent")}>Open Services &amp; Consent</a>
+          <button type="button" className="rc-button" disabled={gaSaving} onClick={() => void saveGA4Tag()}>{t("Save GA4 tag")}</button>
+          <a className="rc-button" href={deskHref("analytics/consent")}>{t("Open services & consent")}</a>
         </FormActions>}
       </PostBox>
 
       {canManage && <PostBox title={t("Google API connection")}>
-        <p className="ps-muted">Connect Google APIs to pull live GA4, Search Console, and PageSpeed Insights reports into this dashboard. Credentials are encrypted at rest with AES-256-GCM.</p>
-        <div className="ps-consent-segmented" role="group" aria-label="Authentication method">
+        <p className="ps-muted">{t("Connect Google APIs to pull live GA4, Search Console and PageSpeed Insights reports into this dashboard. Credentials are stored encrypted.")}</p>
+        <div className="ps-consent-segmented" role="group" aria-label={t("Authentication method")}>
           <button type="button" className={authMode === "oauth" ? "is-active" : ""} onClick={() => setAuthMode("oauth")}>{t("OAuth 2.0 (Sign in with Google)")}</button>
           <button type="button" className={authMode === "service_account" ? "is-active" : ""} onClick={() => setAuthMode("service_account")}>{t("Service Account JSON")}</button>
         </div>
 
         <FormTable>
           {authMode === "oauth" ? <>
-            <FormTableRow label="Authorized Redirect URI" description="Add this exact URI to your Google Cloud OAuth 2.0 Web Client.">
+            <FormTableRow label={t("Authorized redirect URI")} description={t("Add this exact address to your Google Cloud OAuth 2.0 web client.")}>
               {() => <code className="ps-pd-code-block" lang="en">{redirectURI}</code>}
             </FormTableRow>
-            <FormTableRow label="OAuth Client ID">
+            <FormTableRow label={t("OAuth client ID")}>
               {control => <input {...control} className="form-control" lang="en" autoComplete="off" value={clientID} onChange={e => setClientID(e.target.value)} placeholder="xxxx.apps.googleusercontent.com"/>}
             </FormTableRow>
-            <FormTableRow label="OAuth Client Secret" description={data.connection.has_secrets.oauth_client_secret ? "A Client Secret is stored (leave blank to keep it)." : "Paste your Google Cloud OAuth Client Secret."}>
+            <FormTableRow label={t("OAuth client secret")} description={data.connection.has_secrets.oauth_client_secret ? t("A client secret is stored. Leave blank to keep it.") : t("Paste your Google Cloud OAuth client secret.")}>
               {control => <input {...control} type="password" className="form-control" lang="en" autoComplete="new-password" value={clientSecret} onChange={e => setClientSecret(e.target.value)}/>}
             </FormTableRow>
-          </> : <FormTableRow label="Service Account JSON" description={data.connection.has_secrets.service_account_json
-            ? `Stored (${connectedEmail}). Grant this email Viewer access in GA4 and Search Console.`
-            : "Paste the JSON key file from Google Cloud IAM › Service Accounts, then grant its client_email Viewer access in GA4 and Search Console."}>
+          </> : <FormTableRow label={t("Service Account JSON")} description={data.connection.has_secrets.service_account_json
+            ? t("Stored ({email}). Give this address Viewer access in GA4 and Search Console.", {email: connectedEmail})
+            : t("Paste the JSON key file from Google Cloud IAM › Service accounts, then give its client_email Viewer access in GA4 and Search Console.")}>
             {control => <textarea {...control} className="form-control" rows={5} lang="en" spellCheck={false} value={saJSON} onChange={e => setSaJSON(e.target.value)} placeholder='{"type": "service_account", "client_email": "...", "private_key": "..."}'/> }
           </FormTableRow>}
 
-          <FormTableRow label="GA4 Property ID" description="Numeric GA4 Property ID (e.g. 412345678) — click Discover after connecting to pick from a list.">
+          <FormTableRow label={t("GA4 property ID")} description={t("The numeric GA4 property ID, such as 412345678. After connecting, use “Discover properties & sites” to pick it from a list.")}>
             {control => discovered?.properties?.length
               ? <select {...control} className="form-select" value={ga4PropertyID} onChange={e => {
                 const chosen = discovered.properties.find(p => p.property_id === e.target.value);
                 setGA4PropertyID(e.target.value);
                 setGA4PropertyName(chosen?.display_name ?? "");
               }}>
-                <option value="">Select GA4 property…</option>
+                <option value="">{t("Select GA4 property…")}</option>
                 {discovered.properties.map(p => <option key={p.property_id} value={p.property_id}>{p.display_name} ({p.property_id}){p.account_name ? ` — ${p.account_name}` : ""}</option>)}
               </select>
               : <input {...control} className="form-control" lang="en" value={ga4PropertyID} onChange={e => setGA4PropertyID(e.target.value)} placeholder="412345678"/>}
           </FormTableRow>
 
-          <FormTableRow label="Search Console Site URL" description="Exact property URL (e.g. https://pressprout.org/ or sc-domain:pressprout.org).">
+          <FormTableRow label={t("Search Console property")} description={t("The exact property, such as https://example.org/ or sc-domain:example.org.")}>
             {control => discovered?.sites?.length
               ? <select {...control} className="form-select" value={gscSite} onChange={e => setGscSite(e.target.value)}>
-                <option value="">Select Search Console site…</option>
+                <option value="">{t("Select Search Console property…")}</option>
                 {discovered.sites.map(s => <option key={s.site_url} value={s.site_url}>{s.site_url} ({s.permission_level})</option>)}
               </select>
               : <input {...control} className="form-control" lang="en" value={gscSite} onChange={e => setGscSite(e.target.value)} placeholder={session.public_origin || "https://example.com/"}/>}
           </FormTableRow>
 
-          <FormTableRow label="PageSpeed Insights API Key (optional)" description={data.connection.has_secrets.pagespeed_api_key ? "API key stored." : "Optional — increases daily PageSpeed quota."}>
+          <FormTableRow label={t("PageSpeed Insights API key (optional)")} description={data.connection.has_secrets.pagespeed_api_key ? t("API key stored.") : t("Optional. Raises the daily PageSpeed quota.")}>
             {control => <input {...control} type="password" className="form-control" lang="en" autoComplete="new-password" value={psiKey} onChange={e => setPsiKey(e.target.value)}/>}
           </FormTableRow>
         </FormTable>
@@ -631,7 +633,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
     </div>}
 
     {ga4 && !ga4.error && tab === "metrics" && <p className="ps-an-note">
-      Average session duration: {formatDuration(ga4.avg_session_duration.current)} · Engagement rate: {Math.round(ga4.engagement_rate.current * 10) / 10}%{ga4.cached ? ` · ${t("Cached")}` : ""}
+      {t("Average session duration: {duration}", {duration: formatDuration(ga4.avg_session_duration.current, locale)})} · {t("Engagement rate: {rate}", {rate: pct(ga4.engagement_rate.current)})}{ga4.cached ? ` · ${t("Cached")}` : ""}
     </p>}
   </main>;
 }

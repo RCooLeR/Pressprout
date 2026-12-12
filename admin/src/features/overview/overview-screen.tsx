@@ -28,9 +28,10 @@ export function OverviewScreen({session, types, canCreate, onDirty, onBusy}: {
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
   const store = useSummaryStore();
-  const paths = useMemo(() => overviewPaths(session.user_id), [session.user_id]);
+  const siteZone = session.site_dates?.time_zone;
+  const paths = useMemo(() => overviewPaths(session.user_id), [session.user_id, siteZone]);
   const layout = usePostBoxLayout({storageKey: overviewLayoutKey});
-  const today = useMemo(() => new Intl.DateTimeFormat(locale, {weekday: "long", day: "numeric", month: "long"}).format(new Date()), [locale]);
+  const today = useMemo(() => new Intl.DateTimeFormat(locale, {weekday: "long", day: "numeric", month: "long", timeZone: paths.timezone}).format(new Date()), [locale, paths.timezone]);
 
   const widgets: OverviewWidget[] = [
     {id: "glance", title: t("At a glance"), column: 0, render: () => <AtAGlance session={session} types={types} paths={paths}/>},

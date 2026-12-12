@@ -2,10 +2,11 @@
 // and the field groups of options pages, terms and profiles as JSON files that keep field
 // identities, so an import onto another site updates the same fields.
 import {useState} from "react";
-import type {ChangeEvent} from "react";
 import {Notice, ScreenHeader} from "@rcooler/react-admin";
 import {APIError, errorText} from "../../api";
-import {useMessages} from "../../desk-language";
+import {useDeskLanguage, useMessages} from "../../desk-language";
+import {fileSize} from "../media/media-api";
+import {FileDrop} from "../settings/ui/parts";
 import type {DeskScreenContext} from "../../desk/registry";
 import {deskHref} from "../../desk/router";
 import {reusableSectionType} from "../../sections";
@@ -21,13 +22,15 @@ import type {TypesMessage} from "./types-messages";
 
 function FieldGroupImport() {
   const t = useMessages(typesMessages);
+  const {locale} = useDeskLanguage();
+  const [file, setFile] = useState<File>();
   const [source, setSource] = useState<FieldGroupExport>();
   const [target, setTarget] = useState<LoadedGroup>();
   const [problem, setProblem] = useState<TypesMessage | {detail: string}>();
   const [done, setDone] = useState<GroupRef>();
   const [busy, setBusy] = useState(false);
-  const read = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const read = async (file: File | undefined) => {
+    setFile(file);
     setSource(undefined); setTarget(undefined); setProblem(undefined); setDone(undefined);
     if (!file) return;
     if (file.size > (2 << 20) + 4096) { setProblem("Choose a file no larger than 2 MiB."); return; }
@@ -59,7 +62,8 @@ function FieldGroupImport() {
     <h2 id="field-group-import">{t("Import a field group")}</h2>
     {problem && <Notice tone="error"><p>{typeof problem === "string" ? t(problem) : <span lang="en">{problem.detail}</span>}</p></Notice>}
     {done && <Notice tone="success"><p>{t("Field group imported.")} <a href={deskHref(groupPath(done))}>{t("Edit field group")}</a></p></Notice>}
-    <label>{t("Field group export file")}<input type="file" accept="application/json,.json" disabled={busy} onChange={event => void read(event)}/></label>
+    <FileDrop label={t("Field group export file")} accept="application/json,.json" file={file} disabled={busy} onFile={chosen => void read(chosen)}
+      labels={{choose: t("Choose file"), replace: t("Choose another file"), drop: t("Drop a file here or choose one."), detail: chosen => fileSize(chosen.size, locale)}}/>
     {source && target && <div className="ps-actions">
       <span role="status">{target.version ? t("Ready to update {title} from version {version}.", {title: target.title, version: target.version})
         : t("Ready to create {title}.", {title: source.title})}</span>

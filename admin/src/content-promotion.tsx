@@ -59,7 +59,7 @@ const screenMessages = defineMessages("content-promotion#screen", [
   "Pick an article to fill its ID and revision",
 ]);
 
-interface Selection {content_id: string; revision: string; base_revision: string;}
+interface Selection {content_id: string; revision: string; base_revision: string; title?: string;}
 interface Entry {content_id: string; revision: number; type_key: string; locale: string; document: {title: string};}
 interface Artifact extends PackageSource {format: string; version: number; entries: Entry[];}
 interface Target {source_content_id: string; type_id: string; content_id?: string; locale: string; path?: string; choices?: Record<string, string>; mappings?: TransferMappings; translation_source?: TranslationSource;}
@@ -108,7 +108,7 @@ interface PackageArticleHit {
   published_revision?: number;
 }
 
-function ArticleSelectionPicker({disabled, onPick}: {disabled: boolean; onPick: (id: string, revision: string) => void}) {
+function ArticleSelectionPicker({disabled, onPick}: {disabled: boolean; onPick: (id: string, revision: string, title: string) => void}) {
   const t = useMessages(screenMessages);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<PackageArticleHit[]>([]);
@@ -136,7 +136,7 @@ function ArticleSelectionPicker({disabled, onPick}: {disabled: boolean; onPick: 
         const rev = hit.published_revision || hit.draft_revision || 1;
         return <li key={hit.content_id}>
           <button type="button" className="rc-button" disabled={disabled} onClick={() => {
-            onPick(hit.content_id, String(rev));
+            onPick(hit.content_id, String(rev), hit.title || hit.content_id);
             setQuery("");
             setHits([]);
           }}>
@@ -219,9 +219,10 @@ export function ContentPromotionDesk({types, onOpen}: {types: ContentType[]; onO
       <p className="ps-muted">{t("Choose up to 32 saved revisions. Include a base revision when the destination should compare later source changes.")}</p>
       {selections.map((row, index) => <fieldset className="ps-package-selection" key={index} disabled={busy}>
         <legend>{t("Revision selection {number}", {number: index + 1})}</legend>
-        <ArticleSelectionPicker disabled={busy} onPick={(id, rev) => updateSelection(index, {content_id: id, revision: rev})}/>
+        <ArticleSelectionPicker disabled={busy} onPick={(id, rev, title) => updateSelection(index, {content_id: id, revision: rev, title})}/>
+        {row.title && <p className="ps-package-picked"><strong>{row.title}</strong></p>}
         <div className="ps-package-fields">
-        <label className="ps-package-id">{t("Source article ID")}<input required value={row.content_id} onChange={event => updateSelection(index, {content_id: event.target.value})}/></label>
+        <label className="ps-package-id">{t("Source article ID")}<input required value={row.content_id} lang="en" spellCheck={false} onChange={event => updateSelection(index, {content_id: event.target.value, title: undefined})}/></label>
         <label className="ps-package-revision">{t("Source revision")}<input required type="number" min={1} value={row.revision} onChange={event => updateSelection(index, {revision: event.target.value})}/></label>
         <label className="ps-package-revision">{t("Base revision (optional)")}<input type="number" min={1} value={row.base_revision} onChange={event => updateSelection(index, {base_revision: event.target.value})}/></label>
         </div>

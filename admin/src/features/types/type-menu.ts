@@ -6,6 +6,7 @@ import type {DeskIconName} from "../../desk-icons";
 import {deskMessage} from "../../desk/registry";
 import type {DeskMenuContext, DeskMenuEntry, DeskMenuSectionDefinition, DeskMessage} from "../../desk/registry";
 import {reusableSectionType} from "../../sections";
+import {builtInTypeLabels} from "./type-labels";
 import {typesMessages} from "./types-messages";
 
 /** The menu icons an operator can choose for a type, with their labels in the settings screen. */
@@ -69,12 +70,18 @@ export function typeMenu(_session: Session, {types = []}: DeskMenuContext): {sec
     const settings = type.settings ?? {};
     const id = `type:${type.type_id}` as const;
     const plural = settings.plural_label || type.label;
-    sections.push({id, label: literal(settings.menu_label || plural), icon: defaultTypeMenuIcon(type),
+    // Built-in Post and Page are named in the desk language until an operator labels them.
+    const own = builtInTypeLabels(type);
+    const label = settings.menu_label || settings.plural_label ? literal(settings.menu_label || plural)
+      : own ? deskMessage(typesMessages, own.plural) : literal(plural);
+    sections.push({id, label, icon: defaultTypeMenuIcon(type),
       order: (settings.menu_position || defaultTypeMenuOrder) + index / 1000});
     entries.push({section: id, screen: articlesScreen, order: 10, path: "articles", query: {type: type.key}, exact: true,
-      label: settings.all_items_label ? literal(settings.all_items_label) : templated("All {label}", plural)});
+      label: settings.all_items_label ? literal(settings.all_items_label)
+        : own && !settings.plural_label ? deskMessage(typesMessages, own.all) : templated("All {label}", plural)});
     entries.push({section: id, screen: articlesScreen, order: 20, path: "articles/new", query: {type: type.key}, exact: true,
-      label: settings.add_new_label ? literal(settings.add_new_label) : templated("Add new {label}", type.label),
+      label: settings.add_new_label ? literal(settings.add_new_label)
+        : own ? deskMessage(typesMessages, own.add) : templated("Add new {label}", type.label),
       visible: (_reader, {canCreate}) => canCreate});
   });
   return {sections, entries};

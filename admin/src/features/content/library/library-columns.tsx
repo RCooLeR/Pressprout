@@ -15,6 +15,8 @@ export interface LibraryColumnContext {
   t: Translate;
   locale: DeskLocale;
   types: ContentType[];
+  /** A type's name in the desk language (built-in types are translated). */
+  typeName: (type: ContentType) => string;
   trash: boolean;
   /** The article open in the editor, marked in the list. */
   currentID?: string;
@@ -93,7 +95,7 @@ function DateCell({item, context}: {item: LibraryItem; context: LibraryColumnCon
 
 export function libraryColumns(context: LibraryColumnContext): ListColumn<LibraryItem>[] {
   const {t, types, trash} = context;
-  const typeLabels = new Map(types.map(type => [type.type_id, type.label]));
+  const typeLabels = new Map(types.map(type => [type.type_id, context.typeName(type)]));
   return [
     {key: "title", header: t("Title"), primary: true, sortable: true, render: item => <TitleCell item={item} context={context}/>},
     {key: "author", header: t("Author"), sortable: true, render: item => item.author ?

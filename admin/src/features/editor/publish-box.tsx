@@ -131,7 +131,7 @@ export function PublishBox(props: PublishBoxProps) {
         <button type="button" className="ps-danger" disabled={locked || props.unsaved} onClick={props.onTrash}>{t("Move to Trash")}</button>
         {!section && !!article.published_revision && <button type="button" className="ps-danger" disabled={locked} onClick={props.onWithdraw}>{t("Withdraw")}</button>}
       </div>
-      {!section && <button form="article-publication-form" type="submit" className="ps-primary" disabled={props.publishBlocked}>{t("Publish")}</button>}
+      {!section && <button form="article-publication-form" type="submit" className="ps-primary" disabled={props.publishBlocked}>{article.published_revision ? t("Update") : t("Publish")}</button>}
     </div>}
   </>;
 }

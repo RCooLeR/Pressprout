@@ -5,6 +5,7 @@ import type {Session} from "./api";
 import {recoveryAccount} from "./draft-recovery-store";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {useSiteLocales} from "./hooks/use-site-locales";
+import {SiteLanguageSelect} from "./site-language-select";
 import {writingGuideMessages} from "./writing-guide-messages";
 
 interface WritingGuide {locale:string; requested_locale?:string; instructions:string; version:number;}
@@ -107,6 +108,10 @@ export function WritingGuides({onDirty,onBusy}:{onDirty:(dirty:boolean)=>void;on
   const tooLong = encoder.encode(text).length > limit;
   useEffect(() => onDirty(dirty),[dirty,onDirty]);
   useEffect(() => () => request.current?.abort(),[]);
+  // Open the main language's guide as soon as the site's languages are known.
+  useEffect(() => {
+    if (!locale && !guide && siteLocales[0]) { setLocale(siteLocales[0]); void change("load", siteLocales[0]); }
+  },[siteLocales]);
 
   const change = async (action:"load" | "reload" | "save", overrideLocale?: string) => {
     if (request.current || denied) return;
@@ -150,15 +155,11 @@ export function WritingGuides({onDirty,onBusy}:{onDirty:(dirty:boolean)=>void;on
   return <main className="ps-main ps-types" id="main" lang={deskLocale}>
     <div className="ps-page-heading"><h1>{t("Writing guides")}</h1></div>
     <form className="ps-panel ps-lookup-form" onSubmit={event=>{event.preventDefault();void change("load");}}>
-      {siteLocales.length > 0 && <div className="ps-locale-pills" role="group" aria-label={t("Guide locale")}>
-        {siteLocales.map(code => <button key={code} type="button" className={`rc-button${guide?.locale === code ? " ps-primary" : ""}`}
-          disabled={busy || denied} onClick={() => { setLocale(code); void change("load", code); }}>{code}</button>)}
-      </div>}
-      <label className="ps-locale-field">{t("Guide locale")}<input required list="ps-writing-guide-locales" autoCapitalize="none" maxLength={35} aria-describedby="guide-locale-help" value={locale} disabled={busy || denied}
-        onChange={event=>setLocale(event.target.value)} /></label>
-      {siteLocales.length > 0 && <datalist id="ps-writing-guide-locales">{siteLocales.map(code => <option key={code} value={code}/>)}</datalist>}
+      <label className="ps-locale-field">{t("Guide locale")}<SiteLanguageSelect required value={locale} disabled={busy || denied}
+        describedBy={siteLocales.length ? undefined : "guide-locale-help"}
+        onChange={tag => { setLocale(tag); if (siteLocales.length && !dirty) void change("load", tag); }}/></label>
       <button type="submit" disabled={busy || denied}>{t("Load writing guide")}</button>
-      <p className="ps-control-note" id="guide-locale-help">{t("Enter an exact language tag such as uk or en-US.")}</p>
+      {!siteLocales.length && <p className="ps-control-note" id="guide-locale-help">{t("Enter an exact language tag such as uk or en-US.")}</p>}
     </form>
     {problem && <p role="alert"><GuideProblem message={problem}/></p>}
     {message && <p role="status">{t(message)}</p>}

@@ -22,12 +22,14 @@ type EditorPreferences struct {
 }
 
 // PostBoxLayout is the reader's arrangement of edit screen boxes. Opened lists boxes that
-// start collapsed (a tool box, a collapsed field group) which the reader opened.
+// start collapsed (a tool box, a collapsed field group) which the reader opened; Shown lists
+// boxes that start hidden (the raw field values) which the reader turned on.
 type PostBoxLayout struct {
 	Order     []string `json:"order,omitempty"`
 	Collapsed []string `json:"collapsed,omitempty"`
 	Opened    []string `json:"opened,omitempty"`
 	Hidden    []string `json:"hidden,omitempty"`
+	Shown     []string `json:"shown,omitempty"`
 }
 
 // ArticleEditorChoice remembers the body editor a user switched one article to.
@@ -68,7 +70,7 @@ func ValidateEditorPreferences(p EditorPreferences) error {
 				return fmt.Errorf("%w: editor layouts are keyed by content type ID or default", ErrInvalid)
 			}
 		}
-		for _, list := range [][]string{layout.Order, layout.Collapsed, layout.Opened, layout.Hidden} {
+		for _, list := range [][]string{layout.Order, layout.Collapsed, layout.Opened, layout.Hidden, layout.Shown} {
 			if len(list) > MaxEditorBoxIDs {
 				return fmt.Errorf("%w: too many editor boxes", ErrInvalid)
 			}

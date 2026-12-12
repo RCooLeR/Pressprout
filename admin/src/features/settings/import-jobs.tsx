@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useState} from "react";
 import {ListTable} from "@rcooler/react-admin";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {formatDeskDateTime} from "../../desk-time";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {activeJob, listImportJobs, readImportJob} from "./import-api";
 import type {ImportJob, ImportJobAction, ImportJobsList, ImportLine} from "./import-api";
@@ -93,7 +94,7 @@ export function ImportHistory({jobs, current, pending, onView, onAction}: {
           {key: "state", header: t("Status"), render: job => <span className={`ps-badge${job.state === "failed" ? " is-error" : activeJob(job) ? " is-pending" : ""}`}>{t(stateLabels[job.state])}</span>},
           {key: "progress", header: t("Items"), render: job => <span className="ps-import-nowrap">{job.items_total
             ? `${number.format(Math.min(job.items_done, job.items_total))} / ${number.format(job.items_total)}` : number.format(job.items_done)}</span>},
-          {key: "started", header: t("Started"), render: job => <time className="ps-import-nowrap" dateTime={job.created_at} title={new Date(job.created_at).toLocaleString(locale)}>{formatRelative(new Date(job.created_at), new Date(), locale)}</time>},
+          {key: "started", header: t("Started"), render: job => <time className="ps-import-nowrap" dateTime={job.created_at} title={formatDeskDateTime(job.created_at, locale)}>{formatRelative(new Date(job.created_at), new Date(), locale)}</time>},
           {key: "by", header: t("By"), render: job => job.actor ? <bdi className="ps-import-nowrap">{job.actor}</bdi> : "—"},
           {key: "options", header: t("Options"), render: job => [job.publish && t("Publish"), job.has_uploads && t("Attachments"), job.path_templates && t("Suggested paths")].filter(Boolean).join(", ") || "—"},
           {key: "actions", header: t("Actions"), render: job => <span className="ps-import-actions">

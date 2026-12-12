@@ -138,7 +138,7 @@ export const analyticsMessages = defineMessages("features/analytics/analytics-me
   "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.",
   "404 monitor",
   "Count missing pages for the 404 report",
-  "Missing public pages are counted per path for 30 days. Changes reach every server within 15 seconds.",
+  "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.",
   "What is counted",
   "Views of published articles and listing pages per day and language, including pages served from the cache. Days follow the site time zone.",
   "The host name of the referring site, such as news.example.org.",

@@ -98,13 +98,9 @@ interface HistoryProps {
   referenceScope: string;
 }
 
+// The Revisions box is itself collapsible, so the history sits in it directly.
 export function History(props: HistoryProps) {
-  const t = useMessages(messages);
-  const [expanded, setExpanded] = useState(false);
-  return <details onToggle={event => setExpanded(event.currentTarget.open)}>
-    <summary>{t("Revision history")}</summary>
-    {expanded && <RevisionComparison key={props.article.content_id} {...props} />}
-  </details>;
+  return <RevisionComparison key={props.article.content_id} {...props} />;
 }
 
 export function useRevision(base: string, revision?: number) {

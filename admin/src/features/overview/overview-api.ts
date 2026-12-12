@@ -1,3 +1,4 @@
+import {deskTimeZone} from "../../desk-time";
 import {defaultFilters} from "../../editorial-calendar";
 import {deskHref} from "../../desk/router";
 
@@ -55,9 +56,9 @@ function shiftDate(date: string, days: number) {
   return new Date(Date.parse(date + "T00:00:00Z") + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** The addresses of one visit; dates follow the reader's time zone, like the calendar. */
+/** The addresses of one visit; dates follow the site's time zone, like the calendar. */
 export function overviewPaths(userID?: string) {
-  const {from: today, through, timezone} = defaultFilters();
+  const {from: today, through, timezone} = defaultFilters(deskTimeZone());
   const calendar = (query: Record<string, string>) => "/editorial-calendar?" + new URLSearchParams({...query, timezone});
   return {
     timezone,

@@ -14,6 +14,9 @@ import type {BoxLayout, EditorPreferences} from "./editor-preferences";
 /** Boxes that start collapsed until the reader opens them: tools and raw data. */
 export const startCollapsed = ["tools", "field-data"];
 
+/** Boxes that start hidden until the reader turns them on in Screen options: the raw field values. */
+export const startHidden = ["field-data"];
+
 export interface EditorBoxes extends PostBoxLayoutState {
   /** Opens a collapsed box, for links and validation that need its contents. */
   expand: (id: string) => void;
@@ -28,12 +31,14 @@ export function typeLayout(preferences: EditorPreferences, typeID: string): BoxL
 }
 
 /** Pure layout rules, shared by the hook and its tests. */
-export function boxLayoutState(layout: BoxLayout, collapsedByDefault: ReadonlySet<string>, change: (next: (layout: BoxLayout) => BoxLayout) => void): EditorBoxes {
+export function boxLayoutState(layout: BoxLayout, collapsedByDefault: ReadonlySet<string>, change: (next: (layout: BoxLayout) => BoxLayout) => void,
+  hiddenByDefault: ReadonlySet<string> = new Set(startHidden)): EditorBoxes {
   const ordered = (ids: readonly string[]) => {
     const known = (layout.order ?? []).filter(id => ids.includes(id));
     return [...known, ...ids.filter(id => !known.includes(id))];
   };
   const isCollapsed = (id: string) => !!layout.collapsed?.includes(id) || (collapsedByDefault.has(id) && !layout.opened?.includes(id));
+  const isHidden = (id: string) => !!layout.hidden?.includes(id) || (hiddenByDefault.has(id) && !layout.shown?.includes(id));
   const toggle = (id: string) => change(current => {
     const closed = !!current.collapsed?.includes(id) || (collapsedByDefault.has(id) && !current.opened?.includes(id));
     return closed
@@ -54,9 +59,11 @@ export function boxLayoutState(layout: BoxLayout, collapsedByDefault: ReadonlySe
       order.splice(to, 0, id);
       return {...current, order: [...order, ...(current.order ?? []).filter(item => !ids.includes(item))]};
     }),
-    setHidden: (id, hidden) => change(current => ({...current, hidden: hidden ? withItem(current.hidden, id) : without(current.hidden, id)})),
+    setHidden: (id, hidden) => change(current => ({...current,
+      hidden: hidden && !hiddenByDefault.has(id) ? withItem(current.hidden, id) : without(current.hidden, id),
+      shown: !hidden && hiddenByDefault.has(id) ? withItem(current.shown, id) : without(current.shown, id)})),
     isCollapsed,
-    isHidden: id => !!layout.hidden?.includes(id),
+    isHidden,
     expand: id => { if (isCollapsed(id)) toggle(id); },
   };
 }

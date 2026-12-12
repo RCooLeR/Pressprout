@@ -1,5 +1,7 @@
 import {useState} from "react";
+import {useDeskLanguage, useMessages} from "../../../desk-language";
 import type {BreakdownItem, TimeSeriesPoint} from "../provider-api";
+import {providerMessages} from "../provider-messages";
 
 const donutPalette = [
   "#b88a3b", // warm ochre
@@ -19,18 +21,27 @@ export function formatCompact(value: number, locale = "en"): string {
   return new Intl.NumberFormat(locale, {maximumFractionDigits: value % 1 === 0 ? 0 : 1}).format(value);
 }
 
-export function formatDuration(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds <= 0) return "0s";
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.round(seconds % 60);
-  return mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+/** Minutes and seconds in the desk language, such as "1 min 35 s" or "1 хв 35 с". */
+export function formatDuration(seconds: number, locale = "en"): string {
+  const total = Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0;
+  const unit = (value: number, name: "minute" | "second") =>
+    new Intl.NumberFormat(locale, {style: "unit", unit: name, unitDisplay: "narrow"}).format(value);
+  const mins = Math.floor(total / 60);
+  return mins > 0 ? `${unit(mins, "minute")} ${unit(total % 60, "second")}` : unit(total, "second");
+}
+
+/** A percentage given in percent units (12.5 for 12.5 %), rounded to one decimal in the desk language. */
+export function formatPercent(value: number, locale = "en", signed = false): string {
+  return new Intl.NumberFormat(locale, {style: "percent", maximumFractionDigits: 1, signDisplay: signed ? "exceptZero" : "auto"})
+    .format((Number.isFinite(value) ? value : 0) / 100);
 }
 
 export function DeltaBadge({change, inverse = false}: {change?: number | null; inverse?: boolean}) {
+  const {locale} = useDeskLanguage();
   if (change === undefined || change === null || !Number.isFinite(change)) return null;
   const rounded = Math.round(change * 10) / 10;
   const positive = inverse ? rounded <= 0 : rounded >= 0;
-  const text = `${rounded > 0 ? "+" : ""}${rounded}%`;
+  const text = formatPercent(rounded, locale, true);
   return <span className={`ps-pd-delta ${positive ? "is-up" : "is-down"}`}>{text}</span>;
 }
 
@@ -38,7 +49,7 @@ export function DeltaBadge({change, inverse = false}: {change?: number | null; i
 export function TrendLineChart({
   series,
   label,
-  previousLabel = "Previous period",
+  previousLabel,
   color = "var(--ps-green)",
   locale = "en",
   useSecondary = false,
@@ -50,8 +61,10 @@ export function TrendLineChart({
   locale?: string;
   useSecondary?: boolean;
 }) {
+  const t = useMessages(providerMessages);
   const [hovered, setHovered] = useState<number | null>(null);
-  if (!series.length) return <p className="ps-an-empty">No time-series data in this period.</p>;
+  if (!series.length) return <p className="ps-an-empty">{t("No time-series data in this period.")}</p>;
+  const previous = previousLabel ?? t("Previous period");
 
   const curVals = series.map(p => (useSecondary ? (p.secondary ?? 0) : p.value));
   const prevVals = series.map(p => (useSecondary ? (p.previous_secondary ?? 0) : p.previous_value));
@@ -97,10 +110,10 @@ export function TrendLineChart({
   return <div className="ps-pd-trend">
     <div className="ps-pd-trend-legend">
       <span className="ps-pd-legend-item"><i className="is-solid" style={{background: color}}/> {label}</span>
-      {hasPrev && <span className="ps-pd-legend-item"><i className="is-dashed"/> {previousLabel}</span>}
+      {hasPrev && <span className="ps-pd-legend-item"><i className="is-dashed"/> {previous}</span>}
       {hovered !== null && series[hovered] && <span className="ps-pd-legend-hover">
         <strong>{shortDay(series[hovered]!.date)}</strong>: {formatCompact(curVals[hovered]!, locale)}
-        {hasPrev && <> ({previousLabel.toLowerCase()}: {formatCompact(prevVals[hovered]!, locale)})</>}
+        {hasPrev && <> ({previous}: {formatCompact(prevVals[hovered]!, locale)})</>}
       </span>}
     </div>
     <svg viewBox={`0 0 ${w} ${h}`} className="ps-pd-svg" role="img" aria-label={label} onMouseLeave={() => setHovered(null)}>
@@ -138,8 +151,9 @@ export function DonutBreakdown({
   tabs: {key: string; label: string; items: BreakdownItem[]}[];
   locale?: string;
 }) {
+  const t = useMessages(providerMessages);
   const [activeKey, setActiveKey] = useState(tabs[0]?.key ?? "");
-  const active = tabs.find(t => t.key === activeKey) ?? tabs[0];
+  const active = tabs.find(tab => tab.key === activeKey) ?? tabs[0];
   const items = (active?.items ?? []).slice(0, 5);
   const total = items.reduce((sum, item) => sum + item.value, 0);
 
@@ -157,7 +171,7 @@ export function DonutBreakdown({
       </button>)}
     </div>}
     {!items.length || total <= 0
-      ? <p className="ps-an-empty">No breakdown data yet.</p>
+      ? <p className="ps-an-empty">{t("No breakdown data yet.")}</p>
       : <div className="ps-pd-donut-body">
         <svg viewBox="0 0 180 180" className="ps-pd-donut-svg" role="img" aria-label={active?.label}>
           <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--ps-soft)" strokeWidth="22"/>
@@ -171,14 +185,14 @@ export function DonutBreakdown({
               strokeDasharray={`${len} ${circ}`} strokeDashoffset={dashOffset}
               transform={`rotate(-90 ${cx} ${cy})`}/>;
           })}
-          <text x={cx} y={cy - 4} textAnchor="middle" className="ps-pd-donut-center-sub">By</text>
+          <text x={cx} y={cy - 4} textAnchor="middle" className="ps-pd-donut-center-sub">{t("By")}</text>
           <text x={cx} y={cy + 14} textAnchor="middle" className="ps-pd-donut-center-main">{active?.label}</text>
         </svg>
         <ul className="ps-pd-donut-legend">
           {items.map((item, idx) => <li key={item.label}>
             <span className="ps-pd-dot" style={{background: donutPalette[idx % donutPalette.length]}}/>
             <span className="ps-pd-donut-label">{item.label}</span>
-            <strong className="ps-pd-donut-pct">{Math.round(item.share * 10) / 10}%</strong>
+            <strong className="ps-pd-donut-pct">{formatPercent(item.share, locale)}</strong>
             <span className="ps-pd-donut-val">{formatCompact(item.value, locale)}</span>
           </li>)}
         </ul>

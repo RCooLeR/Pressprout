@@ -2,7 +2,8 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import type {FormEvent} from "react";
 import {FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, errorText} from "../../api";
-import {useMessages} from "../../desk-language";
+import {useDeskLanguage, useMessages} from "../../desk-language";
+import {formatDeskDateTime} from "../../desk-time";
 import {defineMessages} from "../../desk-language-packs";
 
 const webhooksMessages = defineMessages("webhooks#screen", [
@@ -55,6 +56,7 @@ interface WebhookDelivery {
 
 export function WebhooksScreen() {
   const t = useMessages(webhooksMessages);
+  const {locale} = useDeskLanguage();
   const [hooks, setHooks] = useState<Webhook[]>([]);
   const [supported, setSupported] = useState<string[]>(["content.published", "content.unpublished", "form.submitted", "comment.created"]);
   const [name, setName] = useState("");
@@ -228,7 +230,7 @@ export function WebhooksScreen() {
               <th>{t("Duration")}</th><th>{t("Outcome")}</th><th>{t("Error")}</th>
             </tr></thead>
             <tbody>{deliveries.items.map(d => <tr key={d.delivery_id}>
-              <td>{new Date(d.created_at).toLocaleString()}</td>
+              <td><time dateTime={d.created_at}>{formatDeskDateTime(d.created_at, locale)}</time></td>
               <td><code>{d.event_name}</code></td>
               <td>{d.status_code || "—"}</td>
               <td>{d.duration_ms} ms</td>

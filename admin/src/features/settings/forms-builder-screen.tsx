@@ -4,9 +4,10 @@ import {FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/r
 import {api, errorText, type ContentType, type Field} from "../../api";
 import {useMessages} from "../../desk-language";
 import {defineMessages} from "../../desk-language-packs";
+import {SiteLanguageSelect} from "../../site-language-select";
+import {workspaceMessages} from "../../workspace-messages";
 
 const formBuilderMessages = defineMessages("forms-builder#screen", [
-  "Form Builder",
   "Create and edit public forms backed by your site's content type schemas.",
   "Refresh",
   "Create or edit form",
@@ -42,6 +43,7 @@ interface SiteFormSummary {
 
 export function FormsBuilderScreen({types}: {types: ContentType[]}) {
   const t = useMessages(formBuilderMessages);
+  const tw = useMessages(workspaceMessages);
   const [forms, setForms] = useState<SiteFormSummary[]>([]);
   const [key, setKey] = useState("");
   const [version, setVersion] = useState(0);
@@ -126,7 +128,7 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
   };
 
   return <main id="main" className="ps-main ps-tools-screen">
-    <ScreenHeader title={t("Form Builder")} actions={<button type="button" className="rc-button" onClick={() => void load()}>{t("Refresh")}</button>}>
+    <ScreenHeader title={tw("Form builder")} actions={<button type="button" className="rc-button" onClick={() => void load()}>{t("Refresh")}</button>}>
       <p>{t("Create and edit public forms backed by your site's content type schemas.")}</p>
       {notice && <Notice tone="success"><p>{notice}</p></Notice>}
       {error && <Notice tone="error"><p>{error}</p></Notice>}
@@ -142,7 +144,7 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
             {c => <input {...c} className="form-control" required value={title} onChange={e => setTitle(e.target.value)} placeholder="Contact Us"/>}
           </FormTableRow>
           <FormTableRow label={t("Language")}>
-            {c => <input {...c} className="form-control" style={{maxWidth: "10rem"}} required value={locale} onChange={e => setLocale(e.target.value)}/>}
+            {c => <SiteLanguageSelect id={c.id} describedBy={c["aria-describedby"]} required value={locale} onChange={setLocale}/>}
           </FormTableRow>
           <FormTableRow label={t("Content type")}>
             {c => <select {...c} className="form-select" required value={typeID} onChange={e => { setTypeID(e.target.value); setSelectedFields([]); }}>

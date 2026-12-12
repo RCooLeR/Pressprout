@@ -3,6 +3,7 @@ import {api, errorText} from "./api";
 import {ReferencePicker, useReferenceSummaries} from "./reference-picker";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
+import {formatDeskDateTime} from "./desk-time";
 
 const screenMessages = defineMessages("reference-usage#screen", [
   "Where used",
@@ -141,13 +142,12 @@ function UsageResults({endpoint, onOpen, change, stage, previewMedia}: {
     <ul className="ps-list">{page.items.map(use => <li key={`${use.content_id}:${use.revision}:${use.ordinal}`}>
       <button type="button" className="ps-quiet" onClick={() => onOpen(use.content_id)}>{use.title || t("Untitled article")}</button>
       <span className="ps-muted"> {t("{locale} · Revision {revision}", {locale: use.locale, revision: String(use.revision)})}</span>
-      <p>{use.field_key ? <>{t("Field")} <code>{use.field_key}</code></> : use.location === "featured" ? t("Featured image") : t("Block")}{" "}
-        <code>{use.location}</code>
-      </p>
+      {/* The internal location (fields/<id>/…) stays in the tooltip for support; the line names the place. */}
+      <p title={use.location}>{use.field_key ? <>{t("Field")} <code>{use.field_key}</code></> : use.location === "featured" ? t("Featured image") : t("Block")}</p>
       {use.target_revision && <p className="ps-muted">{t("Pinned section revision {target_revision}", {target_revision: String(use.target_revision)})}</p>}
       {use.section && <p>{stage ? t("Originating section") : <button type="button" className="ps-quiet" onClick={() => onOpen(use.section!.content_id)}>{t("Open originating section")}</button>} {t("· Revision {revision}", {revision: String(use.section.revision)})}</p>}
       {use.route && <p className="ps-muted">{t("Public route")} <code>{use.route}</code></p>}
-      {use.due_at && <p className="ps-muted">{use.action === "publish" ? t("Publish") : use.action === "withdraw" ? t("Withdraw") : <code>{use.action}</code>} · <time dateTime={use.due_at}>{new Date(use.due_at).toLocaleString(locale)}</time></p>}
+      {use.due_at && <p className="ps-muted">{use.action === "publish" ? t("Publish") : use.action === "withdraw" ? t("Withdraw") : <code>{use.action}</code>} · <time dateTime={use.due_at}>{formatDeskDateTime(use.due_at, locale)}</time></p>}
       {target && (target.kind !== "article" || (!!use.target_revision && use.target_revision < target.revision)) &&
         <button type="button" onClick={() => {setSelection(use);setSaved(undefined);}}>
           {target.kind === "article" ? t("Advance this pin to revision {revision}", {revision: target.revision}) :

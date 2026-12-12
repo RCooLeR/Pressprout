@@ -189,6 +189,7 @@ func LoadLocalizedTheme(entries, partialSources, assets map[string]string, defau
 	// The helpers read immutable release data and the locale already in the
 	// public render gate. They contribute no untracked cache dependency.
 	r := &Renderer{
+		assets:         maps.Clone(assets),
 		collections:    collections,
 		sectionLayouts: options.SectionLayouts, tokenSets: tokenStylesheets(assets), design: newDesignRules(options.Design, options.Palette, options.Gradients, options.LayoutPreviews),
 		fallback: fallback, archiveFallback: archiveFallback, searchFallback: searchFallback, discussionFallback: discussionFallback, notFoundFallback: notFoundFallback, cacheable: true,

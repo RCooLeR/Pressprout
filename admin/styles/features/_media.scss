@@ -330,7 +330,11 @@
     }
   }
 
-  // Attachment details
+  // Attachment details. On wide screens the dialog keeps one height, so switching tabs (Details,
+  // Versions, Rights, Usage) scrolls inside it instead of resizing the window.
+  @media (min-width: 783px) {
+    .ps-modal.ps-media-details .ps-modal-frame { block-size: min(48rem, calc(100dvh - 2rem)); }
+  }
   .ps-media-details-body { display: flex; flex-wrap: wrap; min-height: 100%; }
   .ps-media-details-preview {
     position: relative;

@@ -110,10 +110,8 @@ export function BackupsScreen() {
   const running = activeJob?.state === "running";
 
   return <main id="main" className="ps-main ps-tools-screen ps-backups" lang={locale}>
+    {/* One way to start a backup from the desk: the form beside the list, which also takes a label. */}
     <ScreenHeader title={t("Backups")} actions={<>
-      {status?.can_create && <button type="button" className="ps-primary btn btn-primary" disabled={starting || running} onClick={() => void startBackup()}>
-        {running ? t("Backup running…") : starting ? t("Starting…") : t("Create backup now")}
-      </button>}
       <button type="button" className="rc-button" disabled={!current} onClick={() => setAttempt(value => value + 1)}>{t("Refresh")}</button>
     </>}>
       {feedback && <Notice tone={feedback.tone} dismissLabel={labels.dismiss} onDismiss={() => setFeedback(undefined)}>{feedback.text}</Notice>}
@@ -172,7 +170,7 @@ export function BackupsScreen() {
           <dl className="ps-facts"><dt>{t("Folder")}</dt><dd><code>{folder}</code></dd></dl>
           <p className="ps-settings-note">{status.can_download ? t("Archive downloads (.tar.gz) are enabled.") : t("Archive downloads are disabled. Enable them in Settings › Operations.")}</p>
         </PostBox>
-        <PostBox title={t("Take a backup")}>
+        <PostBox title={t("From the command line")}>
           <p className="ps-settings-note">{t("Run on the server, with a new bundle folder inside the backups folder:")}</p>
           <pre className="ps-command" lang="en">{`pressprout backup --output ${joinFolder(folder, "<new-bundle>")} --private-files-dir <private-files> --themes-dir <themes>`}</pre>
         </PostBox>

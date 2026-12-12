@@ -8,12 +8,13 @@
   .ps-list-subtitle a { margin-inline-start: .35rem; }
   .ps-list-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .ps-list-filters select { max-inline-size: 14rem; }
-  .ps-content-list .rc-list-table .rc-column-primary { min-inline-size: 16rem; }
-  .ps-content-list .rc-column-author { inline-size: 9rem; }
-  .ps-content-list .rc-column-type { inline-size: 9.5rem; }
-  .ps-content-list .rc-column-categories { inline-size: 11rem; }
-  .ps-content-list .rc-column-languages { inline-size: 11rem; }
-  .ps-content-list .rc-column-date { inline-size: 10.5rem; font-size: .85rem; }
+  // The title column carries the row actions, so it gets the room: one line of actions instead of three.
+  .ps-content-list .rc-list-table .rc-column-primary { min-inline-size: 22rem; }
+  .ps-content-list .rc-column-author { inline-size: 7.5rem; }
+  .ps-content-list .rc-column-type { inline-size: 7rem; }
+  .ps-content-list .rc-column-categories { inline-size: 6.5rem; }
+  .ps-content-list .rc-column-languages { inline-size: 6.5rem; }
+  .ps-content-list .rc-column-date { inline-size: 9rem; font-size: .85rem; }
   .ps-content-list .rc-column-date time { white-space: nowrap; }
   // Short values keep whole words: with the list default (anywhere) a narrow table shrank these
   // columns to one letter per line; now the table scrolls sideways instead.

@@ -73,6 +73,7 @@ export function ClassicBody({model, value, locale, disabled, makeID, change, onS
         {invalid && <p id={problemID} className="ps-notice" role="alert">{t("This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.")}</p>}
         {invalid && <button type="button" className="ps-quiet" onClick={()=>{setEdit(undefined);onSourceDirty(false);}}>{t("Revert code changes")}</button>}
       </>}
-    <div className="ps-classic-status" role="status">{t("Words: {count}").replace("{count}",String(words))}</div>
+    {/* An empty body is optional (a type's fields may carry the text), so it shows no "0 words". */}
+    <div className="ps-classic-status" role="status">{words > 0 ? t("Words: {count}").replace("{count}",String(words)) : ""}</div>
   </section>;
 }

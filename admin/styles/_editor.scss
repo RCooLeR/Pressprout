@@ -55,6 +55,9 @@
     > div { display: flex; flex: 1 1 32rem; flex-direction: column; gap: .85rem; min-width: 0; }
     label { max-inline-size: 32rem; }
   }
+  // Every tool can be unavailable for an article (no usages, not published, no redirects): then
+  // the box has nothing to offer and stays out of the way instead of showing an empty frame.
+  .rc-postbox.ps-article-tools:not(:has(.ps-article-tools-content > div > *)) { display: none; }
   .ps-editor-translation { flex-basis: 100%; }
 
   .ps-editor-layout {

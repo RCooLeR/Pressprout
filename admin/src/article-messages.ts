@@ -74,6 +74,7 @@ export const articleMessages = defineMessages("article-messages", [
   "Public",
   "Save your changes before publishing the draft.",
   "Publish",
+  "Update",
   "Withdraw",
   "This article is unavailable as a redirect destination. Choose a published article from the 404 report.",
   "Move to Trash",

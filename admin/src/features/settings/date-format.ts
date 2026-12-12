@@ -1,6 +1,8 @@
 // The WordPress date and time format letters the server's General settings accept
 // (internal/content/dates.go). The desk uses this copy for previews; the rules match.
 
+import {timeZoneNames} from "../../desk-time";
+
 export const dateFormatPresets = ["F j, Y", "j F Y", "Y-m-d", "d.m.Y", "m/d/Y", "d/m/Y"] as const;
 export const timeFormatPresets = ["g:i a", "g:i A", "H:i"] as const;
 export const maxFormatLength = 64;
@@ -115,16 +117,11 @@ export function formatDate(parts: ZonedParts, format: string, locale: string) {
   return out;
 }
 
-/** The IANA zones this browser knows, UTC first, then grouped by region in name order. */
+/** The IANA zones this browser knows under their current names (Europe/Kyiv, not Europe/Kiev), UTC first,
+ * then grouped by region in name order. A saved zone stays listed under the name it was saved with. */
 export function timeZoneChoices(current: string): string[] {
-  const known = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
-  // Browsers can list a zone under a name the IANA database later replaced; offer the current one too.
-  const renamed = known.flatMap(zone => currentZoneNames[zone] ? [currentZoneNames[zone]] : []);
-  return [...new Set(["UTC", ...[...known, ...renamed].filter(zone => zone !== "UTC").sort(), ...(current ? [current] : [])])];
+  return [...new Set([...timeZoneNames(), ...(current ? [current] : [])])];
 }
-
-const currentZoneNames: Record<string, string> = {"Europe/Kiev": "Europe/Kyiv", "Asia/Calcutta": "Asia/Kolkata", "Asia/Saigon": "Asia/Ho_Chi_Minh",
-  "Asia/Katmandu": "Asia/Kathmandu", "Asia/Rangoon": "Asia/Yangon", "Atlantic/Faeroe": "Atlantic/Faroe", "Pacific/Truk": "Pacific/Chuuk"};
 
 export function validTimeZone(zone: string) {
   if (!zone || zone === "Local" || zone.length > 64 || /[\\ ]/.test(zone) || zone.startsWith("/")) return false;

@@ -232,7 +232,9 @@ func AdminBarMiddleware(cfg AdminBarConfig, next http.Handler) http.Handler {
 			renderMS := float64(finishedTrace.RenderUS) / 1000.0
 			w.Header().Set("Server-Timing", fmt.Sprintf("render;dur=%.2f, total;dur=%.2f", renderMS, totalMS))
 		}
-		if !isHTML {
+		// A page whose policy forbids every script (the OAuth pages) could not run the bar: it
+		// would only add an empty element and its data to a page that is not the site.
+		if !isHTML || !adminBarCanRun(buf.header.Get("Content-Security-Policy")) {
 			w.WriteHeader(status)
 			_, _ = w.Write(buf.body.Bytes())
 			return
@@ -481,4 +483,22 @@ func (w *htmlCaptureWriter) Unwrap() http.ResponseWriter {
 		return w.dst
 	}
 	return nil
+}
+
+// adminBarCanRun reports whether a response's Content-Security-Policy lets the bar's script
+// run: a policy whose script sources (script-src, else default-src) are 'none' does not.
+func adminBarCanRun(policy string) bool {
+	sources := map[string]string{}
+	for directive := range strings.SplitSeq(policy, ";") {
+		name, value, _ := strings.Cut(strings.TrimSpace(directive), " ")
+		name = strings.ToLower(name)
+		if _, seen := sources[name]; name != "" && !seen {
+			sources[name] = strings.TrimSpace(value)
+		}
+	}
+	script, ok := sources["script-src"]
+	if !ok {
+		script, ok = sources["default-src"]
+	}
+	return !ok || !strings.EqualFold(script, "'none'")
 }

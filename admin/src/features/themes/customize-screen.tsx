@@ -112,6 +112,7 @@ export function CustomizeScreen({context}: {context: DeskScreenContext}) {
       {subject && <span className="ps-theme-muted">{t("Theme: {name} {version}", {name: baseName, version: subject.base.version})}</span>}
     </>}/>
     <p className="ps-theme-intro">{t("Change the colours, sizes and fonts the active theme declares as design tokens. Saving creates a release of your values on top of the theme, ready to preview with real articles before it goes live.")}
+      {" "}<a href={deskHref(designPath)}>{t("To build the site's own theme instead, use Site design.")}</a>
       {" "}<a href={deskHref(themesPath)}>{t("All themes")}</a></p>
     {state.notice && <Notice tone={state.notice.startsWith("The theme selection changed") ? "warning" : "success"}
       onDismiss={state.dismissNotice} dismissLabel={labels.dismiss}><p>{t(state.notice)}</p></Notice>}
