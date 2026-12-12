@@ -258,7 +258,7 @@ export function ContentList(props: ContentListProps) {
     new Intl.DateTimeFormat(locale, {month: "long", year: "numeric", timeZone: "UTC"}).format(new Date(`${month}-01T00:00:00Z`));
   // Author, category and date choices come from active articles, so Trash offers type and language only.
   const filterControls = [
-    (types.length > 1 || draft.type) && select("type", t("Filter by type"), t("All types"), types.map(type => [type.key, type.label])),
+    (types.length > 1 || draft.type) && select("type", t("Filter by type"), t("All types"), types.map(type => [type.key, typeLabels(type).plural])),
     (filters.locales.length > 1 || draft.lang) && select("lang", t("Filter by language"), t("All languages"), filters.locales.map(value => [value, value])),
     !trash && (filters.categories.length > 0 || draft.category) && select("category", t("Filter by category"), t("All categories"),
       filters.categories.map(term => [term.term_id, categoryLabel(term.labels)])),

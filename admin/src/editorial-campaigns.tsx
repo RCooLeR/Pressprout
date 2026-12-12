@@ -1,4 +1,4 @@
-import {browserTimeZone} from "./desk-time";
+import {browserTimeZone, formatDeskDateTime} from "./desk-time";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
 import {useEffect, useMemo, useState} from "react";
@@ -134,9 +134,9 @@ function CampaignDesk({onOpen, onAuthorized, canEdit, canPublish}: {
     {problem && <p role="alert" className="ps-notice">{problem === "Choose a future time for every action and select the occurrence when a local time repeats." ? t(problem) : <span lang="en">{problem}</span>}</p>}
     {selected && <section aria-label={t("Campaign proposal")} className="ps-panel">
       <h2>{selected.title}</h2>
-      <p>{t("Proposed")} <time dateTime={selected.proposed_at}>{new Date(selected.proposed_at).toLocaleString(locale)}</time></p>
+      <p>{t("Proposed")} <time dateTime={selected.proposed_at}>{formatDeskDateTime(selected.proposed_at, locale)}</time></p>
       {selected.authorized_at && <p role="status">{t("Campaign authorized")} <time dateTime={selected.authorized_at}>
-        {new Date(selected.authorized_at).toLocaleString(locale)}</time></p>}
+        {formatDeskDateTime(selected.authorized_at, locale)}</time></p>}
       <ul className="ps-list">{selected.members.map(member => <li key={member.content_id}>
         <button type="button" className="ps-quiet" lang={member.title ? member.locale : locale} dir="auto" onClick={() => onOpen(member.content_id)}>{member.title || t("Untitled article")}</button>
         {" · "}{member.locale} · {t("Revision")} {String(member.revision)} · {t(labels[member.action])}

@@ -496,6 +496,12 @@
       clip-path: inset(50%);
     }
 
+    // The phone drawer opens only the current section, as WordPress does; another section's
+    // screens are a tap on its name away. Showing every submenu made the drawer a long list.
+    .rc-admin-layout .rc-admin-menu[data-folded] .rc-admin-menu-section:not(.is-current) > .rc-admin-menu-sub {
+      display: none;
+    }
+
     // A globe instead of a truncated "Як у бр": the open list still names every language.
     .ps-account .ps-desk-language select {
       width: 2.5rem;

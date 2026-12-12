@@ -165,7 +165,7 @@ export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone}: {onOp
       {forbidden && <> {t("Clear the locale filter or contact a site operator if you need access.")}</>}
     </p>}
     {!pending && !problem && !groups.size && <p role="status">{t("No schedules in these dates. Change the dates or filters, or open an article to schedule it.")}</p>}
-    {!problem && result.filters === active && groups.size > 0 && <div className="ps-calendar-grid">{civilDays(active.from, active.through).map(date => {
+    {!problem && result.filters === active && <div className="ps-calendar-grid">{civilDays(active.from, active.through).map(date => {
       const items = groups.get(date) ?? [];
       return <section key={date} className={`ps-calendar-day${date === today ? " is-today" : ""}`} aria-label={dayName.format(civilInstant(date))}>
       <h2><time dateTime={date}>{dayHeading.format(civilInstant(date))}</time></h2>

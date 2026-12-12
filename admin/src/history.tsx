@@ -4,6 +4,7 @@ import {useEffect, useMemo, useRef, useState} from "react";
 import {api, errorText, writeJSON} from "./api";
 import type {Article, WordPressAttribution} from "./api";
 import {referenceID, useReferenceSummaries} from "./reference-picker";
+import {formatDeskDateTime} from "./desk-time";
 
 const messages = defineMessages("history", [
   "Revision history",
@@ -177,8 +178,8 @@ function RevisionComparison({article, blocked, canRestore, layoutName, reference
     : item.editor ?? "";
   const options = [...revisions].map(([id, item]) => <option key={id} value={id}>
     {actor(item)
-      ? t("Revision {revision} · {title} · {date} · {actor}", {revision: id, title: item.title || t("Untitled article"), date: new Date(item.created_at).toLocaleString(locale), actor: actor(item)})
-      : t("Revision {revision} · {title} · {date}", {revision: id, title: item.title || t("Untitled article"), date: new Date(item.created_at).toLocaleString(locale)})}
+      ? t("Revision {revision} · {title} · {date} · {actor}", {revision: id, title: item.title || t("Untitled article"), date: formatDeskDateTime(item.created_at, locale), actor: actor(item)})
+      : t("Revision {revision} · {title} · {date}", {revision: id, title: item.title || t("Untitled article"), date: formatDeskDateTime(item.created_at, locale)})}
   </option>);
   const firstLabel = compared ? t("Selected revision") : t("Compare with saved draft");
   const restoreTargets = compared && !sameSelection ? [first.detail, second.detail] : [first.detail];

@@ -2,6 +2,7 @@ import {useEffect, useState} from "react";
 import {api, APIError, errorText} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
+import {formatDeskDateTime} from "./desk-time";
 
 const screenMessages = defineMessages("discussion#screen", [
   "Discussion",
@@ -233,7 +234,7 @@ function DiscussionEntry({item, saving, moderate}: {
   const statusLabel = t("Moderation status for {author}", {author});
   return <li className="ps-panel">
     <p><strong dir="auto">{author}</strong> · {t(kindLabels[item.kind])} · {t(statusLabels[item.status])} ·{" "}
-      <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString(locale)}</time></p>
+      <time dateTime={item.created_at}>{formatDeskDateTime(item.created_at, locale)}</time></p>
     <p className="ps-muted">{item.parent_id ? <>{t("Reply to")} {item.parent_author_name ? `${item.parent_author_name} · ` : ""}<code>{item.parent_id}</code></> : t("Thread root")}</p>
     <p className="ps-discussion-body" dir="auto">{item.body}</p>
     <form onSubmit={event => {
