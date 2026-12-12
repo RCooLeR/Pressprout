@@ -178,7 +178,7 @@ func (s *Server) registerSchemaAndDesignTools(server *mcp.Server, c caller, gran
 				InputSchema: objectSchema(map[string]any{
 					"type_id":          map[string]any{"type": "string", "format": "uuid"},
 					"expected_version": map[string]any{"type": "integer", "minimum": 0},
-					"settings":         map[string]any{"type": "object", "description": "Pressprout TypeSettings object (read current via get_type_settings)."},
+					"settings":         map[string]any{"type": "object", "description": "Pressprout TypeSettings object (read current via getTypeSettings)."},
 				}, "type_id", "expected_version", "settings"),
 				Annotations: write,
 			}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -200,7 +200,7 @@ func (s *Server) registerSchemaAndDesignTools(server *mcp.Server, c caller, gran
 				status, err := s.Store.SaveTypeSettings(ctx, s.Site, in.TypeID, in.ExpectedVersion, *in.Settings)
 				switch {
 				case errors.Is(err, storage.ErrConflict):
-					return toolFailure("These type settings changed. Reload them with get_type_settings first."), nil
+					return toolFailure("These type settings changed. Reload them with getTypeSettings first."), nil
 				case errors.Is(err, storage.ErrInvalid):
 					return toolFailure(strings.TrimPrefix(err.Error(), storage.ErrInvalid.Error()+": ")), nil
 				case err != nil:
