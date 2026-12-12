@@ -19,13 +19,13 @@ Every operational, administrative, migration, scaffolding, and verification task
 
 | Command | Description |
 | --- | --- |
-| `pressprout version [--sha256]` | Print JSON provenance: Go version, OS/arch, required core schema (`355`), Theme API (`1.0.0`), Extension API (`1.3.0`), VCS revision, custom-host module versions, and optional binary SHA-256. Works offline. |
+| `pressprout version [--sha256]` | Print JSON provenance: Go version, OS/arch, required core schema (`360`), Theme API (`1.0.0`), Extension API (`1.3.0`), VCS revision, custom-host module versions, and optional binary SHA-256. Works offline. |
 | `pressprout site init --username <name> --password-file <file> [--modules <list>]` | Idempotently migrates the database, creates the installation site/host/default `Post` and `Page` types, enables default modules (`analytics,collaboration,aegrail-gate`), and creates the initial owner account. |
 | `pressprout site show` | Print the installed site ID, publication host ID, and built-in content type UUIDs. |
 | `pressprout serve [flags]` | Start the public HTTP server (`:8080`), embedded Desk (`/admin/`), previews (`/preview/`), Remote MCP (`/mcp`), and private ops/metrics listener (`127.0.0.1:8081`). |
 | `pressprout worker [--once] [flags]` | Start the durable background job worker pool (scheduled publications, outbox, webhooks, mail, recurring schedules, semantic search indexing). Auto-discovers installed site ID with zero extra flags. |
 | `pressprout migrate [--type-file <schema.json>] [--statement-timeout <dur>]` | Apply pending core and compiled-module SQL migrations, and optionally provision a content type. |
-| `pressprout check` | Verify DB connectivity, minimum engine version, schema readiness (`355`), and active module histories. |
+| `pressprout check` | Verify DB connectivity, minimum engine version, schema readiness (`360`), and active module histories. |
 | `pressprout healthcheck [--url http://127.0.0.1:8081/readyz]` | Probe the operations readiness endpoint (exits non-zero if unhealthy; ideal for Docker/Kubernetes probes). |
 | `pressprout upgrade preflight [--themes-dir <dir>]` | Read-only pre-upgrade compatibility check against database, modules, and installed themes. |
 | `pressprout backup --output <dir> --private-files-dir <dir> --themes-dir <dir>` | Create a consistent backup bundle (DB dump, private blobs, installed themes, manifest). |

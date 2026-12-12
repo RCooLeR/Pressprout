@@ -93,9 +93,10 @@ Declare every required capability explicitly in `module.json` `"capabilities"`:
   `^[a-z][a-z0-9_-]{0,63}$`.
 - **Expose a module job to AI agents**: set `"mcp_expose": true` and a clear
   `"description"` on the `JobSpec`. When the module is enabled on a site, Remote
-  MCP automatically advertises `module_job_<sanitized_id>` (plus
-  `list_module_jobs`) to authorized operators (`settings` capability), validates
-  the JSON payload, enqueues into `background_jobs`, and returns `job_id`.
+  MCP advertises the tool `module_<job_id>` (dots and hyphens become
+  underscores) to agent connections with a site-wide `settings` grant, validates
+  the optional JSON object `payload`, enqueues into `background_jobs`, and
+  returns the job.
 - Declare recurring schedules in `module.json` `"schedules"` pointing to a
   declared job ID (`interval_seconds >= 60`); `pressprout worker` executes them
   automatically and surfaces them in **Tools › Queue › Schedules**.

@@ -42,7 +42,7 @@ Yes by default (`--auto-migrate=true`). `site init`, `serve`, and `worker` acqui
 Yes — Pressprout was built with layered AI guardrails:
 - **OAuth 2.1 + S256 PKCE** with rotating refresh tokens and reuse detection.
 - **Per-call live role & scope intersection**: an agent can never exceed the consenting user's current capabilities or language scope.
-- **Approval Inbox (9 guarded operations)**: publishing, unpublishing, scheduling, trashing, purging, activating a theme, toggling a module, toggling maintenance mode, and editing security rules automatically queue in **Tools › Approval Inbox** for human approval unless explicitly delegated.
+- **Approval Inbox (9 guarded operations)**: publishing, unpublishing, scheduling, cancelling a schedule, trashing an article, purging the HTML cache, saving the site design, creating a content type, and changing a content type schema automatically queue in **Tools › Approval Inbox** for human approval unless explicitly delegated.
 - **Full Audit Trail**: every agent revision records `agent_name`, and every mutation is logged in **Tools › Audit log**.
 
 ### Do I have to send my content to a cloud LLM to use Editorial AI?
