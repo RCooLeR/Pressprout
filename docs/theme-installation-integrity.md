@@ -25,4 +25,14 @@ Use the starter release digest associated with the exact executable's bundled re
 
 Installing a release does not activate it. Inspect the site's current generation with `theme status`, then use the established `theme activate --expected-generation` workflow. This flag does not introduce automatic updates, change activation/rollback behavior, or modify publication state.
 
+## Upgrade a deployed theme
+
+An image that carries a newer release of the site's theme can bring the site to it with one command, typically run once before `serve` starts:
+
+```sh
+pressprout theme upgrade --source /opt/site/theme --themes-dir /path/to/installed-themes [--site-id SITE]
+```
+
+It installs the release (harmlessly again when the same bytes are already installed; a different package under the same version is refused), then activates it only when the site's active theme has the same ID and an older version. It leaves the site as it is, and says why, when no release is active (the built-in theme), when another theme is active (including the site's own Customize or Site design release), when a newer version is active, or when the release is already active. The activation is an ordinary generation that records the replaced release, so `theme rollback` and the desk's theme history undo it; two instances starting together cannot both apply it. Without `--site-id` it upgrades the site created by `site init`. The command prints the installed release, the theme that was active and either the new generation or the reason. Sites that prefer to review every activation keep the separate install and activate steps.
+
 A digest pin is an integrity check against the operator's expected bytes. It is not a publisher signature, key distribution mechanism, malware assessment or authenticity guarantee. The operator-managed source and installed repository remain trusted filesystem boundaries. Continue to verify artifact origin and rehearse deployment and recovery as described in [Upgrades and deployment](upgrades-and-deployment.md).
