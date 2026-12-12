@@ -84,7 +84,7 @@ func Register(b *extension.Builder) error {
 				Queue:          "default",
 				MaxAttempts:    5,
 				TimeoutSeconds: 120,
-				MCPExpose:      true, // Automatically exposes module_job_acme_newsletter_send_digest in Remote MCP!
+				MCPExpose:      true, // Exposed in Remote MCP as module_acme_newsletter_send_digest.
 				Description:    "Compile and enqueue the weekly subscriber digest for a locale.",
 			},
 		},
@@ -128,8 +128,8 @@ func handleSendDigest(ctx context.Context, in extension.JobInput) error {
 
 ### How the Compiled Module MCP Bridge Works
 When a `JobSpec` sets `MCPExpose: true`:
-- Remote MCP automatically advertises `module_job_<sanitized_id>` (plus `list_module_jobs`) to authorized operators (`settings` capability) when the module is active.
-- Invoking the tool validates the JSON payload and enqueues a durable job into `background_jobs`, returning the `job_id` immediately — fully observable in **Tools › Queue** and **Tools › Audit log**.
+- Remote MCP advertises one tool per job, named `module_<job_id>` with dots and hyphens turned into underscores (`acme.newsletter.send_digest` becomes `module_acme_newsletter_send_digest`), to agent connections with a site-wide `settings` grant while the owning module is enabled. There is no separate listing tool: the jobs appear in `tools/list`.
+- Invoking the tool validates the optional JSON object `payload` (and optional `unique_key`) and enqueues a durable job into `background_jobs`, returning the job immediately — fully observable in **Tools › Queue** and **Tools › Audit log**.
 
 ---
 

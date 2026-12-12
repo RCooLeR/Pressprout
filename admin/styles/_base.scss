@@ -117,8 +117,11 @@
   }
 
   // Keep single-line selects crisp and consistent across Chromium builds without caret wrapping.
+  // A browser that renders customizable selects (appearance: base-select) lays the selected text and
+  // its own picker icon out as wrapping inline content: "English" over "▼" in the top bar.
   select:not([multiple]):not([size]), select[size="1"] {
     appearance: none;
+    white-space: nowrap;
     padding-inline-end: 2rem;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23506158' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
@@ -128,6 +131,12 @@
 
   :dir(rtl) select:not([multiple]):not([size]), :dir(rtl) select[size="1"] {
     background-position: left .6rem center;
+  }
+
+  // The background chevron above is the caret. A separate rule, so a browser without ::picker-icon
+  // drops only this one.
+  select:not([multiple]):not([size])::picker-icon, select[size="1"]::picker-icon {
+    display: none;
   }
 
   input:disabled, select:disabled, textarea:disabled {

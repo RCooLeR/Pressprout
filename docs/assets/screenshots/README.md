@@ -1,6 +1,6 @@
 # Documentation Screenshots
 
-All screenshots in this directory are clean `1440 × 900` captures of the real Pressprout public site and Publishing Desk in **English** (core schema `355`, `pressprout.product` `3.1.0`), containing no secrets or sensitive credentials.
+All screenshots in this directory are clean `1024 × 640` captures of the real Pressprout public site and Publishing Desk in **English** (core schema `355`, `pressprout.product` `3.1.0`), containing no secrets or sensitive credentials.
 
 | File | Screen / Feature |
 | --- | --- |
